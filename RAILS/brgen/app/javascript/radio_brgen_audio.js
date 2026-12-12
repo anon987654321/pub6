@@ -56,8 +56,18 @@ function loadSoundCloudAPI() {
   if (!soundcloudAPI) soundcloudAPI = new Promise((resolve, reject) => {
     const script = document.createElement("script")
     script.src = "https://w.soundcloud.com/player/api.js"
-    script.onload = () => window.SC?.Widget ? resolve(window.SC) : reject(new Error("SoundCloud unavailable"))
-    script.onerror = () => { script.remove(); reject(new Error("SoundCloud unavailable")) }
+    const fail = () => {
+      clearTimeout(timer)
+      script.remove()
+      reject(new Error("SoundCloud unavailable"))
+    }
+    const timer = setTimeout(fail, 10000)
+    script.onload = () => {
+      clearTimeout(timer)
+      if (window.SC?.Widget) resolve(window.SC)
+      else fail()
+    }
+    script.onerror = fail
     document.head.append(script)
   }).catch(error => { soundcloudAPI = null; throw error })
   return soundcloudAPI
@@ -230,6 +240,7 @@ export class AudioEngine {
   #clearEmbed() {
     this._generation = (this._generation || 0) + 1
     this._playerReady = false
+    clearTimeout(this._widgetReadyTimer)
     if (this.widget) {
       for (const event of this._widgetEvents || []) this.widget.unbind(event)
       this.widget.pause()
@@ -317,17 +328,23 @@ export class AudioEngine {
     const current = () => generation === this._generation && this._requested
     this.iframe.parentElement.hidden = false
     this.iframe.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(track.soundcloud_url) +
-      "&auto_play=true&show_comments=false&show_reposts=false&show_user=true&visual=false"
+      "&auto_play=true&show_comments=false&show_reposts=false&show_user=true&hide_related=true&visual=false"
     loadSoundCloudAPI().then(SC => {
       if (!current()) return
       const widget = this.widget = SC.Widget(this.iframe)
       const events = SC.Widget.Events
       this._widgetEvents = []
+      this._widgetReadyTimer = setTimeout(() => {
+        if (!current() || this._playerReady) return
+        this._loading = false
+        this.updateTrackDisplay("Use the SoundCloud player")
+      }, 10000)
       const bind = (event, fn) => {
         this._widgetEvents.push(event)
         widget.bind(event, (...args) => { if (current()) fn(...args) })
       }
       bind(events.READY, () => {
+        clearTimeout(this._widgetReadyTimer)
         this._playerReady = true
         this._loading = false
         this.updateTrackDisplay("Tap player if silent")
@@ -336,7 +353,7 @@ export class AudioEngine {
       bind(events.PLAY, () => {
         this.#playing()
         widget.getCurrentSound(sound => {
-          if (!current() || !sound) return
+          if (!current() || !this.isPlaying || !sound) return
           this._soundTitle = sound.title || null
           this.updateTrackDisplay()
           this.#syncMediaSession()
@@ -349,6 +366,7 @@ export class AudioEngine {
       // A user-profile widget owns its own multi-track queue.
       bind(events.FINISH, () => { this.isPlaying = false; this.#syncMediaSession() })
       bind(events.ERROR, () => {
+        clearTimeout(this._widgetReadyTimer)
         this.isPlaying = false
         this._loading = false
         this.updateTrackDisplay("Track unavailable · use the player")
