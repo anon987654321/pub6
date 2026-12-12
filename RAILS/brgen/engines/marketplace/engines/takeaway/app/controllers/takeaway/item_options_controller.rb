@@ -5,7 +5,7 @@ class Takeaway::ItemOptionsController < Takeaway::BaseController
   before_action :set_menu_item
 
   def create
-    option = @item.item_options.build(params.require(:item_option).permit(:kind, :name, :price_cents))
+    option = @item.item_options.build(params.expect(item_option: [ :kind, :name, :price_cents ]))
     if option.save
       redirect_to restaurant_path(@restaurant, anchor: "menu"), notice: t("takeaway.options_saved")
     else
