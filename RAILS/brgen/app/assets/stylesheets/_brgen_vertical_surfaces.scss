@@ -630,7 +630,9 @@ font-size: clamp(12px, 3vw, var(--text-small));
   margin: 0;
   font: var(--text-small)/1.5 var(--font);
   color: var(--color-muted);
-  pointer-events: none;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  pointer-events: auto;
 }
 
 .radio_archaeology {
