@@ -108,3 +108,17 @@ test("single-track queues remain playable and source never randomizes its start"
   assert.match(source, /this\.currentTrack\s*=\s*initialTrackIndex\(this\.tracks,\s*OPENING_TRACK_ID\)/)
   assert.doesNotMatch(source, /Math\.floor\(Math\.random\(\)\s*\*\s*this\.tracks\.length\)/)
 })
+
+test("stipple is default, wireframe remains selectable, and beat reaches the shader", async () => {
+  const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
+  const view = await readFile(resolve(ROOT, "brgen/engines/radio/playlist/app/views/playlist/playlists/_radio_tunnel.html.erb"), "utf8")
+  const controller = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")
+  assert.match(visual, /this\.wireframe = false/)
+  assert.match(visual, /if \(!this\.wireframe\) gl\.drawArrays\(gl\.POINTS, 0, this\.pointCount\)/)
+  assert.match(visual, /if \(this\.wireframe && this\.lineVertexCount > 0\)/)
+  assert.match(visual, /col = mix\(col, vec3\(0\.94\), uStipple\)/)
+  assert.match(visual, /"uBeat", "uBreath"/)
+  assert.match(visual, /gl\.uniform1f\(u\.uStipple, this\.wireframe \? 0 : 1\)/)
+  assert.match(view, /aria-pressed="false" data-action="click->radio-tunnel#toggleWireframe"/)
+  assert.match(controller, /visual\.wireframe = !visual\.wireframe/)
+})
