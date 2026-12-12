@@ -34,7 +34,7 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
     changed = order.with_lock do
       next false unless order.joinable?
 
-      item = order.restaurant.menu_items.available.find(params.require(:menu_item_id))
+      item = order.restaurant.menu_items.available.find(params.expect(:menu_item_id))
       order.order_items.create!(menu_item: item, quantity: quantity,
                                 unit_price_cents: item.price_cents, user: Current.user)
       order.calculate_totals!
@@ -52,7 +52,7 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
     changed = order.with_lock do
       next false unless order.joinable?
 
-      line = order.order_items.find_by!(id: params.require(:line_id), user_id: Current.user.id)
+      line = order.order_items.find_by!(id: params.expect(:line_id), user_id: Current.user.id)
       next :empty if order.order_items.count == 1
 
       line.destroy!
