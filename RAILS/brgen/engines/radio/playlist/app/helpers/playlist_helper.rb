@@ -7,7 +7,11 @@ module PlaylistHelper
   /x
 
   # lead_artist's curated references open the queue, ahead of everything else.
-  def radio_tunnel_catalog(lead_artist: nil)
+  def radio_tunnel_catalog(lead_artist: nil, operator_station: false)
+    if operator_station
+      return [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
+    end
+
     catalog = radio_tunnel_queue
     return catalog if lead_artist.blank?
 
