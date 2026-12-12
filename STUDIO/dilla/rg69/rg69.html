@@ -264,7 +264,7 @@ window.addEventListener("error", (event) => {
 });
 
 if (!window.Tone) {
-  const message = "The RG-69 audio engine (Tone.js 14.8.49) did not load. Check that the local Tone.js asset is available, then reload.";
+  const message = "The RG-69 audio engine (Tone.js 14.8.49) did not load. The bundled engine is unavailable; reload an intact copy of RG-69.";
   const warning = document.createElement("p");
   warning.className = "engine-error";
   warning.setAttribute("role", "alert");
@@ -1059,7 +1059,7 @@ const tpMemo=(k,v)=>{const key=`${k}-${JSON.stringify(v)}`;if(!tpCache.has(key))
 
 function readOwner(){try{return JSON.parse(readStorage(INSTANCE_KEY)||"null")}catch(e){log("owner-read: "+e.message,"w");return null}}
 function claimOwner(){const o=readOwner();if(o?.id&&o.id!==selfId&&(Date.now()-o.ts)<INSTANCE_TTL){try{bc?.postMessage({t:"stop",to:o.id})}catch(error){console.warn("RG-69 cross-tab message unavailable:",error)}}writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
-function keepOwner(){writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
+function keepOwner(){const owner=readOwner();if(owner?.id&&owner.id!==selfId&&Date.now()-owner.ts<INSTANCE_TTL){$id('stop').click();return;}writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
 function releaseOwner(){const o=readOwner();if(o?.id===selfId)removeStorage(INSTANCE_KEY)}
 
 function applyLayout(mode){
@@ -1970,7 +1970,14 @@ st_.visualQueue.push({time:scheduledTime,idx:st_.idx,tick:st_.tick});
 const audioTime=()=>Tone.getContext().rawContext.currentTime;
 const CLOCK_INTERVAL=20,CLOCK_HORIZON=.14,CLOCK_LEAD=.10;
 function pauseClock(){
+st_.playRequest=(st_.playRequest||0)+1;
 st_.playing=false;clearTimeout(st_.timer);st_.timer=null;
+clearInterval(st_.heartbeat);st_.heartbeat=null;releaseOwner();
+if(st_.rafId){cancelAnimationFrame(st_.rafId);st_.rafId=null;}
+st_.peakL=st_.peakR=0;
+for(const bar of $id('vu').children)bar.classList.remove('active');
+for(const step of document.querySelectorAll('.step.playing'))step.classList.remove('playing');
+if(vizContext&&vizCanvas)vizContext.clearRect(0,0,vizCanvas.width,vizCanvas.height);
 st_.clockEpoch=(st_.clockEpoch||0)+1;st_.visualQueue=[];
 }
 function startClock(){
@@ -2071,22 +2078,22 @@ if(Math.abs(sample)>=0.98)clipping=true;
 }
 const rms=Math.sqrt(sumSquares/data.length);
 st_.peakL=Math.max(st_.peakL*PARAMS.VU_DECAY,rms);
-const right=Array.isArray(channels)?channels[1]:data;
+const right=(Array.isArray(channels)?channels[1]:data)||data;
 const rmsR=Math.sqrt(right.reduce((sum,x)=>sum+x*x,0)/right.length);
 st_.peakR=Math.max(st_.peakR*PARAMS.VU_DECAY,rmsR);
 if(vizContext&&vizCanvas){
 const width=vizCanvas.width,height=vizCanvas.height;
 vizContext.fillStyle=vizColors.background;
 vizContext.fillRect(0,0,width,height);
-vizContext.beginPath();
-vizContext.strokeStyle=clipping?'#e06c5a':vizColors.accent;
-vizContext.lineWidth=1.5;
-for(let i=0;i<data.length;i++){
-const x=(i/data.length)*width;
-const y=(1-(data[i]+1)/2)*height;
-if(i===0)vizContext.moveTo(x,y);else vizContext.lineTo(x,y);
+// One pixel per measured sample; the waveform remains a useful instrument,
+// not an invented animation. Bound work by the displayed width.
+vizContext.fillStyle=clipping?'#e06c5a':vizColors.accent;
+const count=Math.min(width,data.length);
+for(let i=0;i<count;i++){
+const x=Math.floor(i*width/count);
+const y=Math.max(0,Math.min(height-1,Math.floor((1-(data[Math.floor(i*data.length/count)]+1)/2)*height)));
+vizContext.fillRect(x,y,1,1);
 }
-vizContext.stroke();
 }
 }
 const bars=$id('vu').children;
@@ -2903,6 +2910,7 @@ log(`theme: ${st_.theme}`);
 
 function tapTempo(){
 const now=Date.now();
+if(st_.tapTimes.length&&now-st_.tapTimes.at(-1)>2000)st_.tapTimes=[];
 st_.tapTimes.push(now);
 if(st_.tapTimes.length>4)st_.tapTimes.shift();
 if(st_.tapTimes.length>=2){
@@ -2919,7 +2927,7 @@ $id('bpm-o').textContent=Math.round(bpm);
 applyFX();saveSession();log(`tap tempo: ${Math.round(bpm)} BPM`,"k");
 }
 }
-setTimeout(()=>{st_.tapTimes=[]},2000);
+
 }
 
 const encodeState=()=>btoa(Array.from(new TextEncoder().encode(JSON.stringify(session())),byte=>String.fromCharCode(byte)).join(''));
@@ -2963,6 +2971,7 @@ const textEntry=target?.isContentEditable||tag==='TEXTAREA'||tag==='SELECT'||
 (tag==='INPUT'&&['text','search','email','url','password'].includes(target.type));
 if(textEntry)return;
 const k=e.key.toLowerCase();
+if(e.altKey||((e.ctrlKey||e.metaKey)&&!['z','c','v'].includes(k)))return;
 if(k===' '&&target?.matches?.('button,a,summary,input,[role="button"]'))return;
 if(k===' '&&!e.repeat){e.preventDefault();$id('play').click();}
 else if(k==='p'&&!e.repeat){e.preventDefault();$id('play').click();}
@@ -2996,6 +3005,7 @@ return Tone.start();
 
 async function startPlayback(activationPromise){
 if(st_.exporting)return;
+const request=st_.playRequest=(st_.playRequest||0)+1;
 if(!st_.started){
 if(!st_.booting){
 st_.booting=(async()=>{
@@ -3011,6 +3021,7 @@ st_.booting=null;
 // Resume the suspended context inside the Play gesture.
 await (activationPromise||Tone.start());
 }
+if(request!==st_.playRequest)return;
 claimOwner();if(!st_.heartbeat)st_.heartbeat=setInterval(keepOwner,1800);
 st_.playing=true;
 outputGate.gain.cancelScheduledValues(audioTime());outputGate.gain.setValueAtTime(1,audioTime());
@@ -3138,7 +3149,7 @@ $id('export-midi').addEventListener('click',exportMIDI);
 $id('record').addEventListener('click',toggleRecord);
 $id('layout').addEventListener('click',()=>{
 st_.density=st_.density==='comfortable'?'compact':'comfortable';
-applyLayout(st_.density);
+applyLayout(st_.density);saveSession();
 log(`grid spacing: ${st_.density}`);
 });
 $id('theme').addEventListener('click',toggleTheme);
@@ -3186,7 +3197,7 @@ $id('shareBtn').addEventListener('click',shareURL);
 $id('save-session').addEventListener('click',downloadSession);
 $id('load-session').addEventListener('click',()=>$id('session-file').click());
 $id('session-file').addEventListener('change',e=>{importSession(e.target.files[0]);e.target.value='';});
-document.body.addEventListener('dblclick',tapTempo);
+// Tap tempo has its own control; double-clicking a step or dial must not change BPM.
 
 if(bc){
 bc.addEventListener('message',e=>{
@@ -3218,7 +3229,7 @@ log(`RG-69 ready — ${bootStyle.n} · type help in terminal`,"k");
 const TERM_CMDS=[
 'play / stop / pause / panic / undo / redo / random / export / record / share / theme / tap / layout',
 'bpm <60-170>  swing/drive/tape/comp/width/reverb/delay/filter/wobble/vinyl/crackle <0-100>',
-'steps <8|16>  mute/unmute <k|s|c|h|o>',
+'steps <8|16|32|64>  mute/unmute <k|s|c|h|o|b|keys|p>',
 'style <name>  mood <name>',
 'ls [styles|moods|patterns]  status  clear',
 ];
@@ -3256,7 +3267,7 @@ case'tap':tapTempo();break;
 case'share':shareURL();break;
 case'layout':$id('layout').click();break;
 case'bpm':
-if(!isNaN(n)&&n>=60&&n<=170){aud_.bpm=n;$id('bpm').value=n;$id('bpm-o').textContent=Math.round(n);applyFX();log(`bpm → ${Math.round(n)}`,'k');}
+if(!isNaN(n)&&n>=60&&n<=170){aud_.bpm=n;$id('bpm').value=n;$id('bpm-o').textContent=Math.round(n);applyFX();saveSession();log(`bpm → ${Math.round(n)}`,'k');}
 else log('usage: bpm <60-170>','e');
 break;
 case'steps':{
@@ -3277,12 +3288,12 @@ else log(`not found: ${args[0]}  (try: ls moods)`,'e');
 break;}
 case'mute':case'unmute':{
 const t=args[0];
-if(['k','s','c','h','o'].includes(t)){
+if(LANES.includes(t)){
 const mute=cmd==='mute';
-st_.muteState[t]=mute?1:0;
-refreshStepGrid();
+pushHistory();st_.muteState[t]=mute?1:0;
+refreshStepGrid();saveSession();
 log(`${cmd} → ${t}`,'k');
-}else log(`usage: ${cmd} <k|s|c|h|o>`,'e');
+}else log(`usage: ${cmd} <${LANES.join('|')}>`,'e');
 break;}
 case'ls':
 if(args[0]==='styles')log(STYLES.map(s=>s.n).join(' · '));
@@ -3296,7 +3307,7 @@ log(`d:${pat_.d}  b:${pat_.b}  k:${pat_.k}  p:${pat_.p}`);
 break;
 default:
 if(PARAMS[cmd]){
-if(!isNaN(n)&&n>=0&&n<=100){aud_[cmd]=n;const el=$id(cmd);if(el)el.value=n;const out=$id(`${cmd}-o`);if(out)out.textContent=Math.round(n);applyFX();log(`${cmd} → ${Math.round(n)}`,'k');}
+if(!isNaN(n)&&n>=0&&n<=100){aud_[cmd]=n;const el=$id(cmd);if(el)el.value=n;const out=$id(`${cmd}-o`);if(out)out.textContent=Math.round(n);applyFX();saveSession();log(`${cmd} → ${Math.round(n)}`,'k');}
 else log(`usage: ${cmd} <0-100>`,'e');
 }else{log(`unknown: ${cmd}  (help for commands)`,'e');}
 }
