@@ -132,7 +132,7 @@ Music is better when someone is listening with you.
 Build playlists together, discover local sounds and share listening moments.
 <!-- /about -->
 
-Hosted tracks, imports, collaborations, synchronized listening, timed comments and aggregate analytics. The Radio Bergen tunnel uses [35 curated tracks](config/radio_bergen/tracks.yml). Run `radio_bergen:import_curated` only after tenant tests pass and recording rights are confirmed. Playback starts by gesture. Preserve credits and genuine listening counts.
+Hosted tracks, imports, collaborations, synchronized listening, timed comments and aggregate analytics. The Radio Bergen tunnel uses [35 curated tracks](config/radio_bergen/tracks.yml). Run `radio_bergen:import_curated` only after tenant tests pass and recording rights are confirmed. Playback starts by gesture. Preserve credits and genuine listening counts. The visualizer combines the original [pub tunnel](https://github.com/anon987654321/pub/blob/HEAD/index.html) with monochrome pointillism inspired by [Joey Reinisch’s Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple); keep the wireframe selectable. No simulated audio measurements.
 
 ### brgen tv
 
