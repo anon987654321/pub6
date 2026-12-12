@@ -730,6 +730,15 @@ export class VisualEngine {
     return this.mode
   }
 
+  destroy() {
+    const gl = this.gl
+    if (!gl) return
+    for (const buffer of [this.angleBuf, this.ringBuf, this.seedBuf,
+      this.lineAngleBuf, this.lineRingBuf, this.lineSeedBuf]) gl.deleteBuffer(buffer)
+    gl.deleteProgram(this.prog)
+    this.gl = null
+  }
+
   setPerformanceMode(value) {
     this.isMobile = value
     this.config.particleCountPerRow = value ? 48 : 80
