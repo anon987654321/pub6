@@ -76,9 +76,18 @@ module Shared
         d_lat = Shared::GeoLocatable.degrees_for_km(km)
         d_lng = Shared::GeoLocatable.longitude_degrees_for_km(km, center_lat)
 
-        where(latitude: (center_lat - d_lat)..(center_lat + d_lat))
-          .where(longitude: (center_lng - d_lng)..(center_lng + d_lng))
-          .where.not(latitude: nil)
+        band = where(latitude: (center_lat - d_lat)..(center_lat + d_lat))
+        return band.where.not(longitude: nil) if d_lng >= 180
+
+        west = center_lng - d_lng
+        east = center_lng + d_lng
+        if west <= -180 || east >= 180
+          west += 360 if west <= -180
+          east -= 360 if east >= 180
+          band.where(longitude: west..180).or(band.where(longitude: -180..east))
+        else
+          band.where(longitude: west..east)
+        end
       end
 
       # Accurate haversine in km. Use for post-filter or distance checks.
