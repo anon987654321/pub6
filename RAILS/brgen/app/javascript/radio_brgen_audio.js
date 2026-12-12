@@ -119,8 +119,9 @@ export class AudioEngine {
   start() {
     if (!this.userInteracted) return false
     this.retryCount = 0
+    if (this.currentIsLocal && this.audioContext?.state === "suspended") this.audioContext.resume().catch(() => {})
     if (this.isPlaying) return true
-    if (this.player) { this.player.playVideo(); return true }
+    if (this.player && this._playerReady) { this.player.playVideo(); return true }
     if (this._loading) return true
     this.loadCurrentTrack()
     this.startTime = performance.now()
@@ -163,7 +164,7 @@ export class AudioEngine {
     el.crossOrigin = "anonymous"
     el.addEventListener("ended", () => { if (this.currentIsLocal) this.nextTrack() })
     el.addEventListener("playing", () => { if (this.currentIsLocal) this.#playing() })
-    el.addEventListener("error", () => { if (this.currentIsLocal && this._loading) this.#failed("Audio unavailable") })
+    el.addEventListener("error", () => { if (this.currentIsLocal && (this._loading || this.isPlaying)) this.#failed("Audio unavailable") })
     this.audio = el
     return el
   }
@@ -185,6 +186,7 @@ export class AudioEngine {
   #loadLocal(track) {
     // Silence the iframe first or the two sources overlap: the embed keeps
     // playing while an <audio> element starts on top of it.
+    const generation = this._generation
     const el = this.#ensureAudioElement()
     el.src = track.src
     const play = () => {
@@ -193,6 +195,7 @@ export class AudioEngine {
       const p = el.play()
       if (p?.catch) {
         p.catch(() => {
+          if (generation !== this._generation) return
           // Autoplay refused until a gesture; the controller's first-pointer
           // handler calls start() again, so this is not a failure state.
           this.isPlaying = false
@@ -206,7 +209,7 @@ export class AudioEngine {
 
   #clearEmbed() {
     this._generation = (this._generation || 0) + 1
-    clearTimeout(this._advanceTimer)
+    this._playerReady = false
     if (this.player) {
       const frame = this.iframe.cloneNode(false)
       const parent = this.iframe.parentNode
@@ -252,6 +255,7 @@ export class AudioEngine {
         events: {
           onReady: event => {
             if (generation !== this._generation) return
+            this._playerReady = true
             this._loading = false
             this.updateTrackDisplay("Tap player if silent")
             event.target.playVideo()
@@ -304,10 +308,10 @@ export class AudioEngine {
     publishVisual("radio:track", {
       topology: "tunnel",
       mode: "radio:tunnel",
-      activity: 0.72,
-      arousal: 0.62,
-      confidence: 0.9,
-      beat: 0.65,
+      activity: 0,
+      arousal: 0,
+      confidence: 0,
+      beat: 0,
       name: track?.title || "radio"
     })
   }
