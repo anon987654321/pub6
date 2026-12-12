@@ -28,19 +28,23 @@
 
 <p class="group_total"><%= t("takeaway.group_total", total: @order.total_display) %></p>
 
-<div class="form_wrap form_wrap__flush">
-  <%= form_with url: group_order_path(@order.group_token), method: :patch do |f| %>
-    <div class="field">
-      <%= f.label :menu_item_id, t("takeaway.group_add_line") %>
-      <%= f.select :menu_item_id, @menu_items.map { |item| [ "#{item.display_name} — #{item.price_display}", item.id ] } %>
-    </div>
-    <div class="field">
-      <%= f.label :quantity, t("takeaway.group_quantity") %>
-      <%= f.number_field :quantity, value: 1, min: 1, max: Takeaway::OrderItem::MAX_QUANTITY, inputmode: "numeric" %>
-    </div>
-    <p><%= f.submit t("takeaway.group_add"), class: "button button_primary" %></p>
-  <% end %>
-</div>
+<% if @menu_items.empty? %>
+  <%= tag.p t("empty.no_menu_available") %>
+<% else %>
+  <div class="form_wrap form_wrap__flush">
+    <%= form_with url: group_order_path(@order.group_token), method: :patch do |f| %>
+      <div class="field">
+        <%= f.label :menu_item_id, t("takeaway.group_add_line") %>
+        <%= f.select :menu_item_id, @menu_items.map { |item| [ "#{item.display_name} — #{item.price_display}", item.id ] } %>
+      </div>
+      <div class="field">
+        <%= f.label :quantity, t("takeaway.group_quantity") %>
+        <%= f.number_field :quantity, value: 1, min: 1, max: Takeaway::OrderItem::MAX_QUANTITY, inputmode: "numeric" %>
+      </div>
+      <p><%= f.submit t("takeaway.group_add"), class: "button button_primary" %></p>
+    <% end %>
+  </div>
+<% end %>
 
 <%# Only the host sends it to the kitchen. Everyone else adds and waits, which
     is what makes this one delivery rather than four. %>
