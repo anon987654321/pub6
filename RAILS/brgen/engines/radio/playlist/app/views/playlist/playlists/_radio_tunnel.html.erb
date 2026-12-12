@@ -73,7 +73,7 @@
     aria-labelledby="radio-overlay-title"
   >
     <h2 id="radio-overlay-title" class="visually_hidden"><%= t("radio.name") %></h2>
-    <p class="radio_start_hint"><%= t("playlist.tap_to_start") %></p>
+    <button type="button" class="radio_start_hint" data-action="click->radio-tunnel#start"><%= t("playlist.tap_to_start") %></button>
   </div>
 
   <div class="radio_youtube_container" hidden>
