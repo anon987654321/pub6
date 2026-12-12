@@ -92,11 +92,12 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
       )
     end
 
-    # The frontpage is the static tunnel (operator request 2026-11-17, playlist routes.rb).
+    # Both hosts share the Rails player and its tenant-scoped queue.
     host! "radio.brgen.no"
     get "/"
-    assert_redirected_to "http://radio.brgen.no/tunnel.html"
-    assert File.file?(Rails.root.join("public", "tunnel.html"))
+    assert_response :success
+    assert_select "[data-controller=radio-tunnel]"
+    assert_select "iframe[data-radio-tunnel-target=youtubePlayer]"
 
     get "/hosted_tracks"
     assert_response :success
