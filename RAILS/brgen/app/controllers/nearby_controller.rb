@@ -16,7 +16,7 @@ class NearbyController < ApplicationController
   def index
     lat = Current.user&.latitude
     lng = Current.user&.longitude
-    @located = lat.present?
+    @located = lat.present? && lng.present?
     @radius_km = radius_km
     @nearby = @located ? nearby_users(lat, lng, @radius_km) : []
   end

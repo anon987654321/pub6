@@ -13,6 +13,10 @@ class SharedGeoLocatableTest < Minitest::Test
     assert_in_delta 111.1949, distance, 0.0001
   end
 
+  def test_antipodal_distance
+    assert_in_delta Math::PI * Shared::GeoLocatable::EARTH_KM, Shared::GeoLocatable.haversine(-89.92, 0, 89.92, 180), 0.001
+  end
+
   def test_haversine_is_symmetric
     forward = Shared::GeoLocatable.haversine(60.3913, 5.3221, 59.9139, 10.7522)
     reverse = Shared::GeoLocatable.haversine(59.9139, 10.7522, 60.3913, 5.3221)

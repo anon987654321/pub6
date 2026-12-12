@@ -44,7 +44,7 @@ module Shared
             Math.cos(latitude_1) * Math.cos(latitude_2) *
             Math.sin(delta_longitude / 2)**2
 
-      EARTH_KM * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc))
+      EARTH_KM * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc.clamp(0.0, 1.0)))
     end
 
     def self.deg_to_rad(value) = value.to_f * Math::PI / 180.0

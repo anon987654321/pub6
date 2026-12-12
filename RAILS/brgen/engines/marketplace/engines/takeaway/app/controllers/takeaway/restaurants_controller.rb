@@ -179,7 +179,7 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
 
   def load_neighbour_reviews
     base = @restaurant.reviews.includes(:user).order(created_at: :desc).limit(12)
-    return base unless authenticated? && Current.user&.latitude
+    return base unless authenticated? && Current.user&.geo?
 
     my_lat = Current.user.latitude.to_f
     my_lng = Current.user.longitude.to_f
