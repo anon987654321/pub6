@@ -65,6 +65,7 @@ export class RadioBrgen {
           return
         }
       }
+      if (this._destroyed || this._tiltHandler) return
       this._tiltHandler = (event) => {
         if (event.gamma == null) return
         const gamma = Math.max(-20, Math.min(20, event.gamma || 0))
@@ -83,7 +84,11 @@ export class RadioBrgen {
       }
     }
 
-    this._bindTilt = () => { if (!this._tiltHandler) return bindTilt() }
+    this._bindTilt = () => {
+      if (this._tiltHandler || this._tiltPending || this._destroyed) return
+      this._tiltPending = true
+      return bindTilt().finally(() => { this._tiltPending = false })
+    }
     if (this.overlay) {
       this.overlay.addEventListener("click", onOverlayClick)
       this.overlay.addEventListener("keydown", onOverlayKey)
@@ -181,6 +186,7 @@ export class RadioBrgen {
     // keep the loop alive, so a transient glitch reads as a stutter, not
     // a dead animation.
     const loop = () => {
+      if (this._destroyed) return
       try {
         const audioData = this.audioEngine.getAudioData()
         this.visualEngine.update(audioData)
@@ -192,7 +198,7 @@ export class RadioBrgen {
             mode: "radio:tunnel",
             activity: audioData.average,
             arousal: audioData.average,
-            confidence: 0.92,
+            confidence: this.audioEngine.currentIsLocal && this.audioEngine.isPlaying && this.audioEngine.analyser && this.audioEngine.audioContext?.state === "running" ? 0.92 : 0,
             bass: audioData.bass,
             mid: audioData.mid,
             high: audioData.high,
@@ -213,7 +219,8 @@ export class RadioBrgen {
   destroy() {
     this._destroyed = true
     cancelAnimationFrame(this._raf)
-    this.audioEngine.stop()
+    this.audioEngine.destroy()
+    this.visualEngine.destroy?.()
     clearTimeout(this._resizeTimer)
     if (this._tiltHandler) window.removeEventListener("deviceorientation", this._tiltHandler)
     this._boundHandlers.forEach(([target, event, handler]) => {
