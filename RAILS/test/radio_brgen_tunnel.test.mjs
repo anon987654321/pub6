@@ -127,3 +127,131 @@ test("a local opener takes precedence over a remote legacy reference", async () 
   const initialTrackIndex = await loadInitialTrackIndex()
   assert.equal(initialTrackIndex([{ id: "local-1", src: "/audio/1" }, { id: OPENING_TRACK_ID }], OPENING_TRACK_ID), 0)
 })
+
+function fakeClock() {
+  let id = 0
+  const pending = new Map()
+  return {
+    pending,
+    setTimeout(fn, delay) { pending.set(++id, { fn, delay }); return id },
+    clearTimeout(id) { pending.delete(id) },
+    fire(delay) {
+      const entry = [...pending].find(([, timer]) => timer.delay === delay)
+      assert.ok(entry, "expected timer " + delay)
+      pending.delete(entry[0])
+      entry[1].fn()
+    }
+  }
+}
+
+test("Playlist intro waits for the pen, then hands off once; stop cancels stale events", async () => {
+  const source = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")
+  const executable = source.replace(/^import .*$/gm, "").replace("export default class", "class RadioTunnel")
+  const setup = (reduced = false) => {
+    const clock = fakeClock()
+    const window = { ...clock, matchMedia: () => ({ matches: reduced }), dispatchEvent() {} }
+    const listeners = new Map()
+    const frame = {
+      dataset: { src: "https://codepen.io/basicfeatures/embed/WbpvBoV" },
+      addEventListener(name, fn) { listeners.set(name, fn) },
+      removeEventListener(name) { listeners.delete(name) },
+      removeAttribute(name) { delete this[name] }
+    }
+    let starts = 0
+    class RadioBrgen {
+      constructor() { this.audioEngine = { stop() {}, isPlaying: false } }
+      start() { this.isStarted = true; starts++ }
+      destroy() {}
+    }
+    const ControllerClass = new Function("Controller", "RadioBrgen", "window", "CustomEvent",
+      executable + "\nreturn RadioTunnel")(class {}, RadioBrgen, window, class {})
+    const controller = new ControllerClass()
+    Object.assign(controller, {
+      hasIntroTarget: true, hasIntroFrameTarget: true, autoStartValue: true,
+      introTarget: { hidden: true }, introFrameTarget: frame,
+      element: { addEventListener() {}, removeEventListener() {} }
+    })
+    controller.connect()
+    return { controller, clock, listeners, frame, starts: () => starts }
+  }
+  const normal = setup()
+  assert.equal(normal.starts(), 0)
+  assert.equal(normal.controller.app.suspendAnimation, true)
+  normal.listeners.get("load")()
+  assert.equal(normal.clock.pending.size, 1)
+  normal.clock.fire(5000)
+  assert.equal(normal.starts(), 1)
+  assert.equal(normal.controller.app.suspendAnimation, false)
+  assert.equal(normal.controller.introTarget.hidden, true)
+  assert.equal(normal.frame.src, undefined)
+  normal.controller.skipIntro()
+  assert.equal(normal.starts(), 1)
+  normal.controller.disconnect()
+
+  const slow = setup()
+  slow.clock.fire(3000)
+  assert.equal(slow.starts(), 1)
+  slow.controller.disconnect()
+
+  const stopped = setup()
+  const late = stopped.listeners.get("load")
+  stopped.controller.stop()
+  late()
+  stopped.controller.skipIntro()
+  assert.equal(stopped.starts(), 0)
+  assert.equal(stopped.clock.pending.size, 0)
+  stopped.controller.disconnect()
+
+  const reduced = setup(true)
+  assert.equal(reduced.frame.src, undefined)
+  reduced.clock.fire(0)
+  assert.equal(reduced.starts(), 1)
+  reduced.controller.disconnect()
+})
+
+test("SoundCloud widget acknowledges playback and cannot revive a stopped session", async () => {
+  const source = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_audio.js"), "utf8")
+  const handlers = new Map()
+  const clock = fakeClock()
+  let plays = 0, pauses = 0, skips = 0
+  const widget = {
+    bind(event, fn) { handlers.set(event, fn) },
+    unbind(event) { handlers.delete(event) },
+    play() { plays++ },
+    pause() { pauses++ },
+    next() { skips++ },
+    getCurrentSound(fn) { fn({ title: "Test recording" }) }
+  }
+  const Events = Object.fromEntries(["READY", "PLAY", "PAUSE", "FINISH", "ERROR"].map(name => [name, name]))
+  const SC = { Widget: Object.assign(() => widget, { Events }) }
+  const iframe = { parentElement: { hidden: true }, removeAttribute(name) { delete this[name] } }
+  const trackDisplay = { textContent: "" }
+  const executable = source.replace(/^import .*$/gm, "").replace(/^export /gm, "")
+  const Engine = new Function("window", "navigator", "performance", "publishVisual", "setTimeout", "clearTimeout",
+    executable + "\nreturn AudioEngine")({ SC, location: { origin: "https://playlist.brgen.no" } },
+      {}, { now: () => 1 }, () => {}, clock.setTimeout, clock.clearTimeout)
+  const engine = new Engine({ iframe, trackDisplay, tracks: [
+    { id: "operator", artist: "Johann", title: "SoundCloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }
+  ] })
+  engine.setUserInteracted()
+  engine.start()
+  await Promise.resolve()
+  assert.equal(engine.isPlaying, false)
+  assert.match(iframe.src, /w\.soundcloud\.com\/player/)
+  handlers.get("READY")()
+  assert.equal(plays, 1)
+  assert.equal(engine.isPlaying, false)
+  handlers.get("PLAY")()
+  assert.equal(engine.isPlaying, true)
+  assert.match(trackDisplay.textContent, /Test recording/)
+  assert.equal(engine.getAudioData().average, 0)
+  engine.nextTrack()
+  assert.equal(skips, 1)
+  const stale = handlers.get("PLAY")
+  engine.stop()
+  stale()
+  assert.equal(engine.isPlaying, false)
+  assert.equal(pauses, 1)
+  assert.equal(iframe.parentElement.hidden, true)
+  assert.equal(clock.pending.size, 0)
+})
