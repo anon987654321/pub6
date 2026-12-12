@@ -82,7 +82,7 @@ export class RadioBrgen {
       }
     }
 
-    this._bindTilt = bindTilt
+    this._bindTilt = () => { if (!this._tiltHandler) return bindTilt() }
     if (this.overlay) {
       this.overlay.addEventListener("click", onOverlayClick)
       this.overlay.addEventListener("keydown", onOverlayKey)
@@ -110,7 +110,7 @@ export class RadioBrgen {
       this.visualEngine.setMouse(e.clientX, e.clientY, false, true)
     }
     const onKeyDown = (e) => {
-      if (!this.isStarted) return
+      if (!this.isStarted || e.target?.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
       if (e.code === "Space") { e.preventDefault(); this.audioEngine.nextTrack() }
       // The pen's ← and →: step through the ring modes and say which one.
       if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
@@ -160,13 +160,13 @@ export class RadioBrgen {
         this.visualEngine.setTouch(0, 0, false)
         this.visualEngine.setMouse(0, 0, false, false)
       }
-      document.addEventListener("touchstart", onTouchStart, { passive: false })
-      document.addEventListener("touchmove", onTouchMove, { passive: false })
-      document.addEventListener("touchend", onTouchEnd, { passive: false })
+      this.canvas.addEventListener("touchstart", onTouchStart, { passive: false })
+      this.canvas.addEventListener("touchmove", onTouchMove, { passive: false })
+      this.canvas.addEventListener("touchend", onTouchEnd, { passive: false })
       this._boundHandlers.push(
-        ["document", "touchstart", onTouchStart],
-        ["document", "touchmove", onTouchMove],
-        ["document", "touchend", onTouchEnd]
+        ["canvas", "touchstart", onTouchStart],
+        ["canvas", "touchmove", onTouchMove],
+        ["canvas", "touchend", onTouchEnd]
       )
     }
   }
@@ -213,9 +213,10 @@ export class RadioBrgen {
     this._destroyed = true
     cancelAnimationFrame(this._raf)
     this.audioEngine.stop()
+    clearTimeout(this._resizeTimer)
     if (this._tiltHandler) window.removeEventListener("deviceorientation", this._tiltHandler)
     this._boundHandlers.forEach(([target, event, handler]) => {
-      const el = target === "overlay" ? this.overlay : target === "window" ? window : document
+      const el = target === "overlay" ? this.overlay : target === "canvas" ? this.canvas : target === "window" ? window : document
       if (el) el.removeEventListener(event, handler)
     })
   }
