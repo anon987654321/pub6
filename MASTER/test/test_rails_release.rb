@@ -1450,6 +1450,18 @@ class TestRailsRelease < Minitest::Test
     assert_equal [:dns, :startup], calls
   end
 
+  def test_readiness_never_recovers_or_mutates_an_occupied_lease
+    subject = Deploy::FleetRelease.new(root: @root, target: "readiness", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:root_script) { |_| "terminal" }
+    subject.define_singleton_method(:report_apply_lock) { calls << :diagnostics }
+    subject.define_singleton_method(:recover_completed_mirror_lock) { flunk "readiness must not remove a lock" }
+    subject.define_singleton_method(:admitted_dns_paths) { flunk "readiness must stop before DNS" }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:fleet_readiness!, nil) }
+    assert_includes error.message, "before preparation"
+    assert_equal [:diagnostics], calls
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]

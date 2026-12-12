@@ -999,7 +999,7 @@ module Deploy
     # Refuse an unresolved lease before DNS work or application staging.
     # A recognized mirror terminal pointer may use its existing verifier.
     # Actual mutations still acquire the shared lease independently.
-    def preflight_apply_lock!
+    def preflight_apply_lock!(recover: false)
       state = root_script(<<~SH).strip
         path=#{LOCK}
         if [ ! -e "$path" ] && [ ! -L "$path" ]; then
@@ -1012,7 +1012,7 @@ module Deploy
         fi
       SH
       return if state == "absent"
-      return if state == "terminal" && recover_completed_mirror_lock
+      return if recover && state == "terminal" && recover_completed_mirror_lock
 
       report_apply_lock
       raise Failure, "apply lock unresolved before preparation; no deployment attempted"
@@ -1021,7 +1021,7 @@ module Deploy
     def manual_fleet_preparation!
       return unless manual_fleet?
 
-      preflight_apply_lock!
+      preflight_apply_lock!(recover: true)
       prepare_fleet_domains!
       review_startup_changes!
     end
@@ -1962,6 +1962,7 @@ module Deploy
     # Read-only admission before builds or final activation. The manual fleet
     # coordinator has already handled first-use stages where possible.
     def fleet_readiness!(inventory)
+      preflight_apply_lock! if @name == "readiness"
       paths = admitted_dns_paths
       entries = mirror_entries("OPENBSD/mirror")
       actual = mirror_hashes(entries.keys + paths.map { |path| "#{path}.signed" })
