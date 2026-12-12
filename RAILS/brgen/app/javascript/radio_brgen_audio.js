@@ -31,6 +31,23 @@ export function initialTrackIndex(tracks, openingTrackId) {
 const BAND_BASS = 0.012
 const BAND_MID = 0.09
 
+let youtubeAPI
+function loadYouTubeAPI() {
+  if (window.YT?.Player) return Promise.resolve(window.YT)
+  if (!youtubeAPI) youtubeAPI = new Promise((resolve, reject) => {
+    const script = document.createElement("script")
+    script.src = "https://www.youtube.com/iframe_api"
+    let attempts = 0
+    const timer = setInterval(() => {
+      if (window.YT?.Player) { clearInterval(timer); resolve(window.YT) }
+      else if (++attempts >= 100) { clearInterval(timer); script.remove(); reject(new Error("YouTube unavailable")) }
+    }, 100)
+    script.onerror = () => { clearInterval(timer); script.remove(); reject(new Error("YouTube unavailable")) }
+    document.head.append(script)
+  }).catch(error => { youtubeAPI = null; throw error })
+  return youtubeAPI
+}
+
 export class AudioEngine {
   constructor({ iframe, trackDisplay, sourceCredit = null, tracks = DEFAULT_TRACKS }) {
     this.iframe = iframe
@@ -101,10 +118,12 @@ export class AudioEngine {
 
   start() {
     if (!this.userInteracted) return false
+    this.retryCount = 0
+    if (this.isPlaying) return true
+    if (this.player) { this.player.playVideo(); return true }
+    if (this._loading) return true
     this.loadCurrentTrack()
     this.startTime = performance.now()
-    this.updateTrackDisplay()
-    this.#syncMediaSession()
     return true
   }
 
@@ -142,23 +161,22 @@ export class AudioEngine {
     const el = document.createElement("audio")
     el.preload = "auto"
     el.crossOrigin = "anonymous"
-    el.addEventListener("ended", () => this.nextTrack())
-    el.addEventListener("error", () => {
-      this.retryCount += 1
-      this.nextTrack()
-    })
+    el.addEventListener("ended", () => { if (this.currentIsLocal) this.nextTrack() })
+    el.addEventListener("playing", () => { if (this.currentIsLocal) this.#playing() })
+    el.addEventListener("error", () => { if (this.currentIsLocal && this._loading) this.#failed("Audio unavailable") })
     this.audio = el
     return el
   }
 
   loadCurrentTrack() {
-    if (this.retryCount >= this.maxRetries) {
-      if (this.trackDisplay) this.trackDisplay.textContent = "Audio failed: tap to retry"
-      return
-    }
+    if (this.retryCount >= this.maxRetries) { this.stop(); this.updateTrackDisplay("Audio failed: tap to retry"); return }
     const track = this.tracks[this.currentTrack]
     if (!track) return
-    clearTimeout(this._advanceTimer)
+    this.#clearEmbed()
+    this.isPlaying = false
+    this._loading = true
+    this.startTime = performance.now()
+    this.updateTrackDisplay("Loading")
     if (track.src) this.#loadLocal(track)
     else if (track.whyp_id) this.#loadWhyp(track)
     else this.#loadYouTube(track)
@@ -167,69 +185,116 @@ export class AudioEngine {
   #loadLocal(track) {
     // Silence the iframe first or the two sources overlap: the embed keeps
     // playing while an <audio> element starts on top of it.
-    if (this.iframe?.src) this.iframe.src = ""
     const el = this.#ensureAudioElement()
     el.src = track.src
     const play = () => {
       this.#ensureAnalyser()
-      this.audioContext?.resume?.()
+      this.audioContext?.resume?.().catch(() => {})
       const p = el.play()
       if (p?.catch) {
         p.catch(() => {
           // Autoplay refused until a gesture; the controller's first-pointer
           // handler calls start() again, so this is not a failure state.
           this.isPlaying = false
+          this._loading = false
+          this.updateTrackDisplay("Tap play")
         })
       }
     }
-    this.isPlaying = true
     play()
   }
 
-  #loadYouTube(track) {
-    const origin = encodeURIComponent(window.location.origin)
-    this.#loadEmbed(`https://www.youtube.com/embed/${track.id}?autoplay=1&controls=0&disablekb=1&fs=0` +
-      `&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&showinfo=0&origin=${origin}`)
+  #clearEmbed() {
+    this._generation = (this._generation || 0) + 1
+    clearTimeout(this._advanceTimer)
+    if (this.player) {
+      const frame = this.iframe.cloneNode(false)
+      const parent = this.iframe.parentNode
+      this.player.destroy()
+      this.player = null
+      frame.removeAttribute("src")
+      parent?.append(frame)
+      this.iframe = frame
+    }
+    this.iframe?.removeAttribute("src")
+    if (this.iframe?.parentElement) this.iframe.parentElement.hidden = true
   }
 
-  // whyp.it, the operator's own uploads. The embed takes the track id and its
-  // share token and, like YouTube's, says nothing back across the frame, so it
-  // advances on the same timer.
+  #playing() {
+    this.isPlaying = true
+    this._loading = false
+    this.retryCount = 0
+    this.updateTrackDisplay()
+    this.#syncMediaSession()
+  }
+
+  #failed(note) {
+    this.isPlaying = false
+    this._loading = false
+    this.retryCount += 1
+    if (this.retryCount >= Math.min(this.maxRetries, this.tracks.length)) {
+      this.updateTrackDisplay(note + " · tap play or next")
+      return
+    }
+    this.currentTrack = (this.currentTrack + 1) % this.tracks.length
+    this.loadCurrentTrack()
+  }
+
+  #loadYouTube(track) {
+    if (this.audio) this.audio.pause()
+    const generation = this._generation
+    const origin = encodeURIComponent(window.location.origin)
+    this.iframe.parentElement.hidden = false
+    this.iframe.src = `https://www.youtube.com/embed/${track.id}?enablejsapi=1&autoplay=1&controls=1&playsinline=1&rel=0&origin=${origin}`
+    loadYouTubeAPI().then(YT => {
+      if (generation !== this._generation) return
+      this.player = new YT.Player(this.iframe, {
+        events: {
+          onReady: event => {
+            if (generation !== this._generation) return
+            this._loading = false
+            this.updateTrackDisplay("Tap player if silent")
+            event.target.playVideo()
+          },
+          onStateChange: event => {
+            if (generation !== this._generation) return
+            if (event.data === YT.PlayerState.PLAYING) this.#playing()
+            else if (event.data === YT.PlayerState.ENDED) this.nextTrack()
+            else {
+              this.isPlaying = false
+              this.#syncMediaSession()
+            }
+          },
+          onAutoplayBlocked: () => {
+            if (generation !== this._generation) return
+            this._loading = false
+            this.updateTrackDisplay("Tap player to listen")
+          },
+          onError: () => { if (generation === this._generation) this.#failed("Track unavailable") }
+        }
+      })
+    }).catch(() => {
+      if (generation !== this._generation) return
+      this._loading = false
+      this.updateTrackDisplay("Use the player to listen")
+    })
+  }
+
   #loadWhyp(track) {
+    if (this.audio) this.audio.pause()
+    this.iframe.parentElement.hidden = false
     const id = encodeURIComponent(track.whyp_id)
     const token = encodeURIComponent(track.whyp_token ?? "")
-    // The canonical embed; whyp.it 301s its older tracks/embed?id= form here.
-    this.#loadEmbed(`https://whyp.it/embeds/track/${id}?token=${token}`)
-  }
-
-  #loadEmbed(embedUrl) {
-    if (this.audio) this.audio.pause()
-    try {
-      this.iframe.src = embedUrl
-      this.isPlaying = true
-      setTimeout(() => {
-        if (!this.isPlaying) {
-          this.retryCount += 1
-          this.loadCurrentTrack()
-        }
-      }, 1000)
-      // No 'ended' event is available across the iframe boundary, so an embed
-      // still needs a timer to advance. A local track does not — it fires
-      // 'ended' at its real length instead of being cut at three minutes.
-      this._advanceTimer = setTimeout(() => {
-        if (this.isPlaying) this.nextTrack()
-      }, 180000)
-    } catch {
-      this.retryCount += 1
-      setTimeout(() => this.loadCurrentTrack(), 1000)
-    }
+    this.iframe.src = `https://whyp.it/embeds/track/${id}?token=${token}`
+    // The provider exposes its own controls; no playback or spectrum is inferred.
+    this._loading = false
+    this.updateTrackDisplay("Use the player to listen")
   }
 
   previousTrack() {
     this.currentTrack = (this.currentTrack - 1 + this.tracks.length) % this.tracks.length
     this.retryCount = 0
     this.loadCurrentTrack()
-    this.updateTrackDisplay()
     this.#syncMediaSession()
     this.publishTrack()
   }
@@ -251,7 +316,6 @@ export class AudioEngine {
     this.currentTrack = (this.currentTrack + 1) % this.tracks.length
     this.retryCount = 0
     this.loadCurrentTrack()
-    this.updateTrackDisplay()
     this.#syncMediaSession()
     this.publishTrack()
   }
@@ -266,7 +330,7 @@ export class AudioEngine {
     // replaced was not a placeholder for a missing feature — it was the only
     // thing possible while every track was a cross-origin YouTube embed, which
     // is why the tunnel appeared to react to music it could not hear.
-    if (this.analyser && this.bins) {
+    if (this.currentIsLocal && this.analyser && this.bins) {
       this.analyser.getByteFrequencyData(this.bins)
       const len = this.bins.length
       const bassEnd = Math.max(1, Math.floor(len * BAND_BASS))
@@ -302,26 +366,8 @@ export class AudioEngine {
       return { bass, mid, high, average, beat: this.beat, flux: spectralFlux }
     }
 
-    // YouTube is cross-origin, so the iframe cannot supply an AnalyserNode.
-    // Restore the reference's musical motion as a deterministic visual groove:
-    // it is not presented to the renderer as a measured spectrum. Local hosted
-    // tracks above still use their real FFT values.
-    const t = (performance.now() - this.startTime) / 1000
-    const bpm = 84 + (this.currentTrack * 5) % 17
-    const beatPhase = t * bpm / 60 * Math.PI * 2
-    const swing = Math.sin(t * 1.73 + this.currentTrack) * 0.08
-    const pocket = Math.cos(t * 0.61 + this.currentTrack * 0.37) * 0.05
-    const bass = Math.max(0, Math.min(1, 0.22 + 0.40 * (0.5 + 0.5 * Math.sin(beatPhase + pocket)) + swing)) * this.bassInfluence
-    const mid = Math.max(0, Math.min(1, 0.28 + 0.24 * (0.5 + 0.5 * Math.sin(beatPhase * 2.0 + swing)))) * this.midInfluence
-    const high = Math.max(0, Math.min(1, 0.10 + 0.22 * (0.5 + 0.5 * Math.sin(beatPhase * 3.0 + pocket)))) * this.highInfluence
-    const average = (bass + mid + high) / 3
-    const pulse = Math.max(0, Math.sin(beatPhase))
-    this.beat = Math.max(pulse * 0.8, this.beat * 0.72)
-    this.bassLevel = bass
-    this.midLevel = mid
-    this.highLevel = high
-    this.audioLevel = average
-    return { bass, mid, high, average, beat: this.beat, flux: pulse * 0.5, proxy: true }
+    // Cross-origin players do not expose audio samples. Animate autonomously.
+    return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0 }
   }
 
   updateTrackDisplay(note = null) {
@@ -348,7 +394,8 @@ export class AudioEngine {
 
   stop() {
     this.isPlaying = false
-    if (this.iframe) this.iframe.src = ""
+    this._loading = false
+    this.#clearEmbed()
     if (this.audio) this.audio.pause()
     clearTimeout(this._advanceTimer)
     this.#syncMediaSession()
