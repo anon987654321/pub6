@@ -1450,6 +1450,26 @@ class TestRailsRelease < Minitest::Test
     assert_equal [:dns, :startup], calls
   end
 
+  def test_readiness_reports_certificate_blockers_even_when_public_dns_is_pending
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "readiness", state_dir: @root, io: out)
+    subject.define_singleton_method(:preflight_apply_lock!) {}
+    subject.define_singleton_method(:admitted_dns_paths) { [] }
+    subject.define_singleton_method(:mirror_entries) { |_| {} }
+    subject.define_singleton_method(:mirror_hashes) { |_| {} }
+    subject.define_singleton_method(:fleet_readiness_gates) { |*| [{}, []] }
+    subject.define_singleton_method(:verify_public_domains!) do
+      raise Deploy::FleetRelease::PublicDnsPending.new([])
+    end
+    subject.define_singleton_method(:admit_secondary_degradation!) { |_| flunk "readiness must not admit degradation" }
+    subject.define_singleton_method(:verify_readiness_certificates!) { |issues| issues << "amber.nu: certificate chain missing or incomplete" }
+    subject.define_singleton_method(:verify_relayd_readiness!) { |*| flunk "invalid certificates must block relayd" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:fleet_readiness!, nil) }
+    assert_includes out.string, "BLOCKED public DNS admission incomplete"
+    assert_includes out.string, "BLOCKED amber.nu: certificate chain missing or incomplete"
+    refute_includes out.string, "readiness0: PASS"
+  end
+
   def test_readiness_never_recovers_or_mutates_an_occupied_lease
     subject = Deploy::FleetRelease.new(root: @root, target: "readiness", state_dir: @root, io: StringIO.new)
     calls = []
