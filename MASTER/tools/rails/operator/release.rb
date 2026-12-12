@@ -1986,17 +1986,7 @@ module Deploy
       changed, issues = fleet_readiness_gates(paths, entries, actual)
       refuse_readiness!(issues)
 
-      begin
-        verify_public_domains!
-      rescue PublicDnsPending => error
-        if @name == "readiness"
-          # Independent certificate evidence remains useful during a DNS
-          # outage. Readiness never admits a degraded release or writes TLS.
-          issues << error.message
-        else
-          raise unless admit_secondary_degradation!(error)
-        end
-      end
+      admit_public_dns_degradation!(issues)
       if @degraded_dns_domains && changed.keys.any? { |path| dns_source?(path) }
         raise Failure, "ordinary DNS source updates require healthy public replicas; already reconciled metadata retained"
       end
@@ -2010,6 +2000,21 @@ module Deploy
       updates
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
       raise Failure, "release readiness unavailable: #{error.message}"
+    end
+
+    # Readiness records a pending public DNS as a blocker alongside other
+    # certificate evidence instead of degrading; other scopes admit the
+    # in-force secondary-only outage through MASTER's own admission logic.
+    def admit_public_dns_degradation!(issues)
+      verify_public_domains!
+    rescue PublicDnsPending => error
+      if @name == "readiness"
+        # Independent certificate evidence remains useful during a DNS
+        # outage. Readiness never admits a degraded release or writes TLS.
+        issues << error.message
+      else
+        raise unless admit_secondary_degradation!(error)
+      end
     end
 
     def fleet_readiness_gates(paths, entries, actual)
