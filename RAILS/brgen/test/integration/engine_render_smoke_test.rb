@@ -127,6 +127,33 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_select "#radio-canvas"
   end
 
+  test "Playlist plays only the configured owner's public originals before SoundCloud" do
+    original = ENV["RADIO_BERGEN_OWNER_EMAIL"]
+    ENV["RADIO_BERGEN_OWNER_EMAIL"] = @user.email_address
+    playlist = Playlist::Playlist.create!(user: @user, name: "Playlist — Originals", public_access: true)
+    allowed = Playlist::Track.create!(user: @user, title: "Original", privacy: "public")
+    private_track = Playlist::Track.create!(user: @user, title: "Private recording", privacy: "private")
+    other = User.create!(email_address: "other-#{SecureRandom.hex(4)}@brgen.no",
+                         password: "password123", password_confirmation: "password123",
+                         username: "other_#{SecureRandom.hex(3)}", city: @city)
+    foreign_track = Playlist::Track.create!(user: other, title: "Foreign recording", privacy: "public")
+    [allowed, private_track, foreign_track].each do |track|
+      track.audio_file.attach(io: StringIO.new("ID3fake"), filename: "test.mp3", content_type: "audio/mpeg")
+      playlist.add_track!(track, user: @user)
+    end
+
+    host! "playlist.brgen.no"
+    get "/"
+    assert_response :success
+    assert_select "[data-controller=radio-tunnel]" do |nodes|
+      queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
+      assert_equal ["local-#{allowed.id}", "operator-soundcloud"], queue.map { |track| track.fetch("id") }
+      assert_equal "/hosted_tracks/#{allowed.id}/audio", queue.first.fetch("src")
+    end
+  ensure
+    ENV["RADIO_BERGEN_OWNER_EMAIL"] = original
+  end
+
   test "marketplace food renders through the nested takeaway engine" do
     restaurant = Takeaway::Restaurant.create!(
       user: @user,
