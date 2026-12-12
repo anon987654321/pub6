@@ -489,8 +489,11 @@ export class VisualEngine {
       c.x += (this.centerX + (this.centerX - interactionX * sx) * 0.35 - c.x) * 0.08
       c.y += (this.centerY + (this.centerY - interactionY * sy) * 0.35 - c.y) * 0.08
     } else {
-      c.x += (this.centerX + tiltX - c.x) * 0.015
-      c.y += (this.centerY + tiltY - c.y) * 0.015
+      // pub/index.html: passive pointer drift and device tilt, without pressing.
+      const px = this.mouse.active ? (interactionX / (this.viewW || this.w) - 0.5) * this.w * 0.08 : 0
+      const py = this.mouse.active ? (interactionY / (this.viewH || this.h) - 0.5) * this.h * 0.06 : 0
+      c.x += (this.centerX + tiltX + px - c.x) * 0.035
+      c.y += (this.centerY + tiltY + py - c.y) * 0.035
     }
 
     if (isPressed) this.colorInvertValue = Math.min(255, this.colorInvertValue + 5)
