@@ -654,13 +654,21 @@ font-size: clamp(12px, 3vw, var(--text-small));
 
 .radio_youtube_container {
   position: fixed;
-  inset-block-start: -1000px;
-  inset-inline-start: -1000px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  z-index: -1;
+  inset-inline-end: var(--space-4);
+  inset-block-end: calc(var(--transport-bar-h, 60px) + 4rem);
+  width: min(320px, calc(100vw - 2rem));
+  z-index: 20;
+  background: #000;
+}
+
+.radio_youtube_container[hidden] { display: none; }
+
+.radio_youtube_container iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 4 / 3;
+  border: 0;
 }
 
 .radio_library {
