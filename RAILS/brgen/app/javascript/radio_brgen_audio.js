@@ -466,8 +466,8 @@ export class AudioEngine {
       return { bass, mid, high, average, beat: this.beat, flux: spectralFlux }
     }
 
-    // Cross-origin players do not expose audio samples. Animate autonomously.
-    return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0 }
+    // Confirmed playback can keep the organism awake, but is not a spectrum.
+    return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0, externalPlaying: !this.currentIsLocal }
   }
 
   updateTrackDisplay(note = null) {
@@ -500,6 +500,7 @@ export class AudioEngine {
     this._loading = false
     this.#clearEmbed()
     if (this.audio) this.audio.pause()
+    this.updateTrackDisplay("Stopped")
     this.#syncMediaSession()
   }
 
