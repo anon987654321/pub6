@@ -26,7 +26,12 @@ export default class extends Controller {
 
     // Browsers may block YouTube autoplay without a gesture. Any first pointer
     // or key on the tunnel starts audio if auto-start was muted/blocked.
-    this._onFirstGesture = () => this.#ensureStarted()
+    this._onFirstGesture = (event) => {
+      if (event.target.closest?.("button, a, input, iframe")) return
+      if (event.type === "keydown" && !["Enter", "Space"].includes(event.code)) return
+      this.app?._bindTilt?.()
+      if (!this.app?.isStarted || !this.app.audioEngine.isPlaying) this.#ensureStarted()
+    }
     this.element.addEventListener("pointerdown", this._onFirstGesture, { capture: true })
     this.element.addEventListener("keydown", this._onFirstGesture, { capture: true })
   }
@@ -64,7 +69,7 @@ export default class extends Controller {
     event?.preventDefault()
     const engine = this.app?.audioEngine
     if (!engine) return
-    if (!engine.isPlaying) this.#ensureStarted()
+    engine.setUserInteracted()
     engine.nextTrack()
   }
 
@@ -80,7 +85,7 @@ export default class extends Controller {
     window.dispatchEvent(new CustomEvent("pub4:install-value"))
     // If autoplay is blocked, re-show the overlay so one tap still unlocks sound.
     this._fallbackTimer = window.setTimeout(() => {
-      if (!this.app?.audioEngine?.isPlaying && this.hasOverlayTarget) {
+      if (!this.app?.audioEngine?.isPlaying && !this.app?.audioEngine?.iframe?.getAttribute("src") && this.hasOverlayTarget) {
         this.overlayTarget.hidden = false
         this.overlayTarget.querySelector(".radio_start_hint")?.replaceChildren(
           document.createTextNode("tap if silent")
