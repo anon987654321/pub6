@@ -139,6 +139,11 @@ class TakeawayGroupOrdersTest < ActionDispatch::IntegrationTest
     refute shares.key?(nil)
     assert_equal 12_000, shares[@colleague.id]
   end
+  test "the host owns shares on lines that predate group ordering" do
+    @order.order_items.update_all(user_id: nil)
+    assert_equal({ @host.id => 18_000 }, Takeaway::Order.includes(:order_items).find(@order.id).shares)
+  end
+
   test "invalid group quantities never change the ticket" do
     @order.open_group!
     sign_in_as(@colleague)

@@ -29,7 +29,7 @@ class Takeaway::Order
     # arithmetic in a chat. Delivery and tip stay the host's — splitting a fee
     # four ways to the øre is a worse argument than paying it.
     def shares
-      order_items.group_by(&:user_id).transform_values { |items| items.sum(&:subtotal_cents) }
+      order_items.group_by { |item| item.user_id || user_id }.transform_values { |items| items.sum(&:subtotal_cents) }
     end
   end
 end
