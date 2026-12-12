@@ -42,10 +42,13 @@ export default class extends Controller {
     // Browsers may block YouTube autoplay without a gesture. Any first pointer
     // or key on the tunnel starts audio if auto-start was muted/blocked.
     this._onFirstGesture = (event) => {
-      if (this._introActive || this._explicitStop || event.target.closest?.("button, a, input, iframe")) return
+      if (this._introActive || this._explicitStop || event.defaultPrevented || event.target.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
       if (event.type === "keydown" && !["Enter", "Space"].includes(event.code)) return
       this.app?._bindTilt?.()
-      if (!this.app?.isStarted || !this.app.audioEngine.isPlaying || this.app.audioEngine.audioContext?.state === "suspended") this.#ensureStarted()
+      if (!this.app?.isStarted || !this.app.audioEngine.isPlaying || this.app.audioEngine.audioContext?.state === "suspended") {
+        if (event.type === "keydown") event.preventDefault()
+        this.#ensureStarted()
+      }
     }
     this.element.addEventListener("pointerdown", this._onFirstGesture, { capture: true })
     this.element.addEventListener("keydown", this._onFirstGesture, { capture: true })
@@ -147,6 +150,7 @@ export default class extends Controller {
       this.app.audioEngine?.setUserInteracted?.()
       this.app.audioEngine?.start?.()
     }
+    this.app._bindTilt?.()
     if (this.hasOverlayTarget) this.overlayTarget.hidden = true
   }
 
