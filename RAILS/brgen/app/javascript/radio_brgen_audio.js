@@ -21,6 +21,8 @@ export const OPENING_TRACK_ID = "9EGHwkDix78"
 
 // Preserve the supplied queue order when the legacy opener is absent.
 export function initialTrackIndex(tracks, openingTrackId) {
+  // A rights-cleared, hosted opener takes precedence over a remote reference.
+  if (tracks[0]?.src) return 0
   const opener = tracks.findIndex((track) => track.id === openingTrackId)
   return opener >= 0 ? opener : 0
 }
@@ -55,6 +57,7 @@ export class AudioEngine {
     this.sourceCredit = sourceCredit
     this.tracks = tracks.length ? tracks : DEFAULT_TRACKS
     this.isPlaying = false
+    this._requested = false
     this.currentTrack = initialTrackIndex(this.tracks, OPENING_TRACK_ID)
     this.userInteracted = false
     this.retryCount = 0
@@ -121,6 +124,7 @@ export class AudioEngine {
     this.retryCount = 0
     if (this.currentIsLocal && this.audioContext?.state === "suspended") this.audioContext.resume().catch(() => {})
     if (this.isPlaying) return true
+    this._requested = true
     if (this.player && this._playerReady) { this.player.playVideo(); return true }
     if (this._loading) return true
     this.loadCurrentTrack()
@@ -162,9 +166,9 @@ export class AudioEngine {
     const el = document.createElement("audio")
     el.preload = "auto"
     el.crossOrigin = "anonymous"
-    el.addEventListener("ended", () => { if (this.currentIsLocal) this.nextTrack() })
-    el.addEventListener("playing", () => { if (this.currentIsLocal) this.#playing() })
-    el.addEventListener("error", () => { if (this.currentIsLocal && (this._loading || this.isPlaying)) this.#failed("Audio unavailable") })
+    el.addEventListener("ended", () => { if (this._requested && this.currentIsLocal) this.nextTrack() })
+    el.addEventListener("playing", () => { if (this._requested && this.currentIsLocal) this.#playing() })
+    el.addEventListener("error", () => { if (this._requested && this.currentIsLocal && (this._loading || this.isPlaying)) this.#failed("Audio unavailable") })
     this.audio = el
     return el
   }
@@ -174,6 +178,7 @@ export class AudioEngine {
     const track = this.tracks[this.currentTrack]
     if (!track) return
     this.#clearEmbed()
+    this._requested = true
     this.isPlaying = false
     this._loading = true
     this.startTime = performance.now()
@@ -236,6 +241,7 @@ export class AudioEngine {
     this._loading = false
     this.retryCount += 1
     if (this.retryCount >= Math.min(this.maxRetries, this.tracks.length)) {
+      this.stop()
       this.updateTrackDisplay(note + " · tap play or next")
       return
     }
@@ -397,12 +403,26 @@ export class AudioEngine {
   }
 
   stop() {
+    this._requested = false
     this.isPlaying = false
     this._loading = false
     this.#clearEmbed()
     if (this.audio) this.audio.pause()
-    clearTimeout(this._advanceTimer)
     this.#syncMediaSession()
+  }
+
+  destroy() {
+    this.stop()
+    if (this.audio) {
+      this.audio.removeAttribute("src")
+      this.audio.load()
+    }
+    this.audioContext?.close?.().catch(() => {})
+    if ("mediaSession" in navigator) {
+      for (const action of ["play", "pause", "nexttrack", "previoustrack"]) {
+        try { navigator.mediaSession.setActionHandler(action, null) } catch {}
+      }
+    }
   }
 }
 
