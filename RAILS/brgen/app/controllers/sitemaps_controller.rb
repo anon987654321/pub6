@@ -38,7 +38,7 @@ class SitemapsController < ApplicationController
   def sitemap_entries
     subapp = Brgen::DomainRegistry.resolve(request.host).subapp
     root = Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0")
-    urls = [about_url]
+    urls = [ about_url ]
     urls << food_about_url if subapp == :marketplace
     [ root, *about_entries(*urls), *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
   end
