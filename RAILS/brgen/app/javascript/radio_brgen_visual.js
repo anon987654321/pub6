@@ -236,6 +236,8 @@ export class VisualEngine {
     this.touch = { x: 0, y: 0, active: false }
     this.tilt = { x: 0, y: 0 }
     this.time = 0
+    this._lastFrameAt = performance.now()
+    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
     this.mode = 0
     this.gradPhase = 0
     this.zOffset = 0
@@ -287,7 +289,7 @@ export class VisualEngine {
     }
     this.uni = {}
     for (const n of ["uTime", "uZ", "uFov", "uRadius", "uResolution", "uCenter",
-      "uBass", "uMid", "uHigh", "uBreath", "uInkFar", "uInkMid", "uInkNear", "uMode", "uModeTwist", "uGradPhase",
+      "uBass", "uMid", "uHigh", "uBeat", "uBreath", "uInkFar", "uInkMid", "uInkNear", "uMode", "uModeTwist", "uGradPhase",
       "uAlphaMin", "uAlphaMax", "uExposure",
       "uPeristalsis", "uLean", "uTwist", "uSag", "uSpread", "uBlink", "uDither"]) {
       this.uni[n] = gl.getUniformLocation(this.prog, n)
@@ -413,7 +415,11 @@ export class VisualEngine {
   }
 
   update(audioData) {
-    this.time += 0.005
+    const now = performance.now()
+    const frames = Math.min(2, Math.max(0, (now - this._lastFrameAt) / (1000 / 60)))
+    this._lastFrameAt = now
+    const motion = this.reducedMotion ? 0.15 : 1
+    this.time += 0.005 * frames * motion
     const bass = Math.max(0, Math.min(1, audioData?.bass || 0))
     const mid = Math.max(0, Math.min(1, audioData?.mid || 0))
     const high = Math.max(0, Math.min(1, audioData?.high || 0))
@@ -421,12 +427,12 @@ export class VisualEngine {
     this.bass = bass
     this.mid = mid
     this.high = high
+    this.beat = Math.max(0, Math.min(1, audioData?.beat || 0))
     this.audioBoost = average * 0.5
 
     // Breathing: a slow swell independent of the music, so the tunnel is alive
     // even in a quiet passage. ~9s period.
-    const now = performance.now()
-    this.breath = 1 + 0.05 * Math.sin(now * 0.0007)
+    this.breath = 1 + 0.05 * motion * Math.sin(now * 0.0007)
 
     // Blink: a lid sweeping the length of the tube in about 380ms, then a long
     // wait. The interval is deliberately not a round number and carries a wide
@@ -473,7 +479,7 @@ export class VisualEngine {
     const isPressed = this.mouse.down
     const beat = 1 + this.heart * 0.9
     const speed = this.config.speed * this.posture.speedScale * beat * (1 + this.bass * 0.18)
-    this.zOffset += isPressed ? speed : -speed
+    this.zOffset += (isPressed ? speed : -speed) * frames * motion
 
     const interactionX = this.touch.active ? this.touch.x : this.mouse.x
     const interactionY = this.touch.active ? this.touch.y : this.mouse.y
@@ -572,6 +578,9 @@ export class VisualEngine {
     gl.uniform1f(u.uAlphaMax, INK_ALPHA_MAX)
     gl.uniform1f(u.uExposure, (0.85 + (this.audioBoost || 0) * 0.3) * post.exposure)
 
+    // The original wireframe remains the skeleton; one-pixel particles give it
+    // a living, granular surface, as in the MASTER face.
+    gl.drawArrays(gl.POINTS, 0, this.vertexCount || 0)
     if (this.lineVertexCount > 0) {
       const bindLine = (buf, loc) => {
         if (loc < 0) return
