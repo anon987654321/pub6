@@ -163,24 +163,35 @@ export class AudioEngine {
   // once — attaching per track throws InvalidStateError on the second one.
   #ensureAnalyser() {
     if (this.analyser) return true
+    if (this._audioSource || this._analysisUnavailable) return false
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext
       if (!Ctx || !this.audio) return false
       this.audioContext = new Ctx()
-      const source = this.audioContext.createMediaElementSource(this.audio)
-      this.analyser = this.audioContext.createAnalyser()
-      this.analyser.fftSize = 2048
-      this.analyser.smoothingTimeConstant = 0.58
-      source.connect(this.analyser)
-      // Through the analyser to the speakers, not in parallel: a
-      // MediaElementSource is *moved* into the graph, so skipping this leaves
-      // the page silent while the numbers keep arriving.
-      this.analyser.connect(this.audioContext.destination)
-      this.bins = new Uint8Array(this.analyser.frequencyBinCount)
+      const analyser = this.audioContext.createAnalyser()
+      analyser.fftSize = 2048
+      analyser.smoothingTimeConstant = 0.58
+      analyser.connect(this.audioContext.destination)
+      // Attach the media element last: an attached source cannot be attached
+      // again. If analyser setup fails, keep the native playback path intact.
+      this._audioSource = this.audioContext.createMediaElementSource(this.audio)
+      try {
+        this._audioSource.connect(analyser)
+      } catch (error) {
+        this._audioSource.connect(this.audioContext.destination)
+        throw error
+      }
+      this.analyser = analyser
+      this.bins = new Uint8Array(analyser.frequencyBinCount)
       return true
-    } catch (err) {
-      console.warn("radio_brgen_tunnel: analyser unavailable, playing without it", err)
+    } catch (error) {
+      console.warn("radio_brgen_tunnel: analyser unavailable", error)
       this.analyser = null
+      this._analysisUnavailable = true
+      if (!this._audioSource) {
+        this.audioContext?.close?.().catch(() => {})
+        this.audioContext = null
+      }
       return false
     }
   }
@@ -204,6 +215,9 @@ export class AudioEngine {
     this.#clearEmbed()
     this._requested = true
     this.isPlaying = false
+    this._previousBins = null
+    this._previousBass = 0
+    this.beat = 0
     this._loading = true
     this.startTime = performance.now()
     this.updateTrackDisplay("Loading")
@@ -422,15 +436,14 @@ export class AudioEngine {
 
   getAudioData() {
     if (!this.isPlaying) {
-      this.beat *= 0.72
-      return { bass: 0, mid: 0, high: 0, average: 0, beat: this.beat, flux: 0 }
+      return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0 }
     }
 
     // Real spectrum when we are serving the file ourselves. The sine wave this
     // replaced was not a placeholder for a missing feature — it was the only
     // thing possible while every track was a cross-origin YouTube embed, which
     // is why the tunnel appeared to react to music it could not hear.
-    if (this.currentIsLocal && this.analyser && this.bins) {
+    if (this.currentIsLocal && this.analyser && this.bins && this.audioContext?.state === "running") {
       this.analyser.getByteFrequencyData(this.bins)
       const len = this.bins.length
       const bassEnd = Math.max(1, Math.floor(len * BAND_BASS))
@@ -498,6 +511,7 @@ export class AudioEngine {
     this._requested = false
     this.isPlaying = false
     this._loading = false
+    this.beat = 0
     this.#clearEmbed()
     if (this.audio) this.audio.pause()
     this.updateTrackDisplay("Stopped")
