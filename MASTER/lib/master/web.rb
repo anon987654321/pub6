@@ -249,14 +249,20 @@ module Master
       heading = CGI.escapeHTML(page.fetch("heading"))
       paragraphs = page.fetch("paragraphs").values.map { |text| "<p>#{CGI.escapeHTML(text)}</p>" }.join
       description = CGI.escapeHTML(page.fetch("paragraphs").values.first)
-      english_url = "#{@origin}/about"
-      norwegian_url = "#{@origin}/about/nb"
-      canonical = locale == "nb" ? norwegian_url : english_url
       style = "html{color-scheme:dark}body{background:#080808;color:#eee;font:1rem/1.6 system-ui,sans-serif;margin:3rem auto;padding:0 1rem;max-width:42rem}a{color:inherit;display:inline-flex;align-items:center;min-height:44px;min-width:44px}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = "default-src 'none'; style-src 'sha256-#{Digest::SHA256.base64digest(style)}'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       response["Permissions-Policy"] = permissions_policy(preview: true)
-      response.body = <<~HTML
+      response.body = about_page_html(locale, copy: copy, heading: heading, paragraphs: paragraphs, description: description, style: style)
+    end
+
+    # The style hash in the CSP pins the one inline sheet; the canonical and
+    # hreflang links mirror the two served locales.
+    def about_page_html(locale, copy:, heading:, paragraphs:, description:, style:)
+      english_url = "#{@origin}/about"
+      norwegian_url = "#{@origin}/about/nb"
+      canonical = locale == "nb" ? norwegian_url : english_url
+      <<~HTML
         <!doctype html>
         <html lang="#{locale}"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

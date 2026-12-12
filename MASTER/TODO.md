@@ -417,7 +417,15 @@ PR #2: retire the unconditional 300-line file finding; retain method-body
 length as a review signal, excluding blank and comment-only lines. Preserve
 strict admitted-file write scope instead of granting recursive directory
 creation authority. Existing historical fixtures remain as counterexamples.
-Current-revision full-suite acceptance remains outstanding.
+Current-revision full-suite acceptance verified 2026-12-12 at `80edfb1c`:
+the dogfood gate requires `master check MASTER` clean, and the core's own
+long-method leads were closed through cohesive-phase extractions (`cfc78ca8`
+and siblings), so `rake verify` passes end-to-end on the current revision —
+dogfood PASS with 0 findings across 185 measured files, agent-contract
+parity PASS, 995 runs, 8,986 assertions, zero failures, errors or skips, and
+the boot smoke PASS (independently re-run on hosted Linux, Ruby 3.4.7 with
+the user-space sysroot). The over-eager-split guard stays in force against
+fragmenting extractions.
 
 ## Scientific invention and physical embodiment
 

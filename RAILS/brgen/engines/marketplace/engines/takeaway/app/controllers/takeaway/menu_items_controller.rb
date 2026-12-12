@@ -65,5 +65,5 @@ class Takeaway::MenuItemsController < Takeaway::BaseController
   end
 
   def set_restaurant = (@restaurant = find_by_slug_or_id(Current.user.takeaway_restaurants, params[:restaurant_id]))
-  def item_params = params.require(:takeaway_menu_item).permit(:name, :description, :price_cents, :available, :vegetarian, :vegan, :photo, :menu_category_name)
+  def item_params = params.expect(takeaway_menu_item: [ :name, :description, :price_cents, :available, :vegetarian, :vegan, :photo, :menu_category_name ])
 end

@@ -159,8 +159,10 @@ class Takeaway::OrdersController < Takeaway::BaseController
   # The form sends the tip in kroner (tip_kroner); tip_cents stays permitted
   # for callers that already post it.
   def order_params
-    params.require(:takeaway_order)
-          .permit(:delivery_address, :special_instructions, :tip_kroner, :tip_cents, :scheduled_for)
+    order = params.require(:takeaway_order)
+    raise ActionController::ParameterMissing, :takeaway_order unless order.is_a?(ActionController::Parameters)
+
+    order.permit(:delivery_address, :special_instructions, :tip_kroner, :tip_cents, :scheduled_for)
   end
   # Never silently replace a diner's intended order with a smaller ticket.
   # The same rule will protect priced options when the item sheet is restored.

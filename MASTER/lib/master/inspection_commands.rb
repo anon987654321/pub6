@@ -260,10 +260,7 @@ module Master
       elsif args == ["--audit"]
         law_audit(constitution)
       elsif args == ["--sources"]
-        sources = constitution.data.fetch("craft_sources")
-        @io.puts JSON.pretty_generate(sources.fetch("references").transform_values do |entry|
-          entry.merge("evidence_class" => entry.fetch("evidence_class", sources.fetch("evidence_class")))
-        end)
+        @io.puts craft_source_listing(constitution)
       elsif args.first == "--related" && args.size == 2
         @io.puts JSON.pretty_generate(constitution.related_laws(args.last))
       elsif args.first == "--search"
@@ -275,6 +272,14 @@ module Master
     rescue ArgumentError, SystemCallError => e
       Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
       2
+    end
+
+    # Craft lineages inform the laws; each reference carries its evidence class.
+    def craft_source_listing(constitution)
+      sources = constitution.data.fetch("craft_sources")
+      JSON.pretty_generate(sources.fetch("references").transform_values do |entry|
+        entry.merge("evidence_class" => entry.fetch("evidence_class", sources.fetch("evidence_class")))
+      end)
     end
 
     # The index is semantic; the complete Git patch also exposes comments,

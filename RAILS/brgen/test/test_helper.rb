@@ -14,6 +14,15 @@ require "rails/test_help"
 # keep working unchanged.
 Brgen::CitySeed.sync! if defined?(Brgen::CitySeed) && ActiveRecord::Base.connection.table_exists?(:cities)
 
+# Parallel workers do not inherit the forked parent's rows: each worker gets a
+# database cloned from the schema alone, so the boot-time sync above never
+# reaches them and host admission answers 503 for every recognized host. The
+# catalogue is idempotent, so re-syncing it in every worker costs one upsert
+# pass and restores what the boot sync intended.
+ActiveSupport::TestCase.parallelize_setup do |_worker|
+  Brgen::CitySeed.sync! if defined?(Brgen::CitySeed) && ActiveRecord::Base.connection.table_exists?(:cities)
+end
+
 require "shared/test_defaults"
 
 module ActiveSupport

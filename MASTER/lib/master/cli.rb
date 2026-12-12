@@ -262,21 +262,24 @@ module Master
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::PartialRelease => e
-      token = @env["MASTER_DEPLOY_RETRY_TOKEN"]
-      if args.include?("--release") && token&.match?(/\A[0-9a-f]{48}\z/) && @env["MASTER_DEPLOY_REVISION"]&.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
-        @io.puts "redeploy-partial0: #{token}"
-        @io.flush
-      end
+      emit_redeploy_token(args, "redeploy-partial0")
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::RevisionAdvanced => e
-      token = @env["MASTER_DEPLOY_RETRY_TOKEN"]
-      if args.include?("--release") && token&.match?(/\A[0-9a-f]{48}\z/) && @env["MASTER_DEPLOY_REVISION"]&.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
-        @io.puts "redeploy-retry0: #{token}"
-        @io.flush
-      end
+      emit_redeploy_token(args, "redeploy-retry0")
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
       Result.new(status: "FAIL", reason: e.message, reply: "")
+    end
+
+    # A detached follow worker asks for exactly one retry or partial signal
+    # per invocation; the token binds the signal to this dispatch.
+    def emit_redeploy_token(args, marker)
+      token = @env["MASTER_DEPLOY_RETRY_TOKEN"]
+      return unless args.include?("--release") && token&.match?(/\A[0-9a-f]{48}\z/) &&
+                    @env["MASTER_DEPLOY_REVISION"]&.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+
+      @io.puts "#{marker}: #{token}"
+      @io.flush
     end
 
     def scheduled_release_result

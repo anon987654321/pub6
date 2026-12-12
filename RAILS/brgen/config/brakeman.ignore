@@ -21,30 +21,7 @@
       "cwe_id": [
         89
       ],
-      "note": "Every search token reaches SQL through connection.quote; category ids pass through Integer(); the rest is constant SQL. ORDER BY cannot take bind parameters."
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "b179345fc8b821a5ebc7583926bda4802155c75b71c7c48e5877675441e38c35",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "engines/dating/app/models/dating/profile.rb",
-      "line": 108,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Arel.sql(\"#{\"CASE\\n  WHEN dating_profiles.last_active_at IS NULL THEN 3\\n  WHEN dating_profiles.last_active_at > datetime('now', '-2 days')  THEN 0\\n  WHEN dating_profiles.last_active_at > datetime('now', '-14 days') THEN 1\\n  ELSE 2\\nEND\\n\".squish} ASC,\\ndating_profiles.prompts_count DESC,\\n((dating_profiles.id * #{Integer(((Digest::MD5.hexdigest(\"#{seed}:#{viewer.id}\")[0, 6].to_i(16) % 996) + 1))}) % #{Integer(997)}) ASC\\n\".squish)",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "Dating::Profile",
-        "method": "Dating::Profile.ranked_for"
-      },
-      "user_input": "Integer(((Digest::MD5.hexdigest(\"#{seed}:#{viewer.id}\")[0, 6].to_i(16) % 996) + 1))",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": "Both interpolated values are integers by construction (Integer() on a digest-derived multiplier and a constant modulus) and the CASE text is a constant; neither is reachable from user input. ORDER BY cannot take bind parameters."
+      "note": "Every search token reaches SQL through connection.quote; category ids pass through Integer(); the rest is constant SQL. ORDER BY cannot take bind parameters. The fingerprint moved to e63aba2f in one sandbox scan only because that sandbox's interpreter shipped a bundled prism 0.19 without Prism::Translation, which forced brakeman onto its fallback parser; with the prism 2.1 the bundle pins, the original fingerprint applies again."
     },
     {
       "warning_type": "SQL Injection",
