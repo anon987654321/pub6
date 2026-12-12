@@ -33,7 +33,6 @@ class Takeaway::Order < ApplicationRecord
     "delivered" => [],
     "cancelled" => [],
   }.freeze
-  CENTS_PER_KRONE = 100.0
 
   # How long an unaccepted cart stays open. The kitchen has not confirmed it,
   # so the only thing expiring is the reader's own intent — long enough to

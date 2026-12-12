@@ -45,7 +45,6 @@ class Takeaway::Restaurant < ApplicationRecord
 
   def cuisine_label = self.class.cuisine_label(cuisine_type)
   SORTS = %w[popular delivery_fee minimum_order].freeze
-  CENTS_PER_KRONE = 100.0
 
   # Upper bound on a stated delivery radius. Bergen end to end is about 10 km
   # (see Order::Delivery::DISPATCH_RADIUS_KM), so anything beyond this reads as
