@@ -1,0 +1,69 @@
+# OPENBSD backlog
+
+Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the OPENBSD entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
+
+## Current priorities
+
+1. Reconcile [#81](https://github.com/anon987654321/pub6/pull/81) uptime-inventory and relayd failure fixes, and [#82](https://github.com/anon987654321/pub6/pull/82) off-host release verification. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
+2. Recheck the fourteen active Slave-DNS domains against [RAILS/apps.yml](../RAILS/apps.yml): primary and secondary SOA/NS, transfer parity, delegation, DS/DNSKEY chains and TLS. Temporary unsigned admission is not a DNSSEC PASS. Registrar/secondary failures require external confirmation; do not mutate dormant domains or rotate keys as a permission fix.
+3. Verify pf, httpd, ACME, relayd, NSD, SMTPD and unprivileged rc.d routing together; inspect WebSocket forwarding, liveness/readiness, runtime bundle and asset identity, and rollback of the exact revision. Preserve host-only secrets and live crontab state.
+4. Reconcile legacy environment keys and helper paths, including the old Rails-root references; migrate consumers together with off-host tests and a compatible installed-host cutover. Check watchdog, resource guard, alert relay and crontab integration.
+5. Rehearse backup and clean-host restoration off-host. Release only with authorized exact-revision evidence, strict host-key identity, resource admission and serial execution. No repair, scan, test, dependency installation or build on vm23. Live production acceptance is unproved.
+6. Finish cosmetic inventory 241–260 and relevant shared root/documentation work without altering native configuration semantics. [Host README](README.md) owns architecture and operational facts.
+
+## Historical proposal acceptance
+
+These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
+
+- [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
+
+## Implementation and acceptance
+
+Migrated open implementation and evidence requirements.
+
+- [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
+  an obsolete Rails-root environment key and path; migrate service, deployer
+  and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`
+  lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
+  which MASTER paths the VPS vendors before migration. The three stylesheet
+  traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
+  Brgen tests use their owning checkout, not old per-app mirrors. Legacy
+  production service flags and installed helper paths require a separate
+  compatible cutover. At `49a5483`, all three old traversals and their shared
+  replacement select exactly 79 stylesheets. The engine layout, checkout
+  selection and fallback tests pass (11 runs, 874 assertions); the design
+  projection, rhythm and fallback checks pass. App-level Rails tests and
+  installed-host compatibility remain unverified.
+
+## Convergence and evidence
+
+Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
+
+- [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
+
+- [ ] `openbsd_appliance` — vm23 deploy, restore, DNS, TLS and resource proof
+
+- [ ] `recovery` — Off-host backup and clean-host restore
+
+- [ ] `openbsd_runner_acceptance` — Updated full OpenBSD runner and native proof on the supported host
+
+## Operator-dependent acceptance
+
+These require the named environment, evidence or operator decision; do not manufacture acceptance.
+
+- [ ] `shell_init_credential_rotation` — credential
+- [ ] `unregistered_domains` — registrar
+- [ ] `watched_all_target_deploy` — console
+- [ ] `deploy_failure_trap_window` — console
+- [ ] `second_offhost_backup_and_key_recovery` — console
+- [ ] `dnssec_ds_at_registrars` — registrar
+- [ ] `monitoring_and_crontab_on_vm23` — console
+- [ ] `two_consecutive_deploys` — console
+- [ ] `syspatch_in_a_console_window` — console
+- [ ] `full_check_after_deploy` — console
+- [ ] `privilege_migration_on_vm23` — console
+- [ ] `manual_pages_on_openbsd` — console
+- [ ] `prompt_parity_on_a_live_openbsd_shell` — console
+- [ ] `openbsd_native_suite` — console
+- [ ] `outbound_http_host_egress` — console
+- [ ] `csp_enforced_on_vm23` — console

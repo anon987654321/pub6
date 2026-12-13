@@ -15,6 +15,20 @@ Live vm23 deployment remains deferred until explicitly authorized. Horizon
 items require the recorded pick/workstream and normal Law-gated admission.
 Paid operations and external rights decisions retain their existing gates.
 
+## Current MASTER priorities
+
+Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
+
+1. Reconcile [#75](https://github.com/anon987654321/pub6/pull/75), [#76](https://github.com/anon987654321/pub6/pull/76), [#79](https://github.com/anon987654321/pub6/pull/79), [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) against current main; integrate only independently reviewed changes. [#78](https://github.com/anon987654321/pub6/pull/78) overlaps the root handoff reconciliation already landed at `bed45d7`.
+2. Finish /fix transition supervision, bounded provider recovery, resumable missions and exact-revision receipts. A prior full repair reported repeated 504s; no completion claim.
+3. Prove reciprocal independent council, alternatives, rendered/audio evidence and measured convergence; distinguish fixtures from live inference.
+4. Complete non-local operations, free-provider and sandbox admission, one command surface, secure publication and local-first speech. Preserve privacy and existing capabilities.
+5. Integrate terminal and face work, then measure real devices, HTTPS, input, animation, microphone, latency and accessibility. Preserve legacy ingress, paid API and pairing until separately verified.
+6. Reconcile the UX campaign, 300-item cosmetic inventory and historical findings at their owners; run current-revision acceptance off-host before authorized release.
+
+Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md), [BIZ](../BIZ/TODO.md).
+
+
 ## Execution order
 
 - [ ] Secure credentials and establish supported checkout/runtime.
@@ -151,6 +165,8 @@ Paid operations and external rights decisions retain their existing gates.
 
 ## /fix MASTER open decisions
 
+Tree-owned open entries are tracked in [OPENBSD](../OPENBSD/TODO.md); historical evidence remains here.
+
 - [x] Verify typed syntax receipts on the current runtime. Off-host Ruby 3.3.8,
   revision `f9f83c6`: `test/test_agent.rb`, 38 runs, 311 assertions, no failures,
   errors or skips. Syntax receipts bind the final file hash and prove syntax
@@ -160,21 +176,10 @@ Paid operations and external rights decisions retain their existing gates.
 - [x] /fix RAILS: move Brgen surface inventory and engine traversal to
   `MASTER/tools/rails/operator/brgen_vertical_surfaces.rb`; update MASTER consumers,
   the Rails test loader and mirror archive. The inventory stays one owner.
-- [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
-  an obsolete Rails-root environment key and path; migrate service, deployer
-  and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`
-  lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
-  which MASTER paths the VPS vendors before migration. The three stylesheet
-  traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
-  Brgen tests use their owning checkout, not old per-app mirrors. Legacy
-  production service flags and installed helper paths require a separate
-  compatible cutover. At `49a5483`, all three old traversals and their shared
-  replacement select exactly 79 stylesheets. The engine layout, checkout
-  selection and fallback tests pass (11 runs, 874 assertions); the design
-  projection, rhythm and fallback checks pass. App-level Rails tests and
-  installed-host compatibility remain unverified.
 
 ## December proposal disposition
+
+Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md) and [BIZ](../BIZ/TODO.md); historical evidence remains here.
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
 The PRs retain their original proposal text and history. This is the single
@@ -235,9 +240,6 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 - [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests. (Items 3, 4, 7 and 8 verified by execution 2026-12-10: `master law --diff HEAD` reports base and working digests with changed locations; `rake verify` runs `agent-contracts --check` first — parity check PASS at the current revision; `master sandbox --json` emits the machine-readable inventory; `master research claims` records the claim inventory. #30 stays open for its council and scientific-review gates.)
 - [x] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts. (All eight items verified against current owners 2026-12-10; receipts recorded with the #31 disposition above and in the GLM RAILS /fix receipt. App-level runtime acceptance remains under Operator-dependent acceptance.)
-- [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
-- [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
-- [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
 - [ ] Resolve #29 with truthful accessible media descriptions and rendered review; nonempty generated labels are not sufficient evidence.
 - [ ] Review remaining legacy-restoration PRs #13–16 for unique capabilities not retained in current owners, without wholesale restoration.
 - [ ] Reconcile all PR dispositions against exact current revisions and close only with truthful evidence; retain rejected diffs in GitHub history.
@@ -429,6 +431,8 @@ fragmenting extractions.
 
 ## Scientific invention and physical embodiment
 
+Tree-owned open entries are tracked in [BIZ](../BIZ/TODO.md); historical evidence remains here.
+
 Future operator brief, 2026-12-06: explore whether MASTER can support physical
 embodiment, civil spacecraft and ocean research, additive fabrication and
 non-chemical propulsion. This is research, not an approved vehicle, budget,
@@ -438,10 +442,7 @@ reusable scientific method; STUDIO owns generic fabrication tools.
 
 - [ ] Design a domain-neutral research workflow using existing provenance, council, receipts and verification: exact source, claim identity, scope, assumptions, uncertainty, contrary evidence, next discriminating test and revision history.
 - [ ] Separate mathematical consistency, testable hypothesis, controlled observation, independent replication and qualified subsystem/mission acceptance. Preserve null and negative results; never elevate simulation, model votes or publication into experimental evidence.
-- [ ] Investigate established non-chemical momentum exchange separately from speculative metric, vacuum and reactionless claims. Require conservation-law accounting, unresolved-physics disclosure and independent review; no asserted thrust, transmedium capability or flight readiness without evidence.
-- [ ] Research benign physical embodiment, materials qualification, digital twins, process traceability and non-flight prototypes, with explicit interface, energy, environmental and safety constraints. Compare conventional manufacture with additive processes; no claim of complete self-replication.
 - [ ] Develop literature/source verification and adversarial artifact review before proposing controlled research; record null hypotheses, uncertainty and plausible conventional explanations. Human experts retain experimental authorization and safety-critical control.
-- [ ] Scope BIZ feasibility and business case by customer need, qualified partners, regulatory/safety review, costs, stop conditions and evidence gates. No hardware procurement, powered flight, deep-water operation or funding submission is authorized by this entry.
 
 The original concept is a research direction. The first deliverable is a
 traceable evidence review, not a propulsion blueprint or an operational craft.
@@ -479,6 +480,8 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 - [ ] Prove native OpenBSD startup, TLS routing, resource limits and restoration of the retained release before any production cutover. Do not run the rehearsal or heavy tests on vm23.
 
 ## Recent /fix and product requirements
+
+Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md) and [BIZ](../BIZ/TODO.md); historical evidence remains here.
 
 2026-12-07: revision `66939975462e928400b224c5294aa89ebab4d3cd` passed 216 MASTER tests, 4,268 assertions, no failures/errors/skips, and zero findings across 84 measured files. Static perceptual review distinguishes explicit visible FAIL from absent evidence, binds reviews to owned input fingerprints, and feeds concrete visual rejection into another scoped repair pass. Scripted lifecycle tests prove revision and unchanged-rejection termination; they do not prove a live local model can produce a successful visual repair. Independent rendered candidate comparison and live model acceptance remained open at that revision.
 
@@ -843,12 +846,12 @@ directories and native files only. Facts that still govern current work:
 - [ ] Finish minimal MASTER/web face, logo, mic/camera/battery, terminal and prompt.
 - [ ] Remove obsolete chrome without losing essential controls or accessibility.
 - [ ] Verify single volumetric particle renderer, sculptures, morphs, stillness, asset parity and context recovery.
-- [ ] Verify RG-69 audio, sequencing, mobile install, analog texture and instrument emulation.
 - [ ] Improve cinematography-specific critique within the existing council.
-- [ ] Verify BIZ document-specific composition, print output and accessibility.
 - [x] Reconcile obsolete ASCII/WebGL-off fallback acceptance wording (source contract only; browser proof remains open).
 
 ## Convergence workstreams
+
+Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md) and [BIZ](../BIZ/TODO.md); historical evidence remains here.
 
 Historical owner: `MASTER/convergence.yml` at the recovery baseline. Reconcile against current
 `MASTER/constitution.yml`, `MASTER/lib/master/` and their tests; do not claim
@@ -856,11 +859,9 @@ that the retired registry exists or mark historical work complete without proof.
 
 ### missing (1)
 
-- [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
 ### partial (31)
 
-- [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
 - [ ] `event_replay` — Canonical event vocabulary, provenance and replay
 - [x] `task_scoped_prediction` — Keep event prediction streams separate across correlated tasks
@@ -870,15 +871,11 @@ that the retired registry exists or mark historical work complete without proof.
 - [ ] `task_outcome_learning` — Per-target /fix outcome prediction from hashed terminal receipts, scored before learning
 - [x] `cognition_learning_benchmark` — Prequential outcome benchmark with a no-learning ablation and a constant baseline
 - [ ] `browser_proof` — Rendered geometry, accessibility and performance evidence
-- [ ] `search_quality` — Search relevance, explanations and quality corpus
-- [ ] `moderation_governance` — Moderation evidence, appeals and audit
 - [ ] `installation` — One-command host-aware installation and truthful doctor output
 - [ ] `structural_craft` — SEAMLESS_INTEGRATION: contextual review for all changes, cause correction, subtraction, owner-based repair scopes, advisory complexity signals and council challenge. Run current-revision tests and live model acceptance before checking.
 - [ ] `unified_command_language` — One semantic command surface across CLI web voice and device
-- [ ] `media_effects` — Ruby-native analog audio and image processing
 - [x] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority (verified 2026-12-10: `RAILS/__shared/app/services/shared/outbound_http.rb` owns the one rule and `RAILS/test/outbound_http_test.rb` proves it on bare Ruby — 44 runs, 136 assertions, zero failures; `Fediverse::Client` rides it)
 - [x] `brgen_feed_ranking_deterministic` — Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
-- [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
 - [x] `master_face_breath` — The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier (verified 2026-12-10 in real Chromium on this revision: the gather gates motion for 5.2 seconds from session origin, then the idle field settles to the 83ms breath cadence — measured 12 draws per second with every active condition resting; exactly one canvas carries the identity at all three viewports)
 - [ ] `master_voice_browser_dsp` — The browser builds the declared character presets - ring-mod aeval shapes, WaveShaper acrusher bits, the asetrate idiom as one modulated-delay shifter
 - [ ] `master_voice_cooler_default` — Doubler and the room ship on as the default voice; ionosphere, midnight and shortwave are one env var away
@@ -896,32 +893,17 @@ that the retired registry exists or mark historical work complete without proof.
 - [ ] `external_git_root_boundary` — An authorised external Git root may be observed read-only without local effects crossing into it
 - [ ] `cli_session_receipt_observability` — A redacted run-specific receipt exposes the event ledger result without prompt text, tool arguments or raw stdout
 - [ ] `interaction_campaign_400` — Exact interaction and fault coverage for the 400-case campaign without mapping unrelated tests
-- [ ] `biz_document_family_pipeline` — Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
 - [ ] `historical_finding_reconciliation` — Remaining historical P01-P11 findings are reconciled against Git history and their live source/test owners
 - [x] `redundant_core_require_cleanup` — REDUNDANT_CORE_REQUIRE findings are reviewed and removed only through governed /fix with before/after proof (reconciled 2026-12-10: the REDUNDANT_CORE_REQUIRE detector does not exist in pub6; the require-graph health it chased is owned today by `Scan.cross_tree_dependencies` (run in every /fix integration review) and RAILS' `check_requires_resolve_test`; no such findings exist on the current tree to clean)
-- [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
-- [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
 - [ ] `master_pair_admin_surface` — Authenticated pairing issue, list, revoke and token-free lifecycle audit
-- [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
-- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed
 
 ### evidence (20)
 
 - [ ] `voice_local_first` — Local-first speech ladder and real microphone proof
 - [ ] `face_semantic_motion` — Large 3D face semantic motion and real-browser/device proof
-- [ ] `rails_product_completion` — Production marketplace/auth/media flows
-- [ ] `openbsd_appliance` — vm23 deploy, restore, DNS, TLS and resource proof
-- [ ] `dilla_music` — Musical quality, authenticity and listening decisions
-- [ ] `recovery` — Off-host backup and clean-host restore
 - [ ] `personal_companion` — Resident voice-first phone companion
 - [x] `master_current_revision_acceptance` — Focused MASTER source, law, CLI, media and recovery suites on one compatible Ruby revision (verified 2026-12-10 on this revision: the complete MASTER suite ran green on one compatible runtime — Ruby 3.2.6 with zsh 5.9, libvips 8.18.1 and Nokogiri present in the sandbox — 872 runs, 8,064 assertions, zero failures, errors or skips, including the media (libvips) and browser/compare tests that the earlier receipts had to skip or leave red on missing dependencies; the one standing red the run exposed (readiness refusal had lost its /redeploy gate hints) was repaired in the same run)
-- [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
-- [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
-- [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
 - [ ] `master_cli_latency_and_input` — CLI boot, first token, completed reply, memory and input responsiveness are measured on supported hardware
-- [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
-- [ ] `openbsd_runner_acceptance` — Updated full OpenBSD runner and native proof on the supported host
-- [ ] `studio_current_revision_acceptance` — Full STUDIO check, Dilla and LoRA focused suites on the current supported runtime
 - [ ] `law_baymard_acceptance` — Law parity and Baymard UX gates on the supported toolchain
 - [ ] `whole_repository_fix` — One genuine four-report /fix over MASTER, RAILS, OPENBSD and STUDIO with BIZ document review
 - [ ] `shared_checkout_concurrency` — Shared-checkout lock ownership, interruption cleanup and path-scoped commit remain safe with another writer
@@ -930,113 +912,23 @@ that the retired registry exists or mark historical work complete without proof.
 
 ## Capability gaps
 
+Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md) and [STUDIO](../STUDIO/TODO.md); historical evidence remains here.
+
 Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from pub6. Picked items are not automatically accepted.
 
-- [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
-- [ ] `brgen_cold_start_feed` (open) — cold-start feed as follows union city popular
-- [ ] `brgen_creator_monetization` (open) — creator monetization
-- [ ] `brgen_activitypub_inbound` (open) — inbound ActivityPub storage
-- [ ] `brgen_recurring_events` (open) — recurring events / ticketing beyond an external link
-- [ ] `brgen_city_population_seeds` (open) — city population in seeds
-- [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
-- [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
-- [ ] `messenger_notify_suppression` (picked) — notification suppressed while its conversation is open
-- [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
-- [ ] `marketplace_ai_recs` (open) — AI recommendations
-- [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing
-- [ ] `marketplace_contact_relay` (open) — anonymised buyer-seller contact relay
-- [ ] `marketplace_liquidity` (open) — liquidity signals (empty categories, unmet demand)
-- [ ] `marketplace_paid_boosts` (open) — paid listing boosts and category/homepage placement
-- [ ] `marketplace_seller_analytics` (open) — seller, listing and promotion analytics
-- [ ] `dating_premium_boost` (open) — premium memberships / boost / super-like purchases
-- [ ] `playlist_creator_donations` (open) — creator donations / ad-free tier
-- [ ] `referral_reward_consumption` (open) — member-visible benefits for playlist_pro and dating_pro entitlements
-- [ ] `takeaway_pro_surface` (open) — takeaway Pro (restaurant promotion, coupons, loyalty)
-- [ ] `tv_live_stream_infra` (open) — live stream infrastructure
-- [ ] `maps_poi_substrate` (picked) — places as the POI substrate every vertical can query
-- [ ] `commerce_shared_domain` (open) — one shared Commerce/Ledger/Campaign/Entitlements domain consumed by the verticals
-- [ ] `commerce_private_seller_verification` (open) — seller verification badge for a seller with no shop
-- [ ] `commerce_local_ads` (open) — self-service local advertising (CPC/CPM/fixed, geo and time targeting)
-- [ ] `amber_fashion_embeddings` (open) — fashion embeddings
-- [ ] `amber_visual_similarity` (picked) — visual similarity search
-- [ ] `amber_fitting_room` (open) — virtual fitting room
-- [ ] `amber_mood_matcher` (open) — mood matcher
-- [ ] `amber_event_outfit_planner` (open) — event outfit planner
-- [ ] `amber_sustainable_resale` (open) — sustainable styles / resale
-- [ ] `amber_weather_suggestions` (open) — weather-based suggestions
-- [ ] `amber_outfit_whole_score` (open) — outfit scored as a whole (item scores minus clash); wears-well-with on items#show
-- [ ] `amber_trends_designers` (open) — global trends / local designer highlights
-- [ ] `amber_style_agents` (open) — style agents (MASTER integration)
-- [ ] `bsdports_multi_parsers` (open) — FreeBSD/NetBSD ports parsers
-- [ ] `bsdports_semantic_search` (open) — semantic package search
-- [ ] `bsdports_knowledge_graph` (open) — infrastructure knowledge graph
-- [ ] `bsdports_package_intel` (open) — OpenBSD package intelligence
-- [ ] `bsdports_cli_sponsorship` (open) — optional pay-what-you-want support handoff
 - [ ] `master_fleet_health` (picked) — dashboard sees only its own container - the three sibling apps sharing the 1GB box are invisible
 - [ ] `master_face_soothing` (picked) — the face has no stillness of its own - flash-class canvas filters, hard chrome, zero breath; operator asks for visually appealing and soothing
 - [ ] `master_voice_dsp_lanes` (picked) — the browser voice cannot build the declared character presets - aeval, acrusher and the asetrate/atempo idiom are server-only, so an enabled preset makes terminal and face two voices under one name again
 - [ ] `master_voice_cooler` (picked) — every character preset is disabled and the room is dry - the default voice carries no DSP character at all; operator asks for way cooler via digital sound processing and FM modulation
-- [ ] `dilla_corpus_depth` (picked) — Donuts sample credits are sourced and timing/form/lineage are recorded; note-by-note chord arrays still require listening
 - [ ] `free_model_lanes` (picked) — the free lane rides one OpenRouter free slug behind a stale 200/day quota assumption; the 2026 free-compute landscape - Groq's 14.4K/day free tier with free Whisper STT, OVH's keyless 2 RPM, OpenRouter's 50/day default with the $10 unlock to 1,000, the July 2026 GitHub Models retirement - is recorded nowhere
 
 ## Active Rails refinements
 
-Owner: [RAILS/refinements.yml](../RAILS/refinements.yml).
-
-- [ ] `shared-010` — Retire the .button-small class in favour of $compact-contexts; markup is meant
-- [ ] `shared-029` — Serve embed thumbnails from a first-party cache; loading them from the provider
+The 2 active entries are owned by [RAILS/refinements.yml](../RAILS/refinements.yml). Reconcile source and rendered evidence there, not in a duplicate checklist. See [RAILS backlog](../RAILS/TODO.md).
 
 ## Product horizon (aspirational; reconcile overlapping or already implemented slices)
 
-Owner: [RAILS/apps.horizon.yml](../RAILS/apps.horizon.yml).
-
-- [ ] brgen/core: AI feed ranking
-- [ ] brgen/core: cold-start feed as follows ∪ city popular, home and local tabs
-- [ ] brgen/core: creator monetization
-- [ ] brgen/core: inbound ActivityPub storage
-- [ ] brgen/core: recurring events / ticketing beyond an external link
-- [ ] brgen/core: messenger voice and video calls (WebRTC)
-- [ ] brgen/core: city population in seeds
-- [ ] brgen/core: messenger notification suppressed while its conversation is open
-- [ ] brgen/core: messenger complete enough to take over from Facebook Messenger for the operator's circle: E2EE, delivered-versus-read receipts, multi-device sessions, voice and video calls
-- [ ] brgen/subapp_takeaway: delivery-area validation and cart expiry
-- [ ] brgen/subapp_takeaway: merge takeaway into marketplace: food becomes a marketplace vertical on the commerce rail
-- [ ] brgen/subapp_tv: live stream infrastructure
-- [ ] brgen/subapp_dating: premium memberships / boost / super-like purchases
-- [ ] brgen/subapp_dating: two-sided ranked_for (looking_for both ways)
-- [ ] brgen/subapp_marketplace: AI recommendations
-- [ ] brgen/subapp_marketplace: coupons / referral credit / bundle pricing
-- [ ] brgen/subapp_marketplace: anonymised buyer-seller contact relay
-- [ ] brgen/subapp_marketplace: duplicate-listing detection
-- [ ] brgen/subapp_marketplace: Amazon / Kaufland.de / bol.com-class infrastructure: shipping-rate and label integrations, multi-currency, dispute and chargeback mediation, catalogue-scale search and independent scaling for the heavy surfaces
-- [ ] brgen/subapp_marketplace: design pass at catalogue scale: shelf, product page, buy box, checkout, tuned to the Amazon/bol class
-- [ ] brgen/subapp_playlist: creator donations / ad-free tier
-- [ ] brgen/subapp_playlist: SoundCloud + whyp.it-class creator surface: creator uploads, reposts, waveform comments, profiles that read as discographies
-- [ ] brgen/monetization: shared Commerce, Ledger and Campaign domains
-- [ ] brgen/monetization: seller verification badge for a seller with no shop
-- [ ] brgen/monetization: paid listing boosts and category/homepage placement
-- [ ] brgen/monetization: seller credits with a transparent ledger
-- [ ] brgen/monetization: seller, listing and promotion analytics
-- [ ] brgen/monetization: self-service local advertising (CPC/CPM/fixed, geo and time targeting)
-- [ ] brgen/monetization: takeaway Pro (restaurant promotion, coupons, loyalty)
-- [ ] brgen/monetization: business inbox and CRM on messenger
-- [ ] brgen/monetization: payments abstraction (refunds, invoices, VAT, reconciliation)
-- [ ] brgen/monetization: revenue dashboard (MRR, churn, conversion funnel)
-- [ ] brgen/monetization: marketplace liquidity signals (empty categories, unmet demand)
-- [ ] amber/wardrobe: fashion embeddings (pgvector)
-- [ ] amber/wardrobe: visual similarity search
-- [ ] amber/wardrobe: virtual fitting room
-- [ ] amber/wardrobe: mood matcher
-- [ ] amber/wardrobe: event outfit planner
-- [ ] amber/wardrobe: sustainable styles / resale
-- [ ] amber/wardrobe: weather-based suggestions
-- [ ] amber/wardrobe: outfit scored as a whole (item scores minus clash); wears-well-with on items#show
-- [ ] amber/wardrobe: global trends / local designer highlights
-- [ ] amber/wardrobe: style agents (MASTER integration)
-- [ ] bsdports/core: FreeBSD/NetBSD ports parsers
-- [ ] bsdports/core: semantic package search (pgvector)
-- [ ] bsdports/core: infrastructure knowledge graph
-- [ ] bsdports/core: OpenBSD package intelligence
+All 47 historical rows match the authoritative [RAILS horizon](../RAILS/apps.horizon.yml). See [RAILS backlog](../RAILS/TODO.md) for admission and acceptance; the [original inventory](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md#product-horizon-aspirational-reconcile-overlapping-or-already-implemented-slices) remains in Git.
 
 ## Operator-dependent acceptance
 
@@ -1081,62 +973,19 @@ These require the named external environment, evidence or decision, not silent i
 
 ### RAILS
 
-- [ ] `brgen_first_screen_in_chrome` — browser
-- [ ] `tenant_isolation_live` — browser
-- [ ] `messenger_journey_in_a_browser` — browser
-- [ ] `payments_in_provider_staging` — provider
-- [ ] `pwa_on_real_devices` — device
-- [ ] `city_registry_matches_dns_and_tls` — registrar
-- [ ] `journeys_in_all_three_apps` — browser
-- [ ] `amber_dashboard_geometry` — browser
-- [ ] `human_accessibility_participant_review` — rights
-- [ ] `maplibre_runtime_and_vendor_decision` — rights
-- [ ] `rails_stale_capture_source_reconciliation` — browser
-- [ ] `seo_canonical_host_browser_crawl` — browser
-- [ ] `visual_identity_acceptance` — browser
-- [ ] `radio_tunnel_rendered_review` — browser
-- [ ] `radio_whyp_tracks_imported` — console
-- [ ] `paid_plans_live` — credential
-- [ ] `checkout_steps_design` — material
-- [ ] `search_focus_shadow` — rights
-- [ ] `oauth_callbacks_live` — credential
-- [ ] `amber_outfits_on_the_real_catalogue` — material
-- [ ] `bsdports_lifecycle_on_openbsd` — console
+See [RAILS operator-dependent acceptance](../RAILS/TODO.md#operator-dependent-acceptance).
 
 ### OPENBSD
 
-- [ ] `shell_init_credential_rotation` — credential
-- [ ] `unregistered_domains` — registrar
-- [ ] `watched_all_target_deploy` — console
-- [ ] `deploy_failure_trap_window` — console
-- [ ] `second_offhost_backup_and_key_recovery` — console
-- [ ] `dnssec_ds_at_registrars` — registrar
-- [ ] `monitoring_and_crontab_on_vm23` — console
-- [ ] `two_consecutive_deploys` — console
-- [ ] `syspatch_in_a_console_window` — console
-- [ ] `full_check_after_deploy` — console
-- [ ] `privilege_migration_on_vm23` — console
-- [ ] `manual_pages_on_openbsd` — console
-- [ ] `prompt_parity_on_a_live_openbsd_shell` — console
-- [ ] `openbsd_native_suite` — console
-- [ ] `outbound_http_host_egress` — console
-- [ ] `csp_enforced_on_vm23` — console
+See [OPENBSD operator-dependent acceptance](../OPENBSD/TODO.md#operator-dependent-acceptance).
 
 ### STUDIO
 
-- [ ] `repository_visibility_and_history_containment` — rights
-- [ ] `wenche_subject_consent` — rights
-- [ ] `lora_source_refresh_and_paid_training` — provider
-- [ ] `private_media_and_history` — rights
-- [ ] `person_renders_and_duet_video` — material
-- [ ] `dilla_by_ear` — ears
-- [ ] `reference_workflow_with_a_real_link` — ears
-- [ ] `lora_route_end_to_end` — provider
-- [ ] `paid_media_cost_proof` — provider
+See [STUDIO operator-dependent acceptance](../STUDIO/TODO.md#operator-dependent-acceptance).
 
 ### BIZ
 
-- [ ] `biz_template_preserve_first` — material
+See [BIZ operator-dependent acceptance](../BIZ/TODO.md#operator-dependent-acceptance).
 
 ## UX acceptance
 
