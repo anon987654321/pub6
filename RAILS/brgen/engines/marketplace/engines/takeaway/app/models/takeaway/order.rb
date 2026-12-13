@@ -10,6 +10,18 @@ class Takeaway::Order < ApplicationRecord
   # The order form takes the tip in kroner; an empty field is no tip.
   kroner_field :tip_cents, blank: 0
 
+  # The form's datetime-local value is a city-local wall clock without an
+  # offset, so a naive cast reads it in UTC and moves every scheduled order by
+  # the zone difference. Read it in the app's zone; an unparseable string keeps
+  # failing the way the attribute cast fails today.
+  def scheduled_for=(value)
+    if value.is_a?(String)
+      parsed = Time.zone.parse(value)
+      value = parsed if parsed
+    end
+    super(value)
+  end
+
   tracks_activity created: "TakeawayOrderPlaced", source_vertical: "takeaway", actor: :user
 
   belongs_to :user
