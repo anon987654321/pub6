@@ -58,6 +58,34 @@ class LocaleContractTest < Minitest::Test
                           .map { |dir| rel(dir).delete_suffix("/config/locales") }
   end
 
+  # Every public section occurs exactly once; extra, missing or orphaned
+  # markers must fail even when a correct copy remains elsewhere.
+  def assert_about_blocks(readme, surfaces)
+    blocks = readme.scan(/^<!-- about:([a-z_]+) -->\n(.*?)\n<!-- \/about -->$/m)
+    assert_equal surfaces.keys.sort, blocks.map(&:first).sort
+    assert_equal blocks.size, readme.scan(/^<!-- about:/).size
+    assert_equal blocks.size, readme.scan(/^<!-- \/about -->$/).size
+    blocks
+  end
+
+  # One surface's copy: shape, translation parity, plain text and README mirror.
+  def assert_about_surface(app, surface, copy, translated, blocks)
+    assert_equal %w[heading paragraphs], copy.keys
+    assert_equal copy.keys, translated.keys
+    assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
+    [copy, translated].each do |language|
+      assert_kind_of String, language.fetch("heading")
+      refute_empty language.fetch("paragraphs")
+      language.fetch("paragraphs").each_value do |paragraph|
+        assert_kind_of String, paragraph
+        refute_empty paragraph.strip
+        refute_match(/[\r\n]|<[^>]*>|%\{/, paragraph, "About copy must be plain text, not markup or interpolation")
+      end
+    end
+    assert_equal copy.fetch("paragraphs").values.join("\n\n"), blocks.to_h.fetch(surface),
+                 "#{app}/#{surface} README must mirror its English About copy"
+  end
+
   def test_about_copy_matches_readmes
     %w[brgen amber bsdports master].each do |app|
       readme = File.read(File.join(ROOT, app, "README.md"), encoding: "UTF-8")
@@ -67,31 +95,8 @@ class LocaleContractTest < Minitest::Test
       surfaces = en.select { |_, copy| copy.is_a?(Hash) }
       expected_surfaces = app == "brgen" ? %w[brgen dating maps marketplace takeaway messenger playlist tv] : [app]
       assert_equal expected_surfaces.sort, surfaces.keys.sort
-
-      # Every public section occurs exactly once; extra, missing or orphaned
-      # markers must fail even when a correct copy remains elsewhere.
-      blocks = readme.scan(/^<!-- about:([a-z_]+) -->\n(.*?)\n<!-- \/about -->$/m)
-      assert_equal surfaces.keys.sort, blocks.map(&:first).sort
-      assert_equal blocks.size, readme.scan(/^<!-- about:/).size
-      assert_equal blocks.size, readme.scan(/^<!-- \/about -->$/).size
-
-      surfaces.each do |surface, copy|
-        translated = nb.fetch(surface)
-        assert_equal %w[heading paragraphs], copy.keys
-        assert_equal copy.keys, translated.keys
-        assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
-        [copy, translated].each do |language|
-          assert_kind_of String, language.fetch("heading")
-          refute_empty language.fetch("paragraphs")
-          language.fetch("paragraphs").each_value do |paragraph|
-            assert_kind_of String, paragraph
-            refute_empty paragraph.strip
-            refute_match(/[\r\n]|<[^>]*>|%\{/, paragraph, "About copy must be plain text, not markup or interpolation")
-          end
-        end
-        assert_equal copy.fetch("paragraphs").values.join("\n\n"), blocks.to_h.fetch(surface),
-                     "#{app}/#{surface} README must mirror its English About copy"
-      end
+      blocks = assert_about_blocks(readme, surfaces)
+      surfaces.each { |surface, copy| assert_about_surface(app, surface, copy, nb.fetch(surface), blocks) }
     end
   end
 
