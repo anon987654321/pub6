@@ -190,8 +190,19 @@ module StaticDns
   def query_public(endpoint, domain, type)
     uri = URI(endpoint)
     uri.query = URI.encode_www_form(name: domain, type: type, do: "1", cd: "0")
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 4, read_timeout: 5, max_retries: 0) do |http|
-      http.get(uri.request_uri, "Accept" => "application/dns-json")
+    # Bootstrap independently of the workstation's potentially broken DNS.
+    # Keep the original hostname for HTTP Host, TLS SNI and peer verification.
+    address = { "dns.google" => "8.8.8.8", "cloudflare-dns.com" => "1.1.1.1" }.fetch(uri.host)
+    http = Net::HTTP.new(uri.host, uri.port, nil)
+    http.ipaddr = address
+    http.use_ssl = true
+    http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+    http.verify_hostname = true
+    http.open_timeout = 4
+    http.read_timeout = 5
+    http.max_retries = 0
+    response = http.start do |connection|
+      connection.get(uri.request_uri, "Accept" => "application/dns-json")
     end
     raise IOError, "DNS HTTPS status #{response.code}" unless response.code == "200"
 
