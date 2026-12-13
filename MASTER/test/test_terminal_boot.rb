@@ -18,6 +18,7 @@ class TestTerminalBoot < Minitest::Test
     File.write(File.join(@cwd, "a.rb"), "x = 1\n")
     commit_all(@root)
     system("git", "-C", @root, "branch", "-M", "main", exception: true)
+    system("git", "-C", @root, "remote", "add", "origin", "git@github.com:fixture-owner/pub6.git", exception: true)
     @output = StringIO.new
     @output.define_singleton_method(:tty?) { true }
   end
@@ -111,22 +112,100 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "unknown command"
   end
 
-  def test_compact_boot_does_not_discover_before_input_and_discloses_public_lane
+  def test_default_boot_is_brief_and_does_not_discover_before_input
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
-    assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/help\n/quit\n")
+    assert_equal 0, launch(input: "/help\n/quit\n")
+    assert_match(/\Amaster0: \d+\.\d+\.\d+ \(\h+\); \/help\n/, @output.string)
     assert_includes @output.string, "\npublic % "
-    assert_includes @output.string, "route0: public text; discovery on first request"
+    assert_includes @output.string, "Full list: /help all"
+    refute_includes @output.string, "agent-contracts"
+    refute_includes @output.string, "route0"
     refute_includes @output.string, "pub6/MASTER main"
   end
 
   def test_default_boot_never_touches_local_models_and_says_how_to_get_a_route
     Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do
-        assert_equal 0, launch(input: "Review local work\nno\n/quit\n")
+        assert_equal 0, launch(input: "Review local work\nno\n/status\n/quit\n")
       end
     end
-    assert_includes @output.string, %("model route" at master0 not configured)
+    assert_includes @output.string, "text: offline"
     assert_includes @output.string, "MASTER_AUTO_INSTALL_MODELS=1"
+  end
+
+  def test_github_and_dilla_use_native_dispatch_before_model_routing
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, voice: nil)
+    calls = []
+    cli.define_singleton_method(:dispatch) { |args| calls << args; 0 }
+    cli.define_singleton_method(:public_compute) { raise "public model requested" }
+    cli.define_singleton_method(:prepare_private_turn) { |_| raise "local model requested" }
+    cli.send(:repl_turn, "read pub6 on GitHub")
+    cli.send(:repl_turn, "Could you browse other/repo on GitHub?")
+    cli.send(:repl_turn, "read unknown on GitHub")
+    cli.send(:repl_turn, "can you play a live STUDIO/dilla/dilla.rb beat on repeat locally on my mac soundcard?")
+    cli.send(:repl_turn, "/dilla")
+    assert_equal [
+      %w[browse https://github.com/fixture-owner/pub6 --select main],
+      %w[browse https://github.com/other/repo --select main],
+      %w[browse], %w[dilla], %w[dilla]
+    ], calls
+  end
+
+  def test_mixed_requests_do_not_enter_native_or_public_routes
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, voice: nil)
+    [
+      "Can you read pub6 on GitHub and upload my local file?",
+      "Can you play the local beat named secret.wav?",
+      "Could you read pub6 on GitHub?\nChange my checkout too."
+    ].each do |request|
+      assert_nil cli.send(:native_request, request)
+      assert cli.send(:private_request?, request)
+    end
+  end
+
+  def test_dilla_refuses_on_production_and_in_piped_input
+    [[{"MASTER_PRODUCTION" => "1"}, "off-host"], [{}, "interactive"]].each do |env, reason|
+      cli = Master::CLI.new(root: @root, env: env, input: StringIO.new, io: @output, provider: nil, voice: nil)
+      outcome = cli.send(:dilla, [])
+      assert_equal "REFUSED", outcome.status
+      assert_includes outcome.reason, reason
+    end
+  end
+
+  def test_dilla_renders_once_repeats_and_cleans_up_after_interrupt
+    require_relative "../lib/master/dilla_loop"
+    player = File.join(@tmp, "afplay")
+    File.write(player, "", mode: "w", perm: 0o700)
+    ledger = Master::Ledger.new
+    calls = []
+    runner = dilla_runner(calls)
+    dilla = Master::DillaLoop.new(env: {"PATH" => @tmp}, io: @output, ledger:, runner:)
+    outcome = dilla.run
+    assert_equal "PASS", outcome.status
+    assert_includes outcome.reason, "audible playback unverified"
+    render, first, second = calls
+    assert_equal Master::DillaLoop::ENGINE, render[1]
+    assert_equal ["--sample-loop", ""], render[render.index("--sample-loop"), 2]
+    assert_equal [player, render.last], first
+    assert_equal first, second
+    refute File.exist?(render.last)
+    assert_equal %w[render stop], ledger.receipts.map(&:target)
+    assert_equal "render evidence", ledger.receipts.first.output
+  end
+
+  def dilla_runner(calls)
+    Object.new.tap do |runner|
+      runner.define_singleton_method(:capture) do |args, **|
+        calls << args
+        case calls.size
+        when 1
+          File.binwrite(args.last, "RIFF\0\0\0\0WAVE" + "\0" * 52)
+          ["render evidence", 0]
+        when 2 then ["", 0]
+        else raise Interrupt
+        end
+      end
+    end
   end
 
   def test_default_boot_answers_ordinary_messages_through_free_routes_as_public_text
@@ -140,6 +219,23 @@ class TestTerminalBoot < Minitest::Test
     end
     assert_equal ["hello", "What is a monad?"], sent
     assert_includes @output.string, "Free answer."
+  end
+
+  def test_public_route_failure_keeps_attempts_off_the_prompt_and_in_status
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: nil, voice: nil)
+    compute = cli.send(:public_compute)
+    compute.instance_variable_set(:@discovered_at, Master::ProcessRunner.clock)
+    route = ScriptedProvider.new
+    route.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "fixture" }
+    compute.routes << route
+
+    assert_equal :continue, cli.send(:repl_turn, "/ask hello")
+    assert_includes @output.string, "no public route answered; see /status"
+    refute_includes @output.string, "scripted:test"
+    assert_equal "offline % ", cli.send(:shell_prompt)
+    cli.send(:run_command, "/status")
+    assert_includes @output.string, "scripted:test: unavailable (Master::Provider::Error)"
+    assert_includes @output.string, "last turn: inconclusive"
   end
 
   def test_local_execution_request_never_reaches_public_compute
@@ -234,7 +330,7 @@ class TestTerminalBoot < Minitest::Test
     end
     discover = ->(env, local_only:) { env["MASTER_MODEL"] == selected["MASTER_MODEL"] ? model : nil }
     Master::Provider.stub(:from_env, discover) do
-      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL) }
+      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL.merge("MASTER_COMPACT" => "0")) }
     end
     assert_equal 1, model.requests.size
     assert_attachment_boot
@@ -277,7 +373,7 @@ class TestTerminalBoot < Minitest::Test
     model = ScriptedProvider.new(say("Hello.\n\nstatus: INCONCLUSIVE"))
     Master::Provider.stub(:from_env, model) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "installed model must be reused" }) do
-        assert_equal 0, launch
+        assert_equal 0, launch(env: { "MASTER_COMPACT" => "0" })
       end
     end
     assert_includes @output.string, "pub6/MASTER main* remote % "
@@ -291,7 +387,7 @@ class TestTerminalBoot < Minitest::Test
         assert_equal 0, launch(env: { "MASTER_MODEL" => "invalid:explicit" })
       end
     end
-    assert_includes @output.string, " offline % "
+    assert_includes @output.string, "offline % "
   end
 
   def test_production_refuses_discovery_provision_and_inference
@@ -301,12 +397,12 @@ class TestTerminalBoot < Minitest::Test
       end
     end
     assert_includes @output.string, "inference prohibited on production"
-    assert_match(/^production0 at master0: /, @output.string)
-    assert_match(/!\S* pub6\/MASTER offline refused % /, @output.string)
+    assert_match(/^production0: /, @output.string)
+    assert_match(/! offline % /, @output.string)
   end
 
   def test_prompt_marks_failure_and_slow_turns_and_colours_only_real_terminals
-    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm" }, io: @output, provider: nil, voice: nil)
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
     cli.define_singleton_method(:run_command) { |_| 3 }
     cli.send(:repl_turn, "/anything")
     assert_includes cli.send(:shell_prompt), "\e[31mrefused\e[0m \e[31m%\e[0m "
@@ -317,18 +413,24 @@ class TestTerminalBoot < Minitest::Test
     assert_match(/ offline took 3\.4s % \z/, cli.send(:shell_prompt))
     plain = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1" }, io: @output, provider: nil, voice: nil)
     plain.instance_variable_set(:@discovery_pending, true)
-    assert_match(/ public % \z/, plain.send(:shell_prompt))
+    plain.instance_variable_set(:@last_outcome, "refused")
+    plain.instance_variable_set(:@last_took, 3.42)
+    assert_equal "public % ", plain.send(:shell_prompt)
+    plain.send(:terminal_status)
+    assert_includes @output.string, "last turn: refused; 3.4s"
   end
 
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
     runtime = Object.new
     def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")
     Master::Provider.stub(:from_env, nil) do
-      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL, input: "/help\n/quit\n") }
+      Master::LocalRuntime.stub(:new, runtime) do
+        assert_equal 0, launch(env: LOCAL, input: "Review local work\n/help all\n/quit\n")
+      end
     end
     assert_includes @output.string, "fixture disk shortage"
     assert_includes @output.string, "usage: master"
-    assert_includes @output.string, " offline % "
+    assert_includes @output.string, "offline % "
   end
 
   # The boot reads as a dmesg attachment tree, then the prompt names the lane.

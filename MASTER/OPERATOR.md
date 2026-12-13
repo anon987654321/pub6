@@ -11,6 +11,24 @@ within a request. An expired client request does not attest to server-side
 cancellation. Local inference may remain silent during prefill; it is not
 limited by a separate 300-second read timeout.
 
+## Terminal
+
+The prompt shows where ordinary text goes: public, local, relay, remote or
+offline. Use /help for common commands, /help all for the full list and
+/status for checkout, routes, repair and last-turn details.
+Set MASTER_COMPACT=0 to see the detailed startup and prompt.
+
+Use /browse HTTPS_URL or /research for public reads without inference.
+“Read OWNER/REPO on GitHub” fetches the public repository page, not the
+checkout. A bare repository name must match the checkout's GitHub origin.
+/work selects a local workspace. /ask sends one public message without
+tools or project context.
+
+/dilla renders four bars through STUDIO and repeats the WAV locally through
+afplay or ffplay. It does not generate new bars during playback. Press Ctrl-C
+to stop and discard the temporary WAV. No model, download or player
+installation is required by the command.
+
 ## Agent integration
 
 Native agent entry files (including `QWEN.md`) are generated excerpts of the

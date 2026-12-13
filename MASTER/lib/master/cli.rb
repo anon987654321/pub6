@@ -47,6 +47,7 @@ module Master
         voice speech PATH [en|nb] render spoken stdin through the historical house DSP
         voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
         /chime play the original Lysbue sound locally
+        dilla render a short local beat and repeat it until Ctrl-C
         agent-contracts --check | --write verify or regenerate native agent instructions
         sandbox [--images] [--json] inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL] local model readiness
@@ -72,7 +73,15 @@ module Master
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
-      MASTER_COMPACT=1 selects a short terminal prompt; narrow terminals select it automatically
+      MASTER_COMPACT=0 restores detailed startup and prompt; /status shows details on demand
+    HELP
+
+    QUICK_HELP = <<~HELP
+      Talk: type a message; /ask TEXT sends one public message without tools.
+      Read the web: /browse HTTPS_URL, /research SOURCE WORDS
+      Work locally: /work DIRECTORY TASK, /check, /fix
+      Play locally: /dilla loops a rendered beat until Ctrl-C.
+      Session: /status, /tts, /new, /quit. Full list: /help all
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
@@ -103,6 +112,7 @@ module Master
       @io = io
       @input = input
       @env = env
+      @compact_terminal = env["MASTER_COMPACT"] != "0"
       @explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
       @root = root || project_root
       @state_dir = state_dir
@@ -120,7 +130,7 @@ module Master
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
-      "snapshot" => :snapshot
+      "snapshot" => :snapshot, "dilla" => :dilla
     }.freeze
 
     DIRECT_COMMANDS = {
@@ -150,7 +160,7 @@ module Master
 
       case command
       when nil then repl
-      when "status" then status
+      when "status" then terminal_status
       when "help", "-h", "--help" then show(HELP)
       else dispatch_finished(command, paths)
       end
@@ -391,6 +401,16 @@ module Master
       0
     end
 
+    def terminal_status
+      status
+      Log.out("master", "terminal: #{context_prompt.join(' ')}; text: #{lane}", io: @io)
+      Log.out("master", "last turn: #{@last_outcome}; #{format('%.1fs', @last_took)}", io: @io) if @last_took
+      route_lines.each { |line| @io.puts plain_terminal(line.sub(/ at master0(?=:)/, "")) }
+      @public_attempts&.each { |message| Log.out("model", plain_terminal(message), io: @io) }
+      Log.out("model", CLI.no_route, io: @io) if @public_unavailable
+      0
+    end
+
     # Where typed text goes: the shell prompt and the web terminal both show it.
     def lane
       if @provider
@@ -536,7 +556,7 @@ module Master
       boot_identity
       if keyless_boot? && compact_terminal?
         @deferred_local = local_models?
-        @discovery_pending = true
+        @discovery_pending = @env["MASTER_PUBLIC_COMPUTE"] != "0"
       elsif keyless_boot?
         public_compute.discover
         if public_compute.available?
@@ -594,7 +614,9 @@ module Master
 
     def repl_turn(line)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      if private_boot_turn?(line)
+      if (command = native_request(line))
+        code = dispatch(command)
+      elsif private_boot_turn?(line)
         # Keep the local service lease and conversation alive through follow-ups.
         # A failed preparation never converts the task to a public message.
         entered = false
@@ -615,8 +637,32 @@ module Master
       :continue
     end
 
+    DILLA_REQUEST = %r{\A(?:please |(?:can|could|would) you )?play (?:a )?(?:live )?(?:(?:STUDIO/dilla/)?dilla(?:\.rb)?) beat(?: (?:on repeat|locally|on my mac(?: soundcard)?))*[?.]?\z}i
+    GITHUB_READ = %r{\A(?:please |(?:can|could|would) you )?(?:read|open|browse) ([a-z\d_.-]+(?:/[a-z\d_.-]+)?) on github[?.]?\z}i
+    GITHUB_ORIGIN = %r{\A(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([a-z\d-]+/[a-z\d_.-]+?)(?:\.git)?\z}i
+    GITHUB_REPO = %r{\A[a-z\d-]+/(?!\.{1,2}\z)[a-z\d_.-]+\z}i
+
+    # Admit only exact read/play requests. Do not interpret compound requests
+    # or pass their text to a public model.
+    def native_request(line)
+      return ["dilla"] if DILLA_REQUEST.match?(line)
+
+      match = GITHUB_READ.match(line)
+      return unless match
+
+      repo = match[1]
+      unless repo.include?("/")
+        origin = git_terminal("config", "--local", "--get", "remote.origin.url").to_s.strip[GITHUB_ORIGIN, 1]
+        repo = origin if origin&.split("/")&.last&.casecmp?(repo)
+      end
+      return ["browse", "https://github.com/#{repo}", "--select", "main"] if GITHUB_REPO.match?(repo)
+
+      ["browse"]
+    end
+
     def note_turn(code, started)
       @last_failure = { 1 => "fail", 2 => "inconclusive", 3 => "refused" }[code]
+      @last_outcome = @last_failure || (code == 0 ? "done" : "no verdict")
       @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     end
 
@@ -640,17 +686,31 @@ module Master
       when %r{\A/work(?:\s|\z)} then converse(line)
       when "/auth" then public_compute.auth_status
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
-      when "/status" then status
+      when "/status" then terminal_status
       when "/tts" then toggle_voice
       when "/stop" then @voice&.stop; Log.out("voice", "stopped", io: @io)
       when "/new" then reset_conversation
       when "/clear" then @io.print("\e[2J\e[H") if @io.tty?
       when "/chime" then play_chime
       when "/listen" then listen
-      when "/help" then show(HELP)
-      when %r{\A/} then Log.out("master", "unknown command; see master help", io: @io)
+      when "/help" then show(QUICK_HELP)
+      when "/help all", "/help --all" then show(HELP)
+      when %r{\A/} then refused("master", "unknown command; see /help all")
       else converse(line)
       end
+    end
+
+    def dilla(args)
+      return Result.new(status: "REFUSED", reason: "Dilla is off-host only", reply: "") if production?
+      unless args.empty? && @input.tty?
+        return Result.new(status: "REFUSED", reason: "use /dilla in an interactive terminal", reply: "")
+      end
+
+      require_relative "dilla_loop"
+      @voice&.stop
+      DillaLoop.new(env: @env, io: @io, ledger: Ledger.new(dir: state_dir)).run
+    rescue SystemCallError, IOError, ArgumentError => e
+      Result.new(status: "INCONCLUSIVE", reason: plain_terminal(e.message), reply: "")
     end
 
     def converse(line)
@@ -697,9 +757,10 @@ module Master
     # Public compute is intentionally tool-free. Do not disclose explicit local
     # paths or operation requests merely because no private lead is configured.
     def private_request?(line)
+      request = line.sub(/\A\s*(?:can|could|would) you\s+(?:please\s+)?/i, "")
       line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
-        line.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in)\b/i) ||
-        line.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update)\b.*(?:\b(?:local|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz)\b|\.[a-zA-Z0-9]{1,8}\b)/i) ||
+        request.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in)\b/i) ||
+        request.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update|play)\b.*(?:\b(?:local|locally|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz|soundcard)\b|\.[a-zA-Z0-9]{1,8}\b)/im) ||
         line.start_with?("/work")
     end
 
@@ -728,7 +789,7 @@ module Master
         code = converse(line)
         block_given? ? yield(code) : code
       end
-      outcome.is_a?(Integer) ? outcome : finish(outcome)
+      outcome.is_a?(Integer) ? outcome : finish(outcome, io: @io)
     end
 
     def workspace_turn(directory, task)
@@ -770,20 +831,25 @@ module Master
 
     def public_compute
       require_relative "public_compute"
-      @public_compute ||= PublicCompute.new(env: @env, io: @io)
+      diagnostic = ->(message) { @public_attempts << message } if compact_terminal?
+      @public_attempts ||= []
+      @public_compute ||= PublicCompute.new(env: @env, io: @io, diagnostic:)
     end
 
     def public_reply(message)
       @discovery_pending = false
+      @public_attempts = []
       reply = public_compute.reply(message)
+      @public_unavailable = reply.nil?
       unless reply
-        Log.out("model", "INCONCLUSIVE: #{CLI.no_route}", io: @io)
-        return false
+        detail = compact_terminal? ? "no public route answered; see /status" : CLI.no_route
+        Log.out("model", "INCONCLUSIVE: #{detail}", io: @io)
+        return EXIT_CODES.fetch("INCONCLUSIVE")
       end
 
       @io.puts(reply)
       @voice&.speak(reply)
-      true
+      0
     end
 
     def prompt_line
@@ -810,24 +876,19 @@ module Master
       @line_editor = nil
     end
 
-    def compact_terminal?
-      return @env["MASTER_COMPACT"] == "1" if @env.key?("MASTER_COMPACT")
-      return false unless @io.tty?
-
-      rows, columns = @io.winsize
-      (columns.positive? && columns < 72) || (rows.positive? && rows < 20)
-    rescue IOError, SystemCallError, NoMethodError
-      false
-    end
+    def compact_terminal? = @compact_terminal
 
     def boot_identity
-      # A kernel banner, as OpenBSD dmesg opens: version, build, date, then where it runs.
       build = git_terminal("log", "-1", "--format=%h %ct")&.split
       @revision = build&.first
-      stamp = build ? " ##{plain_terminal(@revision)}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
-      @io.puts "MASTER #{File.read(File.join(ROOT, "VERSION")).strip}#{stamp}"
-      return if compact_terminal?
+      version = File.read(File.join(ROOT, "VERSION")).strip
+      if compact_terminal?
+        revision = " (#{plain_terminal(@revision)})" if @revision
+        return Log.out("master", "#{version}#{revision}; /help", io: @io)
+      end
 
+      stamp = build ? " ##{plain_terminal(@revision)}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
+      @io.puts "MASTER #{version}#{stamp}"
       @io.puts "    #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
       @io.puts "master0 at root: #{RUBY_DESCRIPTION}"
     end
@@ -835,23 +896,21 @@ module Master
     # Devices attach as a kernel dmesg reads: each unit names its parent, and
     # what is absent says "not configured" instead of vanishing.
     def boot_ready
-      compact = compact_terminal?
-      attach = ->(line) { @io.puts(compact ? line.sub(/ at \w+0(?=[: ])/, "") : line) }
-      unless compact
-        c = Constitution.load
-        attach.call "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
-        attach.call "law0 at soul0: #{Law.all.size} detectors"
+      if compact_terminal?
+        Log.out("production", "inference, repair and scans refused", io: @io) if production?
+        return
       end
-      route_lines.each { |line| attach.call(plain_terminal(line)) }
-      attach.call(@voice ? "voice0 at master0: #{plain_terminal(@voice.engine)}" : %("voice" at master0 not configured))
-      unless compact
-        mic = Voice.microphone(@env)
-        parent = @voice ? "voice0" : "master0"
-        attach.call(mic ? "mic0 at #{parent}: #{plain_terminal(mic)}" : %("microphone" at #{parent} not configured))
-      end
-      attach.call "production0 at master0: #{plain_terminal(Socket.gethostname)}; inference, repair and scans refused" if production?
-      repair_status(attach: compact ? nil : "master0")
-      return if compact
+
+      c = Constitution.load
+      @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
+      @io.puts "law0 at soul0: #{Law.all.size} detectors"
+      route_lines.each { |line| @io.puts plain_terminal(line) }
+      @io.puts(@voice ? "voice0 at master0: #{plain_terminal(@voice.engine)}" : %("voice" at master0 not configured))
+      mic = Voice.microphone(@env)
+      parent = @voice ? "voice0" : "master0"
+      @io.puts(mic ? "mic0 at #{parent}: #{plain_terminal(mic)}" : %("microphone" at #{parent} not configured))
+      @io.puts "production0 at master0: #{plain_terminal(Socket.gethostname)}; inference, repair and scans refused" if production?
+      repair_status(attach: "master0")
 
       elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
       @io.puts "root on #{plain_terminal(File.basename(@root))}#{@revision ? " (#{plain_terminal(@revision)})" : ""} boot #{elapsed}ms"
@@ -902,9 +961,11 @@ module Master
         parts.concat(context_prompt)
       end
       parts << paint(lane, lane == "public" ? 33 : nil)
-      parts << paint(@last_failure, 31) if @last_failure
-      parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
-      parts << paint("%", @last_failure ? 31 : nil)
+      unless compact_terminal?
+        parts << paint(@last_failure, 31) if @last_failure
+        parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
+      end
+      parts << paint("%", !compact_terminal? && @last_failure ? 31 : nil)
       "#{parts.join(' ')} "
     end
 
@@ -970,8 +1031,8 @@ module Master
                 read_only: read_only, file_tools: file_tools, council: council, council_io: read_only ? nil : @io)
     end
 
-    def finish(outcome)
-      Log.out("master", "#{outcome.status} #{outcome.reason}")
+    def finish(outcome, io: $stderr)
+      Log.out("master", "#{outcome.status} #{outcome.reason}", io:)
       @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
     end
