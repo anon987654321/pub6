@@ -783,7 +783,48 @@ CSS, which the bare rails_test step needs):
   (UX062–UX066, UX068, UX070, UX071, UX073, UX075–UX090) need the emulated
   media and forced-colors contexts and the remaining rendered surfaces.
 
+### Session handoff reconciliation, 2026-12-13
 
+The root `HANDOFF.md` (added with the dilla v2 renderer, `258c9d3f`) was
+reconciled into its owners and removed; the root keeps the five project
+directories and native files only. Facts that still govern current work:
+
+- dilla0: `STUDIO/dilla/engine_v2.rb` is merged and additive; the old
+  `dilla.rb` is unchanged. It reads `STUDIO/dilla/data/dilla.json`, parses
+  chord symbols, voice-leads a four-note Rhodes voicing and renders filtered
+  bass, pad, lead, synthetic drums, kick sidechain and a short stereo delay;
+  `--list --bars --bpm --seed --drums --groove --kit --out` are supported.
+  The 8-bar test render runs in about 18 s at 44.1 kHz stereo. Listening
+  acceptance is still NOT PERFORMED; the technical render is not a quality
+  verdict. Audition, render all 14 `dilla.json` engine progressions, A/B
+  against the old engine and only then replace or merge; add render tests
+  and a catalogue command. (Owners: `dilla_music`, `dilla_by_ear`,
+  `studio_current_revision_acceptance`.)
+- lora0: the supplied Replicate token returned 401 on `/v1/account`; no
+  training started and no spend occurred. `merethe` is the Wenche subject
+  (destination `anon987654321/wenche-flux`, trigger `MERETHE`): 12 captioned
+  images, 700/600 permissions, `lora.rb validate --json` reports
+  `training_ready=true`; the only warning is the pinned model awaiting human
+  likeness review. Train only with a valid token:
+  `REPLICATE_API_TOKEN=... ZIP=<working zip> ruby STUDIO/selfie/train.rb
+  --subject merethe --approve-spend-usd 15`; standard 1000 steps on the
+  pinned `replicate/fast-flux-trainer` version. `johann` and `ragnhild` sit
+  at 6 dataset images and are blocked by `dataset_image_count` (minimum 12);
+  they need more rights-cleared source photographs. `jorgen` is blocked: no
+  consent, no dataset, only four unverified images. Do not lower the
+  12-image quality floor to force the other subjects. (Owners:
+  `lora_source_refresh_and_paid_training`, `wenche_subject_consent`,
+  `lora_route_end_to_end`.)
+- privacy0: the private LoRA data under `STUDIO/selfie/lora/merethe/` is
+  ignored by git; do not commit it or any API key.
+- repair0: a full `master fix all` was attempted and blocked by repeated
+  agent-server 504 timeouts on large contexts. Standing instruction: do not
+  mass-refactor the STUDIO `ruby_long_method` review-threshold findings;
+  use scoped, per-file repairs and review each extraction.
+- environment0: the operator's repair sandbox runs Ruby 3.3.14 from a
+  private prefix with a zip wrapper standing in for the broken system zip;
+  `ksh` is absent, `sh` and `ffmpeg` are available. vm23 remains untouched
+  by repair and validation.
 
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
