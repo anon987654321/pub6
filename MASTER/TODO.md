@@ -983,8 +983,10 @@ Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from p
 
 Owner: [RAILS/refinements.yml](../RAILS/refinements.yml).
 
-- [ ] `shared-010` — Retire the .button-small class in favour of $compact-contexts; markup is meant
-- [ ] `shared-029` — Serve embed thumbnails from a first-party cache; loading them from the provider
+- [x] `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
+- [x] `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
+
+Verified off-host on the current implementation at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1. No live rollout or device acceptance is inferred.
 
 ## Product horizon (aspirational; reconcile overlapping or already implemented slices)
 

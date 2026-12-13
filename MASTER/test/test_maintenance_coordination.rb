@@ -30,4 +30,34 @@ class TestMaintenanceCoordination < Minitest::Test
     assert_includes source, "Dir.mkdir(path, 0o700)"
     assert_includes source, "Dir.rmdir(path)"
   end
+
+  def test_watchdog_reports_a_failed_restart_for_both_health_paths
+    path = File.join(BIN, "relayd-watchdog")
+    watchdog = Object.new.extend(Module.new.tap { |scope| scope.module_eval(File.read(path), path) })
+    watchdog.stub(:run, ->(*) { [false, "fixture restart refused"] }) do
+      [false, true].each do |running|
+        logs = []
+        attempts = []
+        watchdog.stub(:relayd_running?, running) do
+          watchdog.stub(:stale_backends, [{ name: "fixture" }]) do
+            watchdog.stub(:log, ->(message) { logs << message }) do
+              watchdog.stub(:record_restart, ->(reason) { attempts << reason }) do
+                assert_equal 1, watchdog.main
+              end
+            end
+          end
+        end
+        assert_includes logs, "relayd restart failed: fixture restart refused"
+        assert_match(/restart failed\z/, attempts.fetch(0))
+      end
+    end
+  end
+
+  def test_uptime_reads_current_checkout_and_refuses_unknown_inventory
+    source = File.read(File.join(BIN, "uptime-check.sh"))
+    assert_includes source, 'PUB6_ROOT=${PUB6_ROOT:-/home/dev/pub6}'
+    assert_includes source, %q{' "$PUB6_ROOT" 2>/dev/null}
+    refute_includes source, "PUB5_ROOT"
+    assert_match(/targets=\$FALLBACK\n\s+fail=1\n\s+down=" \(fleet inventory unavailable\)"/, source)
+  end
 end

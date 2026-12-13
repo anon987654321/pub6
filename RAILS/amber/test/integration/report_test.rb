@@ -31,4 +31,13 @@ class ReportTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "public reports are create-only" do
+    assert_routing({ method: :post, path: reports_path }, { controller: "reports", action: "create" })
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path("#{reports_path}/1", method: :patch)
+    end
+    assert_includes Shared::ReviewCasesController.action_methods, "create"
+    refute_includes Shared::ReviewCasesController.action_methods, "update"
+  end
 end

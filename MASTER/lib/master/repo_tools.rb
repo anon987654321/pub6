@@ -14,19 +14,31 @@ module Master
                  header footer legal].freeze
 
     def tracked(root, paths = [])
+      root = File.realpath(root)
       out, status = Open3.capture2("git", "-C", root, "ls-files", "-z", "--", *paths)
       raise ArgumentError, "git ls-files failed in #{root}" unless status.success?
 
-      out.split("\0").reject { |path| path.match?(/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf|zip|gz|sqlite3?|db)\z/i) }
+      out.split("\0").select { |path| working_text?(root, path) }
+    end
+
+    # Git lists index entries, not necessarily current regular files. Both
+    # commands inspect worktree bytes; a removed file is not a test target.
+    def working_text?(root, path)
+      return false if path.match?(/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf|zip|gz|sqlite3?|db)\z/i)
+
+      full = File.join(root, path)
+      File.lstat(full).file? && File.realpath(full).start_with?("#{root}/")
+    rescue Errno::ENOENT, Errno::ENOTDIR
+      false
     end
 
     # Paths as an operator types them, relative to where they stand, or else
     # to the root. A path found in neither raises rather than matching
     # nothing, so a mistyped path never reads as a clean search.
-    def pathspecs(root, paths, cwd: Dir.pwd)
+    def pathspecs(root, paths, cwd: Dir.pwd, globs: true)
       top = File.realpath(root)
       paths.map do |path|
-        next path if path.match?(/[*?\[]/)
+        next path if globs && path.match?(/[*?\[]/)
 
         here = File.expand_path(path, cwd)
         if File.exist?(here)
@@ -42,6 +54,26 @@ module Master
         else
           raise ArgumentError, "no such path: #{path}"
         end
+      end
+    end
+
+    # Explicit read, not a context tool. Do not print partial or terminal-control
+    # bytes. The caller gets either the original text or a refusal.
+    def read_file(root, path)
+      relative = pathspecs(root, [path], globs: false).fetch(0)
+      raise ArgumentError, "not a tracked text file: #{relative}" unless tracked(root, [":(literal)#{relative}"]).include?(relative)
+
+      full = File.join(root, relative)
+      File.open(full, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        raise ArgumentError, "not a regular file: #{relative}" unless file.stat.file?
+
+        text = (file.read(Scan::MAX_BYTES + 1) || "").force_encoding(Encoding::UTF_8)
+        raise ArgumentError, "larger than #{Scan::MAX_BYTES} bytes: #{relative}" if text.bytesize > Scan::MAX_BYTES
+        if !text.valid_encoding? || text.match?(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\u009f]|\r(?!\n)/)
+          raise ArgumentError, "not safe UTF-8 text: #{relative}"
+        end
+
+        text
       end
     end
 
@@ -87,13 +119,19 @@ module Master
 
         tests = tracked(root, ["RAILS/#{app}/test", "RAILS/#{app}/engines"])
                 .select { |path| path.end_with?("_test.rb") && !path.include?("/system/") }
-                .select { |path| path.match?(pattern) || File.read(File.join(root, path)).match?(pattern) }
+                .select { |path| path.match?(pattern) || matches_source?(root, path, pattern) }
         commands["RAILS/#{app}"] = ["bin/rails", "test", *tests.map { |path| path.delete_prefix("RAILS/#{app}/") }] unless tests.empty?
       end
       pattern = stem_pattern(changes.select { |path| path.start_with?("RAILS/") })
-      contracts = pattern ? tracked(root, ["RAILS/test"]).select { |path| path.end_with?("_test.rb") && File.read(File.join(root, path)).match?(pattern) } : []
+      contracts = pattern ? tracked(root, ["RAILS/test"]).select { |path| path.end_with?("_test.rb") && matches_source?(root, path, pattern) } : []
       commands["RAILS"] = ["ruby", "-e", "ARGV.each { |file| load file }", *contracts.map { |path| path.delete_prefix("RAILS/") }] unless contracts.empty?
       commands
+    end
+
+    def matches_source?(root, path, pattern)
+      File.read(File.join(root, path)).match?(pattern)
+    rescue Errno::ENOENT, Errno::ENOTDIR
+      false
     end
 
     def stem_pattern(paths)

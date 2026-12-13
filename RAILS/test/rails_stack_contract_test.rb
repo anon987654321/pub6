@@ -82,27 +82,19 @@ class RailsStackContractTest < Minitest::Test
     end
   end
 
-  # The linter cannot claim syntax newer than a locked deployment runtime.
-  # The lock's Ruby section is optional; MASTER deliberately has no Ruby pin.
-  def test_linter_target_is_compatible_with_recorded_rubies
+  # Check the Ruby running these contracts, not the unobserved live runtime.
+  def test_linter_target_is_compatible_with_contract_runner
     config = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", ".rubocop.yml"))
     target = Gem::Version.new(config.fetch("AllCops").fetch("TargetRubyVersion").to_s)
-    versions = APP_ROOTS.filter_map do |root|
-      lock = File.read(File.join(REPO_ROOT, root, "Gemfile.lock"))
-      version = lock[/^RUBY VERSION\n  ruby (\d+\.\d+(?:\.\d+)?)/, 1]
-      next unless version
-
-      recorded = Gem::Version.new(version)
-      assert_operator target, :<=, recorded, "#{root}: lint target exceeds recorded Ruby"
-      recorded
-    end
-    refute_empty versions, "no deployment Ruby metadata was inspected"
+    assert_operator target, :<=, Gem::Version.new(RUBY_VERSION), "contract runner Ruby is older than the lint target"
   end
 
   def test_rails_apps_run_on_any_installed_ruby
     APP_ROOTS.each do |root|
       gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"), encoding: "UTF-8")
       refute_match(/^ruby /, gemfile, "#{root}/Gemfile must not pin a Ruby version")
+      lock = File.read(File.join(REPO_ROOT, root, "Gemfile.lock"))
+      refute_match(/^RUBY VERSION$/, lock, "#{root}/Gemfile.lock must stay Ruby-neutral for frozen bundles")
     end
     refute_includes File.read(File.join(REPO_ROOT, "RAILS", "_deploy.sh"), encoding: "UTF-8"), "ruby_min"
   end

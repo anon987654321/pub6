@@ -9,6 +9,7 @@
 
 require "json"
 require "optparse"
+require "tempfile"
 
 module DillaV2
   SR = 44_100
@@ -22,6 +23,13 @@ module DillaV2
 
   def self.hz(midi)
     440.0 * (2.0**((midi - 69) / 12.0))
+  end
+
+  def self.catalogue_entry(group, id)
+    value = DATA.fetch(group)[id]
+    return value if value.is_a?(Hash)
+
+    raise ArgumentError, "unknown #{group} entry #{id.inspect}"
   end
 
   def self.saw(phase)
@@ -118,13 +126,16 @@ module DillaV2
       @options = options
       @bars = options.fetch(:bars)
       @bpm = (options[:bpm] || progression.fetch("bpm")).to_f
+      raise ArgumentError, "bars must be 1..128" unless @bars.between?(1, 128)
+      raise ArgumentError, "BPM must be 50..200" unless @bpm.between?(50, 200)
+
       @chords = progression.fetch("chords")
       @loop = (progression["loop_bars"] || @chords.length).to_i
       @feel = progression["feel"] || {}
       @swing = (@feel["swing"] || 58).to_f
-      @pattern = DATA.fetch("drum_patterns").fetch(options[:drums])
-      @groove = DATA.fetch("groove_profiles").fetch(options[:groove])
-      @kit = DATA.fetch("kits").fetch(options[:kit])
+      @pattern = DillaV2.catalogue_entry("drum_patterns", options[:drums])
+      @groove = DillaV2.catalogue_entry("groove_profiles", options[:groove])
+      @kit = DillaV2.catalogue_entry("kits", options[:kit])
       @rng = Random.new(options[:seed])
       @duration = (@bars * 4 * 60.0 / @bpm) + 2.0
       @music = Buffer.new(@duration)
@@ -426,13 +437,41 @@ module DillaV2
     end
   end
 
-  def self.main(argv)
+  def self.select_progression(id)
+    progressions = DATA.fetch("progressions")
+    match = progressions.find { |progression| progression.fetch("id") == id }
+    if !match && /\A[0-9]+\z/.match?(id)
+      number = Integer(id, 10)
+      match = progressions[number - 1] if number.between?(1, progressions.length)
+    end
+    match || raise(ArgumentError, "unknown progression #{id.inspect}; see --list")
+  end
+
+  def self.write_new_wav(path)
+    destination = File.expand_path(path)
+    exists = begin
+      File.lstat(destination)
+    rescue Errno::ENOENT
+      false
+    end
+    raise Errno::EEXIST, destination if exists
+
+    Tempfile.create([".dilla-v2-", ".wav"], File.dirname(destination), binmode: true) do |file|
+      file.write(yield)
+      file.flush
+      file.fsync
+      # Publish complete bytes without replacing a file created during render.
+      File.link(file.path, destination)
+    end
+  end
+
+  def self.parse_options(argv)
     options = {
       progression: "blue_hour", bars: 8, out: "dilla_v2.wav",
       seed: 7, drums: "dilla_shadow_full", groove: "dilla_shadow", kit: "kit_dust", bpm: nil
     }
     parser = OptionParser.new do |opts|
-      opts.banner = "Usage: ruby engine_v2.rb [--progression ID] [--bars N] [--out PATH]"
+      opts.banner = "Usage: ruby engine_v2.rb [--progression ID|N] [--bars N] [--out NEW_PATH]"
       opts.on("--progression ID") { |value| options[:progression] = value }
       opts.on("--bars N", Integer) { |value| options[:bars] = value }
       opts.on("--bpm N", Float) { |value| options[:bpm] = value }
@@ -441,21 +480,32 @@ module DillaV2
       opts.on("--groove ID") { |value| options[:groove] = value }
       opts.on("--kit ID") { |value| options[:kit] = value }
       opts.on("--out PATH") { |value| options[:out] = value }
-      opts.on("--list") do
-        DATA.fetch("progressions").each_with_index { |p, i| puts "#{i + 1} #{p["id"]} #{p["title"]}" }
-        exit
-      end
+      opts.on("--list") { options[:list] = true }
     end
     parser.parse!(argv)
-    progressions = DATA.fetch("progressions")
-    progression = progressions.find { |p| p["id"] == options[:progression] }
-    progression ||= progressions[options[:progression].to_i - 1]
-    raise ArgumentError, "unknown progression #{options[:progression].inspect}" unless progression
+    raise ArgumentError, "unexpected arguments: #{argv.join(' ')}" unless argv.empty?
 
-    renderer = Renderer.new(progression, options)
-    File.binwrite(options[:out], renderer.render)
+    options
+  end
+
+  def self.main(argv)
+    options = parse_options(argv)
+    if options[:list]
+      DATA.fetch("progressions").each_with_index { |p, i| puts "#{i + 1} #{p["id"]} #{p["title"]}" }
+      return 0
+    end
+
+    progression = select_progression(options.fetch(:progression))
+    write_new_wav(options.fetch(:out)) { Renderer.new(progression, options).render }
     puts "dilla_v2: #{progression["id"]} #{options[:bars]} bars -> #{options[:out]}"
+    0
+  rescue OptionParser::ParseError, ArgumentError, Errno::EEXIST => error
+    warn "dilla_v2: REFUSED: #{error.message}"
+    3
+  rescue SystemCallError, IOError => error
+    warn "dilla_v2: FAIL: #{error.message}"
+    1
   end
 end
 
-DillaV2.main(ARGV) if $PROGRAM_NAME == __FILE__
+exit(DillaV2.main(ARGV)) if $PROGRAM_NAME == __FILE__

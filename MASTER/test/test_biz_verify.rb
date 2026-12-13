@@ -199,6 +199,34 @@ class TestBizVerify < Minitest::Test
     assert_equal variants.size, @calls.size, "independent PDF checks must still run"
   end
 
+  def test_finance_checks_ignore_commented_and_raw_text_budget_examples
+    pair
+    path = File.join(@root, "plan.html")
+    liquidity = /<table><caption>Likviditetsbudsjett.*?<\/table>/m
+    [
+      finance_source.sub(liquidity) { |table| "<!-- #{table} -->" },
+      finance_source.sub(liquidity) { |table| %(<script type="text/plain">#{table}</script>) },
+      finance_source.sub(liquidity) { |table| "<textarea>#{table}</textarea>" }
+    ].each do |source|
+      @io.truncate(0)
+      @io.rewind
+      File.write(path, source)
+      refute verify
+      assert_includes @io.string, "missing budget tables: liquidity"
+    end
+    File.write(path, finance_source.sub(liquidity) { |table| "#{table}<!-- #{table} -->" })
+    assert verify, @io.string
+  end
+
+  def test_financing_grant_is_not_relabelled_as_nok_from_another_currency
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, finance_source.sub("<table><thead>", "<table><caption>Finansieringskilder, EUR</caption><thead>"))
+    refute verify
+    assert_includes @io.string, "unsupported financing currency or units"
+    refute_includes @io.string, "declared Innovasjon Norge request:"
+  end
+
   def test_production_refusal_precedes_document_access
     old = ENV["MASTER_PRODUCTION"]
     ENV["MASTER_PRODUCTION"] = "1"

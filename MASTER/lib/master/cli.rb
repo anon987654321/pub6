@@ -21,6 +21,7 @@ module Master
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
+        read PATH print one tracked UTF-8 file locally; no model, no changes
         redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness|cutover] [--migrate] follow the clean main release off-host
         dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
@@ -116,7 +117,7 @@ module Master
 
     FINISHED_COMMANDS = {
       "fix" => :fix, "resume" => :resume, "check" => :check, "plan" => :plan, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
-      "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
+      "lint" => :lint, "read" => :repo_read, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
@@ -629,6 +630,8 @@ module Master
     end
 
     def run_command(line)
+      return dispatch(["read", line.delete_prefix("/read ").strip]) if line.start_with?("/read ")
+
       if line.start_with?("/")
         command, *paths = line.delete_prefix("/").split
         return dispatch([command, *paths]) if FINISHED_COMMANDS.key?(command) || DIRECT_COMMANDS.key?(command)
