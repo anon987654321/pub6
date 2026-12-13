@@ -1096,6 +1096,59 @@ class TestRailsRelease < Minitest::Test
     assert_empty calls
   end
 
+  def test_certificate_secondary_outage_requires_exact_fresh_evidence
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    domain = "late.no"
+    outage = "#{domain}: authoritative check failed: authoritative ns.hyp.net SOA unavailable: SERVFAIL"
+    authority = { replication: [outage], dnssec: [] }
+    primary = []
+    subject.define_singleton_method(:verify_primary_topology!) { primary << :verified }
+    StaticDns.stub(:deployment_unsigned_domains, [domain]) do
+      StaticDns.stub(:registry_delegation_errors, []) do
+        StaticDns.stub(:public_errors, []) do
+          StaticDns.stub(:authority_findings, authority) do
+            StaticDns.stub(:address_errors, []) do
+              assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+              subject.instance_variable_set(:@degraded_dns_domains, [domain])
+              assert_empty subject.send(:certificate_dns_findings, domain, [])
+              subject.define_singleton_method(:manual_fleet?) { false }
+              assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+              subject.define_singleton_method(:manual_fleet?) { true }
+            end
+            StaticDns.stub(:address_errors, ["wrong address"]) do
+              assert_equal [outage, "wrong address"], subject.send(:certificate_dns_findings, domain, [])
+            end
+            StaticDns.stub(:address_errors, []) do
+              StaticDns.stub(:deployment_unsigned_domains, []) do
+                assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+              end
+              StaticDns.stub(:authority_findings, { replication: [outage, "DNSKEY mismatch"], dnssec: [] }) do
+                assert_equal [outage, "DNSKEY mismatch"], subject.send(:certificate_dns_findings, domain, [])
+              end
+            end
+          end
+        end
+      end
+    end
+    assert_equal [:verified], primary
+  end
+
+  def test_degraded_preparation_includes_missing_certificate_candidates
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:dns_source_state) { { missing: false, topology_changed: false } }
+    subject.define_singleton_method(:stage_fleet_domains!) { |*| }
+    subject.define_singleton_method(:verify_public_domains!) do
+      raise Deploy::FleetRelease::PublicDnsPending.new(["brgen.no"], secondary_only: ["late.no"])
+    end
+    subject.define_singleton_method(:admit_secondary_degradation!) { |_| true }
+    subject.define_singleton_method(:prepare_http_challenge_config!) { calls << :http }
+    subject.define_singleton_method(:prepare_ready_certificates!) { |domains| calls << domains }
+    subject.define_singleton_method(:assert_revision!) { calls << :revision }
+    subject.send(:prepare_fleet_domains!)
+    assert_equal [:http, %w[brgen.no late.no], :revision], calls
+  end
+
   def stub_certificate_preflight(subject, calls:)
     subject.define_singleton_method(:assert_revision!) { calls << :revision }
     subject.define_singleton_method(:certificate_dns_findings) do |domain, _|

@@ -1544,7 +1544,7 @@ module Deploy
           raise error
         end
         prepare_http_challenge_config!
-        prepare_ready_certificates!(error.ready_domains)
+        prepare_ready_certificates!(error.ready_domains | error.secondary_only)
         assert_revision!
         return
       end
@@ -2535,10 +2535,24 @@ module Deploy
 
     def certificate_dns_findings(domain, names)
       unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
-      findings = StaticDns.registry_delegation_errors(root: @root, domains: [domain])
-      findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
-      findings += StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
-      findings + StaticDns.address_errors([domain, *names], root: @root, unsigned:)
+      authority = StaticDns.authority_findings(root: @root, domains: [domain], unsigned:)
+      groups = {
+        delegation: StaticDns.registry_delegation_errors(root: @root, domains: [domain]),
+        replication: authority.fetch(:replication),
+        dnssec: authority.fetch(:dnssec) + StaticDns.public_errors(root: @root, domains: [domain], unsigned:),
+        ingress: StaticDns.address_errors([domain, *names], root: @root, unsigned:)
+      }
+      # A CA may validate HTTP-01 despite a failed secondary. Permit a request
+      # only under the already admitted, freshly rechecked secondary-only
+      # outage; never waive CA validation or full public DNS acceptance.
+      if manual_fleet? && @degraded_dns_domains&.include?(domain) &&
+         secondary_only_domains(groups, [domain], unsigned) == [domain]
+        verify_primary_topology!
+        log "tls0: #{domain}: secondary pending; HTTP-01 and CA validation still required"
+        return []
+      end
+
+      groups.values.flatten
     end
 
     def issue_admitted_certificates!(handles, missing)
