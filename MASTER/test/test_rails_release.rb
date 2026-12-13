@@ -1415,6 +1415,31 @@ class TestRailsRelease < Minitest::Test
     assert_equal [["ready.no"]], calls
   end
 
+  def test_public_domain_verification_reports_secondary_outage_without_crashing
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    domains = %w[brgen.no late.no]
+    subject.define_singleton_method(:web_hostnames) { domains }
+    subject.define_singleton_method(:recommend_initial_ds!) { |_| }
+    findings = { replication: ["late.no: authoritative check failed: authoritative ns.hyp.net SOA unavailable: SERVFAIL"], dnssec: [] }
+    StaticDns.stub(:zone_declarations, domains.map { |domain| [domain, nil] }) do
+      StaticDns.stub(:deployment_unsigned_domains, domains) do
+        StaticDns.stub(:registry_delegation_errors, []) do
+          StaticDns.stub(:primary_glue_errors, []) do
+            StaticDns.stub(:authority_findings, findings) do
+              StaticDns.stub(:public_errors, []) do
+                StaticDns.stub(:address_errors, []) do
+                  error = assert_raises(Deploy::FleetRelease::PublicDnsPending) { subject.send(:verify_public_domains!) }
+                  assert_equal ["brgen.no"], error.ready_domains
+                  assert_equal ["late.no"], error.secondary_only
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
   def test_secondary_degradation_is_exact_and_manual
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
     domains = %w[brgen.no late.no]
