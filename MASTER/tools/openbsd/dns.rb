@@ -287,7 +287,11 @@ module StaticDns
                                      "+norecurse", "+dnssec", "+tcp", "+time=3", "+tries=1",
                                      "+noall", "+comments", "+answer")
     code = out[/status: ([A-Z]+),/, 1]
-    raise IOError, "authority #{server} #{type} unavailable: #{err.strip}" unless status.success? && code
+    unless status.success? && code
+      detail = [err.strip, out.lines.grep(/^;;.*(?:failed|timed out|no servers|unreachable|refused|communications error|couldn't)/i).map(&:strip).join("; ")].reject(&:empty?).join("; ")
+      detail = "dig exit #{status.exitstatus || 'signal'}; no DNS response" if detail.empty?
+      raise IOError, "authority #{server} #{type} unavailable: #{detail}"
+    end
 
     answers = out.lines.filter_map do |line|
       name, _ttl, klass, rrtype, data = line.strip.split(/\s+/, 5)
