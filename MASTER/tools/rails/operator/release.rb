@@ -2824,6 +2824,8 @@ module Deploy
     def launch_acme_worker!(domain, stage:, marker:, owner:)
       script = <<~SH
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        # HTTP-01 tokens must be readable by httpd; the enclosing receipt stays private.
+        umask 022
         exec /usr/sbin/acme-client -v -f #{ACME_CONFIG} #{Shellwords.escape(domain)}
       SH
       log "tls0: #{domain}: issuance receipt #{stage}"

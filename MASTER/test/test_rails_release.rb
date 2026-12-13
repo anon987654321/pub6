@@ -1035,6 +1035,21 @@ class TestRailsRelease < Minitest::Test
     refute subject.instance_variable_get(:@lock_handed_off)
   end
 
+  def test_acme_challenge_mask_is_separate_from_private_receipts
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@lock_owner, "test-owner")
+    payload = nil
+    subject.define_singleton_method(:acme_worker_script) do |script:, **options|
+      payload = script
+      super(script:, **options)
+    end
+    subject.define_singleton_method(:root_script) { |_| "" }
+    subject.send(:launch_acme_worker!, "amber.nu", stage: "/var/tmp/pub6-acme.fixture", marker: "fixture", owner: "test-owner")
+    assert_includes payload, "umask 022\nexec /usr/sbin/acme-client"
+    worker = subject.send(:acme_worker_script, script: payload, stage: "/var/tmp/pub6-acme.fixture", marker: "fixture", owner: "test-owner")
+    assert worker.start_with?("umask 077\n")
+  end
+
   def test_acme_exit_receipt_rejects_ambiguous_or_signalled_completion
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     marker = "pub6-acme-exit-fixture"
