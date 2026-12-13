@@ -36,21 +36,43 @@ module Master
     def record_shape(source:, helpers:, suites:, mission: nil)
       record = { "recorded_at" => Time.now.utc.iso8601, "mission" => mission,
                  "source" => source, "helpers" => helpers, "suites" => suites }.compact
-      File.open(shape_path, "a") { |io| io.puts(JSON.generate(record)) }
+      with_shape_file(File::WRONLY | File::CREAT | File::APPEND, File::LOCK_EX) do |io|
+        io.chmod(0o600)
+        io.puts(JSON.generate(record))
+        io.flush
+        io.fsync
+      end
       record
     end
 
     def shapes
-      return [] unless File.exist?(shape_path)
-
-      File.readlines(shape_path).filter_map do |line|
-        JSON.parse(line)
-      rescue JSON::ParserError
-        nil
+      with_shape_file(File::RDONLY, File::LOCK_SH) do |io|
+        io.each_line.filter_map do |line|
+          JSON.parse(line)
+        rescue JSON::ParserError
+          nil
+        end
       end
+    rescue Errno::ENOENT
+      []
     end
 
     def shape_path = File.join(@base, "extraction_shapes.jsonl")
+
+    # Older versions created 0644 files inside the private state directory.
+    # Read them intact and restrict the verified inode on the next append.
+    def with_shape_file(flags, lock)
+      self.class.with_private_file(shape_path, flags, "unsafe extraction memory", legacy_mode: 0o644) do |io|
+        raise Error, "extraction memory busy" unless io.flock(lock | File::LOCK_NB)
+
+        yield io
+      end
+    rescue Errno::ENOENT
+      raise
+    rescue SystemCallError => error
+      raise Error, "unreadable extraction memory: #{error.class}"
+    end
+    private :with_shape_file
 
     # Serialize the entire explicit sequence, not just the individual repairs.
     # Every tree has its own mission directory, ledger and checkpoint.
@@ -139,10 +161,11 @@ module Master
 
     # Validate the opened inode, not just the path. A substituted FIFO must
     # never stall status or recovery; shared inodes cannot own private evidence.
-    def self.with_private_file(path, flags, message)
+    def self.with_private_file(path, flags, message, legacy_mode: nil)
       File.open(path, flags | File::NOFOLLOW | File::NONBLOCK, 0o600) do |file|
         stat = file.stat
-        unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+        mode = stat.mode & 0o777
+        unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && ((mode & 0o077).zero? || mode == legacy_mode)
           raise Error, message
         end
 

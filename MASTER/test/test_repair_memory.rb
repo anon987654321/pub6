@@ -33,6 +33,51 @@ class TestRepairMemory < Minitest::Test
     assert_equal 1, @journal.shapes.size
   end
 
+  def test_shape_memory_is_private_and_preserves_legacy_records
+    record = @journal.record_shape(source: "a.rb", helpers: %w[one], suites: %w[t1.rb])
+    assert_equal 0o600, File.stat(@journal.shape_path).mode & 0o777
+    File.chmod(0o644, @journal.shape_path)
+    assert_equal [record], @journal.shapes
+    second = @journal.record_shape(source: "b.rb", helpers: %w[two], suites: %w[t2.rb])
+    assert_equal [record, second], @journal.shapes
+    assert_equal 0o600, File.stat(@journal.shape_path).mode & 0o777
+  end
+
+  def test_shape_memory_refuses_symlink
+    FileUtils.mkdir_p(@base)
+    victim = File.join(@base, "victim")
+    File.write(victim, "original\n")
+    File.symlink(victim, @journal.shape_path)
+    assert_shape_refused
+    assert_equal "original\n", File.read(victim)
+  end
+
+  def test_shape_memory_refuses_hardlink_and_fifo
+    @journal.record_shape(source: "a.rb", helpers: %w[one], suites: %w[t1.rb])
+    File.link(@journal.shape_path, "#{@journal.shape_path}.alias")
+    assert_shape_refused
+    File.unlink("#{@journal.shape_path}.alias")
+    File.unlink(@journal.shape_path)
+    File.mkfifo(@journal.shape_path, 0o600)
+    assert_shape_refused
+  end
+
+  def test_shape_memory_refuses_busy_lock_without_waiting
+    @journal.record_shape(source: "a.rb", helpers: %w[one], suites: %w[t1.rb])
+    File.open(@journal.shape_path, "r+") do |file|
+      assert file.flock(File::LOCK_EX | File::LOCK_NB)
+      assert_shape_refused
+    end
+    assert_equal 1, @journal.shapes.size
+  end
+
+  def assert_shape_refused
+    assert_raises(Master::RepairJournal::Error) do
+      @journal.record_shape(source: "a.rb", helpers: %w[one], suites: %w[t1.rb])
+    end
+    assert_raises(Master::RepairJournal::Error) { @journal.shapes }
+  end
+
   def test_receipt_draft_names_repairs_control_and_open
     draft = Master::Fix.receipt_draft(repairs: %w[run_mission execute_mission], inherited: 30, introduced: 0,
                                       open: ["fix.rb:296"], suites: { "test_fix.rb" => "87 runs, 16 failures" })
