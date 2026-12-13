@@ -5,6 +5,21 @@ require "test_helper"
 class MasterEmbedHelperTest < ActionView::TestCase
   include Shared::MasterEmbedHelper
 
+  # These tests rewrite the shared MASTER embed config; a parallel worker runs
+  # other apps' suites after this file in the same process, and a leaked
+  # preview flag rendered brgen's guest root without its autostart parameter
+  # (2026-12-13).
+  setup do
+    config = Rails.application.config.x
+    @master_embed_config_before = %i[master_web_url master_web_preview master_web_preview_url]
+                                 .to_h { |key| [key, config.public_send(key)] }
+  end
+
+  teardown do
+    config = Rails.application.config.x
+    @master_embed_config_before.each { |key, value| config.public_send("#{key}=", value) }
+  end
+
   def test_master_web_url_reads_config
     Rails.application.config.x.master_web_url = "https://ai.example.test"
     assert_equal "https://ai.example.test", master_web_url
@@ -25,7 +40,6 @@ class MasterEmbedHelperTest < ActionView::TestCase
 
   def test_native_origin_can_be_rehearsed_without_changing_legacy_origin
     config = Rails.application.config.x
-    previous = config.master_web_preview_url
     config.master_web_url = "https://legacy.example.test"
     config.master_web_preview_url = "https://native.example.test"
     config.master_web_preview = true
@@ -33,8 +47,6 @@ class MasterEmbedHelperTest < ActionView::TestCase
     assert_equal "https://native.example.test", master_web_url
     config.master_web_preview = false
     assert_equal "https://legacy.example.test", master_web_url
-  ensure
-    config.master_web_preview_url = previous
   end
 
   def test_legacy_embed_is_preserved_until_cutover

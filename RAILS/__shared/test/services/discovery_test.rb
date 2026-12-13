@@ -8,7 +8,6 @@ Rails.logger ||= Logger.new(File::NULL)
 require "time"
 
 module Shared; end
-def Time.current = Time.now
 
 require_relative "../../app/services/shared/discovery/context"
 require_relative "../../app/services/shared/discovery/candidate"
