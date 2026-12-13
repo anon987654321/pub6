@@ -76,23 +76,27 @@ class LocaleContractTest < Minitest::Test
       assert_equal blocks.size, readme.scan(/^<!-- \/about -->$/).size
 
       surfaces.each do |surface, copy|
-        translated = nb.fetch(surface)
-        assert_equal %w[heading paragraphs], copy.keys
-        assert_equal copy.keys, translated.keys
-        assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
-        [copy, translated].each do |language|
-          assert_kind_of String, language.fetch("heading")
-          refute_empty language.fetch("paragraphs")
-          language.fetch("paragraphs").each_value do |paragraph|
-            assert_kind_of String, paragraph
-            refute_empty paragraph.strip
-            refute_match(/[\r\n]|<[^>]*>|%\{/, paragraph, "About copy must be plain text, not markup or interpolation")
-          end
-        end
-        assert_equal copy.fetch("paragraphs").values.join("\n\n"), blocks.to_h.fetch(surface),
-                     "#{app}/#{surface} README must mirror its English About copy"
+        assert_about_surface(app, surface, copy, nb.fetch(surface), blocks.to_h)
       end
     end
+  end
+
+  # One About surface: shape, nb parity, plain text, and the README mirror.
+  def assert_about_surface(app, surface, copy, translated, readme_blocks)
+    assert_equal %w[heading paragraphs], copy.keys
+    assert_equal copy.keys, translated.keys
+    assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
+    [copy, translated].each do |language|
+      assert_kind_of String, language.fetch("heading")
+      refute_empty language.fetch("paragraphs")
+      language.fetch("paragraphs").each_value do |paragraph|
+        assert_kind_of String, paragraph
+        refute_empty paragraph.strip
+        refute_match(/[\r\n]|<[^>]*>|%\{/, paragraph, "About copy must be plain text, not markup or interpolation")
+      end
+    end
+    assert_equal copy.fetch("paragraphs").values.join("\n\n"), readme_blocks.fetch(surface),
+                 "#{app}/#{surface} README must mirror its English About copy"
   end
 
   def test_the_glob_finds_the_locale_files
