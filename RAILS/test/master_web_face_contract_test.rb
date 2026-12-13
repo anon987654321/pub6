@@ -51,7 +51,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'window.addEventListener("deviceorientation", orient)'
     assert_includes page, 'await sensor.requestPermission() !== "granted"'
     assert_includes page, 'const clamp = n => Math.max(-1, Math.min(1, n))'
-    assert_includes page, '.018 * Math.sin(t * 1.35)'
+    assert_match(/const breath = 1 \+ \(still \? 0 : \.\d+ \* Math\.sin\(t \* 1\.35\)/, page)
     assert_includes page, 'gazeX + (targetX - gazeX) * ease'
     assert_includes particles, 'uniform float pitch;'
     assert_includes particles, 'Math.cos(state.pitch || 0)'
@@ -87,7 +87,7 @@ class MasterWebFaceContractTest < Minitest::Test
   def test_the_shell_keeps_plain_prompt_accessible_controls_and_local_speech
     assert_includes page, '<label for="command">%</label>'
     assert_includes page, 'aria-label="MASTER command"'
-    assert_includes page, 'aria-label="Microphone"'
+    assert_includes page, 'aria-label="Hands-free microphone"'
     assert_includes page, 'aria-label="Camera"'
     assert_includes page, 'aria-label="Battery status unavailable"'
     assert_includes page, 'aria-label="Pause motion"'
@@ -113,8 +113,8 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, "background: #080808"
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"
-    assert_includes page, "#command:placeholder-shown + #send { visibility: hidden; }"
-    assert_includes page, 'aria-label="Focus terminal"'
+    assert_includes page, "#command:placeholder-shown + #send { display: none; }"
+    assert_includes page, '>Focus terminal</button>'
     assert_includes page, 'aria-controls="info-panel"'
     assert_includes page, 'aria-controls="settings-panel"'
     assert_includes page, 'id="settings-panel" aria-label="Settings" hidden'
@@ -127,6 +127,16 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes particles, "gl_PointSize = dotSize"
     assert_includes particles, "gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1)"
     refute_includes particles, "const grooves"
+  end
+
+  def test_boot_and_mic_preserve_layout_and_distinguish_hearing_from_delivery
+    header = page[/<header>(.*?)<\/header>/m, 1]
+    assert_equal ["mic"], header.scan(/<button id="([^"]+)"/).flatten
+    assert_includes page, '#mic[data-hearing]::before'
+    assert_includes page, '#mic[data-delivered]::before'
+    assert_includes page, '<details id="boot-details" hidden><summary>Boot log</summary>'
+    assert_includes page, '#boot-log { position: absolute;'
+    assert_includes page, 'if (result.output && result.status === "PASS") showBoot(result.output);'
   end
 
   def test_preview_cannot_become_the_operator_interface
