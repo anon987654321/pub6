@@ -180,30 +180,51 @@ class TestLoraConsent < Minitest::Test
   private
 
   def write_record(training: false, publication: false, distribution: false, review: false)
-    FileUtils.mkdir_p(@subject_dir, mode: 0o700)
-    evidence = File.join(@subject_dir, "evidence")
+    evidence = prepare_consent_fixtures(@subject_dir, training:, review:)
+    write_consent_evidence_files(evidence, review:)
+    subject_scopes, source_scopes = consent_scopes(
+      training:, publication:, distribution:, review:
+    )
+    subject_permissions, source_permissions = consent_permission_flags(
+      training:, publication:, distribution:, review:
+    )
+    document = consent_document(
+      subject_scopes, source_scopes, subject_permissions, source_permissions,
+      training:, review:
+    )
+    path = File.join(@subject_dir, "consent.yml")
+    File.write(path, YAML.dump(document), mode: "w", perm: 0o600)
+    File.chmod(0o600, path)
+  end
+
+  def prepare_consent_fixtures(subject_dir, training:, review:)
+    FileUtils.mkdir_p(subject_dir, mode: 0o700)
+    evidence = File.join(subject_dir, "evidence")
     FileUtils.mkdir_p(evidence, mode: 0o700)
     File.chmod(0o700, evidence)
-
-    subject_file = File.join(evidence, "subject-consent.txt")
-    source_file = File.join(evidence, "source-rights.txt")
-    dataset_file = File.join(evidence, "dataset-rights.txt")
-    evaluation_file = File.join(evidence, "evaluation-rights.txt")
-    sources = File.join(@subject_dir, "sources")
+    sources = File.join(subject_dir, "sources")
     FileUtils.mkdir_p(sources, mode: 0o700)
     File.write(File.join(sources, "photo.jpg"), "synthetic source image", mode: "w", perm: 0o600)
     if training
-      dataset = File.join(@subject_dir, "dataset")
+      dataset = File.join(subject_dir, "dataset")
       FileUtils.mkdir_p(dataset, mode: 0o700)
       File.chmod(0o700, dataset)
       File.write(File.join(dataset, "training.jpg"), "synthetic training image", mode: "w", perm: 0o600)
     end
     if review
-      evaluation = File.join(@subject_dir, "evaluation")
+      evaluation = File.join(subject_dir, "evaluation")
       FileUtils.mkdir_p(evaluation, mode: 0o700)
       File.chmod(0o700, evaluation)
       File.write(File.join(evaluation, "holdout.jpg"), "synthetic holdout image", mode: "w", perm: 0o600)
     end
+    evidence
+  end
+
+  def write_consent_evidence_files(evidence, review:)
+    subject_file = File.join(evidence, "subject-consent.txt")
+    source_file = File.join(evidence, "source-rights.txt")
+    dataset_file = File.join(evidence, "dataset-rights.txt")
+    evaluation_file = File.join(evidence, "evaluation-rights.txt")
     File.write(subject_file, "synthetic subject authority\n", mode: "w", perm: 0o600)
     File.write(source_file, "synthetic source authority\n", mode: "w", perm: 0o600)
     File.write(dataset_file, "synthetic dataset authority\n", mode: "w", perm: 0o600)
@@ -211,21 +232,12 @@ class TestLoraConsent < Minitest::Test
     File.chmod(0o600, subject_file)
     File.chmod(0o600, source_file)
     File.chmod(0o600, dataset_file)
+  end
 
+  def consent_scopes(training:, publication:, distribution:, review:)
     subject_scopes = %w[likeness_generation provider_processing]
     source_scopes = %w[generation_use provider_processing]
     subject_scopes << "likeness_review" if review
-    subject_permissions = {
-      "likeness_generation" => true, "provider_processing" => true,
-      "likeness_review" => review,
-      "model_training" => training, "model_retention" => training,
-      "model_publication" => publication, "model_distribution" => distribution
-    }
-    source_permissions = {
-      "generation_use" => true, "provider_processing" => true, "training_use" => training,
-      "review_use" => review,
-      "model_publication" => publication, "model_distribution" => distribution
-    }
     if training
       subject_scopes += %w[model_training model_retention]
       source_scopes << "training_use"
@@ -238,8 +250,27 @@ class TestLoraConsent < Minitest::Test
       subject_scopes << "model_distribution"
       source_scopes << "model_distribution"
     end
+    [subject_scopes, source_scopes]
+  end
 
-    document = {
+  def consent_permission_flags(training:, publication:, distribution:, review:)
+    subject_permissions = {
+      "likeness_generation" => true, "provider_processing" => true,
+      "likeness_review" => review,
+      "model_training" => training, "model_retention" => training,
+      "model_publication" => publication, "model_distribution" => distribution
+    }
+    source_permissions = {
+      "generation_use" => true, "provider_processing" => true, "training_use" => training,
+      "review_use" => review,
+      "model_publication" => publication, "model_distribution" => distribution
+    }
+    [subject_permissions, source_permissions]
+  end
+
+  def consent_document(subject_scopes, source_scopes, subject_permissions, source_permissions,
+                       training:, review:)
+    {
       "schema" => 1,
       "subject" => "probe",
       "subject_consent" => subject_permissions.merge(
@@ -258,27 +289,30 @@ class TestLoraConsent < Minitest::Test
             "covers" => source_scopes.dup,
             "stored_at" => "evidence/source-rights.txt",
           },
-          **(training ? {
-            "training_dataset" => {
-              "granted_by" => "synthetic dataset authority",
-              "granted_on" => "2026-11-14",
-              "covers" => source_scopes.dup,
-              "stored_at" => "evidence/dataset-rights.txt",
-            },
-          } : {}),
-          **(review ? {
-            "evaluation_photographs" => {
-              "granted_by" => "synthetic evaluation authority",
-              "granted_on" => "2026-11-14",
-              "covers" => ["review_use"],
-              "stored_at" => "evidence/evaluation-rights.txt",
-            },
-          } : {}),
+          **conditional_source_evidence(source_scopes, training:, review:)
         }
       )
     }
-    path = File.join(@subject_dir, "consent.yml")
-    File.write(path, YAML.dump(document), mode: "w", perm: 0o600)
-    File.chmod(0o600, path)
+  end
+
+  def conditional_source_evidence(source_scopes, training:, review:)
+    {
+      **(training ? {
+        "training_dataset" => {
+          "granted_by" => "synthetic dataset authority",
+          "granted_on" => "2026-11-14",
+          "covers" => source_scopes.dup,
+          "stored_at" => "evidence/dataset-rights.txt",
+        },
+      } : {}),
+      **(review ? {
+        "evaluation_photographs" => {
+          "granted_by" => "synthetic evaluation authority",
+          "granted_on" => "2026-11-14",
+          "covers" => ["review_use"],
+          "stored_at" => "evidence/evaluation-rights.txt",
+        },
+      } : {}),
+    }
   end
 end

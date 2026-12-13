@@ -12,8 +12,8 @@ require_relative "judge"
 
 begin
   require_relative "../postpro/depth"
-rescue LoadError
-  # Without the depth binding the warp falls back to postpro's own cues.
+rescue LoadError => e
+  warn "apparatus: depth binding unavailable (#{e.message}); the warp falls back to postpro's own cues"
 end
 
 module Studio

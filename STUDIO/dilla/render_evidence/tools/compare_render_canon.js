@@ -3,7 +3,7 @@
 // measured reference canon (13 curated Dilla tracks, demucs stems, same analyzer).
 // Pure Node, no deps. Laws: TRUTHFUL_STATUS, EXTERNAL_RESEARCH_IS_EVIDENCE_NOT_AUTHORITY.
 'use strict';
-const fs = require('fs');
+const fs = require('node:fs');
 const CANON = process.env.DILLA_CANON_JSON || '/home/z/my-project/dilla-analysis/canon_evidence.json';
 const RA = process.env.DILLA_RENDER_ANALYSIS_DIR || '/home/z/my-project/dilla-analysis/render_analysis';
 

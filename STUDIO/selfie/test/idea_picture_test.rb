@@ -469,37 +469,8 @@ class TestIdeaPictureOutput < Minitest::Test
 
   def test_private_weights_manifest_requires_owner_only_directories_and_file
     Dir.mktmpdir do |dir|
-      subject = File.join(dir, "probe")
-      weights = File.join(subject, "weights")
-      model_directory = File.join(weights, "probe")
-      FileUtils.mkdir_p(model_directory, mode: 0o700)
-      [subject, weights, model_directory].each { |path| File.chmod(0o700, path) }
-
-      manifest = File.join(model_directory, "replicate_training.json")
-      version = "owner/model:version-123"
-      File.write(manifest, JSON.generate("version" => version), mode: "w", perm: 0o600)
-      File.chmod(0o600, manifest)
-      picture = Studio::Visual::IdeaPicture.new(
-        subject: "probe", directory: dir, subjects_root: dir
-      )
-
-      [subject, weights, model_directory].each do |path|
-        File.chmod(0o755, path)
-        error = assert_raises(RuntimeError) { picture.send(:still_model) }
-        assert_match(/owner-only \(0700\)/, error.message)
-        File.chmod(0o700, path)
-      end
-
-      File.chmod(0o644, manifest)
-      error = assert_raises(RuntimeError) { picture.send(:still_model) }
-      assert_match(/owner-only \(0600\)/, error.message)
-
-      File.chmod(0o600, manifest)
-      linked = File.join(model_directory, "linked.json")
-      File.link(manifest, linked)
-      error = assert_raises(RuntimeError) { picture.send(:still_model) }
-      assert_match(/singly-linked/, error.message)
-      File.unlink(linked)
+      picture, version, manifest, private_paths = build_private_weights_picture(dir)
+      assert_still_model_refuses_insecure_private_weights(picture, manifest, private_paths)
 
       assert_equal version, picture.send(:still_model)
     end
@@ -580,25 +551,8 @@ class TestIdeaPictureOutput < Minitest::Test
 
   def test_lora_only_requires_an_exact_human_reviewed_model_version
     Dir.mktmpdir do |dir|
-      subjects = File.join(dir, "subjects")
-      subject = File.join(subjects, "probe")
-      FileUtils.mkdir_p(subject)
-      manifest = File.join(subject, "replicate_training.json")
-      version = "owner/model:version-123"
-      File.write(manifest, JSON.generate("version" => version))
-      env_path = File.join(subject, "subject.env")
-      File.write(env_path, "MODEL=probe\nTRIGGER=probe\n")
-      File.chmod(0o600, env_path)
-      calls = []
-      client = Object.new
-      client.define_singleton_method(:input_names) do |model|
-        calls << model
-        %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
-      end
-      picture = Studio::Visual::IdeaPicture.new(
-        subject: "probe", client:, directory: dir, subjects_root: subjects,
-        model_manifest: manifest, lora_only: true
-      )
+      picture, calls, env_path, version =
+        build_lora_only_picture(dir, env_contents: "MODEL=probe\nTRIGGER=probe\n")
 
       error = assert_raises(RuntimeError) { picture.validate_model! }
       assert_match(/LIKELINESS_REVIEWED_VERSION/, error.message)
@@ -606,36 +560,18 @@ class TestIdeaPictureOutput < Minitest::Test
 
       File.write(env_path, "MODEL=probe\nTRIGGER=probe\nLIKELINESS_REVIEWED_VERSION=#{version}\n")
       File.chmod(0o600, env_path)
-      approved = Studio::Visual::IdeaPicture.new(
-        subject: "probe", client:, directory: dir, subjects_root: subjects,
-        model_manifest: manifest, lora_only: true
+      approved, approved_calls, = build_lora_only_picture(
+        dir, env_contents: "MODEL=probe\nTRIGGER=probe\nLIKELINESS_REVIEWED_VERSION=#{version}\n"
       )
       assert_equal version, approved.validate_model!
-      assert_equal [version], calls
+      assert_equal [version], approved_calls
     end
   end
 
   def test_unreviewed_lora_is_allowed_only_inside_the_private_candidate_review_cache
     Dir.mktmpdir do |dir|
-      subjects = File.join(dir, "subjects")
-      subject = File.join(subjects, "probe")
-      candidate = File.join(subject, ".cache", "likeness-review", "candidate-1")
-      outside = File.join(subject, "out")
-      FileUtils.mkdir_p(candidate, mode: 0o700)
-      FileUtils.mkdir_p(outside, mode: 0o700)
-      [subject, File.dirname(candidate), File.dirname(File.dirname(candidate)), candidate, outside].each do |path|
-        File.chmod(0o700, path)
-      end
-      manifest = File.join(subject, "replicate_training.json")
-      version = "owner/model:version-123"
-      File.write(manifest, JSON.generate("version" => version))
-      env_path = File.join(subject, "subject.env")
-      File.write(env_path, "MODEL=probe\nTRIGGER=probe\n")
-      File.chmod(0o600, env_path)
-      client = Object.new
-      client.define_singleton_method(:input_names) do |_model|
-        %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
-      end
+      candidate, outside, subjects, manifest, version, client =
+        build_unreviewed_likeness_scenario(dir)
 
       allowed = Studio::Visual::IdeaPicture.new(
         subject: "probe", client:, directory: candidate, subjects_root: subjects,
@@ -907,50 +843,13 @@ class TestIdeaPictureOutput < Minitest::Test
     Dir.mktmpdir do |dir|
       still = File.join(dir, "source.jpg")
       File.binwrite(still, "approved still")
-      provider_receipt = {
-        "schema" => "studio.replicate.prediction.v1",
-        "model" => "minimax/h3-highspeed",
-        "version" => "a" * 64,
-        "prediction_id" => "prediction-test",
-        "status" => "succeeded",
-        "estimated_cost_usd" => 0.30,
-        "actual_cost_usd" => nil,
-        "actual_cost_status" => "NOT_REPORTED_BY_PREDICTION_API"
-      }
-      client = Object.new
-      client.define_singleton_method(:upload_file) do |_path, subject:|
-        "https://files.replicate.delivery/source-#{subject}.jpg"
-      end
-      client.define_singleton_method(:predict_with_receipt) do |model, input, timeout:|
-        raise "unexpected model" unless model == "minimax/h3-highspeed"
-        raise "unexpected timeout" unless timeout == 600
-        raise "missing first frame" unless input.key?(:first_frame_image)
-        { "output" => "https://files.replicate.delivery/test.mp4", "receipt" => provider_receipt }
-      end
-      client.define_singleton_method(:download_url) do |url, path|
-        raise "unexpected download URL" unless url == "https://files.replicate.delivery/test.mp4"
-        File.binwrite(path, "video bytes")
-        path
-      end
+      client = build_film_render_client(film_render_provider_receipt)
       picture = Studio::Visual::IdeaPicture.new(subject: "probe", client:, directory: dir)
       video = picture.send(:render_film, "slow camera move", still, "probe_film_test", 5)
       receipt_path = "#{video}.json"
       receipt = JSON.parse(File.read(receipt_path))
 
-      assert_equal "studio.film_render.v1", receipt.fetch("schema")
-      assert_equal "probe", receipt.fetch("subject")
-      assert_equal "minimax/h3-highspeed", receipt.fetch("model")
-      assert_equal 5, receipt.fetch("requested_duration_seconds")
-      assert_equal Digest::SHA256.file(still).hexdigest, receipt.fetch("source_still_sha256")
-      assert_equal Digest::SHA256.file(video).hexdigest, receipt.fetch("output_video_sha256")
-      assert_equal "prediction-test", receipt.dig("provider_prediction", "prediction_id")
-      assert_nil receipt.dig("provider_prediction", "actual_cost_usd")
-      assert_equal "NOT_REPORTED_BY_PREDICTION_API",
-                   receipt.dig("provider_prediction", "actual_cost_status")
-      assert_equal "NOT_REVIEWED", receipt.dig("human_review", "visual")
-      assert_equal "NOT_REVIEWED", receipt.dig("human_review", "likeness")
-      assert_equal 0o600, File.stat(video).mode & 0o777
-      assert_equal 0o600, File.stat(receipt_path).mode & 0o777
+      assert_film_render_receipt(receipt, still, video, receipt_path)
     end
   end
 
@@ -1058,5 +957,142 @@ class TestIdeaPictureOutput < Minitest::Test
       error = assert_raises(RuntimeError) { picture.add_soundtrack(clip, wav) }
       assert_match(/refusing to replace/, error.message)
     end
+  end
+
+  private
+
+  def build_private_weights_picture(dir)
+    subject = File.join(dir, "probe")
+    weights = File.join(subject, "weights")
+    model_directory = File.join(weights, "probe")
+    FileUtils.mkdir_p(model_directory, mode: 0o700)
+    [subject, weights, model_directory].each { |path| File.chmod(0o700, path) }
+
+    manifest = File.join(model_directory, "replicate_training.json")
+    version = "owner/model:version-123"
+    File.write(manifest, JSON.generate("version" => version), mode: "w", perm: 0o600)
+    File.chmod(0o600, manifest)
+    picture = Studio::Visual::IdeaPicture.new(
+      subject: "probe", directory: dir, subjects_root: dir
+    )
+
+    [picture, version, manifest, [subject, weights, model_directory]]
+  end
+
+  def assert_still_model_refuses_insecure_private_weights(picture, manifest, private_paths)
+    private_paths.each do |path|
+      File.chmod(0o755, path)
+      error = assert_raises(RuntimeError) { picture.send(:still_model) }
+      assert_match(/owner-only \(0700\)/, error.message)
+      File.chmod(0o700, path)
+    end
+
+    File.chmod(0o644, manifest)
+    error = assert_raises(RuntimeError) { picture.send(:still_model) }
+    assert_match(/owner-only \(0600\)/, error.message)
+
+    File.chmod(0o600, manifest)
+    linked = File.join(File.dirname(manifest), "linked.json")
+    File.link(manifest, linked)
+    error = assert_raises(RuntimeError) { picture.send(:still_model) }
+    assert_match(/singly-linked/, error.message)
+    File.unlink(linked)
+  end
+
+  def build_lora_only_picture(dir, env_contents:)
+    subjects = File.join(dir, "subjects")
+    subject = File.join(subjects, "probe")
+    FileUtils.mkdir_p(subject)
+    manifest = File.join(subject, "replicate_training.json")
+    version = "owner/model:version-123"
+    File.write(manifest, JSON.generate("version" => version))
+    env_path = File.join(subject, "subject.env")
+    File.write(env_path, env_contents)
+    File.chmod(0o600, env_path)
+    calls = []
+    client = Object.new
+    client.define_singleton_method(:input_names) do |model|
+      calls << model
+      %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
+    end
+    picture = Studio::Visual::IdeaPicture.new(
+      subject: "probe", client:, directory: dir, subjects_root: subjects,
+      model_manifest: manifest, lora_only: true
+    )
+
+    [picture, calls, env_path, version]
+  end
+
+  def build_unreviewed_likeness_scenario(dir)
+    subjects = File.join(dir, "subjects")
+    subject = File.join(subjects, "probe")
+    candidate = File.join(subject, ".cache", "likeness-review", "candidate-1")
+    outside = File.join(subject, "out")
+    FileUtils.mkdir_p(candidate, mode: 0o700)
+    FileUtils.mkdir_p(outside, mode: 0o700)
+    [subject, File.dirname(candidate), File.dirname(File.dirname(candidate)), candidate, outside].each do |path|
+      File.chmod(0o700, path)
+    end
+    manifest = File.join(subject, "replicate_training.json")
+    version = "owner/model:version-123"
+    File.write(manifest, JSON.generate("version" => version))
+    env_path = File.join(subject, "subject.env")
+    File.write(env_path, "MODEL=probe\nTRIGGER=probe\n")
+    File.chmod(0o600, env_path)
+    client = Object.new
+    client.define_singleton_method(:input_names) do |_model|
+      %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
+    end
+
+    [candidate, outside, subjects, manifest, version, client]
+  end
+
+  def film_render_provider_receipt
+    {
+      "schema" => "studio.replicate.prediction.v1",
+      "model" => "minimax/h3-highspeed",
+      "version" => "a" * 64,
+      "prediction_id" => "prediction-test",
+      "status" => "succeeded",
+      "estimated_cost_usd" => 0.30,
+      "actual_cost_usd" => nil,
+      "actual_cost_status" => "NOT_REPORTED_BY_PREDICTION_API"
+    }
+  end
+
+  def build_film_render_client(provider_receipt)
+    client = Object.new
+    client.define_singleton_method(:upload_file) do |_path, subject:|
+      "https://files.replicate.delivery/source-#{subject}.jpg"
+    end
+    client.define_singleton_method(:predict_with_receipt) do |model, input, timeout:|
+      raise "unexpected model" unless model == "minimax/h3-highspeed"
+      raise "unexpected timeout" unless timeout == 600
+      raise "missing first frame" unless input.key?(:first_frame_image)
+      { "output" => "https://files.replicate.delivery/test.mp4", "receipt" => provider_receipt }
+    end
+    client.define_singleton_method(:download_url) do |url, path|
+      raise "unexpected download URL" unless url == "https://files.replicate.delivery/test.mp4"
+      File.binwrite(path, "video bytes")
+      path
+    end
+    client
+  end
+
+  def assert_film_render_receipt(receipt, still, video, receipt_path)
+    assert_equal "studio.film_render.v1", receipt.fetch("schema")
+    assert_equal "probe", receipt.fetch("subject")
+    assert_equal "minimax/h3-highspeed", receipt.fetch("model")
+    assert_equal 5, receipt.fetch("requested_duration_seconds")
+    assert_equal Digest::SHA256.file(still).hexdigest, receipt.fetch("source_still_sha256")
+    assert_equal Digest::SHA256.file(video).hexdigest, receipt.fetch("output_video_sha256")
+    assert_equal "prediction-test", receipt.dig("provider_prediction", "prediction_id")
+    assert_nil receipt.dig("provider_prediction", "actual_cost_usd")
+    assert_equal "NOT_REPORTED_BY_PREDICTION_API",
+                 receipt.dig("provider_prediction", "actual_cost_status")
+    assert_equal "NOT_REVIEWED", receipt.dig("human_review", "visual")
+    assert_equal "NOT_REVIEWED", receipt.dig("human_review", "likeness")
+    assert_equal 0o600, File.stat(video).mode & 0o777
+    assert_equal 0o600, File.stat(receipt_path).mode & 0o777
   end
 end

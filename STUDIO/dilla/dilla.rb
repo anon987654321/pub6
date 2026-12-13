@@ -2932,14 +2932,34 @@ module Dilla
   def render(opts, showcase: nil, quiet: false)
     out_base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "demo")
     out_base = out_base.sub(/\.(wav|mp3)\z/, "")
-    output_paths = ["#{out_base}.wav", "#{out_base}.quality.json", "#{out_base}.session.json", "#{out_base}.provenance.json"]
-    output_paths << (opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out)) if opts.midi || !opts.midi_out.to_s.empty?
-    output_paths << "#{out_base}.mp3" if opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
-    output_paths << "#{out_base}.mp4" if opts.video
-    refuse_existing_outputs!(output_paths, overwrite: opts.overwrite)
+    refuse_existing_outputs!(declare_outputs(opts, out_base), overwrite: opts.overwrite)
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    plan = resolve_render_plan(opts, showcase:)
     rng = Rng.new(opts.seed)
+    plan, performer, groove, kit, voice, rig, drums_cfg = resolve_cast(opts, showcase:, rng:)
+    bar_count = plan[:bars]
+    tail_s = 2.6
+    duration = bar_count * groove.bar_s + tail_s
+    mixer = Mixer.new(duration, rig, rng, bpm: plan[:bpm])
+    instruments = Instruments.new(kit, voice, theory)
+    drum_kit = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
+    events = sequence_events(opts, plan, groove, drums_cfg, rig, performer, rng)
+    render_drum_events!(mixer, events, drum_kit, kit)
+    render_note_events!(mixer, events, plan, instruments, kit)
+    render_foley_events!(mixer, events, kit)
+    sample_report = apply_sample_flip!(mixer, opts, groove, plan, rng:)
+    apply_glue!(mixer, events, rig, plan, opts, rng)
+    mix, lufs = master_mixdown(mixer, rig, plan, rng)
+    stem_shares = bus_shares(mixer)
+    outputs = write_render_outputs(
+      out_base:, opts:, mix:, events:, plan:, performer:, sample_report:, stem_shares:, duration:, lufs:, rng:
+    )
+    announce_render(outputs, plan, performer, bar_count, rng,
+                    Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, lufs, quiet:)
+  end
+
+  # The take's cast: plan, performer and the catalogue voices it plays.
+  def resolve_cast(opts, showcase:, rng:)
+    plan = resolve_render_plan(opts, showcase:)
     performers = catalogue.fetch("performers")
     performer = performers.find { |p| p["id"] == plan[:performer_id] } || rng.pick(performers)
     profile = catalogue.fetch("groove_profiles").fetch(plan[:profile]).dup
@@ -2949,24 +2969,31 @@ module Dilla
     voice = catalogue.fetch("voices").fetch(plan[:voice])
     rig = catalogue.fetch("rigs").fetch(plan[:rig])
     drums_cfg = catalogue.fetch("drum_patterns").fetch(plan[:drums])
+    [plan, performer, groove, kit, voice, rig, drums_cfg]
+  end
 
-    bar_count = plan[:bars]
-    tail_s = 2.6
-    duration = bar_count * groove.bar_s + tail_s
-    mixer = Mixer.new(duration, rig, rng, bpm: plan[:bpm])
-    instruments = Instruments.new(kit, voice, theory)
-    drum_kit = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
+  def declare_outputs(opts, out_base)
+    output_paths = ["#{out_base}.wav", "#{out_base}.quality.json", "#{out_base}.session.json", "#{out_base}.provenance.json"]
+    output_paths << (opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out)) if opts.midi || !opts.midi_out.to_s.empty?
+    output_paths << "#{out_base}.mp3" if opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
+    output_paths << "#{out_base}.mp4" if opts.video
+    output_paths
+  end
+
+  def sequence_events(opts, plan, groove, drums_cfg, rig, performer, rng)
     seq = Sequencer.new(
       progress: plan[:progression], groove:, drums: drums_cfg, rig:, rng:, performer:,
-      opts: { bars: bar_count, arrangement: plan[:arrangement], foley: opts.foley, form: plan[:form] }
+      opts: { bars: plan[:bars], arrangement: plan[:arrangement], foley: opts.foley, form: plan[:form] }
     )
     events = seq.events
     if plan[:form]
-      events = CompositionForm.new(plan[:form], bars: bar_count).apply(events, bar_seconds: groove.bar_s, seed: rng.seed)
+      events = CompositionForm.new(plan[:form], bars: plan[:bars]).apply(events, bar_seconds: groove.bar_s, seed: rng.seed)
     end
+    events
+  end
 
-    # drums & sub
-    drum_buf = Hash.new { |_h, k| raise KeyError, "no drum #{k}" }
+  # drums & sub
+  def render_drum_events!(mixer, events, drum_kit, kit)
     events.fetch(:drum).each do |ev|
       samples = case ev.lane
                 when :kick then drum_kit.kick(ev.vel)
@@ -2987,21 +3014,10 @@ module Dilla
       samples = drum_kit.sub(ev.vel)
       mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, samples, 0.9, 0.9)
     end
+  end
 
-    # chords, bass, melody and chord-aware electronic accents
-    render_note = lambda do |ev, midi, lane|
-      meta = ev.meta.is_a?(Hash) ? ev.meta : {}
-      voice_name = meta["voice"] || plan[:voice]
-      config = catalogue.fetch("voices").fetch(voice_name)
-      config = config.merge("brightness" => (config.fetch("brightness", 0.5).to_f + (lane == :melody ? 0.22 : 0.0)).clamp(0.0, 0.95))
-      engine = (voice_name == plan[:voice] && lane != :melody) ? instruments : Instruments.new(kit, config, theory)
-      target_name = meta["morph_to"]
-      if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
-        engine.morph_note(midi, ev.vel, ev.dur, catalogue.fetch("voices").fetch(target_name), meta["morph_mix"])
-      else
-        engine.chord_note(midi, ev.vel, ev.dur)
-      end
-    end
+  # chords, bass and melody; a chord-aware accent voice can morph per event
+  def render_note_events!(mixer, events, plan, instruments, kit)
     events.fetch(:chord).each do |ev|
       voicing = ev.midi; start = (ev.time * SAMPLE_RATE).round
       event_voice = (ev.meta.is_a?(Hash) && ev.meta["voice"]) || plan[:voice]
@@ -3009,7 +3025,7 @@ module Dilla
       voicing.each_with_index do |midi, idx|
         spread = voicing.length <= 1 ? 0.0 : (idx.to_f / (voicing.length - 1)) * 0.44 - 0.22
         pan = (spread + pan_base).clamp(-0.7, 0.7)
-        mixer.bus(:chords).add_mono!(start, render_note.call(ev, midi, :chord), 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+        mixer.bus(:chords).add_mono!(start, render_note_samples(ev, midi, :chord, plan, instruments, kit), 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
       end
     end
     events.fetch(:bass).each do |ev|
@@ -3019,10 +3035,27 @@ module Dilla
     end
     events.fetch(:melody).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
-      samples = render_note.call(ev, ev.midi, :melody)
+      samples = render_note_samples(ev, ev.midi, :melody, plan, instruments, kit)
       pan = 0.18 + ((ev.midi % 5) - 2) * 0.06
       mixer.bus(:melody).add_mono!(start, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
     end
+  end
+
+  def render_note_samples(ev, midi, lane, plan, instruments, kit)
+    meta = ev.meta.is_a?(Hash) ? ev.meta : {}
+    voice_name = meta["voice"] || plan[:voice]
+    config = catalogue.fetch("voices").fetch(voice_name)
+    config = config.merge("brightness" => (config.fetch("brightness", 0.5).to_f + (lane == :melody ? 0.22 : 0.0)).clamp(0.0, 0.95))
+    engine = (voice_name == plan[:voice] && lane != :melody) ? instruments : Instruments.new(kit, config, theory)
+    target_name = meta["morph_to"]
+    if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
+      engine.morph_note(midi, ev.vel, ev.dur, catalogue.fetch("voices").fetch(target_name), meta["morph_mix"])
+    else
+      engine.chord_note(midi, ev.vel, ev.dur)
+    end
+  end
+
+  def render_foley_events!(mixer, events, kit)
     foley_engine = Instruments.new(kit, catalogue.fetch("voices").fetch("fm_glass"), theory)
     events.fetch(:foley, []).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
@@ -3030,11 +3063,10 @@ module Dilla
       pan = 0.22 + ((ev.midi % 7) - 3) * 0.045
       mixer.bus(:foley).add_mono!(start, samples, 0.46 - [pan, 0.0].max * 0.12, 0.46 + [pan, 0.0].min * 0.12)
     end
+  end
 
-    # sample flip (operator-supplied, rights-cleared audio only)
-    sample_report = apply_sample_flip!(mixer, opts, groove, plan, rng:)
-
-    # balances & glue
+  # balances, ducking, vinyl, delays, reverbs and the snare tail
+  def apply_glue!(mixer, events, rig, plan, opts, rng)
     mixer.gain!(:drums, opts.drum_balance.to_f) if opts.drum_balance
     mixer.gain!(:chords, opts.chord_balance.to_f) if opts.chord_balance
     curve = mixer.sidechain_curve!(events.fetch(:drum), rig.dig("sidechain", "amount"), rig.dig("sidechain", "release_ms") || 120)
@@ -3051,7 +3083,10 @@ module Dilla
     mixer.apply_reverb(:chords, :chords, reverb["size"], reverb["level_chords"])
     mixer.apply_reverb(:foley, :foley, [reverb["size"].to_f + 0.12, 1.0].min, reverb["level_melody"].to_f * 1.25) if events.fetch(:foley, []).any?
     apply_snare_verb!(mixer, events, reverb)
+  end
 
+  # The master chain: mixdown, tone, saturation and reference loudness.
+  def master_mixdown(mixer, rig, plan, rng)
     mix = mixer.mixdown
     Master.dc_block!(mix)
     Master.tilt!(mix, 0.8)
@@ -3068,14 +3103,19 @@ module Dilla
     Master.normalize!(mix)
     Master.fades!(mix)
     lufs = Master.steer_to_reference!(mix)
+    [mix, lufs]
+  end
 
-    stem_shares = {
+  def bus_shares(mixer)
+    {
       "drums" => mixer.rms(:drums), "sub" => mixer.rms(:sub), "bass" => mixer.rms(:bass),
       "chords" => mixer.rms(:chords), "melody" => mixer.rms(:melody),
       "foley" => mixer.rms(:foley), "sample" => mixer.rms(:sample)
     }
+  end
 
-    # write outputs + sidecars
+  # write outputs + sidecars, in provenance order
+  def write_render_outputs(out_base:, opts:, mix:, events:, plan:, performer:, sample_report:, stem_shares:, duration:, lufs:, rng:)
     dir = File.dirname(out_base)
     FileUtils.mkdir_p(dir)
     wav_path = "#{out_base}.wav"
@@ -3099,8 +3139,11 @@ module Dilla
       out_base, opts, plan, performer, wav_path, session, quality,
       seed: rng.seed, midi_path:, mp3_path:
     )
+    [wav_path, midi_path, mp3_path, provenance]
+  end
 
-    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+  def announce_render(outputs, plan, performer, bar_count, rng, seconds, lufs, quiet:)
+    wav_path, midi_path, mp3_path, provenance = outputs
     log = format("dilla %s: %s - %s / %s, %.1f BPM, %d bars, seed %s, performer %s, %.1fs render, LUFS %.1f",
                  VERSION, plan[:progression]["title"], plan[:drums], plan[:profile], plan[:bpm], bar_count,
                  rng.seed, performer["id"], seconds, lufs)
@@ -3418,6 +3461,19 @@ module Dilla
       checks << { "name" => name, "state" => (ok ? "PASS" : "FAIL"), "detail" => detail }
     end
 
+    sidecars = audit_sidecars(base, check)
+    wav = audit_wav_structure(wav_path, check)
+    provenance = sidecars["provenance"]
+    audit_render_record(wav_path, wav, provenance, check)
+    file_properties, file_records = audit_file_records(provenance, check)
+    audit_session_and_quality(sidecars, provenance, wav, check)
+    technical_state = checks.all? { |row| row["state"] == "PASS" } ? "PASS" : "FAIL"
+    report = audit_report(wav_path, wav, sidecars, provenance, checks, file_properties, file_records, technical_state)
+    Dilla.atomic_write(report_path, JSON.pretty_generate(report))
+    report.merge("report_path" => report_path)
+  end
+
+  def audit_sidecars(base, check)
     sidecars = {}
     %w[quality session provenance].each do |name|
       file = "#{base}.#{name}.json"
@@ -3430,7 +3486,10 @@ module Dilla
         check.call("#{name}_sidecar", false, "#{File.basename(file)} is invalid JSON: #{error.message}")
       end
     end
+    sidecars
+  end
 
+  def audit_wav_structure(wav_path, check)
     wav = begin
       audit_wav_file(wav_path)
     rescue StandardError => error
@@ -3449,8 +3508,10 @@ module Dilla
         "expected stereo 44.1 kHz 16-bit PCM"
       )
     end
+    wav
+  end
 
-    provenance = sidecars["provenance"]
+  def audit_render_record(wav_path, wav, provenance, check)
     render_record = provenance.is_a?(Hash) ? provenance["render"] : nil
     if wav && render_record.is_a?(Hash)
       digest = Digest::SHA256.file(wav_path).hexdigest
@@ -3470,7 +3531,9 @@ module Dilla
     else
       check.call("provenance_render_record", false, "provenance render record is unavailable")
     end
+  end
 
+  def audit_file_records(provenance, check)
     file_records = provenance.is_a?(Hash) && provenance["files"].is_a?(Hash) ? provenance["files"] : {}
     file_properties = {}
     file_records.each do |kind, record|
@@ -3485,28 +3548,40 @@ module Dilla
       )
       digest = Digest::SHA256.file(file_path).hexdigest
       check.call("#{kind}_sha256", digest == record["sha256"], "actual #{digest}; recorded #{record["sha256"]}")
-      if kind == "midi"
-        begin
-          midi = audit_midi_file(file_path)
-          file_properties[kind] = midi
-          check.call(
-            "midi_structure", true,
-            "SMF format #{midi.fetch("format")}; #{midi.fetch("tracks")} track(s); #{midi.fetch("ppqn")} PPQN"
-          )
-        rescue StandardError => error
-          check.call("midi_structure", false, "#{error.class}: #{error.message}")
-        end
-      elsif kind == "mp3"
-        begin
-          header = File.binread(file_path, 3)
-          format = header.start_with?("ID3") ? "ID3" : "MPEG frame sync"
-          file_properties[kind] = { "header" => format }
-          check.call("mp3_frame", true, "MP3 frame sync or ID3 header found")
-        rescue StandardError => error
-          check.call("mp3_frame", false, "#{error.class}: #{error.message}")
-        end
-      end
+      file_properties.merge!(audit_file_structure(kind, file_path, check))
     end
+    [file_properties, file_records]
+  end
+
+  def audit_file_structure(kind, file_path, check)
+    if kind == "midi"
+      begin
+        midi = audit_midi_file(file_path)
+        check.call(
+          "midi_structure", true,
+          "SMF format #{midi.fetch("format")}; #{midi.fetch("tracks")} track(s); #{midi.fetch("ppqn")} PPQN"
+        )
+        { "midi" => midi }
+      rescue StandardError => error
+        check.call("midi_structure", false, "#{error.class}: #{error.message}")
+        {}
+      end
+    elsif kind == "mp3"
+      begin
+        header = File.binread(file_path, 3)
+        format = header.start_with?("ID3") ? "ID3" : "MPEG frame sync"
+        check.call("mp3_frame", true, "MP3 frame sync or ID3 header found")
+        { "mp3" => { "header" => format } }
+      rescue StandardError => error
+        check.call("mp3_frame", false, "#{error.class}: #{error.message}")
+        {}
+      end
+    else
+      {}
+    end
+  end
+
+  def audit_session_and_quality(sidecars, provenance, wav, check)
     session = sidecars["session"]
     quality = sidecars["quality"]
     if session.is_a?(Hash) && provenance.is_a?(Hash)
@@ -3529,27 +3604,55 @@ module Dilla
     else
       check.call("quality_metrics", false, "quality sidecar is unavailable")
     end
+  end
 
-    technical_state = checks.all? { |row| row["state"] == "PASS" } ? "PASS" : "FAIL"
-    report = {
+  # A machine check cannot certify the sound, so the report keeps delivery
+  # inconclusive until a human records the audition in the session workflow.
+  MANUAL_AUDITION = {
+    "status" => "NOT_PERFORMED",
+    "note" => "Technical checks do not establish that the render sounds good.",
+    "checklist" => [
+      "Groove and microtiming feel intentional across the full arrangement",
+      "Harmony, bass and melody work together; no unwanted clashes",
+      "Kick, sub and bass translate without masking or uncontrolled peaks",
+      "Transitions, fills and section changes feel deliberate rather than abrupt",
+      "No clicks, clipping, dropouts, harsh artefacts or unintended silence",
+      "Stereo image and tonal balance remain acceptable at normal and low playback levels"
+    ]
+  }.freeze
+
+  def audit_audio_block(wav_path, wav)
+    return unless wav
+
+    {
+      "path" => wav_path, "sha256" => Digest::SHA256.file(wav_path).hexdigest,
+      "bytes" => File.size(wav_path), "sample_rate" => wav["sample_rate"],
+      "channels" => wav["channels"], "bits_per_sample" => wav["bits_per_sample"],
+      "duration_s" => wav["duration_s"]
+    }
+  end
+
+  def audit_session_block(session)
+    return unless session
+
+    {
+      "seed" => session["seed"], "progression" => session.dig("progression", "id"),
+      "bpm" => session.dig("progression", "bpm"), "bars" => session["bars"],
+      "arrangement" => session["arrangement"], "performer" => session.dig("performer", "id"),
+      "drums" => session["drums"], "groove_profile" => session["groove_profile"]
+    }
+  end
+
+  def audit_report(wav_path, wav, sidecars, provenance, checks, file_properties, file_records, technical_state)
+    session = sidecars["session"]
+    quality = sidecars["quality"]
+    {
       "schema_version" => 1,
       "created_at" => Time.now.utc.iso8601,
       "technical_state" => technical_state,
-      # A machine check cannot certify the sound. Keep delivery inconclusive
-      # until a human records the audition in the session workflow.
       "state" => (technical_state == "PASS" ? "INCONCLUSIVE" : "FAIL"),
-      "audio" => wav && {
-        "path" => wav_path, "sha256" => Digest::SHA256.file(wav_path).hexdigest,
-        "bytes" => File.size(wav_path), "sample_rate" => wav["sample_rate"],
-        "channels" => wav["channels"], "bits_per_sample" => wav["bits_per_sample"],
-        "duration_s" => wav["duration_s"]
-      },
-      "session" => session && {
-        "seed" => session["seed"], "progression" => session.dig("progression", "id"),
-        "bpm" => session.dig("progression", "bpm"), "bars" => session["bars"],
-        "arrangement" => session["arrangement"], "performer" => session.dig("performer", "id"),
-        "drums" => session["drums"], "groove_profile" => session["groove_profile"]
-      },
+      "audio" => audit_audio_block(wav_path, wav),
+      "session" => audit_session_block(session),
       "quality" => quality && quality.slice("peak_dbfs", "rms_dbfs", "crest_db", "lufs_estimate", "stem_energy_share", "clipped_samples", "peak_basis"),
       "recorded_listening" => provenance.is_a?(Hash) ? provenance["human_acceptance"] : nil,
       "files" => file_records.transform_values do |record|
@@ -3557,21 +3660,8 @@ module Dilla
       end,
       "file_properties" => file_properties,
       "checks" => checks,
-      "manual_audition" => {
-        "status" => "NOT_PERFORMED",
-        "note" => "Technical checks do not establish that the render sounds good.",
-        "checklist" => [
-          "Groove and microtiming feel intentional across the full arrangement",
-          "Harmony, bass and melody work together; no unwanted clashes",
-          "Kick, sub and bass translate without masking or uncontrolled peaks",
-          "Transitions, fills and section changes feel deliberate rather than abrupt",
-          "No clicks, clipping, dropouts, harsh artefacts or unintended silence",
-          "Stereo image and tonal balance remain acceptable at normal and low playback levels"
-        ]
-      }
+      "manual_audition" => MANUAL_AUDITION
     }
-    Dilla.atomic_write(report_path, JSON.pretty_generate(report))
-    report.merge("report_path" => report_path)
   end
 
   def audit_midi_file(path)
@@ -3769,6 +3859,50 @@ module Dilla
   # External sample decoding, MP3 encoding and video output are deliberately
   # excluded until their executable versions are part of the receipt.
   def reproduce_render(provenance_path, out:, overwrite: false)
+    provenance = read_pinned_provenance(provenance_path)
+    execution = verify_engine_pins!(provenance)
+    seed = replay_seed(provenance)
+    base = File.expand_path(provenance_path.to_s).delete_suffix(".provenance.json")
+    verify_sidecar_bytes!(base, provenance)
+    session, quality = read_replay_session(base, provenance, seed)
+    render_path, render_record = verify_original_wav!(base, provenance)
+    output_path = replay_output_path!(out, render_path)
+    original_mode = replay_mode!(provenance, execution)
+    opts = Options.new
+    replay_mix_options(opts, provenance, execution, session, quality, seed)
+    replay_output_options(opts, output_path, overwrite)
+
+    result = original_mode == "showcase" ? render_showcase(opts) : render(opts)
+    replay_receipt(render_path, render_record, result)
+  rescue JSON::ParserError => error
+    raise ArgumentError, "reproduce found invalid JSON: #{error.message}"
+  rescue KeyError => error
+    raise ArgumentError, "reproduce provenance is incomplete: #{error.message}"
+  rescue TypeError, ArgumentError => error
+    raise error if error.message.start_with?("reproduce ")
+
+    raise ArgumentError, "reproduce could not validate take: #{error.message}"
+  end
+
+  # A byte match proves deterministic output only; it never certifies quality.
+  def replay_receipt(render_path, render_record, result)
+    actual_digest = Digest::SHA256.file(result.fetch(:wav)).hexdigest
+    expected_digest = render_record.fetch("sha256").to_s
+    {
+      "schema" => "dilla.replay.v1",
+      "state" => (actual_digest == expected_digest ? "BYTE_MATCH" : "BYTE_MISMATCH"),
+      "original_sha256" => expected_digest,
+      "reproduced_sha256" => actual_digest,
+      "original_wav" => render_path,
+      "reproduced_wav" => result.fetch(:wav),
+      "listening" => "NOT_REVIEWED",
+      "note" => "A byte match proves deterministic output only; it does not establish musical quality, rights or listening acceptance."
+    }
+  end
+
+  # Admission of the pinned provenance record itself: path safety, size and
+  # engine/version/runtime identity, before any content is trusted.
+  def read_pinned_provenance(provenance_path)
     source_path = File.expand_path(provenance_path.to_s)
     suffix = ".provenance.json"
     raise ArgumentError, "reproduce expects a .provenance.json file" unless source_path.end_with?(suffix)
@@ -3783,19 +3917,17 @@ module Dilla
            provenance["ruby_platform"] == RUBY_PLATFORM
       raise ArgumentError, "Ruby runtime or platform differs from the original render"
     end
+    provenance
+  end
 
+  # The renderer source inventory and its pinned digests decide whether the
+  # current engine can replay the take at all.
+  def verify_engine_pins!(provenance)
     execution = provenance["execution"]
     raise ArgumentError, "provenance execution record is missing" unless execution.is_a?(Hash)
     engine_sources = execution["engine_sources"]
     raise ArgumentError, "provenance engine-source map is missing" unless engine_sources.is_a?(Hash)
-    current_paths = [
-      SCRIPT_PATH,
-      File.join(ENGINE_ROOT, "analog_core.rb"),
-      *Dir[File.join(DATA_DIR, "*.json")].sort
-    ].uniq
-    current_sources = current_paths.to_h do |path|
-      [path.delete_prefix("#{ENGINE_ROOT}/"), Digest::SHA256.file(path).hexdigest]
-    end
+    current_sources = current_engine_sources
     unless engine_sources.keys.sort == current_sources.keys.sort
       raise ArgumentError, "renderer source inventory changed; this take cannot be replayed by the current engine"
     end
@@ -3809,7 +3941,17 @@ module Dilla
     raise ArgumentError, "renderer fingerprint mismatch" unless execution["renderer_sha256"] == renderer_digest
     theory_digest = Digest::SHA256.file(File.join(DATA_DIR, "music_theory.json")).hexdigest
     raise ArgumentError, "music-theory fingerprint mismatch" unless execution["music_theory_sha256"] == theory_digest
+    execution
+  end
 
+  def current_engine_sources
+    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "analog_core.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
+    paths.to_h { |path| [path.delete_prefix("#{ENGINE_ROOT}/"), Digest::SHA256.file(path).hexdigest] }
+  end
+
+  # Sample-based renders are not replayable until their decoder and rights
+  # attestation are pinned, so the source record must declare none was used.
+  def replay_seed(provenance)
     seed = Integer(provenance.fetch("seed"))
     source = provenance["source"]
     raise ArgumentError, "source record is missing" unless source.is_a?(Hash)
@@ -3818,11 +3960,14 @@ module Dilla
            source["sample_rights_status"] == "not_used"
       raise ArgumentError, "sample-based renders are not replayable yet: the sample decoder version and rights attestation are not pinned"
     end
+    seed
+  end
 
-    base = source_path.delete_suffix(suffix)
+  # The session and quality sidecars must still be the exact bytes this
+  # provenance was written with before any parameter is read from them.
+  def verify_sidecar_bytes!(base, provenance)
     session_path = "#{base}.session.json"
     quality_path = "#{base}.quality.json"
-    render_path = "#{base}.wav"
     records = provenance["files"]
     raise ArgumentError, "provenance artifact hashes are missing; legacy take cannot be replayed safely" unless records.is_a?(Hash)
 
@@ -3836,9 +3981,11 @@ module Dilla
       raise ArgumentError, "#{kind} sidecar byte count changed" unless File.size(path) == record["bytes"].to_i
       raise ArgumentError, "#{kind} sidecar digest changed" unless Digest::SHA256.file(path).hexdigest == record["sha256"]
     end
+  end
 
-    session = JSON.parse(File.read(session_path))
-    quality = JSON.parse(File.read(quality_path))
+  def read_replay_session(base, provenance, seed)
+    session = JSON.parse(File.read("#{base}.session.json"))
+    quality = JSON.parse(File.read("#{base}.quality.json"))
     raise ArgumentError, "session sidecar must be a JSON object" unless session.is_a?(Hash)
     raise ArgumentError, "quality sidecar must be a JSON object" unless quality.is_a?(Hash)
     progression = session["progression"]
@@ -3849,11 +3996,17 @@ module Dilla
       raise ArgumentError, "session is missing effective render parameters"
     end
     raise ArgumentError, "session seed differs from provenance" unless session["seed"] == seed
+    source = provenance["source"]
     raise ArgumentError, "session progression differs from provenance" unless
       session.dig("progression", "id") == source["progression_id"]
     raise ArgumentError, "session performer differs from provenance" unless
       session.dig("performer", "id") == provenance["performer"]
+    [session, quality]
+  end
 
+  # The original WAV must still exist, unmodified, beside its provenance.
+  def verify_original_wav!(base, provenance)
+    render_path = "#{base}.wav"
     render_record = provenance["render"]
     raise ArgumentError, "original WAV record is missing" unless render_record.is_a?(Hash)
     unless render_record["sha256"].to_s.match?(/\A[a-f0-9]{64}\z/) && render_record["bytes"].to_i.positive?
@@ -3866,25 +4019,33 @@ module Dilla
     raise ArgumentError, "original WAV byte count changed" unless File.size(render_path) == render_record["bytes"].to_i
     raise ArgumentError, "original WAV digest changed" unless
       Digest::SHA256.file(render_path).hexdigest == render_record["sha256"]
+    [render_path, render_record]
+  end
 
+  def replay_output_path!(out, render_path)
     output_path = File.expand_path(out.to_s)
     raise ArgumentError, "reproduce requires a new .wav output path" unless output_path.match?(/\.wav\z/i)
     raise ArgumentError, "reproduce output must not replace the original take" if output_path == render_path
     if File.exist?(output_path) && File.identical?(output_path, render_path)
       raise ArgumentError, "reproduce output is the original take (including a hard link)"
     end
+    output_path
+  end
 
+  def replay_mode!(provenance, execution)
     flags = provenance["flags"]
     raise ArgumentError, "original render flags are missing" unless flags.is_a?(Hash)
     original_mode = execution["mode"].to_s
     unless %w[render random showcase].include?(original_mode)
       raise ArgumentError, "reproduce supports render, random and showcase modes; found #{original_mode.inspect}"
     end
+    original_mode
+  end
 
-    opts = Options.new
+  def replay_mix_options(opts, provenance, execution, session, quality, seed)
+    flags = provenance["flags"]
     opts.mode = :render
     opts.style = execution.fetch("style").to_s
-    opts.out = output_path
     opts.progression = session.dig("progression", "id")
     opts.drums = session["drums"]
     opts.profile = session["groove_profile"]
@@ -3905,6 +4066,11 @@ module Dilla
     opts.performer = flags["performer"] unless flags["performer"].nil?
     opts.foley = flags["foley"] == true
     opts.form = flags["form"]
+  end
+
+  # Replay emits the lossless WAV only, so replay inputs stay explicit.
+  def replay_output_options(opts, output_path, overwrite)
+    opts.out = output_path
     opts.sample_loop = "" # suppress ambient SAMPLE_LOOP so replay inputs stay explicit
     opts.sample_vol = nil
     opts.sample_weight = nil
@@ -3914,28 +4080,6 @@ module Dilla
     opts.mp3 = false
     opts.video = false
     opts.overwrite = overwrite
-
-    result = original_mode == "showcase" ? render_showcase(opts) : render(opts)
-    actual_digest = Digest::SHA256.file(result.fetch(:wav)).hexdigest
-    expected_digest = render_record.fetch("sha256").to_s
-    {
-      "schema" => "dilla.replay.v1",
-      "state" => (actual_digest == expected_digest ? "BYTE_MATCH" : "BYTE_MISMATCH"),
-      "original_sha256" => expected_digest,
-      "reproduced_sha256" => actual_digest,
-      "original_wav" => render_path,
-      "reproduced_wav" => result.fetch(:wav),
-      "listening" => "NOT_REVIEWED",
-      "note" => "A byte match proves deterministic output only; it does not establish musical quality, rights or listening acceptance."
-    }
-  rescue JSON::ParserError => error
-    raise ArgumentError, "reproduce found invalid JSON: #{error.message}"
-  rescue KeyError => error
-    raise ArgumentError, "reproduce provenance is incomplete: #{error.message}"
-  rescue TypeError, ArgumentError => error
-    raise error if error.message.start_with?("reproduce ")
-
-    raise ArgumentError, "reproduce could not validate take: #{error.message}"
   end
 end
 

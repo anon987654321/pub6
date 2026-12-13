@@ -22,6 +22,19 @@ class TestStudioLoraSpend < Minitest::Test
     costs.map { |cost| { "month" => "2026-11", "cost_usd" => cost } }
   end
 
+  def write_spend_receipt_fixtures(dir, subject, cache)
+    File.write(File.join(subject, "train.yaml"), "schema: 1")
+    File.write(File.join(cache, "training-spend.jsonl"), [
+      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "2.50" }),
+      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "-2" }),
+      "{"
+    ].join("\n"))
+    File.write(File.join(dir, "sample_film.mp4.json"), JSON.generate(
+      schema: "studio.film_render.v1", subject: "sample", created_at: "2026-11-25T00:00:00Z",
+      provider_prediction: { prediction_id: "one", actual_cost_usd: "1.25" }
+    ))
+  end
+
   def test_unconfigured_envelope_reports_not_configured_but_still_sums
     summary = Spend.summarize(rows(BigDecimal("1.5"), BigDecimal("2.5")), month: "2026-11", envelope: nil)
     assert_equal "NOT_CONFIGURED", summary.fetch("state")
@@ -63,16 +76,7 @@ class TestStudioLoraSpend < Minitest::Test
       subject = File.join(root, "sample")
       cache = File.join(subject, ".cache")
       FileUtils.mkdir_p(cache)
-      File.write(File.join(subject, "train.yaml"), "schema: 1")
-      File.write(File.join(cache, "training-spend.jsonl"), [
-        JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "2.50" }),
-        JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "-2" }),
-        "{"
-      ].join("\n"))
-      File.write(File.join(dir, "sample_film.mp4.json"), JSON.generate(
-        schema: "studio.film_render.v1", subject: "sample", created_at: "2026-11-25T00:00:00Z",
-        provider_prediction: { prediction_id: "one", actual_cost_usd: "1.25" }
-      ))
+      write_spend_receipt_fixtures(dir, subject, cache)
       report = Spend.report(month: "2026-11", root:)
       row = report.fetch("subjects").fetch("sample")
       assert_equal "3.75", row.fetch("total_usd")

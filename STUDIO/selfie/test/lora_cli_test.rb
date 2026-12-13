@@ -244,18 +244,7 @@ class TestStudioLoraCli < Minitest::Test
 
   def test_all_subjects_preflight_independently_before_any_prediction
     events = []
-    factory = lambda do |subject|
-      series = Object.new
-      series.define_singleton_method(:preflight!) do
-        events << [:preflight, subject]
-        raise "private consent is missing" if subject == "blocked"
-      end
-      series.define_singleton_method(:run) do |count:|
-        events << [:render, subject, count]
-        ["#{subject}_selfie_01.jpg"]
-      end
-      series
-    end
+    factory = preflight_event_factory(events)
 
     report = studio_all_subjects_render(
       subjects: %w[ready blocked], count: 1, series_factory: factory
@@ -290,6 +279,21 @@ class TestStudioLoraCli < Minitest::Test
     assert_equal "BLOCKED", report.fetch("status")
     assert_empty rendered
     assert_equal %w[BLOCKED BLOCKED], report.fetch("subject_status").values.map { |item| item.fetch("state") }
+  end
+
+  def preflight_event_factory(events)
+    lambda do |subject|
+      series = Object.new
+      series.define_singleton_method(:preflight!) do
+        events << [:preflight, subject]
+        raise "private consent is missing" if subject == "blocked"
+      end
+      series.define_singleton_method(:run) do |count:|
+        events << [:render, subject, count]
+        ["#{subject}_selfie_01.jpg"]
+      end
+      series
+    end
   end
 
 end

@@ -50,42 +50,8 @@ class TestStudioLoraTrainingRunner < Minitest::Test
 
   def test_prepare_subject_reads_the_canonical_fast_flux_plan_and_private_destination
     Dir.mktmpdir("studio-lora-package-") do |root|
-      subject = File.join(root, "johann")
-      dataset = File.join(subject, "dataset")
-      FileUtils.mkdir_p(dataset, mode: 0o700)
-      File.chmod(0o700, subject)
-      12.times do |index|
-        write_private(File.join(dataset, "portrait-#{index}.jpg"), "synthetic image")
-        write_private(File.join(dataset, "portrait-#{index}.txt"), "johann_lora portrait #{index}")
-      end
-      File.write(File.join(subject, "train.yaml"), YAML.dump({
-        "schema" => 1,
-        "subject" => "johann",
-        "trigger_word" => "johann_lora",
-        "dataset" => { "path" => "dataset", "caption_ext" => "txt" },
-        "destination_env" => "REPLICATE_DESTINATION",
-        "model_directory" => "johann",
-      }), mode: "w", perm: 0o600)
-
-      validator = Object.new
-      validator.define_singleton_method(:validate_subject) do |_name|
-        { "training_ready" => true, "blockers" => [] }
-      end
-      configuration = {
-        "REPLICATE_DESTINATION" => "owner/johann-private",
-        "MODEL" => "johann",
-      }
-      fake_picture = Object.new
-      fake_picture.define_singleton_method(:subject_configuration) do |action:|
-        raise "wrong consent action" unless action == :training
-        configuration
-      end
-      runner = Studio::Lora::Training::Runner.new(client: Object.new, validator:, root:)
-      runner.define_singleton_method(:build_training_zip) do |name, directory, digest|
-        raise "wrong subject" unless name == "johann"
-        raise "wrong dataset directory" unless directory == dataset
-        "zip:#{digest}"
-      end
+      dataset = write_canonical_training_fixture(root)
+      runner, fake_picture = build_canonical_plan_runner(root, dataset)
 
       package = Studio::Visual::IdeaPicture.stub(:new, ->(**_arguments) { fake_picture }) do
         runner.send(:prepare_subject!, "johann")
@@ -207,30 +173,9 @@ class TestStudioLoraTrainingRunner < Minitest::Test
 
   def test_batch_budget_is_shared_and_each_training_gets_a_remaining_time_ceiling
     Dir.mktmpdir("studio-lora-budget-") do |root|
-      client = Object.new
-      client.define_singleton_method(:ensure_private_model!) { |_destination| true }
-      runner = Studio::Lora::Training::Runner.new(client:, validator: Object.new, root:)
-      runner.define_singleton_method(:prepare_subject!) do |subject|
-        { "subject" => subject, "destination" => "owner/#{subject}" }
-      end
+      runner = build_spend_tracking_runner(root)
       timeouts = []
-      assertions = self
-      runner.define_singleton_method(:train_subject!) do |_client, package, timeout:, billing_rate:, approved_budget_usd:, reserved_timeout_seconds:|
-        timeouts << timeout
-        assertions.assert_equal billing_rate, Studio::Lora::Training::BILLING_RATE
-        assertions.assert_equal approved_budget_usd, BigDecimal("4.50")
-        assertions.assert_equal timeout, reserved_timeout_seconds
-        {
-          "subject" => package.fetch("subject"),
-          "status" => "TRAINED_NEEDS_LIKENESS_REVIEW",
-          "provider_request_dispatched" => true,
-          "billing" => {
-            "cost_status" => "CALCULATED_FROM_PROVIDER_PREDICT_TIME_NOT_INVOICE",
-            "provider_compute_seconds" => "120.000000",
-            "calculated_cost_usd" => "1.464000",
-          }
-        }
-      end
+      stub_shared_budget_training(runner, timeouts)
 
       report = runner.run(subjects: %w[johann ragnhild merethe], approve_spend_usd: "4.50")
       assert_equal [358, 238, 118], timeouts
@@ -244,12 +189,7 @@ class TestStudioLoraTrainingRunner < Minitest::Test
 
   def test_unreported_training_cost_stops_the_remaining_paid_batch
     Dir.mktmpdir("studio-lora-unknown-cost-") do |root|
-      client = Object.new
-      client.define_singleton_method(:ensure_private_model!) { |_destination| true }
-      runner = Studio::Lora::Training::Runner.new(client:, validator: Object.new, root:)
-      runner.define_singleton_method(:prepare_subject!) do |subject|
-        { "subject" => subject, "destination" => "owner/#{subject}" }
-      end
+      runner = build_spend_tracking_runner(root)
       calls = []
       runner.define_singleton_method(:train_subject!) do |_client, package, **_options|
         calls << package.fetch("subject")
@@ -291,15 +231,7 @@ class TestStudioLoraTrainingRunner < Minitest::Test
   end
 
   def test_confirmed_cancelled_training_keeps_terminal_compute_cost
-    client = Object.new
-    client.define_singleton_method(:upload_zip) { |_path, subject:| "https://upload.invalid/#{subject}.zip" }
-    client.define_singleton_method(:train_lora) do |*_arguments, **_options|
-      {
-        "status" => "canceled",
-        "metrics" => { "predict_time" => 80.0 },
-        "client_cancel_confirmed" => true
-      }
-    end
+    client = build_cancel_confirmed_training_client
     runner = Studio::Lora::Training::Runner.new(client:, validator: Object.new, root: Dir.pwd)
     package = {
       "subject" => "johann",
@@ -334,18 +266,7 @@ class TestStudioLoraTrainingRunner < Minitest::Test
       Dir.mkdir(cache, 0o700)
       runner = Studio::Lora::Training::Runner.new(client: Object.new, validator: Object.new, root:)
       runner.send(:prepare_spend_ledger!)
-      report = {
-        "status" => "SPEND_UNVERIFIED",
-        "spend" => { "approved_batch_budget_usd" => "5.0", "status" => "SPEND_UNVERIFIED" },
-        "results" => [{
-          "subject" => "johann",
-          "status" => "FAILED",
-          "training_id" => "training_123",
-          "provider_request_dispatched" => true,
-          "billing" => { "cost_status" => "NOT_REPORTED_BY_PROVIDER" },
-          "error" => "must not enter the receipt; includes a signed upload URL",
-        }]
-      }
+      report = partial_cost_spend_report
 
       path = runner.send(:append_spend_receipt!, report, subjects: ["johann"])
       record = JSON.parse(File.read(path))
@@ -409,9 +330,110 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     assert_respond_to client, :latest_version
   end
 
-  def test_training_inputs_validate_against_the_provider_training_schema
-    client = Studio::ReplicateClient.new(token: "test")
-    document = {
+  def write_canonical_training_fixture(root)
+    subject = File.join(root, "johann")
+    dataset = File.join(subject, "dataset")
+    FileUtils.mkdir_p(dataset, mode: 0o700)
+    File.chmod(0o700, subject)
+    12.times do |index|
+      write_private(File.join(dataset, "portrait-#{index}.jpg"), "synthetic image")
+      write_private(File.join(dataset, "portrait-#{index}.txt"), "johann_lora portrait #{index}")
+    end
+    File.write(File.join(subject, "train.yaml"), YAML.dump({
+      "schema" => 1,
+      "subject" => "johann",
+      "trigger_word" => "johann_lora",
+      "dataset" => { "path" => "dataset", "caption_ext" => "txt" },
+      "destination_env" => "REPLICATE_DESTINATION",
+      "model_directory" => "johann",
+    }), mode: "w", perm: 0o600)
+    dataset
+  end
+
+  def build_canonical_plan_runner(root, dataset)
+    validator = Object.new
+    validator.define_singleton_method(:validate_subject) do |_name|
+      { "training_ready" => true, "blockers" => [] }
+    end
+    configuration = {
+      "REPLICATE_DESTINATION" => "owner/johann-private",
+      "MODEL" => "johann",
+    }
+    fake_picture = Object.new
+    fake_picture.define_singleton_method(:subject_configuration) do |action:|
+      raise "wrong consent action" unless action == :training
+      configuration
+    end
+    runner = Studio::Lora::Training::Runner.new(client: Object.new, validator:, root:)
+    runner.define_singleton_method(:build_training_zip) do |name, directory, digest|
+      raise "wrong subject" unless name == "johann"
+      raise "wrong dataset directory" unless directory == dataset
+      "zip:#{digest}"
+    end
+
+    [runner, fake_picture]
+  end
+
+  def build_spend_tracking_runner(root)
+    client = Object.new
+    client.define_singleton_method(:ensure_private_model!) { |_destination| true }
+    runner = Studio::Lora::Training::Runner.new(client:, validator: Object.new, root:)
+    runner.define_singleton_method(:prepare_subject!) do |subject|
+      { "subject" => subject, "destination" => "owner/#{subject}" }
+    end
+    runner
+  end
+
+  def stub_shared_budget_training(runner, timeouts)
+    assertions = self
+    runner.define_singleton_method(:train_subject!) do |_client, package, timeout:, billing_rate:, approved_budget_usd:, reserved_timeout_seconds:|
+      timeouts << timeout
+      assertions.assert_equal billing_rate, Studio::Lora::Training::BILLING_RATE
+      assertions.assert_equal approved_budget_usd, BigDecimal("4.50")
+      assertions.assert_equal timeout, reserved_timeout_seconds
+      {
+        "subject" => package.fetch("subject"),
+        "status" => "TRAINED_NEEDS_LIKENESS_REVIEW",
+        "provider_request_dispatched" => true,
+        "billing" => {
+          "cost_status" => "CALCULATED_FROM_PROVIDER_PREDICT_TIME_NOT_INVOICE",
+          "provider_compute_seconds" => "120.000000",
+          "calculated_cost_usd" => "1.464000",
+        }
+      }
+    end
+  end
+
+  def build_cancel_confirmed_training_client
+    client = Object.new
+    client.define_singleton_method(:upload_zip) { |_path, subject:| "https://upload.invalid/#{subject}.zip" }
+    client.define_singleton_method(:train_lora) do |*_arguments, **_options|
+      {
+        "status" => "canceled",
+        "metrics" => { "predict_time" => 80.0 },
+        "client_cancel_confirmed" => true
+      }
+    end
+    client
+  end
+
+  def partial_cost_spend_report
+    {
+      "status" => "SPEND_UNVERIFIED",
+      "spend" => { "approved_batch_budget_usd" => "5.0", "status" => "SPEND_UNVERIFIED" },
+      "results" => [{
+        "subject" => "johann",
+        "status" => "FAILED",
+        "training_id" => "training_123",
+        "provider_request_dispatched" => true,
+        "billing" => { "cost_status" => "NOT_REPORTED_BY_PROVIDER" },
+        "error" => "must not enter the receipt; includes a signed upload URL",
+      }]
+    }
+  end
+
+  def training_input_schema_document
+    {
       "openapi_schema" => {
         "components" => {
           "schemas" => {
@@ -430,6 +452,11 @@ class TestStudioLoraTrainingRunner < Minitest::Test
         }
       }
     }
+  end
+
+  def test_training_inputs_validate_against_the_provider_training_schema
+    client = Studio::ReplicateClient.new(token: "test")
+    document = training_input_schema_document
     client.define_singleton_method(:get) { |_uri| document }
     body = {
       input_images: "https://example.test/dataset.zip",

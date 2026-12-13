@@ -12,16 +12,7 @@ class TestStudioLoraValidator < Minitest::Test
     migration = Studio::Lora::LocalMigration
     Dir.mktmpdir do |dir|
       root = File.realpath(dir)
-      subject = File.join(root, "fixture")
-      FileUtils.mkdir_p(subject, mode: 0o755)
-      marker = File.join(subject, "train.yaml")
-      outside = File.join(root, "outside")
-      File.write(marker, "schema: 1")
-      File.write(outside, "unchanged")
-      File.chmod(0o644, marker)
-      File.chmod(0o644, outside)
-      link = File.join(subject, "link")
-      File.link(outside, link)
+      subject, marker, outside, link = write_linked_mode_fixture(root)
       assert_raises(migration::Error) { migration.restore_private_modes!(root:) }
       assert_equal 0o644, File.stat(outside).mode & 0o777
       assert_equal 0o644, File.stat(marker).mode & 0o777
@@ -212,20 +203,11 @@ class TestStudioLoraValidator < Minitest::Test
       manifest = File.join(model_directory, "replicate_training.json")
       File.write(manifest, JSON.generate("version" => "owner/model:" + ("a" * 64)), mode: "w", perm: 0o600)
       File.chmod(0o600, manifest)
-
-      [
+      assert_manifest_permissions_block_validation(root, [
         [weights, 0o755, 0o700],
         [model_directory, 0o755, 0o700],
         [manifest, 0o644, 0o600],
-      ].each do |path, insecure_mode, secure_mode|
-        File.chmod(insecure_mode, path)
-        report = Studio::Lora::Validator.new(root:).validate_subject("sample")
-
-        assert_equal "FAIL", report.fetch("state")
-        refute report.fetch("training_ready")
-        assert_includes report.fetch("blockers").map { |item| item["id"] }, "replicate_manifest_permissions"
-        File.chmod(secure_mode, path)
-      end
+      ])
     end
   end
 
@@ -324,34 +306,71 @@ class TestStudioLoraValidator < Minitest::Test
     File.write(source_file, "synthetic dataset authority\n", mode: "w", perm: 0o600)
     File.chmod(0o600, subject_file)
     File.chmod(0o600, source_file)
-    record = {
+    path = File.join(directory, "consent.yml")
+    File.write(path, YAML.dump(consent_record), mode: "w", perm: 0o600)
+    File.chmod(0o600, path)
+  end
+
+  def consent_record
+    {
       "schema" => 1,
       "subject" => "sample",
-      "subject_consent" => {
-        "likeness_generation" => true, "provider_processing" => true,
-        "model_training" => true, "model_retention" => true,
-        "evidence" => {
-          "granted_by" => "synthetic test authority",
-          "granted_on" => "2026-11-14",
-          "covers" => %w[likeness_generation provider_processing model_training model_retention],
-          "stored_at" => "evidence/subject-consent.txt",
-        }
-      },
-      "source_rights" => {
-        "generation_use" => true, "provider_processing" => true, "training_use" => true,
-        "evidence" => {
-          "training_dataset" => {
-            "granted_by" => "synthetic dataset authority",
-            "granted_on" => "2026-11-14",
-            "covers" => %w[generation_use provider_processing training_use],
-            "stored_at" => "evidence/dataset-rights.txt",
-          },
-        }
+      "subject_consent" => subject_consent_evidence,
+      "source_rights" => source_rights_evidence
+    }
+  end
+
+  def subject_consent_evidence
+    {
+      "likeness_generation" => true, "provider_processing" => true,
+      "model_training" => true, "model_retention" => true,
+      "evidence" => {
+        "granted_by" => "synthetic test authority",
+        "granted_on" => "2026-11-14",
+        "covers" => %w[likeness_generation provider_processing model_training model_retention],
+        "stored_at" => "evidence/subject-consent.txt",
       }
     }
-    path = File.join(directory, "consent.yml")
-    File.write(path, YAML.dump(record), mode: "w", perm: 0o600)
-    File.chmod(0o600, path)
+  end
+
+  def source_rights_evidence
+    {
+      "generation_use" => true, "provider_processing" => true, "training_use" => true,
+      "evidence" => {
+        "training_dataset" => {
+          "granted_by" => "synthetic dataset authority",
+          "granted_on" => "2026-11-14",
+          "covers" => %w[generation_use provider_processing training_use],
+          "stored_at" => "evidence/dataset-rights.txt",
+        },
+      }
+    }
+  end
+
+  def write_linked_mode_fixture(root)
+    subject = File.join(root, "fixture")
+    FileUtils.mkdir_p(subject, mode: 0o755)
+    marker = File.join(subject, "train.yaml")
+    outside = File.join(root, "outside")
+    File.write(marker, "schema: 1")
+    File.write(outside, "unchanged")
+    File.chmod(0o644, marker)
+    File.chmod(0o644, outside)
+    link = File.join(subject, "link")
+    File.link(outside, link)
+    [subject, marker, outside, link]
+  end
+
+  def assert_manifest_permissions_block_validation(root, paths)
+    paths.each do |path, insecure_mode, secure_mode|
+      File.chmod(insecure_mode, path)
+      report = Studio::Lora::Validator.new(root:).validate_subject("sample")
+
+      assert_equal "FAIL", report.fetch("state")
+      refute report.fetch("training_ready")
+      assert_includes report.fetch("blockers").map { |item| item["id"] }, "replicate_manifest_permissions"
+      File.chmod(secure_mode, path)
+    end
   end
 
   def write_dataset(directory, count, first_caption: nil)

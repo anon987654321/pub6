@@ -8,38 +8,49 @@ require_relative "../doctor"
 class TestStudioDoctor < Minitest::Test
   def test_catalogue_reports_local_age_and_promotion_transition
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "repligen"))
-      File.write(File.join(root, "repligen", "models.yml"), <<~YAML)
-        verified_on: "2026-11-24"
-        default_engine: example/image
-        text_to_image:
-          example/image: {}
-        image_to_video:
-          example/video:
-            pricing:
-              promotion_until: "2026-12-31"
-          example/unpriced: {}
-      YAML
-      doctor = Studio::Doctor.new(root:)
-      checks = []
-      doctor.send(:catalogue_check, checks, today: Date.new(2026, 12, 31))
-      assert_equal %w[models_catalogue video_pricing_window], checks.map { |check| check.fetch("id") }
-      assert_includes checks.first.fetch("detail"), "37 days ago"
-      assert_includes checks.first.fetch("detail"), "live catalogue not checked"
-      assert_includes checks.last.fetch("detail"), "promotional pricing"
-      refute_includes checks.last.fetch("detail"), "example/unpriced"
-      assert Studio::Doctor.ready?(checks)
-
-      checks.clear
-      doctor.send(:catalogue_check, checks, today: Date.new(2027, 1, 1))
-      assert_includes checks.last.fetch("detail"), "list pricing"
-      assert Studio::Doctor.ready?(checks)
-
-      checks.clear
-      doctor.send(:catalogue_check, checks, today: Date.new(2026, 11, 23))
-      assert_equal "FAIL", checks.first.fetch("state")
-      refute Studio::Doctor.ready?(checks)
+      doctor = catalogue_doctor_with_promotional_pricing(root)
+      assert_promotion_window_pricing(doctor)
+      assert_pricing_transitions_after_promotion_expires(doctor)
     end
+  end
+
+  def catalogue_doctor_with_promotional_pricing(root)
+    FileUtils.mkdir_p(File.join(root, "repligen"))
+    File.write(File.join(root, "repligen", "models.yml"), <<~YAML)
+      verified_on: "2026-11-24"
+      default_engine: example/image
+      text_to_image:
+        example/image: {}
+      image_to_video:
+        example/video:
+          pricing:
+            promotion_until: "2026-12-31"
+        example/unpriced: {}
+      YAML
+    Studio::Doctor.new(root:)
+  end
+
+  def assert_promotion_window_pricing(doctor)
+    checks = []
+    doctor.send(:catalogue_check, checks, today: Date.new(2026, 12, 31))
+    assert_equal %w[models_catalogue video_pricing_window], checks.map { |check| check.fetch("id") }
+    assert_includes checks.first.fetch("detail"), "37 days ago"
+    assert_includes checks.first.fetch("detail"), "live catalogue not checked"
+    assert_includes checks.last.fetch("detail"), "promotional pricing"
+    refute_includes checks.last.fetch("detail"), "example/unpriced"
+    assert Studio::Doctor.ready?(checks)
+  end
+
+  def assert_pricing_transitions_after_promotion_expires(doctor)
+    checks = []
+    doctor.send(:catalogue_check, checks, today: Date.new(2027, 1, 1))
+    assert_includes checks.last.fetch("detail"), "list pricing"
+    assert Studio::Doctor.ready?(checks)
+
+    checks.clear
+    doctor.send(:catalogue_check, checks, today: Date.new(2026, 11, 23))
+    assert_equal "FAIL", checks.first.fetch("state")
+    refute Studio::Doctor.ready?(checks)
   end
 
   def test_missing_or_malformed_catalogue_is_not_ready
@@ -147,9 +158,25 @@ class TestStudioDoctor < Minitest::Test
   end
 
   def test_private_index_and_history_findings_hide_subject_names_and_paths
+    history = "STUDIO/selfie/lora/merethe/sources/01.jpg\nSTUDIO/selfie/lora/ragnhild/subject.env\n"
+    checks = run_private_media_check_with_stubbed_git(history)
+
+    index_check = checks.find { |check| check.fetch("id") == "private_subject_index" }
+    history_check = checks.find { |check| check.fetch("id") == "private_subject_history" }
+    assert_equal "PASS", index_check.fetch("state")
+    assert_equal "BLOCKED", history_check.fetch("state")
+    assert_includes history_check.fetch("detail"), "2 subject-private path(s)"
+
+    serialized = JSON.generate(checks)
+    refute_includes serialized, "merethe"
+    refute_includes serialized, "ragnhild"
+    refute_includes serialized, "sources/01.jpg"
+    refute_includes serialized, "subject.env"
+  end
+
+  def run_private_media_check_with_stubbed_git(history)
     doctor = Studio::Doctor.new
     checks = []
-    history = "STUDIO/selfie/lora/merethe/sources/01.jpg\nSTUDIO/selfie/lora/ragnhild/subject.env\n"
     status = Struct.new(:success?).new(true)
 
     Studio::Subprocess.stub(:capture3, ->(*arguments, timeout:) {
@@ -168,17 +195,7 @@ class TestStudioDoctor < Minitest::Test
     }) do
       doctor.send(:private_media_check, checks)
     end
-
-    index_check = checks.find { |check| check.fetch("id") == "private_subject_index" }
-    history_check = checks.find { |check| check.fetch("id") == "private_subject_history" }
-    assert_equal "PASS", index_check.fetch("state")
-    assert_equal "BLOCKED", history_check.fetch("state")
-    assert_includes history_check.fetch("detail"), "2 subject-private path(s)"
-    serialized = JSON.generate(checks)
-    refute_includes serialized, "merethe"
-    refute_includes serialized, "ragnhild"
-    refute_includes serialized, "sources/01.jpg"
-    refute_includes serialized, "subject.env"
+    checks
   end
 
   def test_loose_subject_photographs_are_private_even_outside_sources

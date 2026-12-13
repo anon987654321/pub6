@@ -510,22 +510,26 @@ class TestSelfieSeries < Minitest::Test
     File.file?(path) ? File.readlines(path).map { |line| JSON.parse(line) }.select { |row| row["kind"] == kind } : []
   end
 
+  def write_film_piece_fixture(dir)
+    source_clip = File.join(dir, "source.mp4")
+    Open3.capture2e("ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+                    "-i", "testsrc=size=64x64:rate=30:duration=2", "-pix_fmt", "yuv420p", source_clip)
+    subject_dir = File.join(dir, "probe")
+    FileUtils.mkdir_p(subject_dir)
+    still = File.join(subject_dir, "probe_selfie_01.jpg")
+    Open3.capture2e("ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+                    "-i", "color=c=navy:s=64x64", "-frames:v", "1", still)
+    File.chmod(0o600, still)
+    [source_clip, subject_dir, still]
+  end
+
   public
 
   def test_film_piece_starts_each_clip_on_the_previous_clip_final_frame
     skip "ffmpeg is not on PATH" unless Studio::Promo.ffmpeg?
 
     Dir.mktmpdir do |dir|
-      source_clip = File.join(dir, "source.mp4")
-      Open3.capture2e("ffmpeg", "-v", "error", "-y", "-f", "lavfi",
-                      "-i", "testsrc=size=64x64:rate=30:duration=2", "-pix_fmt", "yuv420p", source_clip)
-      subject_dir = File.join(dir, "probe")
-      FileUtils.mkdir_p(subject_dir)
-      still = File.join(subject_dir, "probe_selfie_01.jpg")
-      Open3.capture2e("ffmpeg", "-v", "error", "-y", "-f", "lavfi",
-                      "-i", "color=c=navy:s=64x64", "-frames:v", "1", still)
-      File.chmod(0o600, still)
-
+      source_clip, subject_dir, still = write_film_piece_fixture(dir)
       client = FilmClient.new(source_clip)
       series = Studio::Visual::SelfieSeries.new(
         subject: "probe", client:, directory: subject_dir, subjects_root: dir,

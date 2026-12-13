@@ -88,25 +88,7 @@ class TestStudioLoraReview < Minitest::Test
   end
 
   def test_html_review_links_each_reference_and_full_resolution_render
-    report = {
-      "subject" => "johann",
-      "model_version" => "owner/johann:modelversion",
-      "render_kind" => "UNAPPROVED_CANDIDATE",
-      "render_count" => 3,
-      "reference_count" => 3,
-      "images" => [
-        { "role" => "HOLDOUT_REFERENCE", "file" => "source.jpg", "relative_path" => "../../../../evaluation/source.jpg" },
-        { "role" => "CANDIDATE", "file" => "candidate.jpg", "relative_path" => "../../../../candidate.jpg" },
-      ],
-      "reference_measurements" => [],
-      "measurements" => [],
-      "inference_profile" => "balanced",
-      "quality_rubric" => [
-        { "criterion" => "identity", "description" => "Same person at full size", "status" => "NOT_REVIEWED" },
-        { "criterion" => "composition", "description" => "One clear visual centre", "status" => "NOT_REVIEWED" },
-      ],
-    }
-    html = @builder.send(:html_document, report)
+    html = @builder.send(:html_document, html_review_report)
 
     assert_includes html, "UNAPPROVED_CANDIDATE"
     assert_includes html, "href=\"../../../../evaluation/source.jpg\""
@@ -184,5 +166,26 @@ class TestStudioLoraReview < Minitest::Test
   def write_private(path)
     File.write(path, "synthetic image bytes for #{path}", mode: "w", perm: 0o600)
     File.chmod(0o600, path)
+  end
+
+  def html_review_report
+    {
+      "subject" => "johann",
+      "model_version" => "owner/johann:modelversion",
+      "render_kind" => "UNAPPROVED_CANDIDATE",
+      "render_count" => 3,
+      "reference_count" => 3,
+      "images" => [
+        { "role" => "HOLDOUT_REFERENCE", "file" => "source.jpg", "relative_path" => "../../../../evaluation/source.jpg" },
+        { "role" => "CANDIDATE", "file" => "candidate.jpg", "relative_path" => "../../../../candidate.jpg" },
+      ],
+      "reference_measurements" => [],
+      "measurements" => [],
+      "inference_profile" => "balanced",
+      "quality_rubric" => [
+        { "criterion" => "identity", "description" => "Same person at full size", "status" => "NOT_REVIEWED" },
+        { "criterion" => "composition", "description" => "One clear visual centre", "status" => "NOT_REVIEWED" },
+      ],
+    }
   end
 end

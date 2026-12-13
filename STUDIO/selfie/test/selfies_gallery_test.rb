@@ -54,7 +54,15 @@ class TestSelfiesGallery < Minitest::Test
     sources = Array(Studio::Lora::Consent.required_source_sets(
       subject:, subject_directory: directory, action: :publication
     ))
-    source_evidence = sources.each_with_object({}) do |source, acc|
+    source_evidence = write_publication_source_evidence(evidence, scopes, sources)
+    record = publication_consent_record(subject, source_evidence)
+    consent_path = File.join(directory, "consent.yml")
+    File.write(consent_path, YAML.dump(record), mode: "w", perm: 0o600)
+    File.chmod(0o600, consent_path)
+  end
+
+  def write_publication_source_evidence(evidence, scopes, sources)
+    sources.each_with_object({}) do |source, acc|
       stored_at = "evidence/#{source}-permission.txt"
       File.write(File.join(evidence, "#{source}-permission.txt"),
                  "Synthetic source authority for tests.\\n", mode: "w", perm: 0o600)
@@ -66,8 +74,10 @@ class TestSelfiesGallery < Minitest::Test
         "stored_at" => stored_at,
       }
     end
+  end
 
-    record = {
+  def publication_consent_record(subject, source_evidence)
+    {
       "schema" => 1,
       "subject" => subject,
       "subject_consent" => {
@@ -84,9 +94,6 @@ class TestSelfiesGallery < Minitest::Test
         "evidence" => source_evidence,
       },
     }
-    consent_path = File.join(directory, "consent.yml")
-    File.write(consent_path, YAML.dump(record), mode: "w", perm: 0o600)
-    File.chmod(0o600, consent_path)
   end
 
   def test_an_unapproved_subject_is_excluded_from_the_manifest

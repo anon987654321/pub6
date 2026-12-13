@@ -210,9 +210,16 @@ class TestStudioReplicateClientPaths < Minitest::Test
       { prompt: "a quiet harbour", first_frame_image: "https://example.test/frame.jpg", duration: 10 }
     )
     expected = models.video_cost_usd("minimax/h3-highspeed", { "duration" => 10 }, today: Date.today)
-    receipt = result.fetch("receipt")
 
     assert_equal "ok", result.fetch("output")
+    assert_reserved_estimate_receipt(result.fetch("receipt"), expected)
+    assert_equal expected, models.video_budget_spent
+    assert_equal %i[get get post], client.requests.map(&:first)
+  ensure
+    models.reset_video_budget!
+  end
+
+  def assert_reserved_estimate_receipt(receipt, expected)
     assert_equal "studio.replicate.prediction.v1", receipt.fetch("schema")
     assert_equal "prediction_123", receipt.fetch("prediction_id")
     assert_equal "succeeded", receipt.fetch("status")
@@ -225,10 +232,6 @@ class TestStudioReplicateClientPaths < Minitest::Test
     assert_equal(Date.today <= Date.new(2026, 12, 31) ? "promotional" : "list", details.fetch("rate_source"))
     assert_nil receipt.fetch("actual_cost_usd")
     assert_equal "NOT_REPORTED_BY_PREDICTION_API", receipt.fetch("actual_cost_status")
-    assert_equal expected, models.video_budget_spent
-    assert_equal %i[get get post], client.requests.map(&:first)
-  ensure
-    models.reset_video_budget!
   end
 
   def test_pinned_model_reference_uses_its_version_schema_before_prediction

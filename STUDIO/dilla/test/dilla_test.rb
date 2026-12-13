@@ -95,42 +95,51 @@ class TestDillaCliContract < Minitest::Test
     assert_includes out, "reproduce TAKE.provenance.json"
   end
 
+  def new_provenance_fixture(directory)
+    base = File.join(directory, "take")
+    wav = "#{base}.wav"
+    sample = File.join(directory, "rights-cleared-loop.wav")
+    File.binwrite(wav, "synthetic wav bytes")
+    File.binwrite(sample, "synthetic rights-cleared loop")
+
+    options = Dilla::Options.new
+    options.mode = :render
+    options.style = "j_dilla"
+    options.sample_loop = sample
+    plan = { progression: { "id" => "fixture", "source" => "engine" } }
+    performer = { "id" => "fixture" }
+    quality = { "duration_s" => 1.0, "lufs_estimate" => -18.0 }
+
+    provenance = Dilla.write_provenance(
+      base, options, plan, performer, wav, {}, quality, seed: 1234
+    )
+    record = JSON.parse(File.read("#{base}.provenance.json"))
+    [provenance, record, sample]
+  end
+
+  def assert_execution_pins(record)
+    assert_equal "render", record.dig("execution", "mode")
+    assert_equal Dilla::VERSION, record.fetch("version")
+    assert_equal RUBY_ENGINE, record.fetch("ruby_engine")
+    assert_equal RUBY_PLATFORM, record.fetch("ruby_platform")
+    engine_data = JSON.parse(File.read(File.join(File.dirname(dilla), "data", "dilla.json")))
+    assert_equal Dilla::VERSION, engine_data.dig("engine", "version")
+    assert_equal "j_dilla", record.dig("execution", "style")
+    assert_equal Digest::SHA256.file(dilla).hexdigest, record.dig("execution", "renderer_sha256")
+    assert_equal Digest::SHA256.file(File.join(File.dirname(dilla), "data", "music_theory.json")).hexdigest,
+                 record.dig("execution", "music_theory_sha256")
+    engine_sources = record.dig("execution", "engine_sources")
+    %w[analog_core.rb data/dilla.json data/music_theory.json data/recovered_music.json data/showcase.json].each do |relative|
+      source_path = File.join(File.dirname(dilla), relative)
+      assert_equal Digest::SHA256.file(source_path).hexdigest, engine_sources.dig(relative, "sha256")
+    end
+  end
+
   def test_new_provenance_pins_renderer_theory_and_sample_digests
     Dir.mktmpdir("dilla-provenance-") do |directory|
-      base = File.join(directory, "take")
-      wav = "#{base}.wav"
-      sample = File.join(directory, "rights-cleared-loop.wav")
-      File.binwrite(wav, "synthetic wav bytes")
-      File.binwrite(sample, "synthetic rights-cleared loop")
+      provenance, record, sample = new_provenance_fixture(directory)
+      assert_execution_pins(record)
 
-      options = Dilla::Options.new
-      options.mode = :render
-      options.style = "j_dilla"
-      options.sample_loop = sample
-      plan = { progression: { "id" => "fixture", "source" => "engine" } }
-      performer = { "id" => "fixture" }
-      quality = { "duration_s" => 1.0, "lufs_estimate" => -18.0 }
-
-      provenance = Dilla.write_provenance(
-        base, options, plan, performer, wav, {}, quality, seed: 1234
-      )
-      record = JSON.parse(File.read("#{base}.provenance.json"))
-
-      assert_equal "render", record.dig("execution", "mode")
-      assert_equal Dilla::VERSION, record.fetch("version")
-      assert_equal RUBY_ENGINE, record.fetch("ruby_engine")
-      assert_equal RUBY_PLATFORM, record.fetch("ruby_platform")
-      engine_data = JSON.parse(File.read(File.join(File.dirname(dilla), "data", "dilla.json")))
-      assert_equal Dilla::VERSION, engine_data.dig("engine", "version")
-      assert_equal "j_dilla", record.dig("execution", "style")
-      assert_equal Digest::SHA256.file(dilla).hexdigest, record.dig("execution", "renderer_sha256")
-      assert_equal Digest::SHA256.file(File.join(File.dirname(dilla), "data", "music_theory.json")).hexdigest,
-                   record.dig("execution", "music_theory_sha256")
-      engine_sources = record.dig("execution", "engine_sources")
-      %w[analog_core.rb data/dilla.json data/music_theory.json data/recovered_music.json data/showcase.json].each do |relative|
-        source_path = File.join(File.dirname(dilla), relative)
-        assert_equal Digest::SHA256.file(source_path).hexdigest, engine_sources.dig(relative, "sha256")
-      end
       assert_equal Digest::SHA256.file(sample).hexdigest, record.dig("source", "sample", "sha256")
       assert_equal File.size(sample), record.dig("source", "sample", "bytes")
       assert_equal sample, record.dig("source", "sample", "path")
@@ -158,19 +167,24 @@ class TestDillaCliContract < Minitest::Test
     end
   end
 
+  def render_reference_take(directory, seed:)
+    base = File.join(directory, "original")
+    options = Dilla::Options.new
+    options.mode = :render
+    options.style = "j_dilla"
+    options.progression = Dilla.progressions.first.fetch("id")
+    options.bars = "1"
+    options.seed = seed
+    options.sample_loop = ""
+    options.out = base
+
+    original = Dilla.render(options, quiet: true)
+    [base, original]
+  end
+
   def test_provenance_reproduces_the_same_wav_bytes
     Dir.mktmpdir("dilla-reproduce-") do |directory|
-      original_base = File.join(directory, "original")
-      options = Dilla::Options.new
-      options.mode = :render
-      options.style = "j_dilla"
-      options.progression = Dilla.progressions.first.fetch("id")
-      options.bars = "1"
-      options.seed = "1234"
-      options.sample_loop = ""
-      options.out = original_base
-
-      original = Dilla.render(options, quiet: true)
+      original_base, original = render_reference_take(directory, seed: "1234")
       replay_path = File.join(directory, "replay.wav")
       report = Dilla.reproduce_render("#{original_base}.provenance.json", out: replay_path)
 
@@ -194,17 +208,7 @@ class TestDillaCliContract < Minitest::Test
 
   def test_reproduce_refuses_changed_session_sidecar_and_original_output_path
     Dir.mktmpdir("dilla-reproduce-sidecar-") do |directory|
-      original_base = File.join(directory, "original")
-      options = Dilla::Options.new
-      options.mode = :render
-      options.style = "j_dilla"
-      options.progression = Dilla.progressions.first.fetch("id")
-      options.bars = "1"
-      options.seed = "4321"
-      options.sample_loop = ""
-      options.out = original_base
-
-      original = Dilla.render(options, quiet: true)
+      original_base, original = render_reference_take(directory, seed: "4321")
       provenance_path = "#{original_base}.provenance.json"
       original_digest = Digest::SHA256.file(original.fetch(:wav)).hexdigest
 
@@ -754,15 +758,40 @@ class TestDillaRender < Minitest::Test
     end
   end
 
+  def render_fixture(dir)
+    base = File.join(dir, "take")
+    _out, err, status = Open3.capture3(RbConfig.ruby, dilla, "--progression", "blue_hour", "--bars", "1",
+                                       "--seed", "7", "--out", base, chdir: File.dirname(dilla))
+    assert status.success?, err
+    %w[.quality.json .session.json .provenance.json].each do |suffix|
+      assert File.file?("#{base}#{suffix}"), "missing sidecar #{suffix}"
+    end
+    base
+  end
+
+  def assert_render_receipts(base)
+    provenance = JSON.parse(File.read("#{base}.provenance.json"))
+    source = provenance.fetch("source")
+    assert_equal "engine", source.fetch("progression_tier")
+    # The j_dilla profile ships its own engine-authored sample fixture, so a
+    # default render carries sample content: provenance must ask for the
+    # operator attestation until a human signs off, never claim it silently.
+    assert_equal "operator_attestation_required", source.fetch("sample_rights_status")
+    assert_equal "not_reviewed", provenance.dig("human_acceptance", "listening")
+    render = provenance.fetch("render")
+    assert_equal File.size("#{base}.wav"), render.fetch("bytes")
+    assert_equal Digest::SHA256.file("#{base}.wav").hexdigest, render.fetch("sha256")
+    riff, wave, channels, sample_rate, bits = read_wav_header("#{base}.wav")
+    assert_equal "RIFF", riff
+    assert_equal "WAVE", wave
+    assert_equal 2, channels
+    assert_equal 44_100, sample_rate
+    assert_equal 16, bits
+  end
+
   def test_render_writes_quality_session_and_provenance_sidecars
     Dir.mktmpdir do |dir|
-      base = File.join(dir, "take")
-      _out, err, status = Open3.capture3(RbConfig.ruby, dilla, "--progression", "blue_hour", "--bars", "1",
-                                         "--seed", "7", "--out", base, chdir: File.dirname(dilla))
-      assert status.success?, err
-      %w[.quality.json .session.json .provenance.json].each do |suffix|
-        assert File.file?("#{base}#{suffix}"), "missing sidecar #{suffix}"
-      end
+      base = render_fixture(dir)
       session = JSON.parse(File.read("#{base}.session.json"))
       assert_equal "engine", session.dig("progression", "source")
       quality = JSON.parse(File.read("#{base}.quality.json"))
@@ -771,23 +800,7 @@ class TestDillaRender < Minitest::Test
       assert_operator quality.fetch("peak_dbfs"), :<, 0.0
       shares = quality.fetch("stem_energy_share")
       assert_operator shares.fetch("drums"), :>=, 0.12, "drums must carry the mix"
-      provenance = JSON.parse(File.read("#{base}.provenance.json"))
-      source = provenance.fetch("source")
-      assert_equal "engine", source.fetch("progression_tier")
-      # The j_dilla profile ships its own engine-authored sample fixture, so a
-      # default render carries sample content: provenance must ask for the
-      # operator attestation until a human signs off, never claim it silently.
-      assert_equal "operator_attestation_required", source.fetch("sample_rights_status")
-      assert_equal "not_reviewed", provenance.dig("human_acceptance", "listening")
-      render = provenance.fetch("render")
-      assert_equal File.size("#{base}.wav"), render.fetch("bytes")
-      assert_equal Digest::SHA256.file("#{base}.wav").hexdigest, render.fetch("sha256")
-      riff, wave, channels, sample_rate, bits = read_wav_header("#{base}.wav")
-      assert_equal "RIFF", riff
-      assert_equal "WAVE", wave
-      assert_equal 2, channels
-      assert_equal 44_100, sample_rate
-      assert_equal 16, bits
+      assert_render_receipts(base)
     end
   end
 
@@ -873,32 +886,37 @@ class TestDillaRender < Minitest::Test
     end
   end
 
+  def sample_flip_fixture(dir)
+    loop_path = File.join(dir, "crate.wav")
+    # A rights-cleared operator-style loop: a simple sine groove rendered inline.
+    ruby_snake = <<~'RB'
+      sr = 44100
+      n = sr * 4
+      data = Array.new(n) do |i|
+        t = i.to_f / sr
+        f = [220.0, 261.63, 293.66, 329.63][(t / 0.5).to_i % 4]
+        (Math.sin(2 * Math::PI * f * t) * 0.4 + Math.sin(2 * Math::PI * 55 * t) * 0.3)
+      end
+      pcm = data.map { |v| (v * 32767).round }.pack("s<#{n}")
+      hdr = ["RIFF", 36 + pcm.bytesize, "WAVE", "fmt ", 16, 1, 1, sr, sr * 2, 2, 16, "data", pcm.bytesize].pack("A4VA4A4VvvVVvvA4V")
+      File.binwrite(ARGV[0], hdr + pcm)
+    RB
+    _o, err, status = Open3.capture3(RbConfig.ruby, "-e", ruby_snake, loop_path)
+    assert status.success?, err
+
+    base = File.join(dir, "chopped")
+    out, err, status = Open3.capture3(
+      { "SAMPLE_LOOP" => loop_path, "SAMPLE_LOOP_VOL" => "0.42", "SAMPLE_LOOP_WEIGHT" => "0.6" },
+      RbConfig.ruby, dilla, "--progression", "1", "--bars", "2", "--seed", "5",
+      "--out", base, chdir: File.dirname(dilla)
+    )
+    assert status.success?, err
+    [loop_path, base]
+  end
+
   def test_sample_flip_chops_a_rights_cleared_loop
     Dir.mktmpdir do |dir|
-      loop_path = File.join(dir, "crate.wav")
-      # A rights-cleared operator-style loop: a simple sine groove rendered inline.
-      ruby_snake = <<~'RB'
-        sr = 44100
-        n = sr * 4
-        data = Array.new(n) do |i|
-          t = i.to_f / sr
-          f = [220.0, 261.63, 293.66, 329.63][(t / 0.5).to_i % 4]
-          (Math.sin(2 * Math::PI * f * t) * 0.4 + Math.sin(2 * Math::PI * 55 * t) * 0.3)
-        end
-        pcm = data.map { |v| (v * 32767).round }.pack("s<#{n}")
-        hdr = ["RIFF", 36 + pcm.bytesize, "WAVE", "fmt ", 16, 1, 1, sr, sr * 2, 2, 16, "data", pcm.bytesize].pack("A4VA4A4VvvVVvvA4V")
-        File.binwrite(ARGV[0], hdr + pcm)
-      RB
-      _o, err, status = Open3.capture3(RbConfig.ruby, "-e", ruby_snake, loop_path)
-      assert status.success?, err
-
-      base = File.join(dir, "chopped")
-      out, err, status = Open3.capture3(
-        { "SAMPLE_LOOP" => loop_path, "SAMPLE_LOOP_VOL" => "0.42", "SAMPLE_LOOP_WEIGHT" => "0.6" },
-        RbConfig.ruby, dilla, "--progression", "1", "--bars", "2", "--seed", "5",
-        "--out", base, chdir: File.dirname(dilla)
-      )
-      assert status.success?, err
+      loop_path, base = sample_flip_fixture(dir)
       session = JSON.parse(File.read("#{base}.session.json"))
       flip = session.fetch("sample_flip")
       assert_equal loop_path, flip.fetch("source")
@@ -940,46 +958,48 @@ class TestDillaReferenceProfile < Minitest::Test
     assert_equal "dilla_shadow", profile.fetch("groove_profile")
   end
 
+  def add_drum_hits(audio, times, decay_s:, sr:, n:)
+    times.each do |time|
+      start = (time * sr).to_i
+      (decay_s * sr).to_i.times do |index|
+        sample = start + index
+        next if sample >= n
+
+        audio[sample] += yield(index)
+      end
+    end
+  end
+
+  def write_two_bar_drum_fixture(dir)
+    # Two bars at 86 BPM: kick on 1 and 3, snare on 2 and 4, hats on 8ths.
+    bar = 60.0 / 86 * 4
+    sr = 44_100
+    n = (bar * 2 * sr).to_i
+    audio = Array.new(n, 0.0)
+    rng = Random.new(7)
+    add_drum_hits(audio, [0.0, bar / 2, bar, bar * 1.5], decay_s: 0.3, sr: sr, n: n) do |index|
+      Math.sin(2 * Math::PI * 48 * index / sr * 4) * Math.exp(-index.to_f / (0.06 * sr)) * 0.9
+    end
+    add_drum_hits(audio, [bar / 4, bar * 3 / 4, bar * 5 / 4, bar * 7 / 4], decay_s: 0.15, sr: sr, n: n) do |index|
+      (rng.rand * 2 - 1) * Math.exp(-index.to_f / (0.04 * sr)) * 0.7
+    end
+    (n / 2).times do |index|
+      time = index * 2.0 / sr
+      next unless (time % (bar / 8)).zero?
+
+      audio[index * 2] += (rng.rand * 2 - 1) * 0.35
+    end
+    pcm = audio.map { |value| (value.clamp(-1, 1) * 32_767).round }.pack("s<#{n}")
+    header = ["RIFF", 36 + pcm.bytesize, "WAVE", "fmt ", 16, 1, 1, sr, sr * 2, 2, 16,
+              "data", pcm.bytesize].pack("A4VA4A4VvvVVvvA4V")
+    wav = File.join(dir, "two_bar.wav")
+    File.binwrite(wav, header + pcm)
+    wav
+  end
+
   def test_analyzer_reports_tempo_and_valid_json_without_nan
     Dir.mktmpdir do |dir|
-      # Two bars at 86 BPM: kick on 1 and 3, snare on 2 and 4, hats on 8ths.
-      bar = 60.0 / 86 * 4
-      sr = 44_100
-      n = (bar * 2 * sr).to_i
-      audio = Array.new(n, 0.0)
-      rng = Random.new(7)
-      kick_at = [0.0, bar / 2, bar, bar * 1.5]
-      snare_at = [bar / 4, bar * 3 / 4, bar * 5 / 4, bar * 7 / 4]
-      kick_at.each do |time|
-        start = (time * sr).to_i
-        (0.3 * sr).to_i.times do |index|
-          sample = start + index
-          next if sample >= n
-
-          audio[sample] += Math.sin(2 * Math::PI * 48 * index / sr * 4) *
-                           Math.exp(-index.to_f / (0.06 * sr)) * 0.9
-        end
-      end
-      snare_at.each do |time|
-        start = (time * sr).to_i
-        (0.15 * sr).to_i.times do |index|
-          sample = start + index
-          next if sample >= n
-
-          audio[sample] += (rng.rand * 2 - 1) * Math.exp(-index.to_f / (0.04 * sr)) * 0.7
-        end
-      end
-      (n / 2).times do |index|
-        time = index * 2.0 / sr
-        next unless (time % (bar / 8)).zero?
-
-        audio[index * 2] += (rng.rand * 2 - 1) * 0.35
-      end
-      pcm = audio.map { |value| (value.clamp(-1, 1) * 32_767).round }.pack("s<#{n}")
-      header = ["RIFF", 36 + pcm.bytesize, "WAVE", "fmt ", 16, 1, 1, sr, sr * 2, 2, 16,
-                "data", pcm.bytesize].pack("A4VA4A4VvvVVvvA4V")
-      wav = File.join(dir, "two_bar.wav")
-      File.binwrite(wav, header + pcm)
+      wav = write_two_bar_drum_fixture(dir)
       features_path = File.join(dir, "features.json")
       features = Studio::DillaReference::Analyzer.new.write(wav, features_path)
       text = File.read(features_path)

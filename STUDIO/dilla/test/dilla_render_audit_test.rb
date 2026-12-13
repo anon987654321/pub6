@@ -8,6 +8,12 @@ require_relative "../dilla"
 
 class TestDillaRenderAudit < Minitest::Test
   def write_fixture(directory)
+    media = write_fixture_media(directory)
+    write_fixture_reports(directory, media)
+    media.fetch(:wav)
+  end
+
+  def write_fixture_media(directory)
     path = File.join(directory, "audit-fixture.wav")
     mix = Dilla::Stereo.new(4_410)
     mix.l.each_index do |index|
@@ -16,6 +22,37 @@ class TestDillaRenderAudit < Minitest::Test
     end
     Dilla::Wav.write_16bit(path, mix)
 
+    midi_path = File.join(directory, "audit-fixture.mid")
+    track = "\x00\xff\x2f\x00".b
+    midi = ["MThd", 6, 1, 1, 480].pack("A4Nnnn") + ["MTrk", track.bytesize].pack("A4N") + track
+    File.binwrite(midi_path, midi)
+
+    mp3_path = File.join(directory, "audit-fixture.mp3")
+    File.binwrite(mp3_path, "ID3\x04\x00\x00".b + ("\x00" * 128))
+    { wav: path, midi: midi_path, mp3: mp3_path }
+  end
+
+  def fixture_provenance(media)
+    {
+      "engine" => "dilla", "version" => Dilla::VERSION, "seed" => 1234,
+      "render" => {
+        "wav" => media.fetch(:wav), "bytes" => File.size(media.fetch(:wav)),
+        "sha256" => Digest::SHA256.file(media.fetch(:wav)).hexdigest
+      },
+      "files" => {
+        "midi" => {
+          "path" => media.fetch(:midi), "bytes" => File.size(media.fetch(:midi)),
+          "sha256" => Digest::SHA256.file(media.fetch(:midi)).hexdigest
+        },
+        "mp3" => {
+          "path" => media.fetch(:mp3), "bytes" => File.size(media.fetch(:mp3)),
+          "sha256" => Digest::SHA256.file(media.fetch(:mp3)).hexdigest
+        },
+      }
+    }
+  end
+
+  def write_fixture_reports(directory, media)
     quality = {
       "engine" => "dilla #{Dilla::VERSION}", "duration_s" => 0.1,
       "peak_dbfs" => -20.0, "rms_dbfs" => -23.0, "crest_db" => 3.0,
@@ -28,37 +65,13 @@ class TestDillaRenderAudit < Minitest::Test
       "drums" => "boom_bap", "groove_profile" => "dilla_shadow",
       "arrangement" => [ { "section" => "A", "bars" => 2 } ]
     }
-    midi_path = File.join(directory, "audit-fixture.mid")
-    track = "\x00\xff\x2f\x00".b
-    midi = ["MThd", 6, 1, 1, 480].pack("A4Nnnn") + ["MTrk", track.bytesize].pack("A4N") + track
-    File.binwrite(midi_path, midi)
-
-    mp3_path = File.join(directory, "audit-fixture.mp3")
-    File.binwrite(mp3_path, "ID3\x04\x00\x00".b + ("\x00" * 128))
-
-    provenance = {
-      "engine" => "dilla", "version" => Dilla::VERSION, "seed" => 1234,
-      "render" => {
-        "wav" => path, "bytes" => File.size(path),
-        "sha256" => Digest::SHA256.file(path).hexdigest
-      },
-      "files" => {
-        "midi" => {
-          "path" => midi_path, "bytes" => File.size(midi_path),
-          "sha256" => Digest::SHA256.file(midi_path).hexdigest
-        },
-        "mp3" => {
-          "path" => mp3_path, "bytes" => File.size(mp3_path),
-          "sha256" => Digest::SHA256.file(mp3_path).hexdigest
-        },
-      }
+    reports = {
+      "quality" => quality, "session" => session,
+      "provenance" => fixture_provenance(media)
     }
-    {
-      "quality" => quality, "session" => session, "provenance" => provenance
-    }.each do |name, data|
+    reports.each do |name, data|
       Dilla.atomic_write(File.join(directory, "audit-fixture.#{name}.json"), JSON.pretty_generate(data))
     end
-    path
   end
 
   def test_technical_pass_stays_inconclusive_until_a_person_auditions_the_render

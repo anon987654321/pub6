@@ -47,6 +47,14 @@ class TestLoraLocalMigration < Minitest::Test
 
     subject_evidence = File.join(evidence, "subject.txt")
     File.write(subject_evidence, "synthetic subject authority", mode: "w", perm: 0o600)
+    source_evidence = write_source_rights_evidence(evidence, source_sets)
+    record = local_migration_consent_record(subject, source_evidence)
+    path = File.join(directory, "consent.yml")
+    File.write(path, YAML.dump(record), mode: "w", perm: 0o600)
+    File.chmod(0o600, path)
+  end
+
+  def write_source_rights_evidence(evidence, source_sets)
     source_evidence = {}
     source_sets.each_with_index do |source, index|
       filename = "source-#{index}.txt"
@@ -58,8 +66,11 @@ class TestLoraLocalMigration < Minitest::Test
         "stored_at" => "evidence/#{filename}",
       }
     end
+    source_evidence
+  end
 
-    record = {
+  def local_migration_consent_record(subject, source_evidence)
+    {
       "schema" => 1,
       "subject" => subject,
       "subject_consent" => {
@@ -78,9 +89,6 @@ class TestLoraLocalMigration < Minitest::Test
         "evidence" => source_evidence,
       },
     }
-    path = File.join(directory, "consent.yml")
-    File.write(path, YAML.dump(record), mode: "w", perm: 0o600)
-    File.chmod(0o600, path)
   end
 
   def test_dry_run_is_read_only_and_lists_only_runtime_inputs

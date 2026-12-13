@@ -56,19 +56,8 @@ class TestMeretheLoraPackage < Minitest::Test
 
   def test_prepared_dataset_and_zip_are_published_while_previous_pair_is_archived
     Dir.mktmpdir("merethe-publish-") do |root|
-      dataset_path = File.join(root, "dataset")
-      zip_path = File.join(root, "training.zip")
-      staging_root = File.join(root, "stage")
-      staged_dataset = File.join(staging_root, "dataset")
-      staged_zip = File.join(staging_root, "training.zip")
-      FileUtils.mkdir_p(File.join(dataset_path))
-      File.write(File.join(dataset_path, "old.txt"), "previous dataset")
-      File.write(zip_path, "previous zip")
-      FileUtils.mkdir_p(staged_dataset)
-      File.write(File.join(staged_dataset, "new.txt"), "new dataset")
-      File.write(staged_zip, "new zip")
-      archive_parent = File.join(root, "archives")
-      FileUtils.mkdir_p(archive_parent, mode: 0o700)
+      dataset_path, zip_path, staging_root, staged_dataset, staged_zip, archive_parent =
+        stage_prepared_artifact_pair(root)
 
       result = Studio::MeretheLora.publish_prepared_artifacts!(
         staged_dataset:, staged_zip:, staging_root:, dataset_path:, zip_path:,
@@ -92,20 +81,8 @@ class TestMeretheLoraPackage < Minitest::Test
 
   def test_failed_pair_publication_keeps_previous_archive_new_dataset_and_staged_zip
     Dir.mktmpdir("merethe-rollback-") do |root|
-      dataset_path = File.join(root, "dataset")
-      zip_path = File.join(root, "training.zip")
-      staging_root = File.join(root, "stage")
-      staged_dataset = File.join(staging_root, "dataset")
-      staged_zip = File.join(staging_root, "training.zip")
-      FileUtils.mkdir_p(dataset_path)
-      File.write(File.join(dataset_path, "old.txt"), "previous dataset")
-      File.write(zip_path, "previous zip")
-      FileUtils.mkdir_p(staged_dataset)
-      File.write(File.join(staged_dataset, "new.txt"), "new dataset")
-      File.write(staged_zip, "new zip")
-
-      archive_parent = File.join(root, "archives")
-      FileUtils.mkdir_p(archive_parent, mode: 0o700)
+      dataset_path, zip_path, staging_root, staged_dataset, staged_zip, archive_parent =
+        stage_prepared_artifact_pair(root)
       original_rename = File.method(:rename)
       failing_rename = lambda do |source, target|
         raise Errno::EACCES, staged_zip if source == staged_zip
@@ -131,6 +108,23 @@ class TestMeretheLoraPackage < Minitest::Test
       assert_equal "new zip", File.read(staged_zip)
       assert_match(/no prepared assets were deleted/, error.message)
     end
+  end
+
+  def stage_prepared_artifact_pair(root)
+    dataset_path = File.join(root, "dataset")
+    zip_path = File.join(root, "training.zip")
+    staging_root = File.join(root, "stage")
+    staged_dataset = File.join(staging_root, "dataset")
+    staged_zip = File.join(staging_root, "training.zip")
+    FileUtils.mkdir_p(dataset_path)
+    File.write(File.join(dataset_path, "old.txt"), "previous dataset")
+    File.write(zip_path, "previous zip")
+    FileUtils.mkdir_p(staged_dataset)
+    File.write(File.join(staged_dataset, "new.txt"), "new dataset")
+    File.write(staged_zip, "new zip")
+    archive_parent = File.join(root, "archives")
+    FileUtils.mkdir_p(archive_parent, mode: 0o700)
+    [dataset_path, zip_path, staging_root, staged_dataset, staged_zip, archive_parent]
   end
 
   def test_recovery_cli_does_not_prepare_or_replace_a_dataset

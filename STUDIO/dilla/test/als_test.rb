@@ -12,62 +12,80 @@ require_relative "../lib/als_export"
 require_relative "../lib/als_to_midi"
 
 class TestAbletonLiveSetRecovery < Minitest::Test
+  def drum_track_xml
+    <<~XML
+      <MidiTrack Id="10">
+        <Name><EffectiveName Value="MIDI"/><UserName Value="Drums"/></Name>
+        <DeviceChain><MainSequencer><ClipSlotList>
+          <ClipSlot><ClipSlot>
+            <MidiClip Id="101" Time="4.0" Duration="8.0">
+              <Name><UserName Value="Drum phrase"/></Name>
+              <CurrentStart Value="0.0"/><CurrentEnd Value="8.0"/>
+              <Loop><LoopStart Value="1.0"/><LoopEnd Value="5.0"/><LoopOn Value="true"/></Loop>
+              <Notes><KeyTracks>
+                <KeyTrack><MidiKey Value="36"/><Notes>
+                  <MidiNoteEvent NoteId="1" Time="0.5" Duration="0.25" Velocity="127" OffVelocity="64" IsEnabled="true"/>
+                  <MidiNoteEvent NoteId="2" Time="1.5" Duration="0.5" Velocity="89" IsEnabled="false"/>
+                  <MidiNoteEvent NoteId="3" Time="2.5" Duration="0.5" Velocity="100" IsEnabled="true"/>
+                </Notes></KeyTrack>
+              </KeyTracks></Notes>
+            </MidiClip>
+          </ClipSlot></ClipSlot>
+        </ClipSlotList></MainSequencer></DeviceChain>
+        <AutomationEnvelope><AutomationTarget Id="44"/><Events><FloatEvent Time="0.0" Value="0.8"/><FloatEvent Time="4.0" Value="0.4"/></Events></AutomationEnvelope>
+      </MidiTrack>
+    XML
+  end
+
+  def keys_track_xml
+    <<~XML
+      <MidiTrack Id="11">
+        <Name><UserName Value="Rhodes"/><EffectiveName Value="Electric Piano"/></Name>
+        <DeviceChain><MainSequencer><ClipSlotList>
+          <ClipSlot><ClipSlot>
+            <MidiClip Id="102" Time="0.0" Duration="4.0">
+              <Name><UserName Value="Chords"/></Name>
+              <Loop><LoopStart Value="0.0"/><LoopEnd Value="4.0"/><LoopOn Value="false"/></Loop>
+              <Notes><KeyTracks>
+                <KeyTrack><MidiKey Value="60"/><Notes>
+                  <MidiNoteEvent Time="0.0" Duration="1.0" Velocity="104" OffVelocity="64" IsEnabled="true"/>
+                </Notes></KeyTrack>
+                <KeyTrack><MidiKey Value="64"/><Notes>
+                  <MidiNoteEvent Time="0.0" Duration="1.0" Velocity="96" IsEnabled="true"/>
+                </Notes></KeyTrack>
+              </KeyTracks></Notes>
+            </MidiClip>
+          </ClipSlot></ClipSlot>
+        </ClipSlotList></MainSequencer></DeviceChain>
+      </MidiTrack>
+    XML
+  end
+
+  def audio_track_xml
+    <<~XML
+      <AudioTrack Id="12">
+        <Name><UserName Value="Sample chops"/></Name>
+        <DeviceChain><MainSequencer><ClipSlotList>
+          <ClipSlot><ClipSlot>
+            <AudioClip Id="103" Time="8.0" Duration="4.0">
+              <Name><UserName Value="Soul sample"/></Name>
+              <Sample><FileRef><Name Value="break.wav"/><Path Value="/Archive/Samples/Imported/break.wav"/><RelativePath Value="Samples/Imported/break.wav"/><Type Value="2"/></FileRef></Sample>
+              <IsWarped Value="true"/><WarpMarkers><WarpMarker SecTime="0.0" BeatTime="0.0"/><WarpMarker SecTime="2.0" BeatTime="4.0"/></WarpMarkers>
+            </AudioClip>
+          </ClipSlot></ClipSlot>
+        </ClipSlotList></MainSequencer></DeviceChain>
+      </AudioTrack>
+    XML
+  end
+
   def live_set_xml
     <<~XML
       <Ableton MajorVersion="12" MinorVersion="0" Creator="Ableton Live">
         <LiveSet>
           <Tracks>
-            <MidiTrack Id="10">
-              <Name><EffectiveName Value="MIDI"/><UserName Value="Drums"/></Name>
-              <DeviceChain><MainSequencer><ClipSlotList>
-                <ClipSlot><ClipSlot>
-                  <MidiClip Id="101" Time="4.0" Duration="8.0">
-                    <Name><UserName Value="Drum phrase"/></Name>
-                    <CurrentStart Value="0.0"/><CurrentEnd Value="8.0"/>
-                    <Loop><LoopStart Value="1.0"/><LoopEnd Value="5.0"/><LoopOn Value="true"/></Loop>
-                    <Notes><KeyTracks>
-                      <KeyTrack><MidiKey Value="36"/><Notes>
-                        <MidiNoteEvent NoteId="1" Time="0.5" Duration="0.25" Velocity="127" OffVelocity="64" IsEnabled="true"/>
-                        <MidiNoteEvent NoteId="2" Time="1.5" Duration="0.5" Velocity="89" IsEnabled="false"/>
-                        <MidiNoteEvent NoteId="3" Time="2.5" Duration="0.5" Velocity="100" IsEnabled="true"/>
-                      </Notes></KeyTrack>
-                    </KeyTracks></Notes>
-                  </MidiClip>
-                </ClipSlot></ClipSlot>
-              </ClipSlotList></MainSequencer></DeviceChain>
-              <AutomationEnvelope><AutomationTarget Id="44"/><Events><FloatEvent Time="0.0" Value="0.8"/><FloatEvent Time="4.0" Value="0.4"/></Events></AutomationEnvelope>
-            </MidiTrack>
-            <MidiTrack Id="11">
-              <Name><UserName Value="Rhodes"/><EffectiveName Value="Electric Piano"/></Name>
-              <DeviceChain><MainSequencer><ClipSlotList>
-                <ClipSlot><ClipSlot>
-                  <MidiClip Id="102" Time="0.0" Duration="4.0">
-                    <Name><UserName Value="Chords"/></Name>
-                    <Loop><LoopStart Value="0.0"/><LoopEnd Value="4.0"/><LoopOn Value="false"/></Loop>
-                    <Notes><KeyTracks>
-                      <KeyTrack><MidiKey Value="60"/><Notes>
-                        <MidiNoteEvent Time="0.0" Duration="1.0" Velocity="104" OffVelocity="64" IsEnabled="true"/>
-                      </Notes></KeyTrack>
-                      <KeyTrack><MidiKey Value="64"/><Notes>
-                        <MidiNoteEvent Time="0.0" Duration="1.0" Velocity="96" IsEnabled="true"/>
-                      </Notes></KeyTrack>
-                    </KeyTracks></Notes>
-                  </MidiClip>
-                </ClipSlot></ClipSlot>
-              </ClipSlotList></MainSequencer></DeviceChain>
-            </MidiTrack>
-            <AudioTrack Id="12">
-              <Name><UserName Value="Sample chops"/></Name>
-              <DeviceChain><MainSequencer><ClipSlotList>
-                <ClipSlot><ClipSlot>
-                  <AudioClip Id="103" Time="8.0" Duration="4.0">
-                    <Name><UserName Value="Soul sample"/></Name>
-                    <Sample><FileRef><Name Value="break.wav"/><Path Value="/Archive/Samples/Imported/break.wav"/><RelativePath Value="Samples/Imported/break.wav"/><Type Value="2"/></FileRef></Sample>
-                    <IsWarped Value="true"/><WarpMarkers><WarpMarker SecTime="0.0" BeatTime="0.0"/><WarpMarker SecTime="2.0" BeatTime="4.0"/></WarpMarkers>
-                  </AudioClip>
-                </ClipSlot></ClipSlot>
-              </ClipSlotList></MainSequencer></DeviceChain>
-            </AudioTrack>
+            #{drum_track_xml}
+            #{keys_track_xml}
+            #{audio_track_xml}
           </Tracks>
           <MasterTrack><DeviceChain><Mixer>
             <Tempo><Manual Value="93.5"/></Tempo>
