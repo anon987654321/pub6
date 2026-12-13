@@ -3309,10 +3309,11 @@ module Deploy
         8982eaebba9e2ddb6b67811aa68d9b929ed1dd84282ecd2bb675ca748183de89
         ccc1c00c515775b907691017d6e619008558b5e1f1dc285ff1b796786adc7240
       ].freeze,
-      # f0143379ff466a39cc5dbb2b432af76a0c4f2fc3: prohibit host bundle install.
+      # Reviewed installed diff (2026-12-13): retire mrdamascy, refuse host installs,
+      # and bound database tasks by elapsed time as well as CPU.
       "OPENBSD/mirror/usr/local/libexec/rails-task.ksh" => %w[
         0dc0d5511c89505df6160ecc317ae1b618ea58dc1d8fa7cc3409e8f63f1e33a1
-        15f42a59e22f86c85c0c1bbb5eac78969afa60f109d44ed8098383eceb1eca3e
+        6503dc6af01be43a51b2349123d6e8e8a4556fad9ec5a778dfaef53b8dfa4f11
       ].freeze,
       # f1789f748619892adcf6d1753c572a537656fb15: current off-host release manual.
       "OPENBSD/mirror/usr/local/man/man8/vps-deploy.8" => %w[

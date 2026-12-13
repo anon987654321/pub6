@@ -468,6 +468,21 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_rails_task_migration_matches_current_mirror_bytes
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:mirror_preimage) { |*, **| nil }
+    path = "/usr/local/libexec/rails-task.ksh"
+    source = "OPENBSD/mirror#{path}"
+    before, after = Deploy::FleetRelease::MIGRATION_PREIMAGES.fetch(source)
+    bytes = File.binread(File.expand_path("../../#{source}", __dir__))
+    assert_equal after, Digest::SHA256.hexdigest(bytes)
+    entry = { source:, bytes:, hash: after }
+    assert subject.send(:mirror_transition_admitted?, path, entry, before, readiness: true)
+    assert subject.send(:mirror_transition_admitted?, path, entry, before)
+    refute subject.send(:mirror_transition_admitted?, path, entry, "a" * 64)
+    refute subject.send(:mirror_transition_admitted?, path, entry.merge(hash: "15f42a59e22f86c85c0c1bbb5eac78969afa60f109d44ed8098383eceb1eca3e"), before)
+  end
+
   def test_preimage_search_is_not_limited_to_twenty_recent_changes
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
