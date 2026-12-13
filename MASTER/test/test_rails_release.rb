@@ -785,6 +785,14 @@ class TestRailsRelease < Minitest::Test
     assert calls.drop(1).any? { |script| script.include?("rmdir") }
   end
 
+  def test_failed_verification_retains_first_and_last_diagnostics
+    output = (1..25).map { |line| "diagnostic #{line}\n" }.join
+    runner = FakeHost.new({ /verify/ => [output, false] })
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: StringIO.new)
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:sh!, "MASTER verification", "rake", "verify") }
+    assert_includes error.message, output
+  end
+
   def test_stage_timing_does_not_hide_failure
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)

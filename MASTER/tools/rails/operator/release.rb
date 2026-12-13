@@ -776,7 +776,7 @@ module Deploy
 
     def sh!(step, *argv, env: {}, chdir: nil)
       out, ok = @runner.call(*argv, env:, chdir:)
-      raise Failure, "#{step}: #{argv.join(' ')[0, 80]} failed:\n#{out.lines.last(15).join}" unless ok
+      raise Failure, "#{step}: #{argv.join(' ')} failed:\n#{out}" unless ok
 
       out
     end
