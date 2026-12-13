@@ -1901,6 +1901,7 @@ module Deploy
     end
 
     def verify_public_domains!
+      domains = StaticDns.zone_declarations(root: @root).map(&:first)
       unsigned = StaticDns.deployment_unsigned_domains(root: @root)
       unsigned.each { |domain| log "dnssec0: #{domain}: unsigned delegation admitted by temporary policy; no DS published" }
       delegation = StaticDns.registry_delegation_errors(root: @root)
