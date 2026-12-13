@@ -857,10 +857,9 @@ Historical owner: `MASTER/convergence.yml` at the recovery baseline. Reconcile a
 `MASTER/constitution.yml`, `MASTER/lib/master/` and their tests; do not claim
 that the retired registry exists or mark historical work complete without proof.
 
-### missing (1)
+The historically missing alert channel is now tracked in [OPENBSD](../OPENBSD/TODO.md#convergence-and-evidence).
 
-
-### partial (31)
+### Partial at recovery baseline
 
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
 - [ ] `event_replay` — Canonical event vocabulary, provenance and replay
@@ -897,7 +896,7 @@ that the retired registry exists or mark historical work complete without proof.
 - [x] `redundant_core_require_cleanup` — REDUNDANT_CORE_REQUIRE findings are reviewed and removed only through governed /fix with before/after proof (reconciled 2026-12-10: the REDUNDANT_CORE_REQUIRE detector does not exist in pub6; the require-graph health it chased is owned today by `Scan.cross_tree_dependencies` (run in every /fix integration review) and RAILS' `check_requires_resolve_test`; no such findings exist on the current tree to clean)
 - [ ] `master_pair_admin_surface` — Authenticated pairing issue, list, revoke and token-free lifecycle audit
 
-### evidence (20)
+### Evidence outstanding at recovery baseline
 
 - [ ] `voice_local_first` — Local-first speech ladder and real microphone proof
 - [ ] `face_semantic_motion` — Large 3D face semantic motion and real-browser/device proof

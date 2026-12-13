@@ -19,3 +19,5 @@ intermediates local. `selfie.rb` runs editorial review and records a receipt.
 Rerun over delivered assets with `rake -f STUDIO/repligen/Rakefile review`.
 Test gallery interaction and accessibility in
 `selfie/test/selfies_gallery_test.rb`. Rendering alone is not acceptance.
+
+[Backlog](TODO.md)

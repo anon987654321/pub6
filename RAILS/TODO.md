@@ -16,119 +16,65 @@ Reported evidence: #81 cites 127 green Rails contract files, full Amber and BSDP
 ## Convergence and evidence
 
 Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
-
 - [ ] `search_quality` — Search relevance, explanations and quality corpus
-
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
-
 - [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
-
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
-
 - [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
-
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
-
-- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed
-
+- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed. Historical capability lead: cold-start feed as follows union city popular.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
-
 - [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
-
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
-
 - [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
-
 - [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
 
 ## Capability leads
 
 Picked/open are historical labels, not permission to build an aspirational feature. Reconcile overlaps with the canonical active and horizon ledgers.
-
 - [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
-
-- [ ] `brgen_cold_start_feed` (open) — cold-start feed as follows union city popular
-
 - [ ] `brgen_creator_monetization` (open) — creator monetization
-
 - [ ] `brgen_activitypub_inbound` (open) — inbound ActivityPub storage
-
 - [ ] `brgen_recurring_events` (open) — recurring events / ticketing beyond an external link
-
 - [ ] `brgen_city_population_seeds` (open) — city population in seeds
-
 - [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
-
 - [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
-
 - [ ] `messenger_notify_suppression` (picked) — notification suppressed while its conversation is open
-
 - [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
-
 - [ ] `marketplace_ai_recs` (open) — AI recommendations
-
 - [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing
-
 - [ ] `marketplace_contact_relay` (open) — anonymised buyer-seller contact relay
-
 - [ ] `marketplace_liquidity` (open) — liquidity signals (empty categories, unmet demand)
-
 - [ ] `marketplace_paid_boosts` (open) — paid listing boosts and category/homepage placement
-
 - [ ] `marketplace_seller_analytics` (open) — seller, listing and promotion analytics
-
 - [ ] `dating_premium_boost` (open) — premium memberships / boost / super-like purchases
-
 - [ ] `playlist_creator_donations` (open) — creator donations / ad-free tier
-
 - [ ] `referral_reward_consumption` (open) — member-visible benefits for playlist_pro and dating_pro entitlements
-
 - [ ] `takeaway_pro_surface` (open) — takeaway Pro (restaurant promotion, coupons, loyalty)
-
 - [ ] `tv_live_stream_infra` (open) — live stream infrastructure
-
 - [ ] `maps_poi_substrate` (picked) — places as the POI substrate every vertical can query
-
 - [ ] `commerce_shared_domain` (open) — one shared Commerce/Ledger/Campaign/Entitlements domain consumed by the verticals
-
 - [ ] `commerce_private_seller_verification` (open) — seller verification badge for a seller with no shop
-
 - [ ] `commerce_local_ads` (open) — self-service local advertising (CPC/CPM/fixed, geo and time targeting)
-
 - [ ] `amber_fashion_embeddings` (open) — fashion embeddings
-
 - [ ] `amber_visual_similarity` (picked) — visual similarity search
-
 - [ ] `amber_fitting_room` (open) — virtual fitting room
-
 - [ ] `amber_mood_matcher` (open) — mood matcher
-
 - [ ] `amber_event_outfit_planner` (open) — event outfit planner
-
 - [ ] `amber_sustainable_resale` (open) — sustainable styles / resale
-
 - [ ] `amber_weather_suggestions` (open) — weather-based suggestions
-
 - [ ] `amber_outfit_whole_score` (open) — outfit scored as a whole (item scores minus clash); wears-well-with on items#show
-
 - [ ] `amber_trends_designers` (open) — global trends / local designer highlights
-
 - [ ] `amber_style_agents` (open) — style agents (MASTER integration)
-
 - [ ] `bsdports_multi_parsers` (open) — FreeBSD/NetBSD ports parsers
-
 - [ ] `bsdports_semantic_search` (open) — semantic package search
-
 - [ ] `bsdports_knowledge_graph` (open) — infrastructure knowledge graph
-
 - [ ] `bsdports_package_intel` (open) — OpenBSD package intelligence
-
 - [ ] `bsdports_cli_sponsorship` (open) — optional pay-what-you-want support handoff
 
 ## Operator-dependent acceptance
 
 These require the named environment, evidence or operator decision; do not manufacture acceptance.
-
 - [ ] `brgen_first_screen_in_chrome` — browser
 - [ ] `tenant_isolation_live` — browser
 - [ ] `messenger_journey_in_a_browser` — browser
