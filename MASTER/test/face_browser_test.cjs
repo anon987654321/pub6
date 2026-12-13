@@ -93,6 +93,10 @@ async function checkLayouts(browser) {
       assert.equal(state.mask, 0);
       assert.equal(state.maskTimer, 0);
       assert.ok(["webgl", "canvas2d"].includes(state.mode));
+      assert.equal(await page.locator("header button").count(), 1);
+      assert.equal(await page.locator("header button").getAttribute("id"), "mic");
+      assert.equal(await page.locator("#boot-log").isVisible(), false);
+      assert.equal(await page.locator("#mic[data-delivered]").count(), 0);
       assert.equal(await page.locator("#send").isVisible(), false);
       await page.locator("#command").fill("/help");
       assert.equal(await page.locator("#send").isVisible(), true);
@@ -196,11 +200,64 @@ async function checkPreview(page) {
   assert.equal(await page.locator("#open-master").isVisible(), true);
 }
 
+async function stubMicrophone(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }
+    });
+    window.AudioContext = class {
+      async resume() {}
+      async close() {}
+      createAnalyser() { return { getByteTimeDomainData: samples => samples.fill(128) }; }
+      createMediaStreamSource() { return { connect() {} }; }
+    };
+    window.SpeechRecognition = class {
+      get processLocally() { return true; }
+      set processLocally(value) { if (!value) throw new Error("expected on-device recognition"); }
+      static async available() { return "available"; }
+      start() { window.testRecognition = this; }
+      abort() { window.testRecognition = null; }
+    };
+  });
+}
+
+async function checkVoiceIndicator(page) {
+  await page.route("**/turn", async route => {
+    const { text } = route.request().postDataJSON();
+    if (text !== "voice success" && text !== "voice failure") return route.fallback();
+    await route.fulfill({ json: text === "voice success" ?
+      { status: "PASS", reply: "Model fixture", reason: "public reply", lane: "public" } :
+      { status: "INCONCLUSIVE", reply: "", reason: "no model", lane: "public" } });
+  });
+  const mic = page.locator("#mic");
+  const delivered = page.locator("#mic[data-delivered]");
+  await mic.click();
+  await page.waitForFunction(() => !!window.testRecognition);
+  assert.equal(await mic.getAttribute("aria-pressed"), "true");
+  assert.equal(await delivered.count(), 0);
+  for (const text of ["voice failure", "voice success"]) {
+    await page.waitForFunction(() => !!window.testRecognition && !turnBusy);
+    await page.evaluate(() => window.testRecognition.onspeechstart());
+    assert.equal(await page.locator("#mic[data-hearing]").count(), 1);
+    assert.equal(await delivered.count(), 0);
+    await page.evaluate(text => {
+      const result = Object.assign([{ transcript: text }], { isFinal: true });
+      window.testRecognition.onresult({ resultIndex: 0, results: [result] });
+    }, text);
+    await page.waitForFunction(() => !turnBusy);
+    assert.equal(await delivered.count(), Number(text === "voice success"));
+  }
+  await mic.click();
+  assert.equal(await delivered.count(), 0);
+  assert.equal(await mic.getAttribute("aria-pressed"), "false");
+}
+
 async function checkInteraction(browser) {
   const page = await pageFor(browser, { width: 390, height: 844 });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   try {
+    await stubMicrophone(page);
     await page.goto(origin);
     await page.locator("#connect").waitFor({ state: "visible" });
     await page.waitForFunction(() => performance.now() - origin >= 5300 && (frame !== 0 || frameTimer !== 0));
@@ -275,17 +332,22 @@ async function checkInteraction(browser) {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), false);
     await checkMobileRecovery(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Focus terminal" }).click();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
-    await page.getByRole("button", { name: "Information" }).click();
+    await page.getByRole("button", { name: "About", exact: true }).click();
     assert.equal(await page.locator("#info-panel").isVisible(), true);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     assert.equal(await page.locator("#info-panel").isVisible(), false);
+    await page.getByText("Boot log", { exact: true }).click();
+    assert.match(await page.locator("#boot-details pre").textContent(), /constitution/);
     await page.getByRole("button", { name: "Pause motion" }).click();
     assert.equal(await page.evaluate(() => frame), 0);
     assert.equal(await page.evaluate(() => frameTimer), 0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await checkFallback(page);
+    await page.keyboard.press("Escape");
+    await checkVoiceIndicator(page);
     await page.locator("#command").fill("/quit");
     await page.locator("#send").click();
     await page.locator("#connect").waitFor({ state: "visible" });

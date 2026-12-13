@@ -101,7 +101,7 @@ function particleRenderer(canvas) {
   }
   function draw(state) {
     last = state;
-    const scale = Math.min(width * .37, height * .43);
+    const scale = Math.min(width * .46, height * .45);
     if (gpu) {
       gpu.draw(width, height, pixel, scale, state);
       return;

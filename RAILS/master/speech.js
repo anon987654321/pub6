@@ -4,7 +4,7 @@
 // onWord fires at each spoken word, so the face can move with real speech.
 // Hands-free, dictation listens again after silence, and the page sends what
 // it hears; speak's done callback says when the reply has been spoken.
-function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}) {
+function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}, onHearing = () => {}) {
   const synthesis = environment.speechSynthesis;
   const Recognition = environment.SpeechRecognition;
   let enabled = false, recognition = null, generation = 0, handsFree = false;
@@ -58,6 +58,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     generation++;
     const active = recognition;
     recognition = null;
+    onHearing(false);
     active?.abort();
   }
   async function listen() {
@@ -78,6 +79,8 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       instance.interimResults = false;
       instance.continuous = false;
       let heard = false, failure = null;
+      instance.onspeechstart = () => { if (current === generation) onHearing(true); };
+      instance.onspeechend = () => { if (current === generation) onHearing(false); };
       instance.onresult = event => {
         if (current !== generation) return;
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -89,11 +92,13 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       instance.onerror = event => {
         if (current !== generation) return;
         failure = event.error;
+        onHearing(false);
         if (!(handsFree && failure === "no-speech")) note("Dictation stopped: " + failure);
       };
       instance.onend = () => {
         if (current !== generation) return;
         recognition = null;
+        onHearing(false);
         // Silence is not an answer: hands-free listens again. Any other
         // failure stops, so a refused permission never loops.
         if (handsFree && !heard && (!failure || failure === "no-speech")) { listen(); return; }

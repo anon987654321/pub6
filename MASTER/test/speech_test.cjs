@@ -126,3 +126,27 @@ test("hands-free dictation listens again after silence but never after a refusal
   await settle();
   assert.equal(started.length, 3, "a refusal stops");
 });
+
+test("hearing is speech, not permission, and clears when recognition stops", async () => {
+  let active;
+  class Recognition {
+    get processLocally() { return true; }
+    set processLocally(value) { assert.equal(value, true); }
+    static async available() { return "available"; }
+    start() { active = this; }
+    abort() {}
+  }
+  const hearing = [];
+  const speech = make({ SpeechRecognition: Recognition }, () => {}, () => {},
+    "en-US", () => {}, value => hearing.push(value));
+  await speech.listen();
+  assert.equal(hearing.at(-1), false);
+  active.onspeechstart();
+  assert.equal(hearing.at(-1), true);
+  active.onspeechend();
+  assert.equal(hearing.at(-1), false);
+  active.onspeechstart();
+  speech.stopRecognition();
+  active.onspeechstart();
+  assert.equal(hearing.at(-1), false);
+});
