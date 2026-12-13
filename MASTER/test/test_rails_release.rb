@@ -793,6 +793,28 @@ class TestRailsRelease < Minitest::Test
     assert_includes error.message, output
   end
 
+  def test_fleet_verification_collects_independent_failures
+    runner = FakeHost.new({ /rake verify/ => ["core failed", false], /bin\/ci/ => ["app failed", false] })
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: StringIO.new)
+    subject.define_singleton_method(:assert_revision!) {}
+    apps = Deploy::Inventory.new(root: @root).ordered_apps
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:verify_apps!, apps) }
+    assert_includes error.message, "core failed"
+    assert_includes error.message, "city verification"
+    assert_includes error.message, "master verification"
+    assert_equal 3, runner.calls.size
+  end
+
+  def test_fleet_verification_precedes_remote_preparation
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:select_fleet_apps) { [nil, [:app]] }
+    subject.define_singleton_method(:prepare_fleet_release!) {}
+    subject.define_singleton_method(:verify_apps!) { |_| raise Deploy::RailsRelease::Failure, "local proof failed" }
+    subject.define_singleton_method(:manual_fleet_preparation!) { raise "remote preparation must not run" }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_equal "local proof failed", error.message
+  end
+
   def test_stage_timing_does_not_hide_failure
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
@@ -1111,34 +1133,36 @@ class TestRailsRelease < Minitest::Test
     authority = { replication: [outage], dnssec: [] }
     primary = []
     subject.define_singleton_method(:verify_primary_topology!) { primary << :verified }
-    StaticDns.stub(:deployment_unsigned_domains, [domain]) do
+    with_certificate_dns_evidence(domain, authority) do
+      assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+      subject.instance_variable_set(:@degraded_dns_domains, [domain])
+      assert_empty subject.send(:certificate_dns_findings, domain, [])
+      subject.define_singleton_method(:manual_fleet?) { false }
+      assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+      subject.define_singleton_method(:manual_fleet?) { true }
+    end
+    with_certificate_dns_evidence(domain, authority, ingress: ["wrong address"]) do
+      assert_equal [outage, "wrong address"], subject.send(:certificate_dns_findings, domain, [])
+    end
+    with_certificate_dns_evidence(domain, authority, unsigned: []) do
+      assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
+    end
+    with_certificate_dns_evidence(domain, { replication: [outage, "DNSKEY mismatch"], dnssec: [] }) do
+      assert_equal [outage, "DNSKEY mismatch"], subject.send(:certificate_dns_findings, domain, [])
+    end
+    assert_equal [:verified], primary
+  end
+
+  def with_certificate_dns_evidence(domain, authority, unsigned: [domain], ingress: [], &block)
+    StaticDns.stub(:deployment_unsigned_domains, unsigned) do
       StaticDns.stub(:registry_delegation_errors, []) do
         StaticDns.stub(:public_errors, []) do
           StaticDns.stub(:authority_findings, authority) do
-            StaticDns.stub(:address_errors, []) do
-              assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
-              subject.instance_variable_set(:@degraded_dns_domains, [domain])
-              assert_empty subject.send(:certificate_dns_findings, domain, [])
-              subject.define_singleton_method(:manual_fleet?) { false }
-              assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
-              subject.define_singleton_method(:manual_fleet?) { true }
-            end
-            StaticDns.stub(:address_errors, ["wrong address"]) do
-              assert_equal [outage, "wrong address"], subject.send(:certificate_dns_findings, domain, [])
-            end
-            StaticDns.stub(:address_errors, []) do
-              StaticDns.stub(:deployment_unsigned_domains, []) do
-                assert_equal [outage], subject.send(:certificate_dns_findings, domain, [])
-              end
-              StaticDns.stub(:authority_findings, { replication: [outage, "DNSKEY mismatch"], dnssec: [] }) do
-                assert_equal [outage, "DNSKEY mismatch"], subject.send(:certificate_dns_findings, domain, [])
-              end
-            end
+            StaticDns.stub(:address_errors, ingress, &block)
           end
         end
       end
     end
-    assert_equal [:verified], primary
   end
 
   def test_degraded_preparation_includes_missing_certificate_candidates

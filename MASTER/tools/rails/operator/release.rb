@@ -911,10 +911,11 @@ module Deploy
       inventory, selected = select_fleet_apps
       with_local_lease("fleet-release.lock") do
         timed_stage("identity") { prepare_fleet_release! }
+        timed_stage("verification") { verify_apps!(selected) } unless selected.empty?
         timed_stage("preparation") { manual_fleet_preparation! }
         dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
         selected = select_cutover_apps(inventory, selected)
-        verify_apps!(selected)
+        timed_stage("verification") { verify_apps!(selected) } if @name == "cutover"
         assert_revision!
         timed_stage("dns") { release_dns_updates!(dns_updates) } if %w[all cutover].include?(@name)
         timed_stage("dns-prepare") { prepare_dns_sources! } if @name == "dns-prepare"
@@ -1212,15 +1213,25 @@ module Deploy
     end
 
     def verify_apps!(apps)
-      if apps.any? { |app| app.deploy_group == "master" }
-        sh!("MASTER verification", RbConfig.ruby, "-S", "rake", "verify", chdir: File.join(@root, "MASTER"))
+      checks = []
+      checks << ["MASTER", ["-S", "rake", "verify"], "MASTER"] if apps.any? { |app| app.deploy_group == "master" }
+      checks.concat(apps.map { |app| [app.name, ["bin/ci"], app.deploy_root] })
+      failures = checks.filter_map do |name, args, path|
         assert_revision!
+        begin
+          sh!("#{name} verification", RbConfig.ruby, *args, chdir: File.join(@root, path))
+          log "verify0: #{name} #{@sha} PASS"
+          nil
+        rescue RevisionAdvanced
+          raise
+        rescue Failure => error
+          log "verify0: #{name} FAIL"
+          error.message
+        ensure
+          assert_revision!
+        end
       end
-      apps.each do |app|
-        sh!("#{app.name} verification", RbConfig.ruby, "bin/ci", chdir: File.join(@root, app.deploy_root))
-        assert_revision!
-        log "verify0: #{app.name} #{@sha} PASS"
-      end
+      raise Failure, failures.join("\n") unless failures.empty?
     end
 
     # Maintenance files and existing web configuration have a guarded apply
