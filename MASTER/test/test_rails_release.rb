@@ -805,6 +805,48 @@ class TestRailsRelease < Minitest::Test
     assert_equal 3, runner.calls.size
   end
 
+  def test_fleet_verification_never_certifies_an_advanced_revision
+    out = StringIO.new
+    runner = FakeHost.new({ /rake verify/ => ["fixture passed", true] })
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: out)
+    attempts = 0
+    subject.define_singleton_method(:assert_revision!) do
+      attempts += 1
+      raise Deploy::RailsRelease::RevisionAdvanced, "origin advanced" if attempts == 2
+    end
+    apps = Deploy::Inventory.new(root: @root).ordered_apps
+    assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.send(:verify_apps!, apps) }
+    refute_includes out.string, "PASS"
+    assert_equal 1, runner.calls.size
+  end
+
+  def test_fleet_verification_bounds_a_real_local_subprocess
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:verification_timeout) { 1 }
+    argv = [RbConfig.ruby, "-e", '$stdout.sync = true; puts "first diagnostic"; sleep 30']
+    started = Master::ProcessRunner.clock
+    out, ok = subject.send(:capture_verification, *argv, chdir: @root, env: {})
+    refute ok
+    assert_includes out, "first diagnostic"
+    assert_match(/timeout|timed out|timed-out/i, out)
+    assert_operator Master::ProcessRunner.clock - started, :<, 10
+  end
+
+  def test_fleet_verify_spawn_failure_does_not_skip_other_apps
+    calls = 0
+    runner = lambda do |*, **|
+      calls += 1
+      raise Errno::ENOENT, "fixture" if calls == 1
+      ["", true]
+    end
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: StringIO.new)
+    subject.define_singleton_method(:assert_revision!) {}
+    apps = Deploy::Inventory.new(root: @root).ordered_apps
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:verify_apps!, apps) }
+    assert_includes error.message, "MASTER verification"
+    assert_equal 3, calls
+  end
+
   def test_fleet_verification_precedes_remote_preparation
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.define_singleton_method(:select_fleet_apps) { [nil, [:app]] }
