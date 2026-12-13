@@ -126,7 +126,10 @@ module Master
 
     def verify_budgets(name, results, liquidity, total)
       if results.empty? || liquidity.empty?
-        report("INCONCLUSIVE: #{name}: result or liquidity budget missing")
+        missing = []
+        missing << "result" if results.empty?
+        missing << "liquidity" if liquidity.empty?
+        report("INCONCLUSIVE: #{name}: missing budget tables: #{missing.join(", ")}")
         return false
       end
       unless results.all? { |caption, _| caption == "Resultatbudsjett, NOK millioner" } &&
