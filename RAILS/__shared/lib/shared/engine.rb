@@ -64,28 +64,28 @@ app/jobs app/reflexes].each do |dir|
 
     initializer "shared.search_helper" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/shared/search_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/search_helper").to_s
         helper Shared::SearchHelper
       end
     end
 
     initializer "shared.seo_kit" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/shared/seo_kit").to_s
+        require Shared::Engine.root.join("app/helpers/shared/seo_kit").to_s
         helper Shared::SeoKit
       end
     end
 
     initializer "shared.schema_helper" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/schema_helper").to_s
+        require Shared::Engine.root.join("app/helpers/schema_helper").to_s
         helper SchemaHelper
       end
     end
 
     initializer "shared.master_embed_helper" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/shared/master_embed_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/master_embed_helper").to_s
         helper Shared::MasterEmbedHelper
       end
     end
@@ -98,21 +98,21 @@ app/jobs app/reflexes].each do |dir|
     # here so the check travels with the partial.
     initializer "shared.consent_helper" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/shared/consent_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/consent_helper").to_s
         helper Shared::ConsentHelper
       end
     end
 
     initializer "shared.ui_helper" do
       ActiveSupport.on_load(:action_controller_base) do
-        require_dependency Shared::Engine.root.join("app/helpers/shared/ui_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/ui_helper").to_s
         helper Shared::UiHelper
-        # Same require_dependency shape as UiHelper above: the engine app/helpers
-        # path is not on every app autoload path, so the bare constant is not
+        # Same require shape as UiHelper above: the engine app/helpers path is
+        # not on every app autoload path, so the bare constant is not
         # guaranteed to resolve at this point in boot.
-        require_dependency Shared::Engine.root.join("app/helpers/shared/rich_text_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/rich_text_helper").to_s
         helper Shared::RichTextHelper
-        require_dependency Shared::Engine.root.join("app/helpers/shared/place_helper").to_s
+        require Shared::Engine.root.join("app/helpers/shared/place_helper").to_s
         helper Shared::PlaceHelper
       end
     end
