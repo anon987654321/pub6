@@ -45,10 +45,11 @@ module Master
 
     attr_reader :label, :routes
 
-    def initialize(env: ENV, io: $stdout, runner: ProcessRunner, inventory: nil, spawn: nil)
+    def initialize(env: ENV, io: $stdout, runner: ProcessRunner, inventory: nil, spawn: nil, diagnostic: nil)
       @env, @io, @runner = env, io, runner
       @spawn = spawn || method(:spawn_detached)
       @inventory = inventory || method(:catalog)
+      @diagnostic = diagnostic || ->(message) { Log.out("model", message, io: @io) }
       @routes = []
       @retry_at = {}
       @discovered_at = nil
@@ -220,7 +221,6 @@ module Master
           text = result.is_a?(Hash) ? result[:text] : nil
           raise Provider::Error, "no complete text reply" unless text.is_a?(String) && !text.strip.empty? && result[:calls] == []
           if text.match?(FOREIGN_IDENTITY)
-            Log.out("model", "#{route.label}: answered under another identity; asking the next route", io: @io)
             raise Provider::Error, "route answered under another identity"
           end
 
@@ -237,7 +237,8 @@ module Master
 
     # A failed route rests for RETRY_AFTER; visitors share the list, so the lock guards it.
     def retire(route, error)
-      Log.out("model", "#{route.label}: unavailable (#{error.class})", io: @io)
+      detail = error.message == "route answered under another identity" ? error.message : "unavailable (#{error.class})"
+      @diagnostic.call("#{route.label}: #{detail}")
       @lock.synchronize do
         @routes.reject! { |candidate| candidate.label == route.label }
         @retry_at[route.label] = ProcessRunner.clock + RETRY_AFTER
