@@ -45,18 +45,18 @@ class Dependency < ApplicationRecord
     edges = []
     frontier = [ port ]
     truncated = false
-  
+
     MAX_GRAPH_DEPTH.times do |depth|
       break if frontier.empty?
-  
+
       frontier, level_truncated = graph_level(frontier, depth, nodes, edges)
       truncated ||= level_truncated
     end
     truncated ||= frontier.any? && where(port_id: frontier.map(&:id)).exists?
-  
+
     { nodes: nodes.values, edges:, truncated: }
   end
-  
+
   # One breadth-first level: adds unseen children to nodes, every edge to
   # edges, and returns the next frontier and whether the node cap cut it.
   def self.graph_level(frontier, depth, nodes, edges)
@@ -65,22 +65,22 @@ class Dependency < ApplicationRecord
     includes(:depends_on).where(port_id: frontier.map(&:id)).order(:port_id, :id).each do |dependency|
       child = dependency.depends_on
       next unless child
-  
+
       unless nodes.key?(child.id)
         if nodes.size >= MAX_GRAPH_NODES
           truncated = true
           next
         end
-  
+
         nodes[child.id] = graph_node(child, depth + 1)
         next_frontier << child
       end
-  
+
       edges << { id: dependency.id, from: dependency.port_id, to: child.id, type: dependency.dep_type.presence || "run" }
     end
     [ next_frontier, truncated ]
   end
-  
+
   def self.graph_node(port, depth)
     { id: port.id, name: port.name, pkgpath: port.pkgpath, version: port.version, depth: }
   end

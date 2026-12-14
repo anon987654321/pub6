@@ -10,7 +10,9 @@ class PublicNavigationTest < ApplicationSystemTestCase
     # browser. bsdports defaults to :nb, so the English literals here asserted
     # copy the page never renders — "OpenBSD ports" against "OpenBSD-porter".
     locale = find("html", visible: :all)[:lang]
-    assert_selector "h1", text: I18n.t("pages.ports", locale: locale)
+    # Root is the restored 2024 front page (ea0f1f3b): its heading is the
+    # wordmark; the /ports listing keeps the localized "ports" title.
+    assert_selector "h1#ports-landing-title", text: "bsdports"
     # Capybara has no `?` substitution — that is Rails' assert_select.
     assert_selector "[role='search'][aria-label='#{I18n.t("ports.search_label", locale: locale)}']"
     assert_selector "input[aria-label='#{I18n.t("search.query", locale:, default: "Search query")}']"
