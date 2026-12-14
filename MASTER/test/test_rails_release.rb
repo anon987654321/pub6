@@ -833,6 +833,52 @@ class TestRailsRelease < Minitest::Test
     assert_equal 1, runner.calls.size
   end
 
+  def test_fleet_verification_reuses_a_pass_only_for_identical_content
+    runner = FakeHost.new({ /rake verify|bin\/ci/ => ["fixture passed", true] })
+    apps = Deploy::Inventory.new(root: @root).ordered_apps
+    listing = "100644 blob #{"a" * 40}\tRAILS/city/app.rb\n"
+    release = lambda do |sha, io = StringIO.new|
+      subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io:)
+      subject.instance_variable_set(:@sha, sha)
+      subject.define_singleton_method(:assert_revision!) {}
+      subject.define_singleton_method(:git) { |*| listing }
+      subject
+    end
+    release.call("1" * 40).send(:verify_apps!, apps)
+    first = runner.calls.size
+    out = StringIO.new
+    release.call("2" * 40, out).send(:verify_apps!, apps)
+    assert_equal first, runner.calls.size, "unchanged content ran its checks again"
+    assert_includes out.string, "content verified at 111111111111"
+    listing = listing.sub("a" * 40, "b" * 40)
+    release.call("3" * 40).send(:verify_apps!, apps)
+    # The change is inside RAILS/city: MASTER and city run again, the master app
+    # (which never reads RAILS/city) keeps its pass.
+    assert_equal first + 2, runner.calls.size, "changed content reused an old pass"
+  ensure
+    FileUtils.rm_f(File.join(@root, "verified.json"))
+  end
+
+  def test_verification_key_ignores_only_what_an_app_check_cannot_read
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "1" * 40)
+    tree = { "RAILS/brgen/a.rb" => "a", "RAILS/amber/b.rb" => "b", "RAILS/__shared/c.rb" => "c",
+             "STUDIO/d.rb" => "d", "MASTER/test/e.rb" => "e", "MASTER/tools/f.rb" => "f" }
+    subject.define_singleton_method(:git) { |*| tree.map { |path, oid| "100644 blob #{oid}\t#{path}" }.join("\n") }
+    key = -> { subject.send(:verification_key, "brgen", "RAILS/brgen", %w[RAILS/brgen RAILS/amber]) }
+    master = -> { subject.send(:verification_key, "MASTER", "MASTER", %w[RAILS/brgen RAILS/amber]) }
+    before = key.call
+    master_before = master.call
+    tree.merge!("RAILS/amber/b.rb" => "b2", "STUDIO/d.rb" => "d2", "MASTER/test/e.rb" => "e2")
+    assert_equal before, key.call
+    refute_equal master_before, master.call
+    %w[RAILS/brgen/a.rb RAILS/__shared/c.rb MASTER/tools/f.rb].each do |path|
+      tree[path] += "x"
+      refute_equal before, key.call, "#{path} must invalidate the brgen pass"
+      before = key.call
+    end
+  end
+
   def test_fleet_verification_bounds_a_real_local_subprocess
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.define_singleton_method(:verification_timeout) { 1 }

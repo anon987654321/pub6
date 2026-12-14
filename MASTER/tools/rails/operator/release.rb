@@ -1264,15 +1264,58 @@ module Deploy
       checks = []
       checks << ["MASTER", ["-S", "rake", "verify"], "MASTER"] if apps.any? { |app| app.deploy_group == "master" }
       checks.concat(apps.map { |app| [app.name, ["bin/ci"], app.deploy_root] })
+      roots = apps.map(&:deploy_root)
       failures = checks.filter_map do |name, args, path|
         assert_revision!
+        key = verification_key(name, path, roots)
+        if key && (proven = verified_content[key])
+          log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
+          next
+        end
         log "verify0: #{name}: start"
         failure = verification_failure(name, args, path)
+        remember_verified!(key) if key && !failure
         verify_result_revision!(failure)
         log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
         failure
       end
       raise Failure, failures.join("\n") unless failures.empty?
+    end
+
+    # A PASS belongs to the content that produced it. The key is every tracked
+    # path and blob the check can read at this revision (all but STUDIO, BIZ,
+    # MASTER tests and the other apps) plus the Ruby that ran it, so any change
+    # it could see runs the check again. MASTER verification keys the whole tree.
+    def verification_key(name, path, roots)
+      return unless @sha
+
+      skip = name == "MASTER" ? [] : ["STUDIO/", "BIZ/", "MASTER/test/", *(roots - [path]).map { |root| "#{root}/" }]
+      listing = git("ls-tree", "-r", @sha).lines.reject { |line| skip.any? { |prefix| line.split("\t", 2).last.start_with?(prefix) } }
+      Digest::SHA256.hexdigest([name, RUBY_DESCRIPTION, *listing].join("\n"))
+    end
+
+    def verify_cache_path = File.join(@state_dir, "verified.json")
+
+    def verified_content
+      @verified_content ||= begin
+        cache = JSON.parse(File.read(verify_cache_path))
+        cache.is_a?(Hash) && cache.all? { |key, sha| key.match?(/\A\h{64}\z/) && sha.to_s.match?(/\A\h{40}\z/) } ? cache : {}
+      rescue Errno::ENOENT, JSON::ParserError
+        {}
+      end
+    end
+
+    def remember_verified!(key)
+      require "tempfile"
+      verified_content.delete(key)
+      verified_content[key] = @sha
+      kept = verified_content.to_a.last(64).to_h
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      Tempfile.create(["verified-", ".json"], @state_dir) do |file|
+        file.write(JSON.generate(kept) + "\n")
+        file.flush
+        File.rename(file.path, verify_cache_path)
+      end
     end
 
     def verify_result_revision!(diagnostics)
