@@ -24,6 +24,58 @@ module Shared
       @affiliate_deals_cache[[ category, limit ]] ||= Shared::Affiliate.deals(category:, limit:)
     end
 
+    # New catalogue surfaces use approved, local inventory only.
+    def affiliate_catalog_for(terms: nil, limit: 6)
+      return [] unless affiliate_catalog_host? && Shared::AffiliateProduct.table_exists?
+
+      scope = Shared::AffiliateProduct.sellable.real.where(
+        source: "tradedoubler", market: Shared::Tradedoubler.market.to_s.upcase
+      ).where(last_seen_at: 2.days.ago..)
+      words = Array(terms).flat_map { |term| term.to_s.downcase.scan(/[[:alnum:]]{3,}/) }.uniq
+      return [] if terms && words.empty?
+
+      products = scope.limit(100).select { |product| affiliate_tracking_url?(product.click_url) }
+      if terms
+        products = products.filter_map do |product|
+          title = product.title.to_s.downcase.scan(/[[:alnum:]]{3,}/)
+          score = (words & title).size
+          [product, score] if score.positive?
+        end.sort_by { |_, score| -score }.map(&:first)
+      end
+      products.first(limit).map do |product|
+        deal = Shared::Affiliate.to_deal(product)
+        affiliate_https_url?(deal.image_url) ? deal : deal.with(image_url: "")
+      end
+    end
+
+    def affiliate_catalog_vouchers(limit: 8)
+      return [] unless affiliate_catalog_host? && Shared::AffiliateVoucher.table_exists?
+
+      Shared::AffiliateVoucher.live.where(
+        source: "tradedoubler", market: Shared::Tradedoubler.market.to_s.upcase
+      ).where(last_seen_at: 2.days.ago..).order(ends_at: :asc).limit(40)
+        .select { |voucher| affiliate_tracking_url?(voucher.track_url) }.first(limit)
+    end
+
+    def affiliate_catalog_host?
+      ENV.fetch("TRADEDOUBLER_APPROVED_HOSTS", "").split(",").map { |host| host.strip.downcase }
+         .include?(request.host.downcase)
+    end
+
+    def affiliate_tracking_url?(url)
+      return false unless affiliate_https_url?(url)
+
+      host = URI.parse(url).host.downcase
+      host == "tradedoubler.com" || host.end_with?(".tradedoubler.com")
+    end
+
+    def affiliate_https_url?(url)
+      uri = URI.parse(url.to_s)
+      uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
+    rescue URI::InvalidURIError
+      false
+    end
+
     # Amazon's current Associates licence restricts Product Advertising Content
     # on sites intended for mobile use unless Amazon has granted written approval.
     # Amber and brgen are deliberately mobile-first, so the link survives but

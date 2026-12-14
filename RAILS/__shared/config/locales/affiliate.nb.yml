@@ -18,3 +18,7 @@ nb:
     amazon_label: Amazon Associates
     amazon_shop: Se hos Amazon
     paid_link: Betalt lenke
+    partner_offers: Partnertilbud
+    voucher_codes: Rabattkoder
+    shop_the_look: Handle stilen
+    valid_until: "Gyldig til %{date}"

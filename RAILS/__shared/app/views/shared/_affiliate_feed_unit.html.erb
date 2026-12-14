@@ -3,7 +3,7 @@
 <%# Product grids keep the catalogue and Brgen collage. Post feeds choose one
     fresh offer per sponsored slot from the same inventory and tracking path. %>
 <% band = local_assigns[:band].to_i %>
-<% deals = affiliate_deals_for(category: local_assigns[:category], limit: (brgen_surface || post_feed) ? 24 : 8) %>
+<% deals = local_assigns.fetch(:deals) { affiliate_deals_for(category: local_assigns[:category], limit: (brgen_surface || post_feed) ? 24 : 8) } %>
 <% visible_deals = deals.select { |deal| affiliate_product_content_allowed?(deal) || deal.respond_to?(:source) && deal.source.to_s == "amazon" } %>
 <% visible_deals = visible_deals.rotate(band * 6).first(6) if brgen_surface && !post_feed %>
 <% visible_deals = visible_deals.rotate([local_assigns[:position].to_i - 1, 0].max).first(1) if post_feed && visible_deals.any? %>
@@ -103,7 +103,7 @@
       <header class="affiliate_feed_header">
       <hgroup>
         <p class="affiliate_feed_label"><%= t("affiliate.sponsored") %></p>
-        <h2><%= t("affiliate.deals_title") %></h2>
+        <h2><%= local_assigns[:title] || t("affiliate.deals_title") %></h2>
       </hgroup>
     </header>
 

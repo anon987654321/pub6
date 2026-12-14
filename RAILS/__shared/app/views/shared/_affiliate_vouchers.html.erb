@@ -1,0 +1,27 @@
+<% if vouchers.any? %>
+  <section class="affiliate_feed_unit" aria-label="<%= t("affiliate.voucher_codes") %>">
+    <header class="affiliate_feed_header">
+      <hgroup>
+        <p class="affiliate_feed_label"><%= t("affiliate.sponsored") %></p>
+        <h2><%= t("affiliate.voucher_codes") %></h2>
+      </hgroup>
+    </header>
+    <ul class="stack">
+      <% vouchers.each do |voucher| %>
+        <li>
+          <%= tag.p voucher.program_name if voucher.program_name.present? %>
+          <%= link_to voucher.title, voucher.track_url, rel: "noopener sponsored", target: "_blank",
+                data: { controller: "outbound-click", action: "click->outbound-click#record",
+                        outbound_click_merchant_value: voucher.program_name,
+                        outbound_click_surface_value: "marketplace_voucher",
+                        outbound_click_epi_value: Shared::LinkConverter.request_epi(route: "marketplace/deals#index") } %>
+          <%= tag.p voucher.short_description if voucher.short_description.present? %>
+          <%= tag.code voucher.code if voucher.code.present? %>
+          <%= tag.p t("affiliate.valid_until", date: l(voucher.ends_at.to_date)) if voucher.ends_at.present? %>
+          <%= tag.p t("affiliate.paid_link"), class: "affiliate_feed_link_disclosure" %>
+        </li>
+      <% end %>
+    </ul>
+    <%= render "shared/affiliate_disclosure" %>
+  </section>
+<% end %>

@@ -47,6 +47,10 @@
   <p id="outfit-order-status" role="status"></p>
 </section>
 
+<%= render "shared/affiliate_feed_unit",
+      deals: affiliate_catalog_for(terms: @outfit.items.map(&:title)),
+      title: t("affiliate.shop_the_look"), surface: "amber_outfit" %>
+
 <nav role="navigation" aria-label="<%= t("outfits.actions_label") %>">
   <%= render "outfits/like_button", outfit: @outfit %>
   <%= button_to t("outfits.share_brgen"), share_outfit_path(@outfit), method: :post, class: "button" %>

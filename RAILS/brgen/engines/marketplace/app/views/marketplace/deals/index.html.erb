@@ -15,3 +15,9 @@
   <%= live_search_results frame_id: "marketplace-deals", results_partial: "marketplace/deals/live_search_results",
         label: t("search.deals_label"), target: StorefrontSearch::RESULTS, suggestions: StorefrontSearch::SUGGESTIONS %>
 <% end %>
+
+<% if params[:q].blank? %>
+  <%= render "shared/affiliate_feed_unit", deals: affiliate_catalog_for,
+        title: t("affiliate.partner_offers"), surface: "brgen" %>
+  <%= render "shared/affiliate_vouchers", vouchers: affiliate_catalog_vouchers %>
+<% end %>
