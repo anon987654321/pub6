@@ -16,10 +16,15 @@
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: #dedede; text-rendering: optimizeLegibility; }
-  nav { display: flex; align-items: center; gap: clamp(0px, 1vw, 12px); }
+  nav { display: flex; align-items: center; gap: 12px; }
+  #mic { padding: 0; }
+  #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid #969696; border-radius: 50%; }
+  #mic[aria-pressed="true"]::before { border-color: #d2d2d2; }
+  #mic[data-hearing]::before { border: 2px solid #fff; }
+  #mic[data-delivered]::before { background: #ef5149; border-color: #ef5149; }
   main { display: grid; place-items: center; min-width: 0; min-height: 0; }
   canvas { width: min(100%, 960px); height: 100%; max-height: 860px; min-height: 0; display: block; }
-  footer { display: grid; gap: 4px; width: min(100%, 72ch); font-size: clamp(14px, 1.25vw, 19px); }
+  footer { position: relative; display: grid; gap: 4px; width: min(100%, 72ch); font-size: clamp(14px, 1.25vw, 19px); }
   #terminal { display: grid; gap: 4px; min-width: 0; }
   .prompt { display: flex; align-items: center; gap: 8px; color: #dedede; white-space: nowrap; }
   input, textarea { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
@@ -28,9 +33,13 @@
   .prompt label { align-self: start; padding-top: 10px; }
   .prompt label.failed { color: #ff8a80; }
   input::placeholder, textarea::placeholder { color: #dedede; opacity: 1; }
-  #command:placeholder-shown + #send { visibility: hidden; }
+  #command:placeholder-shown + #send { display: none; }
   input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  #boot-log, #boot-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  #boot-log { position: absolute; inset: auto 0 100%; color: #818181; background: #080808; pointer-events: none; animation: boot-fade 2.6s ease-out both; }
+  @keyframes boot-fade { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #boot-log { display: none; } }
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }
@@ -43,17 +52,20 @@
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
   #status { margin: 0; color: #bcbcbc; overflow-wrap: anywhere; }
   #open-master, #info-panel a { color: inherit; min-height: 44px; display: grid; align-items: center; }
-  .panel { position: absolute; right: 0; top: 100%; width: min(100%, 320px); max-height: 60svh; overflow: auto; padding: 12px; background: #080808; border: 1px solid #444; }
+  .panel { position: absolute; z-index: 2; left: 0; bottom: 44px; width: min(100%, 360px); max-height: 60svh; overflow: auto; padding: 12px; background: #080808; border: 1px solid #444; }
   .panel p { margin: 0; }
+  #info, #settings { color: #a8a8a8; justify-items: start; padding-inline: 0; }
   #settings-panel { display: grid; gap: 4px; }
-  #settings-panel button { grid-template-columns: 22px 1fr; gap: 12px; justify-items: start; text-align: left; }
+  #settings-panel button { justify-items: start; text-align: left; }
+  #settings-panel button:has(svg) { grid-template-columns: 22px 1fr; gap: 12px; }
+  #boot-details summary { display: flex; align-items: center; min-height: 44px; padding-inline: 10px; cursor: pointer; }
   #battery { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px; }
   video { position: fixed; top: 80px; right: 16px; width: min(32vw, 144px); aspect-ratio: 4/3; object-fit: cover; }
   [hidden] { display: none !important; }
-  @media (max-width: 480px), (pointer: coarse) { nav { gap: 0; } svg { width: 19px; height: 19px; } input, textarea { font-size: max(16px, 1em); } }
+  @media (max-width: 480px), (pointer: coarse) { svg { width: 19px; height: 19px; } input, textarea { font-size: max(16px, 1em); } }
   body.composing { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-  body.composing main { width: 100%; max-height: 20dvh; align-self: center; }
-  body.conversing #transcript { max-height: min(55dvh, calc(var(--visible-height, 100dvh) * .55)); }
+  body.composing main { width: 100%; max-height: 30dvh; align-self: center; }
+  body.conversing #transcript { max-height: min(36dvh, calc(var(--visible-height, 100dvh) * .36)); }
   body.focus-output #transcript { max-height: min(68dvh, calc(var(--visible-height, 100dvh) * .68)); }
   body.focus-output main { max-height: 15dvh; align-self: center; }
   body.composing #transcript { max-height: 32dvh; max-height: min(32dvh, calc(var(--visible-height, 100dvh) * .36)); }
@@ -63,16 +75,31 @@
 <body>
 <header>
   <h1>ai.brgen.no</h1>
+  <button id="mic" type="button" aria-label="Hands-free microphone" aria-pressed="false" hidden></button>
+</header>
+<main>
+  <canvas id="face" role="img" aria-label="MASTER, a monochrome three-dimensional particle sculpture"></canvas>
+</main>
+<video id="camera" muted playsinline hidden aria-label="Local camera preview"></video>
+<footer>
+  <pre id="boot-log" aria-hidden="true" hidden></pre>
+  <pre id="transcript" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0" hidden></pre>
+  <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
+  <form id="terminal" autocomplete="off">
+    <div id="unlock" hidden><input id="token" type="password" aria-label="Local access token" placeholder="Access token" autocomplete="off" spellcheck="false" hidden><button id="connect" type="button">Connect</button></div>
+    <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="Type a message" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>Send</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden>Stop</button></div>
+  </form>
+  <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
   <nav aria-label="MASTER controls">
-    <button id="focus-terminal" type="button" aria-label="Focus terminal"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="1"/><path d="m6 8 4 4-4 4m7 0h5"/></svg></button>
-    <button id="info" type="button" aria-label="Information" aria-expanded="false" aria-controls="info-panel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10h.01"/></svg></button>
-    <button id="settings" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24"><path d="m9 3 1-1h4l1 4 3 1 3-1 2 4-3 2v2l3 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 3-2v-2L1 10l2-4 3 1 3-1z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="settings" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+    <button id="info" type="button" aria-expanded="false" aria-controls="info-panel">About</button>
   </nav>
   <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. Intelligence with discipline. Type a question or /help. The public face is read-only; repairs run in the native terminal. Microphone, camera and speech are optional and local.</p><p><a href="/about">About MASTER</a></p></section>
   <section class="panel" id="settings-panel" aria-label="Settings" hidden>
+    <button id="focus-terminal" type="button">Focus terminal</button>
+    <details id="boot-details" hidden><summary>Boot log</summary><pre></pre></details>
     <button id="motion" type="button" aria-label="Pause motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Motion</span></button>
     <button id="tilt" type="button" aria-label="Device motion" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(20 12 12)"/><path d="M2 9a10 10 0 0 1 5-6m15 12a10 10 0 0 1-5 6"/></svg><span>Device motion</span></button>
-    <button id="mic" type="button" aria-label="Microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg><span>Microphone</span></button>
     <button id="cam" type="button" aria-label="Camera" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Camera</span></button>
     <button id="focus-output" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg><span>Focus output</span></button>
     <button id="previous" type="button" hidden aria-label="Previous command"><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg><span>Previous command</span></button>
@@ -81,19 +108,6 @@
     <label id="language-row" for="speech-language">Speech<select id="speech-language"><option value="en-US">English</option><option value="nb-NO">Norsk</option></select></label>
     <span id="battery" role="img" aria-label="Battery status unavailable"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="1"/><path d="M22 10v4"/><rect id="charge" x="5" y="9" width="0" height="6" fill="currentColor" stroke="none"/></svg><span id="battery-text">Battery unavailable</span></span>
   </section>
-</header>
-<main>
-  <canvas id="face" role="img" aria-label="MASTER, a monochrome three-dimensional particle sculpture"></canvas>
-</main>
-<video id="camera" muted playsinline hidden aria-label="Local camera preview"></video>
-<footer>
-  <pre id="transcript" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0" hidden></pre>
-  <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
-  <form id="terminal" autocomplete="off">
-    <div id="unlock" hidden><input id="token" type="password" aria-label="Local access token" placeholder="Access token" autocomplete="off" spellcheck="false" hidden><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
-  </form>
-  <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
 </footer>
 <script src="particles.js"></script>
 <script src="speech.js"></script>
@@ -192,7 +206,10 @@ function showPrompt(result) {
   promptLabel.textContent = [result.lane, failed && result.status.toLowerCase(), "%"].filter(Boolean).join(" ");
   promptLabel.classList.toggle("failed", failed);
 }
-function note(message) { status.textContent = "master0: " + message; }
+function note(message) {
+  if (mic.hasAttribute("data-delivered") && message.startsWith("Listening on device;")) return;
+  status.textContent = "master0: " + message;
+}
 function clearMaskTimer() { clearTimeout(maskTimer); maskTimer = 0; }
 function activity() { clearMaskTimer(); maskStarted = null; wakeMotion(); }
 function canMorph() {
@@ -248,7 +265,7 @@ function draw(now, still = false) {
   gazeY = still ? 0 : gazeY + (targetY - gazeY) * ease;
   const turn = still ? 0 : .24 * gazeX + .055 * Math.sin(t * .31) * (1 - signal);
   const pitch = still ? 0 : -.18 * gazeY + .025 * Math.sin(t * .23);
-  const breath = 1 + (still ? 0 : .018 * Math.sin(t * 1.35) + .004 * Math.sin(t * .51) + voice * .25);
+  const breath = 1 + (still ? 0 : .03 * Math.sin(t * 1.35) + .006 * Math.sin(t * .51) + voice * .25);
   const ripple = still ? 0 : Math.min(.035, .004 + .022 * signal + .012 * arrival +
     .008 * mask + .016 * 4 * mask * (1 - mask) + .05 * voice);
   renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple });
@@ -313,6 +330,8 @@ function stopMic() {
   audio = null;
   level = 0;
   mic.setAttribute("aria-pressed", "false");
+  clearTimeout(deliveryTimer);
+  delete mic.dataset.delivered;
 }
 function stopCamera() {
   cameraStream?.getTracks().forEach(track => track.stop());
@@ -345,7 +364,7 @@ mic.addEventListener("click", async () => {
     // exists, and what is heard is sent without a key press.
     speech.setHandsFree(true);
     if (!speech.enabled()) toggleSpeech();
-    note("Microphone active locally; hands-free. No recording or upload." +
+    note("Microphone active. Audio stays on this device; recognized text is sent." +
       (speech.enabled() ? "" : " No local voice, so replies are shown only."));
     if (connected && ready && !turnBusy) await speech.listen();
   } catch (error) { stopMic(); note("Microphone unavailable: " + error.message); }
@@ -469,12 +488,21 @@ stopTurn.addEventListener("click", async () => {
     if (activeTurn === turn) { note("Stop request unconfirmed; provider may still be working."); stopTurn.disabled = false; }
   }
 });
+let voiceSubmission = false, deliveryTimer = 0;
+function confirmVoiceDelivery() {
+  clearTimeout(deliveryTimer);
+  mic.dataset.delivered = "";
+  deliveryTimer = setTimeout(() => { delete mic.dataset.delivered; }, 1600);
+}
 const speech = localSpeech(window, note, text => {
   if (!ready || turnBusy) return;
   command.value += (command.value ? " " : "") + text.trim();
   activity();
-  if (micStream && command.value.trim()) terminal.requestSubmit();
-}, preferences.language, () => { spoken = .2; wakeMotion(); });
+  if (micStream && command.value.trim()) {
+    voiceSubmission = true;
+    try { terminal.requestSubmit(); } finally { voiceSubmission = false; }
+  }
+}, preferences.language, () => { spoken = .2; wakeMotion(); }, hearing => mic.toggleAttribute("data-hearing", hearing));
 // Hands-free: listen again once the reply has finished speaking.
 function resumeListening() {
   if (!micStream || !ready || turnBusy || window.speechSynthesis?.speaking || window.speechSynthesis?.pending) return;
@@ -531,6 +559,15 @@ function clearOutput() {
   conversing = false; outputFocused = false;
   updateComposition();
 }
+const bootLog = document.getElementById("boot-log");
+const bootDetails = document.getElementById("boot-details");
+bootLog.addEventListener("animationend", () => { bootLog.hidden = true; });
+function showBoot(text) {
+  bootDetails.querySelector("pre").textContent = bootLog.textContent = text;
+  bootDetails.hidden = false;
+  bootLog.hidden = preference.matches;
+}
+mic.hidden = !connected;
 if (embedded) {
   terminal.hidden = true;
   focusTerminal.hidden = true;
@@ -548,6 +585,8 @@ if (embedded) {
 }
 function lockTerminal(message, clear = false) {
   ready = false;
+  bootDetails.hidden = bootLog.hidden = true;
+  bootDetails.querySelector("pre").textContent = bootLog.textContent = "";
   transcript.hidden = true;
   if (clear) {
     clearOutput();
@@ -652,10 +691,11 @@ async function authenticate(focus = false) {
     unlock.hidden = true;
     command.disabled = send.disabled = false;
     transcript.hidden = !transcript.textContent;
-    if (result.output) append(result.output.trimEnd(), false);
+    if (result.output && result.status === "PASS") showBoot(result.output);
+    else if (result.output) append(result.output.trimEnd(), false);
     else updateComposition();
     showPrompt(result);
-    note("Connected; read-only. Ask a question or type /help.");
+    note("read-only; /help");
     if (focus) command.focus();
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
   finally {
@@ -670,6 +710,7 @@ terminal.addEventListener("submit", async event => {
   event.preventDefault();
   if (!connected || turnBusy || !command.value.trim()) return;
   const line = command.value.trim();
+  const fromMic = voiceSubmission;
   if (line === "/tts") { toggleSpeech(); command.value = ""; return; }
   if (line === "/stop") { speech.stop(); stopMic(); command.value = ""; note("Local speech stopped."); return; }
   if (line === "/clear") { clearOutput(); command.value = ""; return; }
@@ -728,10 +769,14 @@ terminal.addEventListener("submit", async event => {
     }
     append(result.status + " " + result.reason);
     showPrompt(result);
+    const voiceDelivered = fromMic && micStream && !line.startsWith("/") && !secret &&
+      result.status === "PASS" && typeof result.reply === "string" && result.reply.trim();
+    if (voiceDelivered) confirmVoiceDelivery();
     if (result.reason !== "cancelled at model boundary; provider-side cancellation unverified") command.value = "";
     const missingSpeech = result.reply && speechLanguage && speech.enabled() && typeof result.spoken !== "string";
     note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason :
-      missingSpeech ? "Speech unavailable for this reply; transcript preserved." : "terminal ready; read-only");
+      missingSpeech ? "Speech unavailable for this reply; transcript preserved." :
+      voiceDelivered ? "Model answered your voice message; read-only." : "terminal ready; read-only");
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
   finally {
     if (generation === authGeneration) {
