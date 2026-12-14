@@ -25,8 +25,9 @@ module Master
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, file_tools: false, council: nil, perception: nil, indexed_prompt: false, council_io: nil)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, file_tools: false, council: nil, perception: nil, indexed_prompt: false, council_io: nil, full_roster: false)
       @council_io = council_io
+      @full_roster = full_roster
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
       raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
@@ -234,11 +235,17 @@ module Master
 
     def run_council(task, partial)
       start_council_stage(partial, "proposals requested")
-      proposals = council_proposals(task)
+      context = task
+      if @full_roster
+        partial[:roster] = Council.roster_review(task: task, specialists: @council, constitution: @constitution,
+                                                ledger: @ledger, io: @council_io, run: partial.fetch(:review_run))
+        context += "\nFull-roster advisory observations and peer critiques (not authority or proof): #{JSON.generate(partial.fetch(:roster))}"
+      end
+      proposals = council_proposals(context)
       candidates = Council.candidates(proposals)
       partial.merge!(proposals: proposals, candidates: candidates)
       council_stage(partial, "proposals", candidates: candidates)
-      rounds = council_critiques(task, candidates, partial)
+      rounds = council_critiques(context, candidates, partial)
       qualified = Council.shortlist(candidates, rounds.last)
       result = JSON.generate(**partial.merge(model: @provider.label, critiques: rounds),
                              qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
