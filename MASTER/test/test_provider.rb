@@ -247,6 +247,22 @@ class TestProvider < Minitest::Test
     end
   end
 
+  def test_relay_accepts_completed_no_overwrite_publication
+    Dir.mktmpdir do |dir|
+      temp = File.join(dir, ".reply.tmp")
+      reply = File.join(dir, "reply-0001.json")
+      File.write(temp, '{"fixture":true}')
+      File.chmod(0o600, temp)
+      File.link(temp, reply)
+      # Deterministically finish publication during the receiver's settle poll.
+      sleeper = ->(_seconds) { File.unlink(temp) }
+      Master::Provider.stub(:sleep, sleeper) do
+        assert_equal({ "fixture" => true }, Master::Provider.await_relay_reply(reply, 1))
+      end
+      assert_equal 1, File.stat(reply).nlink
+    end
+  end
+
   def test_relay_wait_respects_short_deadline
     Dir.mktmpdir do |dir|
       relay = Master::Provider.relay(dir, 0.02)

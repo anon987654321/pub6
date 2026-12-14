@@ -133,7 +133,17 @@ module Master
       end
       File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
         stat = file.stat
-        raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o022).zero?
+        raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+        # A no-overwrite publisher may still be unlinking its private temp name.
+        settle = [deadline, Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1].min
+        while stat.nlink > 1
+          remaining = settle - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          break unless remaining.positive?
+
+          sleep [0.01, remaining].min
+          stat = file.stat
+        end
+        raise Error, "unsafe relay reply" unless stat.nlink == 1 && (stat.mode & 0o022).zero?
 
         JSON.parse(file.read)
       end

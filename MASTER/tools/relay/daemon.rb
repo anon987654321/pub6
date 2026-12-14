@@ -5,6 +5,8 @@ require "net/http"
 require "openssl"
 require "time"
 require "uri"
+require "ipaddr"
+require "tempfile"
 
 module Master
   # Operator-side bridge for MASTER's attended relay protocol. It forwards
@@ -37,7 +39,7 @@ module Master
       raise Error, "backend attempts must be positive" unless @attempts.positive?
 
       @retry_base = Float(retry_base)
-      raise Error, "retry base must be non-negative" unless @retry_base >= 0
+      raise Error, "retry base must be finite and non-negative" unless @retry_base.finite? && @retry_base >= 0
 
       @poll = positive(poll, "poll interval")
       @max_turns = Integer(max_turns)
@@ -104,7 +106,7 @@ module Master
     def endpoint(url)
       uri = URI.parse(url.to_s)
       raise Error, "relay backend must be an absolute URL" unless uri.is_a?(URI::HTTP) && uri.host
-      unless uri.scheme == "https" || (uri.scheme == "http" && loopback?(uri.host))
+      unless uri.scheme == "https" || (uri.scheme == "http" && loopback?(uri.hostname))
         raise Error, "relay backend must use HTTPS or loopback HTTP"
       end
 
@@ -119,7 +121,9 @@ module Master
     end
 
     def loopback?(host)
-      host == "localhost" || host == "::1" || host.start_with?("127.")
+      host == "localhost" || IPAddr.new(host).loopback?
+    rescue IPAddr::InvalidAddressError
+      false
     end
 
     def positive(value, name)
@@ -207,7 +211,8 @@ module Master
     end
 
     def post(body)
-      http = Net::HTTP.new(@backend.host, @backend.port)
+      # Plain HTTP is local only, including its transport path.
+      http = Net::HTTP.new(@backend.hostname, @backend.port, @backend.scheme == "http" ? nil : :ENV)
       http.use_ssl = @backend.scheme == "https"
       http.open_timeout = [@timeout, 15].min
       http.read_timeout = @timeout
@@ -227,9 +232,8 @@ module Master
     def retry_after(response)
       value = response["Retry-After"].to_s.strip
       return nil if value.empty?
-      return value.to_f if value.match?(/\A\d+(?:\.\d+)?\z/)
-
-      [Time.httpdate(value) - Time.now, 0].max
+      seconds = value.match?(/\A\d+(?:\.\d+)?\z/) ? value.to_f : Time.httpdate(value) - Time.now
+      [[seconds, 0].max, 60].min
     rescue ArgumentError
       nil
     end
@@ -242,13 +246,13 @@ module Master
       path = File.join(@dir, "reply-#{number}.json")
       raise Error, "reply already exists" if File.exist?(path) || File.symlink?(path)
 
-      tmp = File.join(@dir, ".reply-#{number}-#{Process.pid}.tmp")
-      File.open(tmp, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+      Tempfile.create([".reply-#{number}-", ".tmp"], @dir) do |file|
         file.write(JSON.generate(body))
+        file.close
+        File.link(file.path, path)
       end
-      File.rename(tmp, path)
-    ensure
-      File.unlink(tmp) if tmp && File.exist?(tmp)
+    rescue Errno::EEXIST
+      raise Error, "reply already exists"
     end
 
     def write_error(number, message)
