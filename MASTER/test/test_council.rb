@@ -39,6 +39,7 @@ class TestCouncil < Minitest::Test
       second = calls.fetch(i + names.size)
       peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
       refute_equal name, peer
+      refute_equal roster.fetch(:specialists).fetch(name), roster.fetch(:specialists).fetch(peer)
       assert_includes first.fetch(:system), name
       assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
       assert_includes second.fetch(:system), "Respond to the actual peer point"
@@ -74,6 +75,19 @@ class TestCouncil < Minitest::Test
     assert_equal 1, review.fetch(:proposals).size
     assert_equal 2, calls
     assert_equal "persona review incomplete", JSON.parse(ledger.receipts.last.output).fetch("stage")
+  end
+
+  def test_advisory_deadline_preserves_inconclusive_receipt
+    model = Object.new
+    model.define_singleton_method(:label) { "fixture:slow" }
+    model.define_singleton_method(:chat) { |**_request| sleep 2 }
+    ledger = Master::Ledger.new
+    review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+                                           constitution: Master::Constitution.load, ledger: ledger, deadline: 0.05)
+    refute review.fetch(:complete)
+    assert_includes review.fetch(:reason), "deadline reached"
+    assert_empty review.fetch(:proposals)
+    assert_equal "INCONCLUSIVE", JSON.parse(ledger.receipts.last.output).fetch("status")
   end
 
   def test_reciprocal_rounds_exclude_self_and_preserve_independent_observations
