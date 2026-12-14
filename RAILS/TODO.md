@@ -9,9 +9,16 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 3. Verify Amber wardrobe, outfits, visual similarity and catalogue behavior; BSDPorts package discovery, search and native lifecycle; MASTER Rails preview/ingress, session isolation and rollback. Run shared contracts and all affected consumers.
 4. Validate all fourteen admitted apexes and their city/vertical routing with OPENBSD; keep dormant catalogue entries separate. Prove real auth, billing staging, commerce, media, PWA, SEO/canonical hosts, responsive performance and accessibility without real charges or unauthorized uploads.
 5. Review all product surfaces and shared components using actual browser captures, preserve design identity and localized About/README parity. Cosmetic inventory 151–240 is in [MASTER/TODO.md](../MASTER/TODO.md#execution-order). Verify media descriptions, thumbnail privacy and accessible controls.
-6. Reconcile the two active refinements in [refinements.yml](refinements.yml) against #73/#81 and source/rendered evidence. The ledger, not this file, owns their status. Reconcile the capability leads below with [apps.yml](apps.yml) and [apps.horizon.yml](apps.horizon.yml); all 47 original horizon rows already match that source. Horizon work is not automatically admitted.
+6. The two shared refinements are closed in [refinements.yml](refinements.yml) by #81; the ledger owns status. Reconcile capability leads with [apps.yml](apps.yml) and [apps.horizon.yml](apps.horizon.yml). Horizon work is not automatically admitted.
 
 Reported evidence: #81 cites 127 green Rails contract files, full Amber and BSDPorts and focused Brgen runs; full Brgen, live services and rendered acceptance remain distinct. Amber skips remain open to review. [RAILS README](README.md) describes the native owners and release boundary.
+
+## Reconciled refinement evidence
+
+- `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
+- `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
+
+Verified off-host at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1; no live acceptance inferred. The refinement ledger owns status.
 
 ## Convergence and evidence
 
