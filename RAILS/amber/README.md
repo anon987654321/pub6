@@ -107,8 +107,8 @@ embeddings anywhere, and the vector column is JSON because pgvector would requir
 DuplicateDetector follows from that: it groups items on an exact key made from category, colour,
 material and brand, so two similar shirts that differ in any of those are not duplicates to it.
 Style sessions carry a calendar date and a status and are not video. Shop the Look ranks the
-affiliate links the owner added herself, and its remote half needs TRADEDOUBLER_TOKEN, which
-lives on brgen, and says so when that half is dark. amber imports no product feed.
+affiliate links the owner added herself. Approved affiliate inventory supplies wardrobe,
+outfit and public offers cards from a local snapshot. See [activation](../README.md#tradedoubler-activation).
 
 ## The social side
 
@@ -275,8 +275,7 @@ click with an anonymized visitor hash and no more. Internal links land behind th
 access checks; the page is the top of the funnel, never a way around the paywall.
 
 Affiliate income stays elective and disclosed: `ShopTheLook` ranks links the owner added
-herself, and its remote half waits on the TradeDoubler token that lives on brgen, and says so
-while that half is dark. B2B seats for stylists, theatres and costume departments wait for
+herself. Approved offers appear when fresh publisher inventory is available. B2B seats for stylists, theatres and costume departments wait for
 roles and invoicing that do not exist yet. Cross-promotion with brgen runs only with
 measurement on both sides.
 

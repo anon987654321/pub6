@@ -157,6 +157,36 @@ the token contract. The affiliate stack it binds to lives in the shared
 engine: `Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
 `AffiliateConversion`.
 
+### Tradedoubler activation
+
+Verify each publisher site with Tradedoubler and join advertiser programmes.
+Use the actual publisher site ID and exact approved hostnames; never assume
+that approval for one site covers another. Set `TRADEDOUBLER_SITE_ID`,
+`TRADEDOUBLER_APPROVED_HOSTS` (comma-separated) and `TRADEDOUBLER_MARKET`
+in the corresponding app environment. Keep PRODUCTS and VOUCHERS system
+tokens off-host. Amber and Brgen may need separate publisher tokens.
+
+In the matching app on a development machine with a migrated, isolated
+database and its publisher credentials loaded:
+
+```zsh
+AFFILIATE_IMPORT_OFF_HOST=1 AFFILIATE_SNAPSHOT=/tmp/affiliate.json bin/rails affiliate:catalog:export
+```
+
+Transfer the snapshot through the existing authenticated operator channel.
+Load it in the matching app with the same publisher identity:
+
+```zsh
+AFFILIATE_SNAPSHOT=/path/to/affiliate.json bin/rails affiliate:catalog:load
+```
+
+The load is bounded and local; the bulk network import never belongs on vm23.
+Refresh daily. The new cards expire after two days without fresh inventory.
+Do not share snapshots across different publisher sites. To disable catalogue
+placements, clear the approved-host list and restart the app. Verify a real
+click and the resulting attribution with Tradedoubler before claiming revenue.
+The export/transfer schedule is an operator responsibility until automated.
+
 ## Check or repair
 
 Build CSS on a development machine with the application's locked gems installed:

@@ -69,7 +69,8 @@ module Shared
            .reorder(last_seen_at: :desc, external_id: :asc).limit(limit)
            .filter_map do |record|
         row = record.attributes.slice(*fields).as_json
-        row if Tradedoubler.tracking_url?(row[link])
+        row[link] = Tradedoubler.secure_tracking_url(row[link])
+        row if Tradedoubler.tracking_url?(row[link], site_id: identity.fetch("site_id"))
       end
     end
 
@@ -81,7 +82,7 @@ module Shared
         valid = row.is_a?(Hash) && row.keys.sort == fields.sort &&
           row["external_id"].is_a?(String) && row["external_id"].present? &&
           row["title"].is_a?(String) && row["title"].present? &&
-          Tradedoubler.tracking_url?(row[link]) &&
+          Tradedoubler.tracking_url?(row[link], site_id: identity.fetch("site_id")) &&
           Time.iso8601(row.fetch("last_seen_at")).between?(2.days.ago, Time.current + 5.minutes)
         raise ArgumentError, "invalid or stale catalogue row" unless valid
 

@@ -71,11 +71,29 @@ module Shared
         false
       end
 
-      def tracking_url?(url)
+      def tracking_url?(url, site_id: nil)
         return false unless https_url?(url)
 
-        host = URI.parse(url).host.downcase
-        host == "tradedoubler.com" || host.end_with?(".tradedoubler.com")
+        uri = URI.parse(url)
+        host = uri.host.downcase
+        return false unless uri.port == 443 && (host == "tradedoubler.com" || host.end_with?(".tradedoubler.com"))
+        return true if site_id.nil?
+
+        prefix = uri.query.to_s.split("url(", 2).first.to_s
+        prefix.scan(/a\((\d+)\)/).flatten == [site_id.to_s] ||
+          uri.query.to_s.split("&").select { |part| part.start_with?("a=") } == ["a=#{site_id}"]
+      end
+
+      # Legacy feeds return HTTP tracking URLs. Preserve the opaque tracking query.
+      def secure_tracking_url(url)
+        uri = URI.parse(url.to_s)
+        return nil unless %w[http https].include?(uri.scheme) && uri.port == (uri.scheme == "http" ? 80 : 443)
+        return nil unless uri.userinfo.nil? && uri.host.present?
+
+        secured = url.to_s.sub(/\Ahttp:/, "https:").sub(/\Ahttps:\/\/([^\/:]+):80(?=\/)/, 'https://\1')
+        secured if tracking_url?(secured)
+      rescue URI::InvalidURIError
+        nil
       end
 
       def configured? = products_token.present?

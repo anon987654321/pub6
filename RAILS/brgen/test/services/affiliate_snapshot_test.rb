@@ -19,7 +19,7 @@ class AffiliateSnapshotTest < ActiveSupport::TestCase
     seen = 1.hour.ago.change(usec: 0)
     Shared::AffiliateProduct.create!(
       source: "tradedoubler", external_id: "snapshot-coat", market: "NO", title: "Wool coat",
-      click_url: "https://pdt.tradedoubler.com/click?a(12345)", in_stock: true,
+      click_url: "http://pdt.tradedoubler.com/click?a(12345)p(7)url(https%3A%2F%2Fexample.org)", in_stock: true,
       placeholder: false, last_seen_at: seen
     )
 
@@ -31,6 +31,8 @@ class AffiliateSnapshotTest < ActiveSupport::TestCase
       row = Shared::AffiliateProduct.find_by!(source: "tradedoubler", external_id: "snapshot-coat")
       assert_equal seen, row.last_seen_at
       assert_equal "Wool coat", row.title
+      assert_equal "https://pdt.tradedoubler.com/click?a(12345)p(7)url(https%3A%2F%2Fexample.org)", row.click_url
+      refute Shared::Tradedoubler.tracking_url?(row.click_url, site_id: "99999")
       refute row.placeholder
       ENV["TRADEDOUBLER_SITE_ID"] = "99999"
       assert_raises(ArgumentError) { Shared::AffiliateSnapshot.load!(path) }
