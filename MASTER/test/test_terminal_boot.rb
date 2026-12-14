@@ -401,6 +401,38 @@ class TestTerminalBoot < Minitest::Test
     assert_match(/! offline % /, @output.string)
   end
 
+  def test_operator_command_text_stays_out_of_public_compute
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
+    sent = []
+    @compute.define_singleton_method(:reply) { |message| sent << message; "Public answer." }
+    assert_equal 0, launch(input: "ssh user@example.invalid && mutt && summarize new mails\nno\n/new\nredeploy MASTER on vm23\nno\n/new\n/ask How does ssh work?\n/quit\n")
+    assert_equal ["How does ssh work?"], sent
+    assert_equal 2, @output.string.scan("local task not sent to public compute").length
+  end
+
+  def test_ask_refuses_disabled_public_compute
+    env = { "MASTER_PUBLIC_COMPUTE" => "0" }
+    @compute = Master::PublicCompute.new(env: env, io: @output, inventory: ->(*) { flunk "disabled discovery" })
+    @compute.define_singleton_method(:reply) { |_| flunk "disabled public reply" }
+    assert_equal 0, launch(env: env, input: "/ask hello\n/quit\n")
+    assert_includes @output.string, "REFUSED: public compute disabled by MASTER_PUBLIC_COMPUTE=0"
+  end
+
+  def test_ask_refuses_inference_on_production
+    @compute = Object.new
+    @compute.define_singleton_method(:reply) { |_| flunk "production public inference" }
+    Master::Provider.stub(:from_env, ->(*) { flunk "production discovery" }) do
+      assert_equal 0, launch(env: { "MASTER_PRODUCTION" => "1" }, input: "/ask hello\n/quit\n")
+    end
+    assert_includes @output.string, "REFUSED: inference prohibited on production"
+  end
+
+  def test_status_lists_the_model_routes_the_banner_shows
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
+    assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/status\n/quit\n")
+    assert_includes @output.string, "model public text; discovery on first request"
+  end
+
   def test_prompt_marks_failure_and_slow_turns_and_colours_only_real_terminals
     cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
     cli.define_singleton_method(:run_command) { |_| 3 }

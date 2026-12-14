@@ -395,7 +395,8 @@ module Master
     def status(repair: true, model_label: nil)
       c = Constitution.load
       Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles", io: @io)
-      Log.out("master", "model #{model_label || (@provider ? @provider.label : NO_MODEL)}", io: @io)
+      routes = model_label ? [model_label] : model_routes
+      (routes.empty? ? [NO_MODEL] : routes).each { |route| Log.out("master", "model #{plain_terminal(route)}", io: @io) }
       Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
       repair_status if repair
@@ -762,7 +763,7 @@ module Master
     def private_request?(line)
       request = line.sub(/\A\s*(?:can|could|would) you\s+(?:please\s+)?/i, "")
       line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
-        request.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in)\b/i) ||
+        request.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in|ssh|mutt|redeploy)\b/i) ||
         request.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update|play)\b.*(?:\b(?:local|locally|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz|soundcard)\b|\.[a-zA-Z0-9]{1,8}\b)/im) ||
         line.start_with?("/work")
     end
@@ -840,6 +841,9 @@ module Master
     end
 
     def public_reply(message)
+      return refused("model", "inference prohibited on production") if production?
+      return refused("model", "public compute disabled by MASTER_PUBLIC_COMPUTE=0") unless public_compute.enabled?
+
       @discovery_pending = false
       @public_attempts = []
       reply = public_compute.reply(message)
@@ -920,11 +924,7 @@ module Master
     end
 
     def route_lines
-      return ["route0 at master0: #{@provider.label}, #{lane} text"] if @provider
-
-      routes = @public_compute&.routes.to_a.map { |route| "#{route.label}, public text" }
-      routes << "public text; discovery on first request" if routes.empty? && @discovery_pending
-      routes << "local model, prepared on first private request" if @deferred_local
+      routes = model_routes
       if routes.empty?
         # The line that says the model route is absent must also say how a
         # route is obtained: a fresh machine is otherwise told only that the
@@ -937,6 +937,15 @@ module Master
       end
 
       routes.each_with_index.map { |route, index| "route#{index} at master0: #{route}" }
+    end
+
+    def model_routes
+      return ["#{@provider.label}, #{lane} text"] if @provider
+
+      routes = @public_compute&.routes.to_a.map { |route| "#{route.label}, public text" }
+      routes << "public text; discovery on first request" if routes.empty? && @discovery_pending
+      routes << "local model, prepared on first private request" if @deferred_local
+      routes
     end
 
     def production? = ProductionHost.detected?(env: @env)
