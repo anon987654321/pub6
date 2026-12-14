@@ -49,10 +49,10 @@ module Shared
       raw = payload_hash(params).dup
       # TradeDoubler's visitorId is not needed for the EPI join. Do not retain
       # a network visitor identifier in either a dedicated field or raw payload.
-      %w[visitorId visitor_id].each { |key| raw.delete(key) }
-      %i[visitorId visitor_id].each { |key| raw.delete(key) }
+      %w[visitorId visitor_id token].each { |key| raw.delete(key); raw.delete(key.to_sym) }
       attrs = normalize_params(raw)
       return nil if attrs[:message_type_id].blank?
+      return nil if attrs[:transaction_id].blank? && attrs[:order_number].blank?
 
       # Without a transaction id, use order+message as a soft key so retries do
       # not explode the table, but still accept first write.

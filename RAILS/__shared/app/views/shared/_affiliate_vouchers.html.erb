@@ -1,3 +1,5 @@
+<% surface = local_assigns.fetch(:surface, "marketplace_voucher") %>
+<% click_epi = Shared::LinkConverter.request_epi(route: "#{params[:controller]}##{params[:action]}", surface: surface) %>
 <% if vouchers.any? %>
   <section class="affiliate_feed_unit" aria-label="<%= t("affiliate.voucher_codes") %>">
     <header class="affiliate_feed_header">
@@ -10,11 +12,11 @@
       <% vouchers.each do |voucher| %>
         <li>
           <%= tag.p voucher.program_name if voucher.program_name.present? %>
-          <%= link_to voucher.title, voucher.track_url, rel: "noopener sponsored", target: "_blank",
+          <%= link_to voucher.title, Shared::LinkConverter.append_epi(voucher.track_url, epi: click_epi), rel: "noopener sponsored", target: "_blank",
                 data: { controller: "outbound-click", action: "click->outbound-click#record",
                         outbound_click_merchant_value: voucher.program_name,
-                        outbound_click_surface_value: local_assigns.fetch(:surface, "marketplace_voucher"),
-                        outbound_click_epi_value: Shared::LinkConverter.request_epi(route: "#{params[:controller]}##{params[:action]}") } %>
+                        outbound_click_surface_value: surface,
+                        outbound_click_epi_value: click_epi } %>
           <%= tag.p voucher.short_description if voucher.short_description.present? %>
           <%= tag.code voucher.code if voucher.code.present? %>
           <%= tag.p t("affiliate.valid_until", date: l(voucher.ends_at.to_date)) if voucher.ends_at.present? %>

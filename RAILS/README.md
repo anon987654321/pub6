@@ -187,6 +187,12 @@ placements, clear the approved-host list and restart the app. Verify a real
 click and the resulting attribution with Tradedoubler before claiming revenue.
 The export/transfer schedule is an operator responsibility until automated.
 
+Each approved publisher can receive conversion events at `/webhooks/tradedoubler`
+on its own app. Configure a distinct `TRADEDOUBLER_WEBHOOK_SECRET` per app,
+include `siteId`, `transactionId`, `orderNumber`, `messageTypeId`, `epi`,
+`currencyId` and `publisherCommission` in the subscription, and verify a real
+conversion before treating the attribution report as revenue evidence.
+
 ## Check or repair
 
 Build CSS on a development machine with the application's locked gems installed:

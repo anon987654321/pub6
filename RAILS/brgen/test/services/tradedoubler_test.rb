@@ -166,6 +166,16 @@ class TradedoublerTest < ActiveSupport::TestCase
     assert_includes url, "epi=city"
   end
 
+  test "matrix attribution preserves destination and replaces old EPI" do
+    destination = "url(https%3A%2F%2Fmerchant.test%2Fcoat%3Fx%3D1%26y%3D2)"
+    url = "https://pdt.tradedoubler.com/click?a(123)p(45)epi(old)#{destination}"
+    tracked = Shared::Tradedoubler.append_epi(url, epi: "surface:amber|route:r123")
+
+    assert_equal "https://pdt.tradedoubler.com/click?a(123)p(45)epi(surface%3Aamber%7Croute%3Ar123)#{destination}", tracked
+    assert_equal tracked, Shared::Tradedoubler.append_epi(tracked, epi: "surface:amber|route:r123")
+    refute Shared::LinkConverter.already_tracked?("https://nottradedoubler.com/click")
+  end
+
   class FakeResponse < Net::HTTPOK
     def initialize(body, code: "200")
       super(nil, code, "OK")

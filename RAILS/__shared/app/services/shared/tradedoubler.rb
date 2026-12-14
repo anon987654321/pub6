@@ -55,6 +55,7 @@ module Shared
       # These delegate rather than keeping a second copy of an attribution rule:
       # two copies is how one of them silently stops attributing.
       def website_id = Shared::LinkConverter.website_id
+      def publisher_site_id = ENV["TRADEDOUBLER_SITE_ID"].presence || website_id
 
       def token = products_token
       def market = ENV.fetch("TRADEDOUBLER_MARKET", "NO")
