@@ -602,11 +602,8 @@ module Master
         boxes, fonts, WCAG contrast, targets under 44px, clipped text, uncontained overflow and landmarks.
         onion-*-onion.png stacks one view's first screen across pages at 1/N opacity; onion-*-spread.png is
         black where they agree and bright where they differ.
-        The manifest review_plan groups #{plan[:captures]} captures into #{plan[:unique]} byte-identical
-        representatives, preserving route, viewport, state, scroll position and ledger. Reuse visual
-        observations only within an exact group; inspect each route's ledger separately. Near-first-screen
-        pairs are comparison leads, not duplicates: inspect both for meaningful differences.
-        Screenshots remain full-colour PNG evidence; lossless recompression is retained only when smaller.
+        The manifest review_plan groups #{plan[:captures]} captures into #{plan[:unique]} byte-identical representatives, keeping route, viewport,
+        state, scroll and ledger. Reuse observations only within a group, read each route ledger, and inspect both near matches.
 
         Members, one each, distinct models or agents with recorded labels:
         #{Perception::SCREEN_ROLES.map { |role| "- #{role}" }.join("\n")}
