@@ -125,7 +125,11 @@ module Brgen
       format_with(pool.sample, city: city_name)
     end
 
+    # A third of posts share something whole; the rest ask, from parts that
+    # fit any pairing.
     def post_body(norwegian: true)
+      return (norwegian ? Prose::NORWEGIAN_POST_STORIES : Prose::ENGLISH_POST_STORIES).sample if rand < 0.33
+
       openers = norwegian ? Prose::NORWEGIAN_POST_OPENERS : Prose::ENGLISH_POST_OPENERS
       closers = norwegian ? Prose::NORWEGIAN_POST_CLOSERS : Prose::ENGLISH_POST_CLOSERS
       "#{openers.sample} #{closers.sample}"

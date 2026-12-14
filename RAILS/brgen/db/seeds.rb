@@ -167,6 +167,19 @@ categories.each do |root_name, children|
   end
 end
 
+STORE_BLURBS = [
+  'Lite familiedrevet utsalg med fokus på kvalitet og god service.',
+  'Brukt og pent brukt, nøye sortert. Nye varer hver uke.',
+  'Lokalt håndverk fra folk vi kjenner.',
+  'Vi reparerer det vi kan og selger resten videre.',
+  'Rimelige priser og ærlige råd siden 2011.',
+  'Liten butikk, stort utvalg. Spør om du ikke finner det.',
+  'Alt til hjemmet, fra kjelleren til loftet.',
+  'Drevet av to venner som ble lei av å kaste ting som fungerer.',
+  'Hent selv eller få det levert samme dag i sentrum.',
+  'Spesialister på utstyr til tur og friluftsliv.',
+].freeze
+
 num_stores = (12 * SEED_SCALE).clamp(5, 200)
 stores = num_stores.times.map do |i|
   # Faker::Company.name produces American agency names ("Stokes-Bernier") that
@@ -175,7 +188,7 @@ stores = num_stores.times.map do |i|
     owner: users.sample,
     name: Brgen::PlausibleContent.store_name,
     slug: "seed-store-#{i}-#{Faker::Internet.slug}",
-    description: Faker::Company.catch_phrase,
+    description: STORE_BLURBS.sample,
     vertical: Marketplace::Store::VERTICALS.sample
   )
 end
@@ -257,9 +270,13 @@ unless seed_city&.domain == 'brgen.no'
     user = users.sample
     body = [
       "Noen i nærheten av #{Faker::Address.community}?",
-      "Ledig plass på buss — #{Faker::Lorem.word}",
-      "Gratis #{Faker::Food.dish} utenfor #{Faker::Address.street_name}",
-      Faker::Lorem.sentence(word_count: 8),
+      'Ledig plass i bilen til fjellet på lørdag, deler bensin.',
+      'Noen som har sett en svart sykkel med kurv i nærheten?',
+      'Gratis epler fra hagen, står i kasse ved porten.',
+      'Det er loppemarked i skolegården nå, mye fint igjen.',
+      'Strømmen gikk akkurat her, gjelder det flere?',
+      'Bussen står fast i krysset, regn med forsinkelser.',
+      'Kafeen på hjørnet har lunsjtilbud til klokka to.',
     ].sample
     next if body.blank?
 
@@ -375,11 +392,27 @@ PLAYLIST_DESCRIPTIONS = [
   'Nattbuss hjem fra Garage — høyt og uønsket for naboene.',
 ].freeze
 
+# Invented names; nothing here is a real release or band.
+PLAYLIST_NAMES = [
+  'Søndagsmorgen', 'Til bussen', 'Regnvær', 'Kjøkkendans', 'Lange kvelder',
+  'Fjelltur', 'Fredagsfeeling', 'Lesehesten', 'Joggeliste', 'Stille timer',
+  'Nattbussen hjem', 'Vårrengjøring', 'Hyttestemning', 'Middagsjazz', 'Gamle favoritter'
+].freeze
+TRACK_TITLES = [
+  'Vinden over Vågen', 'Siste ferje', 'Grå tirsdag', 'Lys i vinduet', 'Nordavind',
+  'Under paraplyen', 'Tolv minutter', 'Kaffe og sigaretter', 'Byen sover', 'Mørketid',
+  'Hjem igjen', 'Saltvann', 'Fjellet kaller', 'Andre etasje', 'Oktober'
+].freeze
+TRACK_ARTISTS = [
+  'Kari og Kveldsbandet', 'Fjordlys', 'Lars Haugland', 'Nordnes Kvartett', 'Ingrid Aas',
+  'Grå Måke', 'Søster Sol', 'Trikkestallen', 'Mari Fjell', 'De Sene Timer'
+].freeze
+
 num_play = (15 * SEED_SCALE).clamp(5, 200)
 playlists = users.sample(num_play).map do |user|
   Playlist::Playlist.create!(
     user: user,
-    name: "#{Faker::Music.genre} #{Faker::Music.album}",
+    name: PLAYLIST_NAMES.sample,
     description: PLAYLIST_DESCRIPTIONS.sample,
     collaborative: [ true, false ].sample
   )
@@ -387,8 +420,8 @@ end
 
 tracks = 40.times.map do
   Playlist::Track.create!(
-    title: "#{Faker::Music.genre} #{Faker::Lorem.words(number: 2).join(' ')}",
-    artist: Faker::Music::RockBand.name,
+    title: TRACK_TITLES.sample,
+    artist: TRACK_ARTISTS.sample,
     duration_seconds: rand(120..300),
     source_type: 'upload'
   )
@@ -450,7 +483,7 @@ channels.each do |ch|
   Tv::Broadcast.create!(
     channel: ch,
     user: ch.user,
-    title: "Live: #{Faker::Music.genre}",
+    title: [ 'Live fra stua', 'Fredagskonsert', 'Direkte: lokal nyhetsrunde', 'Kveldsprat', 'Live fra øvingslokalet' ].sample,
     status: 'scheduled'
   )
 end
