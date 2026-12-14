@@ -70,7 +70,7 @@ module Master
                "\nSpecialist charge: #{persona.fetch('prompt')}\n" \
                "Role: #{persona.fetch('role')}. Question: #{persona['question']}\n" \
                "Presentation: #{persona['style'] || voice.fetch('style')}; vocabulary: #{voice.fetch('vocabulary')}; cadence: #{voice.fetch('cadence')}. " \
-               "Be witty, candid and distinct. Dry mockery, sharp disagreement and occasional profanity about the work are welcome; no personal abuse. " \
+               "Speak like colleagues talking in a room, not like a report. Use contractions, plain words, varied sentence lengths and occasional natural asides; keep your own specialist vocabulary. Respond to the actual peer point rather than reciting your role. Be witty, candid and distinct. Dry mockery, sharp disagreement and occasional profanity about the work are welcome; no personal abuse. Never invent personal experience or pretend to be human. " \
                "Return one JSON object with an observation string containing your public critique, not private reasoning. Label speculation and evidence gaps."
       reply = model.chat(system: system, history: [{ role: :user, text: "#{task}\n\n#{instruction}" }], tools: [])
       data = parse_json(reply.fetch(:text))
