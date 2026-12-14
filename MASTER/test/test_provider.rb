@@ -192,6 +192,37 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "relay:claude") }
   end
 
+  def test_relay_collision_preserves_existing_request_and_removes_temporary_bytes
+    Dir.mktmpdir do |dir|
+      request = File.join(dir, "request-0001.json")
+      File.write(request, "existing")
+      assert_raises(Errno::EEXIST) { Master::Provider.write_relay_request(request, { private: "fixture" }) }
+      assert_equal "existing", File.read(request)
+      assert_equal [File.basename(request)], Dir.children(dir)
+    end
+  end
+
+  def test_interrupted_relay_serialization_leaves_no_temporary_bytes
+    Dir.mktmpdir do |dir|
+      request = File.join(dir, "request-0001.json")
+      JSON.stub(:pretty_generate, ->(*) { raise Interrupt }) do
+        assert_raises(Interrupt) { Master::Provider.write_relay_request(request, {}) }
+      end
+      assert_empty Dir.children(dir)
+    end
+  end
+
+  def test_relay_publishes_complete_private_single_link_request
+    Dir.mktmpdir do |dir|
+      request = File.join(dir, "request-0001.json")
+      Master::Provider.write_relay_request(request, { "fixture" => "data" })
+      assert_equal({ "fixture" => "data" }, JSON.parse(File.read(request)))
+      assert_equal 0o600, File.stat(request).mode & 0o777
+      assert_equal 1, File.stat(request).nlink
+      assert_equal [File.basename(request)], Dir.children(dir)
+    end
+  end
+
   def test_relay_refuses_shared_reply_inode
     Dir.mktmpdir do |dir|
       relay_dir = File.join(dir, "relay")
