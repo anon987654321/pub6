@@ -87,7 +87,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # axe-core-capybara ships an RSpec-style matcher (matches?/failure_message),
   # not a Minitest assertion -- bridge it directly rather than pull in RSpec.
+  # The iframes are other origins (the MASTER face, a CodePen player) whose
+  # pages are not ours to audit; axe still checks each frame element on this
+  # page. Descending into them raced their lazy loading and raised "Item does
+  # not match the provided selector" when a frame changed mid-audit.
   def assert_accessible(page = Capybara.current_session)
+    Axe::Configuration.instance.skip_iframes = true
     matcher = Axe::Matchers.be_axe_clean
     assert matcher.matches?(page), matcher.failure_message
   end
