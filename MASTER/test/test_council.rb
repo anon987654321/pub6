@@ -39,6 +39,9 @@ class TestCouncil < Minitest::Test
       peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
       refute_equal name, peer
       assert_includes first.fetch(:system), name
+      assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
+      assert_includes second.fetch(:system), "Respond to the actual peer point"
+      assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
       refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
       assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
     end
