@@ -7,7 +7,9 @@ class TestCouncil < Minitest::Test
   include TestHelpers
   def test_full_roster_records_every_persona_and_real_peer_response
     names = Master::Council::PERSONAS.keys
-    assert_equal 49, names.size
+    assert_equal 51, names.size
+    assert_includes names, "Pixel Surgeon"
+    assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
     assert_includes names, "Johann Sebastian Bach Theorist"
     assert_includes names, "Million-Year Human"
