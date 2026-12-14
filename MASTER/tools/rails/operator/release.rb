@@ -291,6 +291,9 @@ module Deploy
     def boot_check
       env = build_env.merge("DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1")
       sh!("boot", "bin/rails", "db:schema:load", env:, chdir: app_dir)
+      # An empty schema lacks rows an app refuses to serve without (Brgen's
+      # cities); the app owns them in db/boot_fixtures.rb, as production does.
+      sh!("boot", "bin/rails", "runner", "db/boot_fixtures.rb", env:, chdir: app_dir) if File.file?(File.join(app_dir, "db/boot_fixtures.rb"))
       port = free_port
       pid = spawn_boot_server(env, port)
       begin
