@@ -39,7 +39,7 @@ module Deploy
       end
       command!("/usr/bin/plutil", "-lint", path)
       command!("/bin/launchctl", "bootstrap", "gui/#{Process.euid}", path)
-      @io.puts "schedule0: hourly #{label}", "schedule0: log #{@state_dir}/deploy.log",
+      @io.puts "schedule0: every #{interval}s #{label}", "schedule0: log #{log_path}",
                "schedule0: disable: launchctl bootout gui/#{Process.euid}/#{label}"
       path
     rescue Errno::EEXIST
@@ -53,7 +53,7 @@ module Deploy
       # and its bin directory retain the interpreter selected by the operator.
       ruby = RbConfig.ruby
       path = [File.dirname(ruby), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].uniq.join(":")
-      args = [ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--follow"]
+      args = command_args(ruby)
       <<~XML
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -63,20 +63,25 @@ module Deploy
           <key>ProgramArguments</key>
           <array>#{args.map { |arg| "<string>#{xml(arg)}</string>" }.join}</array>
           <key>WorkingDirectory</key><string>#{xml(@root)}</string>
-          <key>StartInterval</key><integer>#{INTERVAL}</integer>
+          <key>StartInterval</key><integer>#{interval}</integer>
           <key>EnvironmentVariables</key>
           <dict>
             <key>PATH</key><string>#{xml(path)}</string>
-            <key>MASTER_DEPLOY_SCHEDULED</key><string>1</string>
+            <key>#{schedule_marker}</key><string>1</string>
           </dict>
-          <key>StandardOutPath</key><string>#{xml(File.join(@state_dir, "deploy.log"))}</string>
-          <key>StandardErrorPath</key><string>#{xml(File.join(@state_dir, "deploy.log"))}</string>
+          <key>StandardOutPath</key><string>#{xml(log_path)}</string>
+          <key>StandardErrorPath</key><string>#{xml(log_path)}</string>
         </dict>
         </plist>
       XML
     end
 
     private
+
+    def interval = INTERVAL
+    def command_args(ruby) = [ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--follow"]
+    def schedule_marker = "MASTER_DEPLOY_SCHEDULED"
+    def log_path = File.join(@state_dir, "deploy.log")
 
     def xml(value) = CGI.escapeHTML(value)
 

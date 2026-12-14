@@ -101,6 +101,25 @@ module Deploy
       raise
     end
 
+    # A catalogue is data, not a new release. Reuse identity, admission and
+    # the apply lease; never install gems, migrate, restart or fetch feeds here.
+    def refresh_affiliate_catalogue!(path)
+      raise Failure, "production host: catalogue preparation prohibited" if Master::ProductionHost.detected?
+      raise Failure, "unsupported catalogue app" unless %w[brgen amber].include?(@name)
+      raise Failure, "invalid catalogue file" unless File.file?(path) && File.size(path).between?(1, 4 * 1024 * 1024)
+
+      @app = rails_app
+      @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+      @sha = pinned_revision
+      verify_host
+      locked do
+        revision = remote("cat /home/#{@name}/app/REVISION").strip
+        raise Failure, "unverified installed app revision" unless revision.match?(/\A[0-9a-f]{40}\z/)
+        log "catalogue0: #{@name} installed revision #{revision}"
+        deliver_affiliate_catalogue!(path)
+      end
+    end
+
     # Fleet cutover builds first, then stages under the fleet's existing host
     # lock. The detached fleet worker alone owns live swaps and compensation.
     def prepare_cutover!(work, hosts:)
@@ -166,6 +185,33 @@ module Deploy
     def self.quiet?(first, second) = pressure(first, second).empty?
 
     private
+
+    def deliver_affiliate_catalogue!(path)
+      directory = "/tmp/pub6-affiliate-#{SecureRandom.hex(16)}"
+      remote("umask 077; mkdir -m 700 #{directory}")
+      copy(path, "#{directory}/snapshot.json")
+      admit
+      output = remote(affiliate_load_command(directory))
+      receipt = output.lines.map(&:strip).grep(/\Acatalogue0: PASS products: \d+ vouchers: \d+\z/)
+      raise Failure, "catalogue load receipt missing or ambiguous" unless receipt.one?
+
+      log receipt.first
+      receipt.first
+    end
+
+    def affiliate_load_command(directory)
+      app = @name
+      load = "cd /home/#{app}/app && set -a && . /etc/#{app}.env && set +a && " \
+             "export HOME=/home/#{app} RAILS_ENV=production PUB6_ROOT=#{BOX_MASTER} " \
+             "BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system RUBY_YJIT_ENABLE=0 AFFILIATE_SNAPSHOT=- && " \
+             "exec nice -n 10 /usr/local/bin/bundle exec bin/rails affiliate:catalog:load"
+      <<~SH
+        set -eu
+        trap 'rm -f #{directory}/snapshot.json; rmdir #{directory}' EXIT
+        test -f #{directory}/snapshot.json && test ! -L #{directory}/snapshot.json
+        doas -n su -m #{app} -c #{Shellwords.escape(load)} < #{directory}/snapshot.json
+      SH
+    end
 
     def release_in(work)
       @work = work

@@ -185,7 +185,29 @@ Refresh daily. The new cards expire after two days without fresh inventory.
 Do not share snapshots across different publisher sites. To disable catalogue
 placements, clear the approved-host list and restart the app. Verify a real
 click and the resulting attribution with Tradedoubler before claiming revenue.
-The export/transfer schedule is an operator responsibility until automated.
+For daily delivery from your Mac, create `~/.config/pub6/affiliate/` (mode
+700) and one private JSON file (mode 600) per approved app, `brgen.json` or
+`amber.json`. Each contains the matching `TRADEDOUBLER_SITE_ID`,
+`TRADEDOUBLER_APPROVED_HOSTS`, `TRADEDOUBLER_MARKET` and
+`TRADEDOUBLER_PRODUCTS_TOKEN` strings. Optionally include the VOUCHERS token,
+feed IDs and language under their environment-variable names. Never commit
+these files.
+
+From clean main with the locked gems installed and the snapshot loader already
+deployed:
+
+```zsh
+ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all
+ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all --schedule
+```
+
+Use `brgen` or `amber` instead of `all` for a single refresh. The scheduled
+run uses separate local test databases (reserved suffix `_affiliate_catalogue`),
+then delivers through the existing host identity, apply lock and resource
+admission. It does not restart apps, migrate production or import on vm23.
+The Mac must be available for delivery; failed refreshes do not extend freshness.
+Inspect `~/.config/pub6/affiliate/affiliate.log`. Activation and a verified
+first delivery are still required.
 
 Each approved publisher can receive conversion events at `/webhooks/tradedoubler`
 on its own app. Configure a distinct `TRADEDOUBLER_WEBHOOK_SECRET` per app,
