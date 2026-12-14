@@ -46,8 +46,14 @@ module Master
       reviews = selected.map { |receipt| describe(receipt, section) }
       status = emit("PASS", "recorded judgments only; not proof of independent weights or completed repair", **identity,
                     reviews: reviews)
-      return status unless @speak
+      @speak ? speak(reviews, status) : status
+    rescue RepairJournal::Error, SystemCallError, ArgumentError, KeyError, JSON::ParserError => error
+      emit("INCONCLUSIVE", error.message)
+    end
 
+    private
+
+    def speak(reviews, status)
       require_relative "voice"
       require_relative "council"
       events = reviews.flat_map { |review| Array(review.dig(:judgment, "events")) }
@@ -56,11 +62,7 @@ module Master
 
       @io.puts("council0: INCONCLUSIVE #{JSON.generate(reason)}")
       EXIT_CODES.fetch("INCONCLUSIVE")
-    rescue RepairJournal::Error, SystemCallError, ArgumentError, KeyError, JSON::ParserError => error
-      emit("INCONCLUSIVE", error.message)
     end
-
-    private
 
     def select_reviews(reviews, selector)
       return reviews if selector == "all"
