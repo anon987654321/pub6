@@ -127,12 +127,14 @@ export default class extends Controller {
     body.append("_method", "patch")
     for (const [key, value] of Object.entries(fields)) body.append(key, String(value))
     const token = document.querySelector("meta[name='csrf-token']")?.content
-    fetch(this.syncUrlValue, {
+    // One report at a time, in order: a slow earlier report must not land
+    // after a later one and move the party back to where the host was.
+    this.sending = (this.sending || Promise.resolve()).then(() => fetch(this.syncUrlValue, {
       method: "POST",
       body,
       headers: { "X-CSRF-Token": token || "", Accept: "text/vnd.turbo-stream.html, text/html" },
       credentials: "same-origin"
-    }).catch(() => { /* the next heartbeat tries again */ })
+    })).catch(() => { /* the next heartbeat tries again */ })
   }
 
   #say(text) {
