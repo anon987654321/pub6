@@ -49,7 +49,8 @@ class TestStudioLoraTrainingRunner < Minitest::Test
   end
 
   def test_prepare_subject_reads_the_canonical_fast_flux_plan_and_private_destination
-    Dir.mktmpdir("studio-lora-package-") do |root|
+    Dir.mktmpdir("studio-lora-package-") do |tmp|
+      root = File.realpath(tmp)
       dataset = write_canonical_training_fixture(root)
       runner, fake_picture = build_canonical_plan_runner(root, dataset)
 
