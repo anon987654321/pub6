@@ -256,14 +256,26 @@ module StaticDns
     end
   end
 
+  # A recursive resolver passes on SERVFAIL when it happens to ask a broken
+  # secondary; asking again usually reaches a healthy one. Only a correct
+  # answer passes, so the retries never weaken the check.
+  def settled_answer(query, endpoint, host, type, pause)
+    3.times do |attempt|
+      answer = query.call(endpoint, host, type)
+      return answer unless answer["Status"] == 2 && attempt < 2
+
+      pause.call(attempt + 1)
+    end
+  end
+
   # Every ACME SAN must resolve to this IPv4-only ingress. An unexpected
   # AAAA record would direct the CA to a different HTTP-01 server.
-  def address_errors(hosts, root: ROOT, query: method(:query_public), unsigned: [])
+  def address_errors(hosts, root: ROOT, query: method(:query_public), unsigned: [], pause: ->(seconds) { sleep seconds })
     ip = nameserver(root: root)
     hosts.uniq.flat_map do |host|
       PUBLIC_RESOLVERS.flat_map do |endpoint|
-        a = query.call(endpoint, host, "A")
-        aaaa = query.call(endpoint, host, "AAAA")
+        a = settled_answer(query, endpoint, host, "A", pause)
+        aaaa = settled_answer(query, endpoint, host, "AAAA", pause)
         prefix = "#{host}: #{URI(endpoint).host}"
         if [a, aaaa].any? { |answer| answer["Status"] != 0 }
           ["#{prefix} ingress query unavailable (A status=#{a['Status'].inspect}, AAAA status=#{aaaa['Status'].inspect})"]

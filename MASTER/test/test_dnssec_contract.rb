@@ -504,7 +504,11 @@ class DnssecContractTest < Minitest::Test
     unsigned_match = ->(endpoint, domain, type) { query.call(endpoint, domain, type).merge("AD" => false) }
     assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: unsigned_match).all? { |message| message.include?("address matches but is not authenticated") }
     unavailable = ->(*) { { "Status" => 2, "AD" => false, "Answer" => [] } }
-    assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: unavailable).all? { |message| message.include?("query unavailable") }
+    assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: unavailable, pause: ->(_) {}).all? { |message| message.include?("query unavailable") }
+    # A SERVFAIL from one secondary is asked again; the healthy answer passes.
+    failures = 0
+    flaky = ->(endpoint, domain, type) { type == "A" && (failures += 1) <= 2 ? { "Status" => 2 } : query.call(endpoint, domain, type) }
+    assert_empty StaticDns.address_errors(["amber.nu"], root: ROOT, query: flaky, pause: ->(_) {})
     assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).all? { |message| message.include?("address differs") }
   end
 
