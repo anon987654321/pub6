@@ -2,6 +2,20 @@
 
 namespace :affiliate do
   namespace :catalog do
+    desc "Prepare only an isolated off-host catalogue database"
+    task prepare: :environment do
+      abort "Catalogue preparation requires test mode" unless Rails.env.test?
+      Shared::Tradedoubler.assert_import_host!
+      directory = File.realpath(ENV.fetch("AFFILIATE_CATALOGUE_DB_DIR"))
+      configs = ActiveRecord::Base.configurations.configs_for(env_name: "test")
+      unless configs.size == 4 && configs.all? { |config| config.adapter == "sqlite3" &&
+        File.dirname(File.expand_path(config.database, Rails.root)) == directory }
+        abort "Catalogue database isolation unproved"
+      end
+
+      Rake::Task["db:schema:load"].invoke
+    end
+
     desc "Refresh and export Tradedoubler inventory off the production host"
     task export: :environment do
       abort "Set AFFILIATE_IMPORT_OFF_HOST=1 on the import machine" unless ENV["AFFILIATE_IMPORT_OFF_HOST"] == "1"

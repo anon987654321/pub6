@@ -202,7 +202,7 @@ ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all --schedule
 ```
 
 Use `brgen` or `amber` instead of `all` for a single refresh. The scheduled
-run uses separate local test databases (reserved suffix `_affiliate_catalogue`),
+run creates temporary, private SQLite test databases and checks isolation before schema load,
 then delivers through the existing host identity, apply lock and resource
 admission. It does not restart apps, migrate production or import on vm23.
 The Mac must be available for delivery; failed refreshes do not extend freshness.

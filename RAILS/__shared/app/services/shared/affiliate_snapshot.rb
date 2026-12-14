@@ -88,7 +88,7 @@ module Shared
           row["title"].is_a?(String) && row["title"].present? && row["title"].size <= (link == "track_url" ? 120 : 300) &&
           row[link].is_a?(String) && row[link].size <= 2_000 &&
           Tradedoubler.tracking_url?(row[link], site_id: identity.fetch("site_id")) &&
-          Time.iso8601(row.fetch("last_seen_at")).between?(2.days.ago, Time.current)
+          row["last_seen_at"].is_a?(String) && Time.iso8601(row["last_seen_at"]).between?(2.days.ago, Time.current)
         raise ArgumentError, "invalid or stale catalogue row" unless valid && valid_attributes?(row, link)
 
         ids << row["external_id"]

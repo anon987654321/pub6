@@ -69,12 +69,15 @@ module Deploy
       Dir.mktmpdir("affiliate-", @state_dir) do |dir|
         path = File.join(dir, "snapshot.json")
         env = import_environment(config, path)
-        run_local(app, env, "db:schema:load")
+        run_local(app, env, "affiliate:catalog:prepare")
         run_local(app, env, "affiliate:catalog:export")
         RailsRelease.new(root: @root, app:, io: @io).refresh_affiliate_catalogue!(path)
       end
       @io.puts "catalogue0: #{app} PASS"
       true
+    rescue RailsRelease::TransportUnconfirmed
+      @io.puts "catalogue0: #{app} INCONCLUSIVE transport; apply lock retained; stop fleet refresh"
+      raise
     rescue ArgumentError, JSON::ParserError, SystemCallError, RailsRelease::Failure => error
       # Do not echo arbitrary exception text: an upstream error can contain a token.
       @io.puts "catalogue0: #{app} FAIL #{error.class}; inspect local configuration and host receipts"
@@ -86,6 +89,7 @@ module Deploy
       scrub.merge(config).merge(
         "RAILS_ENV" => "test", "RACK_ENV" => "test", "TEST_DB_ID" => DB_ID,
         "PUB6_ROOT" => @root, "AFFILIATE_IMPORT_OFF_HOST" => "1", "AFFILIATE_SNAPSHOT" => path,
+        "AFFILIATE_CATALOGUE_DB_DIR" => File.dirname(path),
         "TRADEDOUBLER_IMPORT_MODE" => "search", "BUNDLE_GEMFILE" => nil
       )
     end
@@ -93,7 +97,10 @@ module Deploy
     def run_local(app, env, task)
       cwd = File.join(@root, "RAILS", app)
       _, status = Master::ProcessRunner.capture([env, RbConfig.ruby, "bin/rails", task], cwd:, timeout: 900)
-      raise ArgumentError, "#{task} failed (#{status})" unless status.zero?
+      unless status.zero?
+        @io.puts "catalogue0: #{app} #{task} FAIL exit: #{status}"
+        raise ArgumentError, "catalogue preparation failed"
+      end
 
       @io.puts "catalogue0: #{app} #{task} PASS"
     end
@@ -124,7 +131,7 @@ if $PROGRAM_NAME == __FILE__
     else
       abort "usage: ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all|brgen|amber [--schedule (all only)]"
     end
-  rescue ArgumentError, SystemCallError => error
+  rescue ArgumentError, SystemCallError, Deploy::RailsRelease::Failure => error
     abort "catalogue0: FAIL #{error.class}"
   end
 end

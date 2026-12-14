@@ -51,6 +51,16 @@ class TestRailsRelease < Minitest::Test
                "meta:\n  vps: dev@city.no\n  ssh_identity_file: ~/.ssh/none\n  hostname: city.example\n  platform: OpenBSD 7.8 amd64\n")
   end
 
+  def test_catalogue_load_has_no_build_migration_or_restart
+    subject = Deploy::RailsRelease.new(root: @root, app: "amber")
+    command = subject.send(:affiliate_load_command, "/tmp/pub6-affiliate-test")
+    assert_includes command, "affiliate:catalog:load"
+    assert_includes command, "AFFILIATE_SNAPSHOT=-"
+    assert_includes command, "doas -n su -m amber"
+    assert_includes command, "nice"
+    refute_match(/bundle install|db:migrate|assets:precompile|rcctl restart/, command)
+  end
+
   def teardown = FileUtils.rm_r(@root)
 
   def quiet = ["0.20 0.30 0.40\ntotal: 100 1K-blocks allocated, 50 used, 50 available\n", true]
