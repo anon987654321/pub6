@@ -760,10 +760,14 @@ module Master
 
     # Public compute is intentionally tool-free. Do not disclose explicit local
     # paths or operation requests merely because no private lead is configured.
+    # Shell prefixes that still run the named command, as in `env TERM=x ssh host`.
+    COMMAND_WRAPPERS = %q{(?:(?:env|sudo|doas|command|exec|nohup|time)\s+(?:\w+=\S*\s+)*)*}
+
     def private_request?(line)
       request = line.sub(/\A\s*(?:can|could|would) you\s+(?:please\s+)?/i, "")
       line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
-        request.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in|ssh|mutt|redeploy)\b/i) ||
+        request.match?(/\A\s*(?:please\s+)?#{COMMAND_WRAPPERS}(?:run|execute|cd|go to|work in|ssh|mutt|redeploy)\b/i) ||
+        request.match?(/(?:&&|\|\||[;|])\s*#{COMMAND_WRAPPERS}(?:ssh|mutt|redeploy)\b/i) ||
         request.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update|play)\b.*(?:\b(?:local|locally|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz|soundcard)\b|\.[a-zA-Z0-9]{1,8}\b)/im) ||
         line.start_with?("/work")
     end

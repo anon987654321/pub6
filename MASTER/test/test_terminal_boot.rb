@@ -405,9 +405,9 @@ class TestTerminalBoot < Minitest::Test
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
     sent = []
     @compute.define_singleton_method(:reply) { |message| sent << message; "Public answer." }
-    assert_equal 0, launch(input: "ssh user@example.invalid && mutt && summarize new mails\nno\n/new\nredeploy MASTER on vm23\nno\n/new\n/ask How does ssh work?\n/quit\n")
+    assert_equal 0, launch(input: "ssh user@example.invalid && mutt && summarize new mails\nno\n/new\nredeploy MASTER on vm23\nno\n/new\nenv TERM=xterm ssh alice@example.invalid\nno\n/new\nsummarize inbox && sudo mutt\nno\n/new\n/ask How does ssh work?\n/quit\n")
     assert_equal ["How does ssh work?"], sent
-    assert_equal 2, @output.string.scan("local task not sent to public compute").length
+    assert_equal 4, @output.string.scan("local task not sent to public compute").length
   end
 
   def test_ask_refuses_disabled_public_compute
