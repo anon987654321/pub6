@@ -4,7 +4,9 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
-1. Reconcile [#81](https://github.com/anon987654321/pub6/pull/81) uptime-inventory and relayd failure fixes, and [#82](https://github.com/anon987654321/pub6/pull/82) off-host release verification. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
+Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+
+1. PRs [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Uptime inventory, relayd failure propagation and bounded exact-revision off-host verification have source repairs. `b628eb0` also recognizes installed relayd match routes. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
 2. Recheck the fourteen active Slave-DNS domains against [RAILS/apps.yml](../RAILS/apps.yml): primary and secondary SOA/NS, transfer parity, delegation, DS/DNSKEY chains and TLS. Temporary unsigned admission is not a DNSSEC PASS. Registrar/secondary failures require external confirmation; do not mutate dormant domains or rotate keys as a permission fix.
 3. Verify pf, httpd, ACME, relayd, NSD, SMTPD and unprivileged rc.d routing together; inspect WebSocket forwarding, liveness/readiness, runtime bundle and asset identity, and rollback of the exact revision. Preserve host-only secrets and live crontab state.
 4. Reconcile legacy environment keys and helper paths, including the old Rails-root references; migrate consumers together with off-host tests and a compatible installed-host cutover. Check watchdog, resource guard, alert relay and crontab integration.

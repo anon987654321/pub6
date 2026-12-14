@@ -4,7 +4,9 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
-1. Review [#81](https://github.com/anon987654321/pub6/pull/81) Dilla v2 input and no-overwrite fixes. `dilla/engine_v2.rb` is additive; preserve the original renderer. Render all 14 engine progressions, compare the old and new engines by ear, record listening evidence, cover render/replay and catalogue discovery before considering consolidation.
+Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+
+1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged: Dilla v2 input validation and no-overwrite publication landed. `dilla/engine_v2.rb` remains additive; preserve the original renderer. Render all 14 engine progressions, compare engines by ear, record listening evidence, and cover render/replay and catalogue discovery before consolidation.
 2. Verify TRYM3000, timing, chord source tiers, dynamics, sequencing, instruments, analog texture and mobile install. Keep generated studies distinct from recovered material; require rights-cleared samples, provenance and actual audition. Verify the Rails playlist integration with authorized audio rather than inventing playable links.
 3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
 4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.

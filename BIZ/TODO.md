@@ -4,7 +4,9 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
-1. Reconcile [#81](https://github.com/anon987654321/pub6/pull/81) budget-parser fixes with the latest main. The space-ship plan budget tables landed at `4dc75b0`; recheck every HTML/PDF pair, result and liquidity periods, allocation/funding totals, currency and units. The newly added forecast is not verified revenue or approved funding.
+Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+
+1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged, including budget-parser fixes. The space-ship budget tables landed at `4dc75b0`; recheck every HTML/PDF pair, result and liquidity periods, allocation/funding totals, currency and units. The forecast is not verified revenue or approved funding.
 2. Review the four current plans: [Fetat](fetat.html), [parametric shoes](parametric_shoes.html), [self-constructing hospital](self_constructing_hospital.html) and [self-constructing space ship](self_constructing_space_ship.html). Check assumptions, customer and partner need, evidence, finance, legal scope, regulatory gates and stop conditions. No funding submission, experimental authorization or spend follows from this backlog.
 3. Run the existing [verify.rb](verify.rb) on all document and template pairs; review HTML and printed PDF visually and for accessibility, text extraction, order, numbers and source parity. Lexical overlap is not visual or semantic proof. Keep both editions coherent and preserve legal and financial meaning.
 4. Qualify separate document family profiles under [__templates](__templates/); use the existing verifier and owner rather than a parallel build registry. Preserve template evidence and historical claims. Apply cosmetic inventory 281–300 and relevant editorial work to actual printed output.
