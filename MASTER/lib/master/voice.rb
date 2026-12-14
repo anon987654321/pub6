@@ -223,6 +223,54 @@ module Master
       end
     end
 
+    # Replay recorded council utterances in sequence. Never send the private
+    # journal to a remote speech service. Local voice availability varies.
+    def self.play_council(events, profiles:, env:, cwd:, runner: ProcessRunner)
+      return "speech disabled" if env["MASTER_TTS"] == "0"
+      engines = %w[say espeak-ng espeak]
+      preferred = env["MASTER_TTS_ENGINE"]
+      engines.unshift(engines.delete(preferred)) if engines.include?(preferred)
+      engine = engines.find { |candidate| on_path?(candidate, env) }
+      return "no local council speech engine" unless engine
+
+      voices = []
+      if engine == "say"
+        available, code = runner.capture(["say", "-v", "?"], cwd: cwd, timeout: 15)
+        return "local voice enumeration failed (#{code})" unless code.zero?
+
+        voices = available.lines.filter_map { |line| line[/\A(.+?)\s+en_[A-Z]{2}\s+#/, 1]&.strip }.uniq
+        return "no installed English council voice" if voices.empty?
+      end
+      events.each do |event|
+        name = event[:specialist].to_s
+        next if name.empty?
+
+        content = event.fetch(:content)
+        words = content.is_a?(String) ? content : JSON.generate(content)
+        words = "#{name}. #{words}".gsub(/\s+/, " ").strip
+        return "utterance too large or invalid; transcript preserved" if words.bytesize > MAX_SPEECH_BYTES || words.include?("\0")
+
+        index = profiles.keys.index(name) || profiles.size
+        profile = profiles.fetch(name, {})
+        argv = council_argv(engine, words, profile, index, voices)
+        _, code = runner.capture(argv, cwd: cwd, timeout: 120)
+        return "local speech failed for #{name} (#{code}); transcript preserved" unless code.zero?
+      end
+      nil
+    end
+
+    def self.council_argv(engine, words, profile, index, voices)
+      rate = (175 * (1 + profile.fetch("rate", "0").to_i / 100.0)).round.clamp(100, 260)
+      pitch = (50 + profile.fetch("pitch", "0").to_i * 2).clamp(0, 99)
+      if engine == "say"
+        ["say", "-v", voices.fetch(index % voices.size), "-r", rate.to_s, "--", words]
+      else
+        variants = %w[m1 f1 m2 f2 m3 f3 m4 f4 m5 f5 m6 m7]
+        ["#{engine}", "-v", "en-us+#{variants.fetch(index % variants.size)}",
+         "-s", rate.to_s, "-p", pitch.to_s, "--", words]
+      end
+    end
+
     # The browser and native speech engines share one prose transformation.
     # Shaping alone does not synthesize, play or transmit any audio.
     def self.spoken(text, language: "en")
