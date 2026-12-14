@@ -22,14 +22,15 @@ ruby dilla.rb --list                   # progressions, drum patterns, groove pro
 ruby dilla.rb --random --out out.wav   # random progression, random drum pattern
 ruby dilla.rb --progression 9 --drums dilla_shadow_full --profile dilla_shadow \
     --bpm 91 --out out.wav             # Fall in Love, full Dilla pocket
-ruby dilla.rb --showcase --no-video --out out.wav
+ruby dilla.rb --showcase --out out.wav
+ruby dilla.rb --showcase --rig trym --out out.wav  # TRYM3000 master: darker top, narrower image, -13.3 LUFS
 ruby dilla.rb demo-each                # catalogue, one mp3 per track + manifest
 ```
 
 Flags: `--progression N|id --drums ID --profile NAME --groove 0.85-1.25
 --bpm X --bars N --kit K --voice V --rig R --sonitex P --sonitex-instances N
 --vcs 0-1 --drum-balance ±dB --chord-balance ±dB --seed N --performer ID
---mp3 --video/--no-video --overwrite`. Existing WAVs, MIDI files and sidecars are
+--mp3 --midi --overwrite`. Existing WAVs, MIDI files and sidecars are
 protected by default; pass `--overwrite` deliberately to replace regular files.
 Symlink and non-file destinations are always refused. This also applies to
 `demo-each` and `industrial-techno`. Kits: kit_dust / kit_break / kit_basement. Rigs:

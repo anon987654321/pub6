@@ -3173,7 +3173,9 @@ module Dilla
     groove = Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0), profile: profile, performer: performer)
     kit = catalogue.fetch("kits").fetch(plan[:kit])
     voice = catalogue.fetch("voices").fetch(plan[:voice])
-    rig = catalogue.fetch("rigs").fetch(plan[:rig])
+    rigs = catalogue.fetch("rigs")
+    rig = rigs.fetch(plan[:rig])
+    rig = rigs.fetch(rig.fetch("extends")).merge(rig) if rig.key?("extends")
     drums_cfg = catalogue.fetch("drum_patterns").fetch(plan[:drums])
     [plan, performer, groove, kit, voice, rig, drums_cfg]
   end
@@ -3294,21 +3296,22 @@ module Dilla
   # The master chain: mixdown, tone, saturation and reference loudness.
   def master_mixdown(mixer, rig, plan, rng)
     mix = mixer.mixdown
+    tone = rig.fetch("master", {})
     Master.dc_block!(mix)
-    Master.tilt!(mix, 0.8)
+    Master.tilt!(mix, tone.fetch("tilt_db", 0.8))
     Master.wobble!(mix, rig.fetch("wobble", {}), rng)
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
-    Master.width!(mix)
-    Master.air!(mix)
+    Master.width!(mix, tone.fetch("width", 1.08))
+    Master.air!(mix, tone.fetch("air_db", 2.2))
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
-    lufs = Master.steer_to_reference!(mix)
+    lufs = Master.steer_to_reference!(mix, reference: tone.fetch("reference_lufs", -9.5))
     [mix, lufs]
   end
 
