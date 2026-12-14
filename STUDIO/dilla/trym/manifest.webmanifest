@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "RG-69 — Ragnhild’s Dream Machine",
-  "short_name": "RG-69",
+  "name": "TRYM3000 — Ragnhild’s Dream Machine",
+  "short_name": "TRYM3000",
   "description": "A pocket music studio",
-  "start_url": "./rg69.html",
+  "start_url": "./trym.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FBF6F8",

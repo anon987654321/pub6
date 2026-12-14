@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FBF6F8">
 <meta name="description" content="Ragnhild’s Dream Machine — a pocket universe of beats, chords and worn tape.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎹</text></svg>">
-<title>RG-69 | Ragnhild’s Dream Machine</title>
+<title>TRYM3000 | Ragnhild’s Dream Machine</title>
 <script id="console-bridge">
 (function(){
 const entries=[];
@@ -17,14 +17,14 @@ if(value instanceof Error)return value.stack||value.message;
 if(typeof value==="string")return value;
 try{return JSON.stringify(value)||String(value);}catch{return String(value);}
 };
-window.rg69Console=entries;
+window.trymConsole=entries;
 for(const level of ["log","info","warn","error","debug"]){
 const original=console[level].bind(console);
 console[level]=(...args)=>{
 original(...args);
 const entry={level,message:args.map(format).join(" ")};
 entries.push(entry);if(entries.length>120)entries.shift();
-window.rg69ConsoleSink?.(entry);
+window.trymConsoleSink?.(entry);
 };
 }
 })();
@@ -124,7 +124,7 @@ body[data-density=compact] .step{min-height:28px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .edit_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px;align-items:start}.edit_grid fieldset{align-content:start}.edit_grid fieldset>button{grid-column:1/-1}details details{margin-top:12px}#sample-drop select{max-width:100%;width:100%}.macro-controls label{min-width:0}.macro-controls output{font-size:16px}@media(max-width:700px){.macro-controls label:last-child{grid-column:1/-1}.track,.track-ruler{grid-template-columns:28px 36px minmax(0,1fr);gap:3px}.track-btn{min-width:28px}.steps_grid{gap:2px}.machine_header .pony{width:76px}.brand_lockup h1{font-size:44px}.transport_primary{gap:6px}.ctrl_bpm{flex:1;min-width:125px}.ctrl_bpm input{width:72px}}
 .shield_note,#shield-status{font-size:12px;color:var(--mut);margin:8px 0 12px}#shield-residual{display:block;margin:10px 0}#shield-start[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
-/* Approved RG-69 design: flat editorial hierarchy, real controls, mobile-first. */
+/* Approved TRYM3000 design: flat editorial hierarchy, real controls, mobile-first. */
 body{max-width:680px;padding:24px 18px calc(100px + env(safe-area-inset-bottom))}
 .machine_header{border:0;padding:0 0 18px}.brand_lockup h1{font-family:"Space Grotesk", "Helvetica Neue",Arial,sans-serif;color:var(--txt);font-size:clamp(48px,10vw,72px);letter-spacing:-.065em;line-height:1}.brand_subline{font-size:15px;font-weight:400;margin-top:2px}
 button,select{border:0;border-radius:6px;background:var(--panel);min-height:44px}button[data-kind=primary],#random{background:var(--acc);color:var(--ink)}#studio-menu{background:transparent;font-size:26px}
@@ -147,7 +147,7 @@ button,select{border:0;border-radius:6px;background:var(--panel);min-height:44px
 <a class="skip_link" href="#main-content">Skip to sequencer</a>
 <header class="machine_header">
   <div class="brand_lockup">
-    <h1>RG-69</h1><p class="brand_subline">Ragnhild’s Dream Machine</p>
+    <h1>TRYM3000</h1><p class="brand_subline">Ragnhild’s Dream Machine</p>
   </div>
 
     
@@ -233,7 +233,7 @@ button,select{border:0;border-radius:6px;background:var(--panel);min-height:44px
 <input id="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="help" aria-label="Terminal command">
 </div>
 </div></details></main><nav class="studio_nav" aria-label="Studio views"><button type="button" data-studio-view="studio" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>Studio</button><button type="button" data-studio-view="library" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7l2 2h9v13H3z"/></svg>Library</button><button type="button" data-studio-view="fx" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M12 3v18M19 3v18M2 8h6M9 15h6M16 6h6"/></svg>FX</button><button type="button" data-studio-view="dream" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></svg>Dream</button><button type="button" data-studio-view="song" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18c0 3-6 3-6 0s6-3 6 0M21 16c0 3-6 3-6 0s6-3 6 0"/></svg>Song</button></nav>
-<footer id="meta">rg-69 / init</footer>
+<footer id="meta">trym3000 / init</footer>
 <div id="progress-wrap">
 <p>Exporting… <span id="progress-pct">0%</span></p>
 <div id="progress-bar"><div id="progress-fill"></div></div>
@@ -264,7 +264,7 @@ window.addEventListener("error", (event) => {
 });
 
 if (!window.Tone) {
-  const message = "The RG-69 audio engine (Tone.js 14.8.49) did not load. The bundled engine is unavailable; reload an intact copy of RG-69.";
+  const message = "The TRYM3000 audio engine (Tone.js 14.8.49) did not load. The bundled engine is unavailable; reload an intact copy of TRYM3000.";
   const warning = document.createElement("p");
   warning.className = "engine-error";
   warning.setAttribute("role", "alert");
@@ -279,19 +279,21 @@ if (!window.Tone) {
   document.querySelectorAll("button, input, select, textarea").forEach((control) => {
     control.disabled = true;
   });
-  throw new Error("RG-69 audio engine unavailable");
+  throw new Error("TRYM3000 audio engine unavailable");
 }
 
-const INSTANCE_KEY="rg69_inst",INSTANCE_TTL=8e3,selfId=`${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const INSTANCE_KEY="trym_inst",INSTANCE_TTL=8e3,selfId=`${Date.now()}-${Math.random().toString(16).slice(2)}`;
 let bc=null;
 try{
-if("BroadcastChannel"in window)bc=new BroadcastChannel("rg69");
+if("BroadcastChannel"in window)bc=new BroadcastChannel("trym");
 }catch(error){
-console.warn("RG-69 cross-tab coordination unavailable:",error);
+console.warn("TRYM3000 cross-tab coordination unavailable:",error);
 }
 function readStorage(key){try{return window.localStorage.getItem(key)}catch(error){return null}}
 function writeStorage(key,value){try{window.localStorage.setItem(key,value);return true}catch(error){return false}}
 function removeStorage(key){try{window.localStorage.removeItem(key);return true}catch(error){return false}}
+// Carry sessions and theme saved under the RG-69 name over to TRYM3000 once.
+for(const [from,to] of [["rg69_session_v3","trym_session_v3"],["rg69_theme","trym_theme"]])if(readStorage(to)===null){const value=readStorage(from);if(value!==null&&writeStorage(to,value))removeStorage(from)}
 const $id=s=>document.getElementById(s),DP=s=>$id(s).parentElement;
 const trace=$id("trace");
 const vizCanvas=$id("viz");
@@ -354,11 +356,11 @@ const PARAMS={
   INSTANCE_TTL_MS:8000,
 };
 
-window.rg69ConsoleSink=mirrorConsole;
-for(const entry of window.rg69Console||[])mirrorConsole(entry);
+window.trymConsoleSink=mirrorConsole;
+for(const entry of window.trymConsole||[])mirrorConsole(entry);
 
-const RG69_AUDIO_FALLBACK={
-name:"RG-69 embedded sound fallback",
+const TRYM_AUDIO_FALLBACK={
+name:"TRYM3000 embedded sound fallback",
 tone:{
 kick:{pitch_decay:.05,octaves:6,oscillator:"sine",attack:.001,release:.1,click_attack:.001,click_decay:.02,body_oscillator:"triangle",body_attack:.001,body_decay:.08,click_filter_base_hz:600,click_filter_tone_span_hz:1200,click_filter_q:5},
 snare:{noise:"white",attack:.001,ring_oscillator:"triangle",ring_attack:.001,ring_decay:.15,ring_frequency:400,ring_filter_base_hz:100,ring_filter_tone_span_hz:450,ring_filter_q:3},
@@ -377,7 +379,7 @@ rig:{delay:{feedback:.18,lowpass:2600,throw_chords:.04},reverb:{size:.3,level_ch
 
 effects:{delay_time:"8n",delay_feedback_range:.37,reverb_decay_scale:4,wobble_frequency_cap_hz:.15}
 };
-function finalizeRG69AudioProfile(profile){
+function finalizeTRYMAudioProfile(profile){
 const kit=profile.kit,tone=profile.tone;
 return Object.assign({},profile,{notes:Object.freeze({
 // mtof is context-free; do not create a worker-backed AudioContext during page load.
@@ -389,33 +391,33 @@ hat:tone.hat.frequency*2**(kit.hat.tune/12),
 open:tone.openhat.frequency*2**(kit.hat.tune/12)
 })});
 }
-function resolveRG69AudioProfile(data){
-const config=data&&data.tonejs_profiles&&data.tonejs_profiles.rg69;
-if(!config||!config.source)throw new Error("Dilla tonejs_profiles.rg69 is missing");
+function resolveTRYMAudioProfile(data){
+const config=data&&data.tonejs_profiles&&data.tonejs_profiles.trym;
+if(!config||!config.source)throw new Error("Dilla tonejs_profiles.trym is missing");
 const kit=data.kits&&data.kits[config.source.kit],voice=data.voices&&data.voices[config.source.voice],rig=data.rigs&&data.rigs[config.source.rig];
-if(!kit||!voice||!rig)throw new Error("RG-69 profile references an unknown Dilla kit, voice or rig");
-for(const lane of ["kick","sub","snare","hat","openhat","perc"])if(!kit[lane])throw new Error("RG-69 source kit is missing "+lane);
-if(!voice.brightness||!rig.delay||!rig.reverb||!rig.wobble)throw new Error("RG-69 source voice or rig is incomplete");
-return finalizeRG69AudioProfile({name:config.name,tone:config.tone,kit,voice,rig,effects:config.effects,source:config.source});
+if(!kit||!voice||!rig)throw new Error("TRYM3000 profile references an unknown Dilla kit, voice or rig");
+for(const lane of ["kick","sub","snare","hat","openhat","perc"])if(!kit[lane])throw new Error("TRYM3000 source kit is missing "+lane);
+if(!voice.brightness||!rig.delay||!rig.reverb||!rig.wobble)throw new Error("TRYM3000 source voice or rig is incomplete");
+return finalizeTRYMAudioProfile({name:config.name,tone:config.tone,kit,voice,rig,effects:config.effects,source:config.source});
 }
-let rg69AudioProfile=finalizeRG69AudioProfile(RG69_AUDIO_FALLBACK);
-let rg69AudioProfileLocked=false;
+let trymAudioProfile=finalizeTRYMAudioProfile(TRYM_AUDIO_FALLBACK);
+let trymAudioProfileLocked=false;
 // file:// may report "file://" as location.origin even though fetch sees an opaque origin.
 const httpPage=location.protocol==="http:"||location.protocol==="https:";
-const rg69AudioProfileReady=!httpPage||location.origin==="null"
-?Promise.resolve().then(()=>{log("local page: embedded Dilla sound profile","k");return rg69AudioProfile;})
+const trymAudioProfileReady=!httpPage||location.origin==="null"
+?Promise.resolve().then(()=>{log("local page: embedded Dilla sound profile","k");return trymAudioProfile;})
 :fetch("../data/dilla.json",{cache:"force-cache"})
 .then(response=>{if(!response.ok)throw new Error("Dilla catalogue request failed: "+response.status);return response.json();})
 .then(data=>{
-const loaded=resolveRG69AudioProfile(data);
-if(rg69AudioProfileLocked){log("Dilla catalogue arrived after audio startup; embedded profile remains active","w");return rg69AudioProfile;}
-rg69AudioProfile=loaded;
-log("shared Dilla sound profile: "+rg69AudioProfile.name,"k");
-return rg69AudioProfile;
+const loaded=resolveTRYMAudioProfile(data);
+if(trymAudioProfileLocked){log("Dilla catalogue arrived after audio startup; embedded profile remains active","w");return trymAudioProfile;}
+trymAudioProfile=loaded;
+log("shared Dilla sound profile: "+trymAudioProfile.name,"k");
+return trymAudioProfile;
 })
-.catch(error=>{console.warn("RG-69 shared Dilla sound profile unavailable; embedded fallback retained:",error);log("shared Dilla sound profile unavailable; using embedded RG-69 patch","w");return rg69AudioProfile;});
+.catch(error=>{console.warn("TRYM3000 shared Dilla sound profile unavailable; embedded fallback retained:",error);log("shared Dilla sound profile unavailable; using embedded TRYM3000 patch","w");return trymAudioProfile;});
 // Independent one-shot percussion sources: no shared oscillator start/stop timeline.
-const DRUM_MACHINES={"original":{"name":"RG-69 original","pitch":1,"tail":1,"snare":1,"hat":1,"family":0},"tr808":{"name":"Roland TR-808","pitch":0.85,"tail":1.75,"snare":0.65,"hat":0.85,"family":0},"tr909":{"name":"Roland TR-909","pitch":1.13,"tail":1.1,"snare":1.1,"hat":1.2,"family":1},"tr606":{"name":"Roland TR-606","pitch":1.2,"tail":0.65,"snare":0.8,"hat":1.4,"family":0},"tr707":{"name":"Roland TR-707","pitch":1.1,"tail":0.85,"snare":1.1,"hat":1.05,"family":2},"tr727":{"name":"Roland TR-727","pitch":1.2,"tail":0.5,"snare":0.7,"hat":1.3,"family":2},"tr505":{"name":"Roland TR-505","pitch":1.04,"tail":0.65,"snare":0.9,"hat":1.15,"family":2},"tr626":{"name":"Roland TR-626","pitch":1.1,"tail":0.7,"snare":0.95,"hat":1.25,"family":2},"tr77":{"name":"Roland TR-77","pitch":0.9,"tail":0.6,"snare":0.6,"hat":0.7,"family":0},"cr78":{"name":"Roland CR-78","pitch":0.95,"tail":0.55,"snare":0.65,"hat":0.65,"family":0},"cr8000":{"name":"Roland CR-8000","pitch":0.98,"tail":0.8,"snare":0.75,"hat":0.85,"family":0},"cr5000":{"name":"Roland CR-5000","pitch":1.05,"tail":0.68,"snare":0.78,"hat":0.91,"family":0},"lm1":{"name":"Linn LM-1","pitch":1,"tail":0.9,"snare":1.2,"hat":0.85,"family":2},"linndrum":{"name":"LinnDrum LM-2","pitch":1.08,"tail":1,"snare":1.25,"hat":0.9,"family":2},"linn9000":{"name":"Linn 9000","pitch":1.04,"tail":0.95,"snare":1.1,"hat":1.1,"family":2},"dmx":{"name":"Oberheim DMX","pitch":0.99,"tail":0.8,"snare":1.35,"hat":0.8,"family":2},"dx":{"name":"Oberheim DX","pitch":1.03,"tail":0.75,"snare":1.2,"hat":0.9,"family":2},"drumulator":{"name":"E-mu Drumulator","pitch":0.9,"tail":0.9,"snare":1.15,"hat":0.7,"family":2},"sp12":{"name":"E-mu SP-12","pitch":0.94,"tail":0.85,"snare":1.1,"hat":0.8,"family":2},"sp1200":{"name":"E-mu SP-1200","pitch":0.92,"tail":0.95,"snare":1.3,"hat":0.75,"family":2},"mpc60":{"name":"Akai MPC60","pitch":1.05,"tail":0.9,"snare":1.2,"hat":0.95,"family":2},"s950":{"name":"Akai S950","pitch":0.96,"tail":1.1,"snare":0.95,"hat":0.75,"family":2},"mirage":{"name":"Ensoniq Mirage","pitch":0.94,"tail":0.8,"snare":0.85,"hat":0.65,"family":2},"emulator":{"name":"E-mu Emulator II","pitch":1.02,"tail":0.95,"snare":1,"hat":0.8,"family":2},"s550":{"name":"Roland S-550","pitch":1.07,"tail":0.85,"snare":1.1,"hat":0.95,"family":2},"sk1":{"name":"Casio SK-1","pitch":1.14,"tail":0.55,"snare":0.7,"hat":1.2,"family":2},"rz1":{"name":"Casio RZ-1","pitch":1.1,"tail":0.68,"snare":0.9,"hat":1.3,"family":2},"kr55":{"name":"Korg KR-55","pitch":0.9,"tail":0.7,"snare":0.62,"hat":0.82,"family":0},"kr33":{"name":"Korg KR-33","pitch":0.97,"tail":0.58,"snare":0.65,"hat":0.85,"family":0},"minipops":{"name":"Korg Mini Pops","pitch":1.15,"tail":0.5,"snare":0.55,"hat":0.75,"family":0},"ddm110":{"name":"Korg DDM-110","pitch":1.11,"tail":0.65,"snare":1.1,"hat":1.15,"family":2},"ddm220":{"name":"Korg DDM-220","pitch":1.13,"tail":0.54,"snare":0.85,"hat":1.4,"family":2},"dpm48":{"name":"Korg DPM-48","pitch":1.06,"tail":0.87,"snare":1.13,"hat":1,"family":2},"dr55":{"name":"Boss DR-55","pitch":1.16,"tail":0.6,"snare":0.7,"hat":1.3,"family":0},"dr110":{"name":"Boss DR-110","pitch":1.1,"tail":0.7,"snare":0.8,"hat":1.25,"family":0},"dr220":{"name":"Boss DR-220","pitch":1.05,"tail":0.7,"snare":1.05,"hat":1.12,"family":2},"dr550":{"name":"Boss DR-550","pitch":1.04,"tail":0.95,"snare":1.16,"hat":1.12,"family":2},"rx11":{"name":"Yamaha RX11","pitch":1.04,"tail":0.9,"snare":1.18,"hat":1.15,"family":2},"rx5":{"name":"Yamaha RX5","pitch":1.08,"tail":1.02,"snare":1.26,"hat":1.22,"family":2},"rx21":{"name":"Yamaha RX21","pitch":1.12,"tail":0.68,"snare":1.05,"hat":1.1,"family":2},"ry30":{"name":"Yamaha RY30","pitch":1.1,"tail":1.15,"snare":1.2,"hat":1.28,"family":2},"dd5":{"name":"Yamaha DD-5","pitch":1.15,"tail":0.55,"snare":0.9,"hat":1.2,"family":2},"r50":{"name":"Kawai R-50","pitch":1.05,"tail":0.8,"snare":1.1,"hat":1.05,"family":2},"r100":{"name":"Kawai R-100","pitch":1.08,"tail":0.95,"snare":1.23,"hat":1.13,"family":2},"sr16":{"name":"Alesis SR-16","pitch":1.08,"tail":1.1,"snare":1.2,"hat":1.15,"family":2},"hr16":{"name":"Alesis HR-16","pitch":1.04,"tail":0.98,"snare":1.17,"hat":1.1,"family":2},"machinedrum":{"name":"Elektron Machinedrum","pitch":1.2,"tail":1.2,"snare":1.35,"hat":1.4,"family":1},"rytm":{"name":"Elektron Analog Rytm","pitch":0.91,"tail":1.5,"snare":1.15,"hat":1.05,"family":1},"vermona":{"name":"Vermona DRM1","pitch":0.9,"tail":1.3,"snare":0.9,"hat":0.9,"family":0},"mfb503":{"name":"MFB-503","pitch":0.95,"tail":1.1,"snare":0.85,"hat":1.1,"family":0},"mfb522":{"name":"MFB-522","pitch":0.85,"tail":1.6,"snare":0.78,"hat":0.93,"family":0},"ace1":{"name":"Ace Tone Rhythm Ace","pitch":1.02,"tail":0.5,"snare":0.6,"hat":0.75,"family":0},"ace3":{"name":"Ace Tone FR-3","pitch":1.1,"tail":0.55,"snare":0.64,"hat":0.83,"family":0},"simmons":{"name":"Simmons SDS-V","pitch":0.88,"tail":1.4,"snare":0.95,"hat":0.7,"family":1},"synare":{"name":"Star Instruments Synare","pitch":0.93,"tail":1.3,"snare":0.8,"hat":0.9,"family":1},"pearl":{"name":"Pearl Syncussion","pitch":0.87,"tail":1.3,"snare":0.85,"hat":0.95,"family":1},"drumtraks":{"name":"Sequential DrumTraks","pitch":1.04,"tail":0.9,"snare":1.19,"hat":0.91,"family":2},"tom":{"name":"Sequential TOM","pitch":1.09,"tail":0.83,"snare":1.16,"hat":1.1,"family":2},"studio440":{"name":"Sequential Studio 440","pitch":1.01,"tail":0.94,"snare":1.24,"hat":0.86,"family":2},"sideman":{"name":"Wurlitzer Sideman","pitch":0.9,"tail":0.52,"snare":0.55,"hat":0.62,"family":0},"bontempi":{"name":"Bontempi rhythm","pitch":1.17,"tail":0.46,"snare":0.61,"hat":0.84,"family":0}};
+const DRUM_MACHINES={"original":{"name":"TRYM3000 original","pitch":1,"tail":1,"snare":1,"hat":1,"family":0},"tr808":{"name":"Roland TR-808","pitch":0.85,"tail":1.75,"snare":0.65,"hat":0.85,"family":0},"tr909":{"name":"Roland TR-909","pitch":1.13,"tail":1.1,"snare":1.1,"hat":1.2,"family":1},"tr606":{"name":"Roland TR-606","pitch":1.2,"tail":0.65,"snare":0.8,"hat":1.4,"family":0},"tr707":{"name":"Roland TR-707","pitch":1.1,"tail":0.85,"snare":1.1,"hat":1.05,"family":2},"tr727":{"name":"Roland TR-727","pitch":1.2,"tail":0.5,"snare":0.7,"hat":1.3,"family":2},"tr505":{"name":"Roland TR-505","pitch":1.04,"tail":0.65,"snare":0.9,"hat":1.15,"family":2},"tr626":{"name":"Roland TR-626","pitch":1.1,"tail":0.7,"snare":0.95,"hat":1.25,"family":2},"tr77":{"name":"Roland TR-77","pitch":0.9,"tail":0.6,"snare":0.6,"hat":0.7,"family":0},"cr78":{"name":"Roland CR-78","pitch":0.95,"tail":0.55,"snare":0.65,"hat":0.65,"family":0},"cr8000":{"name":"Roland CR-8000","pitch":0.98,"tail":0.8,"snare":0.75,"hat":0.85,"family":0},"cr5000":{"name":"Roland CR-5000","pitch":1.05,"tail":0.68,"snare":0.78,"hat":0.91,"family":0},"lm1":{"name":"Linn LM-1","pitch":1,"tail":0.9,"snare":1.2,"hat":0.85,"family":2},"linndrum":{"name":"LinnDrum LM-2","pitch":1.08,"tail":1,"snare":1.25,"hat":0.9,"family":2},"linn9000":{"name":"Linn 9000","pitch":1.04,"tail":0.95,"snare":1.1,"hat":1.1,"family":2},"dmx":{"name":"Oberheim DMX","pitch":0.99,"tail":0.8,"snare":1.35,"hat":0.8,"family":2},"dx":{"name":"Oberheim DX","pitch":1.03,"tail":0.75,"snare":1.2,"hat":0.9,"family":2},"drumulator":{"name":"E-mu Drumulator","pitch":0.9,"tail":0.9,"snare":1.15,"hat":0.7,"family":2},"sp12":{"name":"E-mu SP-12","pitch":0.94,"tail":0.85,"snare":1.1,"hat":0.8,"family":2},"sp1200":{"name":"E-mu SP-1200","pitch":0.92,"tail":0.95,"snare":1.3,"hat":0.75,"family":2},"mpc60":{"name":"Akai MPC60","pitch":1.05,"tail":0.9,"snare":1.2,"hat":0.95,"family":2},"s950":{"name":"Akai S950","pitch":0.96,"tail":1.1,"snare":0.95,"hat":0.75,"family":2},"mirage":{"name":"Ensoniq Mirage","pitch":0.94,"tail":0.8,"snare":0.85,"hat":0.65,"family":2},"emulator":{"name":"E-mu Emulator II","pitch":1.02,"tail":0.95,"snare":1,"hat":0.8,"family":2},"s550":{"name":"Roland S-550","pitch":1.07,"tail":0.85,"snare":1.1,"hat":0.95,"family":2},"sk1":{"name":"Casio SK-1","pitch":1.14,"tail":0.55,"snare":0.7,"hat":1.2,"family":2},"rz1":{"name":"Casio RZ-1","pitch":1.1,"tail":0.68,"snare":0.9,"hat":1.3,"family":2},"kr55":{"name":"Korg KR-55","pitch":0.9,"tail":0.7,"snare":0.62,"hat":0.82,"family":0},"kr33":{"name":"Korg KR-33","pitch":0.97,"tail":0.58,"snare":0.65,"hat":0.85,"family":0},"minipops":{"name":"Korg Mini Pops","pitch":1.15,"tail":0.5,"snare":0.55,"hat":0.75,"family":0},"ddm110":{"name":"Korg DDM-110","pitch":1.11,"tail":0.65,"snare":1.1,"hat":1.15,"family":2},"ddm220":{"name":"Korg DDM-220","pitch":1.13,"tail":0.54,"snare":0.85,"hat":1.4,"family":2},"dpm48":{"name":"Korg DPM-48","pitch":1.06,"tail":0.87,"snare":1.13,"hat":1,"family":2},"dr55":{"name":"Boss DR-55","pitch":1.16,"tail":0.6,"snare":0.7,"hat":1.3,"family":0},"dr110":{"name":"Boss DR-110","pitch":1.1,"tail":0.7,"snare":0.8,"hat":1.25,"family":0},"dr220":{"name":"Boss DR-220","pitch":1.05,"tail":0.7,"snare":1.05,"hat":1.12,"family":2},"dr550":{"name":"Boss DR-550","pitch":1.04,"tail":0.95,"snare":1.16,"hat":1.12,"family":2},"rx11":{"name":"Yamaha RX11","pitch":1.04,"tail":0.9,"snare":1.18,"hat":1.15,"family":2},"rx5":{"name":"Yamaha RX5","pitch":1.08,"tail":1.02,"snare":1.26,"hat":1.22,"family":2},"rx21":{"name":"Yamaha RX21","pitch":1.12,"tail":0.68,"snare":1.05,"hat":1.1,"family":2},"ry30":{"name":"Yamaha RY30","pitch":1.1,"tail":1.15,"snare":1.2,"hat":1.28,"family":2},"dd5":{"name":"Yamaha DD-5","pitch":1.15,"tail":0.55,"snare":0.9,"hat":1.2,"family":2},"r50":{"name":"Kawai R-50","pitch":1.05,"tail":0.8,"snare":1.1,"hat":1.05,"family":2},"r100":{"name":"Kawai R-100","pitch":1.08,"tail":0.95,"snare":1.23,"hat":1.13,"family":2},"sr16":{"name":"Alesis SR-16","pitch":1.08,"tail":1.1,"snare":1.2,"hat":1.15,"family":2},"hr16":{"name":"Alesis HR-16","pitch":1.04,"tail":0.98,"snare":1.17,"hat":1.1,"family":2},"machinedrum":{"name":"Elektron Machinedrum","pitch":1.2,"tail":1.2,"snare":1.35,"hat":1.4,"family":1},"rytm":{"name":"Elektron Analog Rytm","pitch":0.91,"tail":1.5,"snare":1.15,"hat":1.05,"family":1},"vermona":{"name":"Vermona DRM1","pitch":0.9,"tail":1.3,"snare":0.9,"hat":0.9,"family":0},"mfb503":{"name":"MFB-503","pitch":0.95,"tail":1.1,"snare":0.85,"hat":1.1,"family":0},"mfb522":{"name":"MFB-522","pitch":0.85,"tail":1.6,"snare":0.78,"hat":0.93,"family":0},"ace1":{"name":"Ace Tone Rhythm Ace","pitch":1.02,"tail":0.5,"snare":0.6,"hat":0.75,"family":0},"ace3":{"name":"Ace Tone FR-3","pitch":1.1,"tail":0.55,"snare":0.64,"hat":0.83,"family":0},"simmons":{"name":"Simmons SDS-V","pitch":0.88,"tail":1.4,"snare":0.95,"hat":0.7,"family":1},"synare":{"name":"Star Instruments Synare","pitch":0.93,"tail":1.3,"snare":0.8,"hat":0.9,"family":1},"pearl":{"name":"Pearl Syncussion","pitch":0.87,"tail":1.3,"snare":0.85,"hat":0.95,"family":1},"drumtraks":{"name":"Sequential DrumTraks","pitch":1.04,"tail":0.9,"snare":1.19,"hat":0.91,"family":2},"tom":{"name":"Sequential TOM","pitch":1.09,"tail":0.83,"snare":1.16,"hat":1.1,"family":2},"studio440":{"name":"Sequential Studio 440","pitch":1.01,"tail":0.94,"snare":1.24,"hat":0.86,"family":2},"sideman":{"name":"Wurlitzer Sideman","pitch":0.9,"tail":0.52,"snare":0.55,"hat":0.62,"family":0},"bontempi":{"name":"Bontempi rhythm","pitch":1.17,"tail":0.46,"snare":0.61,"hat":0.84,"family":0}};
 const validDrumMachine=id=>Object.hasOwn(DRUM_MACHINES,id)?id:"tr808";
 function createDrumBank(ctx,profile,connect,machine="tr808"){
 const {tone:t,kit:k,notes:n}=profile,sr=ctx.sampleRate,model=DRUM_MACHINES[validDrumMachine(machine)];
@@ -619,7 +621,7 @@ router.setPatch(id);return router;
 }
 
 function createToneInstruments(patches={}){
-const p=rg69AudioProfile,t=p.tone,k=p.kit,v=p.voice;
+const p=trymAudioProfile,t=p.tone,k=p.kit,v=p.voice;
 const keysModulation=t.keys.modulation_index*(v.brightness/t.keys.brightness_reference);
 const bassSub=new Tone.Synth({frequency:t.bass.sub_frequency,oscillator:{type:t.bass.sub_oscillator},envelope:{attack:t.bass.attack,decay:t.bass.decay,sustain:0,release:t.bass.release}});bassSub.volume.value=t.bass.sub_volume_db;
 const instruments={
@@ -635,12 +637,12 @@ instruments.pads=createPatchRouter(instruments.pads,patches.padsVoice,"p");
 return instruments;
 }
 
-function createRG69Panners(){
-const pan=Number(rg69AudioProfile.voice.pan)||0;
+function createTRYMPanners(){
+const pan=Number(trymAudioProfile.voice.pan)||0;
 return {keys:new Tone.Panner(pan),pads:new Tone.Panner(pan)};
 }
 
-function rg69NoiseLevelDb(base,control,amount,reference){
+function trymNoiseLevelDb(base,control,amount,reference){
 return base+(Number(control)||0)/100*20+20*Math.log10(Math.max(.001,Number(amount)||0)/reference);
 }
 
@@ -664,7 +666,7 @@ const DRUM_PATTERNS={
 'basic':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0,.3,0,.3,0,.3,0,.3,0,.3,0,.3,0,.3,0,.3],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
 'dusty1':tpP({k:[1,0,0,.3,0,0,.5,0,0,1,0,0,.4,0,0,0],s:[0,0,0,0,.8,0,0,.2,0,0,0,0,.9,0,0,.3],c:[0,0,.2,0,0,0,.3,0,0,0,0,0,.2,0,0,0],h:[.4,.2,.3,.2,.4,.2,.3,.2,.4,.2,.3,.2,.4,.2,.3,.2],o:[0,0,0,0,0,0,0,.2,0,0,0,0,0,0,0,.3]}),
 'wonky1':tpP({k:[1,0,0,0,0,0,.6,0,1,0,0,.4,0,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,.3,0,.8,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[.5,.3,.4,.2,.5,.3,.4,.2,.5,.3,.4,.2,.5,.3,.4,.2],o:[0,0,0,0,0,0,0,.3,0,0,0,0,0,0,0,.2]}),
-// RG-69's own dusty kick/snare grammar. It shares a loose MPC pocket and dub vocabulary,
+// TRYM3000's own dusty kick/snare grammar. It shares a loose MPC pocket and dub vocabulary,
 // but keeps its industrial 4-on-floor drum arrangement separate from the Ruby engine.
 'bluehour':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],c:[0,0,0,0,.32,0,0,0,0,0,0,0,.36,0,0,0],h:[.5,0,.34,0,.5,0,.34,.24,.5,0,.34,0,.5,0,.34,.24],o:[0,0,.44,0,0,0,.44,0,0,0,.44,0,0,0,.44,.32]})
 };
@@ -758,7 +760,7 @@ const PAD_PATS={
 'souldrone':[['C3','Eb3','G3','Bb3','D4'],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
 'gospelwash':[['C3','E3','G3','B3'],0,0,0,['A2','C3','E3','G3'],0,0,0,['F2','A2','C3','E3'],0,0,0,['G2','B2','D3','F3'],0,0,0],
 'tenderwash':[['C3','Eb3','Bb3','D4'],0,0,0,0,0,0,0,['Ab2','C3','Eb3','G3'],0,0,0,0,0,0,0],
-// Low F-minor wash under the RG-69 dub arrangement.
+// Low F-minor wash under the TRYM3000 dub arrangement.
 'bluehourwash':[['F2','C3','Ab3','Eb4'],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 }
 // Generated from dilla.json, recovered_music.json and music_theory.json.
@@ -840,7 +842,7 @@ concert_harp:{name:"Concert harp · gut strings",type:"harp",decay:5.8,brightnes
 celtic_harp:{name:"Celtic harp · bright strings",type:"harp",variant:1,decay:4.2,brightness:.82,level:.82}
 });
 Object.assign(PATCH_CATALOGUE,{"rhodes_mark_ii":{"name":"Rhodes Mark II","type":"rhodes","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"yamaha_cp_70":{"name":"Yamaha CP-70","type":"harp","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"hohner_clavinet":{"name":"Hohner Clavinet","type":"harp","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"grand_piano":{"name":"Grand piano","type":"harp","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"kora":{"name":"Kora","type":"harp","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"qanun":{"name":"Qanun","type":"harp","variant":1,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":5,"fm_index":6.5},"hammered_dulcimer":{"name":"Hammered dulcimer","type":"harp","variant":2,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":6,"fm_index":7.5},"hohner_pianet":{"name":"Hohner Pianet","type":"wurlitzer","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"rmi_electra_piano":{"name":"RMI Electra-piano","type":"organ","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"hammond_b3":{"name":"Hammond B3","type":"organ","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"farfisa":{"name":"Farfisa","type":"organ","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"vox_continental":{"name":"Vox Continental","type":"organ","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"arp_odyssey":{"name":"ARP Odyssey","type":"minimoog","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"korg_ms_20":{"name":"Korg MS-20","type":"minimoog","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"roland_tb_303":{"name":"Roland TB-303","type":"minimoog","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"moog_taurus":{"name":"Moog Taurus","type":"minimoog","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"roland_sh_101":{"name":"Roland SH-101","type":"juno","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"juno_60":{"name":"Juno-60","type":"juno","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"korg_polysix":{"name":"Korg Polysix","type":"juno","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"sequential_pro_one":{"name":"Sequential Pro-One","type":"prophet","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"prophet_10":{"name":"Prophet-10","type":"prophet","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"jupiter_8":{"name":"Jupiter-8","type":"prophet","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"oberheim_ob_xa":{"name":"Oberheim OB-Xa","type":"prophet","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"memorymoog":{"name":"Memorymoog","type":"prophet","variant":1,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":5,"fm_index":6.5},"yamaha_cs_80":{"name":"Yamaha CS-80","type":"vector","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.45,"fm_ratio":1,"fm_index":2.5},"roland_d_50":{"name":"Roland D-50","type":"vector","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.45,"fm_ratio":2,"fm_index":3.5},"korg_wavestation":{"name":"Korg Wavestation","type":"vector","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.45,"fm_ratio":3,"fm_index":4.5},"yamaha_dx7":{"name":"Yamaha DX7","type":"fm","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"yamaha_tx81z":{"name":"Yamaha TX81Z","type":"fm","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"korg_m1":{"name":"Korg M1","type":"modal","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"celesta":{"name":"Celesta","type":"modal","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"vibraphone":{"name":"Vibraphone","type":"modal","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"marimba":{"name":"Marimba","type":"modal","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"kalimba":{"name":"Kalimba","type":"modal","variant":1,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":5,"fm_index":6.5},"ppg_wave_2_2":{"name":"PPG Wave 2.2","type":"table","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.006,"fm_ratio":1,"fm_index":2.5},"ensoniq_sq_80":{"name":"Ensoniq SQ-80","type":"table","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.006,"fm_ratio":2,"fm_index":3.5},"kawai_k3":{"name":"Kawai K3","type":"table","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.006,"fm_ratio":3,"fm_index":4.5},"fairlight_cmi":{"name":"Fairlight CMI","type":"table","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.006,"fm_ratio":4,"fm_index":5.5},"mellotron_m400":{"name":"Mellotron M400","type":"ensemble","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.45,"fm_ratio":1,"fm_index":2.5},"chamberlin":{"name":"Chamberlin","type":"ensemble","variant":1,"brightness":0.54,"decay":3,"level":0.72,"attack":0.45,"fm_ratio":2,"fm_index":3.5},"solina_string_ensemble":{"name":"Solina String Ensemble","type":"ensemble","variant":2,"brightness":0.6599999999999999,"decay":3.9000000000000004,"level":0.72,"attack":0.45,"fm_ratio":3,"fm_index":4.5},"bowed_strings":{"name":"Bowed strings","type":"ensemble","variant":0,"brightness":0.78,"decay":4.800000000000001,"level":0.72,"attack":0.45,"fm_ratio":4,"fm_index":5.5},"roland_vp_330":{"name":"Roland VP-330","type":"formant","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.45,"fm_ratio":1,"fm_index":2.5},"glass_harmonica":{"name":"Glass harmonica","type":"freeze","variant":0,"brightness":0.42,"decay":2.1,"level":0.72,"attack":0.45,"fm_ratio":1,"fm_index":2.5}});
-const patchName=id=>id==="original"?"Original RG-69":PATCH_CATALOGUE[id]?.name||"Original RG-69";
+const patchName=id=>id==="original"?"Original TRYM3000":PATCH_CATALOGUE[id]?.name||"Original TRYM3000";
 const validPatch=id=>Object.hasOwn(PATCH_CATALOGUE,id)?id:"original";
 const STYLES=[
 {n:'Astral Journey',m:['Lush','Spiritual'],d:'dusty1',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
@@ -851,7 +853,7 @@ const STYLES=[
 {n:'Hard Techno',m:['Aggressive','Dark'],d:'hate-grind',b:'dronebass',k:'darkchrom',p:'noisewash',bpm:[145,160],sw:[0,3],dr:[70,95],tm:[22,42]},
 {n:'HATE Style',m:['Aggressive','Dark'],d:'hate-grind',b:'dronebass',k:'acid',p:'noisewash',bpm:[150,165],sw:[0,5],dr:[80,98],tm:[28,48]},
 // Shares the F-minor engine-original harmony and dub palette; its tempo, drum
-// grammar and Tone.js performance remain an independent RG-69 arrangement.
+// grammar and Tone.js performance remain an independent TRYM3000 arrangement.
 {n:'F-minor Dub',m:['Dark','Industrial'],d:'bluehour',b:'bluehourbass',k:'bluehourkeys',p:'bluehourwash',bpm:[92,100],sw:[6,12],dr:[62,80],tm:[18,28]},
 {n:'Analog Haze',m:['Lush','Magical'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'ambientwash',bpm:[72,88],sw:[28,44],dr:[35,55],tm:[45,70]},
 {n:'Ethio-Jazz',m:['Joyful','Mysterious'],d:'eth-mulatu',b:'ethiobass',k:'tizita',p:'ethiodrone',bpm:[85,110],sw:[15,35],dr:[20,40],tm:[5,15]},
@@ -895,7 +897,7 @@ const M={
 'soulwalk':{d:'dusty1',b:'dustybass1',k:'soulwalk',p:'souldrone',bpm:[76,92],sw:[25,40]},
 'tender':{d:'ambient-click',b:'ambientbass',k:'tender',p:'tenderwash',bpm:[60,75],sw:[15,30]},
  'wonder':{d:'dusty1',b:'dustybass1',k:'wonder',p:'souldrone',bpm:[80,96],sw:[22,38]},
- // RG-69 F-minor Dub mood: shared engine-original harmony, independent techno rhythm.
+ // TRYM3000 F-minor Dub mood: shared engine-original harmony, independent techno rhythm.
  'bluehour':{d:'bluehour',b:'bluehourbass',k:'bluehourkeys',p:'bluehourwash',bpm:[92,100],sw:[6,12]}
 };
 
@@ -968,7 +970,7 @@ for(const [lane,[input,target,...sends]] of Object.entries(routes))connectLaneFX
 }
 const DENSITIES=Object.freeze(["comfortable","compact"]);
 const LANES=["k","s","c","h","o","b","keys","p"],DRUM_LANES=LANES.slice(0,5),STEP_COUNTS=[8,16,32,64];
-// Original RG-69 arrangement; bars are always 4/4, independently of lane length.
+// Original TRYM3000 arrangement; bars are always 4/4, independently of lane length.
 const SONG_SECTIONS=[
 {name:"Intro",bars:8,lanes:["k","h","keys","p"],level:.76,transpose:0},
 {name:"Build",bars:8,lanes:["k","s","h","b","keys","p"],level:.88,transpose:0},
@@ -999,7 +1001,7 @@ const PATTERN_TABLES={d:DRUM_PATTERNS,b:BASS_PATS,k:KEYS_PATS,p:PAD_PATS};
 const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Number(n))):fallback;
 const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 let sessionSeed=newSeed(),fxSeed=null;
-const SESSION_KEY="rg69_session_v3";
+const SESSION_KEY="trym_session_v3";
 let sampleAudio=null;
 let sampleSettings={name:"",duration:0,slices:[],pattern:Array(64).fill(null),pitch:0,reverse:false,gate:100,offset:0,copies:0};
 function drumEdits(){
@@ -1058,7 +1060,7 @@ const tpCache=new Map();
 const tpMemo=(k,v)=>{const key=`${k}-${JSON.stringify(v)}`;if(!tpCache.has(key))tpCache.set(key,tp(v));return tpCache.get(key)};
 
 function readOwner(){try{return JSON.parse(readStorage(INSTANCE_KEY)||"null")}catch(e){log("owner-read: "+e.message,"w");return null}}
-function claimOwner(){const o=readOwner();if(o?.id&&o.id!==selfId&&(Date.now()-o.ts)<INSTANCE_TTL){try{bc?.postMessage({t:"stop",to:o.id})}catch(error){console.warn("RG-69 cross-tab message unavailable:",error)}}writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
+function claimOwner(){const o=readOwner();if(o?.id&&o.id!==selfId&&(Date.now()-o.ts)<INSTANCE_TTL){try{bc?.postMessage({t:"stop",to:o.id})}catch(error){console.warn("TRYM3000 cross-tab message unavailable:",error)}}writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
 function keepOwner(){const owner=readOwner();if(owner?.id&&owner.id!==selfId&&Date.now()-owner.ts<INSTANCE_TTL){$id('stop').click();return;}writeStorage(INSTANCE_KEY,JSON.stringify({id:selfId,ts:Date.now()}))}
 function releaseOwner(){const o=readOwner();if(o?.id===selfId)removeStorage(INSTANCE_KEY)}
 
@@ -1070,7 +1072,7 @@ button.textContent=density==="comfortable"?"Compact layout":"Comfortable layout"
 button.setAttribute("aria-pressed",density==="compact"?"true":"false");
 button.setAttribute("aria-label",`Switch to ${next} sequencer spacing`);
 button.title=`Switch to ${next} spacing`;
-$id("meta").textContent=`RG-69 / ${density} spacing`;
+$id("meta").textContent=`TRYM3000 / ${density} spacing`;
 }
 
 
@@ -1159,7 +1161,7 @@ let reverbReady = true;
 async function initAudio(activationPromise){
 // Lock the fetched or embedded profile before the first await. Audio startup
 // never waits on a catalogue request or a network timeout.
-rg69AudioProfileLocked=true;
+trymAudioProfileLocked=true;
 // Tone.start() must be invoked synchronously by the trusted click handler.
 await (activationPromise||Tone.start());
 Tone.getContext().rawContext.addEventListener('statechange',()=>{
@@ -1216,7 +1218,7 @@ if(samplerNode){smooth(samplerNode.parameters.get("amount"),amount);smooth(sampl
 }};
 stage.ready=sampled?loadWearModule(ctx).then(ok=>{
 if(!ok)return false;
-try{const node=new AudioWorkletNode(ctx,"rg69-wear",{outputChannelCount:[2]});antiAlias.connect(node);node.connect(workletSampler);samplerNode=node;if(latest)stage.update(latest);smooth(nativeSampler.gain,0);smooth(workletSampler.gain,1);return true;}catch(error){log("sampler0 "+lane+": "+error.message,"w");return false;}
+try{const node=new AudioWorkletNode(ctx,"trym-wear",{outputChannelCount:[2]});antiAlias.connect(node);node.connect(workletSampler);samplerNode=node;if(latest)stage.update(latest);smooth(nativeSampler.gain,0);smooth(workletSampler.gain,1);return true;}catch(error){log("sampler0 "+lane+": "+error.message,"w");return false;}
 }):Promise.resolve(true);
 return stage;
 }
@@ -1303,7 +1305,7 @@ const blend=Math.max(amount,color)*.65;y[i]=v*(1-blend)+s.post*blend;
 return true;
 }
 }
-registerProcessor("rg69-wear",Wear);
+registerProcessor("trym-wear",Wear);
 class TapeMemory extends AudioWorkletProcessor {
 static get parameterDescriptors(){return [{name:"wear",defaultValue:0,minValue:0,maxValue:1,automationRate:"k-rate"}];}
 constructor(){super();this.state=[];}
@@ -1329,7 +1331,7 @@ y[i]=v*(1-wear*.65)+shaped*wear*.65+(neighbor-v)*wear*.012+modulationNoise;
 return true;
 }
 }
-registerProcessor("rg69-tape-memory",TapeMemory);
+registerProcessor("trym-tape-memory",TapeMemory);
 class ProgrammeGlue extends AudioWorkletProcessor {
 static get parameterDescriptors(){return [{name:"amount",defaultValue:0,minValue:0,maxValue:1,automationRate:"k-rate"}];}
 constructor(){super();this.reduction=0;this.history=0;}
@@ -1346,7 +1348,7 @@ const gain=a===0?1:10**(-this.reduction/20);
 for(let c=0;c<output.length;c++)output[c][i]=(input[c]?.[i]||0)*gain;
 }return true;
 }}
-registerProcessor("rg69-programme-glue",ProgrammeGlue);
+registerProcessor("trym-programme-glue",ProgrammeGlue);
 }
 
 const wearModules=new WeakMap();
@@ -1424,7 +1426,7 @@ update(aud,mix);
 const ready=(async()=>{
 if(!await loadWearModule(ctx))return false;
 try{
-const memory=new AudioWorkletNode(ctx,"rg69-tape-memory",{outputChannelCount:[2]}),memoryBlend=gain(0);
+const memory=new AudioWorkletNode(ctx,"trym-tape-memory",{outputChannelCount:[2]}),memoryBlend=gain(0);
 samplerOut.connect(memory);memory.connect(memoryBlend);memoryBlend.connect(memoryOut);tapeMemory=memory;memoryWet=memoryBlend;
 update(latest,latestMix);return true;
 }catch(error){log('wear0: native sampler fallback ('+error.message+')','w');return false;}
@@ -1602,7 +1604,7 @@ function createProgrammeGlue(ctx,source,destination,native,aud){
 const dry=ctx.createGain(),wet=ctx.createGain();wet.gain.value=0;source.connect(native);native.connect(dry);dry.connect(destination);wet.connect(destination);
 let node=null,latest=aud;
 const update=settings=>{latest=settings;updateMasterGlue(native,settings);if(node)node.parameters.get("amount").setTargetAtTime(Math.max(0,Math.min(1,settings.comp/100)),ctx.currentTime,.035);};
-const ready=loadWearModule(ctx).then(ok=>{if(!ok)return false;try{node=new AudioWorkletNode(ctx,"rg69-programme-glue",{outputChannelCount:[2]});source.connect(node);node.connect(wet);update(latest);dry.gain.setTargetAtTime(0,ctx.currentTime,.035);wet.gain.setTargetAtTime(1,ctx.currentTime,.035);return true;}catch(error){log("glue0: "+error.message,"w");return false;}});
+const ready=loadWearModule(ctx).then(ok=>{if(!ok)return false;try{node=new AudioWorkletNode(ctx,"trym-programme-glue",{outputChannelCount:[2]});source.connect(node);node.connect(wet);update(latest);dry.gain.setTargetAtTime(0,ctx.currentTime,.035);wet.gain.setTargetAtTime(1,ctx.currentTime,.035);return true;}catch(error){log("glue0: "+error.message,"w");return false;}});
 update(aud);return {update,ready};
 }
 function updateMasterGlue(node,aud){
@@ -1610,12 +1612,12 @@ const c=Math.max(0,Math.min(1,aud.comp/100)),beat=60/Math.max(40,aud.bpm);
 node.threshold.value=-8-4*c;node.knee.value=12+12*c;node.ratio.value=1+.65*c;node.attack.value=.025+.015*c;node.release.value=Math.max(.08,Math.min(.5,beat*(.25+.25*c)));
 }
 function createAudioGraph(aud,mix,seed,{offline=false,duration=0,patches={}}={}){
-const toneProfile=rg69AudioProfile.tone,kitProfile=rg69AudioProfile.kit,voiceProfile=rg69AudioProfile.voice;
+const toneProfile=trymAudioProfile.tone,kitProfile=trymAudioProfile.kit,voiceProfile=trymAudioProfile.voice;
 // Create isolated audio graph for offline rendering - never touch global synth variables
 const drumG=new Tone.Gain(mix.drum/100);
 const bassG=new Tone.Gain(mix.bass/100);
-const keysG=new Tone.Gain(mix.keys/100*rg69AudioProfile.voice.level);
-const padsG=new Tone.Gain(mix.pads/100*rg69AudioProfile.voice.level);
+const keysG=new Tone.Gain(mix.keys/100*trymAudioProfile.voice.level);
+const padsG=new Tone.Gain(mix.pads/100*trymAudioProfile.voice.level);
 const masterG=new Tone.Gain(mix.master/100);
 const flt=new Tone.Filter(50+aud.filter/100*15950,'lowpass');
 const tape=new Tone.Distortion(0.08);
@@ -1624,10 +1626,10 @@ const comp=new Tone.Compressor(-10,1+aud.comp/100*2);comp.attack.value=.03;comp.
 const widener=new Tone.StereoWidener(aud.width/100);
 const limiter=new Tone.Gain(1);
 const revSend=new Tone.Gain(0);
-const dlySend=new Tone.Gain((aud.delay/100)*rg69AudioProfile.rig.delay.throw_chords);
+const dlySend=new Tone.Gain((aud.delay/100)*trymAudioProfile.rig.delay.throw_chords);
 const rev=new Tone.Reverb(1+profileReverbDecay());
-const dly=new Tone.FeedbackDelay(30/aud.bpm,rg69AudioProfile.rig.delay.feedback+(aud.delay/100)*rg69AudioProfile.effects.delay_feedback_range);
-const dlyFlt=new Tone.Filter(Math.min(6500,rg69AudioProfile.rig.delay.lowpass),'lowpass');
+const dly=new Tone.FeedbackDelay(30/aud.bpm,trymAudioProfile.rig.delay.feedback+(aud.delay/100)*trymAudioProfile.effects.delay_feedback_range);
+const dlyFlt=new Tone.Filter(Math.min(6500,trymAudioProfile.rig.delay.lowpass),'lowpass');
 rev.wet.value=1;
 dly.wet.value=1;
 tape.wet.value=aud.tape/100*.25;
@@ -1668,10 +1670,10 @@ const roomTone=new Tone.Filter(5400,"lowpass");rev.connect(roomTone);roomTone.co
 dly.connect(dlyFlt);
 dlyFlt.connect(masterG);
 const vinylNoise=new Tone.Noise('brown').start();
-vinylNoise.volume.value=rg69NoiseLevelDb(-60,aud.vinyl,rg69AudioProfile.rig.vinyl.level,.1);
+vinylNoise.volume.value=trymNoiseLevelDb(-60,aud.vinyl,trymAudioProfile.rig.vinyl.level,.1);
 const vinylFlt=new Tone.Filter(2000,'lowpass');vinylNoise.connect(vinylFlt);vinylFlt.connect(masterG);
 const crackleNoise=new Tone.Noise('white').start();
-crackleNoise.volume.value=rg69NoiseLevelDb(-65,aud.crackle,rg69AudioProfile.rig.vinyl.crackle,.5);
+crackleNoise.volume.value=trymNoiseLevelDb(-65,aud.crackle,trymAudioProfile.rig.vinyl.crackle,.5);
 if(offline){vinylNoise.stop(duration);crackleNoise.stop(duration);}
 const crackleFlt=new Tone.Filter(380,'bandpass');crackleFlt.Q.value=5;crackleNoise.connect(crackleFlt);crackleFlt.connect(masterG);
 // Live and offline use the same profile-driven instrument constructor.
@@ -1686,7 +1688,7 @@ for(const [node,weight] of [[bassDuck,.52],[keysDuck,1],[padsDuck,.85]]){
 const p=node.gain;p.cancelScheduledValues(at);p.setValueAtTime(1-depth*weight,at+.004);p.linearRampToValueAtTime(1,at+Math.max(.025,release));
 }
 }
-const drift=new Tone.LFO(.05+aud.wobble/100*Math.min(rg69AudioProfile.rig.wobble.rate_hz,rg69AudioProfile.effects.wobble_frequency_cap_hz),-4,4).start();drift.connect(bassN.detune);
+const drift=new Tone.LFO(.05+aud.wobble/100*Math.min(trymAudioProfile.rig.wobble.rate_hz,trymAudioProfile.effects.wobble_frequency_cap_hz),-4,4).start();drift.connect(bassN.detune);
 const kickClkBP=new Tone.Filter(toneProfile.kick.click_filter_base_hz+kitProfile.kick.tone*toneProfile.kick.click_filter_tone_span_hz,'bandpass');
 kickClkBP.Q.value=toneProfile.kick.click_filter_q;kickClk.connect(kickClkBP);
 const snareRngBP=new Tone.Filter(toneProfile.snare.ring_filter_base_hz+kitProfile.snare.tone*toneProfile.snare.ring_filter_tone_span_hz,'bandpass');
@@ -1704,7 +1706,7 @@ const padsFlt=new Tone.Filter(toneProfile.pads.filter_base_hz+voiceProfile.brigh
 const padsLFO=new Tone.LFO(0.12,1500,3800);padsLFO.start();padsLFO.connect(padsFlt.frequency);
 const padsBW=new Tone.Filter(toneProfile.pads.lowpass_hz,'lowpass');
 const padsSat=new Tone.Chebyshev(toneProfile.pads.saturation_order);padsSat.wet.value=toneProfile.pads.saturation_wet;
-const panners=createRG69Panners();
+const panners=createTRYMPanners();
 // A permanent clean drum feed preserves the transients and fundamental under saturation.
 const drumClean=new Tone.Gain(.6);
 for(const voice of ['kick','kickSub','kickClk','kickBody','snare','snareRng','clap','hat','open'])instruments[voice].connect(drumClean);
@@ -1737,19 +1739,19 @@ try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamL
 }
 dreamLFO.update(aud);
 let analog=null;
-try{if(httpPage){analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,rg69AudioProfile,aud,mix,offline,duration);
+try{if(httpPage){analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);
 tape.wet.value=0;vinylNoise.volume.value=-120;crackleNoise.volume.value=-120;}
 }catch(error){log("analog0: optional wear unavailable: "+error.message,"w");}
 const atmosphere=createAtmosphere(ctx,masterG,aud,offline,duration);atmosphere.update(aud);
-const ready=Promise.all([rev.ready,analog?.ready,programmeGlue.ready,...recordingStages.map(stage=>stage.ready)]).then(()=>{revSend.gain.value=(aud.reverb/100)*rg69AudioProfile.rig.reverb.level_chords;return true;},error=>{revSend.gain.value=0;log("reverb unavailable; continuing without it: "+error.message,"w");return false;});
+const ready=Promise.all([rev.ready,analog?.ready,programmeGlue.ready,...recordingStages.map(stage=>stage.ready)]).then(()=>{revSend.gain.value=(aud.reverb/100)*trymAudioProfile.rig.reverb.level_chords;return true;},error=>{revSend.gain.value=0;log("reverb unavailable; continuing without it: "+error.message,"w");return false;});
 return {instruments,sampleG,drumDrive,finalLimiter,glue,programmeGlue,masterColor,analog,atmosphere,dreamLFO,drumColor,experimental,consoleStrips,recordingStages,duck,monoBass,masterG,drumG,bassG,keysG,padsG,limiter,outputGate,laneRoutes:routes,vinylNoise,crackleNoise,driftLFO:drift,fxRev:rev,fxDly:dly,fxDlyFlt:dlyFlt,fxFlt:flt,tapeSat:tape,compPar:comp,widener,revSend,dlySend,hatFlt,openFlt,effects,ready};
 }
 
-function profileReverbDecay(){return rg69AudioProfile.rig.reverb.size*rg69AudioProfile.effects.reverb_decay_scale;}
+function profileReverbDecay(){return trymAudioProfile.rig.reverb.size*trymAudioProfile.effects.reverb_decay_scale;}
 function applyFX(){
 if(st_.offlineRendering)return;
 const smooth=(param,value)=>param.rampTo(value,.025);
-const profile=rg69AudioProfile;
+const profile=trymAudioProfile;
 // The live clock reads aud_.bpm directly; no transport reconfiguration on FX updates.
 if(drumG)smooth(drumG.gain,mix_.drum/100);
 if(bassG)smooth(bassG.gain,mix_.bass/100);
@@ -1774,10 +1776,10 @@ for(const stage of liveGraph?.recordingStages||[])stage.update(aud_);
 for(const strip of liveGraph?.consoleStrips||[])strip.update(aud_);
 if(liveGraph?.analog){try{liveGraph.analog.update(aud_,mix_);}catch(error){console.warn("analog0 update:",error);}}
 else{
-if(vinylNoise)vinylNoise.volume.value=rg69NoiseLevelDb(-60,aud_.vinyl,profile.rig.vinyl.level,.1);
-if(crackleNoise)crackleNoise.volume.value=rg69NoiseLevelDb(-65,aud_.crackle,profile.rig.vinyl.crackle,.5);
+if(vinylNoise)vinylNoise.volume.value=trymNoiseLevelDb(-60,aud_.vinyl,profile.rig.vinyl.level,.1);
+if(crackleNoise)crackleNoise.volume.value=trymNoiseLevelDb(-65,aud_.crackle,profile.rig.vinyl.crackle,.5);
 }
-if(driftLFO)driftLFO.frequency.value=.05+aud_.wobble/100*Math.min(rg69AudioProfile.rig.wobble.rate_hz,rg69AudioProfile.effects.wobble_frequency_cap_hz);
+if(driftLFO)driftLFO.frequency.value=.05+aud_.wobble/100*Math.min(trymAudioProfile.rig.wobble.rate_hz,trymAudioProfile.effects.wobble_frequency_cap_hz);
 }
 
 // Shared helper function for triggering notes - eliminates duplication between scheduleLoop and exportWAV
@@ -1843,7 +1845,7 @@ const sixteenthDuration=sixteenth;
 const half=sixteenth*8;
 const harmonyDuration=lane=>{const row=HARMONIES[lane==="keys"?pat.k:pat.p];if(!row)return (lane==="keys"?eighth:half)*gate(lane);let at=tick%row.segments.reduce((sum,chord)=>sum+chord.steps,0);for(const chord of row.segments){if(at<chord.steps)return Math.max(sixteenth,(chord.steps-at)*sixteenth*.97)*gate(lane);at-=chord.steps;}return half;};
 const dp=take?.drums?.[pat.d]||DRUM_PATTERNS[pat.d]||DRUM_PATTERNS.basic;
-const pitch=rg69AudioProfile.notes;
+const pitch=trymAudioProfile.notes;
 
 ['k','s','c','h','o'].forEach(v=>{
 if(!allowed(v))return;
@@ -2009,7 +2011,7 @@ const count=(st_.audioErrors[voice]||0)+1;st_.audioErrors[voice]=count;
 if(count===1||count%64===0){
 const message=voice+": "+String(error?.message||error);
 log("audio0: "+message+" (event skipped; clock continues)","w");
-console.warn("RG-69",message,error);
+console.warn("TRYM3000",message,error);
 st("playing — "+message);
 }
 }
@@ -2020,7 +2022,7 @@ const event=st_.visualQueue.shift();st_.visualIdx=event.idx;st_.uiDirty=true;
 if(event.tick%16===0)showSongPosition(event.tick);updateHarmonyTimeline(event.tick);
 const harmony=HARMONIES[pat_.k];
 if(harmony){const total=harmony.segments.reduce((sum,chord)=>sum+chord.steps,0);let at=event.tick%total;for(const chord of harmony.segments){if(at<chord.steps){$id("root-display").textContent=chord.symbol;break;}at-=chord.steps;}}
-if(event.tick%16===0){const voices=Object.keys(st_.playedVoices||{});$id('meta').textContent='rg-69 / '+voices.length+' voices · '+(voices.some(v=>v==='kick'||v==='snare'||v==='hat')?'drums active':'no drum events yet');}
+if(event.tick%16===0){const voices=Object.keys(st_.playedVoices||{});$id('meta').textContent='trym3000 / '+voices.length+' voices · '+(voices.some(v=>v==='kick'||v==='snare'||v==='hat')?'drums active':'no drum events yet');}
 const pos=$id("pos-display");if(pos&&event.tick%4===0)pos.textContent=Math.floor(event.tick/16+1)+"."+(Math.floor(event.tick%16/4)+1);
 }
 }
@@ -2251,10 +2253,10 @@ try{
 context=Tone.getContext();
 resume=st_.playing;if(resume){pauseClock();outputGate.gain.rampTo(0,.015);}
 $id('export').disabled=true;
-rg69AudioProfileLocked=true;
+trymAudioProfileLocked=true;
 const take=session(),aud_=take.aud,mix_=take.mix,sampleTake=sampleAudio;
 take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);
-const bars=take.song?SONG_BARS:Math.max(8,Math.ceil((HARMONIES[take.pat.k]?.segments.reduce((n,c)=>n+c.steps,0)||0)/16)),leadIn=.05,len=bars*4*(60/aud_.bpm),tail=Math.max(4,rg69AudioProfile.tone.pads.release+1);
+const bars=take.song?SONG_BARS:Math.max(8,Math.ceil((HARMONIES[take.pat.k]?.segments.reduce((n,c)=>n+c.steps,0)||0)/16)),leadIn=.05,len=bars*4*(60/aud_.bpm),tail=Math.max(4,trymAudioProfile.tone.pads.release+1);
 $id('progress-wrap').style.display='block';
 $id('progress-pct').textContent='0%';
 $id('progress-fill').style.width='0%';
@@ -2291,13 +2293,13 @@ const blob=new Blob([wav],{type:'audio/wav'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');
 a.href=url;
-a.download="rg69.wav";
+a.download="trym.wav";
 a.click();
 URL.revokeObjectURL(url);
 $id('progress-wrap').style.display='none';
 log("WAV exported","k");
 }catch(err){
-console.error("RG-69 export failed",err);log("export failed: "+err.message,"e");
+console.error("TRYM3000 export failed",err);log("export failed: "+err.message,"e");
 $id('progress-wrap').style.display='none';
 }finally{
 if(context&&Tone.getContext()!==context)Tone.setContext(context);
@@ -2326,7 +2328,7 @@ recorder.onerror=()=>{cleanup();log("recording failed","e");};
 recorder.onstop=()=>{
 const type=recorder.mimeType||chunks[0]?.type||"audio/webm";
 const url=URL.createObjectURL(new Blob(chunks,{type}));
-const a=document.createElement("a");a.href=url;a.download="rg69-"+Date.now()+"."+(type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+const a=document.createElement("a");a.href=url;a.download="trym-"+Date.now()+"."+(type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 cleanup();log("recording saved","k");
 };
 try{recorder.start();}catch(error){cleanup();throw error;}
@@ -2583,7 +2585,7 @@ const length=track.length;
 return Uint8Array.from([77,84,104,100,0,0,0,6,0,0,0,1,(ppq>>8)&255,ppq&255,77,84,114,107,(length>>>24)&255,(length>>>16)&255,(length>>>8)&255,length&255,...track]);
 }
 function exportMIDI(){
-try{const take=session();take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);downloadBytes(midiBytes(take),"rg69.mid","audio/midi");log("MIDI exported","k");}
+try{const take=session();take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);downloadBytes(midiBytes(take),"trym.mid","audio/midi");log("MIDI exported","k");}
 catch(error){log("MIDI export: "+error.message,"e");}
 }
 
@@ -2613,7 +2615,7 @@ update();
 for(const [label,voice] of [["Kick","kick"],["Snare","snare"],["Clap","clap"],["Hat","hat"],["Open","open"]]){
 const button=document.createElement("button");button.type="button";button.textContent=label;button.addEventListener("click",async()=>{
 try{if(st_.exporting||st_.offlineRendering)return;const activation=startToneFromGesture();if(!st_.started){if(!st_.booting)st_.booting=initAudio(activation).then(()=>{st_.started=true;});try{await st_.booting;}finally{st_.booting=null;}}else await activation;
-const at=audioTime()+.015,pitch=rg69AudioProfile.notes[voice],synth=liveGraph.instruments[voice];outputGate.gain.setValueAtTime(1,audioTime());if(["snare","clap"].includes(voice))synth.triggerAttackRelease(.14,at,.8);else synth.triggerAttackRelease(pitch,.14,at,.8);liveGraph.drumColor.hit(at,.8);
+const at=audioTime()+.015,pitch=trymAudioProfile.notes[voice],synth=liveGraph.instruments[voice];outputGate.gain.setValueAtTime(1,audioTime());if(["snare","clap"].includes(voice))synth.triggerAttackRelease(.14,at,.8);else synth.triggerAttackRelease(pitch,.14,at,.8);liveGraph.drumColor.hit(at,.8);
 }catch(error){log("pad: "+error.message,"e");showView("song");}
 });$id("drum-pads").append(button);
 }
@@ -2904,7 +2906,7 @@ function toggleTheme(){
 st_.theme=st_.theme==='dark'?'light':'dark';
 document.documentElement.setAttribute('data-theme',st_.theme);
 refreshVizColors();
-writeStorage('rg69_theme',st_.theme);
+writeStorage('trym_theme',st_.theme);
 log(`theme: ${st_.theme}`);
 }
 
@@ -2942,7 +2944,7 @@ catch(e){log("Clipboard unavailable; use Save session","w");}
 };
 function downloadSession(){
 const url=URL.createObjectURL(new Blob([JSON.stringify(session(),null,2)],{type:"application/json"}));
-const a=document.createElement("a");a.href=url;a.download="rg69-session.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+const a=document.createElement("a");a.href=url;a.download="trym-session.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importSession(file){
 if(!file)return;
@@ -3124,8 +3126,8 @@ const wasPlaying=st_.playing;
 if(!wasPlaying){outputGate.gain.cancelScheduledValues(audioTime());outputGate.gain.setValueAtTime(1,audioTime());}
 const base=audioTime()+.35;
 for(let i=0;i<4;i++){
-liveGraph.instruments.kick.triggerAttackRelease(rg69AudioProfile.notes.kick,.15,base+i*.2,.9);
-liveGraph.instruments.hat.triggerAttackRelease(rg69AudioProfile.notes.hat,.05,base+i*.2,.8);
+liveGraph.instruments.kick.triggerAttackRelease(trymAudioProfile.notes.kick,.15,base+i*.2,.9);
+liveGraph.instruments.hat.triggerAttackRelease(trymAudioProfile.notes.hat,.05,base+i*.2,.8);
 }
 setTimeout(()=>logAudioState(),480);
 setTimeout(()=>{if(!st_.playing&&st_.started){outputGate.gain.setValueAtTime(0,audioTime());}},1500);
@@ -3208,7 +3210,7 @@ log("remote stop","e");
 });
 }
 
-const savedTheme=readStorage('rg69_theme')||'light';
+const savedTheme=readStorage('trym_theme')||'light';
 st_.theme=savedTheme;
 document.documentElement.setAttribute('data-theme',st_.theme);
 refreshVizColors();
@@ -3219,7 +3221,7 @@ buildUI();
 buildStudio();
 try{const saved=readStorage(SESSION_KEY);if(location.hash.length>1)decodeState(location.hash.slice(1));else if(saved)restoreSession(JSON.parse(saved));}catch(e){log('session restore: '+e.message,'w');}
 syncUIFromState();document.addEventListener('change',saveSession);window.addEventListener('pagehide',saveSession);
-log(`RG-69 ready — ${bootStyle.n} · type help in terminal`,"k");
+log(`TRYM3000 ready — ${bootStyle.n} · type help in terminal`,"k");
 
 // Audio is deliberately gesture-gated. Do not call Tone.start() or touch
 // Tone.Transport during page initialization; Chrome may create/resume the

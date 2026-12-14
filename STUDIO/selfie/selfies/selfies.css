@@ -1,4 +1,4 @@
-/* STUDIO selfie gallery — same industrial dark language as RG-69. */
+/* STUDIO selfie gallery — same industrial dark language as TRYM3000. */
 :root{--bg:#0c0c0c;--brd:#252525;--txt:#d0d0d0;--mut:#484848;--acc:#c8902e;--dng:#8c3030;--transition-fast:100ms}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--txt);font:12px/1.5 ui-monospace,"SFMono-Regular",Menlo,monospace}

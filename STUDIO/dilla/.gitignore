@@ -25,7 +25,7 @@ demo*
 # The operator's instruction is to export the demo takes beside the engine, so
 # the two named demos are trackable even though other demo* takes remain local.
 !DEMO_dilla.wav
-!DEMO_rg69.wav
+!DEMO_trym.wav
 RELEASE*
 liveset_yt_*
 check_*

@@ -324,7 +324,7 @@ module Dilla
         ruby dilla.rb output-path reference-root
       ruby dilla.rb audit PATH.wav              verify sidecars, WAV structure and checksums
       ruby dilla.rb compare TAKE.wav TAKE2.wav  compare verified take evidence, no edits
-      ruby dilla.rb battle dilla.wav rg69.wav  compare actual PCM, await blind listening
+      ruby dilla.rb battle dilla.wav trym.wav  compare actual PCM, await blind listening
       ruby dilla.rb review TAKE.wav --decision approve|reject --sha256 HASH
                                                  explicitly record operator listening decision
       ruby dilla.rb reproduce TAKE.provenance.json --out replay.wav
