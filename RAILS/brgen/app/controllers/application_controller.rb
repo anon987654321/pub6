@@ -109,8 +109,14 @@ class ApplicationController < ActionController::Base
       Rails.logger.warn("brgen: city context unavailable for #{result.entry.domain}")
       head :service_unavailable
     end
-  rescue Brgen::DomainRegistry::UnknownHost, Brgen::DomainRegistry::UnknownSubdomain
+  rescue Brgen::DomainRegistry::UnknownHost, Brgen::DomainRegistry::UnknownSubdomain => error
     ActsAsTenant.current_tenant = nil
+    # mail.brgen.no names the mail server and shares its certificate; a person
+    # who opens it in a browser wants the city.
+    if error.is_a?(Brgen::DomainRegistry::UnknownSubdomain) && error.message == "mail"
+      return redirect_to("https://#{request.host.delete_prefix('mail.')}/", status: :moved_permanently, allow_other_host: true)
+    end
+
     # The app's styled 404, not two words of text/plain. An unknown host is a
     # typo or a stale link far more often than an attack.
     render_http_error(:not_found, "unknown_host")

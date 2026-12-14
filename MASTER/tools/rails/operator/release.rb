@@ -326,8 +326,8 @@ module Deploy
       Array(@cutover_hosts).uniq.each do |host|
         next if host == @app.domain
 
-        status, = local_get(port, "/", host: host)
-        raise Failure, "boot: #{host} answered #{status}" unless status == 200
+        status, _, location = local_get(port, "/", host: host)
+        raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location)
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
     end
@@ -838,9 +838,18 @@ module Deploy
 
     def http_get(uri, headers)
       response = release_http(uri, headers:, open_timeout: 10, read_timeout: 30)
-      [response.code.to_i, response.body]
+      [response.code.to_i, response.body, response["Location"]]
     rescue StandardError
-      [0, ""]
+      [0, "", nil]
+    end
+
+    # A host that is not a page of its own (mail.brgen.no) may send a browser,
+    # permanently and over HTTPS, to one of this app's own hosts.
+    def own_redirect?(status, location)
+      target = URI(location.to_s)
+      [301, 308].include?(status) && target.scheme == "https" && [@app.domain, *@cutover_hosts].include?(target.host)
+    rescue URI::InvalidURIError
+      false
     end
 
     # Pin the connection, not the HTTP Host or TLS identity. No proxy, no

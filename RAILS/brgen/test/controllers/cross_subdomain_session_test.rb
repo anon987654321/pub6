@@ -16,6 +16,17 @@ class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "the mail host sends a browser to the city, other unknown subdomains stay 404" do
+    host! "mail.brgen.no"
+    get root_path
+    assert_response :moved_permanently
+    assert_equal "https://brgen.no/", response.location
+
+    host! "nosuchthing.brgen.no"
+    get root_path
+    assert_response :not_found
+  end
+
   test "a registered host with a missing city row fails closed" do
     host! "brgen.no"
     post session_path, params: { email_address: @user.email_address, password: "password123" }

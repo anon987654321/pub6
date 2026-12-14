@@ -73,6 +73,21 @@ def test_boot_check_loads_app_fixtures_only_when_the_app_declares_them
   end
 end
 
+# Only a permanent HTTPS redirect to one of the app's own hosts counts as
+# the app answering a host deliberately.
+def test_boot_check_accepts_only_permanent_redirects_to_own_https_hosts
+  subject = Deploy::RailsRelease.new(root: @root, app: "amber")
+  subject.instance_variable_set(:@app, Struct.new(:domain).new("brgen.no"))
+  subject.instance_variable_set(:@cutover_hosts, %w[mail.brgen.no www.brgen.no])
+  assert subject.send(:own_redirect?, 301, "https://brgen.no/")
+  assert subject.send(:own_redirect?, 308, "https://www.brgen.no/")
+  refute subject.send(:own_redirect?, 302, "https://brgen.no/")
+  refute subject.send(:own_redirect?, 301, "http://brgen.no/")
+  refute subject.send(:own_redirect?, 301, "https://example.com/")
+  refute subject.send(:own_redirect?, 301, nil)
+  refute subject.send(:own_redirect?, 301, "https://bad host/")
+end
+
   def test_catalogue_load_has_no_build_migration_or_restart
     subject = Deploy::RailsRelease.new(root: @root, app: "amber")
     command = subject.send(:affiliate_load_command, "/tmp/pub6-affiliate-test")
