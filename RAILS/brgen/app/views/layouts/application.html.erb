@@ -42,6 +42,7 @@
   <%= tag.link rel: "manifest", href: main_app.pwa_manifest_path(format: :json) %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
+  <%= render "shared/site_verification" %>
   <% unless vertical_surface? %>
     <%= auto_discovery_link_tag :rss, main_app.public_rss_url, title: city_name %>
   <% end %>

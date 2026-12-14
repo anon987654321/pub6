@@ -29,7 +29,7 @@
          data-action="pointermove->parallax-tilt#move pointerleave->parallax-tilt#leave"
          <% end %>>
     <% if post_feed %>
-      <p class="affiliate_feed_post_intro"><%= t("affiliate.feed_unit_intro") %></p>
+      <p class="affiliate_feed_post_intro"><span class="affiliate_feed_label"><%= t("affiliate.sponsored") %></span> · <%= t("affiliate.feed_unit_intro") %></p>
       <div class="affiliate_feed_post_card">
       <% deal = visible_deals.first %>
       <% amazon = deal.respond_to?(:source) && deal.source.to_s == "amazon" %>
@@ -89,6 +89,11 @@
           <% if deal.placeholder %>
             <p class="affiliate_feed_placeholder"><%= t("affiliate.placeholder_notice") %></p>
           <% end %>
+          <% if !restricted_amazon && deal.price.present? %>
+            <p class="affiliate_feed_price"><%= deal.currency %> <%= deal.price %></p>
+          <% end %>
+          <%= link_to t("affiliate.cta.view_offer"), deal.click_url, target: "_blank", rel: "noopener sponsored",
+                      class: "affiliate_feed_post_cta", data: click_data %>
           <p class="affiliate_feed_link_disclosure"><%= t("affiliate.paid_link") %></p>
         </div>
       </div>
@@ -139,7 +144,7 @@
                      src="<%= deal.image_url %>">
               </span>
             <% end %>
-            <span class="affiliate_feed_source"><%= affiliate_program_label(deal) %></span>
+            <span class="affiliate_feed_source"><%= deal.merchant.presence || affiliate_program_label(deal) %></span>
             <span class="affiliate_feed_title"><%= deal.title %></span>
             <% if deal.price.present? %>
               <span class="affiliate_feed_price"><%= deal.currency %> <%= deal.price %></span>

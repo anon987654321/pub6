@@ -29,6 +29,7 @@
                                         fallback_image: "#{request.base_url}/icon.png" %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
+  <%= render "shared/site_verification" %>
   <%# turbo_refreshes_with in Shared::ApplicationSetup provides its meta tags here. %>
   <%= auto_discovery_link_tag :rss, public_rss_url, title: t("nav.rss_title") %>
   <%= yield :head %>

@@ -58,6 +58,8 @@ class AdVisualContractTest < Minitest::Test
     assert_includes text, 't("affiliate.ad_label")'
     assert_includes text, 't("affiliate.more_options")'
     assert_includes text, 't("affiliate.cta.view_offer")'
+    assert_includes text, 'class: "affiliate_feed_post_cta"'
+    assert_includes text, 'deal.price.present?'
     assert_includes text, 'affiliate_product_content_allowed?(deal)'
     assert_includes text, 'render "shared/affiliate_disclosure"'
     assert_includes text, 'rel: "noopener sponsored"'
@@ -109,11 +111,12 @@ class SponsoredPostLayoutTest < Minitest::Test
     assert_includes post, "aspect-ratio: auto"
     assert_includes post, "border-radius:"
     assert_includes css, "grid-template-columns: minmax(136px, 27%)"
-    assert_includes css, "aspect-ratio: 3.65 / 1"
+    refute_includes css, "aspect-ratio: 3.65 / 1"
+    assert_includes css, ".affiliate_feed_post_cta"
     assert_includes css, ".affiliate_feed_post_intro"
     assert_includes css, "color-mix(in srgb, var(--cinema-backdrop)"
     assert_includes css, ".affiliate_feed_post_media img"
-    assert_includes css, "object-fit: cover"
+    assert_includes css, "object-fit: contain"
     assert_includes css, "@media (min-width: 480px)"
   end
 end
