@@ -24,7 +24,10 @@ module Master
       return emit("REFUSED", "council inspection is local and off production") if ProductionHost.detected?(env: @env)
 
       args = args.dup
-      @text = args.delete("--text") && args.include?("dialogue")
+      @speak = args.delete("--speak")
+      @text = (args.delete("--text") || @speak) && args.include?("dialogue")
+      return usage if @speak && !@text
+
       parsed = parse_source(args)
       return usage unless parsed
 
@@ -40,8 +43,19 @@ module Master
       selected = select_reviews(reviews, selector)
       return emit("INCONCLUSIVE", "review receipt not found in selected journal", **identity) if selected.empty?
 
-      emit("PASS", "recorded judgments only; not proof of independent weights or completed repair", **identity,
-           reviews: selected.map { |receipt| describe(receipt, section) })
+      reviews = selected.map { |receipt| describe(receipt, section) }
+      status = emit("PASS", "recorded judgments only; not proof of independent weights or completed repair", **identity,
+                    reviews: reviews)
+      return status unless @speak
+
+      require_relative "voice"
+      require_relative "council"
+      events = reviews.flat_map { |review| Array(review.dig(:judgment, "events")) }
+      reason = Voice.play_council(events, profiles: Council::VOICE_PROFILES, env: @env, cwd: @root)
+      return status unless reason
+
+      @io.puts("council0: INCONCLUSIVE #{JSON.generate(reason)}")
+      EXIT_CODES.fetch("INCONCLUSIVE")
     rescue RepairJournal::Error, SystemCallError, ArgumentError, KeyError, JSON::ParserError => error
       emit("INCONCLUSIVE", error.message)
     end
@@ -285,7 +299,7 @@ module Master
     end
 
     def usage
-      emit("REFUSED", "usage: master council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text]")
+      emit("REFUSED", "usage: master council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak]")
     end
   end
 end
