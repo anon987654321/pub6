@@ -233,7 +233,9 @@ module Master
       value = response["Retry-After"].to_s.strip
       return nil if value.empty?
       seconds = value.match?(/\A\d+(?:\.\d+)?\z/) ? value.to_f : Time.httpdate(value) - Time.now
-      [[seconds, 0].max, 60].min
+      raise Error, "backend retry delay exceeds 60-second budget; resume later" if seconds > 60
+
+      [seconds, 0].max
     rescue ArgumentError
       nil
     end

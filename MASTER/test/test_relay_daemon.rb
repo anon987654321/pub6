@@ -176,8 +176,10 @@ class TestRelayDaemon < Minitest::Test
   def test_retry_after_is_bounded
     backend = StubBackend.new([])
     relay = daemon(backend)
-    assert_equal 60, relay.send(:retry_after, "Retry-After" => "99999999")
-    assert_equal 60, relay.send(:retry_after, "Retry-After" => (Time.now + 86_400).httpdate)
+    ["99999999", (Time.now + 86_400).httpdate].each do |delay|
+      error = assert_raises(Master::RelayDaemon::Error) { relay.send(:retry_after, "Retry-After" => delay) }
+      assert_includes error.message, "exceeds 60-second budget"
+    end
     assert_equal 0, relay.send(:retry_after, "Retry-After" => "0")
     assert_nil relay.send(:retry_after, "Retry-After" => "invalid")
   ensure
