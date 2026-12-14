@@ -6,18 +6,18 @@ require "test_helper"
 # private copy of every card; the viewer's own like, vote and delete are now
 # drawn fresh, and only the body every reader shares is cached.
 class PostCardCacheTest < ActionDispatch::IntegrationTest
+  # The test cache is a memory store, cleared before every test. Swapping
+  # ActionController::Base.cache_store leaked: a rate limiter that first
+  # loaded here kept the private store, so later sign-ins hit its limit.
   setup do
-    @store = ActiveSupport::Cache::MemoryStore.new
-    @caching, @cache_store = ActionController::Base.perform_caching, ActionController::Base.cache_store
+    @caching = ActionController::Base.perform_caching
     ActionController::Base.perform_caching = true
-    ActionController::Base.cache_store = @store
     @author = member("author")
     @post = Post.create!(user: @author, body: "Ny kåpe til høsten")
   end
 
   teardown do
     ActionController::Base.perform_caching = @caching
-    ActionController::Base.cache_store = @cache_store
   end
 
   def member(name)

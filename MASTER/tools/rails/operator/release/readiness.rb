@@ -182,8 +182,10 @@ module Deploy
     # The current process must already recognize the new Host before we switch
     # relayd. A new app that needs its own ingress to pass health is a separate
     # coordinated cutover, not permission to accept a 403 or a wrong tenant.
+    # The installed configuration may still route with "match" rules; a host
+    # it already forwards to the same backend is not a new route.
     def ingress_routes(bytes)
-      bytes.scan(/^\s*pass request header "Host" value "([a-z0-9.-]+)" forward to <([a-z0-9_-]+)>/).uniq
+      bytes.scan(/^\s*(?:pass|match) request header "Host" value "([a-z0-9.-]+)" forward to <([a-z0-9_-]+)>/).uniq
     end
 
     def ingress_probe_routes(relayd, previous:)

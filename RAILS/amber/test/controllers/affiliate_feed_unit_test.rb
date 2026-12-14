@@ -131,7 +131,9 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
     Shared::AffiliateProduct.create!(**base, external_id: "offer-laptop", title: "Gaming laptop")
     get partner_offers_path
     assert_response :success
-    assert_select ".affiliate_feed_tile", text: /Linen coat/
+    assert_select ".affiliate_feed_tile--text", text: /Linen coat/
+    assert_select ".affiliate_feed_tile_action", text: /#{Regexp.escape(I18n.t("affiliate.cta.view_offer"))}/
+    assert_select ".affiliate_feed_unit[data-controller=parallax-tilt]", count: 0
     assert_select ".affiliate_feed_tile", text: /Gaming laptop/, count: 0
 
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"

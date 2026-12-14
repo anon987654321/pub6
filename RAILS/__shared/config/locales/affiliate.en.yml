@@ -19,6 +19,8 @@ en:
     amazon_shop: Shop on Amazon
     paid_link: Paid link
     partner_offers: Partner offers
+    city_centre: "%{city} city centre"
+    view_selection: See selection
     voucher_codes: Voucher codes
     shop_the_look: Shop the look
     valid_until: "Valid until %{date}"

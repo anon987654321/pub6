@@ -8,15 +8,17 @@
         <h2><%= t("affiliate.voucher_codes") %></h2>
       </hgroup>
     </header>
-    <ul class="stack">
+    <ul class="affiliate_voucher_list">
       <% vouchers.each do |voucher| %>
-        <li>
-          <%= tag.p voucher.program_name if voucher.program_name.present? %>
-          <%= link_to voucher.title, Shared::LinkConverter.append_epi(voucher.track_url, epi: click_epi), rel: "noopener sponsored", target: "_blank",
+        <li class="affiliate_voucher">
+          <%= tag.p voucher.program_name, class: "affiliate_feed_source" if voucher.program_name.present? %>
+          <%= tag.h3 do %>
+          <%= link_to voucher.title, Shared::LinkConverter.append_epi(voucher.track_url, epi: click_epi), rel: "noopener sponsored", target: "_blank", class: "affiliate_voucher_link",
                 data: { controller: "outbound-click", action: "click->outbound-click#record",
                         outbound_click_merchant_value: voucher.program_name,
                         outbound_click_surface_value: surface,
                         outbound_click_epi_value: click_epi } %>
+          <% end %>
           <%= tag.p voucher.short_description if voucher.short_description.present? %>
           <%= tag.code voucher.code if voucher.code.present? %>
           <%= tag.p t("affiliate.valid_until", date: l(voucher.ends_at.to_date)) if voucher.ends_at.present? %>

@@ -19,6 +19,8 @@ nb:
     amazon_shop: Se hos Amazon
     paid_link: Betalt lenke
     partner_offers: Partnertilbud
+    city_centre: "%{city} sentrum"
+    view_selection: Se utvalg
     voucher_codes: Rabattkoder
     shop_the_look: Handle stilen
     valid_until: "Gyldig til %{date}"

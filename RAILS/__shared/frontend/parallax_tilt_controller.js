@@ -24,13 +24,12 @@ export default class extends Controller {
     this.onMotion = () => {
       this.reduced = this.motion.matches
       if (this.reduced) this.reset()
+      else this.measure()
     }
     this.motion.addEventListener("change", this.onMotion)
-    if (this.reduced) return
-
     this.frame = null
     this.measure()
-    if (this.driftValue) this.drift()
+    if (this.driftValue && !this.reduced) this.drift()
     this.onResize = () => this.measure()
     window.addEventListener("resize", this.onResize, { passive: true })
     // Phone: no hover, so the band sat still. Production Permissions-Policy
@@ -60,7 +59,7 @@ export default class extends Controller {
   // settles once. It rides the CSS translate property, so it never fights the
   // transform the pointer parallax writes.
   drift() {
-    const scatter = () => `${Math.round(Math.random() * 120 - 60)}px`
+    const scatter = () => `${Math.round(Math.random() * 16 - 8)}px`
     this.tileTargets.forEach((tile, index) => {
       const style = tile.style
       style.setProperty("--drift-x", scatter())
@@ -71,6 +70,9 @@ export default class extends Controller {
   }
 
   reset() {
+    if (this.frame) cancelAnimationFrame(this.frame)
+    this.frame = null
+    this.element.classList.remove("is_drifting")
     this.tileTargets.forEach((tile) => { tile.style.transform = "" })
   }
 
@@ -105,8 +107,10 @@ export default class extends Controller {
   }
 
   apply() {
-    const dx = (this.pointerX - this.centerX) / this.halfW
-    const dy = (this.pointerY - this.centerY) / this.halfH
+    if (this.reduced || this.element.contains(document.activeElement)) return
+    const clamp = (value) => Math.max(-1, Math.min(1, value))
+    const dx = clamp((this.pointerX - this.centerX) / this.halfW)
+    const dy = clamp((this.pointerY - this.centerY) / this.halfH)
 
     this.tileTargets.forEach((tile) => {
       const depth = parseFloat(tile.dataset.parallaxTiltDepth || "0")

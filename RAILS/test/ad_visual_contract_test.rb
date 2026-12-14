@@ -65,6 +65,18 @@ class AdVisualContractTest < Minitest::Test
     assert_includes text, 'rel: "noopener sponsored"'
   end
 
+  def test_catalogue_links_have_an_action_and_missing_images_have_no_empty_post_panel
+    text = read("_affiliate_feed_unit.html.erb")
+    assert_includes text, "affiliate_feed_tile_action"
+    assert_includes text, "affiliate_feed_post_card--text"
+    refute_includes text, "affiliate_feed_post_media__empty"
+    assert_includes text, "if brgen_surface && !post_feed"
+    voucher = read("_affiliate_vouchers.html.erb")
+    assert_includes voucher, "affiliate_voucher_list"
+    assert_includes voucher, "affiliate_voucher_link"
+    assert_includes voucher, 'rel: "noopener sponsored"'
+  end
+
   def test_ad_slot_is_consent_gated_and_labelled
     text = read("_ad_slot.html.erb")
     assert text.include?("advertising_consent?"),

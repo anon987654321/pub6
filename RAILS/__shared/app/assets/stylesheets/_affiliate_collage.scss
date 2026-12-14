@@ -30,8 +30,17 @@
   font-size: var(--text-base);
 }
 
+.affiliate_feed_campaign {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
 .affiliate_feed_cta {
-  grid-column: 1 / -1;
+  flex: 1 1 auto;
   color: var(--text);
   font-size: var(--text-extra-extra-large);
   font-weight: var(--weight-heavy);
@@ -43,7 +52,7 @@
 .affiliate_feed_cta--3 { text-align: end; }
 
 .affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
-  animation: affiliate-drift 1200ms var(--ease-out) var(--drift-delay, 0ms) both;
+  animation: affiliate-drift 600ms var(--ease-out) var(--drift-delay, 0ms) both;
 }
 
 @keyframes affiliate-drift {
@@ -56,11 +65,82 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .affiliate_feed_cta { grid-column: auto; }
+}
+
+.affiliate_feed_unit--collage:focus-within .affiliate_feed_tile {
+  animation: none;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
     animation: none;
+  }
+}
+
+// BRGEN_OLD's two black campaign slides, now one typographic gallery entrance.
+.affiliate_gallery_intro {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-4);
+  min-height: 12rem;
+  padding: var(--space-4);
+  margin-block-end: var(--space-3);
+  background: var(--cinema-backdrop);
+  color: var(--on-media);
+  text-align: center;
+}
+
+.affiliate_gallery_wordmark {
+  margin: 0;
+  font-size: var(--text-extra-extra-large);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.affiliate_gallery_enter {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-4);
+  border: 1px solid currentColor;
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+}
+
+.affiliate_gallery_enter:hover,
+.affiliate_gallery_enter:focus-visible {
+  background: var(--on-media);
+  color: var(--cinema-backdrop);
+}
+
+.affiliate_feed_unit--gallery .affiliate_feed_grid {
+  scroll-margin-block-start: var(--space-8);
+}
+
+.affiliate_feed_unit--gallery .affiliate_feed_grid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+}
+
+// The original Packery wall used mixed sizes. Keep that rhythm without
+// reordering focus, covering prices or cutting off merchant photography.
+@media (min-width: 640px) {
+  .affiliate_feed_unit--gallery .affiliate_feed_grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(3n+1) {
+    grid-column: span 2;
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(3n+1) .affiliate_feed_media {
+    aspect-ratio: 2 / 1;
   }
 }
