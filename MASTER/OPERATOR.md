@@ -993,15 +993,15 @@ Use an egress-denied disposable sandbox for these fixtures. No remote sites,
 credentials or model calls are needed. The fixture verifies actual JavaScript
 execution and native face PNG capture; it does not prove aesthetic acceptance.
 
-Every consequential /fix council convenes the complete persona registry in
-`data/council_personas.yml` by default, first as individual observations and
-then as attributed peer replies. The three admitted model seats are reused
-serially; persona diversity is not independent model identity. The existing
-three-seat candidate and final-diff ballots still decide admission. The
-full roster is advisory, receives the same constitution, and may disagree
-with wit and sharp language about the work. Actual recorded exchanges are
-retained in the journal. Incomplete exchanges do not establish acceptance.
-Trivial fixes still avoid the consequential council. No new configuration.
+Consequential /fix reviews convene six relevant personas from
+`data/council_personas.yml`, with individual observations followed by peer
+replies. Each advisory stage allows at most twelve calls and 120 seconds.
+The complete registry remains available to explicitly scoped callers.
+The admitted model seats are reused serially; persona diversity is not
+independent model identity. The existing candidate and final-diff ballots
+still decide admission. Record incomplete exchanges and retain observations;
+a provider deadline does not prove cancellation or acceptance. Trivial fixes
+still avoid consequential council review.
 
 ## Inspect a council
 

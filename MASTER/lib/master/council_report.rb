@@ -92,10 +92,24 @@ module Master
     end
 
     def recorded_reviews(records)
-      completed_runs = records.filter_map { |receipt| evidence(receipt)["review_run"] if TOOLS.include?(receipt.tool) }.uniq
+      closed = records.filter_map do |receipt|
+        next unless TOOLS.include?(receipt.tool)
+
+        data = evidence(receipt)
+        [data["review_run"], data] if data["review_run"]
+      end.to_h
       records.select do |receipt|
-        TOOLS.include?(receipt.tool) || (receipt.tool == STAGE_TOOL && !completed_runs.include?(evidence(receipt)["review_run"] || receipt.id))
+        next true if TOOLS.include?(receipt.tool)
+        next false unless receipt.tool == STAGE_TOOL
+
+        data = evidence(receipt)
+        final = closed[data["review_run"] || receipt.id]
+        !final || (persona_stage?(data) && !final["roster"].is_a?(Hash))
       end
+    end
+
+    def persona_stage?(data)
+      %w[persona\ proposal persona\ peer\ critique].include?(data["stage"])
     end
 
     def linked_reviews(reviews, selected)
@@ -103,7 +117,12 @@ module Master
                  run = evidence(selected)["review_run"] || selected.id
                  reviews.select { |receipt| receipt.tool == STAGE_TOOL && (evidence(receipt)["review_run"] || receipt.id) == run && receipt.id.delete_prefix("r").to_i <= selected.id.delete_prefix("r").to_i }
                else
-                 [selected]
+                 run = evidence(selected)["review_run"]
+                 stages = reviews.select do |receipt|
+                   receipt.tool == STAGE_TOOL && run && evidence(receipt)["review_run"] == run &&
+                     persona_stage?(evidence(receipt))
+                 end
+                 stages + [selected]
                end
       seen = linked.map(&:id)
       while (basis = evidence(linked.first)["basis"]).is_a?(String) && !seen.include?(basis)

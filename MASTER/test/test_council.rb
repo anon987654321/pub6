@@ -34,7 +34,8 @@ class TestCouncil < Minitest::Test
     seats = roster_seats(calls)
     ledger = Master::Ledger.new
     roster = Master::Council.roster_review(task: "Review layout", specialists: seats,
-                                           constitution: Master::Constitution.load, ledger: ledger)
+                                           constitution: Master::Constitution.load, ledger: ledger, names: names)
+    assert roster.fetch(:complete)
     assert_equal names, roster.fetch(:proposals).keys
     assert_equal names, roster.fetch(:critiques).first.keys
     assert_equal 3, roster.fetch(:distinct_models)
@@ -46,12 +47,76 @@ class TestCouncil < Minitest::Test
       second = calls.fetch(i + names.size)
       peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
       refute_equal name, peer
+      refute_equal roster.fetch(:specialists).fetch(name), roster.fetch(:specialists).fetch(peer)
       assert_includes first.fetch(:system), name
       assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
       assert_includes second.fetch(:system), "Respond to the actual peer point"
       assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
       refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
       assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
+    end
+  end
+
+  def test_automatic_persona_review_is_bounded_and_domain_specific
+    names = Master::Council.repair_personas("RAILS/brgen screenshot")
+    assert_equal 6, names.uniq.size
+    assert_includes names, "Typographer"
+    assert_empty names - Master::Council::PERSONAS.keys
+    refute_equal names, Master::Council.repair_personas("STUDIO/dilla audio")
+  end
+
+  def test_advisory_failure_retains_observation_and_reports_inconclusive
+    calls = 0
+    model = Object.new
+    model.define_singleton_method(:label) { "fixture:advisory" }
+    model.define_singleton_method(:chat) do |**_request|
+      calls += 1
+      raise Master::Provider::Error, "fixture unavailable" if calls > 1
+
+      { text: JSON.generate(observation: "observed"), calls: [] }
+    end
+    ledger = Master::Ledger.new
+    review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+                                           constitution: Master::Constitution.load, ledger: ledger)
+    refute review.fetch(:complete)
+    assert_equal "fixture unavailable", review.fetch(:reason)
+    assert_equal 1, review.fetch(:proposals).size
+    assert_equal 2, calls
+    assert_equal "persona review incomplete", JSON.parse(ledger.receipts.last.output).fetch("stage")
+  end
+
+  def test_advisory_deadline_preserves_inconclusive_receipt
+    model = Object.new
+    model.define_singleton_method(:label) { "fixture:slow" }
+    model.define_singleton_method(:chat) { |**_request| sleep 2 }
+    ledger = Master::Ledger.new
+    review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+                                           constitution: Master::Constitution.load, ledger: ledger, deadline: 0.05)
+    refute review.fetch(:complete)
+    assert_includes review.fetch(:reason), "deadline reached"
+    assert_empty review.fetch(:proposals)
+    assert_equal "INCONCLUSIVE", JSON.parse(ledger.receipts.last.output).fetch("status")
+  end
+
+  def test_advisory_expiry_during_persist_does_not_reuse_receipt_id
+    Dir.mktmpdir do |dir|
+      ledger = Master::Ledger.new(dir: dir)
+      ledger.define_singleton_method(:persist) do |receipt|
+        super(receipt)
+        sleep 0.1 if receipt.id == "r2"
+      end
+      model = Object.new
+      model.define_singleton_method(:label) { "fixture:fast" }
+      model.define_singleton_method(:chat) do |**_request|
+        { text: JSON.generate(observation: "observed"), calls: [] }
+      end
+      review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+        constitution: Master::Constitution.load, ledger: ledger, deadline: 0.05)
+      refute review.fetch(:complete)
+      assert_equal 1, review.fetch(:proposals).size
+      reopened = Master::Ledger.new(dir: dir, read_only: true)
+      assert_equal %w[r1 r2 r3], reopened.receipts.map(&:id)
+      assert_equal "INCONCLUSIVE", JSON.parse(reopened.receipts.last.output).fetch("status")
     end
   end
 
