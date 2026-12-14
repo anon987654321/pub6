@@ -25,7 +25,7 @@ class ListeningPartyAudioTest < ApplicationSystemTestCase
   end
 
   test "a guest who listens along hears the host's track from the host's position" do
-    @party.update!(position_seconds: 3, updated_at: Time.current)
+    @party.update!(position_seconds: 3, playing: true, updated_at: Time.current)
     sign_in_on_city(@guest)
     visit_city("radio", "/sets/#{@set.id}/listening_party?code=#{@party.join_code}")
     decline_optional_cookies

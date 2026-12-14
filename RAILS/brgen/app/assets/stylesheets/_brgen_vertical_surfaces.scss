@@ -1499,6 +1499,12 @@ body.vertical_playlist .playlist_details {
   color: var(--text);
 }
 
+/* A player page floats its own transport bar (60 px) in the same slot; the
+   dock rides above it so neither covers the other's controls. */
+body:has(.playlist_transport_bar) .playlist_dock:not([hidden]) {
+  inset-block-end: calc(var(--space-4) * 2 + 4rem + var(--safe-bottom));
+}
+
 .playlist_dock_title {
   flex: 1;
   margin: 0;

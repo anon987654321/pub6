@@ -71,9 +71,11 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
   private
 
   # The transport bar is in the page before Stimulus connects its controller;
-  # a press before then reaches no action.
+  # a press before then reaches no action. A return visit first shows Turbo's
+  # cached preview, whose player the fresh page then replaces.
   def wait_for_player
-    connected = "(s => !!(s && s.getControllerForElementAndIdentifier(" \
+    connected = "!document.documentElement.hasAttribute('data-turbo-preview') && " \
+                "(s => !!(s && s.getControllerForElementAndIdentifier(" \
                 "document.querySelector('[data-controller~=playlist-player]'), 'playlist-player')))(window.Stimulus)"
     assert wait_until { evaluate_script(connected) }, "the playlist player never connected"
   end

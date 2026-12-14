@@ -37,8 +37,12 @@ export default class extends Controller {
   }
 
   disconnect() {
-    // Turbo may reconnect the permanent dock itself. Only stop if removed.
-    if (!this.element.isConnected) this.close()
+    // Turbo detaches the permanent dock while it swaps the page and puts it
+    // back before turbo:render. Stop only if it is still gone after that.
+    if (this.element.isConnected) return
+    document.addEventListener("turbo:render", () => {
+      if (!this.element.isConnected) this.close()
+    }, { once: true })
   }
 
   close() {
