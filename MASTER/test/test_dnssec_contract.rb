@@ -512,6 +512,28 @@ class DnssecContractTest < Minitest::Test
     assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).all? { |message| message.include?("address differs") }
   end
 
+  # A timed-out public query is asked again; a resolver that never answers
+  # still fails, so an unreachable resolver cannot pass as an answer.
+  def test_public_query_retries_timeouts_but_not_forever
+    calls = 0
+    flaky = lambda do |*|
+      calls += 1
+      raise Net::OpenTimeout if calls < 3
+
+      { "Status" => 0 }
+    end
+    StaticDns.singleton_class.alias_method(:original_query_public_once, :query_public_once)
+    StaticDns.define_singleton_method(:query_public_once, &flaky)
+    StaticDns.define_singleton_method(:sleep) { |_| nil }
+    assert_equal({ "Status" => 0 }, StaticDns.query_public("https://dns.google/resolve", "brgen.no", "DS"))
+    assert_equal 3, calls
+    calls = -10
+    assert_raises(Net::OpenTimeout) { StaticDns.query_public("https://dns.google/resolve", "brgen.no", "DS") }
+  ensure
+    StaticDns.singleton_class.alias_method(:query_public_once, :original_query_public_once)
+    StaticDns.singleton_class.remove_method(:sleep)
+  end
+
   def test_acme_rejects_noncanonical_private_key_paths
     release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
     bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)

@@ -187,7 +187,18 @@ module StaticDns
   # and the registrar remain separate. Never infer security from DNSKEY alone.
   PUBLIC_RESOLVERS = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"].freeze
 
-  def query_public(endpoint, domain, type)
+  # One lost packet to a public resolver must not decide a release: a check
+  # that times out is asked again, twice, before the timeout counts.
+  def query_public(endpoint, domain, type, attempts: 3)
+    query_public_once(endpoint, domain, type)
+  rescue Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNRESET
+    raise if (attempts -= 1).zero?
+
+    sleep 1
+    retry
+  end
+
+  def query_public_once(endpoint, domain, type)
     uri = URI(endpoint)
     uri.query = URI.encode_www_form(name: domain, type: type, do: "1", cd: "0")
     # Bootstrap independently of the workstation's potentially broken DNS.
