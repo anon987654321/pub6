@@ -21,6 +21,22 @@ class TestCouncilReport < Minitest::Test
     [code, JSON.parse(@io.string)]
   end
 
+  def test_full_roster_replays_recorded_names_models_and_peer_reply
+    @session.record(tool: "council_patch", target: "RAILS", ok: true,
+      output: JSON.generate(roster: {
+        specialists: { "Typographer" => "local:a", "J Dilla Theorist" => "local:b" },
+        proposals: { "Typographer" => ["Widen the measure"] },
+        critiques: [{ "J Dilla Theorist" => { "Typographer" => "Give the composition some swing" } }]
+      }))
+    code, result = run_report("last", "dialogue", "--session")
+    assert_equal 0, code
+    events = result.fetch("reviews").first.dig("judgment", "events")
+    assert_equal ["Typographer", "J Dilla Theorist"], events.map { |event| event.fetch("specialist") }
+    assert_equal ["local:a", "local:b"], events.map { |event| event.fetch("model") }
+    assert_equal "Typographer", events.last.fetch("subject")
+    assert_equal "Give the composition some swing", events.last.fetch("content")
+  end
+
   def test_no_records_is_inconclusive_without_creating_state
     code, result = run_report("--session")
     assert_equal 2, code
