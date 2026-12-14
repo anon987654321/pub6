@@ -206,6 +206,32 @@ class TestRailsCapture < Minitest::Test
     assert [original, duplicate, near].all? { |file| File.file?(file) }
   end
 
+  def test_png_compression_preserves_pixels_and_never_increases_size
+    require "vips"
+    path = File.join(@dir, "uncompressed.png")
+    image = (Vips::Image.black(256, 256, bands: 3) + [30, 90, 160]).cast(:uchar)
+    image.pngsave(path, compression: 0)
+    before = File.size(path)
+    pixels = Vips::Image.new_from_file(path).write_to_memory
+
+    assert Master::RailsCapture.compress_png(path)
+    assert_operator File.size(path), :<, before
+    assert_equal pixels, Vips::Image.new_from_file(path).write_to_memory
+
+    smaller = File.size(path)
+    Master::RailsCapture.compress_png(path)
+    assert_operator File.size(path), :<=, smaller
+    assert_equal pixels, Vips::Image.new_from_file(path).write_to_memory
+    assert_empty Dir[File.join(@dir, "capture-*.png")]
+  end
+
+  def test_pixel_check_rejects_colour_changes
+    require "vips"
+    original = (Vips::Image.black(8, 8, bands: 3) + [30, 90, 160]).cast(:uchar)
+    changed = (original + [0, 0, 1]).cast(:uchar)
+    refute Master::RailsCapture.same_pixels?(original, changed)
+  end
+
   def test_thumbprint_keeps_colour_distinctions
     require "vips"
     red = File.join(@dir, "red.png")
