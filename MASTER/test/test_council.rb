@@ -26,7 +26,8 @@ class TestCouncil < Minitest::Test
     end
     ledger = Master::Ledger.new
     roster = Master::Council.roster_review(task: "Review layout", specialists: seats,
-                                           constitution: Master::Constitution.load, ledger: ledger)
+                                           constitution: Master::Constitution.load, ledger: ledger, names: names)
+    assert roster.fetch(:complete)
     assert_equal names, roster.fetch(:proposals).keys
     assert_equal names, roster.fetch(:critiques).first.keys
     assert_equal 3, roster.fetch(:distinct_models)
@@ -45,6 +46,34 @@ class TestCouncil < Minitest::Test
       refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
       assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
     end
+  end
+
+  def test_automatic_persona_review_is_bounded_and_domain_specific
+    names = Master::Council.repair_personas("RAILS/brgen screenshot")
+    assert_equal 6, names.uniq.size
+    assert_includes names, "Typographer"
+    assert_empty names - Master::Council::PERSONAS.keys
+    refute_equal names, Master::Council.repair_personas("STUDIO/dilla audio")
+  end
+
+  def test_advisory_failure_retains_observation_and_reports_inconclusive
+    calls = 0
+    model = Object.new
+    model.define_singleton_method(:label) { "fixture:advisory" }
+    model.define_singleton_method(:chat) do |**_request|
+      calls += 1
+      raise Master::Provider::Error, "fixture unavailable" if calls > 1
+
+      { text: JSON.generate(observation: "observed"), calls: [] }
+    end
+    ledger = Master::Ledger.new
+    review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+                                           constitution: Master::Constitution.load, ledger: ledger)
+    refute review.fetch(:complete)
+    assert_equal "fixture unavailable", review.fetch(:reason)
+    assert_equal 1, review.fetch(:proposals).size
+    assert_equal 2, calls
+    assert_equal "persona review incomplete", JSON.parse(ledger.receipts.last.output).fetch("stage")
   end
 
   def test_reciprocal_rounds_exclude_self_and_preserve_independent_observations

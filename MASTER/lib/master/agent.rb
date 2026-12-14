@@ -239,7 +239,7 @@ module Master
       if @full_roster
         partial[:roster] = Council.roster_review(task: task, specialists: @council, constitution: @constitution,
                                                 ledger: @ledger, io: @council_io, run: partial.fetch(:review_run))
-        context += "\nFull-roster advisory observations and peer critiques (not authority or proof): #{JSON.generate(partial.fetch(:roster))}"
+        context += "\nPersona advisory observations and peer critiques (not authority or proof): #{JSON.generate(partial.fetch(:roster))}"
       end
       proposals = council_proposals(context)
       candidates = Council.candidates(proposals)
