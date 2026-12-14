@@ -156,6 +156,7 @@ module Shared
       def import!(category: nil, pages: MAX_PAGES)
         return 0 unless configured?
 
+        assert_import_host!
         ids = resolve_feed_ids
         return 0 if ids.empty?
 
@@ -166,6 +167,7 @@ module Shared
 
       def import_vouchers!(limit: 1_000)
         return 0 unless vouchers_configured?
+        assert_import_host!
         return 0 unless defined?(AffiliateVoucher) && AffiliateVoucher.table_exists?
 
         rows = fetch_vouchers(limit:, site_specific: false, program_id: nil)
@@ -173,6 +175,11 @@ module Shared
           AffiliateVoucher.upsert_from_api!(row)
           true
         end
+      end
+
+      def assert_import_host!
+        require File.join(ENV.fetch("PUB6_ROOT", Rails.root.join("../..").to_s), "MASTER/lib/master/production_host")
+        raise ArgumentError, "production host: Tradedoubler import prohibited" if Master::ProductionHost.detected?
       end
 
       # Feeds

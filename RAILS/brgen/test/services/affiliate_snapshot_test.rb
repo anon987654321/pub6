@@ -15,6 +15,11 @@ class AffiliateSnapshotTest < ActiveSupport::TestCase
     %w[TRADEDOUBLER_APPROVED_HOSTS TRADEDOUBLER_SITE_ID TRADEDOUBLER_MARKET].each { |key| ENV[key] = @previous[key] }
   end
 
+  test "refuses oversized and non-object streams before writes" do
+    assert_raises(ArgumentError) { Shared::AffiliateSnapshot.load_bytes!("x" * (Shared::AffiliateSnapshot::MAX_BYTES + 1)) }
+    assert_raises(ArgumentError) { Shared::AffiliateSnapshot.load_bytes!("[]") }
+  end
+
   test "load preserves freshness and refuses a different publisher" do
     seen = 1.hour.ago.change(usec: 0)
     Shared::AffiliateProduct.create!(
@@ -27,7 +32,7 @@ class AffiliateSnapshotTest < ActiveSupport::TestCase
       path = File.join(dir, "catalogue.json")
       Shared::AffiliateSnapshot.export!(path)
       Shared::AffiliateProduct.find_by!(source: "tradedoubler", external_id: "snapshot-coat").destroy!
-      Shared::AffiliateSnapshot.load!(path)
+      Shared::AffiliateSnapshot.load_bytes!(File.binread(path))
       row = Shared::AffiliateProduct.find_by!(source: "tradedoubler", external_id: "snapshot-coat")
       assert_equal seen, row.last_seen_at
       assert_equal "Wool coat", row.title

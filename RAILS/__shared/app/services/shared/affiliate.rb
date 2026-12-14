@@ -40,7 +40,6 @@ module Shared
       categories.flat_map { |category| FASHION_TERMS.fetch(category.to_s.downcase, []) }.uniq
     end
 
-
     class << self
       # Resolved inside Shared. Bare "Tradedoubler" would look for a top-level
       # constant that no longer exists, safe_constantize returns nil for it, and

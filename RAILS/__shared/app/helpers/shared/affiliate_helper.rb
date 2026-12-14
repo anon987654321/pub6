@@ -37,7 +37,6 @@ module Shared
 
       scope = Shared::AffiliateProduct.sellable.real.where(
         source: "tradedoubler", market: Shared::Tradedoubler.market.to_s.upcase
-      
       ).where(last_seen_at: 2.days.ago..Time.current).for_category(category)
       words = Array(terms).flat_map { |term| term.to_s.downcase.scan(/[[:alnum:]]{3,}/) }.uniq
       return [] if terms && words.empty?

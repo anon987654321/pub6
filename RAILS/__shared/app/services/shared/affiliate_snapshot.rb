@@ -45,8 +45,12 @@ module Shared
     end
 
     def load!(path)
-      metadata = identity
       raw = File.open(path, "rb") { |file| file.read(MAX_BYTES + 1) }
+      load_bytes!(raw)
+    end
+
+    def load_bytes!(raw)
+      metadata = identity
       raise ArgumentError, "snapshot missing or too large" if raw.nil? || raw.bytesize > MAX_BYTES
 
       payload = JSON.parse(raw)
@@ -80,17 +84,30 @@ module Shared
       ids = []
       list.each do |row|
         valid = row.is_a?(Hash) && row.keys.sort == fields.sort &&
-          row["external_id"].is_a?(String) && row["external_id"].present? &&
-          row["title"].is_a?(String) && row["title"].present? &&
+          row["external_id"].is_a?(String) && row["external_id"].present? && row["external_id"].size <= 128 &&
+          row["title"].is_a?(String) && row["title"].present? && row["title"].size <= (link == "track_url" ? 120 : 300) &&
+          row[link].is_a?(String) && row[link].size <= 2_000 &&
           Tradedoubler.tracking_url?(row[link], site_id: identity.fetch("site_id")) &&
-          Time.iso8601(row.fetch("last_seen_at")).between?(2.days.ago, Time.current + 5.minutes)
-        raise ArgumentError, "invalid or stale catalogue row" unless valid
+          Time.iso8601(row.fetch("last_seen_at")).between?(2.days.ago, Time.current)
+        raise ArgumentError, "invalid or stale catalogue row" unless valid && valid_attributes?(row, link)
 
         ids << row["external_id"]
       end
       raise ArgumentError, "duplicate catalogue IDs" unless ids.uniq.size == ids.size
 
       list
+    end
+
+    def valid_attributes?(row, link)
+      if link == "click_url"
+        price = row["price_cents"]
+        return false unless price.nil? || (price.is_a?(Integer) && price >= 0)
+        return false unless row["in_stock"] == true
+      else
+        return false unless AffiliateVoucher::TYPES.key?(row["voucher_type_id"])
+        return false unless %w[percentage site_specific exclusive].all? { |key| [true, false, nil].include?(row[key]) }
+      end
+      row.values.all? { |value| value.nil? || value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false }
     end
 
     def upsert(model, rows, metadata)
