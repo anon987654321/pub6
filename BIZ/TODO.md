@@ -1,0 +1,45 @@
+# BIZ backlog
+
+Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the BIZ entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
+
+## Current priorities
+
+1. Reconcile [#81](https://github.com/anon987654321/pub6/pull/81) budget-parser fixes with the latest main. The space-ship plan budget tables landed at `4dc75b0`; recheck every HTML/PDF pair, result and liquidity periods, allocation/funding totals, currency and units. The newly added forecast is not verified revenue or approved funding.
+2. Review the four current plans: [Fetat](fetat.html), [parametric shoes](parametric_shoes.html), [self-constructing hospital](self_constructing_hospital.html) and [self-constructing space ship](self_constructing_space_ship.html). Check assumptions, customer and partner need, evidence, finance, legal scope, regulatory gates and stop conditions. No funding submission, experimental authorization or spend follows from this backlog.
+3. Run the existing [verify.rb](verify.rb) on all document and template pairs; review HTML and printed PDF visually and for accessibility, text extraction, order, numbers and source parity. Lexical overlap is not visual or semantic proof. Keep both editions coherent and preserve legal and financial meaning.
+4. Qualify separate document family profiles under [__templates](__templates/); use the existing verifier and owner rather than a parallel build registry. Preserve template evidence and historical claims. Apply cosmetic inventory 281–300 and relevant editorial work to actual printed output.
+5. Reconcile [propulsion_claims.json](propulsion_claims.json) and working-source provenance. Separate hypothesis, consistency, observation, replication and qualified acceptance; retain contrary/null results. Do not claim demonstrated propulsion, medical benefit or manufacturing readiness without independent evidence. Obtain appropriate scientific/legal/financial review.
+
+## Historical proposal acceptance
+
+These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
+
+- [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
+
+## Implementation and acceptance
+
+Migrated open implementation and evidence requirements.
+
+- [ ] Verify BIZ document-specific composition, print output and accessibility.
+
+## Research and feasibility
+
+Existing research requirements, not experimental or spending authorization.
+
+- [ ] Investigate established non-chemical momentum exchange separately from speculative metric, vacuum and reactionless claims. Require conservation-law accounting, unresolved-physics disclosure and independent review; no asserted thrust, transmedium capability or flight readiness without evidence.
+
+- [ ] Research benign physical embodiment, materials qualification, digital twins, process traceability and non-flight prototypes, with explicit interface, energy, environmental and safety constraints. Compare conventional manufacture with additive processes; no claim of complete self-replication.
+
+- [ ] Scope BIZ feasibility and business case by customer need, qualified partners, regulatory/safety review, costs, stop conditions and evidence gates. No hardware procurement, powered flight, deep-water operation or funding submission is authorized by this entry.
+
+## Convergence and evidence
+
+Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
+
+- [ ] `biz_document_family_pipeline` — Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
+
+## Operator-dependent acceptance
+
+These require the named environment, evidence or operator decision; do not manufacture acceptance.
+
+- [ ] `biz_template_preserve_first` — material

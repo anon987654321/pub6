@@ -1,0 +1,105 @@
+# RAILS backlog
+
+Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the RAILS entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
+
+## Current priorities
+
+1. Review [#81](https://github.com/anon987654321/pub6/pull/81), [#80](https://github.com/anon987654321/pub6/pull/80) and draft [#73](https://github.com/anon987654321/pub6/pull/73) together. Resolve the frozen lockfile Ruby-metadata disagreement against supported workstation and deployment runtimes; retain nonconflicting fixes. The takeaway timezone and cross-suite global state defects have source repairs at `4e70a28` and `b837df8`; rerun the full suite rather than treating the earlier failure as current.
+2. Verify Brgen's complete serial and parallel app/engine suite, including tenant isolation, nil-city visibility, marketplace/search, takeaway order and delivery, messenger and federation. Do not widen tenant visibility to make tests pass; establish the intended data contract first.
+3. Verify Amber wardrobe, outfits, visual similarity and catalogue behavior; BSDPorts package discovery, search and native lifecycle; MASTER Rails preview/ingress, session isolation and rollback. Run shared contracts and all affected consumers.
+4. Validate all fourteen admitted apexes and their city/vertical routing with OPENBSD; keep dormant catalogue entries separate. Prove real auth, billing staging, commerce, media, PWA, SEO/canonical hosts, responsive performance and accessibility without real charges or unauthorized uploads.
+5. Review all product surfaces and shared components using actual browser captures, preserve design identity and localized About/README parity. Cosmetic inventory 151–240 is in [MASTER/TODO.md](../MASTER/TODO.md#execution-order). Verify media descriptions, thumbnail privacy and accessible controls.
+6. The two shared refinements are closed in [refinements.yml](refinements.yml) by #81; the ledger owns status. Reconcile capability leads with [apps.yml](apps.yml) and [apps.horizon.yml](apps.horizon.yml). Horizon work is not automatically admitted.
+
+Reported evidence: #81 cites 127 green Rails contract files, full Amber and BSDPorts and focused Brgen runs; full Brgen, live services and rendered acceptance remain distinct. Amber skips remain open to review. [RAILS README](README.md) describes the native owners and release boundary.
+
+## Reconciled refinement evidence
+
+- `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
+- `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
+
+Verified off-host at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1; no live acceptance inferred. The refinement ledger owns status.
+
+## Convergence and evidence
+
+Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
+- [ ] `search_quality` — Search relevance, explanations and quality corpus
+- [ ] `moderation_governance` — Moderation evidence, appeals and audit
+- [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
+- [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
+- [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
+- [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
+- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed. Historical capability lead: cold-start feed as follows union city popular.
+- [ ] `rails_product_completion` — Production marketplace/auth/media flows
+- [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
+- [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
+- [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
+- [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
+
+## Capability leads
+
+Picked/open are historical labels, not permission to build an aspirational feature. Reconcile overlaps with the canonical active and horizon ledgers.
+- [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
+- [ ] `brgen_creator_monetization` (open) — creator monetization
+- [ ] `brgen_activitypub_inbound` (open) — inbound ActivityPub storage
+- [ ] `brgen_recurring_events` (open) — recurring events / ticketing beyond an external link
+- [ ] `brgen_city_population_seeds` (open) — city population in seeds
+- [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
+- [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
+- [ ] `messenger_notify_suppression` (picked) — notification suppressed while its conversation is open
+- [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
+- [ ] `marketplace_ai_recs` (open) — AI recommendations
+- [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing
+- [ ] `marketplace_contact_relay` (open) — anonymised buyer-seller contact relay
+- [ ] `marketplace_liquidity` (open) — liquidity signals (empty categories, unmet demand)
+- [ ] `marketplace_paid_boosts` (open) — paid listing boosts and category/homepage placement
+- [ ] `marketplace_seller_analytics` (open) — seller, listing and promotion analytics
+- [ ] `dating_premium_boost` (open) — premium memberships / boost / super-like purchases
+- [ ] `playlist_creator_donations` (open) — creator donations / ad-free tier
+- [ ] `referral_reward_consumption` (open) — member-visible benefits for playlist_pro and dating_pro entitlements
+- [ ] `takeaway_pro_surface` (open) — takeaway Pro (restaurant promotion, coupons, loyalty)
+- [ ] `tv_live_stream_infra` (open) — live stream infrastructure
+- [ ] `maps_poi_substrate` (picked) — places as the POI substrate every vertical can query
+- [ ] `commerce_shared_domain` (open) — one shared Commerce/Ledger/Campaign/Entitlements domain consumed by the verticals
+- [ ] `commerce_private_seller_verification` (open) — seller verification badge for a seller with no shop
+- [ ] `commerce_local_ads` (open) — self-service local advertising (CPC/CPM/fixed, geo and time targeting)
+- [ ] `amber_fashion_embeddings` (open) — fashion embeddings
+- [ ] `amber_visual_similarity` (picked) — visual similarity search
+- [ ] `amber_fitting_room` (open) — virtual fitting room
+- [ ] `amber_mood_matcher` (open) — mood matcher
+- [ ] `amber_event_outfit_planner` (open) — event outfit planner
+- [ ] `amber_sustainable_resale` (open) — sustainable styles / resale
+- [ ] `amber_weather_suggestions` (open) — weather-based suggestions
+- [ ] `amber_outfit_whole_score` (open) — outfit scored as a whole (item scores minus clash); wears-well-with on items#show
+- [ ] `amber_trends_designers` (open) — global trends / local designer highlights
+- [ ] `amber_style_agents` (open) — style agents (MASTER integration)
+- [ ] `bsdports_multi_parsers` (open) — FreeBSD/NetBSD ports parsers
+- [ ] `bsdports_semantic_search` (open) — semantic package search
+- [ ] `bsdports_knowledge_graph` (open) — infrastructure knowledge graph
+- [ ] `bsdports_package_intel` (open) — OpenBSD package intelligence
+- [ ] `bsdports_cli_sponsorship` (open) — optional pay-what-you-want support handoff
+
+## Operator-dependent acceptance
+
+These require the named environment, evidence or operator decision; do not manufacture acceptance.
+- [ ] `brgen_first_screen_in_chrome` — browser
+- [ ] `tenant_isolation_live` — browser
+- [ ] `messenger_journey_in_a_browser` — browser
+- [ ] `payments_in_provider_staging` — provider
+- [ ] `pwa_on_real_devices` — device
+- [ ] `city_registry_matches_dns_and_tls` — registrar
+- [ ] `journeys_in_all_three_apps` — browser
+- [ ] `amber_dashboard_geometry` — browser
+- [ ] `human_accessibility_participant_review` — rights
+- [ ] `maplibre_runtime_and_vendor_decision` — rights
+- [ ] `rails_stale_capture_source_reconciliation` — browser
+- [ ] `seo_canonical_host_browser_crawl` — browser
+- [ ] `visual_identity_acceptance` — browser
+- [ ] `radio_tunnel_rendered_review` — browser
+- [ ] `radio_whyp_tracks_imported` — console
+- [ ] `paid_plans_live` — credential
+- [ ] `checkout_steps_design` — material
+- [ ] `search_focus_shadow` — rights
+- [ ] `oauth_callbacks_live` — credential
+- [ ] `amber_outfits_on_the_real_catalogue` — material
+- [ ] `bsdports_lifecycle_on_openbsd` — console

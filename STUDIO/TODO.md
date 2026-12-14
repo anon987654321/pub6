@@ -1,0 +1,56 @@
+# STUDIO backlog
+
+Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the STUDIO entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
+
+## Current priorities
+
+1. Review [#81](https://github.com/anon987654321/pub6/pull/81) Dilla v2 input and no-overwrite fixes. `dilla/engine_v2.rb` is additive; preserve the original renderer. Render all 14 engine progressions, compare the old and new engines by ear, record listening evidence, cover render/replay and catalogue discovery before considering consolidation.
+2. Verify RG-69, timing, chord source tiers, dynamics, sequencing, instruments, analog texture and mobile install. Keep generated studies distinct from recovered material; require rights-cleared samples, provenance and actual audition. Verify the Rails playlist integration with authorized audio rather than inventing playable links.
+3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
+4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.
+5. At `6c16f37`, suite receipts reported Dilla 171/2314, selfie 299/1340, postpro 67/251, repligen 142/878; one existing skip and 136 advisory BOUNDED_LOAD leads remained. Recheck current source with scoped per-file review; no mass-refactor, no production processing. Preserve all approved takes and atomic export semantics.
+6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. [STUDIO README](README.md) links the pipelines.
+
+## Historical proposal acceptance
+
+These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
+
+- [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
+
+## Implementation and acceptance
+
+Migrated open implementation and evidence requirements.
+
+- [ ] Verify RG-69 audio, sequencing, mobile install, analog texture and instrument emulation.
+
+## Convergence and evidence
+
+Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
+
+- [ ] `studio_provenance` — Media provenance through every generation stage
+
+- [ ] `media_effects` — Ruby-native analog audio and image processing
+
+- [ ] `dilla_music` — Musical quality, authenticity and listening decisions
+
+- [ ] `studio_current_revision_acceptance` — Full STUDIO check, Dilla and LoRA focused suites on the current supported runtime
+
+## Capability leads
+
+Picked/open are historical labels, not permission to build an aspirational feature. Reconcile overlaps with the canonical active and horizon ledgers.
+
+- [ ] `dilla_corpus_depth` (picked) — Donuts sample credits are sourced and timing/form/lineage are recorded; note-by-note chord arrays still require listening
+
+## Operator-dependent acceptance
+
+These require the named environment, evidence or operator decision; do not manufacture acceptance.
+
+- [ ] `repository_visibility_and_history_containment` — rights
+- [ ] `wenche_subject_consent` — rights
+- [ ] `lora_source_refresh_and_paid_training` — provider
+- [ ] `private_media_and_history` — rights
+- [ ] `person_renders_and_duet_video` — material
+- [ ] `dilla_by_ear` — ears
+- [ ] `reference_workflow_with_a_real_link` — ears
+- [ ] `lora_route_end_to_end` — provider
+- [ ] `paid_media_cost_proof` — provider
