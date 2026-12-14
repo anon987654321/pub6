@@ -346,6 +346,12 @@ STUDIO/selfie/lora/*_selfie_*.jpeg
 STUDIO/selfie/lora/*_selfie_*.jpeg.json
 STUDIO/selfie/lora/*_selfie_*.webp
 STUDIO/selfie/lora/*_selfie_*.webp.json
+STUDIO/selfie/lora/*_film_*.mp4
+STUDIO/selfie/lora/*_film_*.mp4.json
+STUDIO/selfie/lora/*_film_*.webm
+STUDIO/selfie/lora/*_film_*.webm.json
+STUDIO/selfie/lora/*_film_*.mov
+STUDIO/selfie/lora/*_film_*.mov.json
 STUDIO/selfie/lora/*/*.gif
 STUDIO/selfie/lora/*/*.mp4
 STUDIO/selfie/lora/*/*.mov
