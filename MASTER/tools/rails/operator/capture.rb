@@ -5,6 +5,7 @@ require "fileutils"
 require "json"
 require "net/http"
 require "socket"
+require "tempfile"
 require "time"
 require "yaml"
 require_relative "../../../lib/master/onion"
@@ -422,7 +423,7 @@ module Master
       links = Array(first.evaluate(LINKS_JS))
       slug = self.class.slug(@app, final_url)
       tracked = File.join(SCREENSHOTS, "screenshot_#{slug}.png")
-      first.screenshot(path: File.join(@root, tracked))
+      screenshot(first, File.join(@root, tracked))
       first.close
       first = nil
       views = VIEWS.to_h { |view, spec| [view, capture_view(browser, final_url, slug, view, *spec)] }
@@ -434,6 +435,43 @@ module Master
       first&.close
     end
 
+    def screenshot(page, path)
+      page.screenshot(path: path)
+      self.class.compress_png(path)
+    end
+
+    # Preserve the original unless compression saves space without changing
+    # decoded samples, colour interpretation or embedded colour metadata.
+    def self.compress_png(path)
+      require "vips"
+      original = Vips::Image.new_from_file(path)
+      Tempfile.create(["capture-", ".png"], File.dirname(path)) do |temporary|
+        original.pngsave(temporary.path, compression: 9, filter: :all)
+        next false unless File.size(temporary.path) < File.size(path)
+
+        candidate = Vips::Image.new_from_file(temporary.path)
+        next false unless same_pixels?(original, candidate)
+
+        File.chmod(File.stat(path).mode & 0o777, temporary.path)
+        File.rename(temporary.path, path)
+        true
+      end
+    end
+
+    def self.same_pixels?(original, candidate)
+      properties = %i[width height bands format interpretation xres yres]
+      return false unless properties.all? { |property| original.public_send(property) == candidate.public_send(property) }
+
+      # Compare all exposed image metadata, apart from loader bookkeeping.
+      metadata = (original.get_fields | candidate.get_fields) - %w[filename vips-loader]
+      return false unless metadata.all? do |field|
+        original.get_typeof(field) == candidate.get_typeof(field) &&
+          original.get(field) == candidate.get(field)
+      end
+
+      original.write_to_memory == candidate.write_to_memory
+    end
+
     def capture_view(browser, url, slug, view, width, height, mobile, theme)
       page = visit(browser, url, width, height, mobile, theme)
       consent = page.evaluate(CONSENT_JS)
@@ -441,7 +479,7 @@ module Master
       # Keep the first screen as a first visitor sees it, then close the modal
       # and photograph the page itself.
       modal = File.join(@out, "#{slug}-#{view}-modal.png")
-      page.screenshot(path: modal) if page.evaluate("!!document.querySelector('dialog:modal, [role=dialog][aria-modal=true]')")
+      screenshot(page, modal) if page.evaluate("!!document.querySelector('dialog:modal, [role=dialog][aria-modal=true]')")
       sleep 0.4 if page.evaluate(MODAL_JS)
       slices = [page.evaluate(SCROLLER_JS).to_i, 1].max
       ledger = File.join(@out, "#{slug}-#{view}.json")
@@ -455,7 +493,7 @@ module Master
         break if index.positive? && top == reached
         reached = top
         sleep 0.3
-        shots << File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| page.screenshot(path: file) }
+        shots << File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| screenshot(page, file) }
       end
       { consent_rejected: consent, modal: (modal if File.exist?(modal)), screens: slices, captured: shots.size, ledger:, shots: }
     ensure
@@ -568,6 +606,7 @@ module Master
         representatives, preserving route, viewport, state, scroll position and ledger. Reuse visual
         observations only within an exact group; inspect each route's ledger separately. Near-first-screen
         pairs are comparison leads, not duplicates: inspect both for meaningful differences.
+        Screenshots remain full-colour PNG evidence; lossless recompression is retained only when smaller.
 
         Members, one each, distinct models or agents with recorded labels:
         #{Perception::SCREEN_ROLES.map { |role| "- #{role}" }.join("\n")}
