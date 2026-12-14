@@ -45,7 +45,7 @@ registration error. The file `uncanny.rb` measures whether a picture looks rende
 supplies a real depth map when its model is installed.
 
 The file `constitution.rb` is the boundary where MASTER's laws become image-generation
-invariants. The original 2019 DCP archive held 1,250 profiles, but the recovery audit found empty `ToneCurve`, `LookTable` and `HueSatDeltas` tables; these are camera sensor-calibration matrices, not film-emulation data. See the [source recovery](https://github.com/anon987654321/pub4/commit/d3b5107911818b7c51e06e540b68a73d56f36784). `camera_profiles.json` preserves 121 VSCO-DCP-derived matrices across Canon,
+invariants. The 1,250 Ruby-converted DCP records omitted populated look and tone data. The original binary archive retains it: see the [recovery record](#postpro-archaeological-recovery-record). `camera_profiles.json` preserves 121 VSCO-DCP-derived matrices across Canon,
 Fujifilm, Leica, Nikon, Olympus and Sony. EXIF lookup is exact by normalized model or
 make+model; an unknown body receives no borrowed manufacturer matrix. The source records
 do not declare matrix direction or input/output colour spaces, so the matrices are not
@@ -449,7 +449,11 @@ The documented core had Portra, Vision3, Velvia and Tri-X; camera-profile correc
 
 The present implementation lives under `STUDIO/postpro/`, with `lib/` holding the effect dispatch, presets, stocks, grain, random chains, recipe handling, pipeline, sidecars, audits and CLI. `motion.rb` owns the video grading contract and CLI, while `motion_process.rb` owns bounded frame IO, timestamp checks and subprocess lifecycles.
 
-The camera archive has a separate lineage and should not be mistaken for film emulation. The 2019 `pub/postpro/cameras_lightroom_vsco.tgz` held 1,250 DCPs covering 121 camera bodies, ten stock labels and six VSCO tone variants. The recovery commit records that `ToneCurve`, `LookTable` and `HueSatDeltas` were empty in all 1,250 files; the same body's stock variants often shared one matrix (Portra 400 and Fuji 400H were byte-identical), with 22 distinct matrices observed among the 33 bodies carrying a given profile. The recovered 3×3 values are camera sensor-calibration data, not film stocks or emulsion looks. The original implementation applied them directly to an already rendered image; pub5 now preserves the evidence but refuses that path until the transform domain and direction are explicit and tested. Source: [pub4 DCP recovery commit](https://github.com/anon987654321/pub4/commit/d3b5107911818b7c51e06e540b68a73d56f36784).
+The 2019 archive `pub/postpro/cameras_lightroom_vsco.tgz` contains 1,250 Ruby-converted profile records. The [earlier audit](https://github.com/anon987654321/pub4/commit/d3b5107911818b7c51e06e540b68a73d56f36784) found empty `ToneCurve`, `LookTable` and `HueSatDeltas` fields in those conversions; that finding does not describe the binary DCP originals.
+
+On 2026-12-14, Git history recovered the standalone [vsco.tgz](https://github.com/anon987654321/pub/blob/7d59dbe77614fa27a5b07b9d70a1d97895e5280a/postpro/__cameras/vsco.tgz) from two July 7, 2025 revisions (`7d59dbe`, `7d63dd5`). Both copies are 21,511,168 bytes, SHA-256 `3f52841cb4920f0a7544d6980657f202ee29893f18a22bfb4362d8987a80385d`, and fail gzip integrity verification. Partial decompression yielded 152 complete binary DCP members. Reading their IFD tag counts found nonempty forward matrices, tone curves (192 floats each), and look tables (13,824, 27,648 or 69,120 floats) in all 152; 108 also carry a first hue/saturation map and 36 a second. Tag definitions follow the [DNG/TIFF registry](https://www.loc.gov/preservation/digital/formats/content/tiff_tags.shtml). This proves the tables are present, not their numerical validity, distinctness or rendered fidelity.
+
+Recover the original look data only with verified source rights, bounded parsing, payload validation, explicit colour-space and interpolation contracts, and reference-render comparisons. Do not apply raw sensor matrices directly to rendered sRGB. Keep the current fail-closed runtime; no proprietary profile payloads were imported by this audit.
 
 Current recovery anchors:
 - [Legacy Postpro restore section](#legacy-postpro-restore)
