@@ -59,7 +59,7 @@ module Master
                                specialists: { name => model.label }, critiques: [{ name => critiques.fetch(name) }])
         emit_receipt(io, receipt)
       end
-      { specialists: models, distinct_models: models.values.uniq.size,
+      { review_run: run, specialists: models, distinct_models: models.values.uniq.size,
         proposals: proposals, critiques: [critiques] }
     end
 
@@ -71,14 +71,15 @@ module Master
                "Role: #{persona.fetch('role')}. Question: #{persona['question']}\n" \
                "Presentation: #{persona['style'] || voice.fetch('style')}; vocabulary: #{voice.fetch('vocabulary')}; cadence: #{voice.fetch('cadence')}. " \
                "Be witty, candid and distinct. Dry mockery, sharp disagreement and occasional profanity about the work are welcome; no personal abuse. " \
-               "For this advisory exchange only, return one plain-text public observation, not JSON or private reasoning. Label speculation and evidence gaps."
+               "Return one JSON object with an observation string containing your public critique, not private reasoning. Label speculation and evidence gaps."
       reply = model.chat(system: system, history: [{ role: :user, text: "#{task}\n\n#{instruction}" }], tools: [])
-      text = reply.fetch(:text)
+      data = parse_json(reply.fetch(:text))
+      text = data["observation"] if data.is_a?(Hash)
       unless text.is_a?(String) && !text.strip.empty? && reply.fetch(:calls).empty?
         raise Provider::Error, "empty or invalid persona reply from #{name}"
       end
       text
-    rescue KeyError, TypeError
+    rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid persona reply from #{name}"
     end
 
@@ -244,7 +245,8 @@ module Master
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
       receipt = ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
-                              ok: accepted, output: JSON.generate({ paths: paths, models: models, votes: votes, roster: roster }.compact))
+                              ok: accepted, output: JSON.generate({ paths: paths, models: models, votes: votes, roster: roster,
+                                                                   review_run: roster&.fetch(:review_run) }.compact))
       emit_receipt(io, receipt, fields: %w[paths models votes])
       return nil if accepted
 
