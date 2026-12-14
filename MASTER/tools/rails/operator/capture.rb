@@ -484,10 +484,10 @@ module Master
 
     def self.thumbprint(file)
       require "vips"
-      Vips::Image.new_from_file(file).thumbnail_image(64, height: 64, size: :force).colourspace(:b_w)[0]
+      Onion.rgb(Vips::Image.new_from_file(file)).thumbnail_image(64, height: 64, size: :force)
     end
 
-    # Mean absolute difference under one grey level of 255 on a 64 px print.
+    # Mean absolute difference under one RGB level of 255 on a 64 px print.
     def self.near?(a, b) = (a - b).abs.avg < 1.0
 
     # Each view's first screen across every page, and across each host, so
@@ -503,18 +503,58 @@ module Master
       end
     end
 
-    def write_manifest(pages, onions)
-      File.join(@out, "manifest.json").tap do |file|
-        File.write(file, JSON.pretty_generate(app: @app, domain: @domain, captured_at: Time.now.utc.iso8601,
-                                              complete: @complete && pages.any?, views: VIEWS, pages:, onions:))
-        @decisions = self.class.decisions(@root, @app)
-        File.write(File.join(@out, "decisions.md"),
-                   "# Operator decisions recorded in RAILS/#{@app} and __shared\n\n#{@decisions.map { |d| "- #{d}\n" }.join}")
-        File.write(File.join(@out, "council.md"), brief(pages, onions))
+    # Reuse only byte-identical screenshots of the same viewport and state.
+    # Near matches suggest a comparison, never permission to skip a screen.
+    # Retain every route, scroll position, ledger and original image.
+    def review_plan(pages)
+      groups = {}
+      pages.each do |page|
+        page.fetch(:views).each do |view, data|
+          screens = data.fetch(:shots).each_with_index.map { |file, index| ["screen", index + 1, file] }
+          screens << ["modal", nil, data[:modal]] if data[:modal]
+          screens.each do |kind, screen, file|
+            digest = Digest::SHA256.file(file).hexdigest
+            key = [view, kind, digest]
+            group = groups[key] ||= { view:, kind:, sha256: digest, representative: file, members: [] }
+            group[:members] << { route: page.fetch(:shape), screen:, file:, ledger: data.fetch(:ledger) }
+          end
+        end
+      end
+      unique = groups.values
+      near = near_first_screens(unique)
+      { captures: unique.sum { |group| group[:members].size }, unique: unique.size,
+        groups: unique, near_first_screens: near }
+    end
+
+    # Compare first-screen representatives only; the full scroll inventory can
+    # be large. Exact matching above covers every captured scroll position.
+    def near_first_screens(groups)
+      seen = Hash.new { |hash, view| hash[view] = [] }
+      groups.filter_map do |group|
+        next unless group[:kind] == "screen" && group[:members].any? { |member| member[:screen] == 1 }
+
+        file = group.fetch(:representative)
+        print = self.class.thumbprint(file)
+        candidates = seen[group.fetch(:view)]
+        twin = candidates.find { |_, sig| self.class.near?(sig, print) }
+        candidates << [file, print]
+        { view: group.fetch(:view), first: twin.first, second: file } if twin
       end
     end
 
-    def brief(pages, onions)
+    def write_manifest(pages, onions)
+      plan = review_plan(pages)
+      File.join(@out, "manifest.json").tap do |file|
+        File.write(file, JSON.pretty_generate(app: @app, domain: @domain, captured_at: Time.now.utc.iso8601,
+                                              complete: @complete && pages.any?, views: VIEWS, pages:, onions:, review_plan: plan))
+        @decisions = self.class.decisions(@root, @app)
+        File.write(File.join(@out, "decisions.md"),
+                   "# Operator decisions recorded in RAILS/#{@app} and __shared\n\n#{@decisions.map { |d| "- #{d}\n" }.join}")
+        File.write(File.join(@out, "council.md"), brief(pages, onions, plan))
+      end
+    end
+
+    def brief(pages, onions, plan)
       <<~TEXT
         # Screen council: RAILS/#{@app}
 
@@ -524,6 +564,10 @@ module Master
         boxes, fonts, WCAG contrast, targets under 44px, clipped text, uncontained overflow and landmarks.
         onion-*-onion.png stacks one view's first screen across pages at 1/N opacity; onion-*-spread.png is
         black where they agree and bright where they differ.
+        The manifest review_plan groups #{plan[:captures]} captures into #{plan[:unique]} byte-identical
+        representatives, preserving route, viewport, state, scroll position and ledger. Reuse visual
+        observations only within an exact group; inspect each route's ledger separately. Near-first-screen
+        pairs are comparison leads, not duplicates: inspect both for meaningful differences.
 
         Members, one each, distinct models or agents with recorded labels:
         #{Perception::SCREEN_ROLES.map { |role| "- #{role}" }.join("\n")}
