@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "shellwords"
 require "stringio"
 require_relative "../tools/rails/operator/release"
 
@@ -54,11 +55,13 @@ class TestRailsRelease < Minitest::Test
   def test_catalogue_load_has_no_build_migration_or_restart
     subject = Deploy::RailsRelease.new(root: @root, app: "amber")
     command = subject.send(:affiliate_load_command, "/tmp/pub6-affiliate-test")
-    assert_includes command, "affiliate:catalog:load"
-    assert_includes command, "AFFILIATE_SNAPSHOT=-"
-    assert_includes command, "doas -n su -m amber"
-    assert_includes command, "nice"
-    refute_match(/bundle install|db:migrate|assets:precompile|rcctl restart/, command)
+    invocation = Shellwords.split(command.lines.find { |line| line.start_with?("doas ") })
+    assert_equal %w[doas -n su -m amber -c], invocation.take(6)
+    assert_equal %w[< /tmp/pub6-affiliate-test/snapshot.json], invocation.drop(7)
+    load = Shellwords.split(invocation.fetch(6))
+    assert_includes load, "AFFILIATE_SNAPSHOT=-"
+    assert_equal %w[exec nice -n 10 /usr/local/bin/bundle exec bin/rails affiliate:catalog:load], load.last(8)
+    refute_match(/bundle install|db:migrate|assets:precompile|rcctl restart/, invocation.fetch(6))
   end
 
   def teardown = FileUtils.rm_r(@root)
