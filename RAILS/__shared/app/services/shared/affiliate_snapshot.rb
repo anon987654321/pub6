@@ -17,7 +17,7 @@ module Shared
     module_function
 
     def identity
-      site_id = ENV["TRADEDOUBLER_SITE_ID"].presence || Tradedoubler.website_id
+      site_id = Tradedoubler.publisher_site_id
       hosts = Tradedoubler.approved_hosts
       market = Tradedoubler.market.to_s.upcase
       raise ArgumentError, "publisher site ID, exact approved hosts and market required" unless

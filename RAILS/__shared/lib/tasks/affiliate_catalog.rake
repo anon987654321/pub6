@@ -7,6 +7,7 @@ namespace :affiliate do
       abort "Set AFFILIATE_IMPORT_OFF_HOST=1 on the import machine" unless ENV["AFFILIATE_IMPORT_OFF_HOST"] == "1"
       Shared::AffiliateSnapshot.identity
       abort "Configure the publisher PRODUCTS token" unless Shared::Tradedoubler.configured?
+      abort "Snapshot export requires search mode to refresh last-seen evidence" unless Shared::Tradedoubler.import_mode == "search"
       products = Shared::Tradedoubler.import!
       vouchers = Shared::Tradedoubler.import_vouchers!
       abort "No feed rows imported; previous snapshot retained" if products.zero? && vouchers.zero?

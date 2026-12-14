@@ -121,7 +121,8 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
   end
 
   def test_public_offers_require_approved_host_and_real_fashion_inventory
-    previous = ENV["TRADEDOUBLER_APPROVED_HOSTS"]
+    previous = ENV.to_h.slice("TRADEDOUBLER_APPROVED_HOSTS", "TRADEDOUBLER_SITE_ID")
+    ENV["TRADEDOUBLER_SITE_ID"] = "1"
     host! "amber.nu"
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "amber.nu"
     base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
@@ -137,7 +138,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
     get partner_offers_path
     assert_response :not_found
   ensure
-    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = previous
+    %w[TRADEDOUBLER_APPROVED_HOSTS TRADEDOUBLER_SITE_ID].each { |key| ENV[key] = previous[key] }
   end
 
   def test_no_inventory_renders_no_band_rather_than_an_empty_one
