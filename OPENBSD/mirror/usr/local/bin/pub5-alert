@@ -21,6 +21,7 @@
 # and two monitor heartbeats. The load alert samples one process identity line
 # only when its strike threshold is reached.
 # PUB5_ALERT_PATH_PREFIX lets tests put fake system tools first.
+set -eu
 PATH=${PUB5_ALERT_PATH_PREFIX:+$PUB5_ALERT_PATH_PREFIX:}/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 
 LOG=${PUB5_ALERT_LOG:-/var/log/pub5-alerts.log}
@@ -59,7 +60,7 @@ raise() {
   stamp=$STATE/$key
   t=$(now)
   last=0
-  [[ -f $stamp ]] && read last < "$stamp"
+  if [[ -f $stamp ]]; then read last < "$stamp" || last=0; fi
   case $last in *[!0-9]*|'') last=0 ;; esac
   if (( t - last < QUIET )); then
     return 0
@@ -101,7 +102,7 @@ watch_swap() {
   # OpenBSD 7.8, as observed on vm23: "total: 2588672 512-blocks allocated, 2003000 used, 585672 available"
   out=$(swapctl -s 2>/dev/null) || return 0
   set -- $out
-  alloc= used=
+  alloc= used= prev= prev2=
   while (( $# )); do
     case $1 in
     allocated|allocated,) alloc=$prev2 ;;
@@ -124,6 +125,7 @@ watch_swap() {
 watch_load() {
   avg=$(sysctl -n vm.loadavg 2>/dev/null) || return 0
   set -- $avg
+  [[ $# -ge 1 ]] || return 0
   a=$1
   case $a in
   *.*) ip=${a%%.*} fp=${a#*.} ;;
@@ -136,7 +138,7 @@ watch_load() {
   load1=$(( ip * 100 + fp ))
   sf=$STATE/load.strikes
   strikes=0
-  [[ -f $sf ]] && read strikes < "$sf"
+  if [[ -f $sf ]]; then read strikes < "$sf" || strikes=0; fi
   case $strikes in *[!0-9]*|'') strikes=0 ;; esac
   if (( load1 >= LOAD_MAX )); then
     strikes=$(( strikes + 1 ))
@@ -180,7 +182,7 @@ watch_heartbeat() {
       print -r -- "$t" > "$missing_state"
       return 0
     fi
-    read missing_since < "$missing_state"
+    read missing_since < "$missing_state" || missing_since=
     case $missing_since in *[!0-9]*|'') missing_since=$t ;; esac
     missing_age=$(( t - missing_since ))
     if (( missing_age < 0 )); then
@@ -192,7 +194,7 @@ watch_heartbeat() {
     return 0
   fi
   rm -f "$STATE/$key.missing"
-  read last < "$path"
+  read last < "$path" || last=
   case $last in *[!0-9]*|'') last=0 ;; esac
   age=$(( t - last ))
   if (( age < 0 || age > max_age )); then
@@ -220,7 +222,7 @@ watch_backup() {
     raise backup-unreported "no pull has reported to $BACKUP_MARKER - run ruby OPENBSD/bin/dr-pull on the operator Mac and check ~/pub5-dr/dr-pull.log"
     return 0
   fi
-  read last < "$BACKUP_MARKER"
+  read last < "$BACKUP_MARKER" || last=
   case $last in *[!0-9]*|'') last=0 ;; esac
   age=$(( t - last ))
   if (( age > BACKUP_MAX_AGE )); then

@@ -15,7 +15,7 @@ require_relative "client"
 module Studio
   class Doctor
     ROOT_OWNERS = %w[dilla selfie postpro repligen].freeze
-    ROOT_FILES = %w[README.md].freeze
+    ROOT_FILES = %w[README.md TODO.md].freeze
 
     STUDIO_ROOT = File.expand_path("..", __dir__).freeze
 
