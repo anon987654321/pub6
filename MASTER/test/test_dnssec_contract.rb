@@ -614,6 +614,9 @@ class DnssecContractTest < Minitest::Test
     assert_equal [["amber.nu", "amber"], ["lsangeles.com", "brgen"], ["ai.brgen.no", "master"]],
                  release.send(:ingress_probe_routes, current, previous: previous)
     assert_empty release.send(:ingress_probe_routes, current, previous: current)
+    # The installed relayd.conf routes with "match"; the same host and backend
+    # is an existing route, so MASTER does not join an Amber cutover.
+    assert_empty release.send(:ingress_probe_routes, current, previous: current.gsub("pass request", "match request"))
     assert_raises(Deploy::RailsRelease::Failure) do
       release.send(:ingress_probe_routes, current + %(pass request header "Host" value "foreign.example" forward to <brgen>\n), previous: previous)
     end
