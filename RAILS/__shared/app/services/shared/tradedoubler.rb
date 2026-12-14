@@ -308,18 +308,6 @@ module Shared
         ENV["TRADEDOUBLER_LANGUAGE"].presence # e.g. nb, no, en
       end
 
-      def cache_key(*parts)
-        ([ "td", market ] + parts.map(&:to_s)).join("_")
-      end
-
-      def cache_ttl_for(key_type)
-        if defined?(Shared::CachePolicy)
-          Shared::CachePolicy.ttl_for(key_type)
-        else
-          { search_results: 15.minutes }.fetch(key_type.to_sym, 15.minutes)
-        end
-      end
-
       private
 
       def import_search!(fid, category:, pages:)

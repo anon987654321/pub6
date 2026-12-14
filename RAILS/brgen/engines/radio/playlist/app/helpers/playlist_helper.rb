@@ -11,7 +11,7 @@ module PlaylistHelper
     if operator_station
       # Only the configured operator's explicitly published originals are admitted.
       # A display name alone is not proof of authorship.
-      return operator_local_tracks.first(63) + [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
+      return operator_local_tracks.first(63) + [ { title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" } ]
     end
 
     catalog = radio_tunnel_queue

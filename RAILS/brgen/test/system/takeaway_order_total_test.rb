@@ -135,8 +135,8 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     with_mobile_viewport do
       visit_city("takeaway", "/restaurants/#{@restaurant.to_param}")
       answer_first_visit
-      assert_selector ".takeaway-menu-jumps", visible: :all
-      assert_selector ".takeaway-menu-jumps .deal_cat", count: 2
+      assert_selector ".takeaway_menu_jumps", visible: :all
+      assert_selector ".takeaway_menu_jumps .deal_cat", count: 2
       assert_selector ".takeaway_basket_bar", visible: :all
       quantity = find("#takeaway_order_items_#{@soup.id}").ancestor(".takeaway_quantity")
       within(quantity) { find("button[data-step='up']").click }
@@ -152,8 +152,8 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
       answer_first_visit
       find(".menu_item_allergens_edit summary").click
       assert_selector ".menu_item_allergens_edit form", visible: :all
-      assert_selector ".menu-item-allergen-fields"
-      assert_no_selector "#takeaway-menu-order .menu-item-allergen-fields"
+      assert_selector ".menu_item_allergen_fields"
+      assert_no_selector "#takeaway-menu-order .menu_item_allergen_fields"
       check "allergens_stated_#{@soup.id}"
       assert_checked_field "allergens_stated_#{@soup.id}"
     end

@@ -113,7 +113,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_select ".radio_intro iframe[data-src*='WbpvBoV']"
     assert_select "[data-controller=radio-tunnel]" do |nodes|
       queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
-      assert_equal ["https://soundcloud.com/test-account-887027088"], queue.map { |track| track.fetch("soundcloud_url") }
+      assert_equal [ "https://soundcloud.com/test-account-887027088" ], queue.map { |track| track.fetch("soundcloud_url") }
     end
     get "/playlists"
     assert_response :success
@@ -137,7 +137,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
                          password: "password123", password_confirmation: "password123",
                          username: "other_#{SecureRandom.hex(3)}", city: @city)
     foreign_track = Playlist::Track.create!(user: other, title: "Foreign recording", privacy: "public")
-    [allowed, private_track, foreign_track].each do |track|
+    [ allowed, private_track, foreign_track ].each do |track|
       track.audio_file.attach(io: StringIO.new("ID3fake"), filename: "test.mp3", content_type: "audio/mpeg")
       playlist.add_track!(track, user: @user)
     end
@@ -147,7 +147,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-controller=radio-tunnel]" do |nodes|
       queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
-      assert_equal ["local-#{allowed.id}", "operator-soundcloud"], queue.map { |track| track.fetch("id") }
+      assert_equal [ "local-#{allowed.id}", "operator-soundcloud" ], queue.map { |track| track.fetch("id") }
       assert_equal "/hosted_tracks/#{allowed.id}/audio", queue.first.fetch("src")
     end
   ensure

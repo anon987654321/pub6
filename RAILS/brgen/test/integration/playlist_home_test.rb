@@ -32,7 +32,7 @@ class PlaylistHomeTest < ActionDispatch::IntegrationTest
 
     queue = JSON.parse(css_select(".radio_tunnel").first["data-radio-tunnel-tracks-value"])
     soundcloud = "https://soundcloud.com/test-account-887027088"
-    assert_equal [soundcloud], queue.select { |t| t["soundcloud_url"].present? }.map { |t| t["soundcloud_url"] }
+    assert_equal [ soundcloud ], queue.select { |t| t["soundcloud_url"].present? }.map { |t| t["soundcloud_url"] }
     assert queue.index { |t| t["soundcloud_url"] == soundcloud } == queue.size - 1,
            "the SoundCloud placeholder closes the queue"
   end
