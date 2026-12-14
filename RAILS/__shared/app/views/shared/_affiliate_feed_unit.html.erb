@@ -24,7 +24,7 @@
                   end %>
   <aside class="<%= unit_classes %>"
          aria-label="<%= unit_label %>"
-         <% unless post_feed %>
+         <% if brgen_surface && !post_feed %>
          data-controller="parallax-tilt"
          data-parallax-tilt-drift-value="<%= brgen_surface %>"
          data-action="pointermove->parallax-tilt#move pointerleave->parallax-tilt#leave"
@@ -32,7 +32,6 @@
     <% if post_feed %>
       <p class="affiliate_feed_label"><%= t("affiliate.sponsored") %></p>
       <p class="affiliate_feed_post_intro"><%= t("affiliate.feed_unit_intro") %></p>
-      <div class="affiliate_feed_post_card">
       <% deal = visible_deals.first %>
       <% amazon = deal.respond_to?(:source) && deal.source.to_s == "amazon" %>
       <% amazon_content = affiliate_product_content_allowed?(deal) %>
@@ -46,6 +45,9 @@
         outbound_click_surface_value: local_assigns[:surface].presence || "affiliate_feed",
         outbound_click_epi_value: click_epi
       } %>
+      <% has_media = restricted_amazon || deal.image_url.present? %>
+      <div class="affiliate_feed_post_card<%= " affiliate_feed_post_card--text" unless has_media %>">
+      <% if has_media %>
       <div class="affiliate_feed_post_media">
         <% if restricted_amazon %>
           <div class="affiliate_feed_post_media__restricted" aria-hidden="true">
@@ -59,10 +61,9 @@
             <%= image_tag deal.image_url, alt: deal.title.presence || t("affiliate.deal_alt"),
                           loading: "lazy", decoding: "async" %>
           <% end %>
-        <% else %>
-          <div class="affiliate_feed_post_media__empty" aria-hidden="true"></div>
         <% end %>
       </div>
+      <% end %>
       <div class="affiliate_feed_post_content">
         <header class="affiliate_feed_post_header">
           <span class="affiliate_feed_post_avatar" aria-hidden="true"><%= advertiser.first(1).upcase %></span>
@@ -108,20 +109,21 @@
       </hgroup>
     </header>
 
-    <div class="affiliate_feed_grid">
-      <% if brgen_surface %>
-        <%# The pen's three lines, laid over the collage; words, not links, so
-            each deal stays one plain paid link. %>
+    <% if brgen_surface %>
+        <%# The pen's three lines frame the collage without obscuring the links. %>
+        <div class="affiliate_feed_campaign" aria-hidden="true">
         <% %w[buy_now be_happy feel_good].each_with_index do |line, slot| %>
           <%= tag.span t("affiliate.cta.#{line}"), class: "affiliate_feed_cta affiliate_feed_cta--#{slot + 1}",
                        aria: { hidden: true } %>
         <% end %>
+        </div>
       <% end %>
+    <div class="affiliate_feed_grid">
       <% visible_deals.each_with_index do |deal, index| %>
         <% affiliate_depths = [0.06, 0.10, 0.14, 0.04, 0.12, 0.08, 0.15, 0.05] %>
         <% amazon = deal.respond_to?(:source) && deal.source.to_s == "amazon" %>
         <% amazon_content = affiliate_product_content_allowed?(deal) %>
-        <a class="affiliate_feed_tile<%= " affiliate_feed_tile--amazon" if amazon && !amazon_content %>"
+        <a class="affiliate_feed_tile<%= " affiliate_feed_tile--amazon" if amazon && !amazon_content %><%= " affiliate_feed_tile--text" if deal.image_url.blank? && (!amazon || amazon_content) %>"
            href="<%= deal.click_url %>"
            target="_blank"
            rel="noopener sponsored"
@@ -131,8 +133,10 @@
            data-outbound-click-merchant-value="<%= deal.merchant.presence || affiliate_program_label(deal) %>"
            data-outbound-click-surface-value="<%= local_assigns[:surface].presence || "affiliate_feed" %>"
            data-outbound-click-epi-value="<%= click_epi %>"
+           <% if brgen_surface %>
            data-parallax-tilt-target="tile"
-           data-parallax-tilt-depth="<%= affiliate_depths[index % affiliate_depths.length] %>">
+           data-parallax-tilt-depth="<%= affiliate_depths[index % affiliate_depths.length] %>"
+           <% end %>>
           <% if amazon && !amazon_content %>
             <span class="affiliate_feed_amazon_mark"><%= t("affiliate.amazon_label") %></span>
             <span class="affiliate_feed_title"><%= t("affiliate.amazon_shop") %></span>
@@ -151,6 +155,7 @@
             <% if deal.price.present? %>
               <span class="affiliate_feed_price"><%= deal.currency %> <%= deal.price %></span>
             <% end %>
+            <span class="affiliate_feed_tile_action"><%= t("affiliate.cta.view_offer") %> <span aria-hidden="true">↗</span></span>
             <span class="affiliate_feed_link_disclosure"><%= t("affiliate.paid_link") %></span>
             <% if deal.placeholder %>
               <span class="affiliate_feed_placeholder"><%= t("affiliate.placeholder_notice") %></span>

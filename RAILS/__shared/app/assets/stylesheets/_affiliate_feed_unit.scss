@@ -51,7 +51,10 @@
 .affiliate_feed_tile {
   min-width: 0;
   display: grid;
-  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-rows: auto auto 1fr auto auto auto;
+  align-content: start;
+  min-height: var(--tap-min);
+  overflow-wrap: anywhere;
   gap: var(--space-1);
   padding: 0 0 var(--space-2);
   border: 0;
@@ -75,9 +78,32 @@
 }
 
 .affiliate_feed_media img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.affiliate_feed_tile--text {
+  grid-template-rows: auto 1fr auto auto auto;
+  padding: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+
+.affiliate_feed_tile_action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  gap: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.affiliate_feed_tile:hover .affiliate_feed_tile_action,
+.affiliate_feed_tile:focus-visible .affiliate_feed_tile_action {
+  text-decoration: underline;
 }
 
 .affiliate_feed_source,
@@ -293,7 +319,6 @@
   grid-template-columns: minmax(88px, 31%) minmax(0, 1fr);
   min-height: 10rem;
   aspect-ratio: auto;
-  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--on-media) 24%, var(--cinema-backdrop));
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--cinema-backdrop) 90%, var(--on-media));
@@ -307,6 +332,8 @@
   min-height: 0;
   overflow: hidden;
   background: var(--cinema-backdrop);
+  border-start-start-radius: var(--radius-card);
+  border-end-start-radius: var(--radius-card);
 }
 
 .affiliate_feed_post_image_link {
@@ -325,8 +352,7 @@
   object-fit: contain;
 }
 
-.affiliate_feed_post_media__restricted,
-.affiliate_feed_post_media__empty {
+.affiliate_feed_post_media__restricted {
   display: flex;
   width: 100%;
   height: 100%;
@@ -380,6 +406,7 @@
 .affiliate_feed_post_identity { min-width: 0; }
 
 .affiliate_feed_post_merchant {
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--on-media);
   font-size: var(--text-small);
@@ -451,7 +478,7 @@
   z-index: var(--z-overlay);
   inset-block-start: calc(100% + var(--space-1));
   inset-inline-end: 0;
-  min-width: 9rem;
+  width: min(9rem, 65vw);
   padding: var(--space-2);
   border: 1px solid color-mix(in srgb, var(--on-media) 24%, var(--cinema-backdrop));
   border-radius: var(--radius-medium);
@@ -459,7 +486,9 @@
 }
 
 .affiliate_feed_post_menu_panel a {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
   padding: var(--space-2);
   color: var(--on-media);
   font-size: var(--text-small);
@@ -535,4 +564,50 @@
   .affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure, .affiliate_feed_price) {
     font-size: var(--text-small);
   }
+}
+
+// No image means a deliberate text card, not an empty photographic panel.
+.affiliate_feed_post_card.affiliate_feed_post_card--text {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.affiliate_voucher_list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.affiliate_voucher {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.affiliate_voucher p,
+.affiliate_voucher h3 { margin: 0; }
+
+.affiliate_voucher h3 { font-size: var(--text-base); }
+
+.affiliate_voucher_link {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+  text-underline-offset: 3px;
+}
+
+.affiliate_voucher code {
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--border);
+  color: var(--text);
 }
