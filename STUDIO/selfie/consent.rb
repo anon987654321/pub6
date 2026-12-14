@@ -62,7 +62,29 @@ module Studio
         source_scopes = SOURCE_PERMISSIONS[action]
         errors = []
 
-        unless subject_scopes && source_scopes
+        blocked = validate_request_gate(subject, directory, action)
+        return blocked if blocked
+        record_blocked = validate_consent_record_gate(subject, directory, errors)
+        return record_blocked if record_blocked
+
+        document = load_consent_document(subject, directory)
+        errors << "consent schema must be 1" unless document["schema"] == 1
+        errors << "consent subject must match #{subject.inspect}" unless document["subject"] == subject
+        errors.concat(check_subject_consent(document, directory:, subject_scopes:, action:))
+
+        rights_errors, evidence = check_source_rights(document, source_scopes:, action:)
+        errors.concat(rights_errors)
+        required = required_sources || required_source_sets(subject:, subject_directory: directory, action:)
+        collect_source_evidence_errors(evidence, required, directory:, source_scopes:, into: errors)
+
+        result(subject, directory, errors)
+      rescue Error, Psych::Exception, SystemCallError, IOError, EncodingError, ArgumentError, TypeError => error
+        result(subject, directory, ["cannot validate consent: #{error.class}: #{error.message}"])
+      end
+
+      # Returns a failing report, or nil when the request may proceed.
+      def validate_request_gate(subject, directory, action)
+        unless SUBJECT_PERMISSIONS[action] && SOURCE_PERMISSIONS[action]
           return result(subject, directory, ["unsupported consent action: #{action.inspect}"])
         end
         unless SUBJECT_NAME.match?(subject)
@@ -76,6 +98,13 @@ module Studio
           return result(subject, directory, ["subject directory must be owned by the current user and owner-only (0700)"])
         end
 
+        nil
+      end
+      private_class_method :validate_request_gate
+
+      # Appends the consent.yml mode error when the record survives the size
+      # gate; returns a failing report, or nil when validation may continue.
+      def validate_consent_record_gate(subject, directory, errors)
         consent_path = File.join(directory, "consent.yml")
         unless File.file?(consent_path) && !File.symlink?(consent_path)
           return result(subject, directory, ["private consent.yml is missing"])
@@ -83,17 +112,24 @@ module Studio
         errors << "consent.yml must be owner-only (mode 0600)" unless private_mode?(consent_path)
         return result(subject, directory, errors) if File.size(consent_path) > MAX_RECORD_BYTES
 
+        nil
+      end
+      private_class_method :validate_consent_record_gate
+
+      def load_consent_document(subject, directory)
+        consent_path = File.join(directory, "consent.yml")
         document = YAML.safe_load(
           File.read(consent_path, encoding: "UTF-8"),
           permitted_classes: [], permitted_symbols: [], aliases: false
         )
-        unless document.is_a?(Hash)
-          return result(subject, directory, ["consent.yml root must be a mapping"])
-        end
+        return result(subject, directory, ["consent.yml root must be a mapping"]) unless document.is_a?(Hash)
 
-        errors << "consent schema must be 1" unless document["schema"] == 1
-        errors << "consent subject must match #{subject.inspect}" unless document["subject"] == subject
+        document
+      end
+      private_class_method :load_consent_document
 
+      def check_subject_consent(document, directory:, subject_scopes:, action:)
+        errors = []
         subject_consent = document["subject_consent"]
         unless subject_consent.is_a?(Hash)
           errors << "subject_consent must be a mapping"
@@ -105,7 +141,12 @@ module Studio
           "subject_consent", subject_consent["evidence"], directory:,
           required_coverage: subject_scopes
         ))
+        errors
+      end
+      private_class_method :check_subject_consent
 
+      def check_source_rights(document, source_scopes:, action:)
+        errors = []
         rights = document["source_rights"]
         unless rights.is_a?(Hash)
           errors << "source_rights must be a mapping"
@@ -120,21 +161,21 @@ module Studio
           evidence = {}
         end
         evidence ||= {}
+        [errors, evidence]
+      end
+      private_class_method :check_source_rights
 
-        required = required_sources || required_source_sets(subject:, subject_directory: directory, action:)
+      def collect_source_evidence_errors(evidence, required, directory:, source_scopes:, into:)
         Array(required).each do |source|
           entry = evidence[source.to_s]
           unless entry
-            errors << "source-rights evidence is missing for #{source}"
+            into << "source-rights evidence is missing for #{source}"
             next
           end
-          errors.concat(validate_evidence(source.to_s, entry, directory:, required_coverage: source_scopes))
+          into.concat(validate_evidence(source.to_s, entry, directory:, required_coverage: source_scopes))
         end
-
-        result(subject, directory, errors)
-      rescue Error, Psych::Exception, SystemCallError, IOError, EncodingError, ArgumentError, TypeError => error
-        result(subject, directory, ["cannot validate consent: #{error.class}: #{error.message}"])
       end
+      private_class_method :collect_source_evidence_errors
 
       def require!(subject:, subject_directory:, required_sources: nil, action: :generation)
         report = validate(subject:, subject_directory:, required_sources:, action:)
@@ -156,26 +197,33 @@ module Studio
         Dir.glob(File.join(directory, "**", "*"), File::FNM_DOTMATCH).sort.each do |path|
           next if %w[. ..].include?(File.basename(path))
 
-          stat = File.lstat(path)
-          raise Error, "refusing symlink in source tree: #{path}" if stat.symlink?
-          if stat.directory?
-            unless stat.uid == Process.uid && (stat.mode & 0o077).zero?
-              raise Error, "nested source directory must be owner-only (0700): #{path}"
-            end
-            next
-          end
-          raise Error, "unsupported entry in source tree: #{path}" unless stat.file?
-          unless stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero?
-            raise Error, "source file must be singly-linked, owned by the current user and owner-only (0600): #{path}"
-          end
-
-          found_image = true if IMAGE_EXTENSIONS.include?(File.extname(path).downcase)
+          found_image = true if check_source_entry(path)
         end
         found_image
       rescue SystemCallError => error
         raise Error, "cannot inventory source directory #{directory}: #{error.class}: #{error.message}"
       end
       private_class_method :local_images?
+
+      # True when the entry is an image file; directories return false. Every
+      # permission violation raises, so each entry in the tree is always checked.
+      def check_source_entry(path)
+        stat = File.lstat(path)
+        raise Error, "refusing symlink in source tree: #{path}" if stat.symlink?
+        if stat.directory?
+          unless stat.uid == Process.uid && (stat.mode & 0o077).zero?
+            raise Error, "nested source directory must be owner-only (0700): #{path}"
+          end
+          return false
+        end
+        raise Error, "unsupported entry in source tree: #{path}" unless stat.file?
+        unless stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+          raise Error, "source file must be singly-linked, owned by the current user and owner-only (0600): #{path}"
+        end
+
+        IMAGE_EXTENSIONS.include?(File.extname(path).downcase)
+      end
+      private_class_method :check_source_entry
 
       def validate_evidence(source, entry, directory:, required_coverage:)
         unless SUBJECT_NAME.match?(source)

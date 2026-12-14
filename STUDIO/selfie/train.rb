@@ -44,24 +44,12 @@ module Studio
         # the whole batch before a paid upload or training request can begin.
         def run(subjects: SUBJECTS, timeout: DEFAULT_TIMEOUT, approve_spend_usd:)
           approved_budget = approved_budget!(approve_spend_usd)
-          timeout = Integer(timeout)
-          unless timeout.positive? && timeout <= MAXIMUM_TIMEOUT
-            raise ArgumentError, "training timeout must be between 1 and #{MAXIMUM_TIMEOUT} seconds"
-          end
-
-          minimum_seconds = BILLING.fetch("minimum_reservable_compute_seconds")
-          margin_seconds = BILLING.fetch("cancellation_margin_seconds")
-          maximum_seconds = (approved_budget / BILLING_RATE).floor
-          if maximum_seconds < minimum_reserved_seconds(minimum_seconds, margin_seconds)
-            raise Error, "approved spend ceiling is too small for the minimum #{minimum_seconds}s training window"
-          end
+          timeout = checked_timeout(timeout)
+          minimum_seconds, margin_seconds, maximum_seconds = billing_window_bounds(approved_budget)
 
           names = normalize_subjects(subjects)
           packages = names.map { |subject| prepare_subject!(subject) }
-          destinations = packages.map { |package| package.fetch("destination") }
-          unless destinations.uniq.length == destinations.length
-            raise Error, "each subject must have a distinct private Replicate destination"
-          end
+          validate_distinct_destinations!(packages)
           client = @client || Studio::ReplicateClient.new
 
           with_training_lock do
@@ -70,81 +58,9 @@ module Studio
             # ZIP is uploaded. A pre-existing public destination blocks the run.
             packages.each { |package| client.ensure_private_model!(package.fetch("destination")) }
 
-            results = []
-            spent = BigDecimal("0")
-            measured_seconds = BigDecimal("0")
-            spend_state = "MEASURED"
-            packages.each_with_index do |package, index|
-              remaining = approved_budget - spent
-              available_seconds = (remaining / BILLING_RATE).floor - margin_seconds
-              job_timeout = [timeout, available_seconds].min
-
-              if job_timeout < minimum_seconds
-                results << skipped_result(package, "SKIPPED_BUDGET", "remaining approved spend cannot reserve a useful training window")
-                next
-              end
-
-              result = train_subject!(
-                client, package, timeout: job_timeout, billing_rate: BILLING_RATE,
-                approved_budget_usd: approved_budget, reserved_timeout_seconds: job_timeout
-              )
-              results << result
-              next unless result["provider_request_dispatched"]
-
-              billing = result.fetch("billing")
-              unless billing["cost_status"] == "CALCULATED_FROM_PROVIDER_PREDICT_TIME_NOT_INVOICE"
-                spend_state = "SPEND_UNVERIFIED"
-                packages.drop(index + 1).each do |remaining_package|
-                  results << skipped_result(
-                    remaining_package, "SKIPPED_SPEND_UNVERIFIED",
-                    "a prior training request has no terminal provider compute metric"
-                  )
-                end
-                break
-              end
-
-              spent += BigDecimal(billing.fetch("calculated_cost_usd"))
-              measured_seconds += BigDecimal(billing.fetch("provider_compute_seconds"))
-              if spent > approved_budget
-                spend_state = "BUDGET_EXCEEDED"
-                packages.drop(index + 1).each do |remaining_package|
-                  results << skipped_result(remaining_package, "SKIPPED_BUDGET_EXCEEDED",
-                                            "measured provider compute exceeded the approved batch ceiling")
-                end
-                break
-              end
-            end
-
-            successful = results.length == packages.length &&
-                         results.all? { |result| result.fetch("status") == "TRAINED_NEEDS_LIKENESS_REVIEW" }
-            status = if spend_state == "BUDGET_EXCEEDED"
-                       "BUDGET_EXCEEDED"
-                     elsif spend_state == "SPEND_UNVERIFIED"
-                       "SPEND_UNVERIFIED"
-                     elsif successful
-                       "TRAINED_NEEDS_LIKENESS_REVIEW"
-                     else
-                       "PARTIAL_FAILURE"
-                     end
-            report = {
-              "status" => status,
-              "provider_training_jobs" => results.count { |result| result["provider_request_dispatched"] },
-              "spend" => {
-                "approved_batch_budget_usd" => decimal_string(approved_budget),
-                "rate_usd_per_second" => rate_string(BILLING_RATE),
-                "pricing_hardware" => BILLING.fetch("hardware"),
-                "pricing_verified_on" => BILLING.fetch("verified_on"),
-                "pricing_source" => BILLING.fetch("source"),
-                "maximum_compute_seconds_at_rate" => maximum_seconds,
-                "guard_kind" => "CLIENT_SIDE_TIMEOUT_AND_CANCEL_NOT_A_PROVIDER_HARD_CAP",
-                "measured_provider_compute_seconds" => decimal_string(measured_seconds),
-                "calculated_cost_usd_not_invoice" => decimal_string(spent),
-                "remaining_approved_usd" => decimal_string([approved_budget - spent, BigDecimal("0")].max),
-                "status" => spend_state
-              },
-              "results" => results,
-              "next_step" => "Compare each candidate model against that subject's approved source photographs. Set LIKELINESS_REVIEWED_VERSION only after human approval."
-            }
+            report = locked_batch_report(client, packages, approved_budget: approved_budget,
+                                         timeout: timeout, minimum_seconds: minimum_seconds,
+                                         margin_seconds: margin_seconds, maximum_seconds: maximum_seconds)
             append_spend_receipt!(report, subjects: names)
             report["spend_receipt"] = ".cache/training-spend.jsonl"
             report
@@ -152,6 +68,149 @@ module Studio
         end
 
         private
+
+        def checked_timeout(timeout)
+          timeout = Integer(timeout)
+          unless timeout.positive? && timeout <= MAXIMUM_TIMEOUT
+            raise ArgumentError, "training timeout must be between 1 and #{MAXIMUM_TIMEOUT} seconds"
+          end
+
+          timeout
+        end
+
+        # Batch-level billing bounds: the smallest useful training window and
+        # the compute ceiling the approved spend buys at the current rate.
+        def billing_window_bounds(approved_budget)
+          minimum_seconds = BILLING.fetch("minimum_reservable_compute_seconds")
+          margin_seconds = BILLING.fetch("cancellation_margin_seconds")
+          maximum_seconds = (approved_budget / BILLING_RATE).floor
+          if maximum_seconds < minimum_reserved_seconds(minimum_seconds, margin_seconds)
+            raise Error, "approved spend ceiling is too small for the minimum #{minimum_seconds}s training window"
+          end
+
+          [minimum_seconds, margin_seconds, maximum_seconds]
+        end
+
+        def validate_distinct_destinations!(packages)
+          destinations = packages.map { |package| package.fetch("destination") }
+          return if destinations.uniq.length == destinations.length
+
+          raise Error, "each subject must have a distinct private Replicate destination"
+        end
+
+        def locked_batch_report(client, packages, approved_budget:, timeout:, minimum_seconds:, margin_seconds:, maximum_seconds:)
+          results, spent, measured_seconds, spend_state = run_paid_batch!(
+            client, packages, approved_budget: approved_budget, timeout: timeout,
+            minimum_seconds: minimum_seconds, margin_seconds: margin_seconds
+          )
+
+          batch_report(packages, results, approved_budget: approved_budget, spent: spent,
+                       measured_seconds: measured_seconds, spend_state: spend_state,
+                       maximum_seconds: maximum_seconds)
+        end
+
+        def run_paid_batch!(client, packages, approved_budget:, timeout:, minimum_seconds:, margin_seconds:)
+          results = []
+          spent = BigDecimal("0")
+          measured_seconds = BigDecimal("0")
+          spend_state = "MEASURED"
+          packages.each_with_index do |package, index|
+            job_timeout = remaining_job_timeout(spent, approved_budget, timeout, margin_seconds)
+            if job_timeout < minimum_seconds
+              results << skipped_result(package, "SKIPPED_BUDGET", "remaining approved spend cannot reserve a useful training window")
+              next
+            end
+
+            result = train_subject!(client, package, timeout: job_timeout, billing_rate: BILLING_RATE,
+                                    approved_budget_usd: approved_budget, reserved_timeout_seconds: job_timeout)
+            results << result
+            next unless result["provider_request_dispatched"]
+
+            spent, measured_delta, stop = absorb_billing!(results, packages, index, result, spent, approved_budget)
+            measured_seconds += measured_delta if measured_delta
+            if stop
+              spend_state = stop
+              break
+            end
+          end
+          [results, spent, measured_seconds, spend_state]
+        end
+
+        def remaining_job_timeout(spent, approved_budget, timeout, margin_seconds)
+          available_seconds = ((approved_budget - spent) / BILLING_RATE).floor - margin_seconds
+          [timeout, available_seconds].min
+        end
+
+        # Accounts one dispatched result against the approved budget. Returns
+        # [spent, measured_seconds_delta, stop_reason]; a stop reason means the
+        # remaining packages were queued as skips and the loop must break.
+        def absorb_billing!(results, packages, index, result, spent, approved_budget)
+          billing = result.fetch("billing")
+          unless billing["cost_status"] == "CALCULATED_FROM_PROVIDER_PREDICT_TIME_NOT_INVOICE"
+            skip_remaining_packages!(results, packages, index + 1, "SKIPPED_SPEND_UNVERIFIED",
+                                     "a prior training request has no terminal provider compute metric")
+            return [spent, nil, "SPEND_UNVERIFIED"]
+          end
+
+          spent += BigDecimal(billing.fetch("calculated_cost_usd"))
+          measured_seconds = BigDecimal(billing.fetch("provider_compute_seconds"))
+          if spent > approved_budget
+            skip_remaining_packages!(results, packages, index + 1, "SKIPPED_BUDGET_EXCEEDED",
+                                     "measured provider compute exceeded the approved batch ceiling")
+            return [spent, measured_seconds, "BUDGET_EXCEEDED"]
+          end
+
+          [spent, measured_seconds, nil]
+        end
+
+        def skip_remaining_packages!(results, packages, from_index, status, reason)
+          packages.drop(from_index).each do |remaining_package|
+            results << skipped_result(remaining_package, status, reason)
+          end
+        end
+
+        def batch_report(packages, results, approved_budget:, spent:, measured_seconds:, spend_state:, maximum_seconds:)
+          successful = results.length == packages.length &&
+                       results.all? { |result| result.fetch("status") == "TRAINED_NEEDS_LIKENESS_REVIEW" }
+          status = batch_status(spend_state, successful)
+          {
+            "status" => status,
+            "provider_training_jobs" => results.count { |result| result["provider_request_dispatched"] },
+            "spend" => spend_summary(approved_budget: approved_budget, spent: spent,
+                                     measured_seconds: measured_seconds, spend_state: spend_state,
+                                     maximum_seconds: maximum_seconds),
+            "results" => results,
+            "next_step" => "Compare each candidate model against that subject's approved source photographs. Set LIKELINESS_REVIEWED_VERSION only after human approval."
+          }
+        end
+
+        def batch_status(spend_state, successful)
+          if spend_state == "BUDGET_EXCEEDED"
+            "BUDGET_EXCEEDED"
+          elsif spend_state == "SPEND_UNVERIFIED"
+            "SPEND_UNVERIFIED"
+          elsif successful
+            "TRAINED_NEEDS_LIKENESS_REVIEW"
+          else
+            "PARTIAL_FAILURE"
+          end
+        end
+
+        def spend_summary(approved_budget:, spent:, measured_seconds:, spend_state:, maximum_seconds:)
+          {
+            "approved_batch_budget_usd" => decimal_string(approved_budget),
+            "rate_usd_per_second" => rate_string(BILLING_RATE),
+            "pricing_hardware" => BILLING.fetch("hardware"),
+            "pricing_verified_on" => BILLING.fetch("verified_on"),
+            "pricing_source" => BILLING.fetch("source"),
+            "maximum_compute_seconds_at_rate" => maximum_seconds,
+            "guard_kind" => "CLIENT_SIDE_TIMEOUT_AND_CANCEL_NOT_A_PROVIDER_HARD_CAP",
+            "measured_provider_compute_seconds" => decimal_string(measured_seconds),
+            "calculated_cost_usd_not_invoice" => decimal_string(spent),
+            "remaining_approved_usd" => decimal_string([approved_budget - spent, BigDecimal("0")].max),
+            "status" => spend_state
+          }
+        end
 
         def approved_budget!(value)
           amount = BigDecimal(value.to_s)
@@ -242,28 +301,8 @@ module Studio
           path = spend_ledger_path
           flags = File::WRONLY | File::APPEND | File::NOFOLLOW
           File.open(path, flags) do |file|
-            path_stat = validate_private_ledger!(path)
-            opened_stat = file.stat
-            unless path_stat && path_stat.dev == opened_stat.dev && path_stat.ino == opened_stat.ino
-              raise Error, "training spend ledger changed while opening"
-            end
-            raise Error, "training spend ledger mode is not 0600" unless (opened_stat.mode & 0o777) == 0o600
-            raise Error, "cannot lock training spend ledger" unless file.flock(File::LOCK_EX)
-
-            safe_results = report.fetch("results").map do |result|
-              result.slice(
-                "subject", "status", "training_id", "model_version", "dataset_sha256",
-                "provider_request_dispatched", "provider_cancellation_confirmed", "billing", "reason"
-              )
-            end
-            record = {
-              "schema" => "studio.lora.training_spend.v1",
-              "recorded_at" => Time.now.utc.iso8601,
-              "subjects" => subjects,
-              "status" => report.fetch("status"),
-              "spend" => report.fetch("spend"),
-              "results" => safe_results
-            }
+            lock_spend_ledger!(file, path)
+            record = spend_ledger_record(report, subjects)
             file.write(JSON.generate(record) + "\n")
             file.flush
             file.fsync
@@ -273,6 +312,35 @@ module Studio
           path
         rescue SystemCallError, IOError => error
           raise Error, "could not persist private training spend receipt: #{error.class}"
+        end
+
+        # Confirms the opened ledger is still the private file it was created
+        # as, then takes the exclusive append lock.
+        def lock_spend_ledger!(file, path)
+          path_stat = validate_private_ledger!(path)
+          opened_stat = file.stat
+          unless path_stat && path_stat.dev == opened_stat.dev && path_stat.ino == opened_stat.ino
+            raise Error, "training spend ledger changed while opening"
+          end
+          raise Error, "training spend ledger mode is not 0600" unless (opened_stat.mode & 0o777) == 0o600
+          raise Error, "cannot lock training spend ledger" unless file.flock(File::LOCK_EX)
+        end
+
+        def spend_ledger_record(report, subjects)
+          safe_results = report.fetch("results").map do |result|
+            result.slice(
+              "subject", "status", "training_id", "model_version", "dataset_sha256",
+              "provider_request_dispatched", "provider_cancellation_confirmed", "billing", "reason"
+            )
+          end
+          {
+            "schema" => "studio.lora.training_spend.v1",
+            "recorded_at" => Time.now.utc.iso8601,
+            "subjects" => subjects,
+            "status" => report.fetch("status"),
+            "spend" => report.fetch("spend"),
+            "results" => safe_results
+          }
         end
 
         def normalize_subjects(subjects)
@@ -285,50 +353,15 @@ module Studio
         end
 
         def prepare_subject!(subject)
-          report = @validator.validate_subject(subject)
-          unless report["training_ready"] == true
-            blockers = Array(report["blockers"]).map { |item| item["detail"] || item["id"] }
-            raise Error, "#{subject} training preflight blocked: #{blockers.join("; ")}"
-          end
-
+          preflight_subject!(subject)
           subject_directory = File.join(@root, subject)
-          configuration = Studio::Visual::IdeaPicture.new(
-            subject:, subjects_root: @root
-          ).subject_configuration(action: :training)
-          destination = configuration["REPLICATE_DESTINATION"].to_s.strip
-          unless destination.match?(/\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/)
-            raise Error, "#{subject}: REPLICATE_DESTINATION in private subject.env must be owner/model"
-          end
-
-          model_directory = configuration["MODEL"].to_s.strip
-          model_directory = subject if model_directory.empty?
-          unless model_directory.match?(/\A[a-zA-Z0-9_.-]{1,96}\z/)
-            raise Error, "#{subject}: MODEL in private subject.env must be a simple directory name"
-          end
-
-          plan = load_plan(subject_directory)
-          raise Error, "#{subject}: training plan subject/schema mismatch" unless
-            plan.is_a?(Hash) && plan["schema"] == 1 && plan["subject"] == subject
-          raise Error, "#{subject}: plan destination/model directory mismatch" unless
-            plan["destination_env"] == "REPLICATE_DESTINATION" && plan["model_directory"] == model_directory
-
-          dataset_plan = plan.fetch("dataset")
-          dataset_relative = dataset_plan.fetch("path").to_s
-          raise Error, "#{subject}: caption extension differs from the shared standard" unless
-            dataset_plan.fetch("caption_ext") == STANDARD.fetch("dataset").fetch("caption_ext")
-          dataset = File.expand_path(dataset_relative, subject_directory)
-          dataset = private_dataset_directory!(dataset, subject_directory)
+          configuration = subject_training_configuration(subject)
+          destination = training_destination!(subject, configuration)
+          model_directory = training_model_directory!(subject, configuration)
+          plan = checked_plan(subject, subject_directory, model_directory)
+          dataset = training_dataset!(subject, subject_directory, plan.fetch("dataset"))
           digest = dataset_digest(dataset)
           zip_path = build_training_zip(subject, dataset, digest)
-
-          configured_steps = STANDARD.dig("subject_overrides", subject, "training_steps") ||
-                             STANDARD.fetch("replicate").fetch("training_steps")
-          training_steps = begin
-            Integer(configured_steps)
-          rescue TypeError, ArgumentError
-            raise Error, "#{subject}: training_steps must be an integer"
-          end
-          raise Error, "#{subject}: training_steps must be 400..1500" unless training_steps.between?(400, 1500)
 
           {
             "subject" => subject,
@@ -338,10 +371,76 @@ module Studio
             "destination" => destination,
             "model_directory" => model_directory,
             "trigger_word" => plan.fetch("trigger_word"),
-            "training_steps" => training_steps,
+            "training_steps" => training_steps!(subject),
             "lora_type" => STANDARD.fetch("replicate").fetch("lora_type"),
             "seed" => STANDARD.fetch("replicate").fetch("seed"),
           }
+        end
+
+        def preflight_subject!(subject)
+          report = @validator.validate_subject(subject)
+          return if report["training_ready"] == true
+
+          blockers = Array(report["blockers"]).map { |item| item["detail"] || item["id"] }
+          raise Error, "#{subject} training preflight blocked: #{blockers.join("; ")}"
+        end
+
+        def subject_training_configuration(subject)
+          Studio::Visual::IdeaPicture.new(
+            subject:, subjects_root: @root
+          ).subject_configuration(action: :training)
+        end
+
+        def training_destination!(subject, configuration)
+          destination = configuration["REPLICATE_DESTINATION"].to_s.strip
+          unless destination.match?(/\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/)
+            raise Error, "#{subject}: REPLICATE_DESTINATION in private subject.env must be owner/model"
+          end
+
+          destination
+        end
+
+        def training_model_directory!(subject, configuration)
+          model_directory = configuration["MODEL"].to_s.strip
+          model_directory = subject if model_directory.empty?
+          unless model_directory.match?(/\A[a-zA-Z0-9_.-]{1,96}\z/)
+            raise Error, "#{subject}: MODEL in private subject.env must be a simple directory name"
+          end
+
+          model_directory
+        end
+
+        def checked_plan(subject, subject_directory, model_directory)
+          plan = load_plan(subject_directory)
+          raise Error, "#{subject}: training plan subject/schema mismatch" unless
+            plan.is_a?(Hash) && plan["schema"] == 1 && plan["subject"] == subject
+          raise Error, "#{subject}: plan destination/model directory mismatch" unless
+            plan["destination_env"] == "REPLICATE_DESTINATION" && plan["model_directory"] == model_directory
+
+          plan
+        end
+
+        def training_dataset!(subject, subject_directory, dataset_plan)
+          dataset_relative = dataset_plan.fetch("path").to_s
+          unless dataset_plan.fetch("caption_ext") == STANDARD.fetch("dataset").fetch("caption_ext")
+            raise Error, "#{subject}: caption extension differs from the shared standard"
+          end
+
+          dataset = File.expand_path(dataset_relative, subject_directory)
+          private_dataset_directory!(dataset, subject_directory)
+        end
+
+        def training_steps!(subject)
+          configured_steps = STANDARD.dig("subject_overrides", subject, "training_steps") ||
+                             STANDARD.fetch("replicate").fetch("training_steps")
+          training_steps = begin
+            Integer(configured_steps)
+          rescue TypeError, ArgumentError
+            raise Error, "#{subject}: training_steps must be an integer"
+          end
+          raise Error, "#{subject}: training_steps must be 400..1500" unless training_steps.between?(400, 1500)
+
+          training_steps
         end
 
         def load_plan(subject_directory)
@@ -419,32 +518,41 @@ module Studio
           target = File.join(cache, "#{subject}_training_#{digest[0, 12]}_#{stamp}.zip")
 
           Dir.mktmpdir(".#{subject}-training-", cache) do |staging|
-            snapshot = File.join(staging, "dataset")
-            Dir.mkdir(snapshot, 0o700)
-            entries = dataset_entries(dataset)
-            entries.each do |name|
-              open_dataset_entry(dataset, name) do |source|
-                File.open(File.join(snapshot, name), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |destination|
-                  IO.copy_stream(source, destination)
-                end
-              end
-            end
+            snapshot, entries = snapshot_dataset(dataset, staging)
             raise Error, "dataset changed during packaging" unless dataset_digest(snapshot) == digest && dataset_digest(dataset) == digest
 
-            staged = File.join(staging, "training.zip")
-            stdout, stderr, status = Open3.capture3(
-              @zip_executable, "-q", "-X", staged, *entries.map { |name| "./#{name}" }, chdir: snapshot
-            )
-            unless status.success? && File.file?(staged) && File.size(staged).positive?
-              raise Error, "training ZIP creation failed: #{[stdout, stderr].join(" ").strip}"
-            end
-
-            File.chmod(0o600, staged)
-            File.rename(staged, target)
+            zip_dataset_snapshot!(snapshot, entries, target, staging)
           end
           target
         rescue Errno::ENOENT
           raise Error, "zip executable not found; install the system zip utility"
+        end
+
+        def snapshot_dataset(dataset, staging)
+          snapshot = File.join(staging, "dataset")
+          Dir.mkdir(snapshot, 0o700)
+          entries = dataset_entries(dataset)
+          entries.each do |name|
+            open_dataset_entry(dataset, name) do |source|
+              File.open(File.join(snapshot, name), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |destination|
+                IO.copy_stream(source, destination)
+              end
+            end
+          end
+          [snapshot, entries]
+        end
+
+        def zip_dataset_snapshot!(snapshot, entries, target, staging)
+          staged = File.join(staging, "training.zip")
+          stdout, stderr, status = Open3.capture3(
+            @zip_executable, "-q", "-X", staged, *entries.map { |name| "./#{name}" }, chdir: snapshot
+          )
+          unless status.success? && File.file?(staged) && File.size(staged).positive?
+            raise Error, "training ZIP creation failed: #{[stdout, stderr].join(" ").strip}"
+          end
+
+          File.chmod(0o600, staged)
+          File.rename(staged, target)
         end
 
         def secure_directory!(path)
@@ -464,21 +572,8 @@ module Studio
           begin
             upload_url = client.upload_zip(package.fetch("zip_path"), subject:)
             provider_request_dispatched = true
-            training = client.train_lora(
-              upload_url,
-              package.fetch("destination"),
-              trigger_word: package.fetch("trigger_word"),
-              training_steps: package.fetch("training_steps"),
-              lora_type: package.fetch("lora_type"),
-              seed: package.fetch("seed"),
-              timeout:,
-              wait: true,
-              subject:
-            )
-            billing = training_cost_receipt(training, billing_rate).merge(
-              "approved_batch_budget_usd" => decimal_string(approved_budget_usd),
-              "reserved_timeout_seconds" => reserved_timeout_seconds
-            )
+            training = start_training!(client, package, upload_url, subject, timeout)
+            billing = training_billing_receipt(training, billing_rate, approved_budget_usd, reserved_timeout_seconds)
             raise Error, "#{subject}: Replicate training did not succeed (#{training["status"]})" unless training["status"] == "succeeded"
 
             version_id = client.latest_version(package.fetch("destination"))
@@ -486,32 +581,61 @@ module Studio
 
             full_version = "#{package.fetch("destination")}:#{version_id}"
             manifest = write_candidate_manifest(package, full_version, training, billing:)
-            {
-              "subject" => subject,
-              "status" => "TRAINED_NEEDS_LIKENESS_REVIEW",
-              "training_id" => training["id"],
-              "model_version" => full_version,
-              "manifest" => File.basename(manifest),
-              "dataset_sha256" => package.fetch("dataset_sha256"),
-              "provider_request_dispatched" => true,
-              "provider_cancellation_confirmed" => training["client_cancel_confirmed"] == true,
-              "billing" => billing
-            }
+            successful_training_result(subject, package, training, billing, full_version, manifest)
           rescue StandardError => error
-            {
-              "subject" => subject,
-              "status" => "FAILED",
-              "error" => "#{error.class}: #{error.message.to_s[0, 500]}",
-              "dataset_sha256" => package.fetch("dataset_sha256"),
-              "provider_request_dispatched" => provider_request_dispatched,
-              "provider_cancellation_confirmed" => training.is_a?(Hash) && training["client_cancel_confirmed"] == true,
-              "billing" => billing || {
-                "cost_status" => (provider_request_dispatched ? "NOT_REPORTED_BY_PROVIDER" : "NOT_REQUESTED"),
-                "rate_usd_per_second" => rate_string(billing_rate),
-                "pricing_source" => BILLING.fetch("source")
-              }
-            }
+            failed_training_result(subject, package, provider_request_dispatched, training, billing, billing_rate, error)
           end
+        end
+
+        def start_training!(client, package, upload_url, subject, timeout)
+          client.train_lora(
+            upload_url,
+            package.fetch("destination"),
+            trigger_word: package.fetch("trigger_word"),
+            training_steps: package.fetch("training_steps"),
+            lora_type: package.fetch("lora_type"),
+            seed: package.fetch("seed"),
+            timeout:,
+            wait: true,
+            subject:
+          )
+        end
+
+        def training_billing_receipt(training, billing_rate, approved_budget_usd, reserved_timeout_seconds)
+          training_cost_receipt(training, billing_rate).merge(
+            "approved_batch_budget_usd" => decimal_string(approved_budget_usd),
+            "reserved_timeout_seconds" => reserved_timeout_seconds
+          )
+        end
+
+        def successful_training_result(subject, package, training, billing, full_version, manifest)
+          {
+            "subject" => subject,
+            "status" => "TRAINED_NEEDS_LIKENESS_REVIEW",
+            "training_id" => training["id"],
+            "model_version" => full_version,
+            "manifest" => File.basename(manifest),
+            "dataset_sha256" => package.fetch("dataset_sha256"),
+            "provider_request_dispatched" => true,
+            "provider_cancellation_confirmed" => training["client_cancel_confirmed"] == true,
+            "billing" => billing
+          }
+        end
+
+        def failed_training_result(subject, package, provider_request_dispatched, training, billing, billing_rate, error)
+          {
+            "subject" => subject,
+            "status" => "FAILED",
+            "error" => "#{error.class}: #{error.message.to_s[0, 500]}",
+            "dataset_sha256" => package.fetch("dataset_sha256"),
+            "provider_request_dispatched" => provider_request_dispatched,
+            "provider_cancellation_confirmed" => training.is_a?(Hash) && training["client_cancel_confirmed"] == true,
+            "billing" => billing || {
+              "cost_status" => (provider_request_dispatched ? "NOT_REPORTED_BY_PROVIDER" : "NOT_REQUESTED"),
+              "rate_usd_per_second" => rate_string(billing_rate),
+              "pricing_source" => BILLING.fetch("source")
+            }
+          }
         end
 
         def training_cost_receipt(training, rate)
@@ -551,29 +675,41 @@ module Studio
           path = File.join(model_directory, "replicate_training.json")
           raise Error, "refusing symlinked training manifest: #{path}" if File.symlink?(path)
 
+          backup_existing_manifest!(path, subject_directory)
+          write_manifest_atomically!(path, model_directory, manifest_document(package, version, training, billing))
+          path
+        end
+
+        def backup_existing_manifest!(path, subject_directory)
           if File.file?(path)
             stat = File.lstat(path)
             unless stat.file? && stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero?
               raise Error, "existing training manifest must be a private singly-linked regular file"
             end
-            previous = File.binread(path)
-            previous_name = "previous-training-#{Digest::SHA256.hexdigest(previous)[0, 12]}.json"
-            previous_path = File.join(subject_directory, ".cache", previous_name)
-            if File.exist?(previous_path) || File.symlink?(previous_path)
-              backup_stat = File.lstat(previous_path)
-              unless backup_stat.file? && !backup_stat.symlink? && backup_stat.uid == Process.uid &&
-                     backup_stat.nlink == 1 && (backup_stat.mode & 0o077).zero?
-                raise Error, "existing checkpoint backup must be a private singly-linked regular file"
-              end
-            else
-              File.open(previous_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(previous) }
-            end
+            checkpoint_backup!(path, subject_directory)
           elsif File.exist?(path)
             raise Error, "training manifest path is not a regular file"
           end
+        end
 
+        def checkpoint_backup!(path, subject_directory)
+          previous = File.binread(path)
+          previous_name = "previous-training-#{Digest::SHA256.hexdigest(previous)[0, 12]}.json"
+          previous_path = File.join(subject_directory, ".cache", previous_name)
+          if File.exist?(previous_path) || File.symlink?(previous_path)
+            backup_stat = File.lstat(previous_path)
+            unless backup_stat.file? && !backup_stat.symlink? && backup_stat.uid == Process.uid &&
+                   backup_stat.nlink == 1 && (backup_stat.mode & 0o077).zero?
+              raise Error, "existing checkpoint backup must be a private singly-linked regular file"
+            end
+          else
+            File.open(previous_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(previous) }
+          end
+        end
+
+        def manifest_document(package, version, training, billing)
           standard = STANDARD.fetch("replicate")
-          document = {
+          {
             "version" => version,
             "trainer" => standard.fetch("trainer"),
             "trainer_version" => standard.fetch("version"),
@@ -588,7 +724,9 @@ module Studio
             "likeness_review_required" => true,
             "trained_at" => Time.now.utc.iso8601,
           }
+        end
 
+        def write_manifest_atomically!(path, model_directory, document)
           Tempfile.create([".replicate-training-", ".json"], model_directory) do |file|
             file.chmod(0o600)
             file.write(JSON.pretty_generate(document) + "\n")
@@ -598,7 +736,6 @@ module Studio
             File.rename(file.path, path)
           end
           File.chmod(0o600, path)
-          path
         end
       end
 

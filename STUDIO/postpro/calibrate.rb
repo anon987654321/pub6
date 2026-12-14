@@ -171,19 +171,23 @@ module Postpro
       if options[:json]
         puts JSON.pretty_generate(receipt)
       else
-        puts "calibration: #{receipt.fetch("state")} (#{receipt.fetch("pair_count")} pairs, #{receipt.fetch("drifted_count")} drifted)"
-        receipt.fetch("pairs").each do |row|
-          verdict = row.fetch("verdict")
-          next if verdict.fetch("outside_axes").empty?
-
-          puts "  #{row.fetch("pair")}: outside #{verdict.fetch("outside_axes").join(", ")}"
-        end
-        puts receipt.fetch("limits")
+        print_calibration(receipt)
       end
       receipt.fetch("state") == "WITHIN_ENVELOPE" ? 0 : 1
     rescue Error, SystemCallError, IOError => error
       warn "BLOCKED: #{error.class}: #{error.message}"
       2
+    end
+
+    def print_calibration(receipt)
+      puts "calibration: #{receipt.fetch("state")} (#{receipt.fetch("pair_count")} pairs, #{receipt.fetch("drifted_count")} drifted)"
+      receipt.fetch("pairs").each do |row|
+        verdict = row.fetch("verdict")
+        next if verdict.fetch("outside_axes").empty?
+
+        puts "  #{row.fetch("pair")}: outside #{verdict.fetch("outside_axes").join(", ")}"
+      end
+      puts receipt.fetch("limits")
     end
   end
 end

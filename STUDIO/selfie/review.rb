@@ -170,6 +170,27 @@ module Studio
         end
 
         def build(candidate: false, profile: nil)
+          consent, references, review_consent = review_consents
+          profile = resolve_review_profile(candidate, profile)
+          version = prepare_review_subject(profile)
+          cache = File.join(@subject_directory, ".cache")
+          render_kind = candidate ? "UNAPPROVED_CANDIDATE" : "FINAL_SERIES"
+          output, renders = review_renders(candidate, cache, profile:)
+          sheet_path, reference_metrics, metrics, images = render_review_evidence(references, renders, output, candidate:)
+          report = review_report(
+            consent:, review_consent:, references:, renders:, images:, metrics:, reference_metrics:,
+            version:, render_kind:, profile:, sheet_path:, candidate:
+          )
+          write_private(File.join(output, "review.json"), JSON.pretty_generate(report) + "\n")
+          write_private(File.join(output, "index.html"), html_document(report))
+          review_result(output:, renders:, references:, render_kind:, sheet_path:, version:, candidate:)
+        end
+
+        private
+
+        # The consent gates run in the original order: the training gate first,
+        # then the reference files, then the separate likeness_review gate.
+        def review_consents
           consent = Consent.require!(
             subject: @subject, subject_directory: @subject_directory, action: :training
           )
@@ -178,10 +199,18 @@ module Studio
             subject: @subject, subject_directory: @subject_directory,
             action: :likeness_review, required_sources: ["evaluation_photographs"]
           )
+          [consent, references, review_consent]
+        end
+
+        def resolve_review_profile(candidate, profile)
           profile ||= candidate ? Quality.default_profile : latest_inference_profile
           profile = profile.to_s
           raise Error, "unknown inference profile #{profile.inspect}" unless Quality.profiles.key?(profile)
 
+          profile
+        end
+
+        def prepare_review_subject(profile)
           cache = File.join(@subject_directory, ".cache")
           secure_directory!(cache)
 
@@ -195,9 +224,10 @@ module Studio
             subject: @subject, subjects_root: @root, lora_only: true,
             inference_profile: profile
           )
-          version = picture.send(:still_model)
+          picture.send(:still_model)
+        end
 
-          render_kind = candidate ? "UNAPPROVED_CANDIDATE" : "FINAL_SERIES"
+        def review_renders(candidate, cache, profile:)
           if candidate
             output = new_review_directory(File.join(cache, "likeness-review"))
             renders = render_candidate_renders(output, profile:)
@@ -207,34 +237,34 @@ module Studio
             validate_render_count!(renders)
             output = new_review_directory(File.join(cache, "reviews"))
           end
+          [output, renders]
+        end
+
+        def render_review_evidence(references, renders, output, candidate:)
           sheet_path = File.join(output, "contact-sheet.jpg")
           write_contact_sheet(references, renders, sheet_path, render_label: candidate ? "CANDIDATE" : "RENDER")
           reference_metrics = measure_images(references)
           metrics = measure_images(renders)
           images = review_images(output, references, renders)
+          [sheet_path, reference_metrics, metrics, images]
+        end
 
-          report = {
+        def review_report(consent:, review_consent:, references:, renders:, images:, metrics:, reference_metrics:, version:, render_kind:, profile:, sheet_path:, candidate:)
+          {
             "schema" => "studio.lora.review.v1",
             "subject" => @subject,
             "model_version" => version,
             "render_kind" => render_kind,
             "render_count" => renders.length,
             "reference_count" => references.length,
-            "evaluation_set" => {
-              "kind" => "HELD_OUT",
-              "directory" => Quality.evaluation_directory_name,
-              "image_count" => references.length,
-              "disjoint_from_training" => true,
-            },
+            "evaluation_set" => evaluation_set(references),
             "inference_profile" => profile,
             "contact_sheet" => File.basename(sheet_path),
             "reference_measurements" => reference_metrics,
             "measurements" => metrics,
             "images" => images,
             "identity_assessment" => "NOT_AUTOMATED",
-            "quality_rubric" => QUALITY_RUBRIC.map do |id, description|
-              { "criterion" => id, "description" => description, "status" => "NOT_REVIEWED" }
-            end,
+            "quality_rubric" => review_rubric,
             "human_review_required" => true,
             "approval_field" => "LIKELINESS_REVIEWED_VERSION",
             "approval_instruction" => "Compare every full-size render with the independent held-out evaluation photographs. Do not approve a model from the contact sheet or image-quality metrics alone.",
@@ -243,8 +273,24 @@ module Studio
             "consent_valid" => consent.fetch("valid"),
             "review_consent_valid" => review_consent.fetch("valid"),
           }
-          write_private(File.join(output, "review.json"), JSON.pretty_generate(report) + "\n")
-          write_private(File.join(output, "index.html"), html_document(report))
+        end
+
+        def evaluation_set(references)
+          {
+            "kind" => "HELD_OUT",
+            "directory" => Quality.evaluation_directory_name,
+            "image_count" => references.length,
+            "disjoint_from_training" => true,
+          }
+        end
+
+        def review_rubric
+          QUALITY_RUBRIC.map do |id, description|
+            { "criterion" => id, "description" => description, "status" => "NOT_REVIEWED" }
+          end
+        end
+
+        def review_result(output:, renders:, references:, render_kind:, sheet_path:, version:, candidate:)
           {
             "subject" => @subject,
             "status" => "AWAITING_HUMAN_IDENTITY_REVIEW",
@@ -259,8 +305,6 @@ module Studio
             "provider_uploads" => 0,
           }
         end
-
-        private
 
         def require_training_ready!
           report = Validator.new(root: @root).validate_subject(@subject)
@@ -350,17 +394,32 @@ module Studio
           reference_rows = measurement_rows(report.fetch("reference_measurements"))
           render_pixel_rows = pixel_diagnostic_rows(report.fetch("measurements"))
           reference_pixel_rows = pixel_diagnostic_rows(report.fetch("reference_measurements"))
-          rubric_rows = Array(report["quality_rubric"]).map do |item|
+          rubric_rows = review_rubric_rows(report)
+          gallery = review_gallery(report)
+          html_document_head(report) +
+            html_review_sections(report, rubric_rows, gallery) +
+            html_holdout_tables(report, reference_rows, reference_pixel_rows) +
+            html_generated_tables(report, render_rows, render_pixel_rows)
+        end
+
+        def review_rubric_rows(report)
+          Array(report["quality_rubric"]).map do |item|
             "<li><strong>#{escape_html(item.fetch("criterion"))}</strong> — " \
               "#{escape_html(item.fetch("description"))} <em>#{escape_html(item.fetch("status"))}</em></li>"
           end.join("\n")
-          gallery = report.fetch("images").map do |entry|
+        end
+
+        def review_gallery(report)
+          report.fetch("images").map do |entry|
             relative = escape_html(entry.fetch("relative_path"))
             label = escape_html(entry.fetch("role"))
             filename = escape_html(entry.fetch("file"))
             "<figure><a href=\"#{relative}\"><img src=\"#{relative}\" loading=\"lazy\" alt=\"#{label}: #{filename}\"></a>" \
               "<figcaption><strong>#{label}</strong><br>#{filename} · open full resolution</figcaption></figure>"
           end.join("\n")
+        end
+
+        def html_document_head(report)
           <<~HTML
             <!doctype html>
             <html lang="en">
@@ -368,7 +427,19 @@ module Studio
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Private likeness review — #{escape_html(@subject)}</title>
-              <style>
+            #{html_styles}
+            </head>
+            <body>
+              <h1>Private likeness review — #{escape_html(@subject)} — #{escape_html(report.fetch("render_kind"))}</h1>
+              <p>Candidate model: <code>#{escape_html(report.fetch("model_version"))}</code></p>
+              <p class="warning">Identity and photographic verdicts: NOT REVIEWED. Compare every full-size render with the independent holdout photographs. Do not approve from a contact sheet or image metrics alone.</p>
+              <p>Inference profile: <code>#{escape_html(report.fetch("inference_profile", Quality.default_profile))}</code>. A profile remains experimental until reviewed against the same holdout set.</p>
+          HTML
+        end
+
+        def html_styles
+          <<~HTML
+            <style>
                 :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
                 body { max-width: 1320px; margin: 36px auto; padding: 0 24px; color: #171717; }
                 img { display: block; width: 100%; height: auto; border: 1px solid #bbb; }
@@ -381,30 +452,39 @@ module Studio
                 figure img { aspect-ratio: 4 / 5; object-fit: contain; background: #eee; }
                 figcaption { padding-top: 8px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
               </style>
-            </head>
-            <body>
-              <h1>Private likeness review — #{escape_html(@subject)} — #{escape_html(report.fetch("render_kind"))}</h1>
-              <p>Candidate model: <code>#{escape_html(report.fetch("model_version"))}</code></p>
-              <p class="warning">Identity and photographic verdicts: NOT REVIEWED. Compare every full-size render with the independent holdout photographs. Do not approve from a contact sheet or image metrics alone.</p>
-              <p>Inference profile: <code>#{escape_html(report.fetch("inference_profile", Quality.default_profile))}</code>. A profile remains experimental until reviewed against the same holdout set.</p>
-              <h2>Human photographic review</h2>
-              <p>Inspect every render at full size. Record each criterion as PASS, FAIL or INCONCLUSIVE outside this generated report; none is approved automatically.</p>
-              <ul>#{rubric_rows}</ul>
-              <img src="contact-sheet.jpg" alt="#{Integer(report.fetch("reference_count"))} held-out evaluation photographs and #{Integer(report.fetch("render_count"))} #{report.fetch("render_kind") == "UNAPPROVED_CANDIDATE" ? "candidate" : "final"} portraits">
-              <h2>Full-resolution source and render files</h2>
-              <div class="gallery">#{gallery}</div>
-              <h2>Independent holdout measurements</h2>
-              <p>Whole-frame texture, specular spread, clipping and tonal range are diagnostic proxies, not face recognition.</p>
-              <table>
-                <thead><tr><th>Reference</th><th>Texture</th><th>Specular spread</th><th>Clipping</th><th>Tonal range</th></tr></thead>
-                <tbody>#{reference_rows}</tbody>
-              </table>
-              <h3>Sampled pixel diagnostics — held-out photographs</h3>
-              <p>Dimensions, decoded-sRGB linear-light exposure, clipping, tonal spread and RMS contrast. These diagnostics do not assess composition, focus, expression or likeness.</p>
-              <table>
-                <thead><tr><th>File</th><th>Dimensions</th><th>Mean luminance</th><th>p01 / p99</th><th>Clipped highlights</th><th>Clipped shadows</th><th>Tonal spread</th><th>RMS contrast</th></tr></thead>
-                <tbody>#{reference_pixel_rows}</tbody>
-              </table>
+          HTML
+        end
+
+        def html_review_sections(report, rubric_rows, gallery)
+          <<~HTML
+                <h2>Human photographic review</h2>
+                <p>Inspect every render at full size. Record each criterion as PASS, FAIL or INCONCLUSIVE outside this generated report; none is approved automatically.</p>
+                <ul>#{rubric_rows}</ul>
+                <img src="contact-sheet.jpg" alt="#{Integer(report.fetch("reference_count"))} held-out evaluation photographs and #{Integer(report.fetch("render_count"))} #{report.fetch("render_kind") == "UNAPPROVED_CANDIDATE" ? "candidate" : "final"} portraits">
+                <h2>Full-resolution source and render files</h2>
+                <div class="gallery">#{gallery}</div>
+          HTML
+        end
+
+        def html_holdout_tables(report, reference_rows, reference_pixel_rows)
+          <<~HTML
+                <h2>Independent holdout measurements</h2>
+                <p>Whole-frame texture, specular spread, clipping and tonal range are diagnostic proxies, not face recognition.</p>
+                <table>
+                  <thead><tr><th>Reference</th><th>Texture</th><th>Specular spread</th><th>Clipping</th><th>Tonal range</th></tr></thead>
+                  <tbody>#{reference_rows}</tbody>
+                </table>
+                <h3>Sampled pixel diagnostics — held-out photographs</h3>
+                <p>Dimensions, decoded-sRGB linear-light exposure, clipping, tonal spread and RMS contrast. These diagnostics do not assess composition, focus, expression or likeness.</p>
+                <table>
+                  <thead><tr><th>File</th><th>Dimensions</th><th>Mean luminance</th><th>p01 / p99</th><th>Clipped highlights</th><th>Clipped shadows</th><th>Tonal spread</th><th>RMS contrast</th></tr></thead>
+                  <tbody>#{reference_pixel_rows}</tbody>
+                </table>
+          HTML
+        end
+
+        def html_generated_tables(report, render_rows, render_pixel_rows)
+          <<~HTML
               <h2>Generated image measurements</h2>
               <table>
                 <thead><tr><th>File</th><th>Texture</th><th>Specular spread</th><th>Clipping</th><th>Tonal range</th></tr></thead>

@@ -93,14 +93,7 @@ def print_film(image, stock = :kodak_2383, intensity = 0.70)
   img_f = developed.cast("float") / 255.0
   luma = developed.colourspace("b-w").cast("float") / 255.0
   if pdata[:warmth]
-    hi_mask = luma ** 2.8
-    sh_mask = luma.linear(-1, 1) ** 2.8
-    r, g, b = img_f.bandsplit
-    img_f = Vips::Image.bandjoin([
-      clamp01(r + hi_mask * pdata[:warmth] * 0.8),
-      clamp01(g + hi_mask * pdata[:warmth] * 0.15),
-      clamp01(b - hi_mask * pdata[:warmth] * 0.35 + sh_mask * (pdata[:cool_shadow] || 0)),
-    ])
+    img_f = print_warmth(img_f, luma, pdata)
   end
   if pdata[:grain].to_i > 0
     amp = pdata[:grain] * 0.25 / 255.0
@@ -110,6 +103,17 @@ def print_film(image, stock = :kodak_2383, intensity = 0.70)
   safe_cast(image * (1.0 - intensity) + safe_cast(img_f * 255.0) * intensity)
 rescue StandardError => e
   $logger.error "print_film: #{e.message}"; image
+end
+
+def print_warmth(img_f, luma, pdata)
+  hi_mask = luma ** 2.8
+  sh_mask = luma.linear(-1, 1) ** 2.8
+  r, g, b = img_f.bandsplit
+  Vips::Image.bandjoin([
+    clamp01(r + hi_mask * pdata[:warmth] * 0.8),
+    clamp01(g + hi_mask * pdata[:warmth] * 0.15),
+    clamp01(b - hi_mask * pdata[:warmth] * 0.35 + sh_mask * (pdata[:cool_shadow] || 0)),
+  ])
 end
 
 def paper_texture(image, intensity = 0.35)

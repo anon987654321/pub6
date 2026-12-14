@@ -355,6 +355,14 @@ module Studio
 
     def run_cli(argv)
       options = { size: 420, count: 900, seed: 0, frames: 48, tone: :dark, margin: DEFAULT_MARGIN }
+      parse_options_and_run_mode(argv, options)
+      0
+    rescue Unavailable, ArgumentError => e
+      warn "particle logo: #{e.message}"
+      1
+    end
+
+    def parse_options_and_run_mode(argv, options)
       source_path = AMBER_REFERENCE
       mode = :demo
       parser = OptionParser.new do |p|
@@ -377,6 +385,10 @@ module Studio
       parser.parse!(argv)
 
       source = Source.from_file(source_path)
+      run_selected_mode(mode, source, options)
+    end
+
+    def run_selected_mode(mode, source, options)
       case mode
       when :film
         paths = render_frames(source, out_dir: options[:dir], frames: options[:frames],
@@ -384,28 +396,32 @@ module Studio
                                       seed: options[:seed], tone: options[:tone])
         puts "particle logo: #{paths.length} frames -> #{options[:dir]}"
       when :still
-        width, height = fit(options[:size], source.view_box)
-        field = Field.new(source, width: width, height: height, count: options[:count],
-                                  seed: options[:seed], tone: options[:tone])
-        File.write(options[:file], field.frame(0.7))
-        puts "particle logo: still -> #{options[:file]}"
+        write_still(source, options)
       when :homes
         File.write(options[:file], homes_json(source, size: options[:size], count: options[:count],
                                                       seed: options[:seed], tone: options[:tone]))
         puts "particle logo: homes -> #{options[:file]}"
       else
-        raise ArgumentError, "--demo needs --out FILE" if options[:out].to_s.empty?
-        raise ArgumentError, "--demo needs AUDIO" if options[:audio].to_s.empty?
-
-        render_demo(source: source, audio: options[:audio], out: options[:out],
-                    size: options[:size], count: options[:count], seed: options[:seed],
-                    fps: options.fetch(:fps, 12), margin: options[:margin], tone: options[:tone])
-        puts "particle logo: demo -> #{options[:out]}"
+        write_demo(source, options)
       end
-      0
-    rescue Unavailable, ArgumentError => e
-      warn "particle logo: #{e.message}"
-      1
+    end
+
+    def write_still(source, options)
+      width, height = fit(options[:size], source.view_box)
+      field = Field.new(source, width: width, height: height, count: options[:count],
+                                seed: options[:seed], tone: options[:tone])
+      File.write(options[:file], field.frame(0.7))
+      puts "particle logo: still -> #{options[:file]}"
+    end
+
+    def write_demo(source, options)
+      raise ArgumentError, "--demo needs --out FILE" if options[:out].to_s.empty?
+      raise ArgumentError, "--demo needs AUDIO" if options[:audio].to_s.empty?
+
+      render_demo(source: source, audio: options[:audio], out: options[:out],
+                  size: options[:size], count: options[:count], seed: options[:seed],
+                  fps: options.fetch(:fps, 12), margin: options[:margin], tone: options[:tone])
+      puts "particle logo: demo -> #{options[:out]}"
     end
   end
 end

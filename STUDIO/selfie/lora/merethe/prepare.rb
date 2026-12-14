@@ -105,32 +105,70 @@ module Studio
     end
 
     def prepare!
+      prepare_prerequisites!
+      missing = CURATED_CAPTIONS.keys.reject { |name| verified_original?(name) }
+      additional, invalid = additional_images
+      captions_missing = additional_caption_problems(additional, invalid)
+      report = prepare_report(missing, invalid, additional, captions_missing)
+
+      unless report.fetch("status") == "READY_FOR_OPERATOR_REVIEW"
+        write_report(report)
+        return report
+      end
+
+      staging_root = Dir.mktmpdir("merethe-prepare-", CACHE_ROOT)
+      publication = publish_staged_preparation!(additional, staging_root)
+      report["dataset_zip"] = ZIP_PATH
+      report["previous_prepared_archive"] = publication.fetch("archive_root") if publication["archive_root"]
+      report["archived_prepared_artifacts"] = publication.fetch("archived")
+      report["status"] = "READY_FOR_OPERATOR_REVIEW"
+      write_report(report)
+      report
+    rescue StandardError => error
+      prepare_error_report(error, staging_root)
+    ensure
+      # Remove only an empty staging directory. Never recursively discard staged assets.
+      remove_empty_staging(staging_root)
+    end
+
+    # Restore private modes, then demand a valid private training consent
+    # before any dataset construction begins.
+    def prepare_prerequisites!
       migrate_legacy_local_data!
       secure_directory(SUBJECT_ROOT)
       require_training_consent!
       secure_directory(SOURCE_ROOT)
       secure_directory(CACHE_ROOT)
+    end
+    private_class_method :prepare_prerequisites!
 
-      missing = CURATED_CAPTIONS.keys.reject { |name| verified_original?(name) }
-      additional, invalid = additional_images
+    def additional_caption_problems(additional, invalid)
       captions_missing = additional.select { |item| item[:caption].nil? || item[:caption].empty? }
       captions_missing.each { |item| invalid << "#{item[:name]}: missing .txt caption" }
       invalid.concat(additional.filter_map { |item| "#{item[:name]}: caption must contain #{TRIGGER_WORD}" unless item[:caption].to_s.match?(/\b#{Regexp.escape(TRIGGER_WORD)}\b/i) })
+      captions_missing
+    end
+    private_class_method :additional_caption_problems
 
+    def blocked_status(missing, invalid, candidate_count)
+      if missing.any?
+        "BLOCKED_MISSING_RECOVERED_SOURCES"
+      elsif invalid.any?
+        "BLOCKED_INVALID_ADDITIONAL_IMAGES"
+      elsif candidate_count < MIN_IMAGES
+        "BLOCKED_NEED_MORE_IMAGES"
+      elsif candidate_count > MAX_IMAGES
+        "BLOCKED_TOO_MANY_IMAGES"
+      else
+        "READY_FOR_OPERATOR_REVIEW"
+      end
+    end
+    private_class_method :blocked_status
+
+    def prepare_report(missing, invalid, additional, captions_missing)
       candidate_count = CURATED_CAPTIONS.length + additional.length - captions_missing.length
-      status = if missing.any?
-                 "BLOCKED_MISSING_RECOVERED_SOURCES"
-               elsif invalid.any?
-                 "BLOCKED_INVALID_ADDITIONAL_IMAGES"
-               elsif candidate_count < MIN_IMAGES
-                 "BLOCKED_NEED_MORE_IMAGES"
-               elsif candidate_count > MAX_IMAGES
-                 "BLOCKED_TOO_MANY_IMAGES"
-               else
-                 "READY_FOR_OPERATOR_REVIEW"
-               end
-
-      report = {
+      status = blocked_status(missing, invalid, candidate_count)
+      {
         "status" => status,
         "source_commit" => SOURCE_COMMIT,
         "source_count" => SOURCE_FILES.length,
@@ -150,29 +188,27 @@ module Studio
         "training_started" => false,
         "provider_upload_started" => false
       }
+    end
+    private_class_method :prepare_report
 
-      unless status == "READY_FOR_OPERATOR_REVIEW"
-        write_report(report)
-        return report
-      end
-
-      staging_root = Dir.mktmpdir("merethe-prepare-", CACHE_ROOT)
+    # Build the dataset and ZIP inside the private staging directory, then
+    # publish both through the archive-then-rename protocol.
+    def publish_staged_preparation!(additional, staging_root)
       staging_dataset = File.join(staging_root, "dataset")
       staging_zip = File.join(staging_root, "merethe_training.zip")
       build_dataset(additional, dataset_root: staging_dataset)
       zip_dataset!(dataset_root: staging_dataset, zip_path: staging_zip)
-      publication = publish_prepared_artifacts!(
+      publish_prepared_artifacts!(
         staged_dataset: staging_dataset,
         staged_zip: staging_zip,
         staging_root:
       )
-      report["dataset_zip"] = ZIP_PATH
-      report["previous_prepared_archive"] = publication.fetch("archive_root") if publication["archive_root"]
-      report["archived_prepared_artifacts"] = publication.fetch("archived")
-      report["status"] = "READY_FOR_OPERATOR_REVIEW"
-      write_report(report)
-      report
-    rescue StandardError => error
+    end
+    private_class_method :publish_staged_preparation!
+
+    # A failed preparation records the blocked state without deleting
+    # anything; staged material is reported so the operator can recover it.
+    def prepare_error_report(error, staging_root)
       report = {
         "status" => "BLOCKED_PREPARATION_ERROR",
         "error" => "#{error.class}: #{error.message}",
@@ -188,11 +224,14 @@ module Studio
         warn("merethe-prepare: could not write report: #{error.class}: #{error.message}")
       end
       report
-    ensure
-      # Remove only an empty staging directory. Never recursively discard staged assets.
+    end
+    private_class_method :prepare_error_report
+
+    def remove_empty_staging(staging_root)
       Dir.rmdir(staging_root) if staging_root && File.directory?(staging_root) &&
                                 !File.symlink?(staging_root) && Dir.empty?(staging_root)
     end
+    private_class_method :remove_empty_staging
 
     # Stage both artefacts on the same filesystem. Every previous prepared
     # dataset and ZIP is moved into a permanent private archive before the new

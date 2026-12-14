@@ -25,6 +25,17 @@ module Studio
         directory = File.expand_path(directory)
         raise ArgumentError, "output directory must not exist" if File.exist?(directory) || File.symlink?(directory)
 
+        duration = probed_duration(clip)
+        Dir.mkdir(directory, 0o700)
+        source_sha = Digest::SHA256.file(clip).hexdigest
+        frames = count.times.map { |index| extract_frame(clip, directory, index, duration, count) }
+        receipt = { "source_sha256" => source_sha, "duration" => duration,
+                    "frames" => frames, "review" => "NOT_REVIEWED", "provider_calls" => 0 }
+        write_frames_receipt(directory, receipt)
+        receipt
+      end
+
+      def probed_duration(clip)
         stdout, _, status = Studio::Subprocess.capture3(
           "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
           "format=duration", "-of", "json", clip, timeout: 30
@@ -33,26 +44,26 @@ module Studio
         duration = Float(JSON.parse(stdout).fetch("format").fetch("duration"))
         raise "invalid clip duration" unless duration.finite? && duration.positive? && duration <= 3600
 
-        Dir.mkdir(directory, 0o700)
-        source_sha = Digest::SHA256.file(clip).hexdigest
-        frames = count.times.map do |index|
-          seconds = duration * (index + 0.5) / count
-          path = File.join(directory, format("frame_%02d.png", index + 1))
-          _, _, status = Studio::Subprocess.capture3(
-            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-n",
-            "-ss", format("%.6f", seconds), "-i", clip, "-map", "0:v:0",
-            "-frames:v", "1", path, timeout: 60
-          )
-          raise "could not extract frame #{index + 1}" unless status.success? && File.file?(path) && File.size?(path)
-          File.chmod(0o600, path)
-          { "path" => path, "requested_seconds" => seconds, "sha256" => Digest::SHA256.file(path).hexdigest }
-        end
-        receipt = { "source_sha256" => source_sha, "duration" => duration,
-                    "frames" => frames, "review" => "NOT_REVIEWED", "provider_calls" => 0 }
+        duration
+      end
+
+      def extract_frame(clip, directory, index, duration, count)
+        seconds = duration * (index + 0.5) / count
+        path = File.join(directory, format("frame_%02d.png", index + 1))
+        _, _, status = Studio::Subprocess.capture3(
+          "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-n",
+          "-ss", format("%.6f", seconds), "-i", clip, "-map", "0:v:0",
+          "-frames:v", "1", path, timeout: 60
+        )
+        raise "could not extract frame #{index + 1}" unless status.success? && File.file?(path) && File.size?(path)
+        File.chmod(0o600, path)
+        { "path" => path, "requested_seconds" => seconds, "sha256" => Digest::SHA256.file(path).hexdigest }
+      end
+
+      def write_frames_receipt(directory, receipt)
         File.open(File.join(directory, "frames.json"), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
           file.write(JSON.pretty_generate(receipt))
         end
-        receipt
       end
 
       def last_frame(clip, out:)

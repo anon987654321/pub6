@@ -96,28 +96,13 @@ module Studio
         # fill the disk; the default is the largest thing a run fetches, a trainer
         # tar. A failed fetch leaves no partial file.
         def download_url(url, path, max_bytes: MAX_DOWNLOAD_BYTES, timeout: 600)
-          uri = URI(url.to_s)
-          raise ArgumentError, "refusing non-https download url" unless uri.is_a?(URI::HTTPS) && uri.port == 443
-          raise ArgumentError, "refusing download URL credentials" unless uri.userinfo.nil?
-          raise ArgumentError, "refusing download URL fragment" unless uri.fragment.nil?
-          raise ArgumentError, "refusing download from untrusted host: #{uri.host}" unless uri.host.to_s.match?(ALLOWED_DOWNLOAD_HOST)
-
+          uri = validated_download_uri!(url)
           max_bytes = Integer(max_bytes)
           raise ArgumentError, "download byte limit must be positive" unless max_bytes.positive?
           timeout = operation_timeout!(timeout, "download timeout")
           deadline = monotonic_now + timeout
 
-          target = File.expand_path(path.to_s)
-          basename = File.basename(target)
-          raise ArgumentError, "download target must name a file" if basename.empty? || basename == File::SEPARATOR
-
-          directory = File.dirname(target)
-          FileUtils.mkdir_p(directory)
-          directory = File.realpath(directory)
-          target = File.join(directory, basename)
-          raise ArgumentError, "refusing to replace a symlink download target" if File.symlink?(target)
-          raise ArgumentError, "download target exists and is not a regular file" if File.exist?(target) && !File.file?(target)
-          mode = File.file?(target) ? File.stat(target).mode & 0o7777 : 0o640
+          target, directory, mode = prepare_download_target!(path)
           # Validate filesystem state before DNS activity; an invalid target must
           # not cause even a provider hostname lookup.
           pin = ReplicateClient.public_download_address!(uri.host)
@@ -125,35 +110,7 @@ module Studio
           # Keep the old output intact until the entire response has passed its
           # status, byte-limit and monotonic-deadline checks. The temporary lives
           # beside the canonical target so the final rename stays atomic.
-          Tempfile.create(["replicate-download-", ".part"], directory, binmode: true) do |file|
-            # A proxy inherited from the environment would route around ipaddr=
-            # and send the request to a different socket destination.
-            http = Net::HTTP.new(uri.host, uri.port, nil)
-            raise SocketError, "Net::HTTP cannot pin Replicate destination" unless http.respond_to?(:ipaddr=)
-            http.ipaddr = pin
-            http.use_ssl = true
-            http.open_timeout = [OPEN_TIMEOUT_SECONDS, timeout].min
-            http.read_timeout = [READ_TIMEOUT_SECONDS, timeout].min
-            http.write_timeout = [WRITE_TIMEOUT_SECONDS, timeout].min
-            http.start do |conn|
-              conn.request_get(uri.request_uri) do |res|
-                raise "download failed #{res.code}" unless res.code.to_i.between?(200, 299)
-                raise "download over #{max_bytes} bytes" if res["content-length"].to_s.to_i > max_bytes
-
-                write_capped(res, file, max_bytes, deadline:)
-              end
-            end
-            raise IOError, "Replicate download exceeded its #{timeout}s deadline" if monotonic_now >= deadline
-            raise ArgumentError, "refusing to replace a symlink download target" if File.symlink?(target)
-            raise ArgumentError, "download target became a non-regular file" if File.exist?(target) && !File.file?(target)
-
-            file.flush
-            file.fsync
-            File.chmod(mode, file.path)
-
-            file.close
-            File.rename(file.path, target)
-          end
+          stream_download_to_target(uri, pin, target, directory, mode, max_bytes, deadline, timeout)
           path
         end
 
@@ -175,6 +132,67 @@ module Studio
               offset += count
             end
           end
+        end
+
+        def validated_download_uri!(url)
+          uri = URI(url.to_s)
+          raise ArgumentError, "refusing non-https download url" unless uri.is_a?(URI::HTTPS) && uri.port == 443
+          raise ArgumentError, "refusing download URL credentials" unless uri.userinfo.nil?
+          raise ArgumentError, "refusing download URL fragment" unless uri.fragment.nil?
+          raise ArgumentError, "refusing download from untrusted host: #{uri.host}" unless uri.host.to_s.match?(ALLOWED_DOWNLOAD_HOST)
+
+          uri
+        end
+
+        def prepare_download_target!(path)
+          target = File.expand_path(path.to_s)
+          basename = File.basename(target)
+          raise ArgumentError, "download target must name a file" if basename.empty? || basename == File::SEPARATOR
+
+          directory = File.dirname(target)
+          FileUtils.mkdir_p(directory)
+          directory = File.realpath(directory)
+          target = File.join(directory, basename)
+          raise ArgumentError, "refusing to replace a symlink download target" if File.symlink?(target)
+          raise ArgumentError, "download target exists and is not a regular file" if File.exist?(target) && !File.file?(target)
+          mode = File.file?(target) ? File.stat(target).mode & 0o7777 : 0o640
+          [target, directory, mode]
+        end
+
+        def stream_download_to_target(uri, pin, target, directory, mode, max_bytes, deadline, timeout)
+          Tempfile.create(["replicate-download-", ".part"], directory, binmode: true) do |file|
+            # A proxy inherited from the environment would route around ipaddr=
+            # and send the request to a different socket destination.
+            http = Net::HTTP.new(uri.host, uri.port, nil)
+            raise SocketError, "Net::HTTP cannot pin Replicate destination" unless http.respond_to?(:ipaddr=)
+            http.ipaddr = pin
+            http.use_ssl = true
+            http.open_timeout = [OPEN_TIMEOUT_SECONDS, timeout].min
+            http.read_timeout = [READ_TIMEOUT_SECONDS, timeout].min
+            http.write_timeout = [WRITE_TIMEOUT_SECONDS, timeout].min
+            http.start do |conn|
+              conn.request_get(uri.request_uri) do |res|
+                raise "download failed #{res.code}" unless res.code.to_i.between?(200, 299)
+                raise "download over #{max_bytes} bytes" if res["content-length"].to_s.to_i > max_bytes
+
+                write_capped(res, file, max_bytes, deadline:)
+              end
+            end
+            finalize_download!(file, target, mode, deadline, timeout)
+          end
+        end
+
+        def finalize_download!(file, target, mode, deadline, timeout)
+          raise IOError, "Replicate download exceeded its #{timeout}s deadline" if monotonic_now >= deadline
+          raise ArgumentError, "refusing to replace a symlink download target" if File.symlink?(target)
+          raise ArgumentError, "download target became a non-regular file" if File.exist?(target) && !File.file?(target)
+
+          file.flush
+          file.fsync
+          File.chmod(mode, file.path)
+
+          file.close
+          File.rename(file.path, target)
         end
       end
 
@@ -594,35 +612,9 @@ module Studio
       # Bounded catalog read used by Replicate search/sync. Replicate returns a
       # cursor URL; only follow it until the caller's explicit limit is met.
       def models(limit: 100, query: nil)
-        requested = if limit.is_a?(Integer)
-                      limit
-                    elsif limit.is_a?(String) && limit.match?(/\A\d+\z/)
-                      Integer(limit, 10)
-                    end
-        raise ArgumentError, "model limit must be a positive integer" unless requested&.positive?
-
+        requested = parsed_model_limit!(limit)
         remaining = [requested, 1_000].min
-        uri = URI("#{BASE}/models")
-        rows = []
-        seen_cursors = {}
-        pages = 0
-        while uri && rows.length < remaining
-          pages += 1
-          if pages > MAX_MODEL_PAGES
-            raise ArgumentError, "Replicate models pagination exceeded #{MAX_MODEL_PAGES} pages"
-          end
-
-          cursor = uri.to_s
-          raise ArgumentError, "Replicate models pagination repeated a cursor" if seen_cursors[cursor]
-
-          seen_cursors[cursor] = true
-          page = get(uri)
-          raise TypeError, "Replicate models page must be an object" unless page.is_a?(Hash)
-
-          rows.concat(Array(page["results"]))
-          next_url = page["next"].to_s
-          uri = next_url.empty? ? nil : models_page_uri(next_url)
-        end
+        rows = paginate_models(URI("#{BASE}/models"), remaining)
         rows = rows.first(remaining)
         needle = query.to_s.strip.downcase
         return rows if needle.empty?
@@ -823,47 +815,11 @@ module Studio
 
       def attempt_request(req, uri, timeout: API_TOTAL_TIMEOUT_SECONDS)
         uri = api_uri(uri)
-        total = Float(timeout)
-        unless total.finite? && total.positive? && total <= MAX_API_TOTAL_TIMEOUT_SECONDS
-          raise ArgumentError, "Replicate API total timeout must be finite and between 0 and #{MAX_API_TOTAL_TIMEOUT_SECONDS}s"
-        end
-        response = nil
-        body = +"".b
-        pin = ReplicateClient.public_download_address!(uri.host)
-        http = Net::HTTP.new(uri.host, uri.port, nil)
-        raise SocketError, "Net::HTTP cannot pin Replicate API destination" unless http.respond_to?(:ipaddr=)
-
-        http.ipaddr = pin
-        http.use_ssl = true
-        http.open_timeout = OPEN_TIMEOUT_SECONDS
-        http.read_timeout = READ_TIMEOUT_SECONDS
-        http.write_timeout = WRITE_TIMEOUT_SECONDS
-        Timeout.timeout(total, DeadlineExceeded, "Replicate API request exceeded #{total}s total deadline") do
-          http.start do |conn|
-            conn.request(req) do |res|
-              response = res
-              declared = res["content-length"].to_s
-              if !declared.empty? && declared.match?(/\A\d+\z/) && declared.to_i > MAX_RESPONSE_BYTES
-                raise ArgumentError, "Replicate response exceeds #{MAX_RESPONSE_BYTES} bytes"
-              end
-              res.read_body do |chunk|
-                raise ArgumentError, "Replicate response exceeds #{MAX_RESPONSE_BYTES} bytes" if body.bytesize + chunk.bytesize > MAX_RESPONSE_BYTES
-
-                body << chunk
-              end
-            end
-          end
-        end
+        total = validated_api_timeout!(timeout)
+        response, body = perform_pinned_request(req, uri, total)
         raise IOError, "Replicate returned no HTTP response" unless response
 
-        code = response.code.to_i
-        return JSON.parse(body) if code.between?(200, 299)
-
-        message = "Replicate API #{code}: #{body}"
-        raise ExhaustedError, message if exhausted?(code, body)
-        raise TransientError, message if TRANSIENT_STATUS.include?(code)
-
-        raise APIError.new(code, body)
+        map_api_response(response, body)
       end
 
       # Replicate says when a throttle clears ("resets in ~30s"); waiting that
@@ -879,11 +835,106 @@ module Studio
         uri
       end
 
+      def validated_api_timeout!(timeout)
+        total = Float(timeout)
+        unless total.finite? && total.positive? && total <= MAX_API_TOTAL_TIMEOUT_SECONDS
+          raise ArgumentError, "Replicate API total timeout must be finite and between 0 and #{MAX_API_TOTAL_TIMEOUT_SECONDS}s"
+        end
+
+        total
+      end
+
+      def perform_pinned_request(req, uri, total)
+        response = nil
+        body = +"".b
+        pin = ReplicateClient.public_download_address!(uri.host)
+        http = Net::HTTP.new(uri.host, uri.port, nil)
+        raise SocketError, "Net::HTTP cannot pin Replicate API destination" unless http.respond_to?(:ipaddr=)
+
+        http.ipaddr = pin
+        http.use_ssl = true
+        http.open_timeout = OPEN_TIMEOUT_SECONDS
+        http.read_timeout = READ_TIMEOUT_SECONDS
+        http.write_timeout = WRITE_TIMEOUT_SECONDS
+        Timeout.timeout(total, DeadlineExceeded, "Replicate API request exceeded #{total}s total deadline") do
+          http.start { |conn| response, body = read_capped_body(conn, req) }
+        end
+        [response, body]
+      end
+
+      def read_capped_body(conn, req)
+        response = nil
+        body = +"".b
+        conn.request(req) do |res|
+          response = res
+          enforce_declared_limit!(res)
+          res.read_body do |chunk|
+            raise ArgumentError, "Replicate response exceeds #{MAX_RESPONSE_BYTES} bytes" if body.bytesize + chunk.bytesize > MAX_RESPONSE_BYTES
+
+            body << chunk
+          end
+        end
+        [response, body]
+      end
+
+      def enforce_declared_limit!(res)
+        declared = res["content-length"].to_s
+        if !declared.empty? && declared.match?(/\A\d+\z/) && declared.to_i > MAX_RESPONSE_BYTES
+          raise ArgumentError, "Replicate response exceeds #{MAX_RESPONSE_BYTES} bytes"
+        end
+      end
+
+      def map_api_response(response, body)
+        code = response.code.to_i
+        return JSON.parse(body) if code.between?(200, 299)
+
+        message = "Replicate API #{code}: #{body}"
+        raise ExhaustedError, message if exhausted?(code, body)
+        raise TransientError, message if TRANSIENT_STATUS.include?(code)
+
+        raise APIError.new(code, body)
+      end
+
       def models_page_uri(value)
         uri = api_uri(value)
         raise ArgumentError, "refusing unexpected Replicate models cursor path" unless uri.path == "/v1/models"
 
         uri
+      end
+
+      def parsed_model_limit!(limit)
+        requested = if limit.is_a?(Integer)
+                      limit
+                    elsif limit.is_a?(String) && limit.match?(/\A\d+\z/)
+                      Integer(limit, 10)
+                    end
+        raise ArgumentError, "model limit must be a positive integer" unless requested&.positive?
+
+        requested
+      end
+
+      def paginate_models(uri, remaining)
+        rows = []
+        seen_cursors = {}
+        pages = 0
+        while uri && rows.length < remaining
+          pages += 1
+          if pages > MAX_MODEL_PAGES
+            raise ArgumentError, "Replicate models pagination exceeded #{MAX_MODEL_PAGES} pages"
+          end
+
+          cursor = uri.to_s
+          raise ArgumentError, "Replicate models pagination repeated a cursor" if seen_cursors[cursor]
+
+          seen_cursors[cursor] = true
+          page = get(uri)
+          raise TypeError, "Replicate models page must be an object" unless page.is_a?(Hash)
+
+          rows.concat(Array(page["results"]))
+          next_url = page["next"].to_s
+          uri = next_url.empty? ? nil : models_page_uri(next_url)
+        end
+        rows
       end
 
       def retry_delay(message, attempt)
@@ -958,30 +1009,33 @@ module Studio
           end
 
           remaining = deadline - monotonic_now
-          if remaining <= 0
-            cancel_training(training_id)
-            # A successful cancel POST is not proof that the running job
-            # stopped. Read the provider's terminal state before reporting it.
-            final = get_training(training_id)
-            case final["status"]
-            when "canceled"
-              final["client_cancel_requested"] = true
-              final["client_cancel_confirmed"] = true
-              return final # retain terminal compute metrics for the spend receipt
-            when "succeeded"
-              final["client_cancel_requested"] = true
-              final["client_cancel_raced_with_completion"] = true
-              return final # completion raced the timeout; retain its metrics
-            when "failed"
-              final["client_cancel_requested"] = true
-              return final # provider failure is terminal; retain any compute metrics
-            else
-              status = final["status"].to_s.empty? ? "unknown" : final["status"]
-              raise "training timeout after #{timeout}s; cancellation NOT confirmed (provider status: #{status})"
-            end
-          end
+          return confirmed_cancelled_training(training_id, timeout) if remaining <= 0
+
           sleep [delay, remaining].min
           delay = [delay + 2, 15].min
+        end
+      end
+
+      def confirmed_cancelled_training(training_id, timeout)
+        cancel_training(training_id)
+        # A successful cancel POST is not proof that the running job
+        # stopped. Read the provider's terminal state before reporting it.
+        final = get_training(training_id)
+        case final["status"]
+        when "canceled"
+          final["client_cancel_requested"] = true
+          final["client_cancel_confirmed"] = true
+          return final # retain terminal compute metrics for the spend receipt
+        when "succeeded"
+          final["client_cancel_requested"] = true
+          final["client_cancel_raced_with_completion"] = true
+          return final # completion raced the timeout; retain its metrics
+        when "failed"
+          final["client_cancel_requested"] = true
+          return final # provider failure is terminal; retain any compute metrics
+        else
+          status = final["status"].to_s.empty? ? "unknown" : final["status"]
+          raise "training timeout after #{timeout}s; cancellation NOT confirmed (provider status: #{status})"
         end
       end
 

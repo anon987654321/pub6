@@ -662,7 +662,20 @@ module Studio
 
       def write_film_receipt(path, still, duration, provider_receipt)
         receipt_path = "#{path}.json"
-        receipt = {
+        receipt = film_receipt_document(path, still, duration, provider_receipt)
+        Tempfile.create([".film-receipt-", ".json"], File.dirname(receipt_path), mode: 0o600) do |file|
+          file.write(JSON.pretty_generate(receipt) + 10.chr)
+          file.flush
+          file.fsync
+          file.close
+          File.link(file.path, receipt_path)
+        end
+        File.chmod(0o600, receipt_path)
+        receipt
+      end
+
+      def film_receipt_document(path, still, duration, provider_receipt)
+        {
           "schema" => "studio.film_render.v1",
           "created_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
           "subject" => @subject,
@@ -679,28 +692,23 @@ module Studio
           # A film is judged in motion, watched in full: a beautiful first
           # frame proves nothing about the last one. Every temporal axis stays
           # NOT_REVIEWED until a person has watched the whole clip.
-          "human_review" => {
-            "visual" => "NOT_REVIEWED",
-            "likeness" => "NOT_REVIEWED",
-            "temporal" => {
-              "watched_in_full" => "NOT_REVIEWED",
-              "identity_stability" => "NOT_REVIEWED",
-              "no_melt_or_morph" => "NOT_REVIEWED",
-              "motion_plausibility" => "NOT_REVIEWED",
-              "camera_restraint" => "NOT_REVIEWED",
-              "light_coherence" => "NOT_REVIEWED",
-            },
-          }
+          "human_review" => film_human_review,
         }
-        Tempfile.create([".film-receipt-", ".json"], File.dirname(receipt_path), mode: 0o600) do |file|
-          file.write(JSON.pretty_generate(receipt) + 10.chr)
-          file.flush
-          file.fsync
-          file.close
-          File.link(file.path, receipt_path)
-        end
-        File.chmod(0o600, receipt_path)
-        receipt
+      end
+
+      def film_human_review
+        {
+          "visual" => "NOT_REVIEWED",
+          "likeness" => "NOT_REVIEWED",
+          "temporal" => {
+            "watched_in_full" => "NOT_REVIEWED",
+            "identity_stability" => "NOT_REVIEWED",
+            "no_melt_or_morph" => "NOT_REVIEWED",
+            "motion_plausibility" => "NOT_REVIEWED",
+            "camera_restraint" => "NOT_REVIEWED",
+            "light_coherence" => "NOT_REVIEWED",
+          },
+        }
       end
 
       def ffmpeg?
@@ -716,29 +724,9 @@ module Studio
         prompt = "The same photograph, held, one slow motion. #{words}"
         case film_engine
         when "minimax/h3-lite", "minimax/h3-highspeed"
-          # Both H3 engines take first_frame_image; Lite additionally requires
-          # its selectable output resolution. Image-to-video inherits the
-          # still's aspect ratio.
-          resolution = film_resolution if film_engine == "minimax/h3-lite"
-          seconds = h3_duration(duration)
-          input = {
-            prompt:,
-            first_frame_image: client.upload_file(still, subject: @subject),
-            duration: seconds,
-          }
-          input[:resolution] = resolution if resolution
-          return input
+          return h3_film_input(prompt, still, duration)
         when "kwaivgi/kling-v3-omni-video"
-          # Kling v3 Omni takes start_image, and its duration window is 3-15s.
-          # Native audio stays off: STUDIO lays the dilla bed under the cut in
-          # add_soundtrack, so a provider track would fight it.
-          return {
-            prompt:,
-            start_image: client.upload_file(still, subject: @subject),
-            duration: kling_duration(duration),
-            mode: "pro",
-            generate_audio: false,
-          }
+          return kling_film_input(prompt, still, duration)
         end
 
         {
@@ -748,6 +736,34 @@ module Studio
           mode: "quality",
           aspect_ratio: "2:3",
           resolution: "768p",
+        }
+      end
+
+      def h3_film_input(prompt, still, duration)
+        # Both H3 engines take first_frame_image; Lite additionally requires
+        # its selectable output resolution. Image-to-video inherits the
+        # still's aspect ratio.
+        resolution = film_resolution if film_engine == "minimax/h3-lite"
+        seconds = h3_duration(duration)
+        input = {
+          prompt:,
+          first_frame_image: client.upload_file(still, subject: @subject),
+          duration: seconds,
+        }
+        input[:resolution] = resolution if resolution
+        input
+      end
+
+      def kling_film_input(prompt, still, duration)
+        # Kling v3 Omni takes start_image, and its duration window is 3-15s.
+        # Native audio stays off: STUDIO lays the dilla bed under the cut in
+        # add_soundtrack, so a provider track would fight it.
+        {
+          prompt:,
+          start_image: client.upload_file(still, subject: @subject),
+          duration: kling_duration(duration),
+          mode: "pro",
+          generate_audio: false,
         }
       end
 

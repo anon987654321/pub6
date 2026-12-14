@@ -185,21 +185,29 @@ module Studio
           shots = File.join(tmp, "out")
           FileUtils.mkdir_p(shots)
           frames.times do |index|
-            edge = 0.15 + (0.70 * index / frames)
-            image = vips_image(left[index])
-            steps.times do |step|
-              x = step * STRIP
-              take = [STRIP, width - x].min
-              source = (x.to_f / width) < edge ? left : right
-              frame = vips_image(source[(index + shear_offset(step, steps)) % frames])
-              image = image.insert(frame.crop(x, 0, take, height), x, 0)
-            end
-            image.write_to_file(File.join(shots, format("o_%05d.png", index)))
+            dual_slit_shot(index, left, right, steps:).write_to_file(File.join(shots, format("o_%05d.png", index)))
           end
           encode(File.join(shots, "o_%05d.png"), out, upscale: true)
         end
         finish("dual_slit", out, "first" => first, "second" => second, "shear" => @shear,
                                    "curve" => CURVE, "assembly" => ASSEMBLY)
+      end
+
+      # One output frame of the dual slit: each column strip is sheared through
+      # time and taken from the take its side of the sweeping edge selects.
+      def dual_slit_shot(index, left, right, steps:)
+        frames = [left.length, right.length].min
+        width, height = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
+        edge = 0.15 + (0.70 * index / frames)
+        image = vips_image(left[index])
+        steps.times do |step|
+          x = step * STRIP
+          take = [STRIP, width - x].min
+          source = (x.to_f / width) < edge ? left : right
+          frame = vips_image(source[(index + shear_offset(step, steps)) % frames])
+          image = image.insert(frame.crop(x, 0, take, height), x, 0)
+        end
+        image
       end
 
       # Marey's plate: one surface, many moments. Each sampled pose is stacked
@@ -252,32 +260,41 @@ module Studio
 
         Dir.mktmpdir("cut") do |tmp|
           segments = clips.first(lengths.length).each_with_index.map do |clip, index|
-            path = File.join(tmp, format("seg_%02d.mp4", index))
-            shell([
-              "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-              "-i", clip, "-t", lengths[index].to_s,
-              "-vf", "scale=#{WIDTH}:#{HEIGHT}:force_original_aspect_ratio=increase," \
-                     "crop=#{WIDTH}:#{HEIGHT},fps=#{FPS},setsar=1",
-              "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", path
-            ])
-            path
+            envelope_segment(tmp, clip, lengths[index], index)
           end
-
-          total = lengths.sum
-          inputs = segments.flat_map { |path| ["-i", path] }
-          concat = segments.each_index.map { |i| "[#{i}:v]" }.join + "concat=n=#{segments.length}:v=1:a=0[v]"
-          shell([
-            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-            *inputs, "-i", @audio,
-            "-filter_complex", concat,
-            "-map", "[v]", "-map", "#{segments.length}:a",
-            "-t", total.to_s, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=#{total - 1}:d=1",
-            "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest", out
-          ])
+          mix_envelope_segments(segments, lengths, out)
           finish("envelope_cut", out, "boundaries" => bounds, "lengths" => lengths,
                                      "segments" => segments.length, "audio" => @audio)
         end
+      end
+
+      # One bed-aligned take, cut to its segment length at the delivery frame.
+      def envelope_segment(tmp, clip, seconds, index)
+        path = File.join(tmp, format("seg_%02d.mp4", index))
+        shell([
+          "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+          "-i", clip, "-t", seconds.to_s,
+          "-vf", "scale=#{WIDTH}:#{HEIGHT}:force_original_aspect_ratio=increase," \
+                 "crop=#{WIDTH}:#{HEIGHT},fps=#{FPS},setsar=1",
+          "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", path
+        ])
+        path
+      end
+
+      # Concatenate the takes and lay the dilla bed underneath, loudness-normalised.
+      def mix_envelope_segments(segments, lengths, out)
+        total = lengths.sum
+        inputs = segments.flat_map { |path| ["-i", path] }
+        concat = segments.each_index.map { |i| "[#{i}:v]" }.join + "concat=n=#{segments.length}:v=1:a=0[v]"
+        shell([
+          "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+          *inputs, "-i", @audio,
+          "-filter_complex", concat,
+          "-map", "[v]", "-map", "#{segments.length}:a",
+          "-t", total.to_s, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=#{total - 1}:d=1",
+          "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+          "-c:a", "aac", "-b:a", "192k", "-shortest", out
+        ])
       end
 
       # Root-mean-square energy of the bed per quarter second, mono at 8 kHz.

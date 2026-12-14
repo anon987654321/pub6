@@ -231,26 +231,30 @@ def apply_camera_profile(image, profile)
       [matrix[6], matrix[7], matrix[8]],
     ]).colourspace("srgb")
 
-    # Apply optional adjustments
-    if profile["saturation"]
-      hsv = result.colourspace("hsv")
-      h, s, v = hsv.bandsplit
-      s = s.linear([profile["saturation"]], [0])
-      result = Vips::Image.bandjoin([h, s, v]).colourspace("srgb")
-    end
-
-    if profile["vibrance"]
-      # Simple vibrance simulation
-      result = result.linear([1.0 + profile["vibrance"] * 0.1], [0])
-    end
-
-    if profile["base_tint"]
-      result = base_tint(result, profile["base_tint"], 0.1)
-    end
-
-    safe_cast(result)
+    safe_cast(profile_adjustments(result, profile))
   rescue StandardError => e
     $logger.error "Camera profile failed: #{e.message}"
     image
   end
+end
+
+# Apply optional adjustments
+def profile_adjustments(result, profile)
+  if profile["saturation"]
+    hsv = result.colourspace("hsv")
+    h, s, v = hsv.bandsplit
+    s = s.linear([profile["saturation"]], [0])
+    result = Vips::Image.bandjoin([h, s, v]).colourspace("srgb")
+  end
+
+  if profile["vibrance"]
+    # Simple vibrance simulation
+    result = result.linear([1.0 + profile["vibrance"] * 0.1], [0])
+  end
+
+  if profile["base_tint"]
+    result = base_tint(result, profile["base_tint"], 0.1)
+  end
+
+  result
 end

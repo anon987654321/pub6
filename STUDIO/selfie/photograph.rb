@@ -12,87 +12,101 @@ require_relative "selfie_series"
 # CLI uses, no prompt, one JSON response.
 def studio_photograph_actions
   {
-    "engines" => lambda do |_request|
-      default = Studio::ReplicateClient::Models.default_engine
-      Studio::ReplicateClient::Models.engines.map do |name, spec|
-        { "name" => name, "likeness" => spec["likeness"], "free" => !!spec["free"],
-          "default" => name == default, "inputs" => Array(spec["inputs"]) }
-      end
-    end,
+    "engines" => ->(_request) { studio_engines_report },
     "plan" => ->(request) { Studio::Lora::Craft.compile_shot(request.fetch("shot")) },
-    "render_shot" => lambda do |request|
-      shot = request.fetch("shot")
-      Studio::Lora::Craft.compile_shot(shot)
-      picture = Studio::Visual::IdeaPicture.new(
-        subject: request.fetch("subject", "ragnhild"), engine: request["engine"],
-        inference_profile: request["inference_profile"]
-      )
-      result = picture.write_shot(shot, grade_seed: request["grade_seed"])
-      quality = Studio::Lora::Judge.assess(candidate: result.fetch("still"), original: result.dig("capture", "original"))
-      result.merge("quality" => quality, "refinement" => Studio::Lora::Judge.refinement(quality))
-    end,
+    "render_shot" => ->(request) { studio_render_shot(request) },
     "refinement" => ->(request) { Studio::Lora::Judge.refinement(request.fetch("quality")) },
     "render_candidates" => ->(request) { studio_render_candidates(request) },
-    "series_plan" => lambda do |request|
-      count = Integer(request.fetch("count", 4))
-      raise ArgumentError, "count must be between 1 and 24" unless count.between?(1, 24)
-      (1..count).map do |number|
-        Studio::Lora::Selfie.recipe(number, subject: request["subject"], direction: request.fetch("direction", "varied"))
-      end
-    end,
+    "series_plan" => ->(request) { studio_series_plan(request) },
     "preferences" => lambda do |request|
       Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).preferences
     end,
-    "review_candidate" => lambda do |request|
-      Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).review_candidate(
-        series_id: request.fetch("series_id"), index: request.fetch("index"),
-        sha256: request.fetch("sha256"), decision: request.fetch("decision")
-      )
-    end,
-    "render" => lambda do |request|
-      prompt = request["prompt"].to_s
-      raise ArgumentError, "render needs a prompt" if prompt.empty?
-
-      Studio::Visual::IdeaPicture.new(
-        subject: request.fetch("subject", "ragnhild"), engine: request["engine"],
-        film_engine: request["film_engine"], film_resolution: request["film_resolution"],
-        inference_profile: request["inference_profile"]
-      ).write(
-        prompt, film: request.fetch("film", false), duration: request.fetch("duration", 5),
-        preset: request.fetch("preset", "house"), grade_seed: request["grade_seed"],
-        chain_presets: Studio::Lora::Craft::HOUSE_CHAIN, discard_raw: false,
-        chain: Studio::Lora::Craft::STILL_CHAIN
-      )
-    end,
-    "series" => lambda do |request|
-      subject = request.fetch("subject", "ragnhild")
-      paths = Studio::Visual::SelfieSeries.new(
-        subject:, engine: request["engine"], inference_profile: request["inference_profile"],
-        direction: request.fetch("direction", "varied")
-      ).run(
-        count: request.fetch("count", 4)
-      )
-      { "subject" => subject, "rendered" => paths, "prior_renders_retained" => true }
-    end,
-    "animate" => lambda do |request|
-      source = request["source"].to_s
-      prompt = request["prompt"].to_s
-      raise ArgumentError, "animate needs a source and a prompt" if source.empty? || prompt.empty?
-
-      picture = Studio::Visual::IdeaPicture.new(
-        subject: request.fetch("subject", "ragnhild"), film_engine: request["film_engine"],
-        film_resolution: request["film_resolution"]
-      )
-      result = picture.animate(source, prompt, duration: request.fetch("duration", 5))
-      soundtrack = request["soundtrack"].to_s
-      result["scored"] = picture.add_soundtrack(result["clip"], soundtrack) unless soundtrack.empty?
-      result
-    end,
+    "review_candidate" => ->(request) { studio_review_candidate(request) },
+    "render" => ->(request) { studio_render_picture(request) },
+    "series" => ->(request) { studio_render_series(request) },
+    "animate" => ->(request) { studio_animate_still(request) },
     "check_model" => lambda do |request|
       { "subject" => request.fetch("subject", "ragnhild"),
         "model" => Studio::Visual::IdeaPicture.new(subject: request.fetch("subject", "ragnhild")).validate_model! }
     end,
   }
+end
+
+def studio_engines_report
+  default = Studio::ReplicateClient::Models.default_engine
+  Studio::ReplicateClient::Models.engines.map do |name, spec|
+    { "name" => name, "likeness" => spec["likeness"], "free" => !!spec["free"],
+      "default" => name == default, "inputs" => Array(spec["inputs"]) }
+  end
+end
+
+def studio_render_shot(request)
+  shot = request.fetch("shot")
+  Studio::Lora::Craft.compile_shot(shot)
+  picture = Studio::Visual::IdeaPicture.new(
+    subject: request.fetch("subject", "ragnhild"), engine: request["engine"],
+    inference_profile: request["inference_profile"]
+  )
+  result = picture.write_shot(shot, grade_seed: request["grade_seed"])
+  quality = Studio::Lora::Judge.assess(candidate: result.fetch("still"), original: result.dig("capture", "original"))
+  result.merge("quality" => quality, "refinement" => Studio::Lora::Judge.refinement(quality))
+end
+
+def studio_series_plan(request)
+  count = Integer(request.fetch("count", 4))
+  raise ArgumentError, "count must be between 1 and 24" unless count.between?(1, 24)
+  (1..count).map do |number|
+    Studio::Lora::Selfie.recipe(number, subject: request["subject"], direction: request.fetch("direction", "varied"))
+  end
+end
+
+def studio_review_candidate(request)
+  Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).review_candidate(
+    series_id: request.fetch("series_id"), index: request.fetch("index"),
+    sha256: request.fetch("sha256"), decision: request.fetch("decision")
+  )
+end
+
+def studio_render_picture(request)
+  prompt = request["prompt"].to_s
+  raise ArgumentError, "render needs a prompt" if prompt.empty?
+
+  Studio::Visual::IdeaPicture.new(
+    subject: request.fetch("subject", "ragnhild"), engine: request["engine"],
+    film_engine: request["film_engine"], film_resolution: request["film_resolution"],
+    inference_profile: request["inference_profile"]
+  ).write(
+    prompt, film: request.fetch("film", false), duration: request.fetch("duration", 5),
+    preset: request.fetch("preset", "house"), grade_seed: request["grade_seed"],
+    chain_presets: Studio::Lora::Craft::HOUSE_CHAIN, discard_raw: false,
+    chain: Studio::Lora::Craft::STILL_CHAIN
+  )
+end
+
+def studio_render_series(request)
+  subject = request.fetch("subject", "ragnhild")
+  paths = Studio::Visual::SelfieSeries.new(
+    subject:, engine: request["engine"], inference_profile: request["inference_profile"],
+    direction: request.fetch("direction", "varied")
+  ).run(
+    count: request.fetch("count", 4)
+  )
+  { "subject" => subject, "rendered" => paths, "prior_renders_retained" => true }
+end
+
+def studio_animate_still(request)
+  source = request["source"].to_s
+  prompt = request["prompt"].to_s
+  raise ArgumentError, "animate needs a source and a prompt" if source.empty? || prompt.empty?
+
+  picture = Studio::Visual::IdeaPicture.new(
+    subject: request.fetch("subject", "ragnhild"), film_engine: request["film_engine"],
+    film_resolution: request["film_resolution"]
+  )
+  result = picture.animate(source, prompt, duration: request.fetch("duration", 5))
+  soundtrack = request["soundtrack"].to_s
+  result["scored"] = picture.add_soundtrack(result["clip"], soundtrack) unless soundtrack.empty?
+  result
 end
 
 # A bounded comparison of operator-chosen shots. All plans are validated
@@ -129,29 +143,37 @@ def studio_photograph_options(argv)
     subject: ENV.fetch("STUDIO_PHOTOGRAPH_SUBJECT", "ragnhild")
   }
   OptionParser.new do |parser|
-    parser.on("--film", "also render the short film") { options[:film] = true }
-    parser.on("--animate SOURCE", "animate an existing LoRA still into a short clip") { |value| options[:animate] = value }
-    parser.on("--prompt TEXT", "motion direction for --animate") { |value| options[:prompt] = value }
-    parser.on("--duration N", Integer, "film duration in seconds (1..10)") { |value| options[:duration] = value }
-    parser.on("--soundtrack PATH", "lay a music bed under the film (e.g. dilla.wav)") { |value| options[:soundtrack] = value }
-    parser.on("--subject NAME", "subject directory under STUDIO/selfie (default ragnhild)") { |value| options[:subject] = value }
-    parser.on("--selfie-series", "render portraits using the subject's references when present, otherwise the pinned LoRA") { options[:series] = true }
-    parser.on("--all-subjects", "preflight each subject and render those with valid consent and references or a pinned LoRA") { options[:all_subjects] = true }
-    parser.on("--count N", Integer, "series length, 1..24 (default 4)") { |value| options[:count] = value }
-    parser.on("--direction NAME", "varied, presence, gesture, intimacy, counterpoint, natural, cinematic, editorial, experimental, snapshot, shoots, warp, best, scenarios, selfies or film_still") { |value| options[:direction] = value }
-    parser.on("--preset NAME", "named laboratory grade for a single photograph (default house)") { |value| options[:preset] = value }
-    # Compatibility flag; earlier stills are always retained.
-    parser.on("--keep", "compatibility flag; prior generated stills are always retained") { options[:keep] = true }
-    parser.on("--engine NAME", "render with a model from STUDIO/repligen/models.yml") { |value| options[:engine] = value }
-    parser.on("--chain NAME", "development chain: native (default) or explicit stills development") { |value| options[:chain] = value }
-    parser.on("--inference-profile NAME", "LoRA profile from training_standards.yml (identity, balanced, detail, draft)") { |value| options[:inference_profile] = value }
-    parser.on("--film-engine NAME", "animate with a model from image_to_video (default minimax/h3-highspeed)") { |value| options[:film_engine] = value }
-    parser.on("--film-resolution RES", "H3 Lite resolution: 480P (default) or 768P") { |value| options[:film_resolution] = value }
-    parser.on("--free", "stay inside Replicate's free tier (flux-dev, flux-schnell)") { options[:engine] = "black-forest-labs/flux-dev" }
-    parser.on("--models", "list the Replicate engines and exit") { options[:models] = true }
-    parser.on("--check-model", "verify the subject's local manifest or private Replicate model") { options[:check_model] = true }
+    studio_capture_options(parser, options)
+    studio_engine_options(parser, options)
   end.parse!(argv)
   options
+end
+
+def studio_capture_options(parser, options)
+  parser.on("--film", "also render the short film") { options[:film] = true }
+  parser.on("--animate SOURCE", "animate an existing LoRA still into a short clip") { |value| options[:animate] = value }
+  parser.on("--prompt TEXT", "motion direction for --animate") { |value| options[:prompt] = value }
+  parser.on("--duration N", Integer, "film duration in seconds (1..10)") { |value| options[:duration] = value }
+  parser.on("--soundtrack PATH", "lay a music bed under the film (e.g. dilla.wav)") { |value| options[:soundtrack] = value }
+  parser.on("--subject NAME", "subject directory under STUDIO/selfie (default ragnhild)") { |value| options[:subject] = value }
+  parser.on("--selfie-series", "render portraits using the subject's references when present, otherwise the pinned LoRA") { options[:series] = true }
+  parser.on("--all-subjects", "preflight each subject and render those with valid consent and references or a pinned LoRA") { options[:all_subjects] = true }
+  parser.on("--count N", Integer, "series length, 1..24 (default 4)") { |value| options[:count] = value }
+  parser.on("--direction NAME", "varied, presence, gesture, intimacy, counterpoint, natural, cinematic, editorial, experimental, snapshot, shoots, warp, best, scenarios, selfies or film_still") { |value| options[:direction] = value }
+  parser.on("--preset NAME", "named laboratory grade for a single photograph (default house)") { |value| options[:preset] = value }
+  # Compatibility flag; earlier stills are always retained.
+  parser.on("--keep", "compatibility flag; prior generated stills are always retained") { options[:keep] = true }
+end
+
+def studio_engine_options(parser, options)
+  parser.on("--engine NAME", "render with a model from STUDIO/repligen/models.yml") { |value| options[:engine] = value }
+  parser.on("--chain NAME", "development chain: native (default) or explicit stills development") { |value| options[:chain] = value }
+  parser.on("--inference-profile NAME", "LoRA profile from training_standards.yml (identity, balanced, detail, draft)") { |value| options[:inference_profile] = value }
+  parser.on("--film-engine NAME", "animate with a model from image_to_video (default minimax/h3-highspeed)") { |value| options[:film_engine] = value }
+  parser.on("--film-resolution RES", "H3 Lite resolution: 480P (default) or 768P") { |value| options[:film_resolution] = value }
+  parser.on("--free", "stay inside Replicate's free tier (flux-dev, flux-schnell)") { options[:engine] = "black-forest-labs/flux-dev" }
+  parser.on("--models", "list the Replicate engines and exit") { options[:models] = true }
+  parser.on("--check-model", "verify the subject's local manifest or private Replicate model") { options[:check_model] = true }
 end
 
 # All-subject generation is independent per person. Every subject is preflighted
@@ -159,44 +181,8 @@ end
 # prevent another subject with a complete, valid preflight from proceeding.
 def studio_all_subjects_render(subjects:, count:, inference_profile: nil, series_factory: nil)
   factory = series_factory || ->(subject) { Studio::Visual::SelfieSeries.new(subject:, inference_profile:) }
-  prepared = subjects.map do |subject|
-    begin
-      series = factory.call(subject)
-      series.preflight!
-      { "subject" => subject, "state" => "READY", "series" => series }
-    rescue StandardError => error
-      { "subject" => subject, "state" => "BLOCKED",
-        "reason" => "#{error.class}: #{error.message.to_s.gsub(/\s+/, " ")[0, 240]}" }
-    end
-  end
-
-  rendered = {}
-  subject_status = {}
-  prepared.each do |entry|
-    subject = entry.fetch("subject")
-    if entry.fetch("state") == "BLOCKED"
-      rendered[subject] = []
-      subject_status[subject] = { "state" => "BLOCKED", "reason" => entry.fetch("reason") }
-      next
-    end
-
-    begin
-      paths = entry.fetch("series").run(count:)
-      rendered[subject] = paths
-      complete = paths.length == count
-      subject_status[subject] = {
-        "state" => complete ? "RENDERED" : "INCOMPLETE",
-        "expected" => count,
-        "rendered" => paths.length,
-      }
-    rescue StandardError => error
-      rendered[subject] = []
-      subject_status[subject] = {
-        "state" => "FAILED",
-        "reason" => "#{error.class}: #{error.message.to_s.gsub(/\s+/, " ")[0, 240]}",
-      }
-    end
-  end
+  prepared = studio_prepare_subject_series(subjects, factory)
+  rendered, subject_status = studio_render_prepared_series(prepared, count: count)
 
   statuses = subject_status.values
   all_complete = !statuses.empty? && statuses.all? { |item| item.fetch("state") == "RENDERED" }
@@ -207,6 +193,54 @@ def studio_all_subjects_render(subjects:, count:, inference_profile: nil, series
     "subject_status" => subject_status,
     "prior_renders_retained" => true,
   }
+end
+
+def studio_prepare_subject_series(subjects, factory)
+  subjects.map do |subject|
+    begin
+      series = factory.call(subject)
+      series.preflight!
+      { "subject" => subject, "state" => "READY", "series" => series }
+    rescue StandardError => error
+      { "subject" => subject, "state" => "BLOCKED",
+        "reason" => "#{error.class}: #{error.message.to_s.gsub(/\s+/, " ")[0, 240]}" }
+    end
+  end
+end
+
+def studio_render_prepared_series(prepared, count:)
+  rendered = {}
+  subject_status = {}
+  prepared.each do |entry|
+    subject = entry.fetch("subject")
+    if entry.fetch("state") == "BLOCKED"
+      rendered[subject] = []
+      subject_status[subject] = { "state" => "BLOCKED", "reason" => entry.fetch("reason") }
+      next
+    end
+
+    studio_render_ready_subject(entry, subject, count:, rendered:, subject_status:)
+  end
+  [rendered, subject_status]
+end
+
+def studio_render_ready_subject(entry, subject, count:, rendered:, subject_status:)
+  begin
+    paths = entry.fetch("series").run(count: count)
+    rendered[subject] = paths
+    complete = paths.length == count
+    subject_status[subject] = {
+      "state" => complete ? "RENDERED" : "INCOMPLETE",
+      "expected" => count,
+      "rendered" => paths.length,
+    }
+  rescue StandardError => error
+    rendered[subject] = []
+    subject_status[subject] = {
+      "state" => "FAILED",
+      "reason" => "#{error.class}: #{error.message.to_s.gsub(/\s+/, " ")[0, 240]}",
+    }
+  end
 end
 
 def studio_photograph_interactive?(arguments, tty:)

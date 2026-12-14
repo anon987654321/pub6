@@ -75,23 +75,27 @@ def postpro_case_label_duplicates(body, predicate_name)
     if node.is_a?(Prism::CaseNode) &&
        node.predicate.is_a?(Prism::LocalVariableReadNode) &&
        node.predicate.name == predicate_name.to_sym
-      seen = {}
-      node.conditions.each do |branch|
-        next unless branch.is_a?(Prism::WhenNode)
-
-        branch.conditions.each do |condition|
-          next unless condition.is_a?(Prism::StringNode)
-
-          label = condition.unescaped
-          previous_branch = seen[label]
-          duplicates << label if previous_branch && !previous_branch.equal?(branch)
-          seen[label] ||= branch
-        end
-      end
+      scan_case_label_duplicates(node, duplicates)
     end
     pending.concat(node.child_nodes.compact)
   end
   duplicates.uniq
+end
+
+def scan_case_label_duplicates(node, duplicates)
+  seen = {}
+  node.conditions.each do |branch|
+    next unless branch.is_a?(Prism::WhenNode)
+
+    branch.conditions.each do |condition|
+      next unless condition.is_a?(Prism::StringNode)
+
+      label = condition.unescaped
+      previous_branch = seen[label]
+      duplicates << label if previous_branch && !previous_branch.equal?(branch)
+      seen[label] ||= branch
+    end
+  end
 end
 
 def postpro_case_labels(body, predicate_name)
@@ -155,9 +159,19 @@ end
 def preset_effect_reads_key?(preset_source, effect, key)
   return false unless preset_source
 
+  dispatch = fx_dispatch_case(preset_source)
+  return false unless dispatch
+
+  branch = fx_arm_branch(dispatch, effect)
+  return false unless branch
+
+  fx_arm_reads_key?(branch, effect, key)
+end
+
+def fx_dispatch_case(preset_source)
   require "prism"
   parsed = Prism.parse(preset_source)
-  return false unless parsed.success?
+  return nil unless parsed.success?
 
   # Ruby executes the first matching when branch. Later duplicate labels are
   # unreachable and must not lend a key read to the active effect arm.
@@ -173,16 +187,19 @@ def preset_effect_reads_key?(preset_source, effect, key)
     end
     pending.concat(node.child_nodes.compact)
   end
-  return false unless dispatch
+  dispatch
+end
 
-  branch = dispatch.conditions.find do |candidate|
+def fx_arm_branch(dispatch, effect)
+  dispatch.conditions.find do |candidate|
     candidate.is_a?(Prism::WhenNode) &&
       candidate.conditions.any? do |condition|
         condition.is_a?(Prism::StringNode) && condition.unescaped == effect.to_s
       end
   end
-  return false unless branch
+end
 
+def fx_arm_reads_key?(branch, effect, key)
   pending = [branch.statements].compact
   until pending.empty?
     candidate = pending.pop

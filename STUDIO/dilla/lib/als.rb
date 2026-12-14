@@ -29,18 +29,40 @@ module Studio
           raise ParseError, "DTD and entity declarations are not accepted in Live Set XML"
         end
 
+        root = xml_root(xml)
+        live_set = locate_live_set(root)
+        raise ParseError, "no LiveSet element found" unless live_set
+
+        tracks = parse_tracks(live_set)
+        project_document(root, live_set, source_name, tracks)
+      rescue REXML::ParseException => error
+        raise ParseError, "invalid Live Set XML: #{error.message}"
+      rescue Zlib::Error => error
+        raise ParseError, "could not decompress Live Set: #{error.message}"
+      end
+
+      private
+
+      def xml_root(xml)
         document = REXML::Document.new(xml)
         root = document.root
         raise ParseError, "XML document has no root element" unless root
 
-        live_set = root.name == "LiveSet" ? root : descendants(root, "LiveSet").first
-        raise ParseError, "no LiveSet element found" unless live_set
+        root
+      end
 
+      def locate_live_set(root)
+        root.name == "LiveSet" ? root : descendants(root, "LiveSet").first
+      end
+
+      def parse_tracks(live_set)
         tracks_node = descendants(live_set, "Tracks").first
-        tracks = track_elements(tracks_node).each_with_index.map do |element, index|
+        track_elements(tracks_node).each_with_index.map do |element, index|
           parse_track(element, index)
         end
+      end
 
+      def project_document(root, live_set, source_name, tracks)
         {
           "schema" => SCHEMA,
           "source_file" => source_name,
@@ -49,20 +71,18 @@ module Studio
           "tempo_bpm" => project_tempo(live_set),
           "time_signature" => time_signature(live_set),
           "tracks" => tracks,
-          "limitations" => {
-            "audio_content" => "Audio clips are represented by file references; sample bytes are not embedded in this archive.",
-            "device_state" => "Native Ableton device parameters and third-party plug-in state are not interpreted or re-instantiated by this parser.",
-            "warp_processing" => "Warp-marker coordinates and warp-enabled flags are exported; the actual warped audio rendering still requires an audio engine or DAW.",
-            "automation" => "Supported automation event points are exported; complex device-specific automation semantics may require Live.",
-          },
+          "limitations" => limitations_document
         }
-      rescue REXML::ParseException => error
-        raise ParseError, "invalid Live Set XML: #{error.message}"
-      rescue Zlib::Error => error
-        raise ParseError, "could not decompress Live Set: #{error.message}"
       end
 
-      private
+      def limitations_document
+        {
+          "audio_content" => "Audio clips are represented by file references; sample bytes are not embedded in this archive.",
+          "device_state" => "Native Ableton device parameters and third-party plug-in state are not interpreted or re-instantiated by this parser.",
+          "warp_processing" => "Warp-marker coordinates and warp-enabled flags are exported; the actual warped audio rendering still requires an audio engine or DAW.",
+          "automation" => "Supported automation event points are exported; complex device-specific automation semantics may require Live.",
+        }
+      end
 
       def read_source(source)
         if source.respond_to?(:read)
@@ -117,6 +137,31 @@ module Studio
       end
 
       def parse_clip(clip)
+        timing = clip_timing(clip)
+        name = preferred_name(descendants(clip, "Name").first)
+
+        result = {
+          "kind" => clip.name.sub(/Clip\z/, "").downcase,
+          "id" => clip.attributes["Id"],
+          "name" => name.to_s.empty? ? clip.name : name,
+          "start_beats" => timing.fetch(:start_beats),
+          "length_beats" => timing.fetch(:length_beats),
+          "content_start_beats" => timing.fetch(:content_start),
+          "content_end_beats" => timing.fetch(:content_end),
+          "loop_start_beats" => timing.fetch(:loop_start),
+          "loop_end_beats" => timing.fetch(:loop_end),
+          "loop_enabled" => boolean_value(value_for(clip, "LoopOn")),
+          "notes" => clip.name == "MidiClip" ? midi_notes(clip) : [],
+          "audio_references" => clip.name == "AudioClip" ? audio_references(clip) : [],
+          "is_warped" => clip.name == "AudioClip" ? boolean_value(value_for(clip, "IsWarped")) : nil,
+          "warp_markers" => clip.name == "AudioClip" ? warp_markers(clip) : [],
+          "automation" => automation(clip)
+        }
+        result["loop_enabled"] = false if result["loop_enabled"].nil?
+        result
+      end
+
+      def clip_timing(clip)
         loop_node = descendants(clip, "Loop").first
         loop_start = value_for(clip, "LoopStart")
         loop_end = value_for(clip, "LoopEnd")
@@ -128,27 +173,11 @@ module Studio
         start_value = numeric_value(content_start)
         length_beats ||= end_value - start_value if end_value && start_value
         length_beats ||= numeric_value(loop_end) - numeric_value(loop_start) if loop_end && loop_start
-        name = preferred_name(descendants(clip, "Name").first)
-
-        result = {
-          "kind" => clip.name.sub(/Clip\z/, "").downcase,
-          "id" => clip.attributes["Id"],
-          "name" => name.to_s.empty? ? clip.name : name,
-          "start_beats" => start_beats,
-          "length_beats" => length_beats,
-          "content_start_beats" => numeric_value(content_start),
-          "content_end_beats" => numeric_value(content_end),
-          "loop_start_beats" => numeric_value(loop_start),
-          "loop_end_beats" => numeric_value(loop_end),
-          "loop_enabled" => boolean_value(value_for(clip, "LoopOn")),
-          "notes" => clip.name == "MidiClip" ? midi_notes(clip) : [],
-          "audio_references" => clip.name == "AudioClip" ? audio_references(clip) : [],
-          "is_warped" => clip.name == "AudioClip" ? boolean_value(value_for(clip, "IsWarped")) : nil,
-          "warp_markers" => clip.name == "AudioClip" ? warp_markers(clip) : [],
-          "automation" => automation(clip)
+        {
+          loop_start: numeric_value(loop_start), loop_end: numeric_value(loop_end),
+          content_start: numeric_value(content_start), content_end: numeric_value(content_end),
+          start_beats: start_beats, length_beats: length_beats
         }
-        result["loop_enabled"] = false if result["loop_enabled"].nil?
-        result
       end
 
       def clip_position(clip)

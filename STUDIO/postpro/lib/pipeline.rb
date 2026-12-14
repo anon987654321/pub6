@@ -28,6 +28,17 @@ end
 # that transform in linear light rather than multiplying gamma-encoded values.
 def camera_corrected(image, file)
   $postpro_stabilization_report = nil
+  corrected = profile_corrected(image, file)
+
+  # Opt-in technical balancing happens before the style chain. It uses the
+  # already-bounded source-balancing path; proposals are recorded for review
+  # but are not falsely described as the exact parameters applied.
+  corrected = stabilize_correction(corrected) if ARGV.include?("--stabilize")
+
+  corrected
+end
+
+def profile_corrected(image, file)
   corrected = image
   unless CONFIG.fetch("apply_camera_profile_first", true) == false
     profile = get_camera_profile(image)
@@ -36,35 +47,32 @@ def camera_corrected(image, file)
       PostproBootstrap.dmesg "camera_profile src=#{File.basename(file)}"
     end
   end
+  corrected
+end
 
-  # Opt-in technical balancing happens before the style chain. It uses the
-  # already-bounded source-balancing path; proposals are recorded for review
-  # but are not falsely described as the exact parameters applied.
-  if ARGV.include?("--stabilize")
-    begin
-      before = Postpro::QualityAnalyzer.report_image(corrected)
-      proposals = Postpro::CorrectionProposer.propose(before)
-      stabilized = balance_source(corrected)
-      after = Postpro::QualityAnalyzer.report_image(stabilized)
-      $postpro_stabilization_report = {
-        method: "balance_source",
-        before:,
-        after:,
-        proposals:,
-        proposals_applied_verbatim: false,
-        note: "bounded source balancing ran before styling; proposal values are advisory",
-      }
-      PostproBootstrap.dmesg format(
-        "stabilize mean_luma=%.3f->%.3f clipped_high=%.2f%%->%.2f%%",
-        before.dig(:exposure, :mean_luminance), after.dig(:exposure, :mean_luminance),
-        before.dig(:exposure, :clipped_highlights_pct), after.dig(:exposure, :clipped_highlights_pct)
-      )
-      corrected = stabilized
-    rescue StandardError => e
-      PostproBootstrap.dmesg "WARN stabilize unavailable; original technical balance retained: #{e.message}"
-    end
+def stabilize_correction(corrected)
+  begin
+    before = Postpro::QualityAnalyzer.report_image(corrected)
+    proposals = Postpro::CorrectionProposer.propose(before)
+    stabilized = balance_source(corrected)
+    after = Postpro::QualityAnalyzer.report_image(stabilized)
+    $postpro_stabilization_report = {
+      method: "balance_source",
+      before:,
+      after:,
+      proposals:,
+      proposals_applied_verbatim: false,
+      note: "bounded source balancing ran before styling; proposal values are advisory",
+    }
+    PostproBootstrap.dmesg format(
+      "stabilize mean_luma=%.3f->%.3f clipped_high=%.2f%%->%.2f%%",
+      before.dig(:exposure, :mean_luminance), after.dig(:exposure, :mean_luminance),
+      before.dig(:exposure, :clipped_highlights_pct), after.dig(:exposure, :clipped_highlights_pct)
+    )
+    corrected = stabilized
+  rescue StandardError => e
+    PostproBootstrap.dmesg "WARN stabilize unavailable; original technical balance retained: #{e.message}"
   end
-
   corrected
 end
 

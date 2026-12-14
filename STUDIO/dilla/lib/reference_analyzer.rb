@@ -40,47 +40,14 @@ module Studio
         _onsets, envelope = pick_onsets(flux)
         bpm, confidence = estimate_tempo(envelope)
         phase = beat_phase(envelope, bpm)
-
-        drums_spectra = nil
-        if stems_dir && File.directory?(stems_dir)
-          drums_path = File.join(stems_dir, "drums.wav")
-          drums_mono = read_wav(drums_path, max_duration: duration_limit) if File.file?(drums_path)
-          drums_spectra = stft(drums_mono).last if drums_mono && drums_mono.length >= FFT_SIZE
-        end
-
-        drum_onsets = if drums_spectra
-                        drum_indices = indices_for(frequencies, 30, 9_000)
-                        pick_onsets(spectral_flux(drums_spectra, drum_indices)).first
-                      else
-                        band_indices = indices_for(frequencies, [[30, 160], [150, 700], [4_000, 12_000]])
-                        pick_onsets(spectral_flux(spectra, band_indices)).first
-                      end
-
-        features = {
-          "duration_s" => round(mono.length.to_f / SAMPLE_RATE, 2),
-          "signal" => signal_metrics(mono)
-        }
-        features.merge!(grid_features(drum_onsets, envelope, bpm, phase))
-        features["bpm"] = round(bpm, 2)
-        features["bpm_confidence"] = round(confidence, 3)
+        drums_spectra = drums_spectra_for(stems_dir, duration_limit)
+        drum_onsets = drum_onsets_for(frequencies, spectra, drums_spectra)
+        features = base_features(mono, drum_onsets, envelope, bpm, confidence, phase)
 
         shares = stems_dir ? energy_shares(stems_dir, duration_limit) : nil
         features.merge!(shares || band_shares_from_mix(spectra, frequencies))
-
-        mean_magnitude = mean_spectrum(spectra)
-        total_magnitude = mean_magnitude.sum
-        brightness = total_magnitude.positive? ? mean_magnitude.each_with_index.sum { |v, i| v * frequencies[i] } / total_magnitude : 0.0
-        features["brightness_hz"] = round(brightness, 1)
-
-        chroma = chroma_of(mean_power_spectrum(spectra), frequencies)
-        key, key_score = estimate_key(chroma)
-        chroma_frames = spectra.each_slice(22).filter_map do |slice|
-          chroma_of(mean_power_spectrum(slice), frequencies) if slice.length > 4
-        end
-        chroma_frames = [chroma] if chroma_frames.empty?
-        harmony = { "key" => key, "key_confidence" => round(key_score, 3) }
-        harmony.merge!(chord_changes(chroma_frames, 1.0 / (22 * FRAME_SECONDS)))
-        features["harmony"] = harmony
+        features["brightness_hz"] = brightness_hz(spectra, frequencies)
+        features["harmony"] = harmony_features(spectra, frequencies)
         features["melody"] = melody_summary(spectra, frequencies, bpm)
         features["drum_grid"] = drum_grids(spectra, frequencies, drums_spectra, bpm, phase)
         features["sections"] = sections_of(mono, bpm)
@@ -96,6 +63,55 @@ module Studio
       end
 
       private
+
+      def base_features(mono, drum_onsets, envelope, bpm, confidence, phase)
+        features = {
+          "duration_s" => round(mono.length.to_f / SAMPLE_RATE, 2),
+          "signal" => signal_metrics(mono)
+        }
+        features.merge!(grid_features(drum_onsets, envelope, bpm, phase))
+        features["bpm"] = round(bpm, 2)
+        features["bpm_confidence"] = round(confidence, 3)
+        features
+      end
+
+      def drums_spectra_for(stems_dir, duration_limit)
+        return nil unless stems_dir && File.directory?(stems_dir)
+
+        drums_path = File.join(stems_dir, "drums.wav")
+        drums_mono = read_wav(drums_path, max_duration: duration_limit) if File.file?(drums_path)
+        drums_spectra = stft(drums_mono).last if drums_mono && drums_mono.length >= FFT_SIZE
+        drums_spectra
+      end
+
+      def drum_onsets_for(frequencies, spectra, drums_spectra)
+        if drums_spectra
+          drum_indices = indices_for(frequencies, 30, 9_000)
+          pick_onsets(spectral_flux(drums_spectra, drum_indices)).first
+        else
+          band_indices = indices_for(frequencies, [[30, 160], [150, 700], [4_000, 12_000]])
+          pick_onsets(spectral_flux(spectra, band_indices)).first
+        end
+      end
+
+      def brightness_hz(spectra, frequencies)
+        mean_magnitude = mean_spectrum(spectra)
+        total_magnitude = mean_magnitude.sum
+        brightness = total_magnitude.positive? ? mean_magnitude.each_with_index.sum { |v, i| v * frequencies[i] } / total_magnitude : 0.0
+        round(brightness, 1)
+      end
+
+      def harmony_features(spectra, frequencies)
+        chroma = chroma_of(mean_power_spectrum(spectra), frequencies)
+        key, key_score = estimate_key(chroma)
+        chroma_frames = spectra.each_slice(22).filter_map do |slice|
+          chroma_of(mean_power_spectrum(slice), frequencies) if slice.length > 4
+        end
+        chroma_frames = [chroma] if chroma_frames.empty?
+        harmony = { "key" => key, "key_confidence" => round(key_score, 3) }
+        harmony.merge!(chord_changes(chroma_frames, 1.0 / (22 * FRAME_SECONDS)))
+        harmony
+      end
 
       def signal_metrics(samples)
         return {} if samples.empty?
@@ -146,6 +162,10 @@ module Studio
         bytes = File.binread(file)
         raise AnalysisError, "not a RIFF/WAVE file: #{file}" unless bytes.start_with?("RIFF") && bytes.byteslice(8, 4) == "WAVE"
 
+        decoded_samples(wav_chunks(bytes), max_duration)
+      end
+
+      def wav_chunks(bytes)
         format = channels = sample_rate = bits = nil
         data = nil
         offset = 12
@@ -166,7 +186,11 @@ module Studio
           end
           offset += 8 + length + (length.odd? ? 1 : 0)
         end
+        [format, channels, sample_rate, bits, data]
+      end
 
+      def decoded_samples(chunks, max_duration)
+        format, channels, sample_rate, bits, data = chunks
         raise AnalysisError, "WAV is missing fmt or data chunks" unless format && data
         raise AnalysisError, "invalid WAV channel count" unless channels.to_i.between?(1, 32)
         raise AnalysisError, "invalid WAV sample rate" unless sample_rate.to_i.between?(4_000, 384_000)
@@ -224,6 +248,10 @@ module Studio
 
         # Windowed-sinc interpolation suppresses aliasing on uncommon sample
         # rates while keeping the common 44.1 kHz path cheap above.
+        sinc_interpolate(samples, source_rate, output_length)
+      end
+
+      def sinc_interpolate(samples, source_rate, output_length)
         radius = 8
         cutoff = [SAMPLE_RATE.to_f / source_rate, 1.0].min * 0.94
         Array.new(output_length) do |out_index|
@@ -269,6 +297,11 @@ module Studio
       end
 
       def fft!(real, imag)
+        bit_reverse!(real, imag)
+        butterfly_passes!(real, imag)
+      end
+
+      def bit_reverse!(real, imag)
         n = real.length
         j = 0
         i = 1
@@ -285,33 +318,40 @@ module Studio
           end
           i += 1
         end
+      end
 
+      def butterfly_passes!(real, imag)
         length = 2
-        while length <= n
-          angle = -2.0 * Math::PI / length
-          w_length_real = Math.cos(angle)
-          w_length_imag = Math.sin(angle)
-          half = length / 2
-          start = 0
-          while start < n
-            w_real = 1.0
-            w_imag = 0.0
-            half.times do |offset|
-              even = start + offset
-              odd = even + half
-              odd_real = real[odd] * w_real - imag[odd] * w_imag
-              odd_imag = real[odd] * w_imag + imag[odd] * w_real
-              real[odd] = real[even] - odd_real
-              imag[odd] = imag[even] - odd_imag
-              real[even] += odd_real
-              imag[even] += odd_imag
-              next_real = w_real * w_length_real - w_imag * w_length_imag
-              w_imag = w_real * w_length_imag + w_imag * w_length_real
-              w_real = next_real
-            end
-            start += length
-          end
+        while length <= real.length
+          butterfly_stage!(real, imag, length)
           length <<= 1
+        end
+      end
+
+      def butterfly_stage!(real, imag, length)
+        n = real.length
+        angle = -2.0 * Math::PI / length
+        w_length_real = Math.cos(angle)
+        w_length_imag = Math.sin(angle)
+        half = length / 2
+        start = 0
+        while start < n
+          w_real = 1.0
+          w_imag = 0.0
+          half.times do |offset|
+            even = start + offset
+            odd = even + half
+            odd_real = real[odd] * w_real - imag[odd] * w_imag
+            odd_imag = real[odd] * w_imag + imag[odd] * w_real
+            real[odd] = real[even] - odd_real
+            imag[odd] = imag[even] - odd_imag
+            real[even] += odd_real
+            imag[even] += odd_imag
+            next_real = w_real * w_length_real - w_imag * w_length_imag
+            w_imag = w_real * w_length_imag + w_imag * w_length_real
+            w_real = next_real
+          end
+          start += length
         end
       end
 
@@ -430,20 +470,8 @@ module Studio
         upper_lag = [((fps * 60.0 / 40.0).to_i), n - 1].min
         return [90.0, 0.0] if upper_lag <= lower_lag
 
-        correlations = {}
-        best_lag = lower_lag
-        best_strength = -Float::INFINITY
-        lower_lag.upto(upper_lag - 1) do |lag|
-          sum = 0.0
-          limit = n - lag
-          limit.times { |i| sum += centered[i] * centered[i + lag] }
-          value = (sum / autocorrelation_zero).abs
-          correlations[lag] = value
-          if value > best_strength
-            best_strength = value
-            best_lag = lag
-          end
-        end
+        correlations = lag_correlations(centered, autocorrelation_zero, lower_lag, upper_lag)
+        best_lag, best_strength = best_correlation(correlations, lower_lag)
         local = (best_lag - 12).clamp(lower_lag, upper_lag - 1)..(best_lag + 12).clamp(lower_lag, upper_lag - 1)
         local_values = local.map { |lag| correlations.fetch(lag, 0.0) }
         confidence = best_strength / (local_values.sum / [local_values.length, 1].max + 1e-9) - 1.0
@@ -451,6 +479,29 @@ module Studio
         bpm *= 2 while bpm < 70
         bpm /= 2 while bpm > 180
         [bpm, confidence.clamp(0.0, 1.0)]
+      end
+
+      def lag_correlations(centered, autocorrelation_zero, lower_lag, upper_lag)
+        correlations = {}
+        lower_lag.upto(upper_lag - 1) do |lag|
+          sum = 0.0
+          limit = centered.length - lag
+          limit.times { |i| sum += centered[i] * centered[i + lag] }
+          correlations[lag] = (sum / autocorrelation_zero).abs
+        end
+        correlations
+      end
+
+      def best_correlation(correlations, lower_lag)
+        best_lag = lower_lag
+        best_strength = -Float::INFINITY
+        correlations.each do |lag, value|
+          if value > best_strength
+            best_strength = value
+            best_lag = lag
+          end
+        end
+        [best_lag, best_strength]
       end
 
       def beat_phase(env, bpm)
@@ -597,14 +648,7 @@ module Studio
 
       def chord_changes(chroma_frames, frames_per_second)
         width = [(frames_per_second * 2).to_i | 1, 3].max
-        smooth = 12.times.map do |pitch_class|
-          median_filter(chroma_frames.map { |frame| frame[pitch_class] }, width)
-        end
-        unit = chroma_frames.each_index.map do |frame|
-          vector = 12.times.map { |pitch_class| smooth[pitch_class][frame] }
-          norm = Math.sqrt(vector.sum { |value| value * value }) + 1e-9
-          vector.map { |value| value / norm }
-        end
+        unit = smoothed_units(chroma_frames, width)
         novelty = (1...unit.length).map do |index|
           1.0 - 12.times.sum { |pc| unit[index][pc] * unit[index - 1][pc] }
         end
@@ -613,8 +657,24 @@ module Studio
 
         threshold = [median(novelty) + 1.5 * standard_deviation(novelty), maximum * 0.45].max
         peaks = find_peaks(novelty, height: threshold, distance: [(frames_per_second * 1.5).to_i, 1].max)
+        chords = segment_chords(chroma_frames, peaks)
+        { "chord_changes" => peaks.length, "chords" => chords }
+      end
+
+      def smoothed_units(chroma_frames, width)
+        smooth = 12.times.map do |pitch_class|
+          median_filter(chroma_frames.map { |frame| frame[pitch_class] }, width)
+        end
+        chroma_frames.each_index.map do |frame|
+          vector = 12.times.map { |pitch_class| smooth[pitch_class][frame] }
+          norm = Math.sqrt(vector.sum { |value| value * value }) + 1e-9
+          vector.map { |value| value / norm }
+        end
+      end
+
+      def segment_chords(chroma_frames, peaks)
         bounds = [0, *(peaks.map { |index| index + 1 }), chroma_frames.length]
-        chords = bounds.each_cons(2).filter_map do |start_index, end_index|
+        bounds.each_cons(2).filter_map do |start_index, end_index|
           next unless end_index > start_index
 
           segment = Array.new(12) do |pc|
@@ -626,7 +686,6 @@ module Studio
           label, = chord_templates.max_by { |_name, template| segment.each_index.sum { |pc| segment[pc] * template[pc] } }
           { "t" => round(start_index * 22 * FRAME_SECONDS, 2), "label" => label }
         end
-        { "chord_changes" => peaks.length, "chords" => chords }
       end
 
       def melody_summary(spectra, frequencies, bpm)

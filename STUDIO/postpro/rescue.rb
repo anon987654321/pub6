@@ -68,55 +68,72 @@ module Postpro
     def self.diagnose(path)
       image = Vips::Image.new_from_file(path.to_s, access: :random)
       reading = Uncanny.read(path)
-      findings = []
 
-      if reading.clipping > BLOWN_CEILING
-        findings << Finding.new(
-          code: :blown, severity: :unfixable,
-          message: format("%.1f%% of the frame is clipped white", reading.clipping),
-          remedy: "nothing here can recover detail that was never recorded - " \
-                  "the grade can only stop it looking deliberate"
-        )
-      end
+      [
+        blown_highlight_finding(reading),
+        plastic_texture_finding(reading),
+        flat_tonal_finding(reading),
+        underexposed_finding(image),
+        colour_cast_finding(image),
+      ].compact
+    end
 
-      if reading.texture < SMOOTH_FLOOR
-        findings << Finding.new(
-          code: :plastic, severity: :fixable,
-          message: format("almost no micro-texture (%.4f) - phone noise reduction, a beauty " \
-                          "filter, or a generated image", reading.texture),
-          remedy: "grain puts the texture back; this is the single highest-yield rescue there is"
-        )
-      end
+    def self.blown_highlight_finding(reading)
+      return unless reading.clipping > BLOWN_CEILING
 
-      if reading.tonal_range < FLAT_CEILING
-        findings << Finding.new(
-          code: :flat, severity: :fixable,
-          message: format("very little tonal separation (%.4f) - flat, underexposed, or hazy",
-                          reading.tonal_range),
-          remedy: "a film curve puts contrast back where the capture had none"
-        )
-      end
+      Finding.new(
+        code: :blown, severity: :unfixable,
+        message: format("%.1f%% of the frame is clipped white", reading.clipping),
+        remedy: "nothing here can recover detail that was never recorded - " \
+                "the grade can only stop it looking deliberate"
+      )
+    end
 
-      if (dark = underexposure(image))
-        findings << Finding.new(
-          code: :underexposed, severity: :partly,
-          message: format("underexposed - half the frame sits below %.2f and the brightest 2%% below %.2f",
-                          dark[:median], dark[:highlight]),
-          remedy: "not lifted here: raise exposure where the file was made, from raw if there is one. " \
-                  "A grade can open shadows only as far as the capture recorded them, and noise rises with them"
-        )
-      end
+    def self.plastic_texture_finding(reading)
+      return unless reading.texture < SMOOTH_FLOOR
 
-      if (cast = colour_cast(image))
-        findings << Finding.new(
-          code: :cast, severity: :fixable,
-          message: colour_cast_summary(cast),
-          remedy: "not corrected here: set white balance from something neutral in the frame. " \
-                  "The portrait grade this rescue applies warms the picture; it does not neutralise a cast"
-        )
-      end
+      Finding.new(
+        code: :plastic, severity: :fixable,
+        message: format("almost no micro-texture (%.4f) - phone noise reduction, a beauty " \
+                        "filter, or a generated image", reading.texture),
+        remedy: "grain puts the texture back; this is the single highest-yield rescue there is"
+      )
+    end
 
-      findings
+    def self.flat_tonal_finding(reading)
+      return unless reading.tonal_range < FLAT_CEILING
+
+      Finding.new(
+        code: :flat, severity: :fixable,
+        message: format("very little tonal separation (%.4f) - flat, underexposed, or hazy",
+                        reading.tonal_range),
+        remedy: "a film curve puts contrast back where the capture had none"
+      )
+    end
+
+    def self.underexposed_finding(image)
+      dark = underexposure(image)
+      return unless dark
+
+      Finding.new(
+        code: :underexposed, severity: :partly,
+        message: format("underexposed - half the frame sits below %.2f and the brightest 2%% below %.2f",
+                        dark[:median], dark[:highlight]),
+        remedy: "not lifted here: raise exposure where the file was made, from raw if there is one. " \
+                "A grade can open shadows only as far as the capture recorded them, and noise rises with them"
+      )
+    end
+
+    def self.colour_cast_finding(image)
+      cast = colour_cast(image)
+      return unless cast
+
+      Finding.new(
+        code: :cast, severity: :fixable,
+        message: colour_cast_summary(cast),
+        remedy: "not corrected here: set white balance from something neutral in the frame. " \
+                "The portrait grade this rescue applies warms the picture; it does not neutralise a cast"
+      )
     end
 
     # The frame's median and its 98th percentile, when both say it is dark.

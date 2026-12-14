@@ -8,6 +8,26 @@ def vocab_check
   problems = []
   valid_presets, malformed_preset_problems = auditable_preset_rows(PRESETS)
   problems.concat(malformed_preset_problems)
+  vocab_preset_table_problems(preset_source, valid_presets, implemented, problems)
+  vocab_stock_table_problems(problems)
+  vocab_recipe_reach_problems(implemented, problems)
+  vocab_reachability_problems(valid_presets, implemented, problems)
+  key_readers = vocab_key_readers
+  vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
+  notes = []
+  notes.concat(vocab_matrix_drift_notes(problems))
+  vocab_hd_and_speed_problems(problems)
+  calls_by_method = vocab_grain_reach_problems(source_methods, problems)
+  vocab_camera_reach_problems(source_methods, calls_by_method, problems)
+  vocab_grain_pool_problems(valid_presets, problems, notes)
+  vocab_grain_table_problems(problems, notes)
+  vocab_flicker_problems(source, problems)
+  camera_ready = vocab_environment_notes(notes)
+  vocab_smoke_problems(valid_presets, problems)
+  vocab_report(problems, notes, implemented)
+end
+
+def vocab_preset_table_problems(preset_source, valid_presets, implemented, problems)
   postpro_case_label_duplicates(preset_source, :fx).each do |fx|
     problems << "preset(): duplicate effect arm #{fx.inspect}; later branch is unreachable"
   end
@@ -32,33 +52,41 @@ def vocab_check
       problems << "#{name}: orange_mask on #{p[:stock]}, which is not a C-41 stock and has no orange mask"
     end
   end
+end
 
-  # A stock reaching an effect whose per-stock table has no row for it does not
-  # fail; it quietly becomes a different stock.
+# A stock reaching an effect whose per-stock table has no row for it does not
+# fail; it quietly becomes a different stock.
+def vocab_stock_table_problems(problems)
   { "GRAIN_CHAN_SCALE" => GRAIN_CHAN_SCALE, "FILM_BASE" => FILM_BASE,
     "PUSH_RESPONSE" => PUSH_RESPONSE, "RECIPROCITY_SHIFT" => RECIPROCITY_SHIFT }.each do |label, table|
     (STOCKS.keys - table.keys).each { |s| problems << "#{s} has no row in #{label}" }
     (table.keys - STOCKS.keys).each { |s| problems << "#{label} has a row for #{s}, which is not in STOCKS" }
   end
+end
 
-  # recipe() grades every step through grade_step, so an allowed effect
-  # with no arm there raises instead of grading.
+# recipe() grades every step through grade_step, so an allowed effect
+# with no arm there raises instead of grading.
+def vocab_recipe_reach_problems(implemented, problems)
   (RECIPE_ALLOWED - implemented).each do |m|
     problems << "RECIPE_ALLOWED lists #{m}, which has no arm in #{EFFECT_DISPATCH}(), so recipe() raises on it"
   end
+end
 
-  # Reachability. An effect nothing can select is a comment with a runtime cost.
+# Reachability. An effect nothing can select is a comment with a runtime cost.
+def vocab_reachability_problems(valid_presets, implemented, problems)
   used = valid_presets.values.flat_map { |p| Array(p[:fx]) }.uniq
   (implemented - used - RECIPE_ALLOWED).each { |fx| problems << "#{fx} is implemented but no preset and no recipe can reach it" }
   (STOCKS.keys - valid_presets.values.map { |p| p[:stock] }.uniq).each { |s| problems << "stock #{s} is defined but no preset uses it" }
   (LENSES.keys - valid_presets.values.filter_map { |p| (p[:lens].to_sym if p[:lens].is_a?(String) || p[:lens].is_a?(Symbol)) }.uniq).each { |l| problems << "lens #{l} is defined but no preset uses it" }
   (PRINT_STOCKS.keys - valid_presets.values.filter_map { |p| p[:print_stock] }.uniq).each { |s| problems << "print stock #{s} is defined but no preset uses it" }
+end
 
-  # A preset key is only honoured if some step in the chain reads it. lens: was
-  # the first of these to be found, and it was not the only one -- street and
-  # noir each declared a push with nothing to push, and tungsten an eight-second
-  # exposure with nothing to fail reciprocity over. Same shape, four keys.
-  key_readers = {
+# A preset key is only honoured if some step in the chain reads it. lens: was
+# the first of these to be found, and it was not the only one -- street and
+# noir each declared a push with nothing to push, and tungsten an eight-second
+# exposure with nothing to fail reciprocity over. Same shape, four keys.
+def vocab_key_readers
+  {
     stops: %w[push_pull], age: %w[faded_print dye_fade expired_film],
     print_stock: %w[print_film], exposure_secs: %w[reciprocity_failure],
     k1: %w[lens_distortion], f_number: %w[diffraction_blur], tonemap_ev: %w[tonemap],
@@ -66,10 +94,12 @@ def vocab_check
     lens: %w[vintage_lens], azimuth: %w[relight], shape: %w[relight],
     aspect_ratio: %w[cinemascope_bars], border_style: %w[polaroid_frame]
   }
+end
 
-  # Validate the effect implementation as well as the preset's list. Otherwise
-  # a name can remain in the chain while its case arm silently stops reading the
-  # very field that made the preset configurable.
+# Validate the effect implementation as well as the preset's list. Otherwise
+# a name can remain in the chain while its case arm silently stops reading the
+# very field that made the preset configurable.
+def vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
   preset_source = source_methods[EFFECT_DISPATCH]
   key_readers.each do |key, readers|
     readers.each do |reader|
@@ -89,13 +119,14 @@ def vocab_check
       problems << "#{name}: sets #{key}: #{p[key].inspect} but has no #{readers.join('/')} step to read it"
     end
   end
+end
 
+# A colour matrix whose rows do not sum to 1 shifts neutrals. stock_matrix
+# normalises them at application time so this cannot reach a render, but a
+# row that drifts far from 1 usually means a cast was written into the matrix
+# that belongs in the H&D curve offsets, and that is worth knowing.
+def vocab_matrix_drift_notes(problems)
   notes = []
-
-  # A colour matrix whose rows do not sum to 1 shifts neutrals. stock_matrix
-  # normalises them at application time so this cannot reach a render, but a
-  # row that drifts far from 1 usually means a cast was written into the matrix
-  # that belongs in the H&D curve offsets, and that is worth knowing.
   drifting = STOCKS.filter_map do |name, data|
     unless data.is_a?(Hash)
       problems << "#{name}: stock definition is not a table"
@@ -111,9 +142,12 @@ def vocab_check
              "(worst: #{drifting.max_by(&:last).first} at #{(drifting.map(&:last).max * 100).round(1)}%); " \
              "stock_matrix normalises them, but the cast they encode belongs in the H&D offsets"
   end
+  notes
+end
 
-  # Every H&D curve has to be a curve: monotonic, with the pivot inside the
-  # range. A non-monotonic one inverts tones somewhere in the middle.
+# Every H&D curve has to be a curve: monotonic, with the pivot inside the
+# range. A non-monotonic one inverts tones somewhere in the middle.
+def vocab_hd_and_speed_problems(problems)
   STOCKS.merge(PRINT_STOCKS).each do |name, d|
     unless d.is_a?(Hash)
       problems << "#{name}: stock definition is not a table"
@@ -137,20 +171,22 @@ def vocab_check
     end
     problems << "#{name} has no speed:, so grain cannot rate it" unless data[:speed]
   end
+end
 
-  # All four output paths finish the same way, or this is two tools wearing one
-  # name. Until 2026-08-12 process_file and run_random ran the finishing grain
-  # and run_one_shot and run_watch did not, so the same --preset produced a
-  # different negative depending on which entry point rendered it — and the thin
-  # side of the split was replicate's --postpro handoff, which is the path that
-  # makes the finals. Operator's call: all four grain.
-  #
-  # Read out of this file rather than asserted in prose, because the split had
-  # already survived one round of being written down and left alone.
-  # Reaching the finishing pass counts, and calling it by name is only one way to
-  # reach it: run_random writes through process_file, and asserting on the
-  # spelling failed a path whose behaviour was right. A check that measures a
-  # spelling measures a spelling.
+# All four output paths finish the same way, or this is two tools wearing one
+# name. Until 2026-08-12 process_file and run_random ran the finishing grain
+# and run_one_shot and run_watch did not, so the same --preset produced a
+# different negative depending on which entry point rendered it — and the thin
+# side of the split was replicate's --postpro handoff, which is the path that
+# makes the finals. Operator's call: all four grain.
+#
+# Read out of this file rather than asserted in prose, because the split had
+# already survived one round of being written down and left alone.
+# Reaching the finishing pass counts, and calling it by name is only one way to
+# reach it: run_random writes through process_file, and asserting on the
+# spelling failed a path whose behaviour was right. A check that measures a
+# spelling measures a spelling.
+def vocab_grain_reach_problems(source_methods, problems)
   calls_by_method = source_methods.transform_values { |body| postpro_method_calls(body) }
   ungrained = %w[process_file run_random run_uplift run_one_shot run_watch].reject do |name|
     postpro_method_reaches?(source_methods, name, "apply_finishing_grain", calls: calls_by_method)
@@ -159,21 +195,26 @@ def vocab_check
     problems << "output paths disagree on the finishing grain: #{ungrained.join(", ")} " \
                 "#{ungrained.one? ? "does" : "do"} not run apply_finishing_grain, the rest do"
   end
+  calls_by_method
+end
 
-  # Camera correction is the first operation on every photographed input.
-  # Generated files pass through because they have no EXIF body; a real camera
-  # source must not get a different negative because it arrived via one-shot,
-  # watch, uplift, or a stock comparison.
+# Camera correction is the first operation on every photographed input.
+# Generated files pass through because they have no EXIF body; a real camera
+# source must not get a different negative because it arrived via one-shot,
+# watch, uplift, or a stock comparison.
+def vocab_camera_reach_problems(source_methods, calls_by_method, problems)
   camera_paths = %w[process_file run_uplift run_one_shot run_watch grade_watched run_stock_sheet].reject do |name|
     postpro_method_reaches?(source_methods, name, "camera_corrected", calls: calls_by_method)
   end
   unless camera_paths.empty?
     problems << "camera-profile correction is absent from rendering paths: #{camera_paths.join(', ')}"
   end
+end
 
-  # apply_finishing_grain now stands down for a chain that grains itself, so the
-  # standing note about every output being grained twice became a thing to check
-  # rather than a thing to report.
+# apply_finishing_grain now stands down for a chain that grains itself, so the
+# standing note about every output being grained twice became a thing to check
+# rather than a thing to report.
+def vocab_grain_pool_problems(valid_presets, problems, notes)
   own = valid_presets.select { |_, p| Array(p[:fx]).include?("grain") }
   begin
     probe = Vips::Image.black(8, 8).bandjoin([Vips::Image.black(8, 8)] * 2).copy(interpretation: :srgb) + 128
@@ -195,9 +236,11 @@ def vocab_check
     problems << "random lanes draw grain from their pools while the always-grain is appended: " \
                 "#{grained_lanes.keys.join(", ")}"
   end
+end
 
-  # The grain model has its own vocabulary now, and the same rule applies to it:
-  # a table nothing reads and a name nothing implements both fail quietly.
+# The grain model has its own vocabulary now, and the same rule applies to it:
+# a table nothing reads and a name nothing implements both fail quietly.
+def vocab_grain_table_problems(problems, notes)
   problems << "GRAIN_CRYSTAL_FIELD is #{GRAIN_CRYSTAL_FIELD}, which grain_crystals does not build" \
     unless %i[worley perlin].include?(GRAIN_CRYSTAL_FIELD)
   stale = RANDOM_WEAR - RECIPE_ALLOWED
@@ -218,40 +261,46 @@ def vocab_check
     notes << "grain is quoted in 8-bit levels at mid-grey: " \
              "#{quoted.minmax_by { |_, l| l }.map { |n, l| "#{n} #{l.round(1)}" }.join(" to ")}"
   end
+end
 
+def vocab_flicker_problems(source, problems)
   unless source.include?('when "super8_flicker"') &&
          source.include?("exposure_ev: frame_context&.flicker_ev") &&
          source.include?("flicker_ev: flicker_walk.next_value")
     problems << "super8_flicker is missing its seeded per-frame exposure path"
   end
+end
 
+# CONFIG is empty unless a master.json sits beside this file, which is the
+# normal state. Saying so is the difference between a default and a setting
+# nobody can find the reader for.
+def vocab_environment_notes(notes)
   camera_profiles = CAMERA_PROFILES.values.flat_map(&:values)
   camera_ready = camera_profiles.count { |profile| camera_profile_applicable?(profile) }
   if camera_ready < camera_profiles.length
     notes << "camera profile matrices: #{camera_ready}/#{camera_profiles.length} contract-ready; " \
              "entries without #{CAMERA_PROFILE_MATRIX_CONTRACT} remain catalogued and are not applied"
   end
-
-  # CONFIG is empty unless a master.json sits beside this file, which is the
-  # normal state. Saying so is the difference between a default and a setting
-  # nobody can find the reader for.
   unless File.exist?(PostproBootstrap.master_config_path)
     notes << "no #{PostproBootstrap.master_config_path} - CONFIG is empty, so jpeg_quality, variations, " \
              "and default_preset use built-in fallbacks (preset=house); the " \
              "#{camera_ready}/#{camera_profiles.length} camera matrices meet the explicit " \
              "#{CAMERA_PROFILE_MATRIX_CONTRACT} transform contract"
   end
+  camera_ready
+end
 
-  # One actual pixel, through actual chains.
-  #
-  # Everything above reads tables, which is why a frozen memo cache — an error
-  # raised in the first or second effect of every preset that has one — sat
-  # here undetected while this same function printed "0 problems". A table
-  # checker cannot see a runtime failure, so the checker has to run something.
-  #
-  # 8x8 pixels through four presets chosen to cover the machinery the table
-  # checks cannot reach: HD.apply (film_curve), Spectral.adaptation_matrix
-  # (spectral_temp), a black-and-white chain and a print chain. Milliseconds.
+# One actual pixel, through actual chains.
+#
+# Everything above reads tables, which is why a frozen memo cache — an error
+# raised in the first or second effect of every preset that has one — sat
+# here undetected while this same function printed "0 problems". A table
+# checker cannot see a runtime failure, so the checker has to run something.
+#
+# 8x8 pixels through four presets chosen to cover the machinery the table
+# checks cannot reach: HD.apply (film_curve), Spectral.adaptation_matrix
+# (spectral_temp), a black-and-white chain and a print chain. Milliseconds.
+def vocab_smoke_problems(valid_presets, problems)
   smoke = %i[portrait cinematic noir masterpiece].select { |name| valid_presets.key?(name) }
   begin
     probe = Vips::Image.black(8, 8).add(128).cast("uchar").bandjoin([128, 128]).copy(interpretation: :srgb)
@@ -259,7 +308,9 @@ def vocab_check
   rescue StandardError => e
     problems << "cannot build 8x8 preset probe: #{e.class}: #{e.message}"
   end
+end
 
+def vocab_report(problems, notes, implemented)
   problems.each { |line| puts "BROKEN #{line}" }
   notes.each { |line| puts "NOTE   #{line}" }
   puts "#{PRESETS.length} presets, #{STOCKS.length} stocks, #{LENSES.length} lenses, " \
@@ -291,18 +342,21 @@ def run_introspect
   elsif (name = argv_flag("--css-filter"))
     puts css_filter(name.to_sym)
   elsif (name = argv_flag("--export-lut"))
-    requested_output = argv_flag("--output")
-    out = requested_output
-    if out.to_s.empty?
-      safe_name = name.to_s.gsub(/[^0-9A-Za-z_-]+/, "_")
-      out = File.join(Postpro::Constitution::OUTPUT_DIR, "postpro_#{safe_name}.cube")
-      out = Postpro::Constitution.available_output_path(out)
-      Postpro::Constitution.verify_output!(input_path: POSTPRO_ENTRY, output_path: out)
-    else
-      Postpro::Constitution.verify_distinct_source!(input_path: POSTPRO_ENTRY, output_path: out)
-      Postpro::Constitution.verify_unused_output!(out)
-    end
-    size = (argv_flag("--size") || "17").to_i
-    export_lut(name.to_sym, out, size)
+    export_lut(name.to_sym, introspect_lut_output(name), (argv_flag("--size") || "17").to_i)
   end
+end
+
+def introspect_lut_output(name)
+  requested_output = argv_flag("--output")
+  out = requested_output
+  if out.to_s.empty?
+    safe_name = name.to_s.gsub(/[^0-9A-Za-z_-]+/, "_")
+    out = File.join(Postpro::Constitution::OUTPUT_DIR, "postpro_#{safe_name}.cube")
+    out = Postpro::Constitution.available_output_path(out)
+    Postpro::Constitution.verify_output!(input_path: POSTPRO_ENTRY, output_path: out)
+  else
+    Postpro::Constitution.verify_distinct_source!(input_path: POSTPRO_ENTRY, output_path: out)
+    Postpro::Constitution.verify_unused_output!(out)
+  end
+  out
 end

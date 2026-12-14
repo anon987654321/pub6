@@ -117,42 +117,11 @@ module Studio
             "Missing required files: #{missing.join(', ')}")
 
       catalogue_check(checks)
-
-      begin
-        render_path = OutputPaths.render_directory
-        safe = render_path.start_with?(File::SEPARATOR) && !OutputPaths.inside_repository?(render_path)
-        add(checks, "output_path", safe ? "PASS" : "FAIL",
-            safe ? "Render directory is absolute and outside the checkout" :
-              "Render directory must be absolute and outside the checkout")
-      rescue StandardError => error
-        add(checks, "output_path", "FAIL", "#{error.class}: #{error.message}")
-      end
-
+      output_path_check(checks)
       provider_credential_check(checks)
-
-      begin
-        profile_report = Lora::Validator.new(root: File.join(@root, "selfie", "lora")).validate_all
-        invalid = profile_report.fetch("subjects").count { |subject| subject.fetch("state") != "PASS" }
-        not_training_ready = profile_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }
-        state = invalid.zero? ? "PASS" : "FAIL"
-        detail = "#{profile_report.fetch('subject_count')} profile(s) inspected; " \
-                 "#{invalid} structural failure(s); #{not_training_ready} not approved for training"
-        add(checks, "lora_profiles", state, detail)
-        discovered = profile_report.fetch("subjects").map { |subject| subject.fetch("subject") }
-        missing = Lora::Validator::BATCH_SUBJECTS - discovered
-        add(checks, "lora_batch", missing.empty? ? "PASS" : "INCONCLUSIVE",
-            "#{missing.size} declared subject profile(s) missing; training is separately gated")
-      rescue StandardError => error
-        add(checks, "lora_profiles", "FAIL", "#{error.class}: #{error.message}")
-      end
-
+      lora_profile_checks(checks)
       private_media_check(checks)
-
-      OPTIONAL_EXECUTABLES.each do |name|
-        available = Subprocess.on_path?(name)
-        add(checks, "executable:#{name}", available ? "AVAILABLE" : "OPTIONAL_MISSING",
-            available ? "#{name} is on PATH" : "#{name} is optional and not on PATH")
-      end
+      executable_checks(checks)
 
       {
         "schema" => "studio.doctor.v1",
@@ -222,7 +191,51 @@ module Studio
           "Provider credential readiness could not be inspected: #{error.class}")
     end
 
+    def output_path_check(checks)
+      render_path = OutputPaths.render_directory
+      safe = render_path.start_with?(File::SEPARATOR) && !OutputPaths.inside_repository?(render_path)
+      add(checks, "output_path", safe ? "PASS" : "FAIL",
+          safe ? "Render directory is absolute and outside the checkout" :
+            "Render directory must be absolute and outside the checkout")
+    rescue StandardError => error
+      add(checks, "output_path", "FAIL", "#{error.class}: #{error.message}")
+    end
+
+    def lora_profile_checks(checks)
+      profile_report = Lora::Validator.new(root: File.join(@root, "selfie", "lora")).validate_all
+      invalid = profile_report.fetch("subjects").count { |subject| subject.fetch("state") != "PASS" }
+      not_training_ready = profile_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }
+      state = invalid.zero? ? "PASS" : "FAIL"
+      detail = "#{profile_report.fetch('subject_count')} profile(s) inspected; " \
+               "#{invalid} structural failure(s); #{not_training_ready} not approved for training"
+      add(checks, "lora_profiles", state, detail)
+      discovered = profile_report.fetch("subjects").map { |subject| subject.fetch("subject") }
+      missing = Lora::Validator::BATCH_SUBJECTS - discovered
+      add(checks, "lora_batch", missing.empty? ? "PASS" : "INCONCLUSIVE",
+          "#{missing.size} declared subject profile(s) missing; training is separately gated")
+    rescue StandardError => error
+      add(checks, "lora_profiles", "FAIL", "#{error.class}: #{error.message}")
+    end
+
+    def executable_checks(checks)
+      OPTIONAL_EXECUTABLES.each do |name|
+        available = Subprocess.on_path?(name)
+        add(checks, "executable:#{name}", available ? "AVAILABLE" : "OPTIONAL_MISSING",
+            available ? "#{name} is on PATH" : "#{name} is optional and not on PATH")
+      end
+    end
+
     def private_media_check(checks)
+      indexed_private_media_check(checks)
+      return unless full_repository?(checks)
+
+      reachable_history_check(checks)
+    rescue StandardError => error
+      add(checks, "private_subject_history", "INCONCLUSIVE",
+          "Private-media history could not be inspected: #{error.class}: #{error.message}")
+    end
+
+    def indexed_private_media_check(checks)
       index_output, index_error, index_status = Subprocess.capture3(
         "git", "-C", @repository_root, "ls-files", "-z",
         timeout: 10
@@ -236,21 +249,27 @@ module Studio
         add(checks, "private_subject_index", "INCONCLUSIVE",
             "Git index could not be inspected; #{index_error.to_s.lines.last.to_s.strip}")
       end
+    end
 
+    # Returns true when the clone is proven non-shallow; otherwise it records
+    # the inconclusive history check itself and stops the deeper scan.
+    def full_repository?(checks)
       shallow_output, shallow_error, shallow_status = Subprocess.capture3(
         "git", "-C", @repository_root, "rev-parse", "--is-shallow-repository",
         timeout: 10
       )
-      unless shallow_status.success? && shallow_output.strip == "false"
-        detail = if shallow_status.success? && shallow_output.strip == "true"
-                   "Local repository is shallow; reachable Git history is incomplete"
-                 else
-                   "Shallow-repository status could not be verified; #{shallow_error.to_s.lines.last.to_s.strip}"
-                 end
-        add(checks, "private_subject_history", "INCONCLUSIVE", detail)
-        return
-      end
+      return true if shallow_status.success? && shallow_output.strip == "false"
 
+      detail = if shallow_status.success? && shallow_output.strip == "true"
+                 "Local repository is shallow; reachable Git history is incomplete"
+               else
+                 "Shallow-repository status could not be verified; #{shallow_error.to_s.lines.last.to_s.strip}"
+               end
+      add(checks, "private_subject_history", "INCONCLUSIVE", detail)
+      false
+    end
+
+    def reachable_history_check(checks)
       history_output, history_error, history_status = Subprocess.capture3(
         "git", "-C", @repository_root, "log", "--all", "--format=", "--name-only", "--",
         *PRIVATE_PATHSPECS,
@@ -266,9 +285,6 @@ module Studio
         add(checks, "private_subject_history", "INCONCLUSIVE",
             "Reachable local Git history could not be inspected; #{history_error.to_s.lines.last.to_s.strip}")
       end
-    rescue StandardError => error
-      add(checks, "private_subject_history", "INCONCLUSIVE",
-          "Private-media history could not be inspected: #{error.class}: #{error.message}")
     end
 
     def private_path?(path)

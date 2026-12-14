@@ -64,7 +64,19 @@ module Studio
         return Studio::Api.respond(actions, argv:) if Studio::Api.requested?(argv)
 
         options = {}
-        parser = OptionParser.new do |p|
+        wizard = Studio::Interactive.new
+        if argv.empty? && wizard.tty?
+          collect_wizard_options(options, wizard)
+        else
+          build_option_parser(options).parse!(argv)
+          options[:catalogue] = true if options.empty?
+        end
+
+        run_chosen_action(options)
+      end
+
+      def build_option_parser(options)
+        OptionParser.new do |p|
           p.on("--catalogue", "list the STUDIO model catalogue") { options[:catalogue] = true }
           p.on("--free", "list the free-tier models") { options[:free] = true }
           p.on("--account", "show the connected Replicate account") { options[:account] = true }
@@ -73,37 +85,30 @@ module Studio
           p.on("--engine NAME", "engine for --render") { |v| options[:engine] = v }
           p.on("--out FILE", "write the --render output here") { |v| options[:out] = v }
         end
+      end
 
-        wizard = Studio::Interactive.new
-        if argv.empty? && wizard.tty?
-          choice = wizard.choose("What would you like to do?", [
-            ["See what STUDIO can render", :catalogue],
-            ["Check the Replicate connection", :account],
-            ["Render one picture", :render],
-            ["See the free-tier models", :free],
-          ])
-          case choice
-          when :catalogue then options[:catalogue] = true
-          when :free then options[:free] = true
-          when :account then options[:account] = true
-          when :render
-            options[:render] = wizard.ask("Describe the picture")
-            options[:photographic] = wizard.confirm("Photographic image?", default: true)
-            options[:engine] = wizard.ask("Engine", default: MODELS.default_engine)
-            options[:out] = wizard.ask("Write the file to", default: "replicate.png")
-          end
-        else
-          parser.parse!(argv)
-          options[:catalogue] = true if options.empty?
+      def collect_wizard_options(options, wizard)
+        choice = wizard.choose("What would you like to do?", [
+          ["See what STUDIO can render", :catalogue],
+          ["Check the Replicate connection", :account],
+          ["Render one picture", :render],
+          ["See the free-tier models", :free],
+        ])
+        case choice
+        when :catalogue then options[:catalogue] = true
+        when :free then options[:free] = true
+        when :account then options[:account] = true
+        when :render
+          options[:render] = wizard.ask("Describe the picture")
+          options[:photographic] = wizard.confirm("Photographic image?", default: true)
+          options[:engine] = wizard.ask("Engine", default: MODELS.default_engine)
+          options[:out] = wizard.ask("Write the file to", default: "replicate.png")
         end
+      end
 
+      def run_chosen_action(options)
         if options[:catalogue]
-          catalogue.each do |row|
-            marks = []
-            marks << "default" if row["default"]
-            marks << "free" if row["free"]
-            puts format("%-38s %-9s %-16s %s", row["name"], row["likeness"], marks.join(","), row["inputs"].join(", "))
-          end
+          print_catalogue
           return
         end
 
@@ -113,6 +118,15 @@ module Studio
           puts "account: #{Studio::ReplicateClient.new.account_username}"
         elsif options[:render]
           puts JSON.generate(render("prompt" => options[:render], "engine" => options[:engine], "out" => options[:out], "photographic" => options[:photographic] == true))
+        end
+      end
+
+      def print_catalogue
+        catalogue.each do |row|
+          marks = []
+          marks << "default" if row["default"]
+          marks << "free" if row["free"]
+          puts format("%-38s %-9s %-16s %s", row["name"], row["likeness"], marks.join(","), row["inputs"].join(", "))
         end
       end
     end
