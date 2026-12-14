@@ -993,6 +993,16 @@ Use an egress-denied disposable sandbox for these fixtures. No remote sites,
 credentials or model calls are needed. The fixture verifies actual JavaScript
 execution and native face PNG capture; it does not prove aesthetic acceptance.
 
+Every consequential /fix council convenes the complete persona registry in
+`data/council_personas.yml` by default, first as individual observations and
+then as attributed peer replies. The three admitted model seats are reused
+serially; persona diversity is not independent model identity. The existing
+three-seat candidate and final-diff ballots still decide admission. The
+full roster is advisory, receives the same constitution, and may disagree
+with wit and sharp language about the work. Actual recorded exchanges are
+retained in the journal. Incomplete exchanges do not establish acceptance.
+Trivial fixes still avoid the consequential council. No new configuration.
+
 ## Inspect a council
 
 `bin/master council` lists recorded council and visual review receipts in the current repair mission. `bin/master council last` shows the latest review and its linked synthesis basis; choose `rN` for an exact receipt. Add `dialogue` for ordered, attributed recorded proposals, peer critiques, ballots, synthesis and visual observations, or `proposals`, `critiques`, `synthesis` or `evidence` for a specific section. `--session` selects the current CLI process; `--mission ID` selects an earlier private mission. These commands read existing judgments, not hidden model reasoning. No inference, browser access or repair is performed. A successful inspection does not certify the reviewed changes.

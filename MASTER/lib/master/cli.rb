@@ -59,7 +59,7 @@ module Master
         browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
         photo-review PNG PNG ... compare explicitly selected local photographs
         capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
-        council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] inspect recorded reviews; no inference
+        council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         completion zsh print native shell completion from the current command registry

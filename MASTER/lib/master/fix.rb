@@ -391,7 +391,7 @@ module Master
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
                     perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
 
@@ -457,7 +457,7 @@ module Master
 
     def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
       -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io) }
+                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true) }
     end
 
     def self.mission_capture(root, ledger, io)
@@ -472,7 +472,7 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false)
       @root = root
       @capture = capture
       @captured = {}
@@ -482,6 +482,7 @@ module Master
       @perception = perception
       @council = council
       @council_io = council_io
+      @full_roster = full_roster
       @journal = journal
       @provided_constitution = constitution
       @log = log
@@ -1235,6 +1236,7 @@ module Master
       @journal&.checkpoint("council review")
       Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                            paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution, io: @council_io,
+                           full_roster: @full_roster,
                            required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                      evidence.receipts.any? { |r| r.tool == "council" })
     end

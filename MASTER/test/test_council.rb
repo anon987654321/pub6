@@ -5,6 +5,48 @@ require_relative "helper"
 
 class TestCouncil < Minitest::Test
   include TestHelpers
+  def test_full_roster_records_every_persona_and_real_peer_response
+    names = Master::Council::PERSONAS.keys
+    assert_equal 51, names.size
+    assert_includes names, "Pixel Surgeon"
+    assert_includes names, "Whole-Picture Art Director"
+    assert_includes names, "J Dilla Theorist"
+    assert_includes names, "Johann Sebastian Bach Theorist"
+    assert_includes names, "Million-Year Human"
+    assert_equal names.sort, Master::Council::VOICE_PROFILES.keys.sort
+    calls = []
+    seats = 3.times.to_h do |i|
+      model = Object.new
+      model.define_singleton_method(:label) { "fixture:#{i}" }
+      model.define_singleton_method(:chat) do |**request|
+        calls << request
+        { text: JSON.generate(observation: "observation #{calls.size}"), calls: [] }
+      end
+      [i, model]
+    end
+    ledger = Master::Ledger.new
+    roster = Master::Council.roster_review(task: "Review layout", specialists: seats,
+                                           constitution: Master::Constitution.load, ledger: ledger)
+    assert_equal names, roster.fetch(:proposals).keys
+    assert_equal names, roster.fetch(:critiques).first.keys
+    assert_equal 3, roster.fetch(:distinct_models)
+    assert_equal 2 * names.size, calls.size
+    assert_equal 1 + 2 * names.size, ledger.receipts.size
+    assert calls.all? { |request| request.fetch(:tools).empty? }
+    names.each_with_index do |name, i|
+      first = calls.fetch(i)
+      second = calls.fetch(i + names.size)
+      peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
+      refute_equal name, peer
+      assert_includes first.fetch(:system), name
+      assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
+      assert_includes second.fetch(:system), "Respond to the actual peer point"
+      assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
+      refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
+      assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
+    end
+  end
+
   def test_reciprocal_rounds_exclude_self_and_preserve_independent_observations
     members = { "a" => 1, "b" => 2, "c" => 3 }
     calls = []
