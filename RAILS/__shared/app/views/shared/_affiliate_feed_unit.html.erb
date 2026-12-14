@@ -1,5 +1,6 @@
 <% brgen_surface = local_assigns[:surface].to_s == "brgen" %>
 <% post_feed = local_assigns[:post_feed] == true %>
+<% gallery_id = local_assigns[:gallery_id].presence if brgen_surface && !post_feed %>
 <%# Product grids keep the catalogue and Brgen collage. Post feeds choose one
     fresh offer per sponsored slot from the same inventory and tracking path. %>
 <% band = local_assigns[:band].to_i %>
@@ -14,7 +15,8 @@
   <% unit_classes = ["affiliate_feed_unit",
                      ("affiliate_feed_unit--brgen affiliate_feed_unit--collage" if brgen_surface && !post_feed),
                      ("affiliate_feed_unit--post" if post_feed),
-                     ("affiliate_feed_unit--in_grid" if local_assigns[:in_grid])].compact.join(" ") %>
+                     ("affiliate_feed_unit--in_grid" if local_assigns[:in_grid]),
+                     ("affiliate_feed_unit--gallery" if gallery_id)].compact.join(" ") %>
   <%# A feed with several bands passes each one the post it follows, so every
       landmark gets its own name; a lone band keeps the plain one. %>
   <% unit_label = if local_assigns[:position]
@@ -109,7 +111,14 @@
       </hgroup>
     </header>
 
-    <% if brgen_surface %>
+    <% if gallery_id %>
+      <%# BRGEN_OLD: the black city-centre slide and outlined See selection
+          control become one static, usable entrance. The products stay visible. %>
+      <div class="affiliate_gallery_intro">
+        <p class="affiliate_gallery_wordmark"><%= local_assigns.fetch(:gallery_title) %></p>
+        <%= link_to t("affiliate.view_selection"), "##{gallery_id}", class: "affiliate_gallery_enter" %>
+      </div>
+    <% elsif brgen_surface %>
         <%# The pen's three lines frame the collage without obscuring the links. %>
         <div class="affiliate_feed_campaign" aria-hidden="true">
         <% %w[buy_now be_happy feel_good].each_with_index do |line, slot| %>
@@ -118,7 +127,7 @@
         <% end %>
         </div>
       <% end %>
-    <div class="affiliate_feed_grid">
+    <div class="affiliate_feed_grid"<%= tag.attributes(id: gallery_id, tabindex: (0 if gallery_id)) if gallery_id %>>
       <% visible_deals.each_with_index do |deal, index| %>
         <% affiliate_depths = [0.06, 0.10, 0.14, 0.04, 0.12, 0.08, 0.15, 0.05] %>
         <% amazon = deal.respond_to?(:source) && deal.source.to_s == "amazon" %>

@@ -89,6 +89,9 @@ end
     get marketplace.deals_path
     assert_response :success
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select ".affiliate_gallery_intro .affiliate_gallery_wordmark"
+    assert_select ".affiliate_gallery_enter[href='#partner-selection']"
+    assert_select "#partner-selection.affiliate_feed_grid[tabindex='0']", count: 1
     assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
 
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"

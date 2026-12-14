@@ -164,6 +164,16 @@ engine: `Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
 
 ### Tradedoubler activation
 
+Brgen's marketplace gallery draws on the original [BRGEN_OLD archive](https://github.com/anon987654321/pub/blob/ff73247ac8389c29dd6a9f426d16d39900c17815/__OLD_BACKUPS/BRGEN_OLD.zip)
+(blob `4a68ac5d4313fe1de00067b665f13b29b31f5082`). Its
+`app/assets/images/banner_slide_1.png`, `banner_slide_2.png`,
+`app/views/affiliate_products/_banner.html.erb` and
+`app/assets/javascripts/affiliate_products.js` establish the black city-centre
+wordmark, outlined selection action, packed product photographs and depth.
+The current gallery uses live text, a responsive grid and reduced-motion
+support; it does not restore the old hidden overlays, delayed visibility,
+jQuery or archived credentials. Amber retains its own quieter catalogue.
+
 Verify each publisher site with Tradedoubler and join advertiser programmes.
 Use the actual publisher site ID and exact approved hostnames; never assume
 that approval for one site covers another. Set `TRADEDOUBLER_SITE_ID`,
