@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "uri"
-
 module Shared
   # Reading affiliate deals for a view, memoised for the request.
   #
@@ -23,7 +21,17 @@ module Shared
 
     def affiliate_deals_for(category: nil, limit: 8)
       @affiliate_deals_cache ||= {}
-      @affiliate_deals_cache[[ category, limit ]] ||= Shared::Affiliate.deals(category:, limit:)
+      @affiliate_deals_cache[[ category, limit ]] ||= begin
+        deals = Shared::Affiliate.stored_deals(category:, limit:)
+        if Rails.env.production?
+          deals.reject do |deal|
+            deal.source == "tradedoubler" &&
+              (deal.placeholder || !affiliate_catalog_host? || !affiliate_tracking_url?(deal.click_url))
+          end
+        else
+          deals
+        end
+      end
     end
 
     # New catalogue surfaces use approved, local inventory only.
@@ -59,24 +67,9 @@ module Shared
         .select { |voucher| affiliate_tracking_url?(voucher.track_url) }.first(limit)
     end
 
-    def affiliate_catalog_host?
-      ENV.fetch("TRADEDOUBLER_APPROVED_HOSTS", "").split(",").map { |host| host.strip.downcase }
-         .include?(request.host.downcase)
-    end
-
-    def affiliate_tracking_url?(url)
-      return false unless affiliate_https_url?(url)
-
-      host = URI.parse(url).host.downcase
-      host == "tradedoubler.com" || host.end_with?(".tradedoubler.com")
-    end
-
-    def affiliate_https_url?(url)
-      uri = URI.parse(url.to_s)
-      uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
-    rescue URI::InvalidURIError
-      false
-    end
+    def affiliate_catalog_host? = Shared::Tradedoubler.approved_host?(request.host)
+    def affiliate_tracking_url?(url) = Shared::Tradedoubler.tracking_url?(url)
+    def affiliate_https_url?(url) = Shared::Tradedoubler.https_url?(url)
 
     # Amazon's current Associates licence restricts Product Advertising Content
     # on sites intended for mobile use unless Amazon has granted written approval.

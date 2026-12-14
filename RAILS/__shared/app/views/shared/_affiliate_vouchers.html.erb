@@ -13,8 +13,8 @@
           <%= link_to voucher.title, voucher.track_url, rel: "noopener sponsored", target: "_blank",
                 data: { controller: "outbound-click", action: "click->outbound-click#record",
                         outbound_click_merchant_value: voucher.program_name,
-                        outbound_click_surface_value: "marketplace_voucher",
-                        outbound_click_epi_value: Shared::LinkConverter.request_epi(route: "marketplace/deals#index") } %>
+                        outbound_click_surface_value: local_assigns.fetch(:surface, "marketplace_voucher"),
+                        outbound_click_epi_value: Shared::LinkConverter.request_epi(route: "#{params[:controller]}##{params[:action]}") } %>
           <%= tag.p voucher.short_description if voucher.short_description.present? %>
           <%= tag.code voucher.code if voucher.code.present? %>
           <%= tag.p t("affiliate.valid_until", date: l(voucher.ends_at.to_date)) if voucher.ends_at.present? %>

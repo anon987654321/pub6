@@ -44,7 +44,7 @@ module Shared
       end
 
       def vouchers_token
-        ENV["TRADEDOUBLER_VOUCHERS_TOKEN"].presence || products_token
+        ENV["TRADEDOUBLER_VOUCHERS_TOKEN"].presence
       end
 
       def conversions_token
@@ -58,6 +58,26 @@ module Shared
 
       def token = products_token
       def market = ENV.fetch("TRADEDOUBLER_MARKET", "NO")
+      def approved_hosts
+        ENV.fetch("TRADEDOUBLER_APPROVED_HOSTS", "").split(",").map { |host| host.strip.downcase }.reject(&:empty?).uniq.sort
+      end
+
+      def approved_host?(host) = approved_hosts.include?(host.to_s.downcase)
+
+      def https_url?(url)
+        uri = URI.parse(url.to_s)
+        uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
+      rescue URI::InvalidURIError
+        false
+      end
+
+      def tracking_url?(url)
+        return false unless https_url?(url)
+
+        host = URI.parse(url).host.downcase
+        host == "tradedoubler.com" || host.end_with?(".tradedoubler.com")
+      end
+
       def configured? = products_token.present?
       def vouchers_configured? = vouchers_token.present?
       def link_converter_configured? = Shared::LinkConverter.configured?
@@ -75,19 +95,13 @@ module Shared
       # Read path for views
 
       def deals(category: nil, limit: 8)
-        stored = stored_deals(category:, limit:)
-        return stored if stored.any?
-        return [] unless configured?
-
-        Rails.cache.fetch(cache_key("deals", category, limit), expires_in: cache_ttl_for(:search_results)) do
-          fetch_deals(category:, limit:)
-        end
+        stored_deals(category:, limit:)
       end
 
       def stored_deals(category: nil, limit: 8)
         return [] unless AffiliateProduct.table_exists?
 
-        AffiliateProduct.sellable
+        AffiliateProduct.sellable.where(source: "tradedoubler")
                         .for_market(market)
                         .for_category(category)
                         .limit(limit)
@@ -102,20 +116,14 @@ module Shared
       end
 
       def vouchers(limit: 20, site_specific: false, program_id: nil)
-        stored = stored_vouchers(limit:, site_specific:)
-        return stored if stored.any?
-        return [] unless vouchers_configured?
-
-        key = cache_key("vouchers", limit, site_specific, program_id)
-        Rails.cache.fetch(key, expires_in: cache_ttl_for(:search_results)) do
-          fetch_vouchers(limit:, site_specific:, program_id:)
-        end
+        stored_vouchers(limit:, site_specific:, program_id:)
       end
 
-      def stored_vouchers(limit: 20, site_specific: false)
+      def stored_vouchers(limit: 20, site_specific: false, program_id: nil)
         return [] unless defined?(AffiliateVoucher) && AffiliateVoucher.table_exists?
 
-        scope = AffiliateVoucher.live.order(ends_at: :asc)
+        scope = AffiliateVoucher.live.for_market(market).where(last_seen_at: 2.days.ago..).order(ends_at: :asc)
+        scope = scope.where(program_id:) if program_id.present?
         scope = scope.where(site_specific: true) if site_specific
         scope.limit(limit).map(&:to_struct)
       # Same shape as deals above: the table check is already done on the way in.

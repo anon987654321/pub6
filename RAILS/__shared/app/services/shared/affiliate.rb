@@ -66,8 +66,8 @@ module Shared
 
       # Write path. Every configured network imports; unconfigured ones report
       # zero rather than raising, so a partially-approved setup still works.
-      def import_all!(category: nil)
-        networks.to_h do |network|
+      def import_all!(category: nil, exclude: [])
+        networks.reject { |network| exclude.include?(network.name.demodulize.underscore) }.to_h do |network|
           [ network.name.demodulize.underscore, network.configured? ? network.import!(category:) : 0 ]
         end
       end
