@@ -238,7 +238,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "function writeStorage(key,value){try{window.localStorage.setItem(key,value);return true}catch(error){return false}}"
     assert_includes js, "function removeStorage(key){try{window.localStorage.removeItem(key);return true}catch(error){return false}}"
     assert_includes js, "writeStorage('trym_theme',st_.theme)"
-    assert_includes js, "const savedTheme=readStorage('trym_theme')||'light';"
+    assert_includes js, "const savedTheme=readStorage('trym_theme')||'dark';"
     assert_equal 3, js.scan(/window\.localStorage\./).size,
                  "every storage access must remain inside one guarded helper"
   end
