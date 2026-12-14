@@ -15,6 +15,7 @@ export default class extends Controller {
   connect() {
     this.objectUrls = []
     this.dragIndex = null
+    this.selectionRevision = 0
     // Files this picker already re-encoded: removing or moving one dispatches
     // change, and a second pass would only re-encode the re-encoding.
     this.compressed = new WeakSet()
@@ -22,6 +23,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.selectionRevision++
+    this.element.removeAttribute("aria-busy")
     this.#clearObjectUrls()
   }
 
@@ -78,13 +81,20 @@ export default class extends Controller {
   // them in the input before the direct upload reads it on submit. The form is
   // marked busy meanwhile, and a submit that wins the race uploads the originals.
   async #compress(files) {
+    // Only the newest selection may replace the upload input. A slow decode
+    // must not resurrect a removed photo or undo a new selection or reorder.
+    const revision = ++this.selectionRevision
     const picked = Array.from(files || [])
-    if (!picked.some((file) => !this.compressed.has(file))) return
+    if (!picked.some((file) => !this.compressed.has(file))) {
+      this.element.removeAttribute("aria-busy")
+      return
+    }
 
     this.element.setAttribute("aria-busy", "true")
     try {
       const options = { maxEdge: this.maxEdgeValue, quality: this.qualityValue }
       const results = await Promise.all(picked.map((file) => this.compressed.has(file) ? file : compressImage(file, options)))
+      if (revision !== this.selectionRevision) return
       results.forEach((file) => this.compressed.add(file))
       if (results.every((file, index) => file === picked[index])) return
 
@@ -92,7 +102,7 @@ export default class extends Controller {
       results.forEach((file) => transfer.items.add(file))
       this.inputTarget.files = transfer.files
     } finally {
-      this.element.removeAttribute("aria-busy")
+      if (revision === this.selectionRevision) this.element.removeAttribute("aria-busy")
     }
   }
 
@@ -118,13 +128,13 @@ export default class extends Controller {
   }
 
   #renderPreview(files) {
+    this.#clearObjectUrls()
     if (!this.hasPreviewTarget) return
     if (!files?.length) {
       this.previewTarget.innerHTML = ""
       this.#syncPresets(false)
       return
     }
-    this.#clearObjectUrls()
     this.previewTarget.innerHTML = ""
     this.#syncPresets(Array.from(files).some((file) => file.type.startsWith("image/")))
 
@@ -136,10 +146,17 @@ export default class extends Controller {
       wrap.draggable = true
       wrap.dataset.index = index
       wrap.addEventListener("dragstart", () => { this.dragIndex = index })
+      wrap.addEventListener("dragend", () => { this.dragIndex = null })
       wrap.addEventListener("dragover", (event) => event.preventDefault())
       wrap.addEventListener("drop", (event) => {
+        // An external file drop belongs to the picker, not a reorder.
+        if (this.dragIndex == null) return
         event.preventDefault()
-        this.#moveFile(this.dragIndex, index)
+        event.stopPropagation()
+        this.element.classList.remove("is_dragging")
+        const from = this.dragIndex
+        this.dragIndex = null
+        this.#moveFile(from, index)
       })
 
       const img = document.createElement("img")
@@ -190,6 +207,7 @@ export default class extends Controller {
     files.forEach(candidate => transfer.items.add(candidate))
     this.inputTarget.files = transfer.files
     this.#renderPreview(transfer.files)
+    this.#compress(transfer.files)
   }
 
   #removeFile(index) {
