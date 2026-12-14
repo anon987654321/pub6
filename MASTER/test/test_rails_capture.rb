@@ -179,6 +179,43 @@ class TestRailsCapture < Minitest::Test
     path
   end
 
+  def test_review_plan_reuses_exact_images_but_keeps_route_state_and_near_matches
+    require "vips"
+    original = image(40)
+    duplicate = File.join(@dir, "duplicate.png")
+    FileUtils.cp(original, duplicate)
+    near = File.join(@dir, "near.png")
+    Vips::Image.new_from_file(original).draw_rect([50, 50, 50], 0, 0, 1, 1, fill: true).write_to_file(near)
+    pages = [
+      { shape: "city.no/a", views: {
+        "mobile-dark" => { shots: [original, duplicate], modal: original, ledger: "a-dark.json" },
+        "mobile-light" => { shots: [duplicate], ledger: "a-light.json" }
+      } },
+      { shape: "city.no/b", views: { "mobile-dark" => { shots: [near], ledger: "b.json" } } },
+      { shape: "city.no/c", views: { "mobile-dark" => { shots: [duplicate], ledger: "c.json" } } }
+    ]
+
+    plan = Master::RailsCapture.allocate.send(:review_plan, pages)
+    assert_equal 6, plan[:captures]
+    assert_equal 4, plan[:unique]
+    group = plan[:groups].find { |entry| entry[:view] == "mobile-dark" && entry[:kind] == "screen" && entry[:representative] == original }
+    assert_equal [["city.no/a", 1, "a-dark.json"], ["city.no/a", 2, "a-dark.json"], ["city.no/c", 1, "c.json"]],
+                 group[:members].map { |member| member.values_at(:route, :screen, :ledger) }
+    assert_equal [{ view: "mobile-dark", first: original, second: near }], plan[:near_first_screens]
+    assert plan[:groups].any? { |entry| entry[:kind] == "modal" }
+    assert [original, duplicate, near].all? { |file| File.file?(file) }
+  end
+
+  def test_thumbprint_keeps_colour_distinctions
+    require "vips"
+    red = File.join(@dir, "red.png")
+    green = File.join(@dir, "green.png")
+    base = Vips::Image.black(64, 64, bands: 3)
+    (base + [255, 0, 0]).cast(:uchar).write_to_file(red)
+    (base + [0, 76, 0]).cast(:uchar).write_to_file(green)
+    refute Master::RailsCapture.near?(Master::RailsCapture.thumbprint(red), Master::RailsCapture.thumbprint(green))
+  end
+
   def test_onion_averages_layers_and_spread_marks_disagreement
     agree = Master::Onion.compose([image(40), image(40)], File.join(@dir, "agree"))
     assert_equal [8, 6], agree[:size]
