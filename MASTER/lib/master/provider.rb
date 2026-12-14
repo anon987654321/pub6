@@ -7,6 +7,7 @@ require "digest"
 require "openssl"
 require "timeout"
 require "fileutils"
+require "tempfile"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -115,11 +116,11 @@ module Master
     end
 
     def self.write_relay_request(request, body)
-      File.open("#{request}.tmp", File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+      Tempfile.create([".#{File.basename(request)}-", ".tmp"], File.dirname(request)) do |file|
         file.write(JSON.pretty_generate(body))
+        file.close
+        File.link(file.path, request)
       end
-      File.link("#{request}.tmp", request)
-      File.unlink("#{request}.tmp")
     end
 
     def self.await_relay_reply(reply, timeout)
