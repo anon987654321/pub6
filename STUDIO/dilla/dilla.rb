@@ -287,7 +287,9 @@ module Dilla
     when "--random" then opts.mode = :random
     when "--showcase" then opts.mode = :showcase
     when "--list" then opts.mode = :list
+    else return false
     end
+    true
   end
 
   def help_text

@@ -833,6 +833,8 @@ class TestDillaRender < Minitest::Test
   def test_overwrite_is_an_explicit_cli_option
     refute Dilla.parse_cli([]).overwrite
     assert Dilla.parse_cli(["--overwrite"]).overwrite
+    # A switch that stores false is still a known switch (selfie_film passes --no-video).
+    refute Dilla.parse_cli(["--showcase", "--no-video"]).video
   end
 
   def test_render_refuses_existing_take_until_overwrite_is_requested
