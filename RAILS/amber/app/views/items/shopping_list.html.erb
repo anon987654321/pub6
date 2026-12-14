@@ -32,6 +32,10 @@
   <% end %>
 </section>
 
+<%= render "shared/affiliate_feed_unit",
+      deals: affiliate_catalog_for(terms: ShopTheLook.catalog_terms(@gaps.map { |gap| gap[:category] || gap[:name] })),
+      title: t("affiliate.fill_the_gap"), surface: "amber_wardrobe" %>
+
 <%# The counterpart to a gap list. Buying a fifth near-identical white shirt is
     the failure mode a shopping list on its own cannot catch. %>
 <% if @duplicate_groups.any? %>

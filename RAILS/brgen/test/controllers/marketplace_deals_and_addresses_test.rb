@@ -72,6 +72,29 @@ end
     assert_not_includes response.body, @deal.headline
   end
 
+  test "affiliate deals use only fresh tracked inventory on approved hosts" do
+    previous = ENV["TRADEDOUBLER_APPROVED_HOSTS"]
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "markedsplass.brgen.no"
+    host! "markedsplass.brgen.no"
+    base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
+             placeholder: false, last_seen_at: Time.current, click_url: "https://pdt.tradedoubler.com/click?a(1)" }
+    Shared::AffiliateProduct.create!(**base, external_id: "partner-fresh", title: "Partner fresh offer")
+    Shared::AffiliateProduct.create!(**base.merge(placeholder: true), external_id: "partner-example", title: "Partner example offer")
+    Shared::AffiliateProduct.create!(**base.merge(last_seen_at: 3.days.ago), external_id: "partner-stale", title: "Partner stale offer")
+    Shared::AffiliateProduct.create!(**base.merge(click_url: "https://nottradedoubler.com/click"), external_id: "partner-fake", title: "Partner fake offer")
+
+    get marketplace.deals_path
+    assert_response :success
+    assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake) offer/, count: 0
+
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"
+    get marketplace.deals_path
+    assert_select ".affiliate_feed_tile", count: 0
+  ensure
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = previous
+  end
+
   def address_params(recipient)
     # marketplace_address: the key the address page's form posts.
     { marketplace_address: { recipient:, line1: "Torget 1", postcode: "5003",

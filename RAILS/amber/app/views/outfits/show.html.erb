@@ -48,7 +48,7 @@
 </section>
 
 <%= render "shared/affiliate_feed_unit",
-      deals: affiliate_catalog_for(terms: @outfit.items.map(&:title)),
+      deals: affiliate_catalog_for(terms: @outfit.items.map(&:title) + ShopTheLook.catalog_terms(@outfit.items.map(&:category))),
       title: t("affiliate.shop_the_look"), surface: "amber_outfit" %>
 
 <nav role="navigation" aria-label="<%= t("outfits.actions_label") %>">

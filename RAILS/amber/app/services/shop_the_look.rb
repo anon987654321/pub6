@@ -8,6 +8,19 @@
 module ShopTheLook
   Suggestion = Data.define(:title, :merchant, :url, :source, :score, :reasons, :commerce_key)
 
+  CATALOG_TERMS = {
+    "tops" => %w[shirt blouse sweater cardigan skjorte bluse genser],
+    "bottoms" => %w[jeans trousers pants skirt bukse skjørt],
+    "dresses" => %w[dress dresses kjole kjoler],
+    "shoes" => %w[shoe shoes boot boots sneakers sko støvler],
+    "accessories" => %w[bag handbag scarf belt veske skjerf belte],
+    "outerwear" => %w[coat jacket parka kåpe jakke]
+  }.freeze
+
+  def self.catalog_terms(categories = CATALOG_TERMS.keys)
+    categories.flat_map { |category| CATALOG_TERMS.fetch(category.to_s.downcase, []) }.uniq
+  end
+
   class << self
     def for_item(item, limit: 6)
       (local_links(item) + remote_suggestions(item, limit: limit))

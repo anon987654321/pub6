@@ -1,0 +1,13 @@
+<% content_for :title, t("affiliate.partner_offers") %>
+<% content_for :description, t("affiliate.editorial_copy") %>
+
+<header>
+  <%= tag.h1 t("affiliate.partner_offers") %>
+</header>
+
+<article>
+  <%= tag.h2 t("affiliate.editorial_title") %>
+  <%= tag.p t("affiliate.editorial_copy") %>
+  <%= render "shared/affiliate_feed_unit", deals: @deals, surface: "amber_offers" %>
+  <%= render "shared/affiliate_vouchers", vouchers: @vouchers %>
+</article>

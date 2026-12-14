@@ -120,6 +120,26 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
     assert_select "footer.amber_footer p.affiliate_fine[role=note]", text: /#{Regexp.escape(I18n.t("legal.affiliate_disclosure"))}/
   end
 
+  def test_public_offers_require_approved_host_and_real_fashion_inventory
+    previous = ENV["TRADEDOUBLER_APPROVED_HOSTS"]
+    host! "amber.nu"
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "amber.nu"
+    base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
+             placeholder: false, last_seen_at: Time.current, click_url: "https://pdt.tradedoubler.com/click?a(1)" }
+    Shared::AffiliateProduct.create!(**base, external_id: "offer-coat", title: "Linen coat")
+    Shared::AffiliateProduct.create!(**base, external_id: "offer-laptop", title: "Gaming laptop")
+    get partner_offers_path
+    assert_response :success
+    assert_select ".affiliate_feed_tile", text: /Linen coat/
+    assert_select ".affiliate_feed_tile", text: /Gaming laptop/, count: 0
+
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"
+    get partner_offers_path
+    assert_response :not_found
+  ensure
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = previous
+  end
+
   def test_no_inventory_renders_no_band_rather_than_an_empty_one
     seed_posts(FEED_EVERY + 1)
 

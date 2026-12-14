@@ -168,6 +168,7 @@ Rails.application.routes.draw do
     post "pack", to: "ai#packing_list", as: :ai_create_packing_list
   end
 
+  get "offers", to: "partner_offers#index", as: :partner_offers
   get "demo", to: "demo_wardrobe#index", as: :demo_wardrobe
   get "demo/items/:id", to: "demo_wardrobe#show", as: :demo_wardrobe_item
 

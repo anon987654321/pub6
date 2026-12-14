@@ -18,6 +18,9 @@
 <h1 class="visually_hidden" data-visitor-orientation><%= t("home.looks.title") %></h1>
 <%= render "looks", looks: @looks %>
 <%= render "frontpage_posts", posts: @frontpage_posts %>
+<% if affiliate_catalog_for(terms: ShopTheLook.catalog_terms, limit: 1).any? %>
+  <p><%= link_to t("affiliate.partner_offers"), partner_offers_path, class: "more_link" %></p>
+<% end %>
 
 <%# Chatroulette-style: pair with a stranger now. Guests play; the ask is the
     consent, and no account is needed to talk. %>

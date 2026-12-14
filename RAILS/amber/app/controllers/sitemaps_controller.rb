@@ -15,10 +15,17 @@ class SitemapsController < ApplicationController
       entry(root_url, changefreq: "daily", priority: "1.0"),
       *about_entries(about_url),
       entry(posts_url, changefreq: "daily", priority: "0.6"),
+      *offer_entries,
       *demo_entries,
       *creator_entries,
       *post_entries,
     ]
+  end
+
+  def offer_entries
+    return [] unless view_context.affiliate_catalog_for(terms: ShopTheLook.catalog_terms, limit: 1).any?
+
+    [ entry(partner_offers_url, changefreq: "daily", priority: "0.6") ]
   end
 
   # The demo wardrobe is amber's one public catalogue: its page and each garment.

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 module Shared
   # Reading affiliate deals for a view, memoised for the request.
   #
