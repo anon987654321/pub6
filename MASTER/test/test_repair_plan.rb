@@ -3,6 +3,8 @@
 require_relative "helper"
 
 class TestRepairPlan < Minitest::Test
+  include TestHelpers
+
   SOURCE = <<~RUBY
     # frozen_string_literal: true
 
@@ -45,5 +47,29 @@ class TestRepairPlan < Minitest::Test
 
   def test_missing_method_line_yields_no_blocks
     assert_empty Master::RepairPlan.blocks(SOURCE.lines, 99)
+  end
+
+  def test_plan_reports_unmeasured_sources_without_claiming_pass
+    Dir.mktmpdir do |root|
+      git_repo(root)
+      File.binwrite(File.join(root, "image.png"), "\0")
+      output = StringIO.new
+      cli = Master::CLI.new(root:, io: output, provider: nil, voice: nil)
+      result = cli.plan(%w[image.png missing.rb])
+      assert_equal "INCONCLUSIVE", result.status
+      assert_includes result.reason, "0 measured, 2 unmeasured"
+      assert_includes output.string, "not scanned image.png: binary"
+      assert_includes output.string, "not scanned missing.rb: missing or not a regular file"
+    end
+  end
+
+  def test_capture_refuses_bad_arguments_before_starting_rails
+    cli = Master::CLI.new(provider: nil, voice: nil)
+    [[], %w[--limit 2], %w[RAILS/brgen --limit], %w[RAILS/brgen --limit no],
+     %w[RAILS/brgen --limit 0], %w[RAILS/brgen --unknown], %w[RAILS/brgen --limit 2 extra]].each do |args|
+      result = cli.capture(args)
+      assert_equal "REFUSED", result.status, args.inspect
+      assert_match(/usage: master capture/, result.reason)
+    end
   end
 end

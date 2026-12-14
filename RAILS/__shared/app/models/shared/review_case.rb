@@ -23,13 +23,5 @@ module Shared
     # raises MissingTemplate — the one live crash path of the three. Restore as an
     # explicit broadcast with a partial: when a moderation stream is built. Pinned
     # by turbo_broadcast_contract_test.rb.
-
-    def close!(user)
-      update!(state: "closed", reviewer: user, reviewed_at: Time.current)
-    end
-
-    def ignore!(user)
-      update!(state: "ignored", reviewer: user, reviewed_at: Time.current)
-    end
   end
 end

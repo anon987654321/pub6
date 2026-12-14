@@ -37,6 +37,12 @@ dilla_night / basement / dub_stairs. Sonitex wear: subtle / boom_bap /
 aggressive_lofi / phone_wear. Groove profiles: dilla_shadow /
 behind_the_beat / late_snare / on_grid.
 
+`engine_v2.rb` is an alternate renderer, not the default. Use
+`ruby engine_v2.rb --progression blue_hour --bars 8 --out new.wav` for a
+technical comparison. It accepts catalogue IDs or the one-based numbers from
+`--list`, 1–128 bars and 50–200 BPM. It writes a new WAV only and never replaces
+an existing path. A successful render does not establish listening quality.
+
 ## Record-sourced harmony
 
 `--list` marks the source tier: `[record]` is restored from the historical

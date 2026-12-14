@@ -5,10 +5,7 @@
 # The list is derived, not written here. RAILS/apps.yml is the feature truth,
 # and a copy of it in this file names whatever the fleet held on the day it was
 # typed — a fifth app ships and this keeps checking four, with nothing to say
-# so. OPENBSD/bin/uptime-check.sh answers the same question by running
-# health_check.rb, and it is not what cron gets: root would be executing a file
-# the dev user can rewrite, which is the escalation this installed copy exists
-# to close. Reading is the half that is safe, so this reads apps.yml as data
+# so. The installed cron script reads the active pub6 inventory as data
 # through a system interpreter and never runs anything from the checkout.
 #
 # The names below are the fallback for a box with no checkout to read.
@@ -23,7 +20,7 @@ set -eo pipefail
 
 fail=0
 down=
-PUB5_ROOT=${PUB5_ROOT:-/home/dev/pub5}
+PUB6_ROOT=${PUB6_ROOT:-/home/dev/pub6}
 FALLBACK='brgen,https://brgen.no/up
 master,https://ai.brgen.no/up
 amber,https://amber.nu/up
@@ -46,7 +43,7 @@ app_targets() {
               .fetch("apps")
               .map { |name, meta| [name.to_s, meta.fetch("domain").to_s] }
     rows.each { |name, domain| puts "#{name},https://#{domain}/up" }
-  ' "$PUB5_ROOT" 2>/dev/null
+  ' "$PUB6_ROOT" 2>/dev/null
 }
 
 check() {
@@ -69,10 +66,10 @@ check() {
 # that is one deploy out of date is the failure the header at the top describes.
 targets=$(app_targets) || targets=
 if [[ -z $targets ]]; then
-  print -u2 "uptime-check: FAIL - no app list under $PUB5_ROOT, so the fleet is unknown."
-  print -u2 "uptime-check: checking the built-in names anyway; this exit code is the missing list, not them."
+  print -u2 "uptime-check: FAIL: no app list under $PUB6_ROOT; checking the built-in names only."
   targets=$FALLBACK
   fail=1
+  down=" (fleet inventory unavailable)"
 fi
 
 # A for loop, not a pipe: pdksh runs the last stage of a pipeline in a subshell,
@@ -99,13 +96,13 @@ alert=${PUB4_ALERT:-/usr/local/bin/pub5-alert}
 n=0
 after=${UPTIME_ALERT_AFTER:-3}
 if [[ $fail != 0 ]]; then
-	logger -t uptime-check "a public endpoint is down - see /var/log/uptime-check.log"
+	logger -t uptime-check "public uptime check failed:$down; see /var/log/uptime-check.log"
 	[[ -f $failstate ]] && { read n < "$failstate" || n=0; }
 	case $n in *[!0-9]*|'') n=0 ;; esac
 	n=$(( n + 1 ))
 	print -r -- "$n" > "$failstate" 2>/dev/null || true
 	if (( n >= after )) && [[ -x $alert ]]; then
-		"$alert" raise uptime-down "down for $n consecutive checks:$down - on the box: doas rcctl check brgen amber bsdports master relayd; ls /var/run/pub6-deploying-* (a deploy in flight); /var/log/uptime-check.log"
+		"$alert" raise uptime-down "failed for $n consecutive checks:$down - on the box: doas rcctl check brgen amber bsdports master relayd; ls /var/run/pub6-deploying-* (a deploy in flight); /var/log/uptime-check.log"
 	fi
 else
 	print -r -- 0 > "$failstate" 2>/dev/null || true

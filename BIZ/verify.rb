@@ -60,8 +60,9 @@ module Master
 
       hashes = [Digest::SHA256.hexdigest(source), digest(pdf)]
       template = name.start_with?("__templates/")
-      prose = template || verify_prose(name, source)
-      financial = template || verify_finance(name, source)
+      markup = authored_markup(source) unless template
+      prose = template || verify_prose(name, markup, final_newline: source.end_with?("\n"))
+      financial = template || verify_finance(name, markup)
       printed = verify_pdf(name, html, pdf, hashes)
       compared = !@compare || (printed && compare_editions(name, source, pdf))
       if @compare && printed && hashes != [html, pdf].map { |path| digest(path) }
@@ -71,21 +72,25 @@ module Master
       prose && financial && printed && compared
     end
 
+    # Draft examples and raw text are not authored tables or headings.
+    def authored_markup(source)
+      source.gsub(/<!--.*?(?:-->|\z)|<(script|style|textarea|title)\b[^>]*>.*?(?:<\/\1\s*>|\z)/mi, "")
+    end
+
     # Check the authored HTML hierarchy, not its rendered typography. Templates
-    # may deliberately contain several examples. Script and style text is not prose.
-    def verify_prose(name, source)
-      body = source.gsub(/<!--.*?-->|<(script|style)\b[^>]*>.*?<\/\1\s*>/mi, "")
-      headings = body.scan(/<h([1-6])\b/i).flatten.map(&:to_i)
+    # may deliberately contain several examples.
+    def verify_prose(name, source, final_newline:)
+      headings = source.scan(/<h([1-6])\b/i).flatten.map(&:to_i)
       findings = []
       findings << "expected one leading h1" unless headings.first == 1 && headings.count(1) == 1
       headings.each_cons(2) do |before, after|
         findings << "heading jumps from h#{before} to h#{after}" if after > before + 1
       end
       # Separate block content without breaking words split by inline emphasis.
-      prose = body.gsub(%r{</?(?:address|article|aside|blockquote|br|caption|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>}i, " ")
+      prose = source.gsub(%r{</?(?:address|article|aside|blockquote|br|caption|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>}i, " ")
       markers = cell_text(prose).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
       findings << "unresolved editorial markers: #{markers.join(', ')}" unless markers.empty?
-      findings << "final newline missing" unless source.end_with?("\n")
+      findings << "final newline missing" unless final_newline
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
       findings.empty?
     end
@@ -101,6 +106,9 @@ module Master
       liquidity = tables.select { |caption, _| caption.start_with?("Likviditetsbudsjett") }
       return true if [financing, allocations, results, liquidity].all?(&:empty?)
 
+      unless financing.all? { |caption, _| ["", "Finansieringskilder, NOK", "Bevegelsens finansiering, NOK"].include?(caption) }
+        raise ArgumentError, "unsupported financing currency or units"
+      end
       total, grant = funding_total(one_table!(financing, "financing"))
       check_allocation(one_table!(allocations, "investment budget"), total)
       request = grant ? "#{grant.to_s('F')} NOK; not verified or approved" : "not declared"

@@ -12,14 +12,18 @@ module Master
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
       heat_tag(scan.findings).each { |f| Log.finding(f, io: @io) }
-      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
-      gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
-      measured = files.size - scan.skipped.size
-      status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
-      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"
-      Result.new(status: status, reason: summary, reply: "")
+      scan_result(scan)
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def scan_result(scan, detail: nil)
+      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
+      gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
+      measured = scan.files.size - scan.skipped.size
+      status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
+      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"
+      Result.new(status: status, reason: [summary, detail].compact.join("; "), reply: "")
     end
 
     HEAT_WINDOW = "14 days ago"
@@ -51,11 +55,8 @@ module Master
 
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
-      planned = scan.findings.count do |finding|
-        emit_plan(finding)
-      end
-      status = scan.findings.any? ? "FAIL" : "PASS"
-      Result.new(status: status, reason: "#{scan.findings.size} findings; #{planned} with extraction plans", reply: "")
+      planned = scan.findings.count { |finding| emit_plan(finding) }
+      scan_result(scan, detail: "#{planned} with extraction plans")
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
@@ -117,11 +118,14 @@ module Master
     def capture(args)
       return Result.new(status: "REFUSED", reason: "Rails capture is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      app = args.first
-      return Result.new(status: "REFUSED", reason: "capture requires an app, such as RAILS/brgen", reply: "") unless app
+      app, flag, value = args
+      limit = Integer(value, 10, exception: false) if value
+      unless app && !app.start_with?("-") && (args.one? || (args.size == 3 && flag == "--limit" && limit&.positive?))
+        return Result.new(status: "REFUSED", reason: "usage: master capture RAILS/APP [--limit POSITIVE_INTEGER]", reply: "")
+      end
 
       require_relative "../../tools/rails/operator/capture"
-      options = args.include?("--limit") ? { limit: Integer(args[args.index("--limit") + 1]) } : {}
+      options = limit ? { limit: limit } : {}
       outcome = RailsCapture.new(root: @root, app:, ledger: @ledger, io: @io, **options).run
       verb = outcome[:removed] ? "removed obsolete" : "not reached, kept"
       outcome[:stale].each { |path| Log.out("capture", "#{verb} #{path}", io: @io) }
@@ -134,6 +138,8 @@ module Master
 
     # master grep REGEX [PATH ...]: tracked text files only, Ruby only.
     def repo_grep(args)
+      return Result.new(status: "REFUSED", reason: "repository searches are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
       require_relative "repo_tools"
       pattern, *paths = args
       return Result.new(status: "REFUSED", reason: "grep needs a pattern", reply: "") if pattern.to_s.empty?
@@ -146,8 +152,22 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
+    def repo_read(args)
+      return Result.new(status: "REFUSED", reason: "repository reads are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master read PATH", reply: "") unless args.one? && !args.first.empty?
+
+      require_relative "repo_tools"
+      text = RepoTools.read_file(@root, args.first)
+      @io.write(text)
+      Result.new(status: "PASS", reason: "#{text.bytesize} bytes read locally; no model", reply: "")
+    rescue ArgumentError, SystemCallError, IOError => error
+      Result.new(status: "REFUSED", reason: error.message, reply: "")
+    end
+
     # master affected: the test commands a working change most likely touches.
     def affected(_args)
+      return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
       require_relative "repo_tools"
       commands = RepoTools.affected(@root)
       commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }

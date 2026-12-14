@@ -204,10 +204,6 @@ module Shared
 
         returned = http.request(request) do |incoming|
           response = incoming
-          declared = incoming["content-length"].to_s
-          if declared.match?(/\A\d+\z/) && declared.to_i > cap
-            raise BodyTooLarge, "response body exceeds #{cap} bytes"
-          end
           incoming.body = capped_body(incoming, cap)
         end
         response ||= returned
@@ -247,6 +243,11 @@ module Shared
     end
 
     def capped_body(response, limit)
+      declared = response["content-length"].to_s
+      if declared.match?(/\A\d+\z/) && declared.to_i > limit
+        raise BodyTooLarge, "response body exceeds #{limit} bytes"
+      end
+
       body = +""
       response.read_body do |chunk|
         raise BodyTooLarge, "response body exceeds #{limit} bytes" if body.bytesize + chunk.bytesize > limit

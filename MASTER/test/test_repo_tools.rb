@@ -31,6 +31,45 @@ class TestRepoTools < Minitest::Test
     assert_equal 1, more
   end
 
+  def test_repository_inspection_commands_refuse_on_production
+    cli = Master::CLI.new(root: @dir, env: { "MASTER_PRODUCTION" => "1" }, provider: nil, voice: nil)
+    Master::RepoTools.stub(:grep, ->(*) { flunk "production grep ran" }) do
+      assert_equal "REFUSED", cli.repo_grep(["needle"]).status
+    end
+    Master::RepoTools.stub(:affected, ->(*) { flunk "production test selection ran" }) do
+      assert_equal "REFUSED", cli.affected([]).status
+    end
+    Master::RepoTools.stub(:read_file, ->(*) { flunk "production read ran" }) do
+      assert_equal "REFUSED", cli.repo_read(["notes.txt"]).status
+    end
+  end
+
+  def test_local_read_dispatch_preserves_exact_text_without_a_provider
+    name = "literal [file].txt"
+    text = "Bergen\r\nblåbær"
+    write(name, text)
+    assert system("git", "-C", @dir, "add", "--", name)
+    output = StringIO.new
+    cli = Master::CLI.new(root: @dir, io: output, provider: nil, voice: nil)
+    _stdout, stderr = capture_io { assert_equal 0, cli.send(:run_command, "/read #{name}") }
+    assert_equal text, output.string
+    assert_includes stderr, "PASS #{text.bytesize} bytes read locally; no model"
+    refute_includes Master::CLI::BROWSER_RUNTIME_COMMANDS, "read"
+  end
+
+  def test_local_read_refuses_untracked_oversized_or_control_text
+    write("untracked.txt", "no")
+    write("oversized.txt", "x" * (Master::Scan::MAX_BYTES + 1))
+    write("control.txt", "\e[2J")
+    assert system("git", "-C", @dir, "add", "oversized.txt", "control.txt")
+    output = StringIO.new
+    cli = Master::CLI.new(root: @dir, io: output, provider: nil, voice: nil)
+    %w[untracked.txt oversized.txt control.txt].each do |name|
+      assert_equal "REFUSED", cli.repo_read([name]).status
+    end
+    assert_empty output.string
+  end
+
   def test_grep_preserves_the_entire_matching_line
     line = "  needle #{'x' * 300}  "
     write("long.txt", "#{line}\n")
@@ -73,6 +112,16 @@ class TestRepoTools < Minitest::Test
     found = Master::RepoTools.affected(@dir, ["RAILS/city/app/models/category.rb"])
     assert_equal ["bin/rails", "test", "test/models/category_test.rb"], found.fetch("RAILS/city")
     refute found.key?("RAILS/town"), "town has its own Category"
+  end
+
+  def test_test_selection_skips_removed_index_entries
+    File.unlink(File.join(@dir, "RAILS/city/test/models/category_test.rb"))
+    File.unlink(File.join(@dir, "RAILS/test/post_card_contract_test.rb"))
+    found = Master::RepoTools.affected(@dir, ["RAILS/city/app/models/category.rb",
+                                             "RAILS/__shared/app/views/shared/_post_card.html.erb"])
+    refute found.key?("RAILS/city")
+    refute found.key?("RAILS")
+    assert_includes found.fetch("RAILS/town"), "test/views/post_card_test.rb"
   end
 
   def test_a_shared_change_reaches_every_app_and_the_contracts
