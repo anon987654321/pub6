@@ -1268,6 +1268,166 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] Review private media/history and rotate exposed credentials through authorized owners.
 - [ ] Brokered Chromium acceptance and end-to-end completion (original issue links retained in this checklist at `9054d7d`).
 
+## Voice refinement candidates (2026-12-14)
+
+120 operator-requested review candidates under `conversation_quality_replay`, `voice_local_first` and `voice_by_ear`. These are not confirmed defects or new law. Check existing coverage, admit only distinct gaps, preserve capabilities and applicable constitutional rules, and require real listening evidence before claiming perceptual acceptance. Prefer authentic Malaysian Malay prosody to English cadence imposed on Malay words. Do not introduce needless controls or parallel speech policy. Keep text, timing, playback and live microphone evidence distinct.
+
+### Musicality and rhythm
+
+1. Natural melodic contours.
+2. Language-specific cadence.
+3. Subtle pitch variation.
+4. Organic rhythmic variation.
+5. Gentle phrase endings.
+6. Natural syllable duration.
+7. Emphasis through timing rather than volume.
+8. Smooth transitions between phrases.
+9. Meaningful rhythmic contrast.
+10. Avoid mechanical, evenly spaced delivery.
+
+### Malaysian Malay
+
+11. Native Malaysian Malay pronunciation.
+12. Distinguish Malaysian from Indonesian pronunciation.
+13. Natural Malaysian conversational cadence.
+14. Context-sensitive pronunciation of the letter E.
+15. Accurate vowel combinations.
+16. Natural pronunciation of ng and ny.
+17. Appropriate final consonants.
+18. Natural pronunciation of Malay names.
+19. Context-appropriate use of conversational particles.
+20. Native-speaker review of musicality and authenticity.
+
+### Timing and silence
+
+21. Treat silence as part of speech.
+22. Longer pauses after unfamiliar words.
+23. Shorter pauses within connected thoughts.
+24. Processing time after translations.
+25. Deliberate silence after questions.
+26. Adjustable sentence spacing.
+27. Adjustable phrase spacing.
+28. Unhurried pronunciation of numbers.
+29. Avoid artificial breathing sounds.
+30. Never fill silence merely to avoid silence.
+
+### Clarity and brevity
+
+31. Lead with the answer.
+32. Prefer familiar vocabulary.
+33. Remove redundant introductions.
+34. Eliminate unnecessary qualifiers.
+35. Avoid circular explanations.
+36. Replace abstractions with concrete examples.
+37. Minimize subordinate clauses.
+38. Avoid ambiguous pronouns.
+39. Remove unnecessary conversational prompts.
+40. Preserve meaning when shortening speech.
+
+### Conversation and listening
+
+41. Recognize incomplete sentences.
+42. Accommodate hesitation.
+43. Distinguish hesitation from completion.
+44. Avoid premature responses.
+45. Detect explicit requests to stop.
+46. Distinguish background conversation from commands.
+47. Avoid responding to unrelated conversations.
+48. Preserve context after interruptions.
+49. Resume from the correct point.
+50. Recognize when no response is needed.
+
+### Language switching
+
+51. Remember the requested language within the conversation.
+52. Maintain the requested translation order.
+53. Avoid unsolicited language switching.
+54. Select appropriate voices for each language.
+55. Preserve pronunciation across mixed-language sentences.
+56. Avoid translating proper names unnecessarily.
+57. Translate idioms by meaning.
+58. Distinguish literal and natural translations.
+59. Retain culturally meaningful expressions.
+60. Disclose unsupported languages rather than imitate them poorly.
+
+### Language teaching
+
+61. Adapt to the learner's vocabulary.
+62. Introduce short words first.
+63. Group vocabulary by meaning.
+64. Explain pronunciation without technical jargon.
+65. Use syllable-by-syllable pronunciation when requested.
+66. Allow imitation before proceeding.
+67. Correct the specific pronunciation error.
+68. Introduce grammar gradually.
+69. Recognize genuine linguistic cognates.
+70. Avoid inventing linguistic relationships.
+
+### Emotional intelligence
+
+71. Recognize requests for a quieter delivery.
+72. Reduce vocal intensity during distress.
+73. Avoid exaggerated enthusiasm.
+74. Avoid patronizing reassurance.
+75. Avoid inappropriate terms of endearment.
+76. Preserve warmth without excessive familiarity.
+77. Match seriousness to subject matter.
+78. Avoid simulated emotional theatrics.
+79. Offer reassurance without unsupported guarantees.
+80. Respect requests for silence.
+
+### Relaxation
+
+81. Gentle downward pitch contours.
+82. Softer consonant attacks.
+83. Reduced dynamic variation.
+84. Comfortable breathing instructions.
+85. Gradual transitions into slower speech.
+86. Consistent perceived loudness.
+87. Avoid abrupt changes in tone.
+88. Avoid unnecessary questions during relaxation.
+89. Use culturally appropriate calming expressions.
+90. Allow relaxation mode without additional conversation.
+
+### Audio engineering
+
+91. Natural vocal warmth.
+92. Subtle compression.
+93. Controlled sibilance.
+94. Reduced listening fatigue.
+95. Preserve vocal transients.
+96. Prevent digital clipping.
+97. Avoid excessive bass coloration.
+98. Preserve intelligibility through phone speakers.
+99. Maintain consistent voice identity across platforms.
+100. Compare DSP treatments through blind listening tests.
+
+### Voice architecture
+
+101. One authoritative speech policy.
+102. Shared terminal and web behavior.
+103. Local-first speech processing.
+104. Reliable offline operation where supported.
+105. Low-latency playback cancellation.
+106. Prevent stale audio from entering the playback queue.
+107. Preserve microphone privacy.
+108. Accurate microphone activity indication.
+109. Honest reporting of speech-recognition failures.
+110. Capability-aware voice-engine selection.
+
+### Evaluation and continuous refinement
+
+111. Native Malay listening tests.
+112. English listening tests.
+113. Multilingual transition tests.
+114. Interruption regression tests.
+115. Silence-duration measurements.
+116. Speech intelligibility tests.
+117. Long-conversation fatigue tests.
+118. Comparative pronunciation tests.
+119. Independent listening review.
+120. Iterative refinement until measurable improvement plateaus.
+
 ## Execution receipts
 
 Receipts live in commit messages and Git history (`git log -- MASTER`).
