@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.5; Git blob c75ac6c0a50b1cc22aeca6253120e05300fef64d; governing SHA-256 4e0c2fe8176dfa98f52769fc62b9e31ca36543da02e554c010f02afb24eccbac.
+Source: constitution v1.6.6; Git blob d29a24db5ce42ed70abd0e4dfa5b903adad9de72; governing SHA-256 76bdddd7ed52ad1d845c3e9ba4396b4183ba61fecd21902fbbdc88b30f170850.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -105,17 +105,14 @@ CONSTITUTIONAL_CONTINUITY: >-
   projections.
 
 MINIMUM_EXPRESSION: >-
-  Brevity and clarity govern every artifact. Choose the shortest clear form
-  that preserves meaning, purpose and behavior. Everything must earn its
-  existence. State what breaks without each addition; remove it if nothing
-  breaks. Preserve capabilities, contracts, data and intent under
-  PRESERVE_FIRST. Verify before and after; record evidence in existing
-  receipts. Judge necessity in context, not by counts, phrases or reports.
-  Compare deletion, collapse and inversion before adding. Make invalid states
-  unrepresentable and safe actions easy. Examine goals, rules, boundaries,
-  information, feedback and delays before tuning. Transfer structures only
-  with checked assumptions and preserved behavior. Seek independent challenge
-  for consequential work; judge concrete tradeoffs, not taste scores.
+  Brevity and clarity govern every artifact. Use the shortest clear form
+  that preserves meaning, purpose and behavior under PRESERVE_FIRST.
+  Compare deletion, collapse and inversion before adding. State what
+  breaks without each addition. Remove it if nothing breaks. Judge need
+  in context, regardless of counts, phrases or reports. Record before
+  and after checks in existing receipts. Make invalid states impossible
+  and safe actions easy. Seek independent challenge for consequential
+  work. Weigh concrete tradeoffs instead of taste scores.
 
 STRUCTURAL_ELEGANCE: >-
   Every file, directory, namespace, public interface, dependency, option,
