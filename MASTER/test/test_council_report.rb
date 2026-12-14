@@ -37,6 +37,23 @@ class TestCouncilReport < Minitest::Test
     assert_equal "Give the composition some swing", events.last.fetch("content")
   end
 
+  def test_interrupted_roster_stages_remain_replayable_after_closing_receipt
+    started = Master::Council.record_stage(@session, target: "lead", stage: "proposals requested")
+    proposal = Master::Council.record_stage(@session, target: "local:a", stage: "persona proposal",
+      run: started.id, specialists: { "Typographer" => "local:a" }, proposals: { "Typographer" => ["Widen the measure"] })
+    final = @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(review_run: started.id, status: "INCONCLUSIVE", reason: "operator interrupted"))
+    %w[all last].each do |selector|
+      _, result = run_report(selector, "dialogue", "--session")
+      rows = result.fetch("reviews")
+      assert_equal [proposal.id, final.id], rows.map { |row| row.fetch("receipt") }
+      assert_equal "Widen the measure", rows.first.dig("judgment", "events", 0, "content")
+      assert_equal "INCONCLUSIVE", rows.last.dig("judgment", "status")
+    end
+    _, selected = run_report(proposal.id, "dialogue", "--session")
+    assert_equal "Widen the measure", selected.fetch("reviews").last.dig("judgment", "events", 0, "content")
+  end
+
   def test_no_records_is_inconclusive_without_creating_state
     code, result = run_report("--session")
     assert_equal 2, code

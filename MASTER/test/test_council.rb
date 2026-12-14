@@ -90,6 +90,28 @@ class TestCouncil < Minitest::Test
     assert_equal "INCONCLUSIVE", JSON.parse(ledger.receipts.last.output).fetch("status")
   end
 
+  def test_advisory_expiry_during_persist_does_not_reuse_receipt_id
+    Dir.mktmpdir do |dir|
+      ledger = Master::Ledger.new(dir: dir)
+      ledger.define_singleton_method(:persist) do |receipt|
+        super(receipt)
+        sleep 0.1 if receipt.id == "r2"
+      end
+      model = Object.new
+      model.define_singleton_method(:label) { "fixture:fast" }
+      model.define_singleton_method(:chat) do |**_request|
+        { text: JSON.generate(observation: "observed"), calls: [] }
+      end
+      review = Master::Council.roster_review(task: "Review layout", specialists: { first: model },
+        constitution: Master::Constitution.load, ledger: ledger, deadline: 0.05)
+      refute review.fetch(:complete)
+      assert_equal 1, review.fetch(:proposals).size
+      reopened = Master::Ledger.new(dir: dir, read_only: true)
+      assert_equal %w[r1 r2 r3], reopened.receipts.map(&:id)
+      assert_equal "INCONCLUSIVE", JSON.parse(reopened.receipts.last.output).fetch("status")
+    end
+  end
+
   def test_reciprocal_rounds_exclude_self_and_preserve_independent_observations
     members = { "a" => 1, "b" => 2, "c" => 3 }
     calls = []
