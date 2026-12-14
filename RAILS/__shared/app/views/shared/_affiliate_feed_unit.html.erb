@@ -29,7 +29,8 @@
          data-action="pointermove->parallax-tilt#move pointerleave->parallax-tilt#leave"
          <% end %>>
     <% if post_feed %>
-      <p class="affiliate_feed_post_intro"><span class="affiliate_feed_label"><%= t("affiliate.sponsored") %></span> · <%= t("affiliate.feed_unit_intro") %></p>
+      <p class="affiliate_feed_label"><%= t("affiliate.sponsored") %></p>
+      <p class="affiliate_feed_post_intro"><%= t("affiliate.feed_unit_intro") %></p>
       <div class="affiliate_feed_post_card">
       <% deal = visible_deals.first %>
       <% amazon = deal.respond_to?(:source) && deal.source.to_s == "amazon" %>

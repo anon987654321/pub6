@@ -55,6 +55,20 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the verification comment and meta tag belong to the requested host" do
+    with_env("SITE_VERIFICATION" => "brgen.no:tradedoubler=123456;oshlo.no:tradedoubler=654321") do
+      SiteVerification.reload!
+      get root_path
+
+      assert_response :success
+      assert_select 'head meta[name="tradedoubler-site-verification"][content="123456"]'
+      assert_includes response.body, "<!--Tradedoubler site verification 123456 -->"
+      refute_includes response.body, "<!--Tradedoubler site verification 654321 -->"
+    end
+  ensure
+    SiteVerification.reload!
+  end
+
   test "an unconfigured site renders no empty labels" do
     with_env("TRADEDOUBLER_SITE_ID" => nil, "SITE_CONTACT_EMAIL" => nil) do
       get root_path

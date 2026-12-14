@@ -397,7 +397,7 @@
 
 .affiliate_feed_post_ad {
   display: inline-flex;
-  min-height: 30px;
+  min-height: var(--tap-min);
   align-items: center;
   padding-inline: var(--space-2);
   border-radius: var(--radius-pill);
@@ -411,8 +411,8 @@
 
 .affiliate_feed_post_menu summary {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   place-items: center;
   border-radius: 50%;
   color: var(--on-media);
@@ -485,7 +485,7 @@
 
 .affiliate_feed_post_copy h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure) {
+.affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure, .affiliate_feed_price) {
   margin-block-start: var(--space-1);
   color: color-mix(in srgb, var(--on-media) 76%, var(--cinema-backdrop));
   font-size: var(--text-small);
@@ -502,10 +502,6 @@
 }
 
 @media (min-width: 480px) {
-  .affiliate_feed_post_intro {
-    font-size: var(--text-small);
-  }
-
   .affiliate_feed_post_card {
     grid-template-columns: minmax(136px, 27%) minmax(0, 1fr);
     min-height: 10rem;
@@ -530,19 +526,13 @@
   .affiliate_feed_post_meta { gap: var(--space-2); }
 
   .affiliate_feed_post_ad {
-    min-height: 36px;
     padding-inline: var(--space-3);
     font-size: var(--text-small);
   }
 
-  .affiliate_feed_post_menu summary {
-    width: 36px;
-    height: 36px;
-  }
-
   .affiliate_feed_post_copy h2 { font-size: var(--text-large); }
 
-  .affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure) {
+  .affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure, .affiliate_feed_price) {
     font-size: var(--text-small);
   }
 }
