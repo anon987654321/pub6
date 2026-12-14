@@ -11,7 +11,7 @@ require_relative "../../app/services/shared/queue_failure_summary"
 # pinned where it is computed.
 class HealthChecksTest < Minitest::Test
   def test_cache_policy_exposes_explicit_ttls
-    assert_equal 900, Shared::CachePolicy.ttl_for(:search_results)
+    assert_equal 604_800, Shared::CachePolicy.ttl_for(:weekly_stats)
     assert_raises(KeyError) { Shared::CachePolicy.ttl_for(:static_page) }
   end
 

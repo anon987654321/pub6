@@ -223,6 +223,17 @@ module Master
       end
     end
 
+    # macOS say needs an installed English voice per persona; other engines pick their own.
+    def self.say_voices(engine, runner, cwd)
+      return [[], nil] unless engine == "say"
+
+      available, code = runner.capture(["say", "-v", "?"], cwd: cwd, timeout: 15)
+      return [[], "local voice enumeration failed (#{code})"] unless code.zero?
+
+      voices = available.lines.filter_map { |line| line[/\A(.+?)\s+en_[A-Z]{2}\s+#/, 1]&.strip }.uniq
+      voices.empty? ? [[], "no installed English council voice"] : [voices, nil]
+    end
+
     # Replay recorded council utterances in sequence. Never send the private
     # journal to a remote speech service. Local voice availability varies.
     def self.play_council(events, profiles:, env:, cwd:, runner: ProcessRunner)
@@ -233,14 +244,8 @@ module Master
       engine = engines.find { |candidate| on_path?(candidate, env) }
       return "no local council speech engine" unless engine
 
-      voices = []
-      if engine == "say"
-        available, code = runner.capture(["say", "-v", "?"], cwd: cwd, timeout: 15)
-        return "local voice enumeration failed (#{code})" unless code.zero?
-
-        voices = available.lines.filter_map { |line| line[/\A(.+?)\s+en_[A-Z]{2}\s+#/, 1]&.strip }.uniq
-        return "no installed English council voice" if voices.empty?
-      end
+      voices, failure = say_voices(engine, runner, cwd)
+      return failure if failure
       events.each do |event|
         name = event[:specialist].to_s
         next if name.empty?

@@ -164,13 +164,19 @@ postpro_log = File.join(__dir__, "postpro.log")
 postpro_log = $stderr unless File.writable?(File.exist?(postpro_log) ? postpro_log : __dir__)
 $logger = Logger.new(postpro_log, "daily", level: Logger::DEBUG)
 $cli_logger = Object.new.tap do |obj|
-  def obj.info(msg) = PostproBootstrap.dmesg(msg)
+  def obj.info(msg)
+    PostproBootstrap.dmesg(msg)
+  end
   # warn was missing while two call sites used it, so a bad recipe key hit
   # private Kernel#warn, raised NoMethodError, and process_file's rescue turned
   # it into "Variation 1 failed" — naming neither the recipe nor the key, and
   # producing no output files for one typo.
-  def obj.warn(msg) = PostproBootstrap.dmesg("warn #{msg}")
-  def obj.error(msg) = PostproBootstrap.dmesg("error #{msg}")
+  def obj.warn(msg)
+    PostproBootstrap.dmesg("warn #{msg}")
+  end
+  def obj.error(msg)
+    PostproBootstrap.dmesg("error #{msg}")
+  end
 end
 
 if BOOTSTRAP[:gems][:tty]

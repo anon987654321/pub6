@@ -64,61 +64,14 @@ module Studio
       # replace: is a compatibility keyword only. All previous portraits,
       # graded renders and sidecars are retained, regardless of its value.
       def run(count: 4, replace: false)
-        total = Integer(count)
-        raise ArgumentError, "count must be between 1 and #{LIMIT}" unless total.between?(1, LIMIT)
-
+        total = validate_count(count)
         preflight!
         reference = review_reference
         rendered = []
         series_id = SecureRandom.hex(8)
         record("series_start", series_id:, count: total, inference_profile: @series.inference_profile,
                engine: @series.engine, reference_photographs: @reference_files.length, direction: @direction)
-        total.times do |index|
-          sitting = index + 1
-          recipe = if @scenes
-                     { "scene" => @scenes[index % @scenes.size], "preset" => "house", "sitting" => index + 1 }
-                   else
-                     Studio::Lora::Selfie.recipe(index + 1, subject: @subject, direction: @direction)
-                   end
-          fingerprint = recipe_fingerprint(recipe)
-          kept = replace ? nil : developed_sitting(sitting, fingerprint:)
-          if kept
-            record("sitting_kept", series_id:, index:, sitting:, path: kept)
-            rendered << kept
-            next
-          end
-
-          scene = recipe.fetch("scene")
-          grade_seed = Studio::Lora::Selfie.grade_seed(index + 1, @subject)
-          inference_seed = Studio::Lora::Selfie.inference_seed(@subject, sitting,
-                                                               salt: attempts_for(sitting))
-          result = nil
-          begin
-            stem = "#{@subject}_selfie_#{format("%02d", index + 1)}"
-            result = @series.write(scene, film: false, output_stem: stem, grade_seed:,
-                                   preset: recipe.fetch("preset"), compiled: compiled_recipe?(recipe),
-                                   chain_presets: @chain_presets, chain: @chain,
-                                   seed: inference_seed)
-            path = result.fetch("still")
-            likeness = Studio::Lora::Judge.likeness(reference: reference, candidate: path)
-            quality = Studio::Lora::Judge.assess(candidate: path, original: result.dig("capture", "original"), likeness:)
-            record("render", series_id:, index: index, scene: scene, path: path, likeness: likeness,
-                   recipe: recipe, recipe_fingerprint: fingerprint, grade_seed: grade_seed, inference_seed: inference_seed,
-                   review: "NOT_REVIEWED",
-                   quality: quality, refinement: Studio::Lora::Judge.refinement(quality),
-                   grade_sha256: result.dig("capture", "grade_sha256"))
-            rendered << path unless quality["delivery"] == "REJECTED_CANDIDATE"
-          rescue StandardError => error
-            record("render_attempt", series_id:, index: index, scene: scene,
-                   error: "#{error.class}: #{error.message[0, 200]}")
-          ensure
-            # The original is read for the grade delta first; an operator who
-            # asked for developed frames only still gets the raw discarded when
-            # the assessment itself fails.
-            @series.discard_raw_renders(result) if @discard_raw && result
-          end
-        end
-
+        render_sittings!(total, replace:, series_id:, reference:, into: rendered)
         rendered
       end
 
@@ -269,6 +222,74 @@ module Studio
         Studio::Lora::Quality.evaluation_files(subject: @subject, root: @subjects_root).first
       rescue Studio::Lora::Consent::Error, Studio::Lora::Quality::Error, SystemCallError
         nil
+      end
+
+      def validate_count(count)
+        total = Integer(count)
+        raise ArgumentError, "count must be between 1 and #{LIMIT}" unless total.between?(1, LIMIT)
+
+        total
+      end
+
+      def render_sittings!(total, replace:, series_id:, reference:, into:)
+        total.times do |index|
+          sitting = index + 1
+          recipe = sitting_recipe(sitting)
+          fingerprint = recipe_fingerprint(recipe)
+          kept = replace ? nil : developed_sitting(sitting, fingerprint:)
+          if kept
+            record("sitting_kept", series_id:, index:, sitting:, path: kept)
+            into << kept
+            next
+          end
+
+          attempt_sitting(index, recipe, fingerprint, reference, series_id, into)
+        end
+      end
+
+      def sitting_recipe(sitting)
+        if @scenes
+          { "scene" => @scenes[(sitting - 1) % @scenes.size], "preset" => "house", "sitting" => sitting }
+        else
+          Studio::Lora::Selfie.recipe(sitting, subject: @subject, direction: @direction)
+        end
+      end
+
+      def attempt_sitting(index, recipe, fingerprint, reference, series_id, rendered)
+        sitting = index + 1
+        scene = recipe.fetch("scene")
+        grade_seed = Studio::Lora::Selfie.grade_seed(sitting, @subject)
+        inference_seed = Studio::Lora::Selfie.inference_seed(@subject, sitting,
+                                                             salt: attempts_for(sitting))
+        result = nil
+        begin
+          result = write_sitting_render(sitting, scene, recipe, grade_seed:, inference_seed:)
+          path = result.fetch("still")
+          likeness = Studio::Lora::Judge.likeness(reference: reference, candidate: path)
+          quality = Studio::Lora::Judge.assess(candidate: path, original: result.dig("capture", "original"), likeness:)
+          record("render", series_id:, index: index, scene: scene, path: path, likeness: likeness,
+                 recipe: recipe, recipe_fingerprint: fingerprint, grade_seed: grade_seed, inference_seed: inference_seed,
+                 review: "NOT_REVIEWED",
+                 quality: quality, refinement: Studio::Lora::Judge.refinement(quality),
+                 grade_sha256: result.dig("capture", "grade_sha256"))
+          rendered << path unless quality["delivery"] == "REJECTED_CANDIDATE"
+        rescue StandardError => error
+          record("render_attempt", series_id:, index: index, scene: scene,
+                 error: "#{error.class}: #{error.message[0, 200]}")
+        ensure
+          # The original is read for the grade delta first; an operator who
+          # asked for developed frames only still gets the raw discarded when
+          # the assessment itself fails.
+          @series.discard_raw_renders(result) if @discard_raw && result
+        end
+      end
+
+      def write_sitting_render(sitting, scene, recipe, grade_seed:, inference_seed:)
+        stem = "#{@subject}_selfie_#{format("%02d", sitting)}"
+        @series.write(scene, film: false, output_stem: stem, grade_seed:,
+                      preset: recipe.fetch("preset"), compiled: compiled_recipe?(recipe),
+                      chain_presets: @chain_presets, chain: @chain,
+                      seed: inference_seed)
       end
 
       def preference_path

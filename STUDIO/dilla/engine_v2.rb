@@ -43,6 +43,12 @@ module DillaV2
 
     root = NOTES.fetch(match[1])
     quality = match[2].to_s
+    intervals = extended_intervals(base_intervals(quality), quality)
+    bass = bass_text ? NOTES.fetch(bass_text.strip) : root
+    { root: root, intervals: intervals, bass: bass }
+  end
+
+  def self.base_intervals(quality)
     minor = quality.start_with?("m") && !quality.start_with?("maj")
     intervals = minor ? [0, 3, 7] : [0, 4, 7]
     if quality.include?("dim")
@@ -56,7 +62,10 @@ module DillaV2
     elsif quality.match?(/\A5\z/)
       intervals = [0, 7]
     end
+    intervals
+  end
 
+  def self.extended_intervals(intervals, quality)
     intervals.map! { |i| i == 7 && quality.include?("b5") ? 6 : i }
     intervals.map! { |i| i == 7 && quality.include?("#5") ? 8 : i }
     plain = quality.gsub(/[b#](5|9|11|13)/, "")
@@ -73,9 +82,7 @@ module DillaV2
     intervals << 15 if quality.include?("#9")
     intervals << 18 if quality.include?("#11")
     intervals << 20 if quality.include?("b13")
-    intervals = intervals.uniq.sort
-    bass = bass_text ? NOTES.fetch(bass_text.strip) : root
-    { root: root, intervals: intervals, bass: bass }
+    intervals.uniq.sort
   end
 
   def self.voicing(chord, previous)

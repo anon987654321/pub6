@@ -12,13 +12,10 @@ class Takeaway::Order < ApplicationRecord
 
   # The form's datetime-local value is a city-local wall clock without an
   # offset, so a naive cast reads it in UTC and moves every scheduled order by
-  # the zone difference. Read it in the app's zone; an unparseable string keeps
-  # failing the way the attribute cast fails today.
+  # the zone difference. Read it in the app's zone. A blank or unparseable
+  # string falls through to the attribute cast, which reads it as no time.
   def scheduled_for=(value)
-    if value.is_a?(String)
-      parsed = Time.zone.parse(value)
-      value = parsed if parsed
-    end
+    value = local_time(value) || value if value.is_a?(String) && value.present?
     super(value)
   end
 
@@ -163,6 +160,12 @@ class Takeaway::Order < ApplicationRecord
   end
 
   private
+
+  def local_time(value)
+    Time.zone.parse(value)
+  rescue ArgumentError
+    nil
+  end
 
   def amount_display(cents)
     Shared::MoneyDisplay.format(cents)

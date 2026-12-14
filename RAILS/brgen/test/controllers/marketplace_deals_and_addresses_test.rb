@@ -73,7 +73,8 @@ end
   end
 
   test "affiliate deals use only fresh tracked inventory on approved hosts" do
-    previous = ENV["TRADEDOUBLER_APPROVED_HOSTS"]
+    previous = ENV.to_h.slice("TRADEDOUBLER_APPROVED_HOSTS", "TRADEDOUBLER_SITE_ID")
+    ENV["TRADEDOUBLER_SITE_ID"] = "1"
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "markedsplass.brgen.no"
     host! "markedsplass.brgen.no"
     base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
@@ -83,16 +84,18 @@ end
     Shared::AffiliateProduct.create!(**base.merge(last_seen_at: 3.days.ago), external_id: "partner-stale", title: "Partner stale offer")
     Shared::AffiliateProduct.create!(**base.merge(click_url: "https://nottradedoubler.com/click"), external_id: "partner-fake", title: "Partner fake offer")
 
+    Shared::AffiliateProduct.create!(**base.merge(click_url: "https://pdt.tradedoubler.com/click?a(999)"), external_id: "partner-wrong-site", title: "Partner wrong site offer")
+
     get marketplace.deals_path
     assert_response :success
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
-    assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake) offer/, count: 0
+    assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
 
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"
     get marketplace.deals_path
     assert_select ".affiliate_feed_tile", count: 0
   ensure
-    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = previous
+    %w[TRADEDOUBLER_APPROVED_HOSTS TRADEDOUBLER_SITE_ID].each { |key| ENV[key] = previous[key] }
   end
 
   def address_params(recipient)

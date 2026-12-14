@@ -21,15 +21,36 @@ end
 # the sidecar so the CLI can print them and the API can return them as JSON;
 # the two callers share this body rather than a second grade path.
 def grade_one_shot(input_path, output_path, preset_name)
+  tiff16, output_path = one_shot_output_path(output_path)
+  verify_one_shot_outputs!(input_path, output_path)
+
+  image, processed = render_one_shot(input_path, preset_name)
+
+  output_path = write_one_shot_render(output_path, tiff16, processed)
+  write_comparison(image, processed, output_path)
+  sidecar = write_grade_sidecar(input_path, output_path, preset_name, image, processed)
+  sidecar[:quality][:warnings].each { |warning| $cli_logger.info "warn #{warning}" }
+  $cli_logger.info "ok preset=#{preset_name} out=#{output_path}"
+  { "input" => input_path, "output" => output_path, "preset" => preset_name.to_s,
+    "sidecar" => "#{output_path}.json" }
+end
+
+def one_shot_output_path(output_path)
   tiff16 = ARGV.include?("--tiff16") || output_path.to_s.end_with?(".tif", ".tiff")
   output_path = output_path.sub(/\.(jpg|jpeg|png|webp)$/i, ".tif") if tiff16
+  [tiff16, output_path]
+end
+
+def verify_one_shot_outputs!(input_path, output_path)
   Postpro::Constitution.verify_distinct_source!(input_path:, output_path:)
   Postpro::Constitution.verify_unused_output!(output_path)
   if ARGV.include?("--compare")
     comparison_path = output_path.sub(/(\.[^.]+)\z/, "-comparison\\1")
     Postpro::Constitution.verify_unused_output!(comparison_path)
   end
+end
 
+def render_one_shot(input_path, preset_name)
   image = load_image(input_path)
   unless image
     $cli_logger.error "Failed to load: #{input_path}"
@@ -47,6 +68,10 @@ def grade_one_shot(input_path, output_path, preset_name)
   # --postpro handoff -- and the handoff is the path that produces the finals.
   processed = apply_finishing_grain(anchor_tones(processed), preset_name)
   processed = rgb_bands(processed)
+  [image, processed]
+end
+
+def write_one_shot_render(output_path, tiff16, processed)
   quality = CONFIG["jpeg_quality"] || 95
   # process_file honours --tiff16 and this ignored it, so the one-shot mode
   # -- the mode replicate's --postpro handoff uses, and the only one with an
@@ -59,12 +84,7 @@ def grade_one_shot(input_path, output_path, preset_name)
   else
     processed.write_to_file(output_path, Q: quality)
   end
-  write_comparison(image, processed, output_path)
-  sidecar = write_grade_sidecar(input_path, output_path, preset_name, image, processed)
-  sidecar[:quality][:warnings].each { |warning| $cli_logger.info "warn #{warning}" }
-  $cli_logger.info "ok preset=#{preset_name} out=#{output_path}"
-  { "input" => input_path, "output" => output_path, "preset" => preset_name.to_s,
-    "sidecar" => "#{output_path}.json" }
+  output_path
 end
 
 def watch_mode?
@@ -257,13 +277,7 @@ end
 def run_random(subject = nil)
   dir = subject || downloads_dir
 
-  files =
-    if subject && File.file?(subject)
-      [subject]
-    else
-      Dir.glob(File.join(dir, "**", "*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}"))
-         .reject { |f| File.basename(f).match?(RENDER_NAME) }
-    end
+  files = random_file_pool(subject, dir)
 
   if files.empty?
     $cli_logger.error "No images in #{dir}"
@@ -272,13 +286,7 @@ def run_random(subject = nil)
 
   return run_uplift(dir, files) if ARGV.include?("uplift")
 
-  # A fresh seed per run unless one was asked for, because the point of a random
-  # run is that the next one differs. It is printed and written into every
-  # sidecar, so POSTPRO_SEED=<that> renders the same variation family again.
-  $postpro_seed = Random.new_seed % 2_147_483_647 unless ENV.key?("POSTPRO_SEED")
-  rng = Random.new(postpro_seed)
-  override = (argv_flag("--count") || argv_flag("-n"))&.to_i
-  variations = override || RANDOM_TAKES
+  rng, override, variations = prepare_random_run
   PostproBootstrap.dmesg "random subject=#{subject || dir} pool=#{files.count} " \
                          "variations=#{variations} seed=#{$postpro_seed}"
 
@@ -286,44 +294,74 @@ def run_random(subject = nil)
   # sets any other number. Heavy mode deals the lanes round-robin, so one run
   # always spans subtle analog to bleeding edge, and at ten it does so twice.
   files.each_with_index do |file, file_index|
-    count = (override || RANDOM_TAKES).clamp(1, 24)
+    random_file_family(file, file_index, files, rng, override)
+  end
+end
 
-    Postpro::Constitution.verify_batch!(variation_count: count, explicit_count: !override.nil?)
-    drawn = []
-    looks = []
-    count.times do |index|
-      number = index + 1
-      lane = heavy_mode? ? HEAVY_LANE_DEAL[index % HEAVY_LANE_DEAL.size] : nil
+def random_file_pool(subject, dir)
+  if subject && File.file?(subject)
+    [subject]
+  else
+    Dir.glob(File.join(dir, "**", "*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}"))
+       .reject { |f| File.basename(f).match?(RENDER_NAME) }
+  end
+end
 
-      attempts = 0
-      refused = []
-      begin
-        look = heavy_mode? ? next_heavy_look(rng, looks + refused) : nil
-        chain = look ? look_led_chain(rng, look:, avoid: drawn, lane:) : random_chain(rng, avoid: drawn, lane:)
-        Postpro::Constitution.verify_chain!(chain:, stage_rank: random_stage_rank)
-        drew = "#{File.basename(file)} - #{look} #{random_chain_name(chain)}"
-        $cli_logger.info "#{file_index + 1}/#{files.count} #{number}/#{count}: #{drew}"
+# A fresh seed per run unless one was asked for, because the point of a random
+# run is that the next one differs. It is printed and written into every
+# sidecar, so POSTPRO_SEED=<that> renders the same variation family again.
+def prepare_random_run
+  $postpro_seed = Random.new_seed % 2_147_483_647 unless ENV.key?("POSTPRO_SEED")
+  rng = Random.new(postpro_seed)
+  override = (argv_flag("--count") || argv_flag("-n"))&.to_i
+  variations = override || RANDOM_TAKES
+  [rng, override, variations]
+end
 
-        take = RandomTake.new(number:, look:, lane: lane || random_chain_lane(chain))
-        process_file(file, 1, nil, chain, take:)
-        drawn << chain
-        looks << look if look
-      rescue RuntimeError => e
-        # A take that destroyed the picture is drawn again, on another look.
-        raise unless e.message.start_with?("all ") && (attempts += 1) < 4
+def random_file_family(file, file_index, files, rng, override)
+  count = (override || RANDOM_TAKES).clamp(1, 24)
 
-        refused << look
-        retry
-      end
+  Postpro::Constitution.verify_batch!(variation_count: count, explicit_count: !override.nil?)
+  drawn = []
+  looks = []
+  count.times do |index|
+    number = index + 1
+    begin
+      random_take_attempt(index, count, file, file_index, files, rng, drawn, looks)
     rescue StandardError => e
       # One refused chain costs one take, not the rest of the family.
       failure = "take #{number} failed: #{e.message}"
       $logger.error "random #{File.basename(file)} #{failure}"
       $cli_logger.error failure
     end
+  end
 
-    write_contact_sheet(file) if contact_sheet?
-  rescue StandardError => e
-    $logger.error "random #{File.basename(file)}: #{e.message}"
+  write_contact_sheet(file) if contact_sheet?
+rescue StandardError => e
+  $logger.error "random #{File.basename(file)}: #{e.message}"
+end
+
+def random_take_attempt(index, count, file, file_index, files, rng, drawn, looks)
+  lane = heavy_mode? ? HEAVY_LANE_DEAL[index % HEAVY_LANE_DEAL.size] : nil
+
+  attempts = 0
+  refused = []
+  begin
+    look = heavy_mode? ? next_heavy_look(rng, looks + refused) : nil
+    chain = look ? look_led_chain(rng, look:, avoid: drawn, lane:) : random_chain(rng, avoid: drawn, lane:)
+    Postpro::Constitution.verify_chain!(chain:, stage_rank: random_stage_rank)
+    drew = "#{File.basename(file)} - #{look} #{random_chain_name(chain)}"
+    $cli_logger.info "#{file_index + 1}/#{files.count} #{index + 1}/#{count}: #{drew}"
+
+    take = RandomTake.new(number: index + 1, look:, lane: lane || random_chain_lane(chain))
+    process_file(file, 1, nil, chain, take:)
+    drawn << chain
+    looks << look if look
+  rescue RuntimeError => e
+    # A take that destroyed the picture is drawn again, on another look.
+    raise unless e.message.start_with?("all ") && (attempts += 1) < 4
+
+    refused << look
+    retry
   end
 end

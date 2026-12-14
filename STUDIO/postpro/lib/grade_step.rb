@@ -83,6 +83,25 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   level = p[:intensity]
   mix = level * EFFECT_MIX.fetch(fx, 1.0)
   stock = p[:stock]
+  result = grade_tone_and_film_response(fx, processed, p, head, level, mix, stock, frame_context)
+  result = grade_micro_texture_and_depth(fx, processed, p, head, level, mix, stock) if result.nil?
+  result = grade_colour_and_fade(fx, processed, p, head, level, mix, stock) if result.nil?
+  result = grade_print_and_darkroom(fx, processed, p, head, level, mix, stock) if result.nil?
+  result = grade_sharpness_and_tape(fx, processed, p, head, level, mix, stock, frame_context) if result.nil?
+  result = grade_format_and_camera(fx, processed, p, head, level, mix, stock, frame_context) if result.nil?
+  result = grade_glitch_and_dilla(fx, processed, p, head, level, mix, stock) if result.nil?
+  return result unless result.nil?
+
+  # Was a bare `else processed` — an fx name with no arm here returned
+  # the image untouched, and the dmesg line below then reported the
+  # step as having run. A preset could be four steps short of what
+  # it says it is and the log would agree with the preset.
+  message = "fx=#{fx} has no implementation; #{owner} is short a step"
+  PostproBootstrap.dmesg "ERROR #{message}"
+  raise ArgumentError, message
+end
+
+def grade_tone_and_film_response(fx, processed, p, head, level, mix, stock, frame_context)
   case fx
   when "optical_blur" then optical_blur(processed, 0.5 * head[:blur])
   when "tonemap" then tonemap(processed, type: p.fetch(:tonemap, :aces2), exposure: p.fetch(:tonemap_ev, 0.0), intensity: mix)
@@ -104,6 +123,11 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   when "light_leaks" then light_leaks(processed, mix)
   when "day_for_night" then day_for_night(processed, mix)
   when "highlight_roll" then highlight_roll(processed, 200, mix)
+  end
+end
+
+def grade_micro_texture_and_depth(fx, processed, p, head, level, mix, stock)
+  case fx
   when "micro_contrast" then micro_contrast(processed, 5, mix)
   # Was a hard-coded 800 for every preset. grain's whole ISO term is
   # sqrt(iso/100), so a constant made it a constant: Velvia 50 and
@@ -124,6 +148,11 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   # glows anyway. nil degrades both to their own cues.
   when "relight" then relight(processed, mix, azimuth: p.fetch(:azimuth, 135.0), shape: p.fetch(:shape, 1.25), depth: Postpro::Depth.near(processed))
   when "aerial_depth" then aerial_depth(processed, mix, depth: Postpro::Depth.near(processed))
+  end
+end
+
+def grade_colour_and_fade(fx, processed, p, head, level, mix, stock)
+  case fx
   when "desaturate" then desaturate(processed, mix)
   when "warmth" then warmth(processed, mix)
   when "green_push" then green_push(processed, mix)
@@ -134,6 +163,11 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   when "technicolor" then technicolor(processed, mix)
   when "cyanotype" then cyanotype(processed, level)
   when "faded_print" then faded_print(processed, p.fetch(:age, 0.40))
+  end
+end
+
+def grade_print_and_darkroom(fx, processed, p, head, level, mix, stock)
+  case fx
   when "base_tint" then base_tint(processed, [255, 250, 242], 0.07)
   when "dual_base_density" then dual_base_density(processed, [255, 248, 236], 0.06)
   when "emulsion_defocus" then emulsion_defocus(processed, stock)
@@ -155,6 +189,11 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   when "dodgeburn_artifacts" then dodgeburn_artifacts(processed, mix)
   when "local_dodge_burn" then local_dodge_burn(processed, p.fetch(:region, nil))
   when "fixing_bath_fog" then fixing_bath_fog(processed, mix)
+  end
+end
+
+def grade_sharpness_and_tape(fx, processed, p, head, level, mix, stock, frame_context)
+  case fx
   when "reticulation" then reticulation(processed, mix)
   when "expired_film" then expired_film(processed, p.fetch(:age, 0.60))
   when "gate_weave" then gate_weave(processed, mix, offsets: frame_context&.gate_weave)
@@ -175,6 +214,11 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   when "crt_scanlines" then crt_scanlines(processed, mix)
   when "minidv_block_dropout" then minidv_block_dropout(processed, mix)
   when "hi8_chroma_noise" then hi8_chroma_noise(processed, mix)
+  end
+end
+
+def grade_format_and_camera(fx, processed, p, head, level, mix, stock, frame_context)
+  case fx
   when "double_exposure" then double_exposure(processed, p[:second_image], p.fetch(:blend_mode, "over"))
   when "polaroid_frame" then polaroid_frame(processed, level, p.fetch(:border_style, "classic"))
   when "tape_degradation" then tape_degradation(processed, level)
@@ -198,20 +242,17 @@ def grade_step(fx, processed, p, head, owner = "chain", frame_context: nil)
   when "lomo" then lomo(processed, level)
   when "sepia" then sepia(processed, level)
   when "teal_and_orange" then teal_and_orange(processed, level)
+  end
+end
+
+def grade_glitch_and_dilla(fx, processed, p, head, level, mix, stock)
+  case fx
   when "glitch" then glitch(processed, level)
   when "dilla_head_bump" then dilla_head_bump(processed, mix)
   when "dilla_tape_saturation" then dilla_tape_saturation(processed, level)
   when "dilla_vinyl_bandlimit" then dilla_vinyl_bandlimit(processed, level)
   when "dilla_phasy" then dilla_phasy(processed, level)
   when "dilla_console_sum" then dilla_console_sum(processed, level)
-  else
-    # Was a bare `else processed` — an fx name with no arm here returned
-    # the image untouched, and the dmesg line below then reported the
-    # step as having run. A preset could be four steps short of what
-    # it says it is and the log would agree with the preset.
-    message = "fx=#{fx} has no implementation; #{owner} is short a step"
-    PostproBootstrap.dmesg "ERROR #{message}"
-    raise ArgumentError, message
   end
 end
 
@@ -222,7 +263,6 @@ def preset(image, name, stock: nil, frame_context: nil)
     raise ArgumentError, "unknown preset #{name.inspect}; have #{PRESETS.keys.join(', ')}"
 
   p = p.merge(stock:) if stock
-  processed = image
   t_start = Time.now
   n_steps = p[:fx].length
   head = source_headroom(image)
@@ -235,6 +275,23 @@ def preset(image, name, stock: nil, frame_context: nil)
                                   head[:reading], head[:blur], head[:curve])
   end
 
+  processed = run_preset_steps(image, name, p, head, n_steps, frame_context:)
+
+  PostproBootstrap.dmesg "preset=#{name} done total=%.2fs" % (Time.now - t_start)
+  # The single clamp. Everything above ran in unbounded float; this is where
+  # the negative becomes a print.
+  $postpro_float_pipeline = false
+  safe_cast(processed)
+ensure
+  # One clamp, at the end, whatever happened in between — including a raise,
+  # which is why this is an ensure rather than a line before the return. Leaving
+  # the flag set would make every later bare effect call return unbounded float
+  # to a caller expecting 8-bit.
+  $postpro_float_pipeline = false
+end
+
+def run_preset_steps(image, name, p, head, n_steps, frame_context:)
+  processed = image
   p[:fx].each_with_index do |fx, i|
     t0 = Time.now
     # What the picture looked like before this step, when asked. POSTPRO_EXPLAIN=1
@@ -254,16 +311,5 @@ def preset(image, name, stock: nil, frame_context: nil)
     PostproBootstrap.dmesg "fx=#{fx} step=#{i + 1}/#{n_steps} time=%.3fs%s" %
                            [(Time.now - t0), PostproExplain.delta(before_stats, processed)]
   end
-
-  PostproBootstrap.dmesg "preset=#{name} done total=%.2fs" % (Time.now - t_start)
-  # The single clamp. Everything above ran in unbounded float; this is where
-  # the negative becomes a print.
-  $postpro_float_pipeline = false
-  safe_cast(processed)
-ensure
-  # One clamp, at the end, whatever happened in between — including a raise,
-  # which is why this is an ensure rather than a line before the return. Leaving
-  # the flag set would make every later bare effect call return unbounded float
-  # to a caller expecting 8-bit.
-  $postpro_float_pipeline = false
+  processed
 end

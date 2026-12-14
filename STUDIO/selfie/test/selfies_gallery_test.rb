@@ -278,7 +278,7 @@ class TestSelfiesGallery < Minitest::Test
   end
 end
 
-# The page itself, held to the same separation and no-inline rules the RG-69
+# The page itself, held to the same separation and no-inline rules the TRYM3000
 # browser contract pins: page, styles and application code are separate assets,
 # the carousel library is version-pinned, and the script builds nodes rather
 # than setting innerHTML or evaluating strings.

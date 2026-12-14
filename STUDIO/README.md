@@ -3,9 +3,10 @@
 Make something worth keeping.
 
 Music, photography and film. Keep private sources and working renders
-outside Git.
+outside Git. Judge improvements by actual listening, viewing and delivery
+quality; keep experimental features out of the launch critical path.
 
-[dilla](dilla/README.md): beats and RG-69.
+[dilla](dilla/README.md): beats and TRYM3000.
 [selfie](selfie/README.md): photographs with consent.
 [postpro](postpro/README.md): image development.
 [repligen](repligen/README.md): shared CLI and models.

@@ -50,6 +50,10 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 - [ ] Consolidate source, configuration and documentation with evidence. Keep five project roots. Retire obsolete namespaces, adapters and dependencies only after current owners and data migrations are verified. Review editorial hierarchy and rendered artifacts. Preserve exact historical provenance in Git.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
+  Beyond the steps above, it needs the off-host rehearsal under
+  [MASTER web continuity](#master-web-continuity). `openbsd_appliance` and
+  [OPENBSD acceptance](../OPENBSD/TODO.md#operator-dependent-acceptance)
+  verify the deployment afterwards.
 - [ ] Run /fix across all five roots until measured convergence.
 - [ ] Complete the December 9 cosmetic review (300 operator-approved opportunities).
   Review root/tree hygiene and duplicates (001–030), language-aware source formatting

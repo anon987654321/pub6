@@ -43,7 +43,12 @@ module Studio
         wizard = Studio::Interactive.new
         return run_flags(argv) unless argv.empty? && wizard.tty?
 
-        choice = wizard.choose("What would you like to do with a LoRA subject?", [
+        choice = wizard.choose("What would you like to do with a LoRA subject?", wizard_choices)
+        run_wizard_choice(wizard, choice)
+      end
+
+      def wizard_choices
+        [
           ["Render a selfie series", :selfie],
           ["Create a photograph or animate a still", :photograph],
           ["Produce a finished selfie film", :film],
@@ -53,7 +58,11 @@ module Studio
           ["Audit photographic quality and subject readiness", :quality],
           ["Review an existing portrait series against holdout photographs", :review],
           ["Review or restore local private source material", :recover],
-        ])
+        ]
+      end
+      private_class_method :wizard_choices
+
+      def run_wizard_choice(wizard, choice)
         case choice
         when :validate then validate
         when :quality then quality_command([])
@@ -75,6 +84,7 @@ module Studio
           promo_command([subject])
         end
       end
+      private_class_method :run_wizard_choice
 
       # The API actions MASTER reaches over the subprocess boundary: read-only
       # validation and the render hand-off, with no prompt in sight.
@@ -270,32 +280,52 @@ module Studio
 
         directory = File.realpath(argv[0])
         index = Integer(argv[1])
+        frame = reviewed_frame(directory, index)
+        output = File.join(directory, format("developed_%02d_%s.png", index, preset))
+        raise ArgumentError, "output already exists" if File.exist?(output) || File.symlink?(output)
+        seed = frame.fetch("sha256")[0, 8].to_i(16) % 2_147_483_647
+        develop_frame_via_postpro(frame_path(directory, index), output, preset, seed)
+        File.chmod(0o600, output)
+        sidecar = "#{output}.json"
+        File.chmod(0o600, sidecar) if File.file?(sidecar)
+        print_developed_frame(frame, output, preset, seed)
+        0
+      end
+
+      def reviewed_frame(directory, index)
         report = JSON.parse(File.read(File.join(directory, "review.json")))
         raise ArgumentError, "invalid frame index" unless index.between?(1, report.fetch("frames").size)
         frame = report.fetch("frames").fetch(index - 1)
-        source = File.join(directory, format("frame_%02d.png", index))
+        source = frame_path(directory, index)
         stat = File.lstat(source)
         raise ArgumentError, "frame must be private and unchanged" unless stat.file? && stat.uid == Process.uid &&
           stat.nlink == 1 && (stat.mode & 0o077).zero? && Digest::SHA256.file(source).hexdigest == frame.fetch("sha256")
+        frame
+      end
+      private_class_method :reviewed_frame
 
-        output = File.join(directory, format("developed_%02d_%s.png", index, preset))
-        raise ArgumentError, "output already exists" if File.exist?(output) || File.symlink?(output)
+      def frame_path(directory, index)
+        File.join(directory, format("frame_%02d.png", index))
+      end
+      private_class_method :frame_path
+
+      def develop_frame_via_postpro(source, output, preset, seed)
         script = File.expand_path("../postpro/postpro.rb", __dir__)
-        seed = frame.fetch("sha256")[0, 8].to_i(16) % 2_147_483_647
         _, stderr, status = Studio::Subprocess.capture3(
           { "POSTPRO_SEED" => seed.to_s }, RbConfig.ruby, script,
           "--input", source, "--output", output, "--preset", preset, timeout: 600
         )
         raise "development failed: #{stderr.lines.last}" unless status.success? && File.file?(output)
-        File.chmod(0o600, output)
-        sidecar = "#{output}.json"
-        File.chmod(0o600, sidecar) if File.file?(sidecar)
+      end
+      private_class_method :develop_frame_via_postpro
+
+      def print_developed_frame(frame, output, preset, seed)
         puts JSON.pretty_generate("source_sha256" => frame.fetch("sha256"),
                                   "output" => output, "sha256" => Digest::SHA256.file(output).hexdigest,
                                   "preset" => preset, "seed" => seed, "review" => "NOT_REVIEWED",
                                   "provider_calls" => 0)
-        0
       end
+      private_class_method :print_developed_frame
 
       def quality_command(argv)
         success = system(Studio::Subprocess.environment, RbConfig.ruby, File.expand_path("quality.rb", __dir__), *argv)
@@ -456,20 +486,11 @@ module Studio
         raise ArgumentError, "shot must be an object" unless shot.is_a?(Hash)
         unknown = shot.keys - (SHOT_AXES + SHOT_OPTIONAL)
         raise ArgumentError, "unknown shot fields: #{unknown.join(', ')}" unless unknown.empty?
-        SHOT_AXES.each do |axis|
-          value = shot.fetch(axis, nil)
-          raise ArgumentError, "shot needs #{axis}" unless value.is_a?(String) && !value.strip.empty? && value.bytesize <= 2000
-        end
+        validate_shot_axes(shot)
         distance = shot.fetch("distance")
         lens = shot.fetch("lens")
         preset = shot.fetch("preset", "house")
-        raise ArgumentError, "unknown camera distance" unless CAMERA_DISTANCES.include?(distance)
-        raise ArgumentError, "unknown lens" unless LENS.key?(lens)
-        raise ArgumentError, "unknown lighting" unless LIGHTING.key?(shot.fetch("lighting"))
-        raise ArgumentError, "unknown moment" unless MOMENT.key?(shot.fetch("moment"))
-        raise ArgumentError, "unknown laboratory preset" unless LABORATORY.include?(preset)
-        raise ArgumentError, "phone distance conflicts with a portrait lens" if distance == "selfie" && lens != "24mm"
-        raise ArgumentError, "portrait distance conflicts with phone perspective" if distance != "selfie" && lens == "24mm" && shot.fetch("framing").include?("phone")
+        validate_shot_grammar(shot, preset)
         key_side = shot["key_side"] && KEY_SIDE.fetch(shot["key_side"]) { raise ArgumentError, "unknown key side" }
         catchlight = shot["catchlight"] && CATCHLIGHT.fetch(shot["catchlight"]) { raise ArgumentError, "unknown catchlight" }
         focus = SHOT_FOCUS.fetch(shot.fetch("focus", "eyes")) { raise ArgumentError, "unknown focus" }
@@ -482,6 +503,27 @@ module Studio
         raise ArgumentError, "prompt works against itself: #{hits.keys.join(', ')}" unless hits.empty?
         { "shot" => shot.merge("preset" => preset), "prompt" => prompt, "preset" => preset }
       end
+
+      def self.validate_shot_axes(shot)
+        SHOT_AXES.each do |axis|
+          value = shot.fetch(axis, nil)
+          raise ArgumentError, "shot needs #{axis}" unless value.is_a?(String) && !value.strip.empty? && value.bytesize <= 2000
+        end
+      end
+      private_class_method :validate_shot_axes
+
+      def self.validate_shot_grammar(shot, preset)
+        distance = shot.fetch("distance")
+        lens = shot.fetch("lens")
+        raise ArgumentError, "unknown camera distance" unless CAMERA_DISTANCES.include?(distance)
+        raise ArgumentError, "unknown lens" unless LENS.key?(lens)
+        raise ArgumentError, "unknown lighting" unless LIGHTING.key?(shot.fetch("lighting"))
+        raise ArgumentError, "unknown moment" unless MOMENT.key?(shot.fetch("moment"))
+        raise ArgumentError, "unknown laboratory preset" unless LABORATORY.include?(preset)
+        raise ArgumentError, "phone distance conflicts with a portrait lens" if distance == "selfie" && lens != "24mm"
+        raise ArgumentError, "portrait distance conflicts with phone perspective" if distance != "selfie" && lens == "24mm" && shot.fetch("framing").include?("phone")
+      end
+      private_class_method :validate_shot_grammar
 
       # Where the camera stands, which is the axis that decides distortion. The
       # description is deliberately omitted from a prompt: handing the model a
@@ -1047,7 +1089,10 @@ module Studio
           return selfie_recipe((offset + index / 4) % 48 + 1)
             .merge("sitting" => n, "direction" => "varied")
         end
-        index /= 4
+        scene_recipe(scenes, stocks, n, index / 4)
+      end
+
+      def self.scene_recipe(scenes, stocks, n, index)
         if index < scenes.size
           body = scenes.fetch(index)
           preset = PRESET_BY_STOCK.fetch(stocks.fetch(index))
@@ -1063,6 +1108,7 @@ module Studio
         body = body.gsub(/, (?:documentary colour-negative photography|rich Tri-X silver tones|tactile HP5 documentary grain|muted Fuji colour|natural colour-negative film)/i, "")
         { "scene" => body, "preset" => preset, "sitting" => n }
       end
+      private_class_method :scene_recipe
 
       # One inference seed per sitting, derived from the subject and the sitting
       # so a series is reproducible without handing every sitting the same seed.

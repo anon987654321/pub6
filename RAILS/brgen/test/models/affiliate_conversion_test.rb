@@ -56,6 +56,14 @@ class AffiliateConversionTest < ActiveSupport::TestCase
     assert_equal "bergen", record.epi_parts["city"]
   end
 
+  test "never persists webhook credentials or unidentified transactions" do
+    record = Shared::AffiliateConversion.record_from_postback!(
+      { "transactionId" => "safe-token", "messageTypeId" => "5", "token" => "secret" }
+    )
+    refute_includes record.raw_payload.to_json, "secret"
+    assert_nil Shared::AffiliateConversion.record_from_postback!({ "messageTypeId" => "5" })
+  end
+
   test "rejects blank message type" do
     assert_nil Shared::AffiliateConversion.record_from_postback!({ "orderNumber" => "x" })
   end

@@ -38,6 +38,31 @@ app_dir=$app_home/app
   exit 1
 }
 
+drop_staging() {
+  # NEVER_BATCH_DELETE: remove one of this script's own staging roots by
+  # name, never by glob. ROOT must equal PREFIX or live under it, PREFIX
+  # must be a staging root this script created (.$base.sync.$$,
+  # .$base.previous.$$, .archive.$$); symlinks and foreign-owned trees are
+  # refused, not deleted.
+  typeset root prefix name owner
+  root=$1
+  prefix=$2
+  name=${prefix##*/}
+  case $name in
+  .*.sync.*|.*.previous.*|.archive.*) ;;
+  *) echo "rails-sync: refused non-staging root: $prefix" >&2; return 1 ;;
+  esac
+  case $root in
+  "$prefix"|"$prefix"/*) ;;
+  *) echo "rails-sync: refused path outside the staging root: $root" >&2; return 1 ;;
+  esac
+  [ -e "$root" ] || return 0
+  [ ! -L "$root" ] || { echo "rails-sync: refusing to remove a symlink: $root" >&2; return 1; }
+  owner=$(stat -f %u "$root") || return 1
+  [ "$owner" = "$app_uid" ] || { echo "rails-sync: refusing to remove a foreign tree: $root" >&2; return 1; }
+  rm -r -f "$root"
+}
+
 archive_tracked_tree() {
   # Every variable here must be typeset: in ksh a plain assignment inside a
   # function is GLOBAL, and target/source_dir are also the caller's names in
@@ -62,25 +87,25 @@ archive_tracked_tree() {
   }
   mkdir "$archive_root"
   if ! git -c safe.directory="$repo" -C "$repo" archive HEAD "RAILS/$source_rel" | tar xf - -C "$archive_root"; then
-    rm -rf "$archive_root"
+    drop_staging "$archive_root" "$archive_root"
     echo "rails-sync: Git archive failed for RAILS/$source_rel" >&2
     return 1
   fi
   tree=$archive_root/RAILS/$source_rel
   [ -d "$tree" ] && [ ! -L "$tree" ] || {
-    rm -rf "$archive_root"
+    drop_staging "$archive_root" "$archive_root"
     echo "rails-sync: tracked source tree is missing: RAILS/$source_rel" >&2
     return 1
   }
   for entry in "$tree"/* "$tree"/.[!.]*; do
     [ -e "$entry" ] || [ -L "$entry" ] || continue
     mv "$entry" "$target/" || {
-      rm -rf "$archive_root"
+      drop_staging "$archive_root" "$archive_root"
       echo "rails-sync: could not stage tracked entry: $entry" >&2
       return 1
     }
   done
-  rm -rf "$archive_root"
+  drop_staging "$archive_root" "$archive_root"
 }
 sync_tree_stage() {
   # typeset for the same reason as archive_tracked_tree: the verticals mode
@@ -141,7 +166,7 @@ sync_tree_stage() {
 
   mkdir "$stage"
   if ! archive_tracked_tree "$source_dir" "$stage"; then
-    rm -rf "$stage"
+    drop_staging "$stage" "$stage"
     echo "rails-sync: source archive failed; destination left untouched" >&2
     return 1
   fi
@@ -152,7 +177,7 @@ sync_tree_stage() {
   log_carried=0
   assets_carried=0
   if [ -e "$target" ]; then
-    mv "$target" "$previous" || { rm -rf "$stage"; return 1; }
+    mv "$target" "$previous" || { drop_staging "$stage" "$stage"; return 1; }
     target_existed=1
   fi
 
@@ -160,9 +185,9 @@ sync_tree_stage() {
     for state in storage log; do
       if [ -d "$previous/$state" ]; then
         if [ -e "$stage/$state" ] || [ -L "$stage/$state" ]; then
-          rm -rf "$stage/$state" || {
+          drop_staging "$stage/$state" "$stage" || {
             [ -d "$previous" ] && mv "$previous" "$target"
-            rm -rf "$stage"
+            drop_staging "$stage" "$stage"
             return 1
           }
         fi
@@ -170,7 +195,7 @@ sync_tree_stage() {
           [ "$storage_carried" -eq 1 ] && mv "$stage/storage" "$previous/storage"
           [ "$log_carried" -eq 1 ] && mv "$stage/log" "$previous/log"
           mv "$previous" "$target"
-          rm -rf "$stage"
+          drop_staging "$stage" "$stage"
           echo "rails-sync: could not preserve runtime state: $state" >&2
           return 1
         fi
@@ -184,17 +209,17 @@ sync_tree_stage() {
         [ "$storage_carried" -eq 1 ] && mv "$stage/storage" "$previous/storage"
         [ "$log_carried" -eq 1 ] && mv "$stage/log" "$previous/log"
         mv "$previous" "$target"
-        rm -rf "$stage"
+        drop_staging "$stage" "$stage"
         echo "rails-sync: staged public path is a symlink" >&2
         return 1
       fi
       [ -d "$stage/public" ] || mkdir -p "$stage/public"
       if [ -e "$stage/public/assets" ] || [ -L "$stage/public/assets" ]; then
-        rm -rf "$stage/public/assets" || {
+        drop_staging "$stage/public/assets" "$stage" || {
           [ "$storage_carried" -eq 1 ] && mv "$stage/storage" "$previous/storage"
           [ "$log_carried" -eq 1 ] && mv "$stage/log" "$previous/log"
           mv "$previous" "$target"
-          rm -rf "$stage"
+          drop_staging "$stage" "$stage"
           return 1
         }
       fi
@@ -202,7 +227,7 @@ sync_tree_stage() {
         [ "$storage_carried" -eq 1 ] && mv "$stage/storage" "$previous/storage"
         [ "$log_carried" -eq 1 ] && mv "$stage/log" "$previous/log"
         mv "$previous" "$target"
-        rm -rf "$stage"
+        drop_staging "$stage" "$stage"
         echo "rails-sync: could not preserve compiled assets" >&2
         return 1
       fi
@@ -218,12 +243,12 @@ sync_tree_stage() {
     [ "$storage_carried" -eq 1 ] && mv "$stage/storage" "$previous/storage"
     [ "$log_carried" -eq 1 ] && mv "$stage/log" "$previous/log"
     [ "$target_existed" -eq 1 ] && mv "$previous" "$target"
-    rm -rf "$stage"
+    drop_staging "$stage" "$stage"
     echo "rails-sync: activation failed; previous tree restored" >&2
     return 1
   fi
 
-  [ "$target_existed" -eq 0 ] || rm -rf "$previous"
+  [ "$target_existed" -eq 0 ] || drop_staging "$previous" "$previous"
   echo "rails-sync: activated $target"
 }
 

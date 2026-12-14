@@ -56,10 +56,23 @@ module Studio
 
       def audit_configuration
         inference = STANDARD.fetch("inference")
-        guide = GUIDES.fetch("prompting").fetch("flux_dev_lora")
-        guidance_range = guide.fetch("guidance_range").map(&:to_f)
-        steps_range = guide.fetch("steps").map(&:to_i)
-        guide_scale_range = guide.fetch("lora_scale_range").map(&:to_f)
+        checks = configuration_checks(inference)
+        {
+          "state" => checks.all? { |item| item["state"] == "PASS" } ? "PASS" : "FAIL",
+          "checks" => checks,
+          "default_profile" => default_profile,
+          "profiles" => configuration_profile_summaries,
+          "comparison_method" => "Render the same three candidate scenes for each profile; compare all outputs against the same independent holdout set at full resolution. Record a human verdict; do not promote a profile from metrics alone.",
+        }
+      rescue KeyError, NoMethodError, TypeError => error
+        {
+          "state" => "FAIL",
+          "checks" => [{ "id" => "configuration_schema", "state" => "FAIL", "detail" => error.message }],
+          "profiles" => [],
+        }
+      end
+
+      def configuration_checks(inference)
         checks = []
         checks << check(
           "default_profile", profiles.key?(default_profile),
@@ -73,40 +86,47 @@ module Studio
           "deterministic_inference", inference["go_fast"] == false && inference["seed"].is_a?(Integer),
           "The default LoRA path pins a seed and disables the non-deterministic fast path"
         )
-        profiles.each do |name, values|
-          valid = values.is_a?(Hash) &&
-                  values["guidance_scale"].is_a?(Numeric) &&
-                  values["guidance_scale"].to_f.between?(*guidance_range) &&
-                  values["num_inference_steps"].is_a?(Integer) &&
-                  values["num_inference_steps"].between?(*steps_range) &&
-                  values["lora_scale"].is_a?(Numeric) &&
-                  values["lora_scale"].to_f.between?(*guide_scale_range)
-          checks << check(
-            "profile_#{name}", valid,
+        checks.concat(profile_checks)
+        checks
+      end
+      private_class_method :configuration_checks
+
+      def profile_checks
+        guide = GUIDES.fetch("prompting").fetch("flux_dev_lora")
+        profiles.map do |name, values|
+          check(
+            "profile_#{name}", profile_settings_valid?(values, guide),
             "Guidance, steps and LoRA strength stay inside documented and provider operating ranges"
           )
         end
-        {
-          "state" => checks.all? { |item| item["state"] == "PASS" } ? "PASS" : "FAIL",
-          "checks" => checks,
-          "default_profile" => default_profile,
-          "profiles" => profiles.map do |name, values|
-            {
-              "name" => name,
-              "settings" => values,
-              "status" => "UNBENCHMARKED",
-              "candidate_command" => "ruby STUDIO/selfie/review.rb --subject NAME --candidate --profile #{name}",
-            }
-          end,
-          "comparison_method" => "Render the same three candidate scenes for each profile; compare all outputs against the same independent holdout set at full resolution. Record a human verdict; do not promote a profile from metrics alone.",
-        }
-      rescue KeyError, NoMethodError, TypeError => error
-        {
-          "state" => "FAIL",
-          "checks" => [{ "id" => "configuration_schema", "state" => "FAIL", "detail" => error.message }],
-          "profiles" => [],
-        }
       end
+      private_class_method :profile_checks
+
+      def profile_settings_valid?(values, guide)
+        guidance_range = guide.fetch("guidance_range").map(&:to_f)
+        steps_range = guide.fetch("steps").map(&:to_i)
+        guide_scale_range = guide.fetch("lora_scale_range").map(&:to_f)
+        values.is_a?(Hash) &&
+          values["guidance_scale"].is_a?(Numeric) &&
+          values["guidance_scale"].to_f.between?(*guidance_range) &&
+          values["num_inference_steps"].is_a?(Integer) &&
+          values["num_inference_steps"].between?(*steps_range) &&
+          values["lora_scale"].is_a?(Numeric) &&
+          values["lora_scale"].to_f.between?(*guide_scale_range)
+      end
+      private_class_method :profile_settings_valid?
+
+      def configuration_profile_summaries
+        profiles.map do |name, values|
+          {
+            "name" => name,
+            "settings" => values,
+            "status" => "UNBENCHMARKED",
+            "candidate_command" => "ruby STUDIO/selfie/review.rb --subject NAME --candidate --profile #{name}",
+          }
+        end
+      end
+      private_class_method :configuration_profile_summaries
 
       # Every sitting in the shared and per-subject scene sets must declare all
       # six shot-design axes. Read-only: this audits the prompt bodies, never
@@ -296,32 +316,35 @@ module Studio
           root = File.join(cache, kind)
           next [] unless File.directory?(root) && !File.symlink?(root)
 
-          Dir.children(root).filter_map do |stamp|
-            receipt = File.join(root, stamp, "review.json")
-            next unless File.file?(receipt) && !File.symlink?(receipt)
-
-            digits = stamp[/\A\d{14}/].to_s
-            reviewed_at = begin
-              Time.strptime(digits, "%Y%m%d%H%M%S")
-            rescue ArgumentError
-              nil
-            end
-            next unless reviewed_at
-
-            data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
-            {
-              "model_version" => data["model_version"].to_s,
-              "inference_profile" => data["inference_profile"].to_s,
-              "reviewed_at" => reviewed_at.to_date,
-              "stamp" => stamp,
-              "receipt_path" => receipt,
-            }
-          rescue JSON::ParserError, SystemCallError
-            nil
-          end
+          Dir.children(root).filter_map { |stamp| review_receipt_entry(root, stamp) }
         end
         candidates.max_by { |entry| entry.fetch("stamp") }
       end
+
+      def review_receipt_entry(root, stamp)
+        receipt = File.join(root, stamp, "review.json")
+        return unless File.file?(receipt) && !File.symlink?(receipt)
+
+        digits = stamp[/\A\d{14}/].to_s
+        reviewed_at = begin
+          Time.strptime(digits, "%Y%m%d%H%M%S")
+        rescue ArgumentError
+          nil
+        end
+        return unless reviewed_at
+
+        data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
+        {
+          "model_version" => data["model_version"].to_s,
+          "inference_profile" => data["inference_profile"].to_s,
+          "reviewed_at" => reviewed_at.to_date,
+          "stamp" => stamp,
+          "receipt_path" => receipt,
+        }
+      rescue JSON::ParserError, SystemCallError
+        nil
+      end
+      private_class_method :review_receipt_entry
 
       # Pure verdict over per-image hash comparisons: INTACT when every
       # reviewed image still holds the bytes the verdict was made on, DRIFT
@@ -371,6 +394,10 @@ module Studio
         name = subject.to_s
         raise Error, "subject must be a simple directory name" unless SUBJECT_NAME.match?(name)
 
+        subject_report_payload(name, subject_review_evidence(name))
+      end
+
+      def subject_review_evidence(name)
         training = Validator.new.validate_subject(name)
         holdout_count = begin
           evaluation_files(subject: name).length
@@ -381,9 +408,21 @@ module Studio
           subject: name, subject_directory: File.join(ROOT, name),
           action: :likeness_review, required_sources: ["evaluation_photographs"]
         )
-        diversity = dataset_diversity(subject: name)
-        approval = approval_status(subject: name)
-        provenance = provenance_check(latest_review_receipt(File.join(ROOT, name)))
+        {
+          "training" => training,
+          "holdout_count" => holdout_count,
+          "review_consent" => review_consent,
+          "diversity" => dataset_diversity(subject: name),
+          "approval" => approval_status(subject: name),
+          "provenance" => provenance_check(latest_review_receipt(File.join(ROOT, name))),
+        }
+      end
+      private_class_method :subject_review_evidence
+
+      def subject_report_payload(name, evidence)
+        training = evidence.fetch("training")
+        holdout_count = evidence.fetch("holdout_count")
+        review_consent = evidence.fetch("review_consent")
         ready = training["training_ready"] == true &&
                 holdout_count.is_a?(Integer) && review_consent["valid"] == true
         {
@@ -393,34 +432,28 @@ module Studio
           "training_blockers" => Array(training["blockers"]).map { |item| item["detail"] || item["id"] },
           "holdout_count" => holdout_count.is_a?(Integer) ? holdout_count : nil,
           "holdout_state" => holdout_count.is_a?(Integer) ? "PASS" : "BLOCKED",
-          "dataset_diversity" => diversity,
-          "approval" => approval,
-          "provenance" => provenance,
+          "dataset_diversity" => evidence.fetch("diversity"),
+          "approval" => evidence.fetch("approval"),
+          "provenance" => evidence.fetch("provenance"),
           "holdout_detail" => holdout_count.is_a?(String) ? holdout_count : nil,
           "review_consent_valid" => review_consent["valid"] == true,
           "review_consent_errors" => Array(review_consent["errors"]),
           "provider_calls" => 0,
         }
       end
+      private_class_method :subject_report_payload
 
       def report(subject: nil)
         configuration = audit_configuration
-        names = if subject && !subject.to_s.empty?
-                  [subject.to_s]
-                else
-                  (Validator::BATCH_SUBJECTS | Validator.subject_names(root: ROOT)).sort
-                end
-        subjects = names.map do |name|
+        subjects = subject_names_for_report(subject).map do |name|
           subject_report(name)
         rescue Error, ArgumentError => error
           { "subject" => name, "state" => "BLOCKED", "detail" => error.message, "provider_calls" => 0 }
         end
         scene_design = audit_scene_design
-        state = configuration["state"] == "PASS" && scene_design["state"] == "PASS" && !subjects.empty? &&
-                subjects.all? { |entry| entry["state"] == "READY_FOR_CANDIDATE_REVIEW" } ? "PASS" : "BLOCKED"
         {
           "schema" => "studio.lora.quality.v1",
-          "state" => state,
+          "state" => report_state(configuration, scene_design, subjects),
           "read_only" => true,
           "provider_calls" => 0,
           "configuration" => configuration,
@@ -436,6 +469,21 @@ module Studio
           },
         }
       end
+
+      def subject_names_for_report(subject)
+        if subject && !subject.to_s.empty?
+          [subject.to_s]
+        else
+          (Validator::BATCH_SUBJECTS | Validator.subject_names(root: ROOT)).sort
+        end
+      end
+      private_class_method :subject_names_for_report
+
+      def report_state(configuration, scene_design, subjects)
+        configuration["state"] == "PASS" && scene_design["state"] == "PASS" && !subjects.empty? &&
+          subjects.all? { |entry| entry["state"] == "READY_FOR_CANDIDATE_REVIEW" } ? "PASS" : "BLOCKED"
+      end
+      private_class_method :report_state
 
       def check(id, passed, detail)
         { "id" => id, "state" => passed ? "PASS" : "FAIL", "detail" => detail }
@@ -464,28 +512,33 @@ module Studio
         if options[:json]
           puts JSON.pretty_generate(result)
         else
-          puts "Photographic configuration: #{result.dig("configuration", "state")}"
-          design = result.fetch("scene_design")
-          puts "Scene shot design: #{design.fetch("state")} (#{design.fetch("scene_count")} sittings, axes: #{design.fetch("axes").join(", ")})"
-          design.fetch("scenes").select { |row| row["state"] == "FAIL" }.each do |row|
-            puts "  #{row.fetch("id")}: missing #{row.fetch("missing").join(", ")}"
-          end
-          result.fetch("configuration").fetch("profiles", []).each do |profile|
-            puts "  #{profile.fetch("name")}: UNBENCHMARKED — #{profile.fetch("settings").inspect}"
-          end
-          result.fetch("subjects").each do |entry|
-            puts "#{entry.fetch("subject")}: #{entry.fetch("state")}"
-            puts "  holdout: #{entry.fetch("holdout_detail")}" if entry["holdout_detail"]
-            Array(entry["training_blockers"]).each { |message| puts "  training: #{message}" }
-            Array(entry["review_consent_errors"]).each { |message| puts "  consent: #{message}" }
-          end
-          puts "No provider calls were made."
+          print_quality_report(result)
         end
         result.fetch("state") == "PASS" ? 0 : 1
       rescue Error, Psych::Exception, SystemCallError, IOError, ArgumentError => error
         warn "BLOCKED: #{error.class}: #{error.message}"
         2
       end
+
+      def print_quality_report(result)
+        puts "Photographic configuration: #{result.dig("configuration", "state")}"
+        design = result.fetch("scene_design")
+        puts "Scene shot design: #{design.fetch("state")} (#{design.fetch("scene_count")} sittings, axes: #{design.fetch("axes").join(", ")})"
+        design.fetch("scenes").select { |row| row["state"] == "FAIL" }.each do |row|
+          puts "  #{row.fetch("id")}: missing #{row.fetch("missing").join(", ")}"
+        end
+        result.fetch("configuration").fetch("profiles", []).each do |profile|
+          puts "  #{profile.fetch("name")}: UNBENCHMARKED — #{profile.fetch("settings").inspect}"
+        end
+        result.fetch("subjects").each do |entry|
+          puts "#{entry.fetch("subject")}: #{entry.fetch("state")}"
+          puts "  holdout: #{entry.fetch("holdout_detail")}" if entry["holdout_detail"]
+          Array(entry["training_blockers"]).each { |message| puts "  training: #{message}" }
+          Array(entry["review_consent_errors"]).each { |message| puts "  consent: #{message}" }
+        end
+        puts "No provider calls were made."
+      end
+      private_class_method :print_quality_report
     end
   end
 end

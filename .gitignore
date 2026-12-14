@@ -333,6 +333,25 @@ STUDIO/selfie/lora/*/*.jpg
 STUDIO/selfie/lora/*/*.jpeg
 STUDIO/selfie/lora/*/*.png
 STUDIO/selfie/lora/*/*.webp
+STUDIO/selfie/lora/*/*.jpg.json
+STUDIO/selfie/lora/*/*.jpeg.json
+STUDIO/selfie/lora/*/*.png.json
+STUDIO/selfie/lora/*/*.webp.json
+# photograph render_shot writes raw stills beside the subject folders.
+STUDIO/selfie/lora/*_selfie_*.png
+STUDIO/selfie/lora/*_selfie_*.png.json
+STUDIO/selfie/lora/*_selfie_*.jpg
+STUDIO/selfie/lora/*_selfie_*.jpg.json
+STUDIO/selfie/lora/*_selfie_*.jpeg
+STUDIO/selfie/lora/*_selfie_*.jpeg.json
+STUDIO/selfie/lora/*_selfie_*.webp
+STUDIO/selfie/lora/*_selfie_*.webp.json
+STUDIO/selfie/lora/*_film_*.mp4
+STUDIO/selfie/lora/*_film_*.mp4.json
+STUDIO/selfie/lora/*_film_*.webm
+STUDIO/selfie/lora/*_film_*.webm.json
+STUDIO/selfie/lora/*_film_*.mov
+STUDIO/selfie/lora/*_film_*.mov.json
 STUDIO/selfie/lora/*/*.gif
 STUDIO/selfie/lora/*/*.mp4
 STUDIO/selfie/lora/*/*.mov
@@ -467,3 +486,4 @@ STUDIO/selfie/SELFIE_*.webp
 STUDIO/selfie/PROMO_*.mp4
 STUDIO/selfie/PROMO_*.mov
 STUDIO/selfie/PROMO_*.webm
+STUDIO/selfie/PROMO_*.promo.json

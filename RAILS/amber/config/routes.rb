@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/auth.rb", __dir__)))
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/billing.rb", __dir__)))
   # Stripe sends subscription events here (Shared::StripeSignature, Shared::StripeBilling).
+  post "webhooks/tradedoubler" => "shared/tradedoubler_postbacks#create", as: :webhooks_tradedoubler
   post "webhooks/stripe" => "webhooks/stripe#create", as: :webhooks_stripe
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/email_verification.rb", __dir__)))
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/verification.rb", __dir__)))

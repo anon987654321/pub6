@@ -40,27 +40,27 @@ task :check do
   raise "output_paths: render_directory is not absolute" unless Studio::OutputPaths.render_directory.start_with?(File::SEPARATOR)
   raise "output_paths: reference_root collides with the checkout" if Studio::OutputPaths.inside_repository?(Studio::OutputPaths.reference_root)
 
-  rg69_page = File.join(STUDIO_ROOT, "dilla", "rg69", "rg69.html")
-  raise "RG-69 page missing: rg69.html" unless File.file?(rg69_page)
-  stray_rg69 = %w[rg69.css rg69.js].map { |name| File.join(STUDIO_ROOT, "dilla", "rg69", name) }
+  trym_page = File.join(STUDIO_ROOT, "dilla", "trym", "trym.html")
+  raise "TRYM3000 page missing: trym.html" unless File.file?(trym_page)
+  stray_trym = %w[trym.css trym.js].map { |name| File.join(STUDIO_ROOT, "dilla", "trym", name) }
                                         .select { |path| File.exist?(path) }
-  raise "RG-69 still ships separate assets: #{stray_rg69.map { |path| File.basename(path) }.join(', ')}" if stray_rg69.any?
-  rg69_html = File.read(rg69_page)
+  raise "TRYM3000 still ships separate assets: #{stray_trym.map { |path| File.basename(path) }.join(', ')}" if stray_trym.any?
+  trym_html = File.read(trym_page)
   # The page is one self-contained file: styles and engine are inlined, so a
-  # copy of rg69.html plays from any location without a sidecar it cannot find.
-  raise "RG-69 page inlines no stylesheet" unless rg69_html.match?(/^<style>$/)
-  raise "RG-69 page inlines no application script" unless rg69_html.match?(/^<script>$/)
-  raise "RG-69 page loads an external stylesheet" if rg69_html.match?(/<link[^>]+stylesheet/i)
+  # copy of trym.html plays from any location without a sidecar it cannot find.
+  raise "TRYM3000 page inlines no stylesheet" unless trym_html.match?(/^<style>$/)
+  raise "TRYM3000 page inlines no application script" unless trym_html.match?(/^<script>$/)
+  raise "TRYM3000 page loads an external stylesheet" if trym_html.match?(/<link[^>]+stylesheet/i)
   # The single-file browser instrument embeds the exact pinned vendor.
   tone = File.read(File.join(STUDIO_ROOT, "dilla", "vendor", "tone", "Tone.min.js"))
-  raise "RG-69 Tone.js dependency is not version-pinned" unless tone.include?("14.8.49")
-  embedded = rg69_html[/<script id="tone-vendor">\n\/\*.*?\*\/\n(.*?)\n<\/script>/m, 1]
-  raise "RG-69 embedded Tone.js differs from vendor" unless embedded == tone
-  raise "RG-69 loads an external script" if rg69_html.match?(/<script[^>]*\bsrc=/i)
-  tone_at = rg69_html.index('<script id="tone-vendor">')
-  engine_at = rg69_html.index("<script>\n")
-  raise "RG-69 runs its engine before Tone.js" unless engine_at && tone_at < engine_at
-  raise "RG-69 has no keyboard focus indicator" unless rg69_html.include?(":focus-visible")
+  raise "TRYM3000 Tone.js dependency is not version-pinned" unless tone.include?("14.8.49")
+  embedded = trym_html[/<script id="tone-vendor">\n\/\*.*?\*\/\n(.*?)\n<\/script>/m, 1]
+  raise "TRYM3000 embedded Tone.js differs from vendor" unless embedded == tone
+  raise "TRYM3000 loads an external script" if trym_html.match?(/<script[^>]*\bsrc=/i)
+  tone_at = trym_html.index('<script id="tone-vendor">')
+  engine_at = trym_html.index("<script>\n")
+  raise "TRYM3000 runs its engine before Tone.js" unless engine_at && tone_at < engine_at
+  raise "TRYM3000 has no keyboard focus indicator" unless trym_html.include?(":focus-visible")
 
   selfies_files = %w[selfie/selfies/selfies.html selfie/selfies/selfies.css selfie/selfies/selfies.js].map { |name| File.join(STUDIO_ROOT, name) }
   missing_selfies = selfies_files.reject { |path| File.file?(path) }

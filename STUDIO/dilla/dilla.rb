@@ -148,9 +148,20 @@ module Dilla
   def parse_cli(argv)
     opts = Options.new
     args = argv.dup
-    # Positional modes first: they read like commands, not flags.
-    first = args.first
-    case first
+    apply_positional_mode(opts, args)
+    parse_flags(opts, args)
+    opts
+  end
+
+  # Positional modes first: they read like commands, not flags.
+  def apply_positional_mode(opts, args)
+    return if apply_subcommand_mode(opts, args)
+
+    apply_query_mode(opts, args)
+  end
+
+  def apply_subcommand_mode(opts, args)
+    case args.first
     when "reference"
       opts.mode = :reference
       args.shift
@@ -172,6 +183,12 @@ module Dilla
       args.shift
       opts.extra["paths"] = args.dup
       args.clear
+    end
+  end
+
+  def apply_query_mode(opts, args)
+    first = args.first
+    case first
     when "review"
       opts.mode = :review
       args.shift
@@ -199,60 +216,87 @@ module Dilla
       opts.mode = (first == "--help" || first == "-h") ? :help : :showcase
       args.shift if first
     end
+  end
 
+  def parse_flags(opts, args)
     until args.empty?
-      flag = args.shift
-      value_flag = ->(name) {
-        v = args.shift
-        abort "dilla: #{flag} needs a value" unless v
-        opts.public_send("#{name}=", v)
-      }
-      case flag
-      when "--out" then value_flag.call(:out)
-      when "--progression" then value_flag.call(:progression)
-      when "--drums" then value_flag.call(:drums)
-      when "--profile" then value_flag.call(:profile)
-      when "--groove" then value_flag.call(:groove)
-      when "--bpm" then value_flag.call(:bpm)
-      when "--bars" then value_flag.call(:bars)
-      when "--kit" then value_flag.call(:kit)
-      when "--voice" then value_flag.call(:voice)
-      when "--rig", "--effect-rig" then value_flag.call(:rig)
-      when "--sonitex" then value_flag.call(:sonitex)
-      when "--sonitex-instances" then value_flag.call(:sonitex_instances)
-      when "--vcs" then value_flag.call(:vcs)
-      when "--drum-balance" then value_flag.call(:drum_balance)
-      when "--chord-balance" then value_flag.call(:chord_balance)
-      when "--seed" then value_flag.call(:seed)
-      when "--performer" then value_flag.call(:performer)
-      when "--style" then value_flag.call(:style)
-      when "--form" then value_flag.call(:form)
-      when "--decision", "--sha256"
-        abort "dilla: #{flag} is only valid with review" unless opts.mode == :review
-        opts.extra[flag.delete_prefix("--")] = args.shift or abort "dilla: #{flag} needs a value"
-      when "--max-duration" then value_flag.call(:max_duration)
-      when "--sample-vol" then value_flag.call(:sample_vol)
-      when "--sample-weight" then value_flag.call(:sample_weight)
-      when "--sample-slices" then value_flag.call(:sample_slices)
-      when "--sample-loop" then value_flag.call(:sample_loop)
-      when "--no-stems" then opts.no_stems = true
-      when "--video" then opts.video = true
-      when "--no-video" then opts.video = false
-      when "--mp3" then opts.mp3 = true
-      when "--midi" then opts.midi = true
-      when "--midi-out" then value_flag.call(:midi_out)
-      when "--foley" then opts.foley = true
-      when "--overwrite" then opts.overwrite = true
-      when "--random" then opts.mode = :random
-      when "--showcase" then opts.mode = :showcase
-      when "--list" then opts.mode = :list
-      else abort "dilla: unknown flag #{flag.inspect} (see --help)"
-      end
+      parse_cli_flag(opts, args, args.shift)
     end
-    opts
+  end
+
+  def parse_cli_flag(opts, args, flag)
+    value_flag = ->(name) {
+      v = args.shift
+      abort "dilla: #{flag} needs a value" unless v
+      opts.public_send("#{name}=", v)
+    }
+    return if parse_cli_option(opts, args, flag, value_flag)
+    return if parse_cli_sample_option(opts, args, flag, value_flag)
+    return if parse_cli_switch(opts, flag)
+
+    abort "dilla: unknown flag #{flag.inspect} (see --help)"
+  end
+
+  def parse_cli_option(opts, args, flag, value_flag)
+    case flag
+    when "--out" then value_flag.call(:out)
+    when "--progression" then value_flag.call(:progression)
+    when "--drums" then value_flag.call(:drums)
+    when "--profile" then value_flag.call(:profile)
+    when "--groove" then value_flag.call(:groove)
+    when "--bpm" then value_flag.call(:bpm)
+    when "--bars" then value_flag.call(:bars)
+    when "--kit" then value_flag.call(:kit)
+    when "--voice" then value_flag.call(:voice)
+    when "--rig", "--effect-rig" then value_flag.call(:rig)
+    when "--sonitex" then value_flag.call(:sonitex)
+    when "--sonitex-instances" then value_flag.call(:sonitex_instances)
+    when "--vcs" then value_flag.call(:vcs)
+    when "--drum-balance" then value_flag.call(:drum_balance)
+    when "--chord-balance" then value_flag.call(:chord_balance)
+    when "--seed" then value_flag.call(:seed)
+    when "--performer" then value_flag.call(:performer)
+    when "--style" then value_flag.call(:style)
+    when "--form" then value_flag.call(:form)
+    end
+  end
+
+  def parse_cli_sample_option(opts, args, flag, value_flag)
+    case flag
+    when "--decision", "--sha256"
+      abort "dilla: #{flag} is only valid with review" unless opts.mode == :review
+      opts.extra[flag.delete_prefix("--")] = args.shift or abort "dilla: #{flag} needs a value"
+    when "--max-duration" then value_flag.call(:max_duration)
+    when "--sample-vol" then value_flag.call(:sample_vol)
+    when "--sample-weight" then value_flag.call(:sample_weight)
+    when "--sample-slices" then value_flag.call(:sample_slices)
+    when "--sample-loop" then value_flag.call(:sample_loop)
+    when "--midi-out" then value_flag.call(:midi_out)
+    end
+  end
+
+  def parse_cli_switch(opts, flag)
+    case flag
+    when "--no-stems" then opts.no_stems = true
+    when "--video" then opts.video = true
+    when "--no-video" then opts.video = false
+    when "--mp3" then opts.mp3 = true
+    when "--midi" then opts.midi = true
+    when "--foley" then opts.foley = true
+    when "--overwrite" then opts.overwrite = true
+    when "--random" then opts.mode = :random
+    when "--showcase" then opts.mode = :showcase
+    when "--list" then opts.mode = :list
+    else return false
+    end
+    true
   end
 
   def help_text
+    "#{help_text_usage}#{help_text_take_commands}"
+  end
+
+  def help_text_usage
     <<~TEXT
       dilla #{VERSION} - the STUDIO beat engine
       usage:
@@ -268,6 +312,11 @@ module Dilla
             [--vcs 0.0-1.0] [--drum-balance ±dB] [--chord-balance ±dB]
             [--seed N] [--performer ID] [--mp3] [--midi] [--midi-out PATH] [--foley]
             [--overwrite]  replace existing regular output files deliberately
+    TEXT
+  end
+
+  def help_text_take_commands
+    <<~TEXT
         ruby dilla.rb reference URL|FILE [--style j_dilla|industrial_techno|general]
             [--no-stems] [--max-duration S]
             optional yt-dlp download + bounded Ruby spectral analysis of the mix;
@@ -277,7 +326,7 @@ module Dilla
         ruby dilla.rb output-path reference-root
       ruby dilla.rb audit PATH.wav              verify sidecars, WAV structure and checksums
       ruby dilla.rb compare TAKE.wav TAKE2.wav  compare verified take evidence, no edits
-      ruby dilla.rb battle dilla.wav rg69.wav  compare actual PCM, await blind listening
+      ruby dilla.rb battle dilla.wav trym.wav  compare actual PCM, await blind listening
       ruby dilla.rb review TAKE.wav --decision approve|reject --sha256 HASH
                                                  explicitly record operator listening decision
       ruby dilla.rb reproduce TAKE.provenance.json --out replay.wav
@@ -578,6 +627,15 @@ module Dilla
     end
 
     def split_quality(rest)
+      rest, bass = split_slash_bass(rest)
+      resolved = resolve_legacy_spelling(rest, bass)
+      return resolved if resolved
+
+      rest, modifiers = peel_tension_modifiers(rest)
+      [parse_base_quality(rest), modifiers, bass]
+    end
+
+    def split_slash_bass(rest)
       bass = nil
       if (i = rest.rindex("/"))
         candidate = rest[(i + 1)..]
@@ -588,9 +646,12 @@ module Dilla
           raise ArgumentError, "unknown slash-bass note #{candidate.inspect}"
         end
       end
+      [rest, bass]
+    end
 
-      # These spellings belong to the historical record charts. Keep their
-      # labels on the chord event, while resolving them to usable harmony.
+    # These spellings belong to the historical record charts. Keep their
+    # labels on the chord event, while resolving them to usable harmony.
+    def resolve_legacy_spelling(rest, bass)
       aliases = {
         "m7fil" => ["m9", []],
         "7climax" => ["9", []],
@@ -607,19 +668,26 @@ module Dilla
       end
       return ["7alt", [], bass] if rest == "7alt"
 
+      nil
+    end
+
+    def peel_tension_modifiers(rest)
       modifiers = []
       while rest.match?(/(b5|#5|b9|#9|#11|b13)\z/)
         rest = rest.sub(/(b5|#5|b9|#9|#11|b13)\z/) { modifiers.unshift(Regexp.last_match(1)); "" }
       end
-      quality = case rest
-                when "", "maj", "M" then "maj"
-                when "m", "min", "-" then "m"
-                when "mMaj", "mM" then "mMaj7"
-                when "mMaj7", "mM9" then rest == "mM9" ? "mMaj9" : "mMaj7"
-                when "mMaj9", "mmaj9" then "mMaj9"
-                else rest
-                end
-      [quality, modifiers, bass]
+      [rest, modifiers]
+    end
+
+    def parse_base_quality(rest)
+      case rest
+      when "", "maj", "M" then "maj"
+      when "m", "min", "-" then "m"
+      when "mMaj", "mM" then "mMaj7"
+      when "mMaj7", "mM9" then rest == "mM9" ? "mMaj9" : "mMaj7"
+      when "mMaj9", "mmaj9" then "mMaj9"
+      else rest
+      end
     end
 
     def apply_modifiers(intervals, modifiers)
@@ -1057,41 +1125,51 @@ module Dilla
       sections.each do |section|
         bars = section.fetch("bars", 0).to_i
         next unless bars.positive?
-        progression = Dilla.progression_by_ref(section["progression"] || @progress.fetch("id"))
-        drum_id = section["drums"]
-        drums = drum_id ? Dilla.catalogue.fetch("drum_patterns").fetch(drum_id) : @drums
-        active = Array(section["layers"]).map(&:to_s)
-        active = %w[drums chords bass melody foley] if active.empty?
-        child = self.class.new(
-          progress: progression, groove: @groove, drums: drums, rig: @rig,
-          rng: @rng, performer: @performer,
-          opts: { bars: bars, foley: active.include?("foley"), form: @opts[:form] }
-        )
-        rendered = child.events
-        lane_names = { drum: "drums", chord: "chords", bass: "bass", melody: "melody", foley: "foley" }
-        rendered.each do |lane, lane_events|
-          next unless active.include?(lane_names.fetch(lane))
-          lane_events.each do |event|
-            local_time = event.time
-            event.time += cursor_bars * @groove.bar_s
-            if %i[chord melody].include?(lane)
-              meta = event.meta.is_a?(Hash) ? event.meta.dup : {}
-              meta["section"] = section["section"]
-              meta["voice"] = section["voice"] if section["voice"]
-              if section["morph_to"]
-                progress = (local_time / [bars * @groove.bar_s, 0.001].max).clamp(0.0, 1.0)
-                meta["morph_to"] = section["morph_to"]
-                meta["morph_mix"] = section.fetch("morph_start", 0.0).to_f +
-                                    (section.fetch("morph_end", 1.0).to_f - section.fetch("morph_start", 0.0).to_f) * progress
-              end
-              event.meta = meta
-            end
-            output.fetch(lane) << event
-          end
-        end
+        child, active = section_sequencer(section, bars)
+        append_section_events(output, child.events, section, active, cursor_bars, bars)
         cursor_bars += bars
       end
       output
+    end
+
+    def section_sequencer(section, bars)
+      progression = Dilla.progression_by_ref(section["progression"] || @progress.fetch("id"))
+      drum_id = section["drums"]
+      drums = drum_id ? Dilla.catalogue.fetch("drum_patterns").fetch(drum_id) : @drums
+      active = Array(section["layers"]).map(&:to_s)
+      active = %w[drums chords bass melody foley] if active.empty?
+      child = self.class.new(
+        progress: progression, groove: @groove, drums: drums, rig: @rig,
+        rng: @rng, performer: @performer,
+        opts: { bars: bars, foley: active.include?("foley"), form: @opts[:form] }
+      )
+      [child, active]
+    end
+
+    def append_section_events(output, rendered, section, active, cursor_bars, bars)
+      lane_names = { drum: "drums", chord: "chords", bass: "bass", melody: "melody", foley: "foley" }
+      rendered.each do |lane, lane_events|
+        next unless active.include?(lane_names.fetch(lane))
+        lane_events.each do |event|
+          local_time = event.time
+          event.time += cursor_bars * @groove.bar_s
+          tag_section_meta(event, section, local_time, bars) if %i[chord melody].include?(lane)
+          output.fetch(lane) << event
+        end
+      end
+    end
+
+    def tag_section_meta(event, section, local_time, bars)
+      meta = event.meta.is_a?(Hash) ? event.meta.dup : {}
+      meta["section"] = section["section"]
+      meta["voice"] = section["voice"] if section["voice"]
+      if section["morph_to"]
+        progress = (local_time / [bars * @groove.bar_s, 0.001].max).clamp(0.0, 1.0)
+        meta["morph_to"] = section["morph_to"]
+        meta["morph_mix"] = section.fetch("morph_start", 0.0).to_f +
+                            (section.fetch("morph_end", 1.0).to_f - section.fetch("morph_start", 0.0).to_f) * progress
+      end
+      event.meta = meta
     end
 
     private
@@ -1135,15 +1213,17 @@ module Dilla
             events << drum_hit(bar, step, lane, vel)
           end
         end
-        if is_bust
-          fill = fills.fetch(@rng.rand(fills.length))
-          fill.each do |lane, steps|
-            steps.each { |entry| events << drum_hit(bar, entry[0], lane, entry[1]) }
-          end
-        end
+        append_bust_fill(events, fills, bar) if is_bust
       end
       events.sort_by!(&:time)
       events
+    end
+
+    def append_bust_fill(events, fills, bar)
+      fill = fills.fetch(@rng.rand(fills.length))
+      fill.each do |lane, steps|
+        steps.each { |entry| events << drum_hit(bar, entry[0], lane, entry[1]) }
+      end
     end
 
     def catalogue_fetch_busts
@@ -1153,37 +1233,25 @@ module Dilla
     def build_chord_plan(loop_bars, bar_count)
       chords = @progress["chords"]
       per_chord = @progress["bars_per_chord"]
-      plan = []
       chord_bars = Array(@progress["chord_bars"]).map(&:to_f)
       if chord_bars.length == chords.length && chord_bars.all? { |bars| bars.finite? && bars.positive? }
-        idx = 0
-        pos = 0.0
-        while pos < bar_count
-          span = [chord_bars[idx % chord_bars.length], bar_count - pos].min
-          plan << { index: idx % chords.length, start_bar: pos, bars: span }
-          idx += 1
-          pos += span
-        end
+        plan_chord_spans(chords, chord_bars, bar_count)
       elsif per_chord && per_chord < 1
-        step_bars = 1.0 / per_chord.to_f
-        idx = 0
-        pos = 0.0
-        while pos < bar_count
-          span = [step_bars, bar_count - pos].min
-          plan << { index: idx % chords.length, start_bar: pos, bars: span }
-          idx += 1
-          pos += span
-        end
+        plan_chord_spans(chords, [1.0 / per_chord.to_f], bar_count)
       else
-        bpc = (per_chord || 1).to_f
-        idx = 0
-        pos = 0.0
-        while pos < bar_count
-          span = [bpc, bar_count - pos].min
-          plan << { index: idx % chords.length, start_bar: pos, bars: span }
-          idx += 1
-          pos += span
-        end
+        plan_chord_spans(chords, [(per_chord || 1).to_f], bar_count)
+      end
+    end
+
+    def plan_chord_spans(chords, spans, bar_count)
+      plan = []
+      idx = 0
+      pos = 0.0
+      while pos < bar_count
+        span = [spans[idx % spans.length], bar_count - pos].min
+        plan << { index: idx % chords.length, start_bar: pos, bars: span }
+        idx += 1
+        pos += span
       end
       plan
     end
@@ -1197,12 +1265,7 @@ module Dilla
       parsed = @progress["chords"].map { |sym| Dilla::ChordParser.parse(sym, Dilla.theory) }
       authored = Array(@progress["browser_segments"])
       voiced = if authored.length == parsed.length
-                 authored.map do |segment|
-                   segment.fetch("keys").map do |note|
-                     match = /\A([A-G][#b]?)([0-8])\z/.match(note) or raise ArgumentError, "invalid authored note #{note.inspect}"
-                     Dilla.theory.fetch("keys").fetch(match[1]) + (match[2].to_i + 1) * 12
-                   end
-                 end
+                 authored_voicings(authored)
                else
                  voicer.voice(parsed, @rng)
                end
@@ -1216,19 +1279,32 @@ module Dilla
         dur = slot[:bars] * @groove.bar_s * 0.98
         vel = 0.6 + @rng.jitter_ms(3.0) / 100.0
         out[:chord] << Event.new(start, dur, :chord, voicing, vel, { symbol: chord[:symbol] })
-        # Mid-slot Rhodes bounce: the second, softer rearticulation that
-        # carries the Dilla comping feel. Skipped sometimes so it breathes.
-        if slot[:bars] >= 0.9 && @rng.chance(0.65)
-          stab_at = slot[:start_bar] * @groove.bar_s + @groove.beat_s * 2.5
-          if stab_at < (slot[:start_bar] + slot[:bars]) * @groove.bar_s
-            out[:chord] << Event.new(stab_at, dur * 0.42, :chord, voicing,
-                                     (vel * 0.58).clamp(0.1, 1.0), { symbol: chord[:symbol] })
-          end
-        end
+        append_chord_stab(out, chord, voicing, slot, dur, vel)
         out[:bass].concat(bass_events(chord, slot, parsed, plan))
         out[:melody].concat(melody_events(chord, slot, plan))
       end
       out
+    end
+
+    def authored_voicings(authored)
+      authored.map do |segment|
+        segment.fetch("keys").map do |note|
+          match = /\A([A-G][#b]?)([0-8])\z/.match(note) or raise ArgumentError, "invalid authored note #{note.inspect}"
+          Dilla.theory.fetch("keys").fetch(match[1]) + (match[2].to_i + 1) * 12
+        end
+      end
+    end
+
+    def append_chord_stab(out, chord, voicing, slot, dur, vel)
+      # Mid-slot Rhodes bounce: the second, softer rearticulation that
+      # carries the Dilla comping feel. Skipped sometimes so it breathes.
+      return unless slot[:bars] >= 0.9 && @rng.chance(0.65)
+
+      stab_at = slot[:start_bar] * @groove.bar_s + @groove.beat_s * 2.5
+      return unless stab_at < (slot[:start_bar] + slot[:bars]) * @groove.bar_s
+
+      out[:chord] << Event.new(stab_at, dur * 0.42, :chord, voicing,
+                               (vel * 0.58).clamp(0.1, 1.0), { symbol: chord[:symbol] })
     end
 
     def bass_events(chord, slot, parsed, plan)
@@ -1239,49 +1315,60 @@ module Dilla
       root_midi = bass_note_for_pc(bass_pc) # honour slash-bass inversions in the low register
       events = []
       case style
-      when "dub"
-        t = start_bar * @groove.bar_s
-        # Three hits, not two: the off-beat "and" at a third of the span is
-        # the dub bounce the reference bass stems carry (~5.5 onsets/bar).
-        events << Event.new(t, span_s * 0.30, :bass, root_midi, 0.85, nil)
-        events << Event.new(t + span_s * 0.33, span_s * 0.24, :bass, root_midi, 0.62, nil)
-        events << Event.new(t + span_s * 0.66, span_s * 0.3, :bass, root_midi, 0.7, nil)
-        events << Event.new(t, span_s * 0.62, :bass, root_midi + 12, 0.3, nil) if @rng.chance(0.25)
-      when "walk"
-        beats = (slot[:bars] * 4).ceil
-        next_chord = parsed.fetch((slot[:index] + 1) % parsed.length) { chord }
-        tones = walk_tones(chord)
-        beats.times do |b|
-          t = start_bar * @groove.bar_s + b * @groove.beat_s
-          midi = if b.zero?
-                   root_midi
-                 elsif b == beats - 1
-                   approach(next_chord[:bass] || next_chord[:root])
-                 else
-                   tones.fetch((b - 1) % tones.length)
-                 end
-          events << Event.new(t, @groove.beat_s * 0.9, :bass, midi, 0.8, nil)
-        end
-      when "pedal"
-        pedal_pc = chord[:bass] || @progress["pedal"] || chord[:root]
-        pedal_pc = Dilla.theory.fetch("keys").fetch(pedal_pc) if pedal_pc.is_a?(String)
-        low = pedal_note_for_pc(pedal_pc)
-        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low, 0.75, nil)
-        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low + 12, 0.4, nil)
-      when "thumb"
-        steps = { 0 => 0.9, 6 => 0.75, 10 => 0.85, 13 => 0.6 }
-        bars = slot[:bars].ceil
-        bars.times do |b|
-          steps.each do |step, vel|
-            t = step_time(slot[:start_bar] + b, step)
-            next unless t >= slot[:start_bar] * @groove.bar_s
-
-            midi = step.zero? ? root_midi : [root_midi, root_midi + 12, root_midi + 7].fetch(@rng.rand(3))
-            events << Event.new(t, @groove.sixteenth_s * 2.2, :bass, midi, vel * 0.85, nil)
-          end
-        end
+      when "dub" then dub_bass_events(events, start_bar, span_s, root_midi)
+      when "walk" then walk_bass_events(events, chord, slot, parsed, start_bar, root_midi)
+      when "pedal" then pedal_bass_events(events, chord, start_bar, span_s)
+      when "thumb" then thumb_bass_events(events, slot, root_midi)
       end
       events
+    end
+
+    def dub_bass_events(events, start_bar, span_s, root_midi)
+      t = start_bar * @groove.bar_s
+      # Three hits, not two: the off-beat "and" at a third of the span is
+      # the dub bounce the reference bass stems carry (~5.5 onsets/bar).
+      events << Event.new(t, span_s * 0.30, :bass, root_midi, 0.85, nil)
+      events << Event.new(t + span_s * 0.33, span_s * 0.24, :bass, root_midi, 0.62, nil)
+      events << Event.new(t + span_s * 0.66, span_s * 0.3, :bass, root_midi, 0.7, nil)
+      events << Event.new(t, span_s * 0.62, :bass, root_midi + 12, 0.3, nil) if @rng.chance(0.25)
+    end
+
+    def walk_bass_events(events, chord, slot, parsed, start_bar, root_midi)
+      beats = (slot[:bars] * 4).ceil
+      next_chord = parsed.fetch((slot[:index] + 1) % parsed.length) { chord }
+      tones = walk_tones(chord)
+      beats.times do |b|
+        t = start_bar * @groove.bar_s + b * @groove.beat_s
+        midi = if b.zero?
+                 root_midi
+               elsif b == beats - 1
+                 approach(next_chord[:bass] || next_chord[:root])
+               else
+                 tones.fetch((b - 1) % tones.length)
+               end
+        events << Event.new(t, @groove.beat_s * 0.9, :bass, midi, 0.8, nil)
+      end
+    end
+
+    def pedal_bass_events(events, chord, start_bar, span_s)
+      pedal_pc = chord[:bass] || @progress["pedal"] || chord[:root]
+      pedal_pc = Dilla.theory.fetch("keys").fetch(pedal_pc) if pedal_pc.is_a?(String)
+      low = pedal_note_for_pc(pedal_pc)
+      events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low, 0.75, nil)
+      events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low + 12, 0.4, nil)
+    end
+
+    def thumb_bass_events(events, slot, root_midi)
+      steps = { 0 => 0.9, 6 => 0.75, 10 => 0.85, 13 => 0.6 }
+      slot[:bars].ceil.times do |b|
+        steps.each do |step, vel|
+          t = step_time(slot[:start_bar] + b, step)
+          next unless t >= slot[:start_bar] * @groove.bar_s
+
+          midi = step.zero? ? root_midi : [root_midi, root_midi + 12, root_midi + 7].fetch(@rng.rand(3))
+          events << Event.new(t, @groove.sixteenth_s * 2.2, :bass, midi, vel * 0.85, nil)
+        end
+      end
     end
 
     # Keep every bass pitch class in the same A1..G#2 octave window.
@@ -1324,23 +1411,33 @@ module Dilla
     # tones; phrases end resolving to the root or fifth.
     def melody_events(chord, slot, plan)
       style = (@progress["feel"] || {}).fetch("melody", "dorian_moan")
-      motif = Array(@progress["melody_midi"]).filter_map do |note|
-        value = Integer(note, exception: false)
-        value if value && value.between?(48, 84)
-      end
+      motif = melody_motif
       return [] if motif.empty? && @rng.chance(0.22)
 
       scale = Dilla.scale_for(chord, Dilla.theory)
       root_pc = chord[:root]
       rhythm = MELODY_RHYTHMS.fetch(style)
       events = []
-      base = slot[:start_bar] * @groove.bar_s
-      span = slot[:bars] * @groove.bar_s
       last_midi = @last_melody_midi
       bass = bass_note_for_pc(chord[:bass] || chord[:root])
       @bass_motion = @last_melody_bass ? bass - @last_melody_bass : 0
       @last_melody_bass = bass
       motif_index = (slot[:start_bar].to_f * rhythm.length).round
+      last_midi = render_melody_bars(events, chord, scale, root_pc, style, rhythm, motif, slot, last_midi, motif_index)
+      @last_melody_midi = last_midi
+      events
+    end
+
+    def melody_motif
+      Array(@progress["melody_midi"]).filter_map do |note|
+        value = Integer(note, exception: false)
+        value if value && value.between?(48, 84)
+      end
+    end
+
+    def render_melody_bars(events, chord, scale, root_pc, style, rhythm, motif, slot, last_midi, motif_index)
+      base = slot[:start_bar] * @groove.bar_s
+      span = slot[:bars] * @groove.bar_s
       slot[:bars].ceil.times do |bar_offset|
         rhythm.each do |step, length|
           bar = slot[:start_bar] + bar_offset
@@ -1349,21 +1446,23 @@ module Dilla
           next if motif.empty? && step.to_f.positive? && @rng.chance(0.08)
 
           strong = (step.to_f % 4).zero?
-          midi = if motif.empty?
-                   pick_melody_note(chord, scale, root_pc, strong, style, last_midi)
-                 else
-                   note = motif[motif_index % motif.length]
-                   motif_index += 1
-                   note
-                 end
+          midi, motif_index = next_melody_midi(chord, scale, root_pc, strong, style, motif, motif_index, last_midi)
           last_midi = midi
           dur = length * @groove.sixteenth_s * 0.92
           events << Event.new(t, dur, :melody, midi, 0.62 + @rng.jitter_ms(5.0) / 100.0, nil)
           events << Event.new(t, dur, :melody, midi + 12, 0.3, nil) if style == "horn_stabs" && strong
         end
       end
-      @last_melody_midi = last_midi
-      events
+      last_midi
+    end
+
+    def next_melody_midi(chord, scale, root_pc, strong, style, motif, motif_index, last_midi)
+      if motif.empty?
+        pick_melody_note(chord, scale, root_pc, strong, style, last_midi)
+      else
+        note = motif[motif_index % motif.length]
+        [note, motif_index + 1]
+      end
     end
 
     def pick_melody_note(chord, scale, root_pc, strong, _style, previous = nil)
@@ -1378,6 +1477,10 @@ module Dilla
       # A sung line moves mostly by step and turns every few notes. Uniform
       # random leaps inside the octave made the old melodies sound like
       # scattered notes rather than a phrase.
+      step_melody_pitch(candidates, chord_tones, previous, strong)
+    end
+
+    def step_melody_pitch(candidates, chord_tones, previous, strong)
       @melody_position = (@melody_position || 0) + 1
       @melody_direction ||= @rng.chance(0.5) ? 1 : -1
       @melody_direction *= -1 if (@melody_position % 4).zero?
@@ -1507,18 +1610,8 @@ module Dilla
     inc = freq.to_f * 65_536 / SAMPLE_RATE
     i = 0
     while i < len
-      env_val = if i < attack
-                  i.to_f / attack
-                else
-                  sustain + (1.0 - sustain) * (decay_coef**(i - attack))
-                end
-      s = 0.0
-      partials.each do |ratio, amp, dscale|
-        pinc = inc * ratio
-        pphase = (phase * ratio) % 65_536
-        s += Dilla.sine(pphase.round) * amp * (decay_coef**((i - attack) * dscale))
-      end
-      s *= env_val * vel
+      env_val = tone_envelope_value(i, attack, sustain, decay_coef)
+      s = tone_partial_sum(phase, inc, partials, decay_coef, i, attack) * env_val * vel
       if lp_coef
         lp_state = lp_state.nil? ? s : lp_state + (s - lp_state) * (1.0 - lp_coef)
         s = lp_state
@@ -1528,6 +1621,24 @@ module Dilla
       i += 1
     end
     out
+  end
+
+  def tone_envelope_value(i, attack, sustain, decay_coef)
+    if i < attack
+      i.to_f / attack
+    else
+      sustain + (1.0 - sustain) * (decay_coef**(i - attack))
+    end
+  end
+
+  def tone_partial_sum(phase, inc, partials, decay_coef, i, attack)
+    s = 0.0
+    partials.each do |ratio, amp, dscale|
+      pinc = inc * ratio
+      pphase = (phase * ratio) % 65_536
+      s += Dilla.sine(pphase.round) * amp * (decay_coef**((i - attack) * dscale))
+    end
+    s
   end
 
   # instruments
@@ -1731,26 +1842,43 @@ module Dilla
     # top, tanh saturation, 12-bit quantize. The 40 Hz sub layer is rendered
     # separately by the sequencer so it can gate against the mix.
     def kick(vel)
+      params = kick_parameters(vel)
+      out = Array.new(params[:len], 0.0)
+      synth_kick_samples(out, vel, params)
+      tone_shape!(out, params[:tone] * (0.88 + 0.22 * vel), 5200)
+      crush!(out, @kit["kick"]["crush"])
+      out
+    end
+
+    def kick_parameters(vel)
       # Analog tuning and decay move a few cents and a few percent per stroke.
       # Identical repeats are the sampler tell; the drift is seeded, so the
       # same seed still renders the same take.
       tune = @kit["kick"]["tune"].to_f + (@rng.rand * 2.0 - 1.0) * 0.035
       decay = @kit["kick"]["decay"].to_f * (0.94 + @rng.rand * 0.12)
-      tone = @kit["kick"]["tone"].to_f
-      base = 52.0 * (2.0**(tune / 12.0))
-      len = (decay * SAMPLE_RATE).to_i + 1
-      out = Array.new(len, 0.0)
+      {
+        tone: @kit["kick"]["tone"].to_f,
+        base: 52.0 * (2.0**(tune / 12.0)),
+        len: (decay * SAMPLE_RATE).to_i + 1,
+        attack: 24,
+        drop_coef: Math.exp(-1.0 / ((0.045 * (0.90 + @rng.rand * 0.20)) * SAMPLE_RATE)),
+        decay_coef: Math.exp(-1.0 / (decay * 0.38 * SAMPLE_RATE)),
+        fm_ratio: @kit["kick"].fetch("fm_ratio", 2.37).to_f,
+        fm_index: @kit["kick"].fetch("fm_index", 3.7).to_f,
+        fm_decay: Math.exp(-1.0 / (@kit["kick"].fetch("fm_decay", 0.018).to_f.clamp(0.002, 0.2) * SAMPLE_RATE)),
+        click_len: (0.004 * SAMPLE_RATE).to_i,
+        click_gain: 0.10 + 0.10 * vel
+      }
+    end
+
+    def synth_kick_samples(out, vel, p)
+      base, attack, drop_coef, decay_coef = p[:base], p[:attack], p[:drop_coef], p[:decay_coef]
+      fm_ratio, fm_index, fm_decay = p[:fm_ratio], p[:fm_index], p[:fm_decay]
+      click_len, click_gain = p[:click_len], p[:click_gain]
+      freq = base * 2.6
+      len = out.length
       phase = 0.0
       mod_phase = 0.0
-      attack = 24
-      drop_coef = Math.exp(-1.0 / ((0.045 * (0.90 + @rng.rand * 0.20)) * SAMPLE_RATE))
-      decay_coef = Math.exp(-1.0 / (decay * 0.38 * SAMPLE_RATE))
-      fm_ratio = @kit["kick"].fetch("fm_ratio", 2.37).to_f
-      fm_index = @kit["kick"].fetch("fm_index", 3.7).to_f
-      fm_decay = Math.exp(-1.0 / (@kit["kick"].fetch("fm_decay", 0.018).to_f.clamp(0.002, 0.2) * SAMPLE_RATE))
-      freq = base * 2.6
-      click_len = (0.004 * SAMPLE_RATE).to_i
-      click_gain = 0.10 + 0.10 * vel
       i = 0
       while i < len
         env = i < attack ? i / attack.to_f : decay_coef**(i - attack)
@@ -1765,28 +1893,42 @@ module Dilla
         out[i] = s * env * vel * 0.95
         i += 1
       end
-      tone_shape!(out, tone * (0.88 + 0.22 * vel), 5200)
-      crush!(out, @kit["kick"]["crush"])
-      out
     end
 
     def snare(vel)
+      p = snare_parameters(vel)
+      out = Array.new(p[:len], 0.0)
+      synth_snare_samples(out, vel, p)
+      highpass!(out, 320.0)
+      tone_shape!(out, p[:tone] * (0.88 + 0.14 * vel), 4600)
+      crush!(out, @kit["snare"]["crush"])
+      out
+    end
+
+    def snare_parameters(vel)
       tune = @kit["snare"]["tune"].to_f + (@rng.rand * 2.0 - 1.0) * 0.04
       decay = @kit["snare"]["decay"].to_f * (0.92 + @rng.rand * 0.16)
-      tone = @kit["snare"]["tone"].to_f
-      len = (decay * SAMPLE_RATE * 1.6).to_i + 1
-      out = Array.new(len, 0.0)
-      body_f = 186.0 * (2.0**(tune / 12.0))
-      noise_decay = Math.exp(-1.0 / (decay * 0.30 * SAMPLE_RATE))
-      body_decay = Math.exp(-1.0 / (0.075 * SAMPLE_RATE))
+      {
+        tone: @kit["snare"]["tone"].to_f,
+        len: (decay * SAMPLE_RATE * 1.6).to_i + 1,
+        body_f: 186.0 * (2.0**(tune / 12.0)),
+        noise_decay: Math.exp(-1.0 / (decay * 0.30 * SAMPLE_RATE)),
+        body_decay: Math.exp(-1.0 / (0.075 * SAMPLE_RATE)),
+        fm_ratio: @kit["snare"].fetch("fm_ratio", 2.82).to_f,
+        fm_index: @kit["snare"].fetch("fm_index", 2.4).to_f,
+        fm_decay: Math.exp(-1.0 / (@kit["snare"].fetch("fm_decay", 0.023).to_f.clamp(0.002, 0.2) * SAMPLE_RATE)),
+        # The stick crack follows velocity: ghosts stay soft, accents spit.
+        crack_gain: 0.32 + 0.25 * vel,
+        off: @rng.rand(NOISE.length / 2)
+      }
+    end
+
+    def synth_snare_samples(out, vel, p)
+      body_f, noise_decay, body_decay = p[:body_f], p[:noise_decay], p[:body_decay]
+      fm_ratio, fm_index, fm_decay, off = p[:fm_ratio], p[:fm_index], p[:fm_decay], p[:off]
+      len = out.length
       phase = 0.0
       mod_phase = 0.0
-      fm_ratio = @kit["snare"].fetch("fm_ratio", 2.82).to_f
-      fm_index = @kit["snare"].fetch("fm_index", 2.4).to_f
-      fm_decay = Math.exp(-1.0 / (@kit["snare"].fetch("fm_decay", 0.023).to_f.clamp(0.002, 0.2) * SAMPLE_RATE))
-      # The stick crack follows velocity: ghosts stay soft, accents spit.
-      crack_gain = 0.32 + 0.25 * vel
-      off = @rng.rand(NOISE.length / 2)
       i = 0
       while i < len
         env_n = noise_decay**i
@@ -1797,36 +1939,59 @@ module Dilla
         index = fm_index * (fm_decay**i) + 0.08
         modulated_phase = phase + Math.sin(mod_phase) * index * 65_536.0 / (2.0 * Math::PI)
         body = Dilla.sine(modulated_phase.round) * env_b
-        crack = i < 90 ? NOISE[(i * 3 + off) % NOISE.length] * (1.0 - i / 90.0) * crack_gain : 0.0
-        out[i] = (noise * (0.42 + 0.3 * tone) + body * 0.55 + crack) * vel
+        crack = i < 90 ? NOISE[(i * 3 + off) % NOISE.length] * (1.0 - i / 90.0) * p[:crack_gain] : 0.0
+        out[i] = (noise * (0.42 + 0.3 * p[:tone]) + body * 0.55 + crack) * vel
         i += 1
       end
-      highpass!(out, 320.0)
-      tone_shape!(out, tone * (0.88 + 0.14 * vel), 4600)
-      crush!(out, @kit["snare"]["crush"])
-      out
     end
 
     def hat(vel, open: false)
+      p = hat_parameters(vel, open: open)
+      out = Array.new(p[:len], 0.0)
+      synth_hat_samples(out, vel, p)
+      highpass!(out, 6200.0)
+      highpass!(out, 4200.0)
+      # Reference stems sit dark: hats carry almost nothing above ~4 kHz on
+      # the records this engine imitates, so a gentle post-highpass shelf
+      # keeps the tick but loses the fizz. Harder strokes stay a touch
+      # brighter than ghost strokes.
+      tone_shape!(out, 0.14 + 0.04 * vel, 8600)
+      tone_shape!(out, 0.5, 8600)
+      crush!(out, @kit["hat"]["crush"])
+      scale = open ? @kit["openhat"]["level"].to_f : @kit["hat"]["level"].to_f
+      out.each_with_index { |v, idx| out[idx] = v * scale * 2.2 }
+      out
+    end
+
+    def hat_parameters(vel, open: false)
       decay = open ? @kit["openhat"]["decay"].to_f * (0.94 + @rng.rand * 0.12) : @kit["hat"]["decay"].to_f * (0.7 + 0.6 * vel)
-      len = (decay * SAMPLE_RATE).to_i + 1
-      out = Array.new(len, 0.0)
-      decay_coef = Math.exp(-1.0 / (decay * 0.32 * SAMPLE_RATE))
-      fm_ratio = @kit["hat"].fetch("fm_ratio", 1.414).to_f
-      fm_index = @kit["hat"].fetch("fm_index", 1.2).to_f
-      fm_decay = Math.exp(-1.0 / (@kit["hat"].fetch("fm_decay", 0.0045).to_f.clamp(0.001, 0.1) * SAMPLE_RATE))
-      operator_hz = [5_700.0, 7_150.0, 8_660.0, 10_430.0]
-      # Every stroke tilts the metallic cluster and its noise bed differently;
-      # identical repeats are the sampler tell, not the drum machine.
-      operator_weights = [0.34, 0.28, 0.22, 0.16].rotate(@rng.rand(4))
-      noise_gain = 0.62 + @rng.rand * 0.10
-      metal_gain = 0.18 - @rng.rand * 0.06
-      tick_len = (0.0007 * SAMPLE_RATE).to_i
-      tick_gain = 0.04 + 0.08 * vel
+      {
+        len: (decay * SAMPLE_RATE).to_i + 1,
+        decay_coef: Math.exp(-1.0 / (decay * 0.32 * SAMPLE_RATE)),
+        fm_ratio: @kit["hat"].fetch("fm_ratio", 1.414).to_f,
+        fm_index: @kit["hat"].fetch("fm_index", 1.2).to_f,
+        fm_decay: Math.exp(-1.0 / (@kit["hat"].fetch("fm_decay", 0.0045).to_f.clamp(0.001, 0.1) * SAMPLE_RATE)),
+        operator_hz: [5_700.0, 7_150.0, 8_660.0, 10_430.0],
+        # Every stroke tilts the metallic cluster and its noise bed differently;
+        # identical repeats are the sampler tell, not the drum machine.
+        operator_weights: [0.34, 0.28, 0.22, 0.16].rotate(@rng.rand(4)),
+        noise_gain: 0.62 + @rng.rand * 0.10,
+        metal_gain: 0.18 - @rng.rand * 0.06,
+        tick_len: (0.0007 * SAMPLE_RATE).to_i,
+        tick_gain: 0.04 + 0.08 * vel,
+        off: @rng.rand(NOISE.length / 2),
+        speed: 0.97 + @rng.rand * 0.06
+      }
+    end
+
+    def synth_hat_samples(out, vel, p)
+      decay_coef, fm_ratio, fm_index, fm_decay = p[:decay_coef], p[:fm_ratio], p[:fm_index], p[:fm_decay]
+      operator_hz, operator_weights = p[:operator_hz], p[:operator_weights]
+      noise_gain, metal_gain, tick_len, tick_gain = p[:noise_gain], p[:metal_gain], p[:tick_len], p[:tick_gain]
+      off, speed = p[:off], p[:speed]
       carrier_phases = Array.new(operator_hz.length, 0.0)
       modulator_phases = Array.new(operator_hz.length, 0.0)
-      off = @rng.rand(NOISE.length / 2)
-      speed = 0.97 + @rng.rand * 0.06
+      len = out.length
       i = 0
       while i < len
         noise = NOISE[((i * speed).floor + off) % NOISE.length]
@@ -1843,18 +2008,6 @@ module Dilla
         out[i] = (noise * noise_gain + metallic * metal_gain + tick) * (decay_coef**i) * vel
         i += 1
       end
-      highpass!(out, 6200.0)
-      highpass!(out, 4200.0)
-      # Reference stems sit dark: hats carry almost nothing above ~4 kHz on
-      # the records this engine imitates, so a gentle post-highpass shelf
-      # keeps the tick but loses the fizz. Harder strokes stay a touch
-      # brighter than ghost strokes.
-      tone_shape!(out, 0.14 + 0.04 * vel, 8600)
-      tone_shape!(out, 0.5, 8600)
-      crush!(out, @kit["hat"]["crush"])
-      scale = open ? @kit["openhat"]["level"].to_f : @kit["hat"]["level"].to_f
-      out.each_with_index { |v, idx| out[idx] = v * scale * 2.2 }
-      out
     end
 
     def ride(vel)
@@ -2044,28 +2197,32 @@ module Dilla
       base = { 0 => 65.41 } # C2
       chroma = Array.new(12, 0.0)
       12.times do |pc|
-        energy = 0.0
-        [1, 2, 3, 4].each do |h|
-          f = 65.41 * (2.0**(pc / 12.0)) * h
-          next if f > 4000
-
-          coef = 2.0 * Math.cos(2.0 * Math::PI * f * step / SAMPLE_RATE)
-          s1 = s2 = 0.0
-          i = 0
-          while i < n
-            s = samples[offset + i * step] || 0.0
-            s0 = s + coef * s1 - s2
-            s2 = s1
-            s1 = s0
-            i += 1
-          end
-          power = s1 * s1 + s2 * s2 - coef * s1 * s2
-          energy += Math.sqrt(power.clamp(0.0, 1.0 / 0.0))
-        end
-        chroma[pc] = energy
+        chroma[pc] = goertzel_energy(samples, offset, n, step, pc)
       end
       total = chroma.sum
       total.positive? ? chroma.map { |c| c / total } : chroma
+    end
+
+    def goertzel_energy(samples, offset, n, step, pc)
+      energy = 0.0
+      [1, 2, 3, 4].each do |h|
+        f = 65.41 * (2.0**(pc / 12.0)) * h
+        next if f > 4000
+
+        coef = 2.0 * Math.cos(2.0 * Math::PI * f * step / SAMPLE_RATE)
+        s1 = s2 = 0.0
+        i = 0
+        while i < n
+          s = samples[offset + i * step] || 0.0
+          s0 = s + coef * s1 - s2
+          s2 = s1
+          s1 = s0
+          i += 1
+        end
+        power = s1 * s1 + s2 * s2 - coef * s1 * s2
+        energy += Math.sqrt(power.clamp(0.0, 1.0 / 0.0))
+      end
+      energy
     end
 
     def slices_for(samples, slice_count)
@@ -2231,43 +2388,55 @@ module Dilla
     def apply_reverb(send_bus, into, size, level)
       b = @buses.fetch(send_bus)
       d = @buses.fetch(into)
+      combs, combs_r, ap, ap_r, fb = reverb_networks(size)
+      i = 0
+      n = d.l.length
+      while i < n
+        s = (b.l[i] + b.r[i]) * 0.5
+        l = comb_bank_sum(combs, s, fb) * 0.22
+        r = comb_bank_sum(combs_r, s, fb) * 0.22
+        l = allpass_step(ap, l)
+        r = allpass_step(ap_r, r)
+        d.l[i] += l * level
+        d.r[i] += r * level
+        advance_delay_indices!(combs)
+        advance_delay_indices!(combs_r)
+        ap[:idx] += 1; ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
+        ap_r[:idx] += 1; ap_r[:idx] = 0 if ap_r[:idx] >= ap_r[:buf].length
+        i += 1
+      end
+    end
+
+    def reverb_networks(size)
       sizes = [1116, 1397].map { |s| (s * (0.6 + size)).to_i }
       ap_size = (331 * (0.6 + size)).to_i
       combs = sizes.map { |s| { buf: Array.new(s, 0.0), idx: 0 } }
       combs_r = sizes.map { |s| { buf: Array.new((s * 1.013).to_i, 0.0), idx: 0 } }
       ap = { buf: Array.new(ap_size, 0.0), idx: 0 }
       ap_r = { buf: Array.new(ap_size + 23, 0.0), idx: 0 }
-      fb = 0.62 + size * 0.3
-      i = 0
-      n = d.l.length
-      while i < n
-        s = (b.l[i] + b.r[i]) * 0.5
-        l = r = 0.0
-        combs.each_with_index do |c, _|
-          out = c[:buf][c[:idx]]
-          c[:buf][c[:idx]] = s + out * fb
-          l += out
-        end
-        combs_r.each_with_index do |c, _|
-          out = c[:buf][c[:idx]]
-          c[:buf][c[:idx]] = s + out * fb
-          r += out
-        end
-        l *= 0.22
-        r *= 0.22
-        ap_out = ap[:buf][ap[:idx]]
-        ap[:buf][ap[:idx]] = l - ap_out * 0.5
-        l = ap_out + ap[:buf][ap[:idx]] * 0.5
-        ap_out_r = ap_r[:buf][ap_r[:idx]]
-        ap_r[:buf][ap_r[:idx]] = r - ap_out_r * 0.5
-        r = ap_out_r + ap_r[:buf][ap_r[:idx]] * 0.5
-        d.l[i] += l * level
-        d.r[i] += r * level
-        combs.each { |c| c[:idx] += 1; c[:idx] = 0 if c[:idx] >= c[:buf].length }
-        combs_r.each { |c| c[:idx] += 1; c[:idx] = 0 if c[:idx] >= c[:buf].length }
-        ap[:idx] += 1; ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
-        ap_r[:idx] += 1; ap_r[:idx] = 0 if ap_r[:idx] >= ap_r[:buf].length
-        i += 1
+      [combs, combs_r, ap, ap_r, 0.62 + size * 0.3]
+    end
+
+    def comb_bank_sum(bank, s, fb)
+      sum = 0.0
+      bank.each_with_index do |c, _|
+        out = c[:buf][c[:idx]]
+        c[:buf][c[:idx]] = s + out * fb
+        sum += out
+      end
+      sum
+    end
+
+    def allpass_step(state, input)
+      ap_out = state[:buf][state[:idx]]
+      state[:buf][state[:idx]] = input - ap_out * 0.5
+      ap_out + state[:buf][state[:idx]] * 0.5
+    end
+
+    def advance_delay_indices!(bank)
+      bank.each do |c|
+        c[:idx] += 1
+        c[:idx] = 0 if c[:idx] >= c[:buf].length
       end
     end
 
@@ -2520,6 +2689,12 @@ module Dilla
     # K-weighted loudness estimate: high shelf +4 dB at 1.5 kHz, 38 Hz
     # high-pass, then gated mean square. Close enough to steer by.
     def lufs_estimate(mix)
+      mono, mean_sq = k_weighted_mono(mix)
+      lufs = -0.691 + 10.0 * Math.log10(mean_sq.clamp(1e-12, 1e12))
+      gate_loudness(mono, lufs)
+    end
+
+    def k_weighted_mono(mix)
       shelf_coef = Math.exp(-2.0 * Math::PI * 1000.0 / SAMPLE_RATE)
       hp_coef = Math.exp(-2.0 * Math::PI * 38.0 / SAMPLE_RATE)
       state = prev = hp_state = hp_prev = 0.0
@@ -2540,9 +2715,11 @@ module Dilla
         count += 1
         i += 2
       end
-      # Absolute-gate at -70 LUFS, then relative gate at -10 below the mean.
-      mean_sq = sum / [count, 1].max
-      lufs = -0.691 + 10.0 * Math.log10(mean_sq.clamp(1e-12, 1e12))
+      [mono, sum / [count, 1].max]
+    end
+
+    # Absolute-gate at -70 LUFS, then relative gate at -10 below the mean.
+    def gate_loudness(mono, lufs)
       threshold = lufs - 10.0
       sum2 = 0.0
       count2 = 0
@@ -2629,36 +2806,36 @@ module Dilla
       return if (wow <= 0.0 && flutter <= 0.0) || mix.l.empty? || mix.r.empty?
 
       [mix.l, mix.r].each do |channel|
-        source = channel.dup
-        channel_rng = Random.new(rng.rand(2**31))
-        wow_walk = AnalogCore::StochasticWalk.new(
-          rate_hz: 0.55, depth: 1.0, rng: Random.new(channel_rng.rand(2**31)),
-          sample_rate: SAMPLE_RATE
-        ) if wow.positive?
-        flutter_walk = AnalogCore::StochasticWalk.new(
-          rate_hz: 5.7, depth: 1.0, rng: Random.new(channel_rng.rand(2**31)),
-          sample_rate: SAMPLE_RATE
-        ) if flutter.positive?
-        wow_origin = wow_walk&.next_value
-        flutter_origin = flutter_walk&.next_value
-        wow_scale = wow * SAMPLE_RATE / (2.0 * Math::PI * 0.55)
-        flutter_scale = flutter * SAMPLE_RATE / (2.0 * Math::PI * 5.7)
+        drift_channel!(channel, wow, flutter, rng)
+      end
+    end
 
-        channel.each_index do |i|
-          offset = 0.0
-          if i.positive? && wow_walk
-            offset += (wow_walk.next_value - wow_origin).clamp(-2.0, 2.0) * wow_scale
-          end
-          if i.positive? && flutter_walk
-            offset += (flutter_walk.next_value - flutter_origin).clamp(-2.0, 2.0) * flutter_scale
-          end
+    def drift_channel!(channel, wow, flutter, rng)
+      source = channel.dup
+      channel_rng = Random.new(rng.rand(2**31))
+      wow_walk = AnalogCore::StochasticWalk.new(
+        rate_hz: 0.55, depth: 1.0, rng: Random.new(channel_rng.rand(2**31)),
+        sample_rate: SAMPLE_RATE
+      ) if wow.positive?
+      flutter_walk = AnalogCore::StochasticWalk.new(
+        rate_hz: 5.7, depth: 1.0, rng: Random.new(channel_rng.rand(2**31)),
+        sample_rate: SAMPLE_RATE
+      ) if flutter.positive?
+      wow_origin = wow_walk&.next_value
+      flutter_origin = flutter_walk&.next_value
+      wow_scale = wow * SAMPLE_RATE / (2.0 * Math::PI * 0.55)
+      flutter_scale = flutter * SAMPLE_RATE / (2.0 * Math::PI * 5.7)
 
-          position = (i + offset).clamp(0.0, source.length - 1.0)
-          left = position.floor
-          fraction = position - left
-          right = [left + 1, source.length - 1].min
-          channel[i] = source[left] * (1.0 - fraction) + source[right] * fraction
-        end
+      channel.each_index do |i|
+        offset = 0.0
+        offset += (wow_walk.next_value - wow_origin).clamp(-2.0, 2.0) * wow_scale if i.positive? && wow_walk
+        offset += (flutter_walk.next_value - flutter_origin).clamp(-2.0, 2.0) * flutter_scale if i.positive? && flutter_walk
+
+        position = (i + offset).clamp(0.0, source.length - 1.0)
+        left = position.floor
+        fraction = position - left
+        right = [left + 1, source.length - 1].min
+        channel[i] = source[left] * (1.0 - fraction) + source[right] * fraction
       end
     end
 
@@ -2874,9 +3051,30 @@ module Dilla
   def resolve_render_plan(opts, showcase: nil)
     profiles = catalogue.fetch("production_profiles", {})
     style = profiles.fetch(opts.style.to_s, {})
+    prog = resolve_plan_progression(opts, style, showcase)
+    picked = resolve_plan_instruments(opts, style)
+    apply_profile_sample_loop(opts, style)
+    bpm = resolve_plan_bpm(opts, style, prog)
+    arrangement, form, bars = resolve_plan_form_bars(opts, prog, showcase)
+    groove_profile, swing = resolve_plan_groove(opts, style, prog)
+    performer = resolve_plan_performer(opts)
+    {
+      progression: prog, drums: picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
+      bpm: bpm, bars: bars, profile: groove_profile, swing: swing, performer_id: performer,
+      arrangement: arrangement, form: form,
+      vcs: (opts.vcs || 0.54).to_f.clamp(0.0, 1.0),
+      groove_scale: opts.groove ? opts.groove.to_f.clamp(0.85, 1.25) : 1.0,
+      sonitex_instances: (opts.sonitex_instances || 1).to_i.clamp(1, 6)
+    }
+  end
+
+  def resolve_plan_progression(opts, style, showcase)
     progression_ref = opts.progression || style["progression"] ||
                       (showcase && showcase["progression"]) || showcase_data.fetch("progression")
-    prog = progression_by_ref(progression_ref)
+    progression_by_ref(progression_ref)
+  end
+
+  def resolve_plan_instruments(opts, style)
     drum_patterns = catalogue.fetch("drum_patterns").keys.reject { |k| k == "comment" }
     drum_candidate = opts.drums || style["drums"] || DEFAULT_DRUMS_FOR_STYLE.fetch("j_dilla")
     drums = drum_patterns.include?(drum_candidate) ? drum_candidate : DEFAULT_DRUMS_FOR_STYLE.fetch("j_dilla")
@@ -2888,18 +3086,28 @@ module Dilla
     rigs = catalogue.fetch("rigs").keys.reject { |k| k == "comment" }
     rig_candidate = opts.rig || style["rig"] || "dilla_night"
     rig = rigs.include?(rig_candidate) ? rig_candidate : "dilla_night"
-    # A production profile may ship its own rights-cleared sample record so the
-    # chopped-record layer renders reproducibly for everyone; an explicit
-    # --sample-loop or SAMPLE_LOOP env always wins, and replay keeps its
-    # empty-string suppression.
-    if !opts.sample_loop && ENV["SAMPLE_LOOP"].to_s.strip.empty? && style["sample_loop"]
-      opts.sample_loop = File.expand_path(style["sample_loop"].to_s, ENGINE_ROOT)
-    end
     sonitex_presets = catalogue.fetch("sonitex").keys.reject { |k| k == "comment" }
     wear_candidate = opts.sonitex || style["sonitex"] || "subtle"
     sonitex = sonitex_presets.include?(wear_candidate) ? wear_candidate : "subtle"
-    # An explicit recording's own tempo outranks the generic style preset.
-    bpm = (opts.bpm || prog["bpm"] || style["bpm"]).to_f.clamp(50.0, 200.0)
+    { drums: drums, kit: kit, voice: voice, rig: rig, sonitex: sonitex }
+  end
+
+  # A production profile may ship its own rights-cleared sample record so the
+  # chopped-record layer renders reproducibly for everyone; an explicit
+  # --sample-loop or SAMPLE_LOOP env always wins, and replay keeps its
+  # empty-string suppression.
+  def apply_profile_sample_loop(opts, style)
+    if !opts.sample_loop && ENV["SAMPLE_LOOP"].to_s.strip.empty? && style["sample_loop"]
+      opts.sample_loop = File.expand_path(style["sample_loop"].to_s, ENGINE_ROOT)
+    end
+  end
+
+  # An explicit recording's own tempo outranks the generic style preset.
+  def resolve_plan_bpm(opts, style, prog)
+    (opts.bpm || prog["bpm"] || style["bpm"]).to_f.clamp(50.0, 200.0)
+  end
+
+  def resolve_plan_form_bars(opts, prog, showcase)
     arrangement = showcase && Array(showcase["arrangement"]).any? ? showcase["arrangement"] : nil
     form = opts.form.to_s
     form = nil if form.empty? || form == "unchanged"
@@ -2910,6 +3118,10 @@ module Dilla
     default_form_bars = form == "arc" ? 16 : nil
     bars = (opts.bars || (arrangement_bars.positive? ? arrangement_bars : nil) ||
             default_form_bars || prog["bars"] || catalogue.dig("defaults", "bars")).to_i.clamp(1, 128)
+    [arrangement, form, bars]
+  end
+
+  def resolve_plan_groove(opts, style, prog)
     feel = prog["feel"] || {}
     groove_profiles = catalogue.fetch("groove_profiles")
     groove_candidate = opts.profile || style["groove_profile"] || "dilla_shadow"
@@ -2917,16 +3129,12 @@ module Dilla
     # The measured canon sits just off straight (median 49.6% of the eighth);
     # the feel comes from hit scatter, not from pushing the off-16th late.
     swing = feel.fetch("swing", 51.0).to_f
+    [groove_profile, swing]
+  end
+
+  def resolve_plan_performer(opts)
     performers = catalogue.fetch("performers")
-    performer = opts.performer && performers.any? { |p| p["id"] == opts.performer } ? opts.performer : nil
-    {
-      progression: prog, drums: drums, kit: kit, voice: voice, rig: rig, sonitex: sonitex,
-      bpm: bpm, bars: bars, profile: groove_profile, swing: swing, performer_id: performer,
-      arrangement: arrangement, form: form,
-      vcs: (opts.vcs || 0.54).to_f.clamp(0.0, 1.0),
-      groove_scale: opts.groove ? opts.groove.to_f.clamp(0.85, 1.25) : 1.0,
-      sonitex_instances: (opts.sonitex_instances || 1).to_i.clamp(1, 6)
-    }
+    opts.performer && performers.any? { |p| p["id"] == opts.performer } ? opts.performer : nil
   end
 
   def render(opts, showcase: nil, quiet: false)
@@ -2967,7 +3175,9 @@ module Dilla
     groove = Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0), profile: profile, performer: performer)
     kit = catalogue.fetch("kits").fetch(plan[:kit])
     voice = catalogue.fetch("voices").fetch(plan[:voice])
-    rig = catalogue.fetch("rigs").fetch(plan[:rig])
+    rigs = catalogue.fetch("rigs")
+    rig = rigs.fetch(plan[:rig])
+    rig = rigs.fetch(rig.fetch("extends")).merge(rig) if rig.key?("extends")
     drums_cfg = catalogue.fetch("drum_patterns").fetch(plan[:drums])
     [plan, performer, groove, kit, voice, rig, drums_cfg]
   end
@@ -3088,21 +3298,22 @@ module Dilla
   # The master chain: mixdown, tone, saturation and reference loudness.
   def master_mixdown(mixer, rig, plan, rng)
     mix = mixer.mixdown
+    tone = rig.fetch("master", {})
     Master.dc_block!(mix)
-    Master.tilt!(mix, 0.8)
+    Master.tilt!(mix, tone.fetch("tilt_db", 0.8))
     Master.wobble!(mix, rig.fetch("wobble", {}), rng)
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
-    Master.width!(mix)
-    Master.air!(mix)
+    Master.width!(mix, tone.fetch("width", 1.08))
+    Master.air!(mix, tone.fetch("air_db", 2.2))
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
-    lufs = Master.steer_to_reference!(mix)
+    lufs = Master.steer_to_reference!(mix, reference: tone.fetch("reference_lufs", -9.5))
     [mix, lufs]
   end
 
@@ -3197,24 +3408,40 @@ module Dilla
     i = 0
     while i < n
       s = (send.l[i] + send.r[i]) * 0.5
-      l = r = 0.0
-      combs_l.each { |c| out = c[:buf][c[:idx]]; c[:buf][c[:idx]] = s + out * fb; l += out }
-      combs_r.each { |c| out = c[:buf][c[:idx]]; c[:buf][c[:idx]] = s + out * fb; r += out }
-      l *= 0.2
-      r *= 0.2
-      out_l = ap_l[:buf][ap_l[:idx]]
-      ap_l[:buf][ap_l[:idx]] = l - out_l * 0.5
-      l = out_l + ap_l[:buf][ap_l[:idx]] * 0.5
-      out_r = ap_r[:buf][ap_r[:idx]]
-      ap_r[:buf][ap_r[:idx]] = r - out_r * 0.5
-      r = out_r + ap_r[:buf][ap_r[:idx]] * 0.5
+      l = plate_comb_sum(combs_l, s, fb) * 0.2
+      r = plate_comb_sum(combs_r, s, fb) * 0.2
+      l = plate_allpass_step(ap_l, l)
+      r = plate_allpass_step(ap_r, r)
       into.l[i] += l * level
       into.r[i] += r * level
-      combs_l.each { |c| c[:idx] += 1; c[:idx] = 0 if c[:idx] >= c[:buf].length }
-      combs_r.each { |c| c[:idx] += 1; c[:idx] = 0 if c[:idx] >= c[:buf].length }
+      plate_advance!(combs_l)
+      plate_advance!(combs_r)
       ap_l[:idx] += 1; ap_l[:idx] = 0 if ap_l[:idx] >= ap_l[:buf].length
       ap_r[:idx] += 1; ap_r[:idx] = 0 if ap_r[:idx] >= ap_r[:buf].length
       i += 1
+    end
+  end
+
+  def plate_comb_sum(bank, s, fb)
+    sum = 0.0
+    bank.each do |c|
+      out = c[:buf][c[:idx]]
+      c[:buf][c[:idx]] = s + out * fb
+      sum += out
+    end
+    sum
+  end
+
+  def plate_allpass_step(state, input)
+    out = state[:buf][state[:idx]]
+    state[:buf][state[:idx]] = input - out * 0.5
+    out + state[:buf][state[:idx]] * 0.5
+  end
+
+  def plate_advance!(bank)
+    bank.each do |c|
+      c[:idx] += 1
+      c[:idx] = 0 if c[:idx] >= c[:buf].length
     end
   end
 
@@ -3284,16 +3511,26 @@ module Dilla
     samples = SampleFlip.decode(File.expand_path(source))
     return nil if samples.nil? || samples.length < SAMPLE_RATE
 
-    slice_data = SampleFlip.slices_for(samples, slices)
     theory_keys = theory.fetch("keys")
+    slice_data, chop_plan = sample_chop_plan(samples, slices, plan)
+    crusher = DrumKit.new(catalogue.fetch("kits").fetch(plan[:kit]), rng: Random.new(rng.seed ^ 0x51A7))
+    mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
+    mixer.set_gain(:sample, weight)
+    { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
+      picked: chop_plan.map { |c| c[:index] } }
+  end
+
+  def sample_chop_plan(samples, slices, plan)
+    slice_data = SampleFlip.slices_for(samples, slices)
     chord_slots = plan[:progression]["chords"].map do |sym|
       parsed = ChordParser.parse(sym, theory)
       pcs = [parsed[:root]] + parsed[:intervals].map { |iv| (parsed[:root] + iv) % 12 }
       pcs.uniq
     end
-    chop_plan = SampleFlip.plan_chops(slice_data, chord_slots)
-    crusher = DrumKit.new(catalogue.fetch("kits").fetch(plan[:kit]), rng: Random.new(rng.seed ^ 0x51A7))
+    [slice_data, SampleFlip.plan_chops(slice_data, chord_slots)]
+  end
 
+  def mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
     chop_len = (slice_data.first[:length] * 0.5).to_i
     plan[:progression]["chords"].each_with_index do |_sym, idx|
       chop = chop_plan[idx % chop_plan.length]
@@ -3306,9 +3543,6 @@ module Dilla
       gain = vol * (0.7 + weight * 0.5)
       mixer.bus(:sample).add_mono!(start_sample, seg, gain * 0.95, gain)
     end
-    mixer.set_gain(:sample, weight)
-    { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
-      picked: chop_plan.map { |c| c[:index] } }
   end
 
   # sidecars
@@ -3325,30 +3559,10 @@ module Dilla
     raise ArgumentError, "WAV exceeds comparison bound" if File.size(wav) > 512 * 1024 * 1024
     info = audit_wav_file(wav)
     base = wav.delete_suffix(".wav")
-    documents = %w[provenance quality session].to_h do |kind|
-      file = "#{base}.#{kind}.json"
-      unless File.file?(file) && !File.symlink?(file) && File.size(file) <= 2 * 1024 * 1024
-        raise ArgumentError, "missing or unsafe #{kind} receipt"
-      end
-      bytes = File.binread(file)
-      parsed = JSON.parse(bytes)
-      raise ArgumentError, "invalid #{kind} receipt" unless parsed.is_a?(Hash)
-      [kind, [parsed, bytes]]
-    end
+    documents = load_take_documents(base)
     provenance = documents.fetch("provenance").first
     raise ArgumentError, "not a Dilla render" unless provenance["engine"] == "dilla"
-    digest = Digest::SHA256.file(wav).hexdigest
-    unless provenance.dig("render", "sha256") == digest &&
-           provenance.dig("render", "bytes") == File.size(wav)
-      raise ArgumentError, "WAV does not match its receipt"
-    end
-    %w[quality session].each do |kind|
-      bytes = documents.fetch(kind).last
-      unless provenance.dig("files", kind, "sha256") == Digest::SHA256.hexdigest(bytes) &&
-             provenance.dig("files", kind, "bytes") == bytes.bytesize
-        raise ArgumentError, "#{kind} does not match its receipt"
-      end
-    end
+    digest = verify_take_receipts(wav, provenance, documents)
     quality = documents.fetch("quality").first
     session = documents.fetch("session").first
     metrics = quality.slice("peak_dbfs", "rms_dbfs", "crest_db", "lufs_estimate", "clipped_samples", "peak_basis")
@@ -3363,42 +3577,79 @@ module Dilla
     raise ArgumentError, "invalid take receipt: #{error.message}"
   end
 
+  def load_take_documents(base)
+    %w[provenance quality session].to_h do |kind|
+      file = "#{base}.#{kind}.json"
+      unless File.file?(file) && !File.symlink?(file) && File.size(file) <= 2 * 1024 * 1024
+        raise ArgumentError, "missing or unsafe #{kind} receipt"
+      end
+      bytes = File.binread(file)
+      parsed = JSON.parse(bytes)
+      raise ArgumentError, "invalid #{kind} receipt" unless parsed.is_a?(Hash)
+      [kind, [parsed, bytes]]
+    end
+  end
+
+  def verify_take_receipts(wav, provenance, documents)
+    digest = Digest::SHA256.file(wav).hexdigest
+    unless provenance.dig("render", "sha256") == digest &&
+           provenance.dig("render", "bytes") == File.size(wav)
+      raise ArgumentError, "WAV does not match its receipt"
+    end
+    %w[quality session].each do |kind|
+      bytes = documents.fetch(kind).last
+      unless provenance.dig("files", kind, "sha256") == Digest::SHA256.hexdigest(bytes) &&
+             provenance.dig("files", kind, "bytes") == bytes.bytesize
+        raise ArgumentError, "#{kind} does not match its receipt"
+      end
+    end
+    digest
+  end
+
   # Cross-engine evidence is measured from the same PCM format, not from
   # self-reported render metrics. This does not weaken the strict receipt audit.
   def compare_engine_audio(paths)
     raise ArgumentError, "battle needs two to eight WAVs" unless paths.is_a?(Array) && paths.length.between?(2, 8)
-    takes = paths.map do |path|
-      wav = File.expand_path(path.to_s)
-      raise ArgumentError, "unsafe or oversized WAV" unless File.file?(wav) && !File.symlink?(wav) && File.size(wav) <= 512 * 1024 * 1024
-      info = audit_wav_file(wav)
-      raise ArgumentError, "battle expects 16-bit mono/stereo PCM" unless info["bits_per_sample"] == 16 && [1, 2].include?(info["channels"]) && info["block_align"] == info["channels"] * 2 && info["sample_rate"].positive? && info["byte_rate"] == info["sample_rate"] * info["block_align"]
-      peak = energy = count = clipped = 0
-      digest = Digest::SHA256.new
-      File.open(wav, "rb") do |file|
-        digest.update(file.read(44))
-        while (chunk = file.read(65_536))
-          digest.update(chunk)
-          chunk.unpack("s<*").each do |sample|
-            peak = [peak, sample.abs].max
-            energy += sample * sample
-            count += 1
-            clipped += 1 if sample == -32_768 || sample == 32_767
-          end
-        end
-      end
-      raise ArgumentError, "empty PCM" if count.zero?
-      db = ->(v) { (20 * Math.log10([v, 1e-9].max)).round(2) }
-      rms = Math.sqrt(energy.to_f / count) / 32_768
-      { "path" => wav, "sha256" => digest.hexdigest, "duration_s" => info["duration_s"],
-        "sample_rate" => info["sample_rate"], "peak_dbfs" => db.call(peak / 32_768.0),
-        "rms_dbfs" => db.call(rms), "crest_db" => db.call(peak / 32_768.0 / [rms, 1e-9].max),
-        "full_scale_samples" => clipped, "silent" => peak.zero? }
-    end
+    takes = paths.map { |path| engine_take_metrics(path) }
     target = takes.reject { |take| take["silent"] }.map { |take| take["rms_dbfs"] }.min
     takes.each { |take| take["suggested_playback_gain_db"] = (target - take["rms_dbfs"]).round(2) if target && !take["silent"] }
     { "takes" => takes, "selection" => "AWAITING_OPERATOR", "level_basis" => "PCM RMS, not LUFS",
       "criteria" => { "emotion" => 25, "groove" => 20, "harmony" => 20, "timbre" => 15, "arrangement" => 10, "mix" => 10 },
       "note" => "No audio altered or auditioned; filenames and engine identity must be hidden during listening." }
+  end
+
+  def engine_take_metrics(path)
+    wav = File.expand_path(path.to_s)
+    raise ArgumentError, "unsafe or oversized WAV" unless File.file?(wav) && !File.symlink?(wav) && File.size(wav) <= 512 * 1024 * 1024
+    info = audit_wav_file(wav)
+    raise ArgumentError, "battle expects 16-bit mono/stereo PCM" unless info["bits_per_sample"] == 16 && [1, 2].include?(info["channels"]) && info["block_align"] == info["channels"] * 2 && info["sample_rate"].positive? && info["byte_rate"] == info["sample_rate"] * info["block_align"]
+    pcm = scan_pcm_energy(wav)
+    raise ArgumentError, "empty PCM" if pcm[:count].zero?
+
+    db = ->(v) { (20 * Math.log10([v, 1e-9].max)).round(2) }
+    rms = Math.sqrt(pcm[:energy].to_f / pcm[:count]) / 32_768
+    { "path" => wav, "sha256" => pcm[:digest], "duration_s" => info["duration_s"],
+      "sample_rate" => info["sample_rate"], "peak_dbfs" => db.call(pcm[:peak] / 32_768.0),
+      "rms_dbfs" => db.call(rms), "crest_db" => db.call(pcm[:peak] / 32_768.0 / [rms, 1e-9].max),
+      "full_scale_samples" => pcm[:clipped], "silent" => pcm[:peak].zero? }
+  end
+
+  def scan_pcm_energy(wav)
+    peak = energy = count = clipped = 0
+    digest = Digest::SHA256.new
+    File.open(wav, "rb") do |file|
+      digest.update(file.read(44))
+      while (chunk = file.read(65_536))
+        digest.update(chunk)
+        chunk.unpack("s<*").each do |sample|
+          peak = [peak, sample.abs].max
+          energy += sample * sample
+          count += 1
+          clipped += 1 if sample == -32_768 || sample == 32_767
+        end
+      end
+    end
+    { peak: peak, energy: energy, count: count, clipped: clipped, digest: digest.hexdigest }
   end
 
   def compare_takes(paths)
@@ -3424,28 +3675,46 @@ module Dilla
     receipt = "#{wav.delete_suffix(".wav")}.provenance.json"
     raise ArgumentError, "missing or unsafe provenance" unless File.file?(receipt) && !File.symlink?(receipt)
     File.open(receipt, File::RDONLY | File::NOFOLLOW) do |file|
-      file.flock(File::LOCK_EX)
-      stat = file.stat
-      unless stat.file? && stat.uid == Process.uid && stat.nlink == 1 && stat.size <= 2 * 1024 * 1024
-        raise ArgumentError, "provenance must be singly-linked and owned by the operator"
-      end
-      evidence = read_take_evidence(wav)
-      raise ArgumentError, "reviewed WAV hash differs" unless evidence.fetch("sha256") == sha256
-      provenance = JSON.parse(file.read)
-      raise ArgumentError, "provenance changed" unless provenance.dig("render", "sha256") == sha256
-      previous = provenance.fetch("human_acceptance", {})
-      history = Array(previous["history"])
-      raise ArgumentError, "listening review history limit reached" if history.length >= 128
-      event = { "listening" => decision == "approve" ? "approved" : "rejected",
-                "reviewer" => "operator", "reviewed_at" => Time.now.utc.iso8601, "sha256" => sha256 }
-      current = File.lstat(receipt)
-      unless current.file? && !current.symlink? && [current.dev, current.ino] == [stat.dev, stat.ino]
-        raise ArgumentError, "provenance changed during review"
-      end
-      provenance["human_acceptance"] = event.merge("history" => history + [event])
-      Dilla.atomic_write(receipt, JSON.pretty_generate(provenance))
-      event
+      review_receipt_locked(file, wav, receipt, decision, sha256)
     end
+  end
+
+  def review_receipt_locked(file, wav, receipt, decision, sha256)
+    file.flock(File::LOCK_EX)
+    stat = file.stat
+    unless stat.file? && stat.uid == Process.uid && stat.nlink == 1 && stat.size <= 2 * 1024 * 1024
+      raise ArgumentError, "provenance must be singly-linked and owned by the operator"
+    end
+    evidence = read_take_evidence(wav)
+    raise ArgumentError, "reviewed WAV hash differs" unless evidence.fetch("sha256") == sha256
+    provenance = JSON.parse(file.read)
+    raise ArgumentError, "provenance changed" unless provenance.dig("render", "sha256") == sha256
+    history = review_history(provenance)
+    event = build_review_event(decision, sha256)
+    verify_review_identity!(receipt, stat)
+    provenance["human_acceptance"] = event.merge("history" => history + [event])
+    Dilla.atomic_write(receipt, JSON.pretty_generate(provenance))
+    event
+  end
+
+  def review_history(provenance)
+    previous = provenance.fetch("human_acceptance", {})
+    history = Array(previous["history"])
+    raise ArgumentError, "listening review history limit reached" if history.length >= 128
+
+    history
+  end
+
+  def build_review_event(decision, sha256)
+    { "listening" => decision == "approve" ? "approved" : "rejected",
+      "reviewer" => "operator", "reviewed_at" => Time.now.utc.iso8601, "sha256" => sha256 }
+  end
+
+  def verify_review_identity!(receipt, stat)
+    current = File.lstat(receipt)
+    return if current.file? && !current.symlink? && [current.dev, current.ino] == [stat.dev, stat.ino]
+
+    raise ArgumentError, "provenance changed during review"
   end
 
   def audit_render(path, overwrite: false)
@@ -3710,6 +3979,24 @@ module Dilla
   end
 
   def write_quality(base, mix, lufs, stem_shares, duration, plan)
+    peak, rms, clipped = measure_stereo_mix(mix)
+    total = stem_shares.values.sum
+    shares = stem_shares.transform_values { |v| total.positive? ? (v / total).round(3) : 0.0 }
+    data = {
+      "engine" => "dilla #{VERSION}", "duration_s" => duration.round(2),
+      "peak_dbfs" => (20.0 * Math.log10([peak, 1e-9].max)).round(2),
+      "rms_dbfs" => (20.0 * Math.log10([rms, 1e-9].max)).round(2),
+      "crest_db" => (20.0 * Math.log10([peak, 1e-9].max / [rms, 1e-9].max)).round(2),
+      "clipped_samples" => clipped, "peak_basis" => "all stereo samples before PCM quantization; not true peak",
+      "lufs_estimate" => lufs.round(1),
+      "stem_energy_share" => shares,
+      "sonitex" => plan[:sonitex], "swing" => plan[:swing]
+    }
+    Dilla.atomic_write("#{base}.quality.json", JSON.pretty_generate(data))
+    data
+  end
+
+  def measure_stereo_mix(mix)
     peak = 0.0
     sum = 0.0
     clipped = 0
@@ -3729,21 +4016,7 @@ module Dilla
       sum += left * left + right * right
       i += 1
     end
-    rms = Math.sqrt(sum / [n * 2, 1].max)
-    total = stem_shares.values.sum
-    shares = stem_shares.transform_values { |v| total.positive? ? (v / total).round(3) : 0.0 }
-    data = {
-      "engine" => "dilla #{VERSION}", "duration_s" => duration.round(2),
-      "peak_dbfs" => (20.0 * Math.log10([peak, 1e-9].max)).round(2),
-      "rms_dbfs" => (20.0 * Math.log10([rms, 1e-9].max)).round(2),
-      "crest_db" => (20.0 * Math.log10([peak, 1e-9].max / [rms, 1e-9].max)).round(2),
-      "clipped_samples" => clipped, "peak_basis" => "all stereo samples before PCM quantization; not true peak",
-      "lufs_estimate" => lufs.round(1),
-      "stem_energy_share" => shares,
-      "sonitex" => plan[:sonitex], "swing" => plan[:swing]
-    }
-    Dilla.atomic_write("#{base}.quality.json", JSON.pretty_generate(data))
-    data
+    [peak, Math.sqrt(sum / [n * 2, 1].max), clipped]
   end
 
   def write_session(base, plan, performer, events, sample_report, seed: nil)
@@ -4115,12 +4388,7 @@ module Dilla
 
     features = JSON.parse(File.read(features_path))
     profile = build_profile(features, meta, style, wav, nil)
-    profile_dir = File.join(root, "profiles", style)
-    FileUtils.mkdir_p(profile_dir)
-    profile_path = File.join(profile_dir, "latest_profile.json")
-    Dilla.atomic_write(profile_path, JSON.pretty_generate(profile))
-    Dilla.atomic_write(File.join(root, "active_style.json"), JSON.generate("style_key" => style, "updated_at" => Time.now.utc.iso8601))
-    Dilla.atomic_write(File.join(profile_dir, "features.json"), File.binread(features_path), binary: true)
+    profile_path = publish_reference_profile(root, style, profile, features_path)
 
     f = profile["features"]
     puts format("reference %s: %s - %.1f BPM (conf %.2f), key %s, density %.1f/bar, offbeat %.2f, spread %.1f ms, swing %.2f, drums %.0f%%, harmony %.0f%%; profile -> %s",
@@ -4129,53 +4397,76 @@ module Dilla
                 f["drums_energy_share"] * 100, f["other_energy_share"] * 100, profile_path)
   end
 
+  def publish_reference_profile(root, style, profile, features_path)
+    profile_dir = File.join(root, "profiles", style)
+    FileUtils.mkdir_p(profile_dir)
+    profile_path = File.join(profile_dir, "latest_profile.json")
+    Dilla.atomic_write(profile_path, JSON.pretty_generate(profile))
+    Dilla.atomic_write(File.join(root, "active_style.json"), JSON.generate("style_key" => style, "updated_at" => Time.now.utc.iso8601))
+    Dilla.atomic_write(File.join(profile_dir, "features.json"), File.binread(features_path), binary: true)
+    profile_path
+  end
+
   def acquire_audio(source, workspace, opts)
     if source.match?(URL_RE)
-      ytdlp = find_ytdlp or abort "dilla reference: yt-dlp executable is not installed"
-      ffmpeg = which("ffmpeg") or abort "dilla reference: ffmpeg executable is required for URL acquisition"
-      title = nil
-      begin
-        title_out, _title_err, status = Studio::Subprocess.capture3(
-          ytdlp, "--no-playlist", "--print", "title", source, timeout: 30
-        )
-        title = title_out.lines.reject { |line| line.strip.empty? }.first.to_s.strip if status.success?
-      rescue StandardError
-        nil
-      end
-
-      out_template = File.join(workspace, "source", "reference.%(ext)s")
-      cmd = [ytdlp, "--no-playlist", "-f", "bestaudio", "-x", "--audio-format", "wav",
-             "--ffmpeg-location", ffmpeg, "-o", out_template]
-      # Authentication remains operator-supplied; cookies are never read from
-      # guessed browser profiles or included in logs.
-      cookies = ENV["DILLA_YT_COOKIES"].to_s.strip
-      browser = ENV["DILLA_YT_BROWSER"].to_s.strip
-      cmd.concat(["--cookies", cookies]) unless cookies.empty?
-      cmd.concat(["--cookies-from-browser", browser]) unless browser.empty?
-      target_duration = opts.max_duration && opts.max_duration.to_f.positive? ? opts.max_duration.to_f : Studio::DillaReference::Analyzer::MAX_SECONDS
-      cmd.concat(["--download-sections", "*0-#{target_duration.ceil}", "--force-keyframes-at-cuts"])
-      cmd << source
-      warn "dilla reference: pulling source through yt-dlp"
-      out, err, status = Studio::Subprocess.capture3(*cmd, timeout: 900)
-      abort "dilla reference: yt-dlp failed:\n#{err.lines.last(6).join.strip}\n#{out.lines.last(2).join.strip}" unless status.success?
-      wav = Dir[File.join(workspace, "source", "reference.*")].find { |candidate| candidate.end_with?(".wav") }
-      abort "dilla reference: yt-dlp produced no WAV" unless wav
-      [wav, { "title" => (title && !title.empty? ? title : File.basename(source)), "url" => source }]
+      acquire_remote_audio(source, workspace, opts)
     else
-      path = File.expand_path(source)
-      abort "dilla reference: no such audio file: #{source}" unless File.file?(path)
-      ffmpeg = which("ffmpeg") or abort "dilla reference: ffmpeg is required to decode this source"
-      wav = File.join(workspace, "source", "reference.wav")
-      temporary = File.join(workspace, "source", ".reference-#{Process.pid}.tmp.wav")
-      target_duration = opts.max_duration && opts.max_duration.to_f.positive? ? opts.max_duration.to_f : Studio::DillaReference::Analyzer::MAX_SECONDS
-      command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", path,
-                 "-t", target_duration.to_s, "-ac", "1", "-ar", "22050", temporary]
-      _out, err, status = Studio::Subprocess.capture3(*command, timeout: 300)
-      abort "dilla reference: ffmpeg could not decode #{path}: #{err.lines.last(4).join.strip}" unless status.success?
-      abort "dilla reference: ffmpeg produced no WAV" unless File.file?(temporary)
-      File.rename(temporary, wav)
-      [wav, { "title" => File.basename(path), "path" => path }]
+      acquire_local_audio(source, workspace, opts)
     end
+  end
+
+  def acquire_remote_audio(source, workspace, opts)
+    ytdlp = find_ytdlp or abort "dilla reference: yt-dlp executable is not installed"
+    ffmpeg = which("ffmpeg") or abort "dilla reference: ffmpeg executable is required for URL acquisition"
+    title = fetch_ytdlp_title(ytdlp, source)
+
+    out_template = File.join(workspace, "source", "reference.%(ext)s")
+    cmd = [ytdlp, "--no-playlist", "-f", "bestaudio", "-x", "--audio-format", "wav",
+           "--ffmpeg-location", ffmpeg, "-o", out_template]
+    # Authentication remains operator-supplied; cookies are never read from
+    # guessed browser profiles or included in logs.
+    cookies = ENV["DILLA_YT_COOKIES"].to_s.strip
+    browser = ENV["DILLA_YT_BROWSER"].to_s.strip
+    cmd.concat(["--cookies", cookies]) unless cookies.empty?
+    cmd.concat(["--cookies-from-browser", browser]) unless browser.empty?
+    target_duration = opts.max_duration && opts.max_duration.to_f.positive? ? opts.max_duration.to_f : Studio::DillaReference::Analyzer::MAX_SECONDS
+    cmd.concat(["--download-sections", "*0-#{target_duration.ceil}", "--force-keyframes-at-cuts"])
+    cmd << source
+    warn "dilla reference: pulling source through yt-dlp"
+    out, err, status = Studio::Subprocess.capture3(*cmd, timeout: 900)
+    abort "dilla reference: yt-dlp failed:\n#{err.lines.last(6).join.strip}\n#{out.lines.last(2).join.strip}" unless status.success?
+    wav = Dir[File.join(workspace, "source", "reference.*")].find { |candidate| candidate.end_with?(".wav") }
+    abort "dilla reference: yt-dlp produced no WAV" unless wav
+    [wav, { "title" => (title && !title.empty? ? title : File.basename(source)), "url" => source }]
+  end
+
+  def fetch_ytdlp_title(ytdlp, source)
+    title = nil
+    begin
+      title_out, _title_err, status = Studio::Subprocess.capture3(
+        ytdlp, "--no-playlist", "--print", "title", source, timeout: 30
+      )
+      title = title_out.lines.reject { |line| line.strip.empty? }.first.to_s.strip if status.success?
+    rescue StandardError
+      nil
+    end
+    title
+  end
+
+  def acquire_local_audio(source, workspace, opts)
+    path = File.expand_path(source)
+    abort "dilla reference: no such audio file: #{source}" unless File.file?(path)
+    ffmpeg = which("ffmpeg") or abort "dilla reference: ffmpeg is required to decode this source"
+    wav = File.join(workspace, "source", "reference.wav")
+    temporary = File.join(workspace, "source", ".reference-#{Process.pid}.tmp.wav")
+    target_duration = opts.max_duration && opts.max_duration.to_f.positive? ? opts.max_duration.to_f : Studio::DillaReference::Analyzer::MAX_SECONDS
+    command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", path,
+               "-t", target_duration.to_s, "-ac", "1", "-ar", "22050", temporary]
+    _out, err, status = Studio::Subprocess.capture3(*command, timeout: 300)
+    abort "dilla reference: ffmpeg could not decode #{path}: #{err.lines.last(4).join.strip}" unless status.success?
+    abort "dilla reference: ffmpeg produced no WAV" unless File.file?(temporary)
+    File.rename(temporary, wav)
+    [wav, { "title" => File.basename(path), "path" => path }]
   ensure
     File.delete(temporary) if defined?(temporary) && temporary && File.file?(temporary)
   end
@@ -4205,46 +4496,57 @@ module Dilla
     spread = features.fetch("timing_spread_ms", 8.0).to_f
     swing = features.fetch("swing_ratio", 0.5).to_f
     offbeat = features.fetch("offbeat_onset_share", 0.5).to_f
-    groove_profile = if swing >= 0.565 && spread > 9.0
-                       "dilla_shadow"
-                     elsif swing >= 0.565
-                       "late_snare"
-                     elsif spread > 10.5
-                       "behind_the_beat"
-                     else
-                       "dilla_shadow"
-                     end
     {
       "style_key" => style,
       "target_bpm" => target_bpm.round(1),
-      "groove_profile" => groove_profile,
-      "features" => {
-        "bpm" => target_bpm.round(2),
-        "bpm_confidence" => features.fetch("bpm_confidence", 0.0).to_f.round(3),
-        "onset_density_per_bar" => features.fetch("onset_density_per_bar", 8.0).to_f.round(2),
-        "offbeat_onset_share" => offbeat.round(3),
-        "timing_spread_ms" => spread.round(2),
-        "swing_ratio" => swing.round(3),
-        "drums_energy_share" => features.fetch("drums_energy_share", 0.25).to_f.round(3),
-        "bass_energy_share" => features.fetch("bass_energy_share", 0.2).to_f.round(3),
-        "other_energy_share" => features.fetch("other_energy_share", 0.3).to_f.round(3),
-        "vocal_energy_share" => features.fetch("vocal_energy_share", 0.0).to_f.round(3),
-        "brightness_hz" => features.fetch("brightness_hz", 1500.0).to_f.round(1)
-      },
-      "analysis" => {
-        "key" => features.dig("harmony", "key"),
-        "chord_changes" => features.dig("harmony", "chord_changes"),
-        "chords" => features.dig("harmony", "chords"),
-        "melody" => features.fetch("melody", {}),
-        "drum_grid" => features.fetch("drum_grid", {}),
-        "sections" => features.fetch("sections", [])
-      },
+      "groove_profile" => measured_groove_profile(spread, swing),
+      "features" => profile_features(features, target_bpm, spread, swing, offbeat),
+      "analysis" => profile_analysis(features),
       "source" => {
         "title" => meta["title"], "url" => meta["url"], "path" => meta["path"],
         "wav" => wav, "stems_dir" => stems_dir, "duration_s" => features.fetch("duration_s", nil)
       },
       "engine" => { "name" => "dilla", "version" => VERSION },
       "created_at" => Time.now.utc.iso8601
+    }
+  end
+
+  def measured_groove_profile(spread, swing)
+    if swing >= 0.565 && spread > 9.0
+      "dilla_shadow"
+    elsif swing >= 0.565
+      "late_snare"
+    elsif spread > 10.5
+      "behind_the_beat"
+    else
+      "dilla_shadow"
+    end
+  end
+
+  def profile_features(features, target_bpm, spread, swing, offbeat)
+    {
+      "bpm" => target_bpm.round(2),
+      "bpm_confidence" => features.fetch("bpm_confidence", 0.0).to_f.round(3),
+      "onset_density_per_bar" => features.fetch("onset_density_per_bar", 8.0).to_f.round(2),
+      "offbeat_onset_share" => offbeat.round(3),
+      "timing_spread_ms" => spread.round(2),
+      "swing_ratio" => swing.round(3),
+      "drums_energy_share" => features.fetch("drums_energy_share", 0.25).to_f.round(3),
+      "bass_energy_share" => features.fetch("bass_energy_share", 0.2).to_f.round(3),
+      "other_energy_share" => features.fetch("other_energy_share", 0.3).to_f.round(3),
+      "vocal_energy_share" => features.fetch("vocal_energy_share", 0.0).to_f.round(3),
+      "brightness_hz" => features.fetch("brightness_hz", 1500.0).to_f.round(1)
+    }
+  end
+
+  def profile_analysis(features)
+    {
+      "key" => features.dig("harmony", "key"),
+      "chord_changes" => features.dig("harmony", "chord_changes"),
+      "chords" => features.dig("harmony", "chords"),
+      "melody" => features.fetch("melody", {}),
+      "drum_grid" => features.fetch("drum_grid", {}),
+      "sections" => features.fetch("sections", [])
     }
   end
 
@@ -4264,6 +4566,15 @@ module Dilla
     mixer = Mixer.new(duration, rig, rng)
     drum_kit = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
     n_bars = opts.bars
+    events = techno_events(groove, n_bars)
+    render_techno_events!(mixer, events, drum_kit, kit)
+    mix = techno_master_chain!(mixer, rng)
+    out_base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "industrial-techno")
+    out_base = out_base.sub(/\.(wav|mp3)\z/, "")
+    write_techno_outputs(opts, out_base, mix, mixer, duration, n_bars, rng)
+  end
+
+  def techno_events(groove, n_bars)
     events = []
     n_bars.times do |bar|
       [[0, 1.0], [4, 1.0], [8, 1.0], [12, 1.0]].each do |step, vel|
@@ -4273,6 +4584,10 @@ module Dilla
       [[4, 0.9], [12, 0.95]].each { |s, v| events << Event.new(bar * groove.bar_s + s * groove.sixteenth_s, 0.0, :snare, nil, v, nil) }
       events << Event.new(bar * groove.bar_s, 0.5, :bass, 33 + (bar.even? ? 3 : 10), 0.8, nil)
     end
+    events
+  end
+
+  def render_techno_events!(mixer, events, drum_kit, kit)
     events.each do |ev|
       samples = case ev.lane
                 when :kick then drum_kit.kick(ev.vel)
@@ -4287,6 +4602,9 @@ module Dilla
     kick_events.each do |ev|
       mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, drum_kit.sub(ev.vel), 0.9, 0.9)
     end
+  end
+
+  def techno_master_chain!(mixer, rng)
     mixer.render_vinyl(0.3)
     mix = mixer.mixdown
     Master.dc_block!(mix)
@@ -4296,8 +4614,10 @@ module Dilla
     Sonitex.apply!(mix, "subtle", 1, rng)
     Master.normalize!(mix)
     Master.fades!(mix)
-    out_base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "industrial-techno")
-    out_base = out_base.sub(/\.(wav|mp3)\z/, "")
+    mix
+  end
+
+  def write_techno_outputs(opts, out_base, mix, mixer, duration, n_bars, rng)
     refuse_existing_outputs!(["#{out_base}.wav", "#{out_base}.quality.json"], overwrite: opts.overwrite)
     FileUtils.mkdir_p(File.dirname(out_base))
     wav_path = "#{out_base}.wav"

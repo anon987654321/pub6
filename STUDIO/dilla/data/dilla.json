@@ -530,7 +530,7 @@
           "steps": 32
         }
       ],
-      "provenance": "engine_original; RG-69 authored progression and voicings"
+      "provenance": "engine_original; TRYM3000 authored progression and voicings"
     },
     {
       "id": "astral_journey",
@@ -867,7 +867,7 @@
           "steps": 32
         }
       ],
-      "provenance": "engine_original; RG-69 authored progression and voicings"
+      "provenance": "engine_original; TRYM3000 authored progression and voicings"
     }
   ],
   "drum_patterns": {
@@ -2683,6 +2683,16 @@
         "release_ms": 90
       }
     },
+    "trym": {
+      "name": "TRYM3000 - basement room, dark tape master",
+      "extends": "basement",
+      "master": {
+        "tilt_db": 7.0,
+        "air_db": -14.0,
+        "width": 0.55,
+        "reference_lufs": -13.3
+      }
+    },
     "dub_stairs": {
       "name": "Dub Stairs - big echoes",
       "vinyl": {
@@ -2978,8 +2988,8 @@
   },
   "comment": " Production profiles are intent presets. The Flying Lotus profile is an original jazz-fusion/electronic study, not a claimed transcription of a specific track. The royksopp profile is a separate melodic synth-pop lane built around the Dusty Paradise six-chord study, a steady electronic pulse and a slow Juno ensemble patch.",
   "tonejs_profiles": {
-    "rg69": {
-      "name": "RG-69 punch / basement adapter",
+    "trym": {
+      "name": "TRYM3000 punch / basement adapter",
       "source": {
         "kit": "kit_break",
         "voice": "prophet_5",

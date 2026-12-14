@@ -55,22 +55,36 @@ module Studio
         films = files(FILM_EXTENSIONS)
         publication_subjects = (stills + films).filter_map { |path| subject_of(path) }.uniq
         publication_subjects.select! { |name| name == @subject } if @subject
-        approved_subjects = publication_subjects.each_with_object([]) do |name, approved|
+        approved_subjects = approve_publication_subjects(publication_subjects)
+        blocked_subjects = publication_subjects.length - approved_subjects.length
+        scored = films.select { |path| File.basename(path, ".*").end_with?("_audio") }
+
+        items = still_items(stills, films, scored, approved_subjects)
+        append_standalone_films(items, scored, films, approved_subjects)
+        manifest = manifest_document(items, blocked_subjects)
+        write(manifest)
+        manifest
+      end
+
+      private
+
+      # Consent withdrawal must not leave a previous manifest exposing
+      # the subject. Rebuild without that subject rather than aborting
+      # before the new, restricted manifest replaces the old one.
+      def approve_publication_subjects(publication_subjects)
+        publication_subjects.each_with_object([]) do |name, approved|
           begin
             Studio::Lora::Consent.require!(
               subject: name, subject_directory: File.join(@consent_root, name), action: :publication
             )
             approved << name
           rescue Studio::Lora::Consent::Error
-            # Consent withdrawal must not leave a previous manifest exposing
-            # the subject. Rebuild without that subject rather than aborting
-            # before the new, restricted manifest replaces the old one.
             next
           end
         end
-        blocked_subjects = publication_subjects.length - approved_subjects.length
-        scored = films.select { |path| File.basename(path, ".*").end_with?("_audio") }
+      end
 
+      def still_items(stills, films, scored, approved_subjects)
         items = []
         stills.each do |path|
           subject = subject_of(path) or next
@@ -93,9 +107,12 @@ module Studio
             }
           end
         end
+        items
+      end
 
-        # A film with no still beside it still belongs in the gallery. The
-        # scored cut is checked first so it is the one listed when both exist.
+      # A film with no still beside it still belongs in the gallery. The
+      # scored cut is checked first so it is the one listed when both exist.
+      def append_standalone_films(items, scored, films, approved_subjects)
         (scored + films).uniq.each do |path|
           next if items.any? { |item| item["src"] == relative(path) }
 
@@ -109,8 +126,10 @@ module Studio
             "caption" => "#{subject} film"
           }
         end
+      end
 
-        manifest = {
+      def manifest_document(items, blocked_subjects)
+        {
           "generated_by" => "STUDIO/selfie/selfies_gallery.rb",
           "publication_state" => blocked_subjects.zero? ? "READY" : "PARTIAL",
           "excluded_subject_count" => blocked_subjects,
@@ -119,11 +138,7 @@ module Studio
           "soundtrack" => soundtrack_path,
           "items" => items
         }
-        write(manifest)
-        manifest
       end
-
-      private
 
       def files(extensions)
         paths = Dir[File.join(@root, "**", "*")].select do |path|

@@ -27,6 +27,19 @@ module Shared
     # this file back. Zeitwerk resolves the names at call time instead.
     NETWORK_NAMES = %w[Tradedoubler AmazonAssociates].freeze
 
+    FASHION_TERMS = {
+      "tops" => %w[shirt blouse sweater cardigan skjorte bluse genser],
+      "bottoms" => %w[jeans trousers pants skirt bukse skjørt],
+      "dresses" => %w[dress dresses kjole kjoler],
+      "shoes" => %w[shoe shoes boot boots sneakers sko støvler],
+      "accessories" => %w[bag handbag scarf belt veske skjerf belte],
+      "outerwear" => %w[coat jacket parka kåpe jakke]
+    }.freeze
+
+    def self.catalog_terms(categories = FASHION_TERMS.keys)
+      categories.flat_map { |category| FASHION_TERMS.fetch(category.to_s.downcase, []) }.uniq
+    end
+
     class << self
       # Resolved inside Shared. Bare "Tradedoubler" would look for a top-level
       # constant that no longer exists, safe_constantize returns nil for it, and
@@ -51,11 +64,12 @@ module Shared
         []
       end
 
-      def stored_deals(category: nil, limit: 8)
+      def stored_deals(category: nil, limit: 8, source: nil)
         return [] unless AffiliateProduct.table_exists?
 
-        AffiliateProduct.sellable
-                        .for_market(market)
+        scope = AffiliateProduct.sellable
+        scope = scope.where(source:) if source.present?
+        scope.for_market(market)
                         .for_category(category)
                         .limit(limit)
                         .map { |product| to_deal(product) }

@@ -200,8 +200,19 @@ module Studio
       # Multiple images prevent one accidental file from replacing calibration;
       # no filename, path or image hash is persisted.
       def calibrate(dir, match, output: nil)
-        reference_dir = reference_directory!(dir)
-        frames = frames_in(reference_dir, match)
+        readings, frames = reference_readings(dir, match)
+        thresholds = reference_thresholds(readings)
+        validate_thresholds!(thresholds)
+
+        specular_samples = readings.count { |reading| !reading.specular_spread.nil? }
+        document = calibration_document(thresholds, image_count: frames.length,
+                                                       specular_samples:)
+        deliver_calibration(document, output:, frames:)
+        thresholds
+      end
+
+      def reference_readings(dir, match)
+        frames = frames_in(reference_directory!(dir), match)
         if frames.length < MIN_REFERENCE_IMAGES
           raise CalibrationError,
                 "calibration needs at least #{MIN_REFERENCE_IMAGES} regular reference images; found #{frames.length}"
@@ -210,8 +221,11 @@ module Studio
         readings = frames.map do |path|
           validate_reading!(Postpro::Uncanny.read(path.to_s), context: path.basename.to_s)
         end
+        [readings, frames]
+      end
 
-        thresholds = CHECKS.to_h do |metric, spec|
+      def reference_thresholds(readings)
+        CHECKS.to_h do |metric, spec|
           values = readings.filter_map { |reading| reading.public_send(metric)&.to_f }
           # If no reference contains a highlight, keep this dimension neutral
           # rather than calling the absence of highlights a plastic-skin signal.
@@ -226,18 +240,15 @@ module Studio
                   end
           [metric, value]
         end
-        validate_thresholds!(thresholds)
+      end
 
-        specular_samples = readings.count { |reading| !reading.specular_spread.nil? }
-        document = calibration_document(thresholds, image_count: frames.length,
-                                                       specular_samples:)
+      def deliver_calibration(document, output:, frames:)
         if output
           path = write_calibration(output, document)
           puts "ok: calibrated #{frames.length} image(s) -> #{path}"
         else
           $stdout.write(document)
         end
-        thresholds
       end
 
       def calibration_document(thresholds, image_count:, specular_samples:)
@@ -326,26 +337,10 @@ module Studio
       def assess(candidate:, original: nil, likeness: nil)
         reading = Postpro::Uncanny.read(candidate)
         thresholds = load_thresholds
-        faults = faults_for(reading, thresholds)
-        before = original && Postpro::Uncanny.read(original)
-        if before
-          original_faults = faults_for(before, thresholds).map { |fault| fault.fetch(:metric) }
-          faults = faults.map do |fault|
-            fault.merge(origin: original_faults.include?(fault.fetch(:metric)) ? "capture_or_grade" : "grade")
-          end
-        end
-        delta = before && reading.to_h.to_h do |key, value|
-          earlier = before.public_send(key)
-          [key, value && earlier ? value - earlier : nil]
-        end
+        faults, before = tagged_faults(reading, thresholds, original)
+        delta = grade_delta(reading, before)
         identity = likeness || { "state" => "INCONCLUSIVE", "reason" => "not assessed" }
-        technical = if faults.any?
-                      "FAIL"
-                    elsif reading.specular_spread.nil?
-                      "INCONCLUSIVE"
-                    else
-                      "PASS"
-                    end
+        technical = technical_verdict(faults, reading)
         { "technical" => technical, "identity" => identity, "measurements" => reading.to_h,
           "original_measurements" => before&.to_h,
           "grade_delta" => delta, "faults" => faults, "review" => "NOT_REVIEWED",
@@ -354,6 +349,35 @@ module Studio
         { "technical" => "INCONCLUSIVE", "identity" => likeness || { "state" => "INCONCLUSIVE" },
           "reason" => "#{error.class}: #{error.message[0, 160]}", "review" => "NOT_REVIEWED",
           "delivery" => likeness && likeness["state"] == "FAIL" ? "REJECTED_CANDIDATE" : "AWAITING_OPERATOR" }
+      end
+
+      def tagged_faults(reading, thresholds, original)
+        faults = faults_for(reading, thresholds)
+        before = original && Postpro::Uncanny.read(original)
+        if before
+          original_faults = faults_for(before, thresholds).map { |fault| fault.fetch(:metric) }
+          faults = faults.map do |fault|
+            fault.merge(origin: original_faults.include?(fault.fetch(:metric)) ? "capture_or_grade" : "grade")
+          end
+        end
+        [faults, before]
+      end
+
+      def grade_delta(reading, before)
+        before && reading.to_h.to_h do |key, value|
+          earlier = before.public_send(key)
+          [key, value && earlier ? value - earlier : nil]
+        end
+      end
+
+      def technical_verdict(faults, reading)
+        if faults.any?
+          "FAIL"
+        elsif reading.specular_spread.nil?
+          "INCONCLUSIVE"
+        else
+          "PASS"
+        end
       end
 
       # The evidence points to the responsible layer; a repair suggestion is
@@ -382,6 +406,27 @@ module Studio
       end
 
       def run(argv)
+        options = parse_judge_options(argv)
+
+        if options[:calibrate]
+          raise CalibrationError, "unexpected positional arguments after --calibrate" unless argv.empty?
+          calibrate(options[:calibrate], options[:match], output: options[:output])
+          return 0
+        end
+        raise CalibrationError, "--output is only valid with --calibrate" if options[:output]
+
+        dir = review_directory!(argv)
+        thresholds = load_thresholds
+        rejected = review_frames(dir, thresholds, options[:match])
+        quarantine_rejected!(dir, rejected) if rejected.any? && options[:quarantine]
+
+        rejected.empty? ? 0 : 1
+      rescue Error, Psych::Exception, SystemCallError, IOError, ArgumentError, TypeError => error
+        warn "warn: judge refused: #{error.message}"
+        2
+      end
+
+      def parse_judge_options(argv)
         options = { match: nil, quarantine: false, calibrate: nil, output: nil }
         OptionParser.new do |parser|
           parser.banner = "usage: judge.rb DIR [--match STR] [--quarantine] | --calibrate PRIVATE_DIR [--output PRIVATE_FILE]"
@@ -396,58 +441,62 @@ module Studio
             options[:output] = value
           end
         end.parse!(argv)
+        options
+      end
 
-        if options[:calibrate]
-          raise CalibrationError, "unexpected positional arguments after --calibrate" unless argv.empty?
-          calibrate(options[:calibrate], options[:match], output: options[:output])
-          return 0
-        end
-        raise CalibrationError, "--output is only valid with --calibrate" if options[:output]
-
+      def review_directory!(argv)
         dir = Pathname.new(argv.fetch(0) { raise CalibrationError, "usage: judge.rb DIR [--match STR] [--quarantine]" }).expand_path
         raise CalibrationError, "not a directory: #{dir}" unless dir.directory? && !dir.symlink?
 
-        thresholds = load_thresholds
-        frames = frames_in(dir, options[:match])
+        dir
+      end
+
+      def review_frames(dir, thresholds, match)
+        rejected = []
+        frames = frames_in(dir, match)
         raise CalibrationError, "no candidate images in #{dir}" if frames.empty?
 
-        rejected = []
         frames.each do |path|
-          reading = Postpro::Uncanny.read(path.to_s)
-          if reading.specular_spread.nil?
-            puts "INFO: #{path.basename} specular spread not assessed (no highlight samples)"
-          end
-          faults = faults_for(reading, thresholds)
-          if faults.empty?
-            puts "ok:   #{path.basename}"
-            next
-          end
-
-          rejected << path
-          puts "FAIL: #{path.basename}"
-          faults.each do |fault|
-            comparison = CHECKS[fault[:metric]][:direction] == :floor ? "below floor" : "above ceiling"
-            puts format("        %s %.4f — %s %.4f", fault[:metric], fault[:value], comparison, fault[:limit])
-            puts "        #{fault[:fault]}"
-            puts "        #{fault[:remedy]}"
-          end
+          failure = review_frame(path, thresholds)
+          rejected << failure if failure
         end
 
         puts
         puts "#{frames.length - rejected.length}/#{frames.length} frames clear the whole-frame reference envelope"
+        rejected
+      end
 
-        if rejected.any? && options[:quarantine]
-          target = dir.join("rejected")
-          raise CalibrationError, "refusing a symlinked quarantine directory" if target.symlink?
-          target.mkpath
-          rejected.each { |path| File.rename(path.to_s, target.join(path.basename).to_s) }
-          puts "ok: moved #{rejected.length} frame(s) to #{target} — moved, not deleted"
+      def review_frame(path, thresholds)
+        reading = Postpro::Uncanny.read(path.to_s)
+        if reading.specular_spread.nil?
+          puts "INFO: #{path.basename} specular spread not assessed (no highlight samples)"
+        end
+        faults = faults_for(reading, thresholds)
+        if faults.empty?
+          puts "ok:   #{path.basename}"
+          return nil
         end
 
-        rejected.empty? ? 0 : 1
-      rescue Error, Psych::Exception, SystemCallError, IOError, ArgumentError, TypeError => error
-        warn "warn: judge refused: #{error.message}"
-        2
+        puts "FAIL: #{path.basename}"
+        print_faults(faults)
+        path
+      end
+
+      def print_faults(faults)
+        faults.each do |fault|
+          comparison = CHECKS[fault[:metric]][:direction] == :floor ? "below floor" : "above ceiling"
+          puts format("        %s %.4f — %s %.4f", fault[:metric], fault[:value], comparison, fault[:limit])
+          puts "        #{fault[:fault]}"
+          puts "        #{fault[:remedy]}"
+        end
+      end
+
+      def quarantine_rejected!(dir, rejected)
+        target = dir.join("rejected")
+        raise CalibrationError, "refusing a symlinked quarantine directory" if target.symlink?
+        target.mkpath
+        rejected.each { |path| File.rename(path.to_s, target.join(path.basename).to_s) }
+        puts "ok: moved #{rejected.length} frame(s) to #{target} — moved, not deleted"
       end
     end
   end

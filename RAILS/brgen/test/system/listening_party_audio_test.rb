@@ -25,7 +25,7 @@ class ListeningPartyAudioTest < ApplicationSystemTestCase
   end
 
   test "a guest who listens along hears the host's track from the host's position" do
-    @party.update!(position_seconds: 3, updated_at: Time.current)
+    @party.update!(position_seconds: 3, playing: true, updated_at: Time.current)
     sign_in_on_city(@guest)
     visit_city("radio", "/sets/#{@set.id}/listening_party?code=#{@party.join_code}")
     decline_optional_cookies
@@ -43,7 +43,10 @@ class ListeningPartyAudioTest < ApplicationSystemTestCase
     visit_city("radio", "/sets/#{@set.id}/listening_party")
 
     audio = "document.querySelector('[data-party-audio-target=audio]')"
-    assert wait_until { evaluate_script("#{audio}.readyState >= 1") }, "the host's audio never loaded the current track"
+    # dataset.src is set when the controller loads the track; before that the
+    # readyState is the markup's, and the load would undo the seek below.
+    assert wait_until { evaluate_script("!!#{audio}.dataset.src && #{audio}.readyState >= 1") },
+           "the host's audio never loaded the current track"
     execute_script("document.querySelector('[data-party-audio-target=audio]').currentTime = 5")
 
     assert wait_until { @party.reload.position_seconds == 5 }, "the host's seek was not reported to the party"

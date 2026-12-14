@@ -18,7 +18,15 @@ def random_draw(rng, lane:)
   # Start with a seed plus two analog steps that are pairwise supported by the
   # observed preset graph. Adding arbitrary analog steps here broke the same
   # co-occurrence invariant the growth loop below enforces.
-  picked = nil
+  picked = seeded_supported_pair(seeds, analog_pool, rng)
+  picked ||= [seeds.sample(random: rng)]
+  extend_analog_backbone(picked, analog_pool, rng)
+  grow_admissible_chain(picked, pool, rng, target)
+  wildcard = rng.rand < RANDOM_WILDCARD_CHANCE ? (pool - picked).sample(random: rng) : nil
+  [picked + [wildcard].compact + [RANDOM_SHAPES.sample(random: rng)], wildcard]
+end
+
+def seeded_supported_pair(seeds, analog_pool, rng)
   seeds.shuffle(random: rng).each do |seed|
     pairs = (analog_pool - [seed]).combination(2).select do |left, right|
       [[seed, left], [seed, right], [left, right]].all? do |a, b|
@@ -28,16 +36,21 @@ def random_draw(rng, lane:)
     next if pairs.empty?
 
     picked = [seed, *pairs.sample(random: rng)]
-    break
+    return picked
   end
+  nil
+end
 
-  picked ||= [seeds.sample(random: rng)]
+def extend_analog_backbone(picked, analog_pool, rng)
   2.times do
     analog = (analog_pool - picked).select do |candidate|
       picked.all? { |held| random_affinity[[candidate, held].sort].positive? }
     end.sample(random: rng)
     picked << analog if analog
   end
+end
+
+def grow_admissible_chain(picked, pool, rng, target)
   while picked.length < target
     admissible = (pool - picked).select do |candidate|
       next false if RANDOM_WEAR.include?(candidate) &&
@@ -49,8 +62,6 @@ def random_draw(rng, lane:)
 
     picked << admissible.sample(random: rng)
   end
-  wildcard = rng.rand < RANDOM_WILDCARD_CHANCE ? (pool - picked).sample(random: rng) : nil
-  [picked + [wildcard].compact + [RANDOM_SHAPES.sample(random: rng)], wildcard]
 end
 
 def random_finish(picked, wildcard, rng, avoid = [], lane: random_lane(rng))

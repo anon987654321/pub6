@@ -41,22 +41,26 @@ module Studio
         File.rename(neutral_temp, destination)
 
         result = { wav: destination }
-        if analog
-          processed = File.expand_path(analog_path || destination.sub(/\.wav\z/i, "") + "-analog.wav")
-          FileUtils.mkdir_p(File.dirname(processed))
-          analog_temp = temporary_path(processed)
-          run!([@ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", destination,
-                "-af", DEFAULT_ANALOG_FILTERS, analog_temp], "FFmpeg analog chain")
-          raise AudioRenderError, "FFmpeg did not create #{analog_temp}" unless File.file?(analog_temp)
-          File.rename(analog_temp, processed)
-          result[:analog_wav] = processed
-        end
+        result[:analog_wav] = render_analog(destination, analog_path) if analog
         result
       ensure
-        [neutral_temp, analog_temp].compact.each { |temporary| File.delete(temporary) if File.file?(temporary) }
+        File.delete(neutral_temp) if neutral_temp && File.file?(neutral_temp)
       end
 
       private
+
+      def render_analog(destination, analog_path)
+        processed = File.expand_path(analog_path || destination.sub(/\.wav\z/i, "") + "-analog.wav")
+        FileUtils.mkdir_p(File.dirname(processed))
+        analog_temp = temporary_path(processed)
+        run!([@ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", destination,
+              "-af", DEFAULT_ANALOG_FILTERS, analog_temp], "FFmpeg analog chain")
+        raise AudioRenderError, "FFmpeg did not create #{analog_temp}" unless File.file?(analog_temp)
+        File.rename(analog_temp, processed)
+        processed
+      ensure
+        File.delete(analog_temp) if analog_temp && File.file?(analog_temp)
+      end
 
       def temporary_path(destination)
         directory = File.dirname(destination)

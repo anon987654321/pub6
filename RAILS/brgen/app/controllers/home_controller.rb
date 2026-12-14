@@ -29,16 +29,16 @@ class HomeController < ApplicationController
     finish_live_search(partial: "home/live_search_results")
   end
 
-private
+  private
 
-# The neighbourhood a reader picked stays picked on their next visit. A choice
-# in the URL is remembered, an empty one forgets it, and a bare visit reads it
-# back. Kept in the session, the one cookie the cookie page already declares.
-def chosen_neighborhood_id
-  return session[:home_neighborhood_id] unless params.key?(:neighborhood_id)
+  # The neighbourhood a reader picked stays picked on their next visit. A choice
+  # in the URL is remembered, an empty one forgets it, and a bare visit reads it
+  # back. Kept in the session, the one cookie the cookie page already declares.
+  def chosen_neighborhood_id
+    return session[:home_neighborhood_id] unless params.key?(:neighborhood_id)
 
-  session[:home_neighborhood_id] = params[:neighborhood_id].presence
-end
+    session[:home_neighborhood_id] = params[:neighborhood_id].presence
+  end
 
   # The high-water mark a reconnecting front page catches up from: the feed is
   # ranked, so the newest post need not be among the cards on screen.

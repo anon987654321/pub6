@@ -52,6 +52,37 @@ Direct interpreter checks and new MASTER automation checks do not establish
 complete shell confinement, prose quality or live model adherence. Each native
 entry contains the Git blob fingerprint of the full constitution.
 
+### Manual repair from a hosted agent
+
+When asked to /fix, use the model already serving the agent session.
+With an authorized terminal and relay, use the attended workflow below.
+With repository tools but no usable relay, perform a manual repair directly;
+do not spend the session searching for another model or API key.
+
+1. Read the current constitution and applicable tree contracts. Pin the
+   revision, establish scope, inspect the backlog, callers and tests.
+2. Inventory observable violations across that scope. Prioritize launch
+   blockers and repair one coherent owner at a time using admitted read
+   and write tools. Preserve foreign work.
+3. Re-read each applied patch and rescan affected source and dependencies.
+   Repeat the scoped review until verified convergence, no progress, a
+   recurring state or the applicable pass budget. Never assume a write
+   resolved its finding.
+4. Use specialist perspectives from the available council roster when
+   independent reviewers are unavailable. Identify them as single-model
+   critique, not independent deliberation. Preserve objections; test
+   consequential proposals against a baseline before accepting them.
+5. Run available checks off-host, review the complete diff and publish
+   only through the authorized route. Missing runtime or independent
+   evidence remains INCONCLUSIVE. Do not claim native /fix execution,
+   fabricate receipts or treat a successful commit as a passing test.
+
+Report each observed finding, applied repair, check result and blocker
+as it occurs when the operator requests live narration. Finish the current
+task before starting another unless the operator authorizes parallel work.
+Keep this manual procedure within the constitution; it grants no additional
+tool, disclosure, publication or production authority.
+
 ## Sandbox setup
 
 Before work in an authorized disposable development sandbox:

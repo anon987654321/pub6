@@ -73,7 +73,9 @@ RANDOM_LANES = {
 
 RANDOM_LANE_NAMES = RANDOM_LANES.keys.freeze
 
-def random_lane(rng) = RANDOM_LANE_NAMES.sample(random: rng)
+def random_lane(rng)
+  RANDOM_LANE_NAMES.sample(random: rng)
+end
 
 # One or two steps carry the look and the rest are barely there.
 #

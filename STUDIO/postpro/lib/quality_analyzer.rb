@@ -71,6 +71,27 @@ module Postpro
     # CIEDE2000 colour difference for two CIELAB triples. Inputs must use
     # the same observer and reference white; this method does not adapt whites.
     def self.delta_e_2000(lab1, lab2)
+      left, right = validated_cielab_pair(lab1, lab2)
+      l1, a1, b1, l2, a2, b2, c1p, c2p, h1p, h2p = cielab_geometry(left, right)
+
+      delta_l = l2 - l1
+      delta_c = c2p - c1p
+      delta_h = cie_delta_hue(c1p, c2p, h1p, h2p)
+      delta_h_term = 2.0 * Math.sqrt(c1p * c2p) * Math.sin(delta_h * Math::PI / 360.0)
+
+      mean_l = (l1 + l2) / 2.0
+      mean_c = (c1p + c2p) / 2.0
+      mean_h = cie_mean_hue(c1p, c2p, h1p, h2p)
+
+      t, rotation_c, scale_l, scale_c, scale_h, rotation_t = cie_adjustments(mean_l, mean_c, mean_h)
+
+      l_term = delta_l / scale_l
+      c_term = delta_c / scale_c
+      h_term = delta_h_term / scale_h
+      Math.sqrt(l_term**2 + c_term**2 + h_term**2 + rotation_t * c_term * h_term)
+    end
+
+    def self.validated_cielab_pair(lab1, lab2)
       left = Array(lab1)
       right = Array(lab2)
       valid_values = (left + right).all? do |value|
@@ -80,6 +101,10 @@ module Postpro
         raise ArgumentError, "CIEDE2000 needs two finite numeric CIELAB triples"
       end
 
+      [left, right]
+    end
+
+    def self.cielab_geometry(left, right)
       l1, a1, b1 = left.map(&:to_f)
       l2, a2, b2 = right.map(&:to_f)
       c1 = Math.hypot(a1, b1)
@@ -95,30 +120,33 @@ module Postpro
       h1p = c1p.zero? ? 0.0 : hue.call(a1p, b1)
       h2p = c2p.zero? ? 0.0 : hue.call(a2p, b2)
 
-      delta_l = l2 - l1
-      delta_c = c2p - c1p
-      delta_h = if c1p * c2p == 0.0
-                  0.0
-                else
-                  difference = h2p - h1p
-                  difference -= 360.0 if difference > 180.0
-                  difference += 360.0 if difference < -180.0
-                  difference
-                end
-      delta_h_term = 2.0 * Math.sqrt(c1p * c2p) * Math.sin(delta_h * Math::PI / 360.0)
+      [l1, a1, b1, l2, a2, b2, c1p, c2p, h1p, h2p]
+    end
 
-      mean_l = (l1 + l2) / 2.0
-      mean_c = (c1p + c2p) / 2.0
-      mean_h = if c1p * c2p == 0.0
-                 h1p + h2p
-               elsif (h1p - h2p).abs <= 180.0
-                 (h1p + h2p) / 2.0
-               elsif (h1p + h2p) < 360.0
-                 (h1p + h2p + 360.0) / 2.0
-               else
-                 (h1p + h2p - 360.0) / 2.0
-               end
+    def self.cie_delta_hue(c1p, c2p, h1p, h2p)
+      if c1p * c2p == 0.0
+        0.0
+      else
+        difference = h2p - h1p
+        difference -= 360.0 if difference > 180.0
+        difference += 360.0 if difference < -180.0
+        difference
+      end
+    end
 
+    def self.cie_mean_hue(c1p, c2p, h1p, h2p)
+      if c1p * c2p == 0.0
+        h1p + h2p
+      elsif (h1p - h2p).abs <= 180.0
+        (h1p + h2p) / 2.0
+      elsif (h1p + h2p) < 360.0
+        (h1p + h2p + 360.0) / 2.0
+      else
+        (h1p + h2p - 360.0) / 2.0
+      end
+    end
+
+    def self.cie_adjustments(mean_l, mean_c, mean_h)
       radians = Math::PI / 180.0
       t = 1.0 - 0.17 * Math.cos((mean_h - 30.0) * radians) +
         0.24 * Math.cos(2.0 * mean_h * radians) +
@@ -133,10 +161,7 @@ module Postpro
       scale_h = 1.0 + 0.015 * mean_c * t
       rotation_t = -Math.sin(2.0 * delta_theta * radians) * rotation_c
 
-      l_term = delta_l / scale_l
-      c_term = delta_c / scale_c
-      h_term = delta_h_term / scale_h
-      Math.sqrt(l_term**2 + c_term**2 + h_term**2 + rotation_t * c_term * h_term)
+      [t, rotation_c, scale_l, scale_c, scale_h, rotation_t]
     end
 
     # Compare aligned images only. Different dimensions are refused rather
@@ -157,12 +182,7 @@ module Postpro
 
       reference_pixels = reference_lab.write_to_memory.unpack("f*").each_slice(3)
       actual_pixels = actual_lab.write_to_memory.unpack("f*").each_slice(3)
-      differences = reference_pixels.zip(actual_pixels).map do |left, right|
-        delta_e_2000(left, right)
-      end
-      raise ArgumentError, "image comparison produced no colour samples" if differences.empty?
-
-      sorted = differences.sort
+      sorted = compare_pixel_deltas(reference_pixels, actual_pixels)
       {
         method: "CIEDE2000",
         colour_space: "libvips CIELAB from sRGB",
@@ -174,6 +194,15 @@ module Postpro
         dimensions: [reference.width, reference.height],
         sample_dimensions: [reference_lab.width, reference_lab.height],
       }
+    end
+
+    def self.compare_pixel_deltas(reference_pixels, actual_pixels)
+      differences = reference_pixels.zip(actual_pixels).map do |left, right|
+        delta_e_2000(left, right)
+      end
+      raise ArgumentError, "image comparison produced no colour samples" if differences.empty?
+
+      differences.sort
     end
 
     def self.lab_thumbnail(image, max_dimension)

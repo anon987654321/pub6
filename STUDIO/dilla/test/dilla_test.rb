@@ -833,6 +833,8 @@ class TestDillaRender < Minitest::Test
   def test_overwrite_is_an_explicit_cli_option
     refute Dilla.parse_cli([]).overwrite
     assert Dilla.parse_cli(["--overwrite"]).overwrite
+    # A switch that stores false is still a known switch (selfie_film passes --no-video).
+    refute Dilla.parse_cli(["--showcase", "--no-video"]).video
   end
 
   def test_render_refuses_existing_take_until_overwrite_is_requested
@@ -1223,19 +1225,19 @@ class TestDillaRoyksoppProfile < Minitest::Test
   end
 end
 
-class TestRG69BrowserContract < Minitest::Test
+class TestTRYMBrowserContract < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def setup
-    @page = File.join(ROOT, "dilla", "rg69", "rg69.html")
+    @page = File.join(ROOT, "dilla", "trym", "trym.html")
     @html = File.read(@page)
     @javascript = @html.sub(/<script id="tone-vendor">.*?<\/script>/m, "")
   end
 
-  def test_rg69_page_is_one_self_contained_file
-    %w[rg69.css rg69.js].each do |stray|
+  def test_trym_page_is_one_self_contained_file
+    %w[trym.css trym.js].each do |stray|
       path = File.join(File.dirname(@page), stray)
-      refute File.exist?(path), "#{stray} must live inside rg69.html, not beside it"
+      refute File.exist?(path), "#{stray} must live inside trym.html, not beside it"
     end
 
     assert_match(/<html[^>]+lang=["']en["']/i, @html)
@@ -1247,7 +1249,7 @@ class TestRG69BrowserContract < Minitest::Test
     refute_match(/\sstyle=["']/i, @html)
   end
 
-  def test_rg69_embeds_the_pinned_tone_distribution_and_license
+  def test_trym_embeds_the_pinned_tone_distribution_and_license
     vendor = File.join(ROOT, "dilla", "vendor", "tone")
     tone = File.read(File.join(vendor, "Tone.min.js"))
     license = File.read(File.join(vendor, "LICENSE.md")).strip
@@ -1260,7 +1262,7 @@ class TestRG69BrowserContract < Minitest::Test
     assert_includes license, "MIT License"
   end
 
-  def test_rg69_starts_sound_from_play_and_loads_the_arrangement_defaults
+  def test_trym_starts_sound_from_play_and_loads_the_arrangement_defaults
     play_handler = @javascript[/\$id\('play'\)\.addEventListener\('click',async\(\)=>\{(.*?)\n\}\);/m, 1]
 
     refute_nil play_handler
@@ -1273,10 +1275,10 @@ class TestRG69BrowserContract < Minitest::Test
     assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
   end
 
-  def test_rg69_schedules_steps_independently_of_tape_wobble
+  def test_trym_schedules_steps_independently_of_tape_wobble
     refute_match(/wobbLFO\.connect\s*\(\s*Tone\.Transport\.bpm\s*\)/, @javascript)
     refute_match(/function applyWobble|applyWobble\(\)|Tone\.Transport\.bpm\.value=aud_\.bpm\*\(/, @javascript)
-    assert_match(/if\(driftLFO\)driftLFO\.frequency\.value=\.05\+aud_\.wobble\/100\*Math\.min\(rg69AudioProfile\.rig\.wobble\.rate_hz,rg69AudioProfile\.effects\.wobble_frequency_cap_hz\);/, @javascript)
+    assert_match(/if\(driftLFO\)driftLFO\.frequency\.value=\.05\+aud_\.wobble\/100\*Math\.min\(trymAudioProfile\.rig\.wobble\.rate_hz,trymAudioProfile\.effects\.wobble_frequency_cap_hz\);/, @javascript)
     assert_includes @javascript, "const now=audioTime(),step=60/aud_.bpm/4;"
     refute_includes @javascript, "Tone.Transport.scheduleRepeat"
     assert_match(/function scheduleLoop\(time\)\{[\s\S]*?const scheduledTime=Number\.isFinite\(time\)\?time:audioTime\(\);[\s\S]*?playStep\(st_\.idx,scheduledTime,/, @javascript)
@@ -1284,7 +1286,7 @@ class TestRG69BrowserContract < Minitest::Test
     assert_match(/widener\.connect\(limiter\);/, @javascript)
   end
 
-  def test_rg69_keeps_accessible_controls_and_bounds_visual_work
+  def test_trym_keeps_accessible_controls_and_bounds_visual_work
     assert_includes @html, 'href="#main-content"'
     assert_includes @html, 'id="main-content"'
     assert_includes @html, "prefers-reduced-motion"

@@ -55,29 +55,34 @@ module Studio
         receipt_root = File.realpath(receipt_root)
         ledger = File.join(subject_directory, ".cache", "training-spend.jsonl")
         if File.file?(ledger) && File.realpath(ledger) == ledger
-          File.readlines(ledger, chomp: true).each do |line|
-            next if line.empty?
-
-            record = JSON.parse(line)
-            raise ArgumentError, "invalid training receipt" unless record.is_a?(Hash)
-
-            cost = record.dig("spend", "calculated_cost_usd_not_invoice")
-            cost = BigDecimal(cost.to_s) unless cost.nil?
-            cost = nil if cost && (!cost.finite? || cost.negative?)
-            rows << {
-              "kind" => "training",
-              "month" => month_of(record["recorded_at"]),
-              "cost_usd" => cost,
-            }
-          rescue JSON::ParserError, ArgumentError, TypeError
-            rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
-          end
+          rows.concat(training_ledger_rows(ledger))
         elsif File.exist?(ledger) || File.symlink?(ledger)
           rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
         end
 
         rows.concat(film_rows(subject_directory, receipt_root:))
       end
+
+      def training_ledger_rows(ledger)
+        File.readlines(ledger, chomp: true).filter_map do |line|
+          next if line.empty?
+
+          record = JSON.parse(line)
+          raise ArgumentError, "invalid training receipt" unless record.is_a?(Hash)
+
+          cost = record.dig("spend", "calculated_cost_usd_not_invoice")
+          cost = BigDecimal(cost.to_s) unless cost.nil?
+          cost = nil if cost && (!cost.finite? || cost.negative?)
+          {
+            "kind" => "training",
+            "month" => month_of(record["recorded_at"]),
+            "cost_usd" => cost,
+          }
+        rescue JSON::ParserError, ArgumentError, TypeError
+          { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
+        end
+      end
+      private_class_method :training_ledger_rows
 
       # Historical renders sit beside the subject directories. Local motion
       # sidecars are not paid predictions; a copied prediction counts once.
@@ -89,34 +94,50 @@ module Studio
         paths = Dir[File.join(File.dirname(subject_directory), "#{subject}_#{FILM_RECEIPT_GLOB}")]
         paths.concat(Dir[File.join(receipt_root, "#{subject}_#{FILM_RECEIPT_GLOB}")])
         paths.concat(Dir[File.join(cache, "**", FILM_RECEIPT_GLOB)]) unless File.symlink?(cache)
+        film_receipt_rows(subject, paths)
+      end
+
+      def film_receipt_rows(subject, paths)
         rows = {}
         paths.sort.uniq.each do |receipt|
-          next unless File.file?(receipt) && File.realpath(receipt) == File.expand_path(receipt)
+          begin
+            next unless File.file?(receipt) && File.realpath(receipt) == File.expand_path(receipt)
 
-          data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
-          raise ArgumentError, "not a receipt object" unless data.is_a?(Hash)
-          next unless data["schema"] == "studio.film_render.v1" && data["subject"] == subject
+            id, row = parse_film_receipt(subject, receipt)
+            next if row.nil?
 
-          prediction = data["provider_prediction"]
-          raise ArgumentError, "missing provider receipt" unless prediction.is_a?(Hash)
-          id = prediction["prediction_id"].to_s
-          cost = prediction["actual_cost_usd"]
-          cost = BigDecimal(cost.to_s) unless cost.nil?
-          cost = nil if cost && (!cost.finite? || cost.negative?)
-          row = { "kind" => "film", "month" => month_of(data["created_at"]), "cost_usd" => cost }
-          if id.empty?
-            rows[receipt] = row.merge("cost_usd" => nil)
-          elsif rows.key?(id) && rows[id] != row
-            month = rows[id]["month"] == row["month"] ? row["month"] : "unknown"
-            rows[id] = row.merge("month" => month, "cost_usd" => nil)
-          else
-            rows[id] = row
+            if id.empty?
+              rows[receipt] = row.merge("cost_usd" => nil)
+            elsif rows.key?(id) && rows[id] != row
+              month = rows[id]["month"] == row["month"] ? row["month"] : "unknown"
+              rows[id] = row.merge("month" => month, "cost_usd" => nil)
+            else
+              rows[id] = row
+            end
+          rescue JSON::ParserError, ArgumentError, SystemCallError
+            rows[receipt] = { "kind" => "film", "month" => "unknown", "cost_usd" => nil }
           end
-        rescue JSON::ParserError, ArgumentError, SystemCallError
-          rows[receipt] = { "kind" => "film", "month" => "unknown", "cost_usd" => nil }
         end
         rows.values
       end
+      private_class_method :film_receipt_rows
+
+      # One film receipt: its prediction id and cost row, or nil when the
+      # sidecar names another schema or subject.
+      def parse_film_receipt(subject, receipt)
+        data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
+        raise ArgumentError, "not a receipt object" unless data.is_a?(Hash)
+        return [nil, nil] unless data["schema"] == "studio.film_render.v1" && data["subject"] == subject
+
+        prediction = data["provider_prediction"]
+        raise ArgumentError, "missing provider receipt" unless prediction.is_a?(Hash)
+        id = prediction["prediction_id"].to_s
+        cost = prediction["actual_cost_usd"]
+        cost = BigDecimal(cost.to_s) unless cost.nil?
+        cost = nil if cost && (!cost.finite? || cost.negative?)
+        [id, { "kind" => "film", "month" => month_of(data["created_at"]), "cost_usd" => cost }]
+      end
+      private_class_method :parse_film_receipt
 
       def month_of(timestamp)
         Time.parse(timestamp.to_s).utc.strftime("%Y-%m")
@@ -197,13 +218,7 @@ module Studio
         if options[:json]
           puts JSON.pretty_generate(result)
         else
-          puts "spend #{result.fetch("month")}: #{result.fetch("state")}"
-          result.fetch("subjects").each do |name, row|
-            puts "  #{name}: $#{row.fetch("total_usd")} across #{row.fetch("priced_receipts")} priced receipts" \
-                 "#{row.fetch("unpriced_receipts").positive? ? " (+#{row.fetch("unpriced_receipts")} unpriced)" : ""}" \
-                 "#{row.fetch("undated_receipts").positive? ? " (+#{row.fetch("undated_receipts")} undated)" : ""}" \
-                 "#{row.fetch("envelope_usd") ? " of $#{row.fetch("envelope_usd")}" : " (no envelope configured)"}: #{row.fetch("state")}"
-          end
+          print_spend_report(result)
         end
         case result.fetch("state")
         when "EXCEEDED" then 1
@@ -214,6 +229,17 @@ module Studio
         warn "spend0: #{error.message}"
         2
       end
+
+      def print_spend_report(result)
+        puts "spend #{result.fetch("month")}: #{result.fetch("state")}"
+        result.fetch("subjects").each do |name, row|
+          puts "  #{name}: $#{row.fetch("total_usd")} across #{row.fetch("priced_receipts")} priced receipts" \
+               "#{row.fetch("unpriced_receipts").positive? ? " (+#{row.fetch("unpriced_receipts")} unpriced)" : ""}" \
+               "#{row.fetch("undated_receipts").positive? ? " (+#{row.fetch("undated_receipts")} undated)" : ""}" \
+               "#{row.fetch("envelope_usd") ? " of $#{row.fetch("envelope_usd")}" : " (no envelope configured)"}: #{row.fetch("state")}"
+        end
+      end
+      private_class_method :print_spend_report
     end
   end
 end

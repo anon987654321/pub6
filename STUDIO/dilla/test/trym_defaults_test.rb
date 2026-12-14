@@ -3,7 +3,7 @@
 require_relative "../../repligen/test/minitest_helper"
 require "json"
 
-# RG-69 is one HTML file with inline JavaScript and CSS, and a person meets it
+# TRYM3000 is one HTML file with inline JavaScript and CSS, and a person meets it
 # through the defaults, not the sliders. Three things have gone wrong before and
 # are worth holding still: the panel can drift from the engine (so it shows one
 # number while the machine plays another), a boot style can name a pattern key
@@ -15,11 +15,11 @@ require "json"
 # This reads the source as text and asserts they agree. It never runs
 # the page: the sequencer is Tone.js and a browser, and the contract here is the
 # boot state the sources declare, which is exactly what drifted.
-class TestRg69Defaults < Minitest::Test
+class TestTrymDefaults < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   # The page is one self-contained file: its styles and its application code
-  # live inside rg69.html, so the engine and the stylesheet are read from it.
-  HTML = File.join(ROOT, "dilla", "rg69", "rg69.html")
+  # live inside trym.html, so the engine and the stylesheet are read from it.
+  HTML = File.join(ROOT, "dilla", "trym", "trym.html")
   JS = HTML
   CSS = HTML
   TONE = File.join(ROOT, "dilla", "vendor", "tone", "Tone.min.js")
@@ -37,9 +37,9 @@ class TestRg69Defaults < Minitest::Test
   def test_panel_controls_are_driven_by_engine_state_and_mapped_back
     CONTROLS.each do |name|
       assert_operator range_value(name), :>, 0,
-                      "rg69.html ##{name} is missing or has no usable range default"
+                      "trym.html ##{name} is missing or has no usable range default"
       assert_includes js, "$id('#{name}').value=aud_.#{name};",
-                      "rg69.html ##{name} is not written from engine state at boot"
+                      "trym.html ##{name} is not written from engine state at boot"
       assert_includes js, "id==='#{name}')aud_.#{name}=v;",
                       "moving ##{name} does not reach the engine state"
     end
@@ -49,7 +49,7 @@ class TestRg69Defaults < Minitest::Test
 
   def test_boot_patterns_exist_in_the_tables
     filter = js[/const bootStyleCandidates=STYLES\.filter\(style=>\{(.*?)\n\}\);/m, 1] or
-             raise "no boot style filter in rg69.js"
+             raise "no boot style filter in trym.js"
     assert_includes filter, "DRUM_PATTERNS[style.d]"
     assert_includes filter, "BASS_PATS[style.b]"
     assert_includes filter, "KEYS_PATS[style.k]"
@@ -84,7 +84,7 @@ class TestRg69Defaults < Minitest::Test
   def test_local_profile_and_clock_do_not_require_a_worker_or_fetch
     assert_includes js, "kick:Tone.mtof(24+Number(kit.kick.tune))"
     assert_includes js, 'const httpPage=location.protocol==="http:"||location.protocol==="https:";'
-    assert_match(/const rg69AudioProfileReady=!httpPage\|\|location\.origin==="null"\s*\?Promise\.resolve\(\)/, js)
+    assert_match(/const trymAudioProfileReady=!httpPage\|\|location\.origin==="null"\s*\?Promise\.resolve\(\)/, js)
     assert_includes js, 'if((!httpPage||location.origin==="null")&&!fileClockConfigured)'
     assert_includes js, 'Tone.setContext(new Tone.Context({context:native,clockSource:"timeout",lookAhead:.15,updateInterval:.025}));'
   end
@@ -97,7 +97,7 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "const limit=Math.min(.025,sixteenth/4);"
   end
 
-  def test_rg69_swing_uses_the_same_mpc_curve_as_dilla
+  def test_trym_swing_uses_the_same_mpc_curve_as_dilla
     assert_includes js, "function swingOffsetSeconds(stepIdx,sixteenth,intensity,enabled)"
     assert_includes js, "if(!enabled||stepIdx%2===0)return 0;"
     assert_includes js, "const mpcSwing=50+Math.max(0,Math.min(100,Number(intensity)||0))*0.16;"
@@ -233,12 +233,12 @@ class TestRg69Defaults < Minitest::Test
   end
 
   def test_opaque_origins_do_not_abort_cross_tab_or_theme_storage_startup
-    assert_match(/let bc=null;\s*try\{\s*if\("BroadcastChannel"in window\)bc=new BroadcastChannel\("rg69"\);?\s*\}catch\(error\)\{/, js)
+    assert_match(/let bc=null;\s*try\{\s*if\("BroadcastChannel"in window\)bc=new BroadcastChannel\("trym"\);?\s*\}catch\(error\)\{/, js)
     assert_includes js, "function readStorage(key){try{return window.localStorage.getItem(key)}catch(error){return null}}"
     assert_includes js, "function writeStorage(key,value){try{window.localStorage.setItem(key,value);return true}catch(error){return false}}"
     assert_includes js, "function removeStorage(key){try{window.localStorage.removeItem(key);return true}catch(error){return false}}"
-    assert_includes js, "writeStorage('rg69_theme',st_.theme)"
-    assert_includes js, "const savedTheme=readStorage('rg69_theme')||'light';"
+    assert_includes js, "writeStorage('trym_theme',st_.theme)"
+    assert_includes js, "const savedTheme=readStorage('trym_theme')||'dark';"
     assert_equal 3, js.scan(/window\.localStorage\./).size,
                  "every storage access must remain inside one guarded helper"
   end
@@ -253,7 +253,7 @@ class TestRg69Defaults < Minitest::Test
     refute_includes tone, "const xm=w().transport;const wm=w().destination,bm=w().destination;const Tm=w().listener;const Sm=w().draw;const km=w();"
   end
 
-  def test_rg69_does_not_construct_tone_audio_worklet_reverbs
+  def test_trym_does_not_construct_tone_audio_worklet_reverbs
     refute_match(/Tone\.(?:Freeverb|JCReverb)/, js,
                  "both reverbs instantiate FeedbackCombFilter AudioWorklets, which fail on blob:null origins")
     refute_match(/['"](?:Freeverb|JCReverb)['"]/, js)
@@ -314,8 +314,8 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "new Tone.FeedbackDelay("
   end
 
-  def test_rg69_tonejs_adapter_reuses_declared_dilla_kit_voice_and_rig
-    profile = dilla_data.fetch("tonejs_profiles").fetch("rg69")
+  def test_trym_tonejs_adapter_reuses_declared_dilla_kit_voice_and_rig
+    profile = dilla_data.fetch("tonejs_profiles").fetch("trym")
     source = profile.fetch("source")
 
     assert_equal "kit_break", source.fetch("kit")
@@ -328,8 +328,8 @@ class TestRg69Defaults < Minitest::Test
       assert profile.fetch("tone").key?(lane), "Tone.js adapter is missing #{lane}"
     end
     assert_includes js, 'fetch("../data/dilla.json"'
-    assert_includes js, "function resolveRG69AudioProfile(data)"
-    assert_includes js, "RG69_AUDIO_FALLBACK"
+    assert_includes js, "function resolveTRYMAudioProfile(data)"
+    assert_includes js, "TRYM_AUDIO_FALLBACK"
   end
 
   def test_live_and_offline_use_the_same_profile_driven_instrument_builder
@@ -342,7 +342,7 @@ class TestRg69Defaults < Minitest::Test
     assert_equal 2, js.scan(/createToneInstruments\(patches(?:=\{\})?\)/).size
   end
 
-  def test_rg69_kit_tuning_and_voice_fx_are_shared_by_live_and_wav_paths
+  def test_trym_kit_tuning_and_voice_fx_are_shared_by_live_and_wav_paths
     assert_includes js, "pitch.kick"
     assert_includes js, "pitch.kickSub"
     assert_includes js, "pitch.kickBody"
@@ -355,8 +355,8 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "profile.rig.delay.feedback"
     assert_includes js, "profile.rig.delay.lowpass"
   end
-  def test_rg69_stereo_pan_and_vinyl_rig_apply_in_live_and_offline
-    assert_includes js, "const panners=createRG69Panners();"
+  def test_trym_stereo_pan_and_vinyl_rig_apply_in_live_and_offline
+    assert_includes js, "const panners=createTRYMPanners();"
     assert_includes js, "profile.rig.vinyl.level"
     assert_includes js, "profile.rig.vinyl.crackle"
     assert_includes js, "vinylFlt.connect(masterG)"
@@ -376,8 +376,8 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "if(tapeSat)smooth(tapeSat.wet,liveGraph?.analog?0:aud_.tape/100*.65);"
     assert_includes js, "if(liveGraph?.drumDrive)smooth(liveGraph.drumDrive.wet,aud_.drive/100*.75);"
     assert_includes js, "drumDrive.connect(drumG);"
-    assert_includes js, "rg69AudioProfileLocked=true;"
-    refute_includes js, "await rg69AudioProfileReady"
+    assert_includes js, "trymAudioProfileLocked=true;"
+    refute_includes js, "await trymAudioProfileReady"
   end
 
 
@@ -415,7 +415,7 @@ class TestRg69Defaults < Minitest::Test
   def test_console_bridge_and_audio_probe
     assert_includes html, '<script id="console-bridge">'
     assert_operator html.index('<script id="console-bridge">'), :<, html.index('<script id="tone-vendor">')
-    assert_includes js, "window.rg69ConsoleSink=mirrorConsole;"
+    assert_includes js, "window.trymConsoleSink=mirrorConsole;"
     assert_includes html, 'id="copy-log"'
     assert_includes html, 'id="audio-test"'
     assert_includes js, "gain.connect(ctx.destination);"
@@ -452,7 +452,7 @@ class TestRg69Defaults < Minitest::Test
     assert_includes apply, "PARAMS.COMP_RATIO_MAX"
   end
 
-  def test_rg69_front_panel_has_a_numbered_step_ruler
+  def test_trym_front_panel_has_a_numbered_step_ruler
     assert_includes html, 'class="machine_header"'
     assert_includes html, 'class="studio_module"'
     assert_includes css, '.machine_header'
@@ -522,7 +522,7 @@ class TestRg69Defaults < Minitest::Test
 
   def range_value(name)
     match = html.match(/id="#{Regexp.escape(name)}"\s+type="range"[^>]*\bvalue="([\d.]+)"/)
-    raise "rg69.html has no range ##{name}" unless match
+    raise "trym.html has no range ##{name}" unless match
 
     match[1].to_f
   end
@@ -541,9 +541,9 @@ class TestRg69Defaults < Minitest::Test
 end
 
 # Regression coverage for the failure mode and the visible interaction states.
-class TestRg69PlaybackRecovery < Minitest::Test
+class TestTrymPlaybackRecovery < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-  JS = File.join(ROOT, "dilla", "rg69", "rg69.html")
+  JS = File.join(ROOT, "dilla", "trym", "trym.html")
   CSS = JS
 
   def js = File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")

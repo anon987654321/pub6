@@ -11,7 +11,8 @@ class TestLoraLocalMigration < Minitest::Test
   Migration = Studio::Lora::LocalMigration
 
   def with_repositories
-    Dir.mktmpdir("studio-lora-migration-") do |root|
+    Dir.mktmpdir("studio-lora-migration-") do |tmp|
+      root = File.realpath(tmp)
       source = File.join(root, "pub4")
       destination = File.join(root, "pub5", "STUDIO", "lora")
       FileUtils.mkdir_p(File.join(source, ".git"))

@@ -92,13 +92,25 @@ module Studio
       def detect(path, width: nil, height: nil)
         require_runtime!
         width, height, = image(path) if width.nil? || height.nil?
-        ratio = height.to_f / width
-        new_height, new_width = if ratio > 1.0
-                                  [INPUT_SIZE, (INPUT_SIZE / ratio).to_i]
-                                else
-                                  [(INPUT_SIZE * ratio).to_i, INPUT_SIZE]
-                                end
+        new_height, new_width = scaled_dimensions(width, height)
         scale = new_height.to_f / height
+        output = raw_detections(path, new_width, new_height)
+        nms(scaled_detections(output, scale)).sort_by { |detection| -area(detection["bbox"]) }
+      end
+
+      def scaled_dimensions(width, height)
+        ratio = height.to_f / width
+        if ratio > 1.0
+          [INPUT_SIZE, (INPUT_SIZE / ratio).to_i]
+        else
+          [(INPUT_SIZE * ratio).to_i, INPUT_SIZE]
+        end
+      end
+      private_class_method :scaled_dimensions
+
+      # Downscale and pad one frame to the network's input size, then run the
+      # SCRFD detector over it.
+      def raw_detections(path, new_width, new_height)
         frame, stderr, status = Studio::Subprocess.capture3(
           {}, "ffmpeg", "-v", "error", "-i", path,
           "-vf", "scale=#{new_width}:#{new_height},pad=#{INPUT_SIZE}:#{INPUT_SIZE}:0:0:black",
@@ -109,7 +121,11 @@ module Studio
         pixels = Numo::UInt8.from_string(frame).reshape(INPUT_SIZE, INPUT_SIZE, 3).cast_to(Numo::SFloat)
         input = Numo::SFloat.zeros(1, 3, INPUT_SIZE, INPUT_SIZE)
         3.times { |channel| input[0, channel, true, true] = (pixels[true, true, channel] - 127.5) / 128.0 }
-        output = detector.predict({ "input.1" => input })
+        detector.predict({ "input.1" => input })
+      end
+      private_class_method :raw_detections
+
+      def scaled_detections(output, scale)
         detections = []
         STRIDES.each_with_index do |stride, index|
           centers = anchor_centers(stride)
@@ -129,8 +145,9 @@ module Studio
             }
           end
         end
-        nms(detections).sort_by { |detection| -area(detection["bbox"]) }
+        detections
       end
+      private_class_method :scaled_detections
 
       def anchor_centers(stride)
         side = INPUT_SIZE / stride

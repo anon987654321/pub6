@@ -59,30 +59,33 @@ module Studio
           raise ArgumentError, "invalid video preset entry: #{name.inspect}"
         end
 
-        filters = spec["filters"]
-        unless filters.is_a?(Array) && filters.all? { |filter| filter.is_a?(String) && !filter.strip.empty? }
-          raise ArgumentError, "video preset #{name.inspect} needs a list of non-empty filter strings"
-        end
-
-        # A preset may name a .cube in the repository. Resolving it here keeps
-        # the path out of the filter string, where a relative path would depend
-        # on the caller's working directory.
-        lut = spec["lut"]
-        if lut
-          raise ArgumentError, "video preset #{name.inspect} names an unreadable LUT" unless lut.is_a?(String)
-
-          path = File.expand_path(lut, File.expand_path("../..", __dir__))
-          raise ArgumentError, "video preset #{name.inspect} LUT is missing: #{path}" unless File.file?(path)
-
-          # This build of ffmpeg names the option `file`; newer ones rename it
-          # `filename`, and the older name is accepted by neither.
-          filters += ["lut3d=file=#{path}:interp=tetrahedral"]
-        end
-
-        result[name] = filters.freeze
+        result[name] = validated_video_filters(name, spec).freeze
       end.freeze
     rescue Psych::Exception => error
       raise ArgumentError, "video grade catalogue is invalid: #{error.message}"
+    end
+
+    def validated_video_filters(name, spec)
+      filters = spec["filters"]
+      unless filters.is_a?(Array) && filters.all? { |filter| filter.is_a?(String) && !filter.strip.empty? }
+        raise ArgumentError, "video preset #{name.inspect} needs a list of non-empty filter strings"
+      end
+
+      # A preset may name a .cube in the repository. Resolving it here keeps
+      # the path out of the filter string, where a relative path would depend
+      # on the caller's working directory.
+      lut = spec["lut"]
+      if lut
+        raise ArgumentError, "video preset #{name.inspect} names an unreadable LUT" unless lut.is_a?(String)
+
+        path = File.expand_path(lut, File.expand_path("../..", __dir__))
+        raise ArgumentError, "video preset #{name.inspect} LUT is missing: #{path}" unless File.file?(path)
+
+        # This build of ffmpeg names the option `file`; newer ones rename it
+        # `filename`, and the older name is accepted by neither.
+        filters += ["lut3d=file=#{path}:interp=tetrahedral"]
+      end
+      filters
     end
 
     # Preserve the public constant for existing callers, but derive it from
@@ -433,10 +436,28 @@ module Studio
       def run(argv)
         return Studio::Api.respond(api_actions, argv:) if Studio::Api.requested?(argv)
 
-        options = { stills: [], clips: [], size: DEFAULT_SIZE, fps: DEFAULT_FPS,
-                    still_seconds: DEFAULT_STILL_SECONDS, clip_seconds: DEFAULT_CLIP_SECONDS,
-                    crossfade: DEFAULT_CROSSFADE, look: "dilla_heavy" }
-        parser = OptionParser.new do |opts|
+        options = default_cli_options
+        build_option_parser(options).parse!(argv)
+
+        if options[:list_looks]
+          puts Studio::Promo.looks.keys.sort
+          exit 0
+        end
+
+        adopt_subject_segments(options)
+        abort_unless_renderable!(options)
+
+        report_render(options)
+      end
+
+      def default_cli_options
+        { stills: [], clips: [], size: DEFAULT_SIZE, fps: DEFAULT_FPS,
+          still_seconds: DEFAULT_STILL_SECONDS, clip_seconds: DEFAULT_CLIP_SECONDS,
+          crossfade: DEFAULT_CROSSFADE, look: "dilla_heavy" }
+      end
+
+      def build_option_parser(options)
+        OptionParser.new do |opts|
           opts.banner = "usage: ruby STUDIO/repligen/promo.rb --still FILE... --audio TRACK --out FILE.mp4"
           opts.on("--still FILE", "a still to include (repeatable)") { |value| options[:stills] << value }
           opts.on("--clip FILE", "a clip to include (repeatable)") { |value| options[:clips] << value }
@@ -455,22 +476,23 @@ module Studio
           opts.on("--looks", "list the available looks and exit") { options[:list_looks] = true }
           opts.on("-h", "--help") { puts opts; exit 0 }
         end
-        parser.parse!(argv)
+      end
 
-        if options[:list_looks]
-          puts Studio::Promo.looks.keys.sort
-          exit 0
-        end
+      def adopt_subject_segments(options)
+        return unless options[:subject] && options[:stills].empty? && options[:clips].empty?
 
-        if options[:subject] && options[:stills].empty? && options[:clips].empty?
-          chosen = Studio::Promo.segments_for_subject(options[:subject])
-          options[:clips] = chosen.select { |segment| segment.fetch(:kind) == "clip" }.map { |segment| segment.fetch(:path) }
-          options[:stills] = chosen.select { |segment| segment.fetch(:kind) == "still" }.map { |segment| segment.fetch(:path) }
-        end
+        chosen = Studio::Promo.segments_for_subject(options[:subject])
+        options[:clips] = chosen.select { |segment| segment.fetch(:kind) == "clip" }.map { |segment| segment.fetch(:path) }
+        options[:stills] = chosen.select { |segment| segment.fetch(:kind) == "still" }.map { |segment| segment.fetch(:path) }
+      end
+
+      def abort_unless_renderable!(options)
         abort "promo: no stills or clips (use --still, --clip or --subject)" if options[:stills].empty? && options[:clips].empty?
         abort "promo: --audio is required" unless options[:audio]
         abort "promo: --out is required" unless options[:out]
+      end
 
+      def report_render(options)
         out = Studio::Promo.render(**options.reject { |key, _| key == :list_looks || key == :subject })
         segments = Studio::Promo.segments_for(stills: options[:stills], clips: options[:clips],
                                               still_seconds: options[:still_seconds],

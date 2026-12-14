@@ -20,6 +20,11 @@ request; apps.yml records where to recover them.
 
 Ideas in apps.horizon.yml are not active work. See [backlog](TODO.md)
 for outstanding acceptance. Historical operator references are not active commands.
+
+Launch priorities: fast first render, reliable core journeys, mobile interaction,
+accessibility and real commerce attribution. Measure latency, memory and errors
+before adding infrastructure. Keep new services off the critical request path.
+Treat new mobile and spatial features as proposals until tested.
 Read this tree's CLAUDE.md and each app's AGENTS.md; preserve product voice
 and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 
@@ -185,7 +190,35 @@ Refresh daily. The new cards expire after two days without fresh inventory.
 Do not share snapshots across different publisher sites. To disable catalogue
 placements, clear the approved-host list and restart the app. Verify a real
 click and the resulting attribution with Tradedoubler before claiming revenue.
-The export/transfer schedule is an operator responsibility until automated.
+For daily delivery from your Mac, create `~/.config/pub6/affiliate/` (mode
+700) and one private JSON file (mode 600) per approved app, `brgen.json` or
+`amber.json`. Each contains the matching `TRADEDOUBLER_SITE_ID`,
+`TRADEDOUBLER_APPROVED_HOSTS`, `TRADEDOUBLER_MARKET` and
+`TRADEDOUBLER_PRODUCTS_TOKEN` strings. Optionally include the VOUCHERS token,
+feed IDs and language under their environment-variable names. Never commit
+these files.
+
+From clean main with the locked gems installed and the snapshot loader already
+deployed:
+
+```zsh
+ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all
+ruby MASTER/tools/rails/operator/affiliate_catalogue.rb all --schedule
+```
+
+Use `brgen` or `amber` instead of `all` for a single refresh. The scheduled
+run creates temporary, private SQLite test databases and checks isolation before schema load,
+then delivers through the existing host identity, apply lock and resource
+admission. It does not restart apps, migrate production or import on vm23.
+The Mac must be available for delivery; failed refreshes do not extend freshness.
+Inspect `~/.config/pub6/affiliate/affiliate.log`. Activation and a verified
+first delivery are still required.
+
+Each approved publisher can receive conversion events at `/webhooks/tradedoubler`
+on its own app. Configure a distinct `TRADEDOUBLER_WEBHOOK_SECRET` per app,
+include `siteId`, `transactionId`, `orderNumber`, `messageTypeId`, `epi`,
+`currencyId` and `publisherCommission` in the subscription, and verify a real
+conversion before treating the attribution report as revenue evidence.
 
 ## Check or repair
 

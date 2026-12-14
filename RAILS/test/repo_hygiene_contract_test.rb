@@ -121,7 +121,7 @@ class RepoHygieneContractTest < Minitest::Test
       assert File.file?(File.join(REPO_ROOT, rel)), "missing #{rel}"
     end
     assert_empty git_files("OPENBSD").reject { |path|
-      path == "OPENBSD/README.md" || path == "OPENBSD/data/root.crontab" || path.start_with?("OPENBSD/mirror/")
+      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab].include?(path) || path.start_with?("OPENBSD/mirror/")
     }, "operator tooling belongs in MASTER, not the host image"
   end
 

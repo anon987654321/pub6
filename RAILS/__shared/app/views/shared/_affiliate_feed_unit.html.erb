@@ -8,7 +8,8 @@
 <% visible_deals = visible_deals.rotate(band * 6).first(6) if brgen_surface && !post_feed %>
 <% visible_deals = visible_deals.rotate([local_assigns[:position].to_i - 1, 0].max).first(1) if post_feed && visible_deals.any? %>
 <% route = "#{params[:controller]}##{params[:action]}" %>
-<% click_epi = Shared::LinkConverter.request_epi(route: route) %>
+<% click_epi = Shared::LinkConverter.request_epi(route: route, surface: local_assigns[:surface]) %>
+<% visible_deals = visible_deals.map { |deal| deal.source == "tradedoubler" && Shared::Tradedoubler.tracking_url?(deal.click_url) ? deal.with(click_url: Shared::LinkConverter.append_epi(deal.click_url, epi: click_epi)) : deal } %>
 <% if visible_deals.any? %>
   <% unit_classes = ["affiliate_feed_unit",
                      ("affiliate_feed_unit--brgen affiliate_feed_unit--collage" if brgen_surface && !post_feed),
@@ -41,7 +42,7 @@
         controller: "outbound-click",
         action: "click->outbound-click#record",
         outbound_click_url_value: deal.click_url,
-        outbound_click_merchant_value: affiliate_program_label(deal),
+        outbound_click_merchant_value: deal.merchant.presence || affiliate_program_label(deal),
         outbound_click_surface_value: local_assigns[:surface].presence || "affiliate_feed",
         outbound_click_epi_value: click_epi
       } %>
@@ -127,7 +128,7 @@
            data-controller="outbound-click"
            data-action="click->outbound-click#record"
            data-outbound-click-url-value="<%= deal.click_url %>"
-           data-outbound-click-merchant-value="<%= affiliate_program_label(deal) %>"
+           data-outbound-click-merchant-value="<%= deal.merchant.presence || affiliate_program_label(deal) %>"
            data-outbound-click-surface-value="<%= local_assigns[:surface].presence || "affiliate_feed" %>"
            data-outbound-click-epi-value="<%= click_epi %>"
            data-parallax-tilt-target="tile"

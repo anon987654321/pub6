@@ -110,67 +110,82 @@ module PostproBootstrap
     end
   end
 
+  def self.libvips_installed?
+    system("pkg-config", "--exists", "vips", out: File::NULL, err: File::NULL)
+  end
+
   def self.probe_and_install_libvips
     dmesg "probing libvips installation..."
 
-    if system("pkg-config", "--exists", "vips", out: File::NULL, err: File::NULL)
+    if libvips_installed?
       dmesg "OK libvips already installed"
       return true
     end
 
-    # Detect package manager and attempt install
-    os = RbConfig::CONFIG["host_os"]
-    case os
-    when /darwin/
-      if Studio::Subprocess.on_path?("brew")
-        dmesg "attempting: brew install vips"
-        system("brew", "install", "vips")
-      else
-        dmesg "ERROR homebrew not found, install manually: brew install vips"
-      end
-    when /linux/
-      if Studio::Subprocess.on_path?("apt")
-        dmesg "attempting: apt install libvips-dev"
-        system("apt", "update") && system("apt", "install", "-y", "libvips-dev")
-      elsif Studio::Subprocess.on_path?("dnf")
-        dmesg "attempting: dnf install vips-devel"
-        system("dnf", "install", "-y", "vips-devel")
-      elsif Studio::Subprocess.on_path?("yum")
-        dmesg "attempting: yum install vips-devel"
-        system("yum", "install", "-y", "vips-devel")
-      elsif Studio::Subprocess.on_path?("apk")
-        dmesg "attempting: apk add vips-dev"
-        system("apk", "add", "vips-dev")
-      elsif Studio::Subprocess.on_path?("pacman")
-        dmesg "attempting: pacman -S libvips"
-        system("pacman", "-S", "--noconfirm", "libvips")
-      else
-        dmesg "ERROR no supported package manager found"
-      end
-    when /openbsd/
-      if Studio::Subprocess.on_path?("pkg_add")
-        dmesg "attempting: pkg_add libvips"
-        if Process.uid.zero?
-          system("pkg_add", "-I", "libvips")
-        elsif Studio::Subprocess.on_path?("doas")
-          system("doas", "-n", "pkg_add", "-I", "libvips")
-        else
-          dmesg "ERROR pkg_add needs root or doas"
-        end
-      else
-        dmesg "ERROR pkg_add not found"
-      end
-    else
-      dmesg "ERROR unsupported OS: #{os}"
-    end
+    install_libvips_for(RbConfig::CONFIG["host_os"])
+    verify_libvips_installation
+  end
 
-    # Verify installation
-    if system("pkg-config", "--exists", "vips", out: File::NULL, err: File::NULL)
+  def self.verify_libvips_installation
+    if libvips_installed?
       dmesg "OK libvips installation successful"
       true
     else
       dmesg "ERROR libvips installation failed"
       false
+    end
+  end
+
+  def self.install_libvips_for(os)
+    case os
+    when /darwin/ then install_libvips_on_darwin
+    when /linux/ then install_libvips_on_linux
+    when /openbsd/ then install_libvips_on_openbsd
+    else dmesg "ERROR unsupported OS: #{os}"
+    end
+  end
+
+  # Detect package manager and attempt install
+  def self.install_libvips_on_darwin
+    if Studio::Subprocess.on_path?("brew")
+      dmesg "attempting: brew install vips"
+      system("brew", "install", "vips")
+    else
+      dmesg "ERROR homebrew not found, install manually: brew install vips"
+    end
+  end
+
+  def self.install_libvips_on_linux
+    if Studio::Subprocess.on_path?("apt")
+      dmesg "attempting: apt install libvips-dev"
+      system("apt", "update") && system("apt", "install", "-y", "libvips-dev")
+    elsif Studio::Subprocess.on_path?("dnf")
+      dmesg "attempting: dnf install vips-devel"
+      system("dnf", "install", "-y", "vips-devel")
+    elsif Studio::Subprocess.on_path?("yum")
+      dmesg "attempting: yum install vips-devel"
+      system("yum", "install", "-y", "vips-devel")
+    elsif Studio::Subprocess.on_path?("apk")
+      dmesg "attempting: apk add vips-dev"
+      system("apk", "add", "vips-dev")
+    elsif Studio::Subprocess.on_path?("pacman")
+      dmesg "attempting: pacman -S libvips"
+      system("pacman", "-S", "--noconfirm", "libvips")
+    else
+      dmesg "ERROR no supported package manager found"
+    end
+  end
+
+  def self.install_libvips_on_openbsd
+    return dmesg "ERROR pkg_add not found" unless Studio::Subprocess.on_path?("pkg_add")
+
+    dmesg "attempting: pkg_add libvips"
+    if Process.uid.zero?
+      system("pkg_add", "-I", "libvips")
+    elsif Studio::Subprocess.on_path?("doas")
+      system("doas", "-n", "pkg_add", "-I", "libvips")
+    else
+      dmesg "ERROR pkg_add needs root or doas"
     end
   end
 

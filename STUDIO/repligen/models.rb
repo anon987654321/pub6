@@ -72,30 +72,10 @@ module Studio
 
         spec = film_engine(name)
         pricing = spec.fetch("pricing")
-        raw_duration = input_value(input, "duration") || 5
-        valid_integer = raw_duration.is_a?(Integer) || raw_duration.to_s.match?(/\A\d+\z/)
-        raise ArgumentError, "MiniMax video duration must be an integer from 4 to 15 seconds" unless valid_integer
-
-        duration = Integer(raw_duration)
-        raise ArgumentError, "MiniMax video duration must be an integer from 4 to 15 seconds" unless duration.between?(4, 15)
-
-        rates = pricing.fetch("usd_per_second")
+        duration = validated_video_duration!(input)
         resolution = input_value(input, "resolution") || "768P"
-        list_rate = rates.is_a?(Hash) ? Float(rates.fetch(resolution.to_s)) : Float(rates)
-        promotion = Date.iso8601(pricing.fetch("promotion_until"))
-        promotional = today <= promotion
-        rate = if promotional
-                 promo = pricing.fetch("promotional_usd_per_second")
-                 promo.is_a?(Hash) ? Float(promo.fetch(resolution.to_s)) : Float(promo)
-               else
-                 list_rate
-               end
-
-        references = Array(input_value(input, "reference_video_urls"))
-        max_references = Integer(pricing.fetch("max_reference_videos", 3))
-        raise ArgumentError, "too many MiniMax reference videos (max #{max_references})" if references.length > max_references
-
-        reference_seconds = references.empty? ? 0 : Float(pricing.fetch("max_reference_video_seconds", 15))
+        rate, promotional, promotion = effective_rate(pricing, resolution, today)
+        reference_seconds = reserved_reference_seconds(pricing, input)
         {
           "estimated_cost_usd" => (duration + reference_seconds) * rate,
           "rate_source" => promotional ? "promotional" : "list",
@@ -105,6 +85,39 @@ module Studio
           "duration_seconds" => duration,
           "reference_video_seconds_reserved" => reference_seconds,
         }
+      end
+
+      def validated_video_duration!(input)
+        raw_duration = input_value(input, "duration") || 5
+        valid_integer = raw_duration.is_a?(Integer) || raw_duration.to_s.match?(/\A\d+\z/)
+        raise ArgumentError, "MiniMax video duration must be an integer from 4 to 15 seconds" unless valid_integer
+
+        duration = Integer(raw_duration)
+        raise ArgumentError, "MiniMax video duration must be an integer from 4 to 15 seconds" unless duration.between?(4, 15)
+
+        duration
+      end
+
+      def effective_rate(pricing, resolution, today)
+        rates = pricing.fetch("usd_per_second")
+        list_rate = rates.is_a?(Hash) ? Float(rates.fetch(resolution.to_s)) : Float(rates)
+        promotion = Date.iso8601(pricing.fetch("promotion_until"))
+        promotional = today <= promotion
+        rate = if promotional
+                 promo = pricing.fetch("promotional_usd_per_second")
+                 promo.is_a?(Hash) ? Float(promo.fetch(resolution.to_s)) : Float(promo)
+               else
+                 list_rate
+               end
+        [rate, promotional, promotion]
+      end
+
+      def reserved_reference_seconds(pricing, input)
+        references = Array(input_value(input, "reference_video_urls"))
+        max_references = Integer(pricing.fetch("max_reference_videos", 3))
+        raise ArgumentError, "too many MiniMax reference videos (max #{max_references})" if references.length > max_references
+
+        references.empty? ? 0 : Float(pricing.fetch("max_reference_video_seconds", 15))
       end
 
       # Reserve before the paid request under one process-wide lock, so

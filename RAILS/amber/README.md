@@ -46,6 +46,11 @@ garment imagery. Align the masthead mark, editorial navigation and look rail to 
 `--feed-max` reading measure; Amber's scale and pacing are the variation, not a separate shell.
 Amber should feel like a considered fashion editorial, not a retailer.
 
+Explore Tise-inspired mobile discovery: photographic cards, clear garment
+attributes, quick saves, accessible gestures and selective secondhand discovery.
+Keep the private wardrobe central. Measure interaction and loading latency;
+new shopping or spatial features require evidence before launch claims.
+
 ## Product boundary
 
 Amber is a private wardrobe companion, not a fashion storefront. It helps its owner

@@ -82,12 +82,22 @@ module Shared
       return url if url.blank? || epi.blank?
 
       uri = URI(url)
-      params = URI.decode_www_form(uri.query.to_s)
-      params << [ "epi", epi ]
-      params << [ "epi2", epi2 ] if epi2.present?
-      uri.query = URI.encode_www_form(params)
+      query = uri.query.to_s
+      # The matrix tracker is an opaque sequence, not form-urlencoded pairs.
+      if query.match?(/\A(?:a|p|g|ttid|product)\(/) && already_tracked?(url)
+        prefix, destination = query.split("url(", 2)
+        prefix = prefix.gsub(/epi2?\([^)]*\)/, "")
+        prefix += "epi(#{URI.encode_www_form_component(epi).gsub('+', '%20')})"
+        prefix += "epi2(#{URI.encode_www_form_component(epi2).gsub('+', '%20')})" if epi2.present?
+        uri.query = destination ? "#{prefix}url(#{destination}" : prefix
+      else
+        params = URI.decode_www_form(query).reject { |key, _| %w[epi epi2].include?(key) }
+        params << [ "epi", epi ]
+        params << [ "epi2", epi2 ] if epi2.present?
+        uri.query = URI.encode_www_form(params)
+      end
       uri.to_s
-    rescue URI::InvalidURIError
+    rescue URI::InvalidURIError, ArgumentError
       url
     end
 
@@ -132,7 +142,7 @@ module Shared
       rescue URI::InvalidURIError
         ""
       end
-      host.end_with?("tradedoubler.com")
+      host == "tradedoubler.com" || host.end_with?(".tradedoubler.com")
     end
 
     # Ad blockers target tradedoubler.com by hostname, so the script is served

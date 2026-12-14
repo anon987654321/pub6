@@ -61,17 +61,8 @@ module Postpro
       receipt = JSON.parse(File.read(sidecar_path, encoding: "UTF-8"))
       raise Error, "not a grade receipt" unless receipt["schema"] == "postpro.grade.v2"
 
-      preset = receipt["preset"].to_s
-      seed = receipt["seed"]
-      input = receipt["input"].to_s
-      expected_input = receipt["input_sha256"].to_s
-      expected_output = receipt["output_sha256"].to_s
-      if preset.empty? || seed.nil? || expected_output.empty?
-        return { "state" => "NOT_VERIFIABLE", "reason" => "receipt lacks preset, seed or output hash" }
-      end
-      unless File.file?(input) && !File.symlink?(input) && Digest::SHA256.file(input).hexdigest == expected_input
-        return { "state" => "NOT_VERIFIABLE", "reason" => "input no longer holds the bytes the receipt recorded" }
-      end
+      preset, seed, input, expected_output, problem = receipt_fields(receipt)
+      return problem if problem
 
       replayed = replay(input, preset, seed)
       state = verdict(
@@ -79,6 +70,31 @@ module Postpro
         current_version: grade_version,
         byte_match: Digest::SHA256.file(replayed).hexdigest == expected_output
       )
+      verify_result(sidecar_path, state, preset, seed, receipt)
+    rescue JSON::ParserError => error
+      { "state" => "NOT_VERIFIABLE", "reason" => "sidecar is not valid JSON: #{error.message}" }
+    ensure
+      FileUtils.remove_entry(@scratch) if @scratch && File.directory?(@scratch)
+    end
+
+    def receipt_fields(receipt)
+      preset = receipt["preset"].to_s
+      seed = receipt["seed"]
+      input = receipt["input"].to_s
+      expected_input = receipt["input_sha256"].to_s
+      expected_output = receipt["output_sha256"].to_s
+      problem =
+        if preset.empty? || seed.nil? || expected_output.empty?
+          { "state" => "NOT_VERIFIABLE", "reason" => "receipt lacks preset, seed or output hash" }
+        elsif File.file?(input) && !File.symlink?(input) && Digest::SHA256.file(input).hexdigest == expected_input
+          nil
+        else
+          { "state" => "NOT_VERIFIABLE", "reason" => "input no longer holds the bytes the receipt recorded" }
+        end
+      [preset, seed, input, expected_output, problem]
+    end
+
+    def verify_result(sidecar_path, state, preset, seed, receipt)
       {
         "schema" => "postpro.verify.v1",
         "state" => state,
@@ -89,10 +105,6 @@ module Postpro
         "current_grade_version" => grade_version,
         "provider_calls" => 0,
       }
-    rescue JSON::ParserError => error
-      { "state" => "NOT_VERIFIABLE", "reason" => "sidecar is not valid JSON: #{error.message}" }
-    ensure
-      FileUtils.remove_entry(@scratch) if @scratch && File.directory?(@scratch)
     end
 
     # Re-run the recorded grade in a private scratch directory: the dealt

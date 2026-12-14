@@ -18,6 +18,7 @@ module Master
       assert_equal ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
                    SuiteRun.affected(["tools/openbsd/dns.rb"])
       assert_includes SuiteRun.affected(["tools/rails/operator/release.rb"]), "test/test_rails_release.rb"
+      assert_includes SuiteRun.affected(["tools/rails/operator/release/mirror.rb"]), "test/test_rails_release.rb"
     end
 
     def test_unmapped_source_is_marked_not_silently_dropped

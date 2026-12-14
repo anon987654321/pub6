@@ -108,6 +108,10 @@ module Studio
         raise Error, "source checkout does not exist: #{source}" unless File.directory?(source)
         raise Error, "source checkout must contain .git" unless File.exist?(File.join(source, ".git"))
 
+        migration_summary(source, options)
+      end
+
+      def self.migration_summary(source, options)
         names = options[:subject] ? [options[:subject]] : SUBJECTS
         reports = names.map { |name| new(source_checkout: source, **options.reject { |key, _| key == :source || key == :subject }).migrate(name) }
         {
@@ -120,6 +124,7 @@ module Studio
           "subjects" => reports
         }
       end
+      private_class_method :migration_summary
 
       def initialize(source_checkout:, destination_root: DESTINATION_ROOT, apply: false, include_sources: false, restore_johann_history: false)
         @source_checkout = File.expand_path(source_checkout)
@@ -131,27 +136,14 @@ module Studio
 
       def migrate(subject)
         destination = File.join(@destination_root, subject)
-        candidates = SOURCE_ROOTS.filter_map do |root|
-          path = File.join(@source_checkout, root, subject)
-          next unless File.exist?(path) || File.symlink?(path)
-
-          reject_symlink_components!(@source_checkout, path)
-          next unless File.directory?(path)
-
-          path
-        end
+        candidates = migration_candidates(subject)
         entries = candidates.flat_map { |root| planned_entries(root) }
         entries.concat(johann_history_entries) if subject == "johann" && @restore_johann_history
         entries = deduplicate(entries)
 
-        if entries.empty?
-          return { "subject" => subject, "status" => "NO_SOURCE", "copied" => [] }
-        end
+        return { "subject" => subject, "status" => "NO_SOURCE", "copied" => [] } if entries.empty?
 
-        conflicts = entries.filter_map do |entry|
-          target = File.join(destination, entry.fetch(:relative))
-          entry.fetch(:relative) if File.exist?(target) || File.symlink?(target)
-        end
+        conflicts = migration_conflicts(destination, entries)
         unless conflicts.empty?
           return {
             "subject" => subject, "status" => "BLOCKED",
@@ -162,42 +154,73 @@ module Studio
 
         required_sources = required_source_sets(entries)
         if @apply
-          raise Error, "destination subject directory is a symlink" if File.symlink?(destination)
-          raise Error, "destination subject directory must already exist with its private consent record" unless File.directory?(destination)
-          File.chmod(0o700, destination)
-          consent = Consent.validate(
-            subject:, subject_directory: destination,
-            required_sources: (Consent.required_source_sets(subject:, subject_directory: destination) + required_sources).uniq,
-            action: :generation
-          )
-          unless consent.fetch("valid")
-            return {
-              "subject" => subject, "status" => "BLOCKED",
-              "reason" => "private generation consent and source-rights evidence are incomplete",
-              "errors" => consent.fetch("errors")
-            }
-          end
-          copied = apply_entries(destination, entries)
-          {
-            "subject" => subject, "status" => "COPIED",
-            "legacy_directories" => candidates.map { |path| path.delete_prefix("#{@source_checkout}/") },
-            "required_source_sets" => required_sources,
-            "copied" => copied
-          }
+          apply_migration(destination, subject, candidates, entries, required_sources)
         else
-          {
-            "subject" => subject, "status" => "REVIEW",
-            "legacy_directories" => candidates.map { |path| path.delete_prefix("#{@source_checkout}/") },
-            "required_source_sets" => required_sources,
-            "planned" => entries.map { |entry| { "path" => entry.fetch(:relative), "bytes" => entry.fetch(:bytes), "sha256" => entry.fetch(:sha256) } },
-            "note" => "No files copied. Apply requires a valid private consent.yml and separate rights evidence."
-          }
+          review_migration(subject, candidates, entries, required_sources)
         end
       rescue Error, SystemCallError, IOError => error
         { "subject" => subject, "status" => "BLOCKED", "reason" => "#{error.class}: #{error.message}" }
       end
 
       private
+
+      def migration_candidates(subject)
+        SOURCE_ROOTS.filter_map do |root|
+          path = File.join(@source_checkout, root, subject)
+          next unless File.exist?(path) || File.symlink?(path)
+
+          reject_symlink_components!(@source_checkout, path)
+          next unless File.directory?(path)
+
+          path
+        end
+      end
+
+      def migration_conflicts(destination, entries)
+        entries.filter_map do |entry|
+          target = File.join(destination, entry.fetch(:relative))
+          entry.fetch(:relative) if File.exist?(target) || File.symlink?(target)
+        end
+      end
+
+      def apply_migration(destination, subject, candidates, entries, required_sources)
+        consent = require_migration_consent!(destination, subject, required_sources)
+        unless consent.fetch("valid")
+          return {
+            "subject" => subject, "status" => "BLOCKED",
+            "reason" => "private generation consent and source-rights evidence are incomplete",
+            "errors" => consent.fetch("errors")
+          }
+        end
+        copied = apply_entries(destination, entries)
+        {
+          "subject" => subject, "status" => "COPIED",
+          "legacy_directories" => candidates.map { |path| path.delete_prefix("#{@source_checkout}/") },
+          "required_source_sets" => required_sources,
+          "copied" => copied
+        }
+      end
+
+      def require_migration_consent!(destination, subject, required_sources)
+        raise Error, "destination subject directory is a symlink" if File.symlink?(destination)
+        raise Error, "destination subject directory must already exist with its private consent record" unless File.directory?(destination)
+        File.chmod(0o700, destination)
+        Consent.validate(
+          subject:, subject_directory: destination,
+          required_sources: (Consent.required_source_sets(subject:, subject_directory: destination) + required_sources).uniq,
+          action: :generation
+        )
+      end
+
+      def review_migration(subject, candidates, entries, required_sources)
+        {
+          "subject" => subject, "status" => "REVIEW",
+          "legacy_directories" => candidates.map { |path| path.delete_prefix("#{@source_checkout}/") },
+          "required_source_sets" => required_sources,
+          "planned" => entries.map { |entry| { "path" => entry.fetch(:relative), "bytes" => entry.fetch(:bytes), "sha256" => entry.fetch(:sha256) } },
+          "note" => "No files copied. Apply requires a valid private consent.yml and separate rights evidence."
+        }
+      end
 
       def planned_entries(root)
         entries = []
@@ -206,19 +229,7 @@ module Studio
         reject_symlink_components!(root, env) if File.exist?(env) || File.symlink?(env)
         entries << entry(env, "subject.env") if File.file?(env)
 
-        weights_root = File.join(root, "weights")
-        raise Error, "refusing symlink weights directory: #{weights_root}" if File.symlink?(weights_root)
-        if File.directory?(weights_root)
-          Dir.children(weights_root).sort.each do |model|
-            model_root = File.join(weights_root, model)
-            raise Error, "refusing symlink model directory: #{model_root}" if File.symlink?(model_root)
-            next unless File.directory?(model_root)
-
-            manifest = File.join(model_root, "replicate_training.json")
-            reject_symlink_components!(root, manifest) if File.exist?(manifest) || File.symlink?(manifest)
-            entries << entry(manifest, File.join("weights", model, "replicate_training.json")) if File.file?(manifest)
-          end
-        end
+        entries.concat(planned_weight_manifests(root))
 
         if @include_sources
           %w[sources references].each do |name|
@@ -230,6 +241,24 @@ module Studio
           end
         end
         entries
+      end
+
+      def planned_weight_manifests(root)
+        weights_root = File.join(root, "weights")
+        raise Error, "refusing symlink weights directory: #{weights_root}" if File.symlink?(weights_root)
+        return [] unless File.directory?(weights_root)
+
+        Dir.children(weights_root).sort.flat_map { |model| planned_model_manifest(root, weights_root, model) }
+      end
+
+      def planned_model_manifest(root, weights_root, model)
+        model_root = File.join(weights_root, model)
+        raise Error, "refusing symlink model directory: #{model_root}" if File.symlink?(model_root)
+        return [] unless File.directory?(model_root)
+
+        manifest = File.join(model_root, "replicate_training.json")
+        reject_symlink_components!(root, manifest) if File.exist?(manifest) || File.symlink?(manifest)
+        File.file?(manifest) ? [entry(manifest, File.join("weights", model, "replicate_training.json"))] : []
       end
 
       def walk_files(directory)
@@ -344,57 +373,7 @@ module Studio
       def apply_entries(destination, entries)
         created = []
         begin
-          entries.each do |item|
-            target = File.join(destination, item.fetch(:relative))
-            raise Error, "destination already exists: #{item.fetch(:relative)}" if File.exist?(target) || File.symlink?(target)
-
-            parent = File.dirname(target)
-            prepare_destination_parent!(parent, destination)
-            # Register the exclusive destination before writing so an
-            # interrupted copy can report every retained path. Never roll back
-            # by deleting subject material already written to the destination.
-            File.open(target, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |output|
-              created << target
-              digest = Digest::SHA256.new
-              copied = 0
-
-              if item[:history_bytes]
-                bytes = item.fetch(:history_bytes)
-                copied = bytes.bytesize
-                raise Error, "historical source exceeds #{MAX_FILE_BYTES} bytes" if copied > MAX_FILE_BYTES
-                digest.update(bytes)
-                output.write(bytes)
-              else
-                source = item.fetch(:source)
-                before = File.lstat(source)
-                raise Error, "legacy source changed or became a symlink: #{source}" unless before.file? && !before.symlink?
-                raise Error, "legacy source became hard-linked: #{source}" unless before.nlink == 1
-
-                File.open(source, "rb") do |input|
-                  opened = input.stat
-                  current = File.lstat(source)
-                  same_file = opened.dev == current.dev && opened.ino == current.ino
-                  unless same_file && opened.file? && opened.uid == Process.uid &&
-                         opened.nlink == 1 && opened.size == item.fetch(:bytes)
-                    raise Error, "legacy source changed after preflight: #{source}"
-                  end
-
-                  while (chunk = input.read(1024 * 1024))
-                    copied += chunk.bytesize
-                    raise Error, "legacy source grew beyond #{MAX_FILE_BYTES} bytes: #{source}" if copied > MAX_FILE_BYTES
-                    digest.update(chunk)
-                    output.write(chunk)
-                  end
-                end
-              end
-
-              raise Error, "legacy source changed after preflight: #{source}" if !item[:history_bytes] && copied != item.fetch(:bytes)
-              raise Error, "legacy source SHA-256 changed after preflight: #{item.fetch(:relative)}" unless digest.hexdigest == item.fetch(:sha256)
-              output.flush
-              output.fsync
-            end
-            File.chmod(0o600, target)
-          end
+          entries.each { |item| copy_entry!(destination, item, created) }
         rescue StandardError => error
           retained = created.map { |path| path.delete_prefix("#{destination}/") }
           detail = retained.empty? ? "no destination files were created" :
@@ -405,6 +384,65 @@ module Studio
         created.map do |path|
           { "path" => path.delete_prefix("#{destination}/"), "bytes" => File.size(path), "mode" => "0600" }
         end
+      end
+
+      def copy_entry!(destination, item, created)
+        target = File.join(destination, item.fetch(:relative))
+        raise Error, "destination already exists: #{item.fetch(:relative)}" if File.exist?(target) || File.symlink?(target)
+
+        parent = File.dirname(target)
+        prepare_destination_parent!(parent, destination)
+        # Register the exclusive destination before writing so an
+        # interrupted copy can report every retained path. Never roll back
+        # by deleting subject material already written to the destination.
+        File.open(target, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |output|
+          created << target
+          digest = Digest::SHA256.new
+
+          copied = item[:history_bytes] ? write_history_bytes!(output, item, digest) : copy_source_stream!(output, item, digest)
+
+          raise Error, "legacy source changed after preflight: #{item.fetch(:source)}" if !item[:history_bytes] && copied != item.fetch(:bytes)
+          raise Error, "legacy source SHA-256 changed after preflight: #{item.fetch(:relative)}" unless digest.hexdigest == item.fetch(:sha256)
+          output.flush
+          output.fsync
+        end
+        File.chmod(0o600, target)
+        target
+      end
+
+      def write_history_bytes!(output, item, digest)
+        bytes = item.fetch(:history_bytes)
+        copied = bytes.bytesize
+        raise Error, "historical source exceeds #{MAX_FILE_BYTES} bytes" if copied > MAX_FILE_BYTES
+        digest.update(bytes)
+        output.write(bytes)
+        copied
+      end
+
+      def copy_source_stream!(output, item, digest)
+        source = item.fetch(:source)
+        before = File.lstat(source)
+        raise Error, "legacy source changed or became a symlink: #{source}" unless before.file? && !before.symlink?
+        raise Error, "legacy source became hard-linked: #{source}" unless before.nlink == 1
+
+        copied = 0
+        File.open(source, "rb") do |input|
+          opened = input.stat
+          current = File.lstat(source)
+          same_file = opened.dev == current.dev && opened.ino == current.ino
+          unless same_file && opened.file? && opened.uid == Process.uid &&
+                 opened.nlink == 1 && opened.size == item.fetch(:bytes)
+            raise Error, "legacy source changed after preflight: #{source}"
+          end
+
+          while (chunk = input.read(1024 * 1024))
+            copied += chunk.bytesize
+            raise Error, "legacy source grew beyond #{MAX_FILE_BYTES} bytes: #{source}" if copied > MAX_FILE_BYTES
+            digest.update(chunk)
+            output.write(chunk)
+          end
+        end
+        copied
       end
     end
   end

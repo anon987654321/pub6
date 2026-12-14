@@ -12,6 +12,20 @@ unset GIT_CONFIG_SYSTEM
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 unset TAR_OPTIONS RUBYOPT RUBYLIB GEM_HOME GEM_PATH
 
+# NEVER_BATCH_DELETE: remove one named tree after inspection. The argument is
+# a literal destination path this script maintains - no globs, no wildcards.
+# A symlink, a non-directory or a foreign-owned tree is refused, not deleted.
+drop_tree() {
+  typeset root owner
+  root=$1
+  [ -e "$root" ] || return 0
+  [ ! -L "$root" ] || { echo "ci-sync: refusing to remove a symlink: $root" >&2; exit 1; }
+  [ -d "$root" ] || { echo "ci-sync: refusing to remove a non-directory: $root" >&2; exit 1; }
+  owner=$(stat -f %u "$root")
+  [ "$owner" = "$uid" ] || { echo "ci-sync: refusing to remove a foreign tree: $root" >&2; exit 1; }
+  rm -r -f "$root"
+}
+
 [ "$#" -eq 1 ] || { echo "ci-sync: expected one app name" >&2; exit 64; }
 app=$1
 case "$app" in
@@ -61,10 +75,10 @@ else
 fi
 
 # The CI mirror contains the exact tracked tree, not ignored local bundles.
-rm -rf "$mirror/RAILS"
+drop_tree "$mirror/RAILS"
 git -c safe.directory="$repo" -C "$repo" archive HEAD RAILS | tar xf - -C "$mirror"
 if git -c safe.directory="$repo" -C "$repo" cat-file -e HEAD:MASTER/tools 2>/dev/null; then
-  rm -rf "$mirror/MASTER/tools"
+  drop_tree "$mirror/MASTER/tools"
   git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/tools | tar xf - -C "$mirror"
 fi
 for subdir in data lib; do
@@ -81,7 +95,7 @@ for subdir in data lib; do
 done
 rm -f "$mirror/MASTER/data/tokens.yml" "$mirror/MASTER/data/laws.yml"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/data/tokens.yml | tar xf - -C "$mirror"
-rm -rf "$mirror/MASTER/lib/operator"
+drop_tree "$mirror/MASTER/lib/operator"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/lib/operator | tar xf - -C "$mirror"
 # The Brgen surface inventory is included by the MASTER/tools archive above.
 for rel in MASTER/lib/master/log.rb MASTER/lib/master/process_runner.rb \
@@ -102,16 +116,16 @@ for dir_rel in test app lib config bin db engines public vendor/javascript; do
       echo "ci-sync: refusing public/assets symlink" >&2
       exit 1
     }
-    rm -rf "$app_dir/.assets-carry"
+    drop_tree "$app_dir/.assets-carry"
     mv "$app_dir/public/assets" "$app_dir/.assets-carry"
-    rm -rf "$app_dir/public"
+    drop_tree "$app_dir/public"
     mkdir -p "$app_dir/public"
     mv "$app_dir/.assets-carry" "$app_dir/public/assets"
     continue
   fi
-  rm -rf "$app_dir/$dir_rel"
+  drop_tree "$app_dir/$dir_rel"
 done
-[ -d "$src/engines" ] || rm -rf "$app_dir/engines"
+[ -d "$src/engines" ] || drop_tree "$app_dir/engines"
 
 for rel in test app lib config bin db engines public vendor/javascript; do
   [ -e "$src/$rel" ] || continue
@@ -139,7 +153,7 @@ if [ -e "$shared_dir" ] || [ -L "$shared_dir" ]; then
       echo "ci-sync: shared destination must be a real app-owned directory" >&2
       exit 1
     }
-  rm -rf "$shared_dir"
+  drop_tree "$shared_dir"
 fi
 mkdir -p "$shared_dir"
 tar cf - -C "$shared_src" . | tar xf - -C "$shared_dir"

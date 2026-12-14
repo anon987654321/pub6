@@ -23,88 +23,128 @@ module Postpro
       )
     end
 
-    def self.stream_and_grade(input, probe, graded, deadline, limits, seed, grain, io, grade_frame)
+    def self.stream_and_grade(input, probe, graded, deadline, limits, seed, grain, io, grade_frame, &)
       frame_bytes = probe.width * probe.height * 3
       count = 0
       # Gate weave is a temporal registration error. Use one bounded,
       # seeded low-frequency walk per axis across the clip, not an unrelated
       # random jump on every frame. Grain retains its separate frame seed.
-      weave_x = AnalogCore::StochasticWalk.new(
-        rate_hz: [0.35, probe.fps * 0.40].min, depth: 0.5,
-        rng: Random.new(Integer(seed) ^ 0x475758), sample_rate: probe.fps
-      )
-      weave_y = AnalogCore::StochasticWalk.new(
-        rate_hz: [0.47, probe.fps * 0.40].min, depth: 0.5,
-        rng: Random.new(Integer(seed) ^ 0x475759), sample_rate: probe.fps
-      )
+      weave_x, weave_y = gate_weave_walks(seed, probe.fps)
       flicker_walk = temporal_flicker_walk(seed:, sample_rate: probe.fps)
-      command = [
+      command = decode_command(input)
+
+      Tempfile.create(["postpro-motion-decode-", ".log"]) do |log|
+        count = decode_with_log(
+          command, log, probe, graded, deadline, limits, seed, grain, io,
+          grade_frame, frame_bytes, weave_x, weave_y, flicker_walk, &
+        )
+      end
+      count
+    end
+
+    def self.decode_command(input)
+      [
         "ffmpeg", "-nostdin", "-v", "error", "-i", input,
         "-map", "0:v:0", "-an", "-sn", "-dn", "-vsync", "0",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"
       ]
+    end
 
-      Tempfile.create(["postpro-motion-decode-", ".log"]) do |log|
-        pid = nil
-        begin
-          IO.popen(command, "rb", err: log, pgroup: true) do |pipe|
-            pid = pipe.pid
-            begin
-              loop do
-                bytes = read_frame(pipe, frame_bytes, deadline)
-                break unless bytes
+    def self.gate_weave_walks(seed, fps)
+      [
+        AnalogCore::StochasticWalk.new(
+          rate_hz: [0.35, fps * 0.40].min, depth: 0.5,
+          rng: Random.new(Integer(seed) ^ 0x475758), sample_rate: fps
+        ),
+        AnalogCore::StochasticWalk.new(
+          rate_hz: [0.47, fps * 0.40].min, depth: 0.5,
+          rng: Random.new(Integer(seed) ^ 0x475759), sample_rate: fps
+        ),
+      ]
+    end
 
-                count += 1
-                if count > limits[:max_frames]
-                  raise Unavailable, "decoded frames exceed the #{limits[:max_frames]}-frame budget"
-                end
-                if count * probe.width * probe.height > limits[:max_pixels]
-                  raise Unavailable, "decoded frames exceed the #{limits[:max_pixels]}-pixel processing budget"
-                end
-
-                target = File.join(graded, format("%06d.png", count))
-                frame_seed = seed_for(count - 1, seed, grain:)
-                frame_context = FrameContext.new(
-                  index: count - 1,
-                  time_seconds: (count - 1).to_f / probe.fps,
-                  gate_weave: { x: weave_x.next_value, y: weave_y.next_value },
-                  flicker_ev: flicker_walk.next_value
-                )
-                begin
-                  grade_frame.call(
-                    bytes, probe.width, probe.height, target, frame_seed, frame_context
-                  )
-                rescue StandardError => e
-                  raise Unavailable, "grading frame #{count} failed: #{e.class}: #{e.message}"
-                end
-                unless File.file?(target) && File.size(target).positive?
-                  raise Unavailable, "frame #{count} did not produce a readable output"
-                end
-                yield target
-                io.puts "motion: frame #{count}" if (count % 25).zero?
-                if monotonic > deadline
-                  raise Unavailable, "video grading exceeded the #{limits[:max_seconds]}s runtime budget"
-                end
-              end
-            rescue StandardError
-              terminate_child(pid, group: true)
-              raise
-            end
+    def self.decode_with_log(command, log, probe, graded, deadline, limits, seed, grain, io,
+                             grade_frame, frame_bytes, weave_x, weave_y, flicker_walk, &)
+      pid = nil
+      begin
+        IO.popen(command, "rb", err: log, pgroup: true) do |pipe|
+          pid = pipe.pid
+          begin
+            count = decode_pipe_loop(
+              pipe, probe, graded, deadline, limits, seed, grain, io,
+              grade_frame, frame_bytes, weave_x, weave_y, flicker_walk, &
+            )
+          rescue StandardError
+            terminate_child(pid, group: true)
+            raise
           end
-          status = $?
-        rescue StandardError => e
-          raise e if e.is_a?(Unavailable)
-
-          log.rewind
-          detail = log.read.lines.last(3).join(" ").strip
-          raise Unavailable, "ffmpeg frame decode failed: #{detail.empty? ? e.message : detail}"
         end
-        unless status&.success?
-          log.rewind
-          raise Unavailable, "ffmpeg frame decode failed: #{log.read.lines.last(3).join(' ').strip}"
+        status = $?
+      rescue StandardError => e
+        raise e if e.is_a?(Unavailable)
+
+        detail = decode_failure_detail(log)
+        raise Unavailable, "ffmpeg frame decode failed: #{detail.empty? ? e.message : detail}"
+      end
+      unless status&.success?
+        raise Unavailable, "ffmpeg frame decode failed: #{decode_failure_detail(log)}"
+      end
+      count
+    end
+
+    def self.decode_pipe_loop(pipe, probe, graded, deadline, limits, seed, grain, io,
+                              grade_frame, frame_bytes, weave_x, weave_y, flicker_walk, &)
+      count = 0
+      loop do
+        bytes = read_frame(pipe, frame_bytes, deadline)
+        break unless bytes
+
+        count += 1
+        check_decode_budgets(count, probe, limits)
+
+        target = File.join(graded, format("%06d.png", count))
+        frame_seed = seed_for(count - 1, seed, grain:)
+        frame_context = FrameContext.new(
+          index: count - 1,
+          time_seconds: (count - 1).to_f / probe.fps,
+          gate_weave: { x: weave_x.next_value, y: weave_y.next_value },
+          flicker_ev: flicker_walk.next_value
+        )
+        render_decoded_frame(target, count, bytes, probe, frame_seed, frame_context, grade_frame)
+        yield target
+        io.puts "motion: frame #{count}" if (count % 25).zero?
+        if monotonic > deadline
+          raise Unavailable, "video grading exceeded the #{limits[:max_seconds]}s runtime budget"
         end
       end
       count
+    end
+
+    def self.check_decode_budgets(count, probe, limits)
+      if count > limits[:max_frames]
+        raise Unavailable, "decoded frames exceed the #{limits[:max_frames]}-frame budget"
+      end
+      if count * probe.width * probe.height > limits[:max_pixels]
+        raise Unavailable, "decoded frames exceed the #{limits[:max_pixels]}-pixel processing budget"
+      end
+    end
+
+    def self.render_decoded_frame(target, count, bytes, probe, frame_seed, frame_context, grade_frame)
+      begin
+        grade_frame.call(
+          bytes, probe.width, probe.height, target, frame_seed, frame_context
+        )
+      rescue StandardError => e
+        raise Unavailable, "grading frame #{count} failed: #{e.class}: #{e.message}"
+      end
+      unless File.file?(target) && File.size(target).positive?
+        raise Unavailable, "frame #{count} did not produce a readable output"
+      end
+    end
+
+    def self.decode_failure_detail(log)
+      log.rewind
+      log.read.lines.last(3).join(" ").strip
     end
 
     def self.read_frame(pipe, frame_bytes, deadline)
@@ -228,18 +268,7 @@ module Postpro
             status = candidate
             break
           end
-          if monotonic >= deadline
-            terminate_child(pid, group: true)
-            begin
-              Process.waitpid(pid)
-            rescue Errno::ECHILD
-              nil
-            end
-            log.rewind
-            raise Unavailable,
-                  "#{File.basename(args.first)} exceeded the video runtime budget: " \
-                  "#{log.read.lines.last(3).join(' ').strip}"
-          end
+          expire_command(pid, log, args) if monotonic >= deadline
           sleep 0.05
         end
         log.rewind
@@ -247,6 +276,19 @@ module Postpro
       end
     rescue Errno::ENOENT => e
       raise Unavailable, "#{File.basename(args.first)} is unavailable: #{e.message}"
+    end
+
+    def self.expire_command(pid, log, args)
+      terminate_child(pid, group: true)
+      begin
+        Process.waitpid(pid)
+      rescue Errno::ECHILD
+        nil
+      end
+      log.rewind
+      raise Unavailable,
+            "#{File.basename(args.first)} exceeded the video runtime budget: " \
+            "#{log.read.lines.last(3).join(' ').strip}"
     end
 
     def self.limits_from_env

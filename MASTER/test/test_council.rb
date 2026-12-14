@@ -5,7 +5,7 @@ require_relative "helper"
 
 class TestCouncil < Minitest::Test
   include TestHelpers
-  def test_full_roster_records_every_persona_and_real_peer_response
+  def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
     assert_equal 51, names.size
     assert_includes names, "Pixel Surgeon"
@@ -14,8 +14,10 @@ class TestCouncil < Minitest::Test
     assert_includes names, "Johann Sebastian Bach Theorist"
     assert_includes names, "Million-Year Human"
     assert_equal names.sort, Master::Council::VOICE_PROFILES.keys.sort
-    calls = []
-    seats = 3.times.to_h do |i|
+  end
+
+  def roster_seats(calls)
+    3.times.to_h do |i|
       model = Object.new
       model.define_singleton_method(:label) { "fixture:#{i}" }
       model.define_singleton_method(:chat) do |**request|
@@ -24,6 +26,12 @@ class TestCouncil < Minitest::Test
       end
       [i, model]
     end
+  end
+
+  def test_full_roster_records_every_persona_and_real_peer_response
+    names = Master::Council::PERSONAS.keys
+    calls = []
+    seats = roster_seats(calls)
     ledger = Master::Ledger.new
     roster = Master::Council.roster_review(task: "Review layout", specialists: seats,
                                            constitution: Master::Constitution.load, ledger: ledger, names: names)

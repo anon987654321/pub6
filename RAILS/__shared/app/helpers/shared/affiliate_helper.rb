@@ -21,30 +21,27 @@ module Shared
 
     def affiliate_deals_for(category: nil, limit: 8)
       @affiliate_deals_cache ||= {}
-      @affiliate_deals_cache[[ category, limit ]] ||= begin
-        deals = Shared::Affiliate.stored_deals(category:, limit:)
-        if Rails.env.production?
-          deals.reject do |deal|
-            deal.source == "tradedoubler" &&
-              (deal.placeholder || !affiliate_catalog_host? || !affiliate_tracking_url?(deal.click_url))
-          end
-        else
-          deals
-        end
+      @affiliate_deals_cache[[ category, limit ]] ||= if Rails.env.production?
+        terms = Shared::Affiliate.catalog_terms if category == "fashion"
+        tracked = affiliate_catalog_for(terms:, category: terms ? nil : category, limit:)
+        amazon = Shared::Affiliate.stored_deals(category:, limit:, source: "amazon")
+        (tracked + amazon.reject(&:placeholder)).first(limit)
+      else
+        Shared::Affiliate.stored_deals(category:, limit:)
       end
     end
 
     # New catalogue surfaces use approved, local inventory only.
-    def affiliate_catalog_for(terms: nil, limit: 6)
+    def affiliate_catalog_for(terms: nil, category: nil, limit: 6)
       return [] unless affiliate_catalog_host? && Shared::AffiliateProduct.table_exists?
 
       scope = Shared::AffiliateProduct.sellable.real.where(
         source: "tradedoubler", market: Shared::Tradedoubler.market.to_s.upcase
-      ).where(last_seen_at: 2.days.ago..)
+      ).where(last_seen_at: 2.days.ago..Time.current).for_category(category)
       words = Array(terms).flat_map { |term| term.to_s.downcase.scan(/[[:alnum:]]{3,}/) }.uniq
       return [] if terms && words.empty?
 
-      products = scope.limit(100).select { |product| affiliate_tracking_url?(product.click_url) }
+      products = scope.reorder(last_seen_at: :desc, external_id: :asc).limit(Shared::AffiliateSnapshot::MAX_PRODUCTS).select { |product| affiliate_tracking_url?(product.click_url) }
       if terms
         products = products.filter_map do |product|
           title = product.title.to_s.downcase.scan(/[[:alnum:]]{3,}/)
@@ -63,12 +60,18 @@ module Shared
 
       Shared::AffiliateVoucher.live.where(
         source: "tradedoubler", market: Shared::Tradedoubler.market.to_s.upcase
-      ).where(last_seen_at: 2.days.ago..).order(ends_at: :asc).limit(40)
+      ).where(last_seen_at: 2.days.ago..Time.current).order(ends_at: :asc).limit(Shared::AffiliateSnapshot::MAX_VOUCHERS)
         .select { |voucher| affiliate_tracking_url?(voucher.track_url) }.first(limit)
     end
 
-    def affiliate_catalog_host? = Shared::Tradedoubler.approved_host?(request.host)
-    def affiliate_tracking_url?(url) = Shared::Tradedoubler.tracking_url?(url)
+    def affiliate_catalog_host?
+      Shared::Tradedoubler.publisher_site_id.to_s.match?(/\A\d+\z/) &&
+        Shared::Tradedoubler.approved_host?(request.host)
+    end
+
+    def affiliate_tracking_url?(url)
+      Shared::Tradedoubler.tracking_url?(url, site_id: Shared::Tradedoubler.publisher_site_id)
+    end
     def affiliate_https_url?(url) = Shared::Tradedoubler.https_url?(url)
 
     # Amazon's current Associates licence restricts Product Advertising Content

@@ -57,42 +57,58 @@ module Studio
       deadline = monotonic + limit
       output = error_output = status = nil
       Open3.popen3(*command, pgroup: true, **options) do |stdin, stdout, stderr, waiter|
-        readers = []
-        completed = false
-        begin
-          stdin.close
-          readers = [Thread.new { stdout.read }, Thread.new { stderr.read }]
-
-          remaining = deadline - monotonic
-          unless remaining.positive? && waiter.join(remaining)
-            raise TimeoutError, "process timed out after #{limit.round(3)}s: #{command_label(command)}"
-          end
-
-          output = read_before_deadline(readers.fetch(0), deadline, "stdout", command)
-          error_output = read_before_deadline(readers.fetch(1), deadline, "stderr", command)
-          status = waiter.value
-          completed = true
-        ensure
-          terminate_group(waiter) unless completed
-          # Stop the readers before the pipes close under them: a reader that dies on a
-          # closed stream re-raises its IOError from join and hides the TimeoutError.
-          readers.each do |reader|
-            reader.kill if reader.alive?
-            begin
-              reader.join
-            rescue IOError, SystemCallError
-              nil
-            end
-          end
-          [stdin, stdout, stderr].each do |io|
-            io.close unless io.closed?
-          rescue IOError, SystemCallError
-            nil
-          end
-        end
+        output, error_output, status = collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
       end
       [output, error_output, status]
     end
+
+    def collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
+      readers = []
+      completed = false
+      begin
+        stdin.close
+        readers = [Thread.new { stdout.read }, Thread.new { stderr.read }]
+
+        remaining = deadline - monotonic
+        unless remaining.positive? && waiter.join(remaining)
+          raise TimeoutError, "process timed out after #{limit.round(3)}s: #{command_label(command)}"
+        end
+
+        output = read_before_deadline(readers.fetch(0), deadline, "stdout", command)
+        error_output = read_before_deadline(readers.fetch(1), deadline, "stderr", command)
+        status = waiter.value
+        completed = true
+      ensure
+        terminate_group(waiter) unless completed
+        # Stop the readers before the pipes close under them: a reader that dies on a
+        # closed stream re-raises its IOError from join and hides the TimeoutError.
+        close_popen_readers(readers)
+        close_popen_streams(stdin, stdout, stderr)
+      end
+      [output, error_output, status]
+    end
+    private_class_method :collect_popen_output
+
+    def close_popen_readers(readers)
+      readers.each do |reader|
+        reader.kill if reader.alive?
+        begin
+          reader.join
+        rescue IOError, SystemCallError
+          nil
+        end
+      end
+    end
+    private_class_method :close_popen_readers
+
+    def close_popen_streams(stdin, stdout, stderr)
+      [stdin, stdout, stderr].each do |io|
+        io.close unless io.closed?
+      rescue IOError, SystemCallError
+        nil
+      end
+    end
+    private_class_method :close_popen_streams
 
     def read_before_deadline(reader, deadline, stream, command)
       remaining = deadline - monotonic

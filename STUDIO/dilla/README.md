@@ -23,6 +23,7 @@ ruby dilla.rb --random --out out.wav   # random progression, random drum pattern
 ruby dilla.rb --progression 9 --drums dilla_shadow_full --profile dilla_shadow \
     --bpm 91 --out out.wav             # Fall in Love, full Dilla pocket
 ruby dilla.rb --showcase --no-video --out out.wav
+ruby dilla.rb --showcase --rig trym --out out.wav  # TRYM3000 master: darker top, narrower image, -13.3 LUFS
 ruby dilla.rb demo-each                # catalogue, one mp3 per track + manifest
 ```
 
@@ -189,17 +190,17 @@ deliberately with `--overwrite`; the seed reproduces it byte for byte:
     ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 \
       --out STUDIO/dilla/dilla.wav --overwrite
 
-## RG-69 browser renderer
+## TRYM3000 browser renderer
 
-`rg69/rg69.html` (one self-contained page: markup, styles and engine) reads the `tonejs_profiles.rg69` adapter in this catalogue. The adapter reuses `kit_break`, `prophet_5` and the dry `basement` rig, then maps their kit tuning, voice brightness and room sends into the browser's Tone.js instruments. The adapter is a translation layer: it does not claim that a Tone.js synth is the same instrument or circuit as Dilla's Ruby renderer.
+`trym/trym.html` (one self-contained page: markup, styles and engine) reads the `tonejs_profiles.trym` adapter in this catalogue. The adapter reuses `kit_break`, `prophet_5` and the dry `basement` rig, then maps their kit tuning, voice brightness and room sends into the browser's Tone.js instruments. The adapter is a translation layer: it does not claim that a Tone.js synth is the same instrument or circuit as Dilla's Ruby renderer.
 
-Open `rg69/rg69.html` directly in the browser, from any directory. Tone.js 14.8.49 and its MIT license are embedded; no companion files, server, build step or CDN are required. The embedded library must match `vendor/tone/Tone.min.js` exactly (enforced by the regression suite). Local files use the embedded sound profile; HTTP pages can load the shared catalogue.
+Open `trym/trym.html` directly in the browser, from any directory. Tone.js 14.8.49 and its MIT license are embedded; no companion files, server, build step or CDN are required. The embedded library must match `vendor/tone/Tone.min.js` exactly (enforced by the regression suite). Local files use the embedded sound profile; HTTP pages can load the shared catalogue.
 
 New sessions start with Industrial, Hard Techno or HATE Style (140–165 BPM across the three presets). The original `hate-pummel` and `hate-grind` four-on-the-floor patterns, sub-bass, dissonant stabs, acid and drone patches remain available. Industrial styles use a restrained Pocket; Drive controls dedicated drum saturation independently of Tape. Saved sessions restore their own settings. Non-HTTP pages always use the embedded catalogue, even when the browser reports `file://` rather than `null` as its origin.
 
-### RG-69 design and acceptance
+### TRYM3000 design and acceptance
 
-The preferred reference is the outlined RG-69 mobile studio: left-aligned
+The preferred reference is the outlined TRYM3000 mobile studio: left-aligned
 Swiss hierarchy, restrained berry/plum accents on paper/blush, compact transport,
 track and progress, tempo/key/generate, instrument knobs, drums, mixer/FX,
 sequencer and navigation. The monochrome and red/cobalt industrial studies offer
@@ -225,13 +226,13 @@ when levels disagree; a successful event compiler or intermediate meter is not
 audibility proof. Record browser, viewport, commit and observed result; unrun
 checks remain inconclusive.
 
-### RG-69 recording chain and song mode
+### TRYM3000 recording chain and song mode
 
 New sessions run a 64-bar arrangement (intro 8, build 8, first drop 12, breakdown 8, rebuild 4, second drop 16, outro 8) with section-specific instrumentation, fills, harmonic transposition and an outro fade. Song/Loop switches arrangement playback; WAV and MIDI follow the same event compiler. The default patch pair is Prophet-5 and Juno-106 inspired.
 
 Five native parallel console strips add band-limiting, frequency-dependent phase rotation, asymmetric saturation and program-dependent dynamics. The recording-wear path adds tape, vinyl warp, hiss, crackle and quantization. Where the browser permits an embedded AudioWorklet, a state-dependent saturator and sample-and-hold resampler augment the native path; otherwise it keeps native waveshaping and quantization. The output reduces stereo side information below 90 Hz and uses tempo-aware musical ducking and gentle compression. Clean / color toggles the extra texture settings, not the essential mixer or safety limiter.
 
-Engineering references: Todd Fairall, Bob Power, David Kennedy and Dave Cooley, [Engineering Dilla (Reverb)](https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered); Tony Ware, [Flying Lotus, Electronic Musician, October 2012, pp. 37–42](https://www.worldradiohistory.com/Archive-All-Music/Electronic-Musician/2012/Electronic-Musician-2012-10.pdf). These describe project-specific studio chains, not universal artist settings. RG-69 implements inspired approximations; no original hardware or plugin impulse-response calibration is claimed.
+Engineering references: Todd Fairall, Bob Power, David Kennedy and Dave Cooley, [Engineering Dilla (Reverb)](https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered); Tony Ware, [Flying Lotus, Electronic Musician, October 2012, pp. 37–42](https://www.worldradiohistory.com/Archive-All-Music/Electronic-Musician/2012/Electronic-Musician-2012-10.pdf). These describe project-specific studio chains, not universal artist settings. TRYM3000 implements inspired approximations; no original hardware or plugin impulse-response calibration is claimed.
 
 The front panel has eight lanes (kick, snare, clap, closed hat, open hat, bass, keys and pads), 8/16/32/64-step patterns, 16-step banks, per-lane lengths, and Pocket, Drive, Dust and Space macros. The step menu edits velocity, timing, probability, ratchets, gate, pitch and loop conditions. Pocket scales both swing and microtiming; its timing offsets are original engine choices, not measured Dilla transcriptions.
 
@@ -241,7 +242,7 @@ Live playback and WAV export share the instrument graph and chronological event 
 
 Run the event regression with Node.js (standard library only, no install):
 
-    node STUDIO/dilla/test/rg69_events_test.mjs
+    node STUDIO/dilla/test/trym_events_test.mjs
 
 It exercises extreme tempos, all step counts, polymeter, swing, ratchets, event ordering, seeded repeatability, mute/probability, session restoration, MIDI structure and sample slicing. It does not test browser Web Audio. Open the page, play, record, export a WAV and audition the result before claiming sound-quality parity.
 
@@ -408,11 +409,11 @@ taste layer: what makes good music good here.
 - `Dilla::ChordParser` has no bare "C" or open-fifth quality; spell the
   closing dominant as `Cmaj` and record the grid assumption in the row.
 - `evidence_policy` is version 2 (`published_form` timing status and
-  `source_refs` added). `dilla_test.rb` pins it; `rg69_defaults_test.rb`
-  pins RG-69 markup defaults to engine boot values.
-- RG-69 preset names (marvin, hathaway, wonder, tender) nod to artists;
+  `source_refs` added). `dilla_test.rb` pins it; `trym_defaults_test.rb`
+  pins TRYM3000 markup defaults to engine boot values.
+- TRYM3000 preset names (marvin, hathaway, wonder, tender) nod to artists;
   the loops are generic genre studies, not claimed transcriptions.
-- RG-69's browser synth adapter lives in `data/dilla.json` and references
+- TRYM3000's browser synth adapter lives in `data/dilla.json` and references
   the existing `kit_break`, `prophet_5` and `basement` entries. Its Tone.js
   mappings are an explicit translation, not a claim that WebAudio reproduces
   the Ruby engine's analog-style instruments. Kit levels/pans, voice pan, room

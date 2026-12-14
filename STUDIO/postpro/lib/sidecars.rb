@@ -18,35 +18,39 @@ def get_input
   check_replicate if REPLICATE_PRESENT
 
   if PROMPT
-    workflow = PROMPT.select("Choose workflow:", [
-      "Masterpiece Presets (Recommended)",
-      "Random Effects (Experimental)",
-      "Custom JSON Recipe",
-    ])
-
-    patterns = PROMPT.ask("File patterns:", default: "**/*.{jpg,jpeg,png,webp}").strip.split(",").map(&:strip)
-    variations = PROMPT.ask("Variations per image:", convert: :int, default: CONFIG["variations"] || 7) { |q| q.in("5-10") }
-
-    case workflow
-    when "Masterpiece Presets (Recommended)"
-      preset_name = PROMPT.select("Choose preset:", PRESETS.keys)
-      [patterns, variations, { type: :preset, preset: preset_name }]
-
-    when "Random Effects (Experimental)"
-      mode = PROMPT.select("Mode:", %w[Professional Experimental])
-      fx_count = PROMPT.ask("Effects per variation:", convert: :int, default: 4) { |q| q.in("2-8") }
-      [patterns, variations, { type: :random, mode: mode.downcase, fx: fx_count }]
-
-    when "Custom JSON Recipe"
-      recipe_data = load_recipe_file(PROMPT.ask("Recipe file path:").strip)
-      [patterns, variations, { type: :recipe, recipe: recipe_data }]
-    end
+    prompt_workflow_choice
   else
     # Fallback mode without tty-prompt
     patterns = ["**/*.{jpg,jpeg,png,webp}"]
     variations = CONFIG["variations"] || 7
     preset_name = CONFIG["default_preset"] || "house"
     [patterns, variations, { type: :preset, preset: preset_name }]
+  end
+end
+
+def prompt_workflow_choice
+  workflow = PROMPT.select("Choose workflow:", [
+    "Masterpiece Presets (Recommended)",
+    "Random Effects (Experimental)",
+    "Custom JSON Recipe",
+  ])
+
+  patterns = PROMPT.ask("File patterns:", default: "**/*.{jpg,jpeg,png,webp}").strip.split(",").map(&:strip)
+  variations = PROMPT.ask("Variations per image:", convert: :int, default: CONFIG["variations"] || 7) { |q| q.in("5-10") }
+
+  case workflow
+  when "Masterpiece Presets (Recommended)"
+    preset_name = PROMPT.select("Choose preset:", PRESETS.keys)
+    [patterns, variations, { type: :preset, preset: preset_name }]
+
+  when "Random Effects (Experimental)"
+    mode = PROMPT.select("Mode:", %w[Professional Experimental])
+    fx_count = PROMPT.ask("Effects per variation:", convert: :int, default: 4) { |q| q.in("2-8") }
+    [patterns, variations, { type: :random, mode: mode.downcase, fx: fx_count }]
+
+  when "Custom JSON Recipe"
+    recipe_data = load_recipe_file(PROMPT.ask("Recipe file path:").strip)
+    [patterns, variations, { type: :recipe, recipe: recipe_data }]
   end
 end
 
@@ -170,7 +174,20 @@ def write_grade_sidecar(input_path, output_path, presets, original, processed)
 end
 
 def write_chain_sidecar(input_path, output_path, chain, take: nil, original: nil, processed: nil)
-  data = {
+  data = chain_sidecar_data(input_path, output_path, chain, take)
+  if take
+    data[:take_id] = Postpro::Constitution.take_identity(
+      input_sha256: data[:input_sha256], seed: $postpro_seed, take:, chain:, grade_version: GRADE_VERSION
+    )
+  end
+  append_chain_quality(data, original, processed) if original && processed
+  write_sidecar(output_path, data)
+rescue StandardError => e
+  $logger.error "chain sidecar: #{e.message}"
+end
+
+def chain_sidecar_data(input_path, output_path, chain, take)
+  {
     schema: "postpro.chain.v1",
     generated_at: Time.now.utc.iso8601,
     input: File.expand_path(input_path),
@@ -184,25 +201,18 @@ def write_chain_sidecar(input_path, output_path, chain, take: nil, original: nil
     lane: chain == [] ? "control" : (take&.lane || random_chain_lane(chain)).to_s,
     chain: chain.map { |fx, params| { fx => params } },
   }
-  if take
-    data[:take_id] = Postpro::Constitution.take_identity(
-      input_sha256: data[:input_sha256], seed: $postpro_seed, take:, chain:, grade_version: GRADE_VERSION
-    )
-  end
-  if original && processed
-    data[:quality] = postpro_quality_report(original, processed, argv_flag("--reference"))
-    data[:quality_analysis] = {
-      before: Postpro::QualityAnalyzer.report_image(original),
-      after: Postpro::QualityAnalyzer.report_image(processed),
-      interpretation: "sampled pixel diagnostics only; does not score composition, focus or intent",
-    }
-    data[:stabilization] = $postpro_stabilization_report if $postpro_stabilization_report
-    data[:style_contract] = $postpro_style_contract if $postpro_style_contract
-    data[:uncanny] = uncanny_readings(original, processed)
-  end
-  write_sidecar(output_path, data)
-rescue StandardError => e
-  $logger.error "chain sidecar: #{e.message}"
+end
+
+def append_chain_quality(data, original, processed)
+  data[:quality] = postpro_quality_report(original, processed, argv_flag("--reference"))
+  data[:quality_analysis] = {
+    before: Postpro::QualityAnalyzer.report_image(original),
+    after: Postpro::QualityAnalyzer.report_image(processed),
+    interpretation: "sampled pixel diagnostics only; does not score composition, focus or intent",
+  }
+  data[:stabilization] = $postpro_stabilization_report if $postpro_stabilization_report
+  data[:style_contract] = $postpro_style_contract if $postpro_style_contract
+  data[:uncanny] = uncanny_readings(original, processed)
 end
 
 def write_comparison(original, processed, output_path)

@@ -40,6 +40,24 @@ CONSTITUTIONAL_CONTINUITY:
 CONSTITUTIONAL_PROOF:
   types: [mechanical, semantic, perceptual]
   criterion: "Match changed artifacts and claims to relevant tests, contextual review and perceptual evidence."
+SEMANTIC_PRESERVATION:
+  types: [semantic, mechanical, human]
+  criterion: "Trace original units and invariants to revised units; distinguish substantive changes and require domain-appropriate equivalence evidence."
+FALSIFIABILITY:
+  types: [semantic, mechanical]
+  criterion: "Identify a disconfirming observation, competing explanations, reproducible experiment and retained contrary or null results."
+VALUE_CREATION:
+  types: [semantic, mechanical, human]
+  criterion: "Compare beneficiary outcomes, resource costs and risks against the baseline and no change; distinguish estimates from observations."
+PRODUCTIVE_DISSENT:
+  types: [semantic, human]
+  criterion: "Inspect independent initial observations, preserved objections, evidence-based resolution and truthful reviewer provenance."
+DISCIPLINED_CURIOSITY:
+  types: [semantic]
+  criterion: "Inspect relevant alternatives, source provenance, applicability, scope and justification for adoption or rejection."
+EPISTEMIC_CALIBRATION:
+  types: [semantic]
+  criterion: "Match conclusion strength to evidence class, scope and contrary observations; correct unsupported certainty."
 SANDBOX_BOOTSTRAP:
   types: [mechanical]
   criterion: "Record host, Ruby, shell, dependencies and provisioning locality; verify no production builds."

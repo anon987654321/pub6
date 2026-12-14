@@ -77,6 +77,30 @@ module Postpro
       raise Unavailable, "video input is not a readable file: #{path}" unless File.file?(path)
       raise Unavailable, "ffmpeg and ffprobe are not on PATH" unless available?
 
+      document = probe_document(path, deadline)
+      video = first_video_stream(document, path)
+      rate, fps, duration = probe_timing(document, video)
+      if rotated_stream?(video)
+        raise Unavailable,
+              "video has display rotation metadata; normalise orientation before grading so frame dimensions remain stable"
+      end
+      frames = probe_frame_count(video, fps, duration)
+      unless frames.positive? && fps.positive?
+        raise Unavailable, "ffprobe did not report a usable frame count and frame rate"
+      end
+
+      width, height = probe_dimensions(video)
+
+      Probe.new(
+        width:, height:, fps:, frames:, duration:,
+        has_audio: document.fetch("streams", []).any? { |stream| stream["codec_type"] == "audio" },
+        rate:
+      )
+    rescue JSON::ParserError => e
+      raise Unavailable, "ffprobe returned invalid JSON: #{e.message}"
+    end
+
+    def self.probe_document(path, deadline)
       output, status = capture_command(
         ["ffprobe", "-v", "error", "-print_format", "json",
          "-show_streams", "-show_format", path.to_s],
@@ -84,11 +108,17 @@ module Postpro
       )
       raise Unavailable, "ffprobe could not read #{path}: #{output.lines.last.to_s.strip}" unless status.success?
 
-      document = JSON.parse(output)
-      streams = document.fetch("streams", [])
-      video = streams.find { |stream| stream["codec_type"] == "video" }
+      JSON.parse(output)
+    end
+
+    def self.first_video_stream(document, path)
+      video = document.fetch("streams", []).find { |stream| stream["codec_type"] == "video" }
       raise Unavailable, "#{path} carries no video stream" unless video
 
+      video
+    end
+
+    def self.probe_timing(document, video)
       nominal_rate = video["r_frame_rate"].to_s
       average_rate = video["avg_frame_rate"].to_s
       # Nominal and average rates can differ for legitimate constant-rate streams.
@@ -98,15 +128,16 @@ module Postpro
       stream_duration = video["duration"].to_f
       format_duration = document.dig("format", "duration").to_f
       duration = stream_duration.positive? ? stream_duration : format_duration
-      if rotated_stream?(video)
-        raise Unavailable,
-              "video has display rotation metadata; normalise orientation before grading so frame dimensions remain stable"
-      end
+      [rate, fps, duration]
+    end
+
+    def self.probe_frame_count(video, fps, duration)
       frames = video["nb_frames"].to_s.to_i
       frames = (duration * fps).ceil if frames <= 0 && duration.positive? && fps.positive?
-      unless frames.positive? && fps.positive?
-        raise Unavailable, "ffprobe did not report a usable frame count and frame rate"
-      end
+      frames
+    end
+
+    def self.probe_dimensions(video)
       width = video["width"].to_i
       height = video["height"].to_i
       raise Unavailable, "video has invalid dimensions #{width}x#{height}" unless width.positive? && height.positive?
@@ -116,13 +147,7 @@ module Postpro
               "MP4 yuv420p output requires even dimensions (#{width}x#{height}); resize explicitly before grading"
       end
 
-      Probe.new(
-        width:, height:, fps:, frames:, duration:,
-        has_audio: streams.any? { |stream| stream["codec_type"] == "audio" },
-        rate:
-      )
-    rescue JSON::ParserError => e
-      raise Unavailable, "ffprobe returned invalid JSON: #{e.message}"
+      [width, height]
     end
 
     def self.rotated_stream?(stream)
@@ -169,11 +194,35 @@ module Postpro
       raise ArgumentError, "a frame-grading block is required" unless grade_frame
       raise Unavailable, "grain must be :moving or :hold" unless %i[moving hold].include?(grain.to_sym)
 
+      input, target, sidecar = validate_motion_paths(input, output)
+      grain = grain.to_sym
+      limits = limits_from_env
+      started = monotonic
+      deadline = started + limits[:max_seconds]
+      probe, estimate = plan_motion_run(input, limits, deadline)
+      verify_constant_rate!(input, probe, deadline:, max_frames: limits[:max_frames])
+      FileUtils.mkdir_p(File.dirname(target))
+      announce_motion_run(io, probe, estimate, limits, seed, grain)
+
+      frames_written = 0
+
+      Dir.mktmpdir(".postpro-motion-", File.dirname(target)) do |work|
+        frames_written, temporary_bytes, temporary_output =
+          produce_graded_video(work, input, probe, deadline, limits, seed, grain, io, grade_frame, estimate)
+        publish_motion_result(
+          work, input:, target:, sidecar:, temporary_output:, preset:, seed:, grain:, probe:,
+          frames_written:, estimate:, limits:, temporary_bytes:, started:
+        )
+      end
+      io.puts "motion: wrote #{target} frames=#{frames_written} elapsed=#{(monotonic - started).round(2)}s"
+      target
+    end
+
+    def self.validate_motion_paths(input, output)
       raise Unavailable, "video input is not a readable file: #{input}" unless File.file?(input.to_s)
 
       input = File.realpath(input.to_s)
       target = File.expand_path(output.to_s)
-      grain = grain.to_sym
       unless File.extname(target).downcase == ".mp4"
         raise Unavailable, "video output must use .mp4 so its codec/container contract is explicit"
       end
@@ -184,9 +233,10 @@ module Postpro
         raise Unavailable, "refusing to replace an existing video or sidecar; choose a new output path"
       end
 
-      limits = limits_from_env
-      started = monotonic
-      deadline = started + limits[:max_seconds]
+      [input, target, sidecar]
+    end
+
+    def self.plan_motion_run(input, limits, deadline)
       probe = probe(input, deadline:)
       estimate = estimate(probe, seconds_per_frame: limits[:seconds_per_frame])
       if estimate[:frames] > limits[:max_frames]
@@ -200,84 +250,108 @@ module Postpro
         raise Unavailable, "estimate #{estimate[:seconds]}s exceeds the #{limits[:max_seconds]}s runtime budget"
       end
 
-      verify_constant_rate!(input, probe, deadline:, max_frames: limits[:max_frames])
-      FileUtils.mkdir_p(File.dirname(target))
+      [probe, estimate]
+    end
+
+    def self.announce_motion_run(io, probe, estimate, limits, seed, grain)
       io.puts "motion: #{probe.width}x#{probe.height} #{probe.rate}fps #{estimate[:frames]} frames" \
               "#{probe.has_audio ? ' + audio' : ''}; estimated #{estimate[:seconds]}s, " \
               "runtime cap #{limits[:max_seconds]}s"
       io.puts "motion: seed=#{seed} grain=#{grain}"
+    end
 
-      frames_written = 0
+    def self.produce_graded_video(work, input, probe, deadline, limits, seed, grain, io, grade_frame, estimate)
+      graded = File.join(work, "graded")
+      FileUtils.mkdir_p(graded)
+      frames_written, temporary_bytes = write_graded_frames(
+        input, probe, graded, deadline, limits, seed, grain, io, grade_frame
+      )
+      verify_frame_yield!(frames_written, estimate)
+      temporary_output = File.join(work, "result.mp4")
+      assemble_result_video(graded, input, temporary_output, probe, deadline)
+      [frames_written, temporary_bytes, temporary_output]
+    end
 
-      Dir.mktmpdir(".postpro-motion-", File.dirname(target)) do |work|
-        graded = File.join(work, "graded")
-        FileUtils.mkdir_p(graded)
-        temporary_bytes = 0
-        frames_written = stream_and_grade(
-          input, probe, graded, deadline, limits, seed, grain, io, grade_frame
-        ) do |frame_path|
-          temporary_bytes += File.size(frame_path)
-          if temporary_bytes > limits[:max_temp_bytes]
-            raise Unavailable, "graded frames exceed the #{limits[:max_temp_bytes]}-byte temporary-storage budget"
-          end
-        end
-        raise Unavailable, "ffmpeg produced no video frames" if frames_written.zero?
-        if frames_written != estimate[:frames]
-          raise Unavailable,
-                "metadata estimated #{estimate[:frames]} frames but ffmpeg decoded #{frames_written}; refusing to alter timing"
-        end
-
-        temporary_output = File.join(work, "result.mp4")
-        assemble(graded, input, temporary_output, probe, deadline)
-        unless File.file?(temporary_output) && File.size(temporary_output).positive?
-          raise Unavailable, "ffmpeg produced no output video"
-        end
-
-        temporary_sidecar = File.join(work, "result.mp4.json")
-        metadata = {
-          format: 1,
-          tool: "postpro",
-          source: { basename: File.basename(input), sha256: Digest::SHA256.file(input).hexdigest },
-          output: { basename: File.basename(target), sha256: Digest::SHA256.file(temporary_output).hexdigest },
-          grade: { preset: preset.to_s, seed:, grain: grain.to_s },
-          grade_version: GRADE_VERSION,
-          video: {
-            width: probe.width, height: probe.height, frame_rate: probe.rate,
-            frame_count: frames_written, duration_seconds: probe.duration,
-            audio_copied: probe.has_audio, codec: "libx264", pixel_format: "yuv420p"
-          },
-          runtime: {
-            estimate_seconds: estimate[:seconds], elapsed_seconds: (monotonic - started).round(3),
-            limit_seconds: limits[:max_seconds], graded_frame_bytes: temporary_bytes,
-            temp_byte_limit: limits[:max_temp_bytes]
-          },
-          created_at: Time.now.utc.iso8601,
-        }
-        File.open(temporary_sidecar, "wb") do |file|
-          file.write(JSON.pretty_generate(metadata))
-          file.write("\n")
-          file.flush
-          file.fsync
-        end
-        raise Unavailable, "video grading exceeded its runtime budget before publication" if monotonic > deadline
-
-        # The work directory is a sibling of the destination, so links are
-        # atomic and cannot silently replace a path that appeared during grading.
-        published_video = false
-        begin
-          File.link(temporary_output, target)
-          published_video = true
-          File.link(temporary_sidecar, sidecar)
-        rescue SystemCallError => e
-          FileUtils.rm_f(target) if published_video
-          raise Unavailable, "could not publish output without replacing another file: #{e.message}"
-        rescue StandardError
-          FileUtils.rm_f(target) if published_video
-          raise
+    def self.write_graded_frames(input, probe, graded, deadline, limits, seed, grain, io, grade_frame)
+      temporary_bytes = 0
+      frames_written = stream_and_grade(
+        input, probe, graded, deadline, limits, seed, grain, io, grade_frame
+      ) do |frame_path|
+        temporary_bytes += File.size(frame_path)
+        if temporary_bytes > limits[:max_temp_bytes]
+          raise Unavailable, "graded frames exceed the #{limits[:max_temp_bytes]}-byte temporary-storage budget"
         end
       end
-      io.puts "motion: wrote #{target} frames=#{frames_written} elapsed=#{(monotonic - started).round(2)}s"
-      target
+      [frames_written, temporary_bytes]
+    end
+
+    def self.verify_frame_yield!(frames_written, estimate)
+      raise Unavailable, "ffmpeg produced no video frames" if frames_written.zero?
+      if frames_written != estimate[:frames]
+        raise Unavailable,
+              "metadata estimated #{estimate[:frames]} frames but ffmpeg decoded #{frames_written}; refusing to alter timing"
+      end
+    end
+
+    def self.assemble_result_video(graded, input, temporary_output, probe, deadline)
+      assemble(graded, input, temporary_output, probe, deadline)
+      unless File.file?(temporary_output) && File.size(temporary_output).positive?
+        raise Unavailable, "ffmpeg produced no output video"
+      end
+    end
+
+    def self.publish_motion_result(work, input:, target:, sidecar:, temporary_output:, preset:, seed:, grain:, probe:,
+                                   frames_written:, estimate:, limits:, temporary_bytes:, started:)
+      temporary_sidecar = File.join(work, "result.mp4.json")
+      metadata = motion_metadata(
+        input:, target:, temporary_output:, preset:, seed:, grain:, probe:,
+        frames_written:, estimate:, limits:, temporary_bytes:, started:
+      )
+      File.open(temporary_sidecar, "wb") do |file|
+        file.write(JSON.pretty_generate(metadata))
+        file.write("\n")
+        file.flush
+        file.fsync
+      end
+      raise Unavailable, "video grading exceeded its runtime budget before publication" if monotonic > deadline
+
+      # The work directory is a sibling of the destination, so links are
+      # atomic and cannot silently replace a path that appeared during grading.
+      published_video = false
+      begin
+        File.link(temporary_output, target)
+        published_video = true
+        File.link(temporary_sidecar, sidecar)
+      rescue SystemCallError => e
+        FileUtils.rm_f(target) if published_video
+        raise Unavailable, "could not publish output without replacing another file: #{e.message}"
+      rescue StandardError
+        FileUtils.rm_f(target) if published_video
+        raise
+      end
+    end
+
+    def self.motion_metadata(input:, target:, temporary_output:, preset:, seed:, grain:, probe:,
+                             frames_written:, estimate:, limits:, temporary_bytes:, started:)
+      {
+        format: 1,
+        tool: "postpro",
+        source: { basename: File.basename(input), sha256: Digest::SHA256.file(input).hexdigest },
+        output: { basename: File.basename(target), sha256: Digest::SHA256.file(temporary_output).hexdigest },
+        grade: { preset: preset.to_s, seed:, grain: grain.to_s },
+        grade_version: GRADE_VERSION,
+        video: {
+          width: probe.width, height: probe.height, frame_rate: probe.rate,
+          frame_count: frames_written, duration_seconds: probe.duration,
+          audio_copied: probe.has_audio, codec: "libx264", pixel_format: "yuv420p"
+        },
+        runtime: {
+          estimate_seconds: estimate[:seconds], elapsed_seconds: (monotonic - started).round(3),
+          limit_seconds: limits[:max_seconds], graded_frame_bytes: temporary_bytes,
+          temp_byte_limit: limits[:max_temp_bytes]
+        },
+        created_at: Time.now.utc.iso8601,
+      }
     end
 
   end
@@ -302,22 +376,36 @@ def postpro_video_mode
   source = argv_flag("--video")
   output = argv_flag("--output")
   preset_name = (argv_flag("--preset") || "portrait").to_sym
-  unless source && File.file?(source)
-    PostproBootstrap.dmesg("ERROR --video needs a readable input file")
-    return 2
-  end
-  unless output && !output.start_with?("--")
-    PostproBootstrap.dmesg("ERROR --video needs --output FILE.mp4")
-    return 2
-  end
-  unless PRESETS.key?(preset_name)
-    PostproBootstrap.dmesg("ERROR --video unknown preset #{preset_name.inspect}; valid: #{PRESETS.keys.join(', ')}")
+  if (message = video_mode_error(source, output, preset_name))
+    PostproBootstrap.dmesg(message)
     return 2
   end
 
   Postpro::Constitution.verify_distinct_source!(input_path: source, output_path: output)
   grain = ARGV.include?("--grain-hold") ? :hold : :moving
   seed = Integer(ENV.fetch("POSTPRO_SEED", "0"), exception: false) || 0
+  run_video_grade(source, output, preset_name, grain, seed)
+  0
+rescue Postpro::Motion::Unavailable, ArgumentError, IOError, SystemCallError => e
+  PostproBootstrap.dmesg("ERROR video: #{e.message}")
+  1
+end
+
+def video_mode_error(source, output, preset_name)
+  unless source && File.file?(source)
+    return "ERROR --video needs a readable input file"
+  end
+  unless output && !output.start_with?("--")
+    return "ERROR --video needs --output FILE.mp4"
+  end
+  unless PRESETS.key?(preset_name)
+    return "ERROR --video unknown preset #{preset_name.inspect}; valid: #{PRESETS.keys.join(', ')}"
+  end
+
+  nil
+end
+
+def run_video_grade(source, output, preset_name, grain, seed)
   Postpro::Motion.grade(
     source, output, preset: preset_name, seed:, grain:
   ) do |bytes, width, height, target, frame_seed, frame_context|
@@ -325,8 +413,4 @@ def postpro_video_mode
       bytes, width, height, target, preset_name, frame_seed, frame_context
     )
   end
-  0
-rescue Postpro::Motion::Unavailable, ArgumentError, IOError, SystemCallError => e
-  PostproBootstrap.dmesg("ERROR video: #{e.message}")
-  1
 end

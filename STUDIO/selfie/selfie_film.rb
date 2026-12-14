@@ -47,41 +47,18 @@ module Studio
       def run_all(subjects: SUBJECTS, count: DEFAULT_COUNT, engine: nil, inference_profile: nil)
         profile = resolve_inference_profile(engine:, inference_profile:)
         names = validate_subjects(subjects)
-        total = Integer(count)
-        raise ArgumentError, "count must be between 1 and #{MAX_COUNT}" unless total.between?(1, MAX_COUNT)
-
-        checks = names.map do |subject|
-          authorize!(subject)
-          { "subject" => subject, "state" => "READY" }
-        rescue StandardError => error
-          { "subject" => subject, "state" => "BLOCKED", "reason" => concise(error) }
-        end
+        total = validate_count(count)
+        checks = consent_checks(names)
         ready = checks.select { |item| item["state"] == "READY" }.map { |item| item["subject"] }
         return { "state" => "BLOCKED", "subjects" => checks, "reason" => "no subject passed consent and source-rights preflight" } if ready.empty?
 
-        secure_directory!(@output_root)
-        session = File.join(@output_root, "#{Time.now.utc.strftime("%Y%m%dT%H%M%S")}-#{SecureRandom.hex(3)}")
-        secure_directory!(session)
+        session = prepare_session!
+        soundtrack_report = safe_render_soundtrack!(session, checks)
+        return soundtrack_report if soundtrack_report.is_a?(Hash)
 
-        audio = File.join(session, "dilla.wav")
-        begin
-          render_dilla!(audio)
-        rescue StandardError => error
-          return {
-            "state" => "DELIVERY_FAILED", "session" => session, "subjects" => checks,
-            "reason" => "Dilla soundtrack failed: #{concise(error)}"
-          }
-        end
-
+        audio = soundtrack_report
         results = ready.map do |subject|
-          begin
-            build_subject_film!(
-              subject, session:, audio:, count: total, engine:,
-              inference_profile: profile
-            )
-          rescue StandardError => error
-            { "subject" => subject, "state" => "DELIVERY_FAILED", "reason" => concise(error) }
-          end
+          build_subject_film_rescued(subject, session:, audio:, count: total, engine:, inference_profile: profile)
         end
         blocked = checks.reject { |item| item["state"] == "READY" }
         results.concat(blocked)
@@ -150,6 +127,46 @@ module Studio
         Consent.require!(subject:, subject_directory: directory, action: :generation)
       end
 
+      def validate_count(count)
+        total = Integer(count)
+        raise ArgumentError, "count must be between 1 and #{MAX_COUNT}" unless total.between?(1, MAX_COUNT)
+
+        total
+      end
+
+      def consent_checks(names)
+        names.map do |subject|
+          authorize!(subject)
+          { "subject" => subject, "state" => "READY" }
+        rescue StandardError => error
+          { "subject" => subject, "state" => "BLOCKED", "reason" => concise(error) }
+        end
+      end
+
+      def prepare_session!
+        secure_directory!(@output_root)
+        session = File.join(@output_root, "#{Time.now.utc.strftime("%Y%m%dT%H%M%S")}-#{SecureRandom.hex(3)}")
+        secure_directory!(session)
+        session
+      end
+
+      def safe_render_soundtrack!(session, checks)
+        audio = File.join(session, "dilla.wav")
+        render_dilla!(audio)
+        audio
+      rescue StandardError => error
+        { "state" => "DELIVERY_FAILED", "session" => session, "subjects" => checks,
+          "reason" => "Dilla soundtrack failed: #{concise(error)}" }
+      end
+
+      def build_subject_film_rescued(subject, session:, audio:, count:, engine:, inference_profile:)
+        build_subject_film!(
+          subject, session:, audio:, count:, engine:, inference_profile:
+        )
+      rescue StandardError => error
+        { "subject" => subject, "state" => "DELIVERY_FAILED", "reason" => concise(error) }
+      end
+
       def resolve_inference_profile(engine:, inference_profile:)
         if engine
           raise ArgumentError, "inference profiles apply only to the subject's pinned LoRA route" unless inference_profile.nil?
@@ -166,13 +183,26 @@ module Studio
       end
 
       def build_subject_film!(subject, session:, audio:, count:, engine:, inference_profile:)
-        subject_root = File.join(session, subject)
-        stills_root = File.join(subject_root, "stills")
-        secure_directory!(subject_root)
-        secure_directory!(stills_root)
+        subject_root = prepare_subject_directory!(subject, session)
+        stills = render_validated_stills!(subject, subject_root, count:, engine:, inference_profile:)
+        video = assemble_film!(subject, subject_root, audio, stills)
+        manifest = build_manifest(subject, subject_root, audio, stills, video, inference_profile:)
+        write_private_json(File.join(subject_root, "manifest.json"), manifest)
+        { "subject" => subject, "state" => "PASS", "film" => File.join(subject_root, "#{subject}_selfies.mp4"),
+          "manifest" => File.join(subject_root, "manifest.json"), "duration_seconds" => video.fetch("duration_seconds"),
+          "inference_profile" => inference_profile }
+      end
 
+      def prepare_subject_directory!(subject, session)
+        subject_root = File.join(session, subject)
+        secure_directory!(subject_root)
+        secure_directory!(File.join(subject_root, "stills"))
+        subject_root
+      end
+
+      def render_validated_stills!(subject, subject_root, count:, engine:, inference_profile:)
         series = Studio::Visual::SelfieSeries.new(
-          subject:, directory: stills_root, engine:, inference_profile:,
+          subject:, directory: File.join(subject_root, "stills"), engine:, inference_profile:,
           ledger_path: File.join(subject_root, "ledger.jsonl")
         )
         stills = series.run(count:, replace: false)
@@ -180,18 +210,26 @@ module Studio
           raise Error, "only #{stills.length}/#{count} stills rendered; refusing to assemble an incomplete film"
         end
         stills.each { |path| validate_private_file!(path) }
+        stills
+      end
 
+      def assemble_film!(subject, subject_root, audio, stills)
         montage = File.join(subject_root, "#{subject}_montage.mp4")
         graded = File.join(subject_root, "#{subject}_house_grade.mp4")
         final = File.join(subject_root, "#{subject}_selfies.mp4")
         make_montage!(stills, montage)
         grade_film!(montage, graded, subject:, image_count: stills.length)
         mux_dilla!(graded, audio, final, image_count: stills.length)
-        video = probe_video!(final, image_count: stills.length)
+        probe_video!(final, image_count: stills.length)
+      end
+
+      def build_manifest(subject, subject_root, audio, stills, video, inference_profile:)
         still_records = stills.map do |path|
           { "file" => File.basename(path), "sha256" => Digest::SHA256.file(path).hexdigest }
         end
-        manifest = {
+        graded = File.join(subject_root, "#{subject}_house_grade.mp4")
+        final = File.join(subject_root, "#{subject}_selfies.mp4")
+        {
           "schema" => "studio.selfie_film.v1", "subject" => subject,
           "created_at" => Time.now.utc.iso8601, "still_count" => stills.length,
           "inference_profile" => inference_profile,
@@ -204,10 +242,6 @@ module Studio
           "privacy" => { "directory_mode" => "0700", "file_mode" => "0600",
                          "inside_repository" => false, "git_publication" => false }
         }
-        write_private_json(File.join(subject_root, "manifest.json"), manifest)
-        { "subject" => subject, "state" => "PASS", "film" => final,
-          "manifest" => File.join(subject_root, "manifest.json"), "duration_seconds" => video.fetch("duration_seconds"),
-          "inference_profile" => inference_profile }
       end
 
       def render_dilla!(audio)

@@ -36,18 +36,18 @@ development:
 test:
   primary:
     <<: *default
-    database: storage/test<%= ENV["TEST_DB_ID"] %>.sqlite3
+    database: <%= ENV.fetch("AFFILIATE_CATALOGUE_DB_DIR", "storage") %>/test<%= ENV["TEST_DB_ID"] %>.sqlite3
   cache:
     <<: *default
-    database: storage/test_cache<%= ENV["TEST_DB_ID"] %>.sqlite3
+    database: <%= ENV.fetch("AFFILIATE_CATALOGUE_DB_DIR", "storage") %>/test_cache<%= ENV["TEST_DB_ID"] %>.sqlite3
     migrations_paths: db/cache_migrate
   queue:
     <<: *default
-    database: storage/test_queue<%= ENV["TEST_DB_ID"] %>.sqlite3
+    database: <%= ENV.fetch("AFFILIATE_CATALOGUE_DB_DIR", "storage") %>/test_queue<%= ENV["TEST_DB_ID"] %>.sqlite3
     migrations_paths: db/queue_migrate
   cable:
     <<: *default
-    database: storage/test_cable<%= ENV["TEST_DB_ID"] %>.sqlite3
+    database: <%= ENV.fetch("AFFILIATE_CATALOGUE_DB_DIR", "storage") %>/test_cable<%= ENV["TEST_DB_ID"] %>.sqlite3
     migrations_paths: db/cable_migrate
 
 production:
