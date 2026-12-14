@@ -43,18 +43,22 @@ class TestCouncil < Minitest::Test
     assert_equal 1 + 2 * names.size, ledger.receipts.size
     assert calls.all? { |request| request.fetch(:tools).empty? }
     names.each_with_index do |name, i|
-      first = calls.fetch(i)
-      second = calls.fetch(i + names.size)
-      peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
-      refute_equal name, peer
-      refute_equal roster.fetch(:specialists).fetch(name), roster.fetch(:specialists).fetch(peer)
-      assert_includes first.fetch(:system), name
-      assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
-      assert_includes second.fetch(:system), "Respond to the actual peer point"
-      assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
-      refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
-      assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
+      assert_persona_exchange(roster, name, calls.fetch(i), calls.fetch(i + names.size))
     end
+  end
+
+  # The persona speaks first in its own voice, then answers one real peer
+  # observation from a different model seat.
+  def assert_persona_exchange(roster, name, first, second)
+    peer = roster.fetch(:critiques).first.fetch(name).keys.fetch(0)
+    refute_equal name, peer
+    refute_equal roster.fetch(:specialists).fetch(name), roster.fetch(:specialists).fetch(peer)
+    assert_includes first.fetch(:system), name
+    assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
+    assert_includes second.fetch(:system), "Respond to the actual peer point"
+    assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
+    refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
+    assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
   end
 
   def test_automatic_persona_review_is_bounded_and_domain_specific
