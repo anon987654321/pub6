@@ -20,6 +20,11 @@ request; apps.yml records where to recover them.
 
 Ideas in apps.horizon.yml are not active work. See [backlog](TODO.md)
 for outstanding acceptance. Historical operator references are not active commands.
+
+Launch priorities: fast first render, reliable core journeys, mobile interaction,
+accessibility and real commerce attribution. Measure latency, memory and errors
+before adding infrastructure. Keep new services off the critical request path.
+Treat new mobile and spatial features as proposals until tested.
 Read this tree's CLAUDE.md and each app's AGENTS.md; preserve product voice
 and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 

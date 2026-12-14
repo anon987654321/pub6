@@ -9,6 +9,11 @@ Checks work offline. Repair needs an admitted free gateway, an authorized
 host relay or an explicit legacy local model. After verified convergence,
 repair finishes with a scoped cosmetic review.
 
+Product direction: measure the value of each improvement against a baseline.
+Finish and verify one operator task before starting the next; parallel tasks
+require explicit authorization. These are acceptance goals, not claims of
+completed runtime behavior.
+
 ## Repository
 
 [RAILS](../RAILS/README.md): web apps.

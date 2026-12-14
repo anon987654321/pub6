@@ -3,7 +3,9 @@
 A production server has one job: serve.
 
 The filesystem image for vm23 (`46.23.89.226`), the production OpenBSD host
-for Rails and MASTER. Apps and deployment tools live elsewhere. Each
+for Rails and MASTER. Launch acceptance requires measured request latency,
+resource headroom and recovery, not just a running process. Apps and deployment
+tools live elsewhere. Each
 `mirror/` path maps to the corresponding host path.
 
 ## Architecture
