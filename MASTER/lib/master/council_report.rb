@@ -10,10 +10,10 @@ module Master
     TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review photographic_selection].freeze
     STAGE_TOOL = "council_stage"
     SECTIONS = {
-      "proposals" => %w[proposals candidates],
-      "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council],
+      "proposals" => %w[proposals candidates roster],
+      "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
-      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status]
+      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)
@@ -172,7 +172,7 @@ module Master
 
     def dialogue_events(data)
       models = data["specialists"] || data["models"] || {}
-      events = []
+      events = data["roster"].is_a?(Hash) ? dialogue_events(data.fetch("roster")) : []
       add = lambda do |stage, role, subject, content|
         events << { stage: stage, specialist: role, model: models[role], subject: subject, content: content }
       end
