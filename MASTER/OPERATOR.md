@@ -621,7 +621,11 @@ ruby MASTER/bin/master deploy all --release
 ```
 
 The fleet checks the fresh main revision, strict host identity and all selected
-off-host verification before the first application activation. MASTER is last.
+off-host verification before the first application activation. Each check has
+a 45-minute deadline. Override with MASTER_VERIFY_TIMEOUT (1–7200 seconds).
+A timeout stops that local process group, preserves diagnostics, and blocks
+activation. A verification PASS requires the same clean revision afterward.
+MASTER is last.
 Each app retains its own production lock and rollback. A retry skips an app
 only when its installed revision and public health match. A failure stops the
 sequence and reports previously released apps; it is not a fleet-wide rollback.

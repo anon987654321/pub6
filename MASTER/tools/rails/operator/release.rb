@@ -858,6 +858,7 @@ module Deploy
   # The existing release owners retain their host lock and rollback authority.
   class FleetRelease < RailsRelease
     DnsBaselinePending = Class.new(Failure)
+    VERIFY_TIMEOUT = 45 * 60
 
     class PublicDnsPending < Failure
       attr_reader :ready_domains, :secondary_only
@@ -873,6 +874,7 @@ module Deploy
       super(root:, app: target, io:, ledger:, migrate:, runner:)
       @state_dir = state_dir
       @follow_runner = runner || method(:stream_follow)
+      @verification_runner = runner || method(:capture_verification)
       @release_factory = release_factory || ->(app, **options) {
         (app.deploy_group == "master" ? MasterWebRelease : RailsRelease).new(**options)
       }
@@ -1218,20 +1220,45 @@ module Deploy
       checks.concat(apps.map { |app| [app.name, ["bin/ci"], app.deploy_root] })
       failures = checks.filter_map do |name, args, path|
         assert_revision!
-        begin
-          sh!("#{name} verification", RbConfig.ruby, *args, chdir: File.join(@root, path))
-          log "verify0: #{name} #{@sha} PASS"
-          nil
-        rescue RevisionAdvanced
-          raise
-        rescue Failure => error
-          log "verify0: #{name} FAIL"
-          error.message
-        ensure
-          assert_revision!
-        end
+        log "verify0: #{name}: start"
+        failure = verification_failure(name, args, path)
+        verify_result_revision!(failure)
+        log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
+        failure
       end
       raise Failure, failures.join("\n") unless failures.empty?
+    end
+
+    def verify_result_revision!(diagnostics)
+      assert_revision!
+    rescue Failure
+      log(diagnostics) if diagnostics
+      raise
+    end
+
+    def verification_failure(name, args, path)
+      argv = [RbConfig.ruby, *args]
+      out, ok = @verification_runner.call(*argv, chdir: File.join(@root, path), env: {})
+      "#{name} verification: #{argv.join(' ')} failed:\n#{out}" unless ok
+    rescue RevisionAdvanced
+      raise
+    rescue Failure, SystemCallError => error
+      "#{name} verification: #{error.message}"
+    end
+
+    def capture_verification(*argv, chdir:, env:)
+      out, code = Master::ProcessRunner.capture([env, *argv], cwd: chdir, timeout: verification_timeout)
+      [out, code.zero?]
+    end
+
+    def verification_timeout
+      value = ENV["MASTER_VERIFY_TIMEOUT"]
+      return VERIFY_TIMEOUT if value.nil?
+
+      seconds = Integer(value, 10, exception: false) if value.match?(/\A[0-9]{1,4}\z/)
+      raise Failure, "MASTER_VERIFY_TIMEOUT must be 1..7200 seconds" unless seconds&.between?(1, 7200)
+
+      seconds
     end
 
     # Maintenance files and existing web configuration have a guarded apply
