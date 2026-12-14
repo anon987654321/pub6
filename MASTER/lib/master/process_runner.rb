@@ -221,9 +221,11 @@ module Master
       "timed out after #{timeout}s; process group killed after ignoring TERM"
     end
 
+    # Every caller signals a group it spawned. Darwin answers EPERM, not
+    # ESRCH, once only its unreaped leader remains: nothing is left to stop.
     def signal(pid, name)
       Process.kill(name, -pid)
-    rescue Errno::ESRCH
+    rescue Errno::ESRCH, Errno::EPERM
       false
     end
   end
