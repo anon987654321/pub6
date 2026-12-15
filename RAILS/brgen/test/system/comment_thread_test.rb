@@ -60,6 +60,22 @@ class CommentThreadTest < ApplicationSystemTestCase
     assert wait_until { active_element_inside?("#comment_#{reply.id}") }, "the new reply did not take focus"
   end
 
+  # The writer gets a comment twice: their own copy, and the neutral one everyone
+  # gets. Either can land first, or both within a frame, before either is drawn.
+  test "the writer keeps their own copy and is not told their comment is new" do
+    [ %w[own neutral], %w[neutral own] ].each do |order|
+      [ 300, 3000 ].each do |height|
+        visit_city(nil, post_path(@post))
+        assert_selector "#comment_#{@root.id}"
+        append_copies(order, height:)
+
+        assert_no_selector "turbo-stream", visible: :all
+        assert_selector "#comment_0", text: "own", count: 1
+        assert_no_selector ".comments_new_chip", visible: true
+      end
+    end
+  end
+
   test "the collapse toggle hides a comment and its replies and counts them" do
     first = Comment.create!(user: @author, commentable: @post, content: "<p>Svar én</p>", parent_id: @root.id)
     Comment.create!(user: @author, commentable: @post, content: "<p>Svar to</p>", parent_id: first.id)
@@ -109,5 +125,19 @@ class CommentThreadTest < ApplicationSystemTestCase
 
     assert_selector "#comment_#{late.id}", text: "Rett inn", wait: 5
     assert_no_selector "button.comments_new_chip", visible: true
+  end
+
+  # A thread `height` pixels tall, so its end is in view or below it.
+  def append_copies(order, height:)
+    page.execute_script(<<~JS)
+      document.querySelector("[data-live-comments-target=thread]").style.cssText =
+        "position: absolute; top: 0; height: #{height}px"
+      for (const copy of #{order.to_json}) {
+        document.body.insertAdjacentHTML("beforeend",
+          `<turbo-stream action="append" target="replies_comment_#{@root.id}" ` +
+          `${copy === "neutral" ? "data-viewer-neutral" : ""}><template>` +
+          `<div id="comment_0">${copy}</div></template></turbo-stream>`)
+      }
+    JS
   end
 end

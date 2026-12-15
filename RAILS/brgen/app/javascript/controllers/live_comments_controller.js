@@ -8,7 +8,7 @@ import { fetchMissed, newestId, watchForCatchUp } from "controllers/catch_up"
 // wrote it also gets their own copy in the response to their form, carrying
 // the delete button and reply box the neutral one lacks. Whichever lands
 // second would replace the first, so a neutral copy is dropped when the
-// comment is already on the page.
+// comment is already on the page, and a held one when the writer's arrives.
 //
 // Someone still reading above the end of the thread is not interrupted: a
 // neutral comment is held back and counted on a "N new comments" chip, and
@@ -42,16 +42,32 @@ export default class extends Controller {
 
   keepOwnCopy(event) {
     const stream = event.target
-    if (stream.getAttribute("action") !== "append" || !stream.hasAttribute("data-viewer-neutral")) return
+    if (stream.getAttribute("action") !== "append") return
 
-    const incoming = stream.templateContent.firstElementChild
-    if (incoming?.id && document.getElementById(incoming.id)) {
-      event.preventDefault()
-    } else if (!stream.hasAttribute("data-released") && this.readingAbove()) {
-      event.preventDefault()
+    const id = stream.templateContent.firstElementChild?.id
+    if (!id) return
+
+    // Decided when Turbo draws, a frame from now: the other copy may arrive in
+    // between.
+    const render = event.detail.render
+    event.detail.render = (element) => {
+      if (!stream.hasAttribute("data-viewer-neutral")) {
+        this.dropHeld(id)
+        return render(element)
+      }
+      if (document.getElementById(id)) return
+      if (stream.hasAttribute("data-released") || !this.readingAbove()) return render(element)
+
       this.held.push(stream.cloneNode(true))
       this.showChip()
     }
+  }
+
+  // The writer's own comment is not news to them.
+  dropHeld(id) {
+    const before = this.held.length
+    this.held = this.held.filter((stream) => stream.templateContent.firstElementChild?.id !== id)
+    if (this.held.length !== before) this.showChip()
   }
 
   // The reader is above the end of the thread when its bottom edge is still
@@ -66,7 +82,7 @@ export default class extends Controller {
     const count = this.held.length
     const label = count === 1 ? this.chipOneValue : this.chipOtherValue
     this.chipTarget.textContent = label.replace("%{count}", count)
-    this.chipTarget.hidden = false
+    this.chipTarget.hidden = count === 0
   }
 
   showNew() {
