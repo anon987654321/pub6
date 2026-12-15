@@ -11,8 +11,8 @@
   <% end %>
 </header>
 
-<turbo-frame aria-live="polite" id="amber-ai-suggest" data-turbo-action="replace">
-<%= form_with url: ai_suggest_outfits_path, method: :get, class: "form", html: { role: "form", "aria-label": t("ai.generate_form") } do |f| %>
+<turbo-frame aria-live="polite" id="amber-ai-suggest" target="_top" data-turbo-action="replace">
+<%= form_with url: ai_suggest_outfits_path, method: :get, class: "form", data: { turbo_frame: "amber-ai-suggest" }, html: { role: "form", "aria-label": t("ai.generate_form") } do |f| %>
   <%# f.label rather than a bare <label> beside the field — see packing_list. %>
   <div class="field">
     <%= f.label :occasion, t("ai.occasion") %>

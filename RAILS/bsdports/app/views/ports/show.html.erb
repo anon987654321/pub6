@@ -21,10 +21,13 @@
   <section class="install_panel" aria-labelledby="install-heading">
     <h2 id="install-heading"><%= t("ports.install") %></h2>
     <%= render "shared/copyable", value: "doas pkg_add #{@port.name}", label: t("ports.copy_pkg_add") %>
-    <%# Building from the ports tree is the other way in; both are one copy away. %>
-    <%= render "shared/copyable", value: "cd /usr/ports/#{@port.pkgpath} && make install",
-                                  label: t("ports.copy_make_install") %>
-    <%= render "shared/copyable", value: @port.pkgpath, label: t("ports.copy_pkgpath") %>
+    <%# Building from the ports tree is the other way in; both are one copy away.
+        A port known only from the package index has no directory to build in. %>
+    <% unless @port.index_only? %>
+      <%= render "shared/copyable", value: "cd /usr/ports/#{@port.pkgpath} && make install",
+                                    label: t("ports.copy_make_install") %>
+      <%= render "shared/copyable", value: @port.pkgpath, label: t("ports.copy_pkgpath") %>
+    <% end %>
     <p><%= t("ports.install_note_html", platform: @port.platform.name) %></p>
   </section>
   <% if @port.description.present? %>

@@ -3,6 +3,10 @@
 require "test_helper"
 
 class DailyDigestJobTest < ActiveSupport::TestCase
+  # One NewsletterEditionDeliveryJob per reader; running them is what reaches
+  # the mailer.
+  include ActiveJob::TestHelper
+
   test "sends composed edition to marketing subscribers" do
     edition = NewsletterEdition.create!(
       kind: "daily",
@@ -28,7 +32,7 @@ class DailyDigestJobTest < ActiveSupport::TestCase
       Object.new.tap { |mail| mail.define_singleton_method(:deliver_now) { delivered = true } }
     end
 
-    DailyDigestJob.perform_now
+    perform_enqueued_jobs { DailyDigestJob.perform_now }
 
     singleton.send(:define_method, :edition, original)
     assert delivered
@@ -62,7 +66,7 @@ class DailyDigestJobTest < ActiveSupport::TestCase
       Object.new.tap { |mail| mail.define_singleton_method(:deliver_now) { delivered = true } }
     end
 
-    DailyDigestJob.perform_now
+    perform_enqueued_jobs { DailyDigestJob.perform_now }
 
     singleton.send(:define_method, :edition, original)
     assert_not delivered

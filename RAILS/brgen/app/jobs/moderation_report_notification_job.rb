@@ -10,13 +10,10 @@ class ModerationReportNotificationJob < ApplicationJob
     admin = User.find_by(email_address: ENV.fetch("BRGEN_ADMIN_EMAIL", "admin@brgen.no"))
     return unless admin
 
-    Notification.create!(
-      user: admin,
-      actor: report.user,
-      kind: "custom",
-      title: "New moderation report",
-      body: "#{report.reason} on #{report.reportable_type}##{report.reportable_id}",
-      notifiable: report
-    )
+    title, body = I18n.with_locale(admin.reading_locale) do
+      [ I18n.t("report_picker.notice_title"),
+        "#{I18n.t("report_picker.reasons.#{report.reason}")} (#{report.reportable_type} #{report.reportable_id})" ]
+    end
+    Notification.create!(user: admin, actor: report.user, kind: "custom", title:, body:, notifiable: report)
   end
 end

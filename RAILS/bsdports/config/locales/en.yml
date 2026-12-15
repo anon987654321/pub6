@@ -14,6 +14,7 @@ en:
     ports: "Ports"
     categories: "Categories"
     maintainers: "Maintainers"
+    watched: "Watched"
     sign_in: "Sign in"
     sign_out: "Sign out"
     primary_nav: "Primary navigation"
@@ -168,6 +169,8 @@ en:
     no_catalog: "No ports imported"
     no_categories: "No categories"
     no_categories_search: "No categories match this search."
+    no_watched: "You are not watching any ports"
+    no_watched_body: "Press Watch on a port to find it here when its version changes."
     no_maintainers: "No maintainers"
     no_maintainers_search: "No maintainers match this search."
   # feed-hotkey is on the layout body now, so / and Cmd/Ctrl-K reach the search from
@@ -180,6 +183,7 @@ en:
     ports: "OpenBSD ports"
     categories: "Categories"
     maintainers: "Maintainers"
+    watched: "Watched ports"
     comment: "Comment"
   actions:
     all_categories: "All categories"

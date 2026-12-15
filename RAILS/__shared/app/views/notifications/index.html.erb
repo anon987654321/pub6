@@ -1,6 +1,6 @@
 <% content_for :title, t("notifications.title") %>
 
-<%= turbo_frame_tag "notifications" do %>
+<%= turbo_frame_tag "notifications", target: "_top" do %>
   <div class="page_header">
     <hgroup>
       <%= tag.h1 t("notifications.title") %>

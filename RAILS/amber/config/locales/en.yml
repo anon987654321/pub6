@@ -409,7 +409,7 @@ en:
     letting_go: "Items to consider letting go:"
     no_candidates: "No declutter candidates — your wardrobe is in great shape."
     packing_lead: "Select trip duration and climate. MASTER suggests outfits from your wardrobe."
-    packing_created: "Packing list created (demo). View in planned or wardrobe."
+    packing_created: "The packing list is saved. You will find it under outfits."
     style_profile_lead: "MASTER will infer your aesthetic: minimal, bold or classic."
     suggest_lead: "OpenRouter + wardrobe metadata%{vision}. Shopping links are not used for ranking."
     suggest_vision: " (vision when photos exist)"

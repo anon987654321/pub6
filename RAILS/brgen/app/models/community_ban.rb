@@ -13,6 +13,10 @@ class CommunityBan < ApplicationRecord
   belongs_to :user
   belongs_to :banned_by, class_name: "User"
 
+  # An expired ban still holds the one row a person has here, and refused the
+  # next ban as a duplicate. The audit log keeps what it said.
+  before_validation :clear_expired_ban, on: :create
+
   validates :user_id, uniqueness: { scope: :community_id }
   validates :reason, length: { maximum: 280 }
   validate :not_a_moderator
@@ -26,6 +30,10 @@ class CommunityBan < ApplicationRecord
   def expired? = expires_at.present? && expires_at <= Time.current
 
   private
+
+  def clear_expired_ban
+    self.class.where(community_id:, user_id:).where(expires_at: ..Time.current).delete_all
+  end
 
   # A ban that has run out keeps its row, and one row per person is the rule, so
   # somebody banned for a week could not be banned again until a moderator
@@ -48,8 +56,8 @@ class CommunityBan < ApplicationRecord
   def tell_them
     deliver_notification(
       user,
-      title: I18n.t("community.banned_notification", community: strict_safe(:community)&.name),
-      body: [ reason.presence, expiry_line ].compact.join(" — "),
+      title: -> { I18n.t("community.banned_notification", community: strict_safe(:community)&.name) },
+      body: -> { [ reason.presence, expiry_line ].compact.join(" — ") },
       source: strict_safe(:community),
       kind: "alert"
     )

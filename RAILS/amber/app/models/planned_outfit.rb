@@ -17,7 +17,7 @@ class PlannedOutfit < ApplicationRecord
   private
 
   def broadcast_live_refresh
-    broadcast_refresh_to "planned_outfits"
+    broadcast_refresh_to "amber:planned_outfits:#{user_id}"
     broadcast_refresh_to self
   end
 end

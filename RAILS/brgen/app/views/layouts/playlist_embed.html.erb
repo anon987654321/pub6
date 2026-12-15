@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<%# The page another site frames: the player with its stylesheet and scripts and
+    none of the app's own chrome. Without a layout the frame held the player's
+    markup alone, unstyled and with nothing to make Play work. %>
+<html lang="<%= I18n.locale %>" dir="ltr" data-theme="<%= surface_theme %>">
+<head>
+  <meta charset="utf-8">
+  <%= tag.meta name: "viewport", content: "width=device-width, initial-scale=1" %>
+  <%= tag.meta name: "color-scheme", content: surface_theme %>
+  <meta name="robots" content="noindex">
+  <title><%= content_for(:title) %></title>
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <%= stylesheet_link_tag "application" %>
+  <%= javascript_importmap_tags %>
+</head>
+<body class="<%= body_surface_classes %>">
+  <main id="main-content"><%= yield %></main>
+</body>
+</html>

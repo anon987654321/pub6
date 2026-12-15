@@ -153,6 +153,37 @@ class Ports::ImporterTest < ActiveSupport::TestCase
     assert_equal "succeeded", result.import_run.status
   end
 
+  test "many builds of one package make one row and no false release history" do
+    builds = %w[2.13p5 2.69p3 2.9 2.69p3-no_x11].map do |version|
+      { name: "autoconf", version:, full_pkgname: "autoconf-#{version}", pkgpath: "packages/autoconf",
+        category: "uncategorised" }
+    end
+
+    import_index(builds)
+    port = Port.find_by!(pkgpath: "packages/autoconf")
+    assert_equal "2.69p3", port.version
+    port.update_column(:last_updated, 30.days.ago.to_date)
+
+    import_index(builds)
+    assert_equal 30.days.ago.to_date, port.reload.last_updated, "an unchanged version is not an update"
+    assert_equal 0, port.port_updates.count
+
+    import_index([ builds.first.merge(version: "2.72", full_pkgname: "autoconf-2.72") ])
+    assert_equal Date.current, port.reload.last_updated
+    assert_equal [ %w[2.69p3 2.72] ], port.port_updates.pluck(:old_version, :new_version)
+  end
+
+  test "an index row steps aside once the ports tree names the same port" do
+    import_index([ { name: "git", version: "2.49.0", full_pkgname: "git-2.49.0", pkgpath: "packages/git",
+                     category: "uncategorised" } ])
+    assert Port.find_by!(pkgpath: "packages/git").available?
+
+    Ports::Importer.call(platform: platforms(:openbsd), tree_path: Rails.root.join("test/fixtures/ports/openbsd"),
+                         use_ftp_fallback: false)
+
+    assert_equal [ "devel/git" ], Port.available.where(name: "git").pluck(:pkgpath)
+  end
+
   test "an empty package index cannot mark historical packages unavailable" do
     platform = platforms(:openbsd)
     category = Category.find_or_create_by!(platform:, slug: "uncategorised") do |record|
@@ -336,6 +367,14 @@ class Ports::ImporterTest < ActiveSupport::TestCase
     assert_nil tarball.with_tree { |_| flunk "an unverified ports tree must not be extracted" }
   ensure
     previous.nil? ? ENV.delete("BSDPORTS_PORTS_TARBALL") : ENV["BSDPORTS_PORTS_TARBALL"] = previous
+  end
+
+  def import_index(entries)
+    Ports::Openbsd::PackageIndexFetcher.stub(:new, ->(**) { FakeIndexFetcher.new(entries) }) do
+      Ports::Openbsd::PortsTarball.stub(:new, ->(**) { FakeTarball.new }) do
+        Ports::Importer.call(platform: platforms(:openbsd), tree_path: "/nonexistent/ports", use_ftp_fallback: true)
+      end
+    end
   end
 
   class FakeTarball

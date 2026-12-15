@@ -3,7 +3,7 @@
 <section class="partner_membership">
   <%= tag.h1 @membership.program.name %>
   <p>
-    <%= t("partner.status_label") %> <%= @membership.status %> ·
+    <%= t("partner.status_label") %> <%= t("partner.statuses.#{@membership.status}") %> ·
     <%= t("partner.token_label") %> <code><%= @membership.token %></code>
   </p>
 
@@ -18,8 +18,8 @@
       <ul>
         <% @clicks.each do |click| %>
           <li class="meta_facts">
-            <span><%= click.occurred_at %></span>
-            <span><%= t("partner.click_expires", at: click.expires_at) %></span>
+            <span><%= l(click.occurred_at, format: :short) %></span>
+            <span><%= t("partner.click_expires", at: l(click.expires_at, format: :short)) %></span>
             <% if click.listing_id %><span><%= t("partner.click_listing", id: click.listing_id) %></span><% end %>
           </li>
         <% end %>
@@ -35,8 +35,9 @@
       <ul>
         <% @conversions.each do |c| %>
           <li>
-            <%= c.status %> · <%= t("partner.conversion_row", commission: c.commission_cents, value: c.order_value_cents) %> ·
-            <%= t("partner.payable_after", on: c.payable_after) %>
+            <%= t("partner.statuses.#{c.status}") %> · <%= t("partner.conversion_row", commission: Shared::MoneyDisplay.format(c.commission_cents, c.currency),
+                                          value: Shared::MoneyDisplay.format(c.order_value_cents, c.currency)) %> ·
+            <%= t("partner.payable_after", on: l(c.payable_after.to_date, format: :long)) %>
           </li>
         <% end %>
       </ul>

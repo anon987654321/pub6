@@ -34,7 +34,7 @@ class Tv::Channel < ApplicationRecord
 
   validates :name, :slug, presence: true
   validates :slug, uniqueness: true, format: { with: /\A[a-z0-9_-]+\z/ }
-  before_validation { self.slug ||= name.to_s.parameterize }
+  before_validation :name_the_address, on: :create
 
   scope :publicly_visible, -> { joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
   scope :popular, -> { order(subscribers_count: :desc) }
@@ -51,5 +51,21 @@ class Tv::Channel < ApplicationRecord
     return ActiveModel::Type::Boolean.new.cast(self[:live_now]) if has_attribute?(:live_now)
 
     broadcasts.where(status: "live").exists?
+  end
+
+  private
+
+  # The address is drawn from the name and unique across every city. A taken one
+  # gets a number, and a name with no Latin letters gets a plain one; the form
+  # has no address field, so either used to be a refusal nobody could act on.
+  def name_the_address
+    return if slug.present?
+
+    base = name.to_s.parameterize.presence
+    return if base.nil? && name.blank?
+
+    base ||= "kanal"
+    taken = ActsAsTenant.without_tenant { self.class.where("slug = :s OR slug LIKE :like", s: base, like: "#{base}-%").pluck(:slug) }
+    self.slug = ([ base ] + (2..taken.size + 2).map { |n| "#{base}-#{n}" }).find { |candidate| taken.exclude?(candidate) }
   end
 end

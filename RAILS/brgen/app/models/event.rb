@@ -146,14 +146,18 @@ class Event < ApplicationRecord
   # A Place already carries verified coordinates and a name. Copying them at
   # validation keeps every event answerable on a map without making the form ask
   # twice, and without a join on every card.
+  #
+  # A new Place replaces what the last one filled in; a value the organiser
+  # changed in the same save stands.
   def inherit_place_location
-    linked = place
-    return if linked.blank?
+    linked = association(:place).loaded? ? place : Place.find_by(id: place_id)
+    return if linked.nil?
 
-    self.latitude ||= linked.latitude
-    self.longitude ||= linked.longitude
-    self.venue_name ||= linked.name
-    self.neighborhood ||= linked.neighborhood
+    moved = persisted? && will_save_change_to_place_id?
+    { latitude: linked.latitude, longitude: linked.longitude,
+      venue_name: linked.name, neighborhood_id: linked.neighborhood_id }.each do |column, value|
+      self[column] = value if self[column].blank? || (moved && !will_save_change_to_attribute?(column))
+    end
   end
 
   def ends_after_it_starts
@@ -173,22 +177,24 @@ class Event < ApplicationRecord
   # A new time or venue reaches everyone who said they were coming, the way a
   # cancellation does; the organiser, who made the change, is not told.
   def notify_attendees_of_change
-    body = I18n.t("events.changed_body", when: I18n.l(starts_at, format: :long), where: venue_name.presence || "–")
+    body = -> { I18n.t("events.changed_body", when: I18n.l(starts_at, format: :long), where: venue_name.presence || "–") }
     others = rsvps.where.not(user_id:)
     coming = others.where(status: %w[going interested])
     coming.includes(:user).find_each do |rsvp|
-      deliver_notification(rsvp.user, title: I18n.t("events.changed_notification", title:), body:,
+      deliver_notification(rsvp.user, title: -> { I18n.t("events.changed_notification", title:) }, body:,
                                       source: self, kind: "alert")
     end
   end
 
-  # Everyone who said they were coming needs telling when it is called off.
+  # Everyone who said they were coming needs telling when it is called off; the
+  # organiser, who called it off, knows.
   def notify_attendees_of_cancellation
-    rsvps.where(status: %w[going interested]).includes(:user).find_each do |rsvp|
+    others = rsvps.where.not(user_id:)
+    others.where(status: %w[going interested]).includes(:user).find_each do |rsvp|
       deliver_notification(
         rsvp.user,
-        title: I18n.t("events.cancelled_notification", title: title),
-        body: I18n.t("events.cancelled_body"),
+        title: -> { I18n.t("events.cancelled_notification", title: title) },
+        body: -> { I18n.t("events.cancelled_body") },
         source: self,
         # Someone who said they were coming has it in their calendar; a
         # cancellation they find out about on arrival is the failure this

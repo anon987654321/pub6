@@ -12,7 +12,7 @@
 
   <div class="form_help">
     <%= t("post.shared_media_staged") %>:
-    <%= pluralize(@share_draft.images.attachments.size, t("post.photo")) %>
+    <%= t("post.shared_photos", count: @share_draft.images.attachments.size) %>
     <% if @share_draft.video.attached? %>
       <%= t("post.and_video") %>
     <% end %>

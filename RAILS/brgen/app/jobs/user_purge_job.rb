@@ -76,6 +76,27 @@ class UserPurgeJob < ApplicationJob
     { model: "Dating::Like", key: :likee_id },
     { model: "Dating::Dislike", key: :disliker_id },
     { model: "Dating::Dislike", key: :dislikee_id },
+    { model: "Dating::Match", key: :initiator_id },
+    { model: "Dating::Match", key: :receiver_id },
+    { model: "Dating::DailyPick", key: :user_id },
+    { model: "Dating::PathCrossing", key: :user_a_id },
+    { model: "Dating::PathCrossing", key: :user_b_id },
+    # What the person searched for, heard, watched and where they were. Private
+    # history that says who they are long after the name is gone.
+    { model: "SearchRecent", key: :user_id },
+    { model: "Playlist::Listen", key: :user_id },
+    { model: "Tv::ViewEvent", key: :user_id },
+    { model: "PlaceCheckIn", key: :user_id },
+    { model: "Encounter", key: :user_id },
+    { model: "Encounter", key: :partner_id },
+    { model: "NativePushToken", key: :user_id },
+    { model: "ShareDraft", key: :user_id },
+    { model: "Mention", key: :mentioned_user_id },
+    { model: "StoryStreak", key: :user_a_id },
+    { model: "StoryStreak", key: :user_b_id },
+    { model: "Tv::Subscription", key: :user_id },
+    { model: "Takeaway::FavoriteRestaurant", key: :user_id },
+    { model: "Takeaway::DeliveryDriver", key: :user_id },
   ].freeze
 
   # Retained rows with personal columns to clear.
@@ -99,6 +120,9 @@ class UserPurgeJob < ApplicationJob
     # An event has a venue rather than a home, but the coordinates on one
     # somebody hosted themselves are theirs.
     { model: "Event", key: :user_id, columns: %i[latitude longitude] },
+    # Paid for or counted whoever made it; whose it was is not needed.
+    { model: "Partner::Click", key: :user_id, columns: %i[user_id visitor_digest] },
+    { model: "Marketplace::ListingEvent", key: :user_id, columns: %i[user_id] },
   ].freeze
 
   def perform
@@ -131,6 +155,7 @@ class UserPurgeJob < ApplicationJob
       erase_authored_messages(user)
       NULLIFY.each { |row| nullify(row, user) }
       erase_email_subscription(former_email)
+      purge_photo(user)
       anonymise(user)
       user.sessions.delete_all if user.respond_to?(:sessions)
     end
@@ -182,6 +207,12 @@ class UserPurgeJob < ApplicationJob
     end
   end
 
+  # The profile photo hangs on the users row, which is kept, so no destroy
+  # reaches it.
+  def purge_photo(user)
+    ActiveStorage::Attachment.where(record_type: "User", record_id: user.id, name: "avatar").find_each(&:purge)
+  end
+
   def anonymise(user)
     attrs = {
       deleted_at: Time.current,
@@ -192,9 +223,12 @@ class UserPurgeJob < ApplicationJob
     attrs[:username] = "deleted_#{user.id}" if user.has_attribute?(:username)
     attrs[:display_name] = nil if user.has_attribute?(:display_name)
     attrs[:password_digest] = BCrypt::Password.create(SecureRandom.hex(24)) if user.has_attribute?(:password_digest)
-    %i[otp_secret magic_link_token magic_link_expires_at remember_token remember_token_expires_at email_verification_token private_key public_key latitude longitude location].each do |col|
+    %i[otp_secret magic_link_token magic_link_expires_at remember_token remember_token_expires_at email_verification_token private_key public_key latitude longitude location
+       location_updated_at bio persona locale].each do |col|
       attrs[col] = nil if user.has_attribute?(col)
     end
+    attrs[:notification_preferences] = {} if user.has_attribute?(:notification_preferences)
+    attrs[:two_factor_enabled] = false if user.has_attribute?(:two_factor_enabled)
     user.update_columns(attrs)
   end
 

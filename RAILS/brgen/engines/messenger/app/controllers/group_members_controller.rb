@@ -33,7 +33,7 @@ class GroupMembersController < ApplicationController
           return redirect_to conversation_path(@group), alert: t("flash.group_full")
         end
 
-        @group.join!(user)
+        @group.invite!(user, by: Current.user)
       end
     end
     redirect_to conversation_path(@group), notice: t("flash.group_member_added")

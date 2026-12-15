@@ -13,8 +13,9 @@ class AbandonedCartMailer < ApplicationMailer
     if (subscription = EmailSubscription.find_by(email: @user.email_address))
       @preferences_url = email_subscription_url(token: subscription.token, host: mail_host, protocol: "https")
     end
-    mail to: @user.email_address,
-         subject: I18n.t("mailer.abandoned_cart_subject", count: @orders.size)
+    I18n.with_locale(@user.reading_locale) do
+      mail to: @user.email_address, subject: I18n.t("mailer.abandoned_cart_subject", count: @orders.size)
+    end
   end
 
   private

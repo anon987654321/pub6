@@ -28,8 +28,12 @@
     <% end %>
     <%= tag.p @listing.description if @listing.description.present? %>
     <% if @listing.buyable? && authenticated? && Current.user != @listing.user %>
-      <%= button_to t("marketplace.add_to_cart"), listing_orders_path(@listing), params: { quantity: 1 },
-                                                  class: "button button_primary" %>
+      <% if @listing.varied? %>
+        <%= link_to t("marketplace.choose_variant"), listing_path(@listing), class: "button button_primary" %>
+      <% else %>
+        <%= button_to t("marketplace.add_to_cart"), listing_orders_path(@listing), params: { quantity: 1 },
+                                                    class: "button button_primary" %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

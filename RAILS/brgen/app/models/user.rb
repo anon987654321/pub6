@@ -149,6 +149,13 @@ class User < ApplicationRecord
     updated_at ? "#{path}?v=#{updated_at.to_i}" : path
   end
 
+  # The language to write to this person in: the one they chose, else their
+  # city's. For mail and notifications, which nobody's request renders.
+  def reading_locale
+    chosen = locale.presence || City.where(id: city_id).pick(:locale).presence
+    chosen ? Brgen::LocaleBridge.resolve(chosen) : I18n.default_locale
+  end
+
   def assured?(level)
     identity_assurances.where(level: level).where("expires_at IS NULL OR expires_at > ?", Time.current).exists?
   end
@@ -172,10 +179,15 @@ class User < ApplicationRecord
   # Posts by people you follow, plus posts they reposted. A repost that only
   # showed on the reposter's profile would be a bookmark with extra steps — the
   # whole point is that it reaches the followers.
+  #
+  # A followed person's anonymous and Live posts stay out: for a reader who
+  # follows one person, "anon" in this list is that person.
   def timeline_posts
-    author_ids = [ id ] + follows_as_follower.pluck(:followed_id)
+    followed_ids = follows_as_follower.pluck(:followed_id)
+    author_ids = [ id ] + followed_ids
     visible = Post.kept.visible_to(self)
-    visible.where(user_id: author_ids)
+    visible.where(user_id: id)
+           .or(visible.attributed.where(user_id: followed_ids))
            .or(visible.where(id: Repost.where(user_id: author_ids).select(:post_id)))
            .order(created_at: :desc)
   end

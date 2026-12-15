@@ -14,7 +14,10 @@ class Playlist::TracksController < Playlist::BaseController
     # row the editor is allowed to see; otherwise mint one they own.
     track = Playlist::Track.find_by(title:, artist:, source_url:)
     track = nil unless track && track_visible_to?(track)
-    track ||= Playlist::Track.create!(track_params.merge(user: Current.user, title:, artist:, source_url:))
+    track ||= Playlist::Track.new(track_params.merge(user: Current.user, title:, artist:, source_url:))
+    if track.new_record? && !track.save
+      return redirect_to target_path(@set || @playlist), alert: track.errors.full_messages.to_sentence
+    end
 
     if @set
       @set.add_track!(track, user: Current.user)
@@ -37,12 +40,22 @@ class Playlist::TracksController < Playlist::BaseController
   end
 
   def update
-    join = @set ? @set.set_tracks.find(params[:id]) : @playlist.playlist_tracks.find(params[:id])
-    join.update!(position: params[:position].to_i)
+    rows = @set ? @set.set_tracks : @playlist.playlist_tracks
+    reorder(rows, rows.find(params[:id]), params[:position].to_i)
     head :ok
   end
 
   private
+
+  # The drag says where one row landed. Writing that number to it alone left two
+  # rows on the same place, so every row is numbered again around it.
+  def reorder(rows, join, position)
+    rows.transaction do
+      ids = rows.reorder(:position, :id).pluck(:id) - [ join.id ]
+      ids.insert((position - 1).clamp(0, ids.size), join.id)
+      ids.each.with_index(1) { |id, place| rows.unscope(:order).where(id:).update_all(position: place) }
+    end
+  end
 
   def set_container
     if params[:set_id]

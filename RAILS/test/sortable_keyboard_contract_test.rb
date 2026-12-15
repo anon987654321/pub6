@@ -26,12 +26,12 @@ class SortableKeyboardContractTest < Minitest::Test
     outfit = File.read(OUTFIT_VIEW)
     variants = File.read(VARIANT_VIEW)
 
-    assert_includes outfit, 'data-controller="outfit-sortable"'
+    assert_includes outfit, 'controller: "outfit-sortable"'
     # Under the outfit's own identifier: a data-sortable-* value on an
     # outfit-sortable element names no controller, and the labels fell back to
     # the vendor's English.
-    assert_includes outfit, "data-outfit-sortable-move-up-label-value="
-    assert_includes outfit, "data-outfit-sortable-move-down-label-value="
+    assert_includes outfit, "outfit_sortable_move_up_label_value:"
+    assert_includes outfit, "outfit_sortable_move_down_label_value:"
     assert_includes variants, 'data-controller="sortable"'
     assert_includes variants, 'data-sortable-resource-name-value="variant"'
     assert_includes variants, 'data-sortable-move-up-label-value='

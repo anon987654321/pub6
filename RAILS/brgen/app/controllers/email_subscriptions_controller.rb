@@ -39,7 +39,7 @@ class EmailSubscriptionsController < ApplicationController
     # lost, and "already subscribed" left them no way to get another.
     if sub.new_record? || !sub.agreed_to_marketing? || !sub.confirmed?
       reconfirm = sub.persisted? && !sub.agreed_to_marketing?
-      city = params.dig(:email_subscription, :city).presence
+      city = params.dig(:email_subscription, :city).presence || ActsAsTenant.current_tenant&.slug
       interests = params.dig(:email_subscription, :interests).presence
       sub.city = city if sub.new_record? || city.present?
       sub.locale = I18n.locale.to_s

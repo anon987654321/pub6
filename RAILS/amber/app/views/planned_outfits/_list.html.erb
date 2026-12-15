@@ -1,4 +1,4 @@
-<%= turbo_frame_tag "planned-outfits" do %>
+<%= turbo_frame_tag "planned-outfits", target: "_top" do %>
 <div class="plan_list">
   <ul role="list" id="amber-planned-outfits">
     <%= render partial: "planned_outfits/planned_row", collection: @planned, as: :planned_outfit %>

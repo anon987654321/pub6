@@ -7,8 +7,12 @@ class EmailSubscriptionMailer < ApplicationMailer
 
   def confirm(sub)
     @sub = sub
-    @confirm_url = confirm_email_subscription_url(token: sub.token)
-    @preferences_url = email_subscription_url(token: sub.token, host: ENV.fetch("APP_HOST", "brgen.no"), protocol: "https")
-    mail to: sub.email, subject: t("mailer.confirm_subscription")
+    host = City.find_by(slug: sub.city)&.domain.presence || ENV.fetch("APP_HOST", "brgen.no")
+    @confirm_url = confirm_email_subscription_url(token: sub.token, host:, protocol: "https")
+    @preferences_url = email_subscription_url(token: sub.token, host:, protocol: "https")
+    # The language they signed up in: the job that sends this runs in none.
+    I18n.with_locale(sub.locale.presence || I18n.default_locale) do
+      mail to: sub.email, subject: t("mailer.confirm_subscription")
+    end
   end
 end

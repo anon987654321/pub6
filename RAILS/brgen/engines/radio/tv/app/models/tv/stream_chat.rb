@@ -20,7 +20,8 @@ module Tv
 
     scope :chronological, -> { order(:created_at) }
 
-    scope :page_log, -> { includes(:user).chronological.limit(200) }
+    # The last two hundred lines, oldest first.
+    scope :page_log, -> { where(id: reorder(created_at: :desc, id: :desc).limit(200).select(:id)).includes(:user).chronological }
 
     # The line's author, read without a lazy load: the broadcast renders this
     # off a record nothing preloaded.

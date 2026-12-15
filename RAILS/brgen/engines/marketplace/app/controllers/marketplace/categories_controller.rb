@@ -6,7 +6,7 @@ class Marketplace::CategoriesController < Marketplace::BaseController
   def show
     @category = Marketplace::Category.includes(:parent, :children).find_by!(slug: params[:id])
     @sort = Marketplace::Listing::SORTS.include?(params[:sort]) ? params[:sort] : "recent"
-    scope = @category.listings.live.with_attached_photos.includes(:user, :category)
+    scope = @category.listings.live.with_attached_photos.includes(:user, :category, :variants)
     @pagy, @listings = pagy(scope.sorted_by(@sort))
     # A leaf category offers its siblings, so the shortcut row is never the
     # page pointing at itself alone.

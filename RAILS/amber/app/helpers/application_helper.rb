@@ -204,6 +204,12 @@ end
     link_to_if(policy.can_view_wardrobe?, name, path)
   end
 
+  # A link when the page behind it will open for this reader, otherwise only
+  # what the link would have held.
+  def link_to_if_open(open, path, &)
+    open ? link_to(path, &) : tag.div(&)
+  end
+
   # The colour in words. A hex value is what the upload read off the photo: it
   # fills the swatch, and nobody calls a coat #4a3b2c.
   def garment_color_name(item) = item.color.presence.then { |color| color unless color&.start_with?("#") }

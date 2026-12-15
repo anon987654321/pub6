@@ -6,6 +6,8 @@
       <%# The category's initial, as the demo and outfit cards draw it; the wrap was empty. %>
       <%= tag.div item.category.to_s.first, class: "item_photo item_photo__placeholder", aria: { hidden: true } %>
     <% end %>
+    <%# The card is drawn on an outfit its owner let others see, too. %>
+    <% if item.user_id == Current.user&.id %>
     <nav role="navigation" class="item_card_actions" aria-label="<%= t("items.actions_label") %>">
       <%= button_to t("items.wear"), wear_item_path(item), method: :post %>
       <% if item.spark_joy? %>
@@ -17,6 +19,7 @@
       <%# The declutter page's Review sat beside each card as a grid cell of its own. %>
       <%= link_to t("actions.review"), review_declutter_path(item) if local_assigns[:review] %>
     </nav>
+    <% end %>
   </div>
   <%= link_to item.title, item, class: "item_title" %>
   <%# The card's facts are separate words in .item_meta, spaced by the

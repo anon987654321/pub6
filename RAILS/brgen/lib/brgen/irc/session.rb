@@ -47,13 +47,22 @@ module Brgen
             state[:last_id] = m[:id]
             next if m[:nick] == @nick # don't echo our own line back
 
-            out << build("PRIVMSG", [ "##{state[:channel].slug}", m[:text] ], prefix: m[:nick])
+            out.concat(spoken("##{state[:channel].slug}", m))
           end
         end
         out
       end
 
       private
+
+      # One protocol line per line of the message. A web message holds newlines,
+      # and sent whole its second line reached the client as a command of its own,
+      # written by whoever typed it.
+      def spoken(cname, message)
+        message[:text].to_s.split(/[\r\n\0]+/).reject(&:blank?).map do |line|
+          build("PRIVMSG", [ cname, line ], prefix: message[:nick])
+        end
+      end
 
       def on_nick(message)
         @nick = message.params.first
@@ -95,7 +104,7 @@ module Brgen
         lines = [ build("JOIN", [ cname ], prefix: user_prefix) ]
         lines << numeric("332", @bridge.topic(channel), extra: cname)
         lines.concat(names(cname))
-        history.each { |h| lines << build("PRIVMSG", [ cname, h[:text] ], prefix: h[:nick]) }
+        history.each { |h| lines.concat(spoken(cname, h)) }
         lines
       end
 

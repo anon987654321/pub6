@@ -91,24 +91,11 @@ class Notification < ApplicationRecord
     !reader.guest? && reader.email_verified? && reader.notify_by?(:email, kind)
   end
 
-  # Where tapping the push lands. Paths are built by hand rather than through
-  # url_helpers: a job has no request, so it has no host, and the service worker
-  # opens a path anyway. Anything unrecognised falls back to the list rather
-  # than guessing.
-  def push_path
-    return "/notifications" if source_id.blank?
-
-    case source_type
-    when "Takeaway::Order", "Marketplace::Order" then "/orders/#{source_id}"
-    when "Marketplace::Listing" then "/listings/#{source_id}"
-    when "Marketplace::SavedSearch" then "/saved_searches"
-    when "Event" then "/events/#{source_id}"
-    when "Post" then "/posts/#{source_id}"
-    when "Message" then "/conversations"
-    when "Community" then "/communities/#{source_id}"
-    else "/notifications"
-    end
-  end
+  # Where tapping the push, or the link in the mail, lands: the action that
+  # marks it read and goes on to the page it is about. A path built here could
+  # not name the page, since an order or a listing lives on the marketplace host
+  # and "/orders/42" on the city host is a 404.
+  def push_path = "/notifications/#{id}/open"
 
   def broadcast_own_unread_badge = self.class.broadcast_unread_badge(user_id)
   def broadcast_unread_badge_on_read = broadcast_own_unread_badge

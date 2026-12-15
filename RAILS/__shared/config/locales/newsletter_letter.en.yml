@@ -1,0 +1,12 @@
+en:
+  newsletter_letter:
+    daily_lede: "A short list of what people in %{city} are talking about today. You asked for this. Here it is."
+    daily_preheader: "What's moving in %{city} today"
+    deals_lede: "A handful of offers we would actually click ourselves. Curated for %{city}, not sprayed at everyone on the internet."
+    deals_subject: "%{city} — picks worth your attention"
+    deals_preheader: "Curated offers for people who live in %{city}."
+    open: "Open %{app}"
+    browse_deals: "Browse deals"
+    today: "today"
+    sign_off: "— The %{app} editors, %{city}"
+    permission: "You subscribed because %{city} matters to you. We send only what we would read ourselves."

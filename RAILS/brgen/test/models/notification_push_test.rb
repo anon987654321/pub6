@@ -97,19 +97,10 @@ class NotificationPushTest < ActiveSupport::TestCase
     assert_equal "alert", @user.notifications.last.kind
   end
 
-  # The payload url was hardcoded to "/", so tapping a push about a parcel
-  # landed on the city home page and left the reader to find it themselves.
-  test "the push payload points at the thing it is about" do
-    path = Notification.new(source_type: "Takeaway::Order", source_id: 42).push_path
-    assert_equal "/orders/42", path
-
-    assert_equal "/events/7", Notification.new(source_type: "Event", source_id: 7).push_path
-    assert_equal "/saved_searches",
-                 Notification.new(source_type: "Marketplace::SavedSearch", source_id: 3).push_path
-  end
-
-  test "an unknown or absent source falls back rather than guessing" do
-    assert_equal "/notifications", Notification.new(source_type: "Whatever", source_id: 1).push_path
-    assert_equal "/notifications", Notification.new(source_type: "Post", source_id: nil).push_path
+  # The payload url was hardcoded to "/", then to "/orders/42" on a host that
+  # has no orders. The open action knows the host (notification_open_links_test).
+  test "the push payload points at the notification, which knows the way" do
+    notice = Notification.create!(user: @user, kind: "order", title: "Sendt", source_type: "Takeaway::Order", source_id: 42)
+    assert_equal "/notifications/#{notice.id}/open", notice.push_path
   end
 end

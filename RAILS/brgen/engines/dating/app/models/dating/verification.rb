@@ -41,7 +41,7 @@ class Dating::Verification < ApplicationRecord
     end
     Shared::Audit.record!(action: "dating.verification.verified", actor: by, target: self,
                           metadata: { note: note.presence })
-    notify(I18n.t("dating.verification_approved_title"), I18n.t("dating.verification_approved_body"))
+    notify(-> { I18n.t("dating.verification_approved_title") }, -> { I18n.t("dating.verification_approved_body") })
     record_trust_signal
   end
 
@@ -54,7 +54,7 @@ class Dating::Verification < ApplicationRecord
     end
     Shared::Audit.record!(action: "dating.verification.rejected", actor: by, target: self,
                           metadata: { note: note.presence })
-    notify(I18n.t("dating.verification_rejected_title"), note.presence || I18n.t("dating.verification_rejected_body"))
+    notify(-> { I18n.t("dating.verification_rejected_title") }, -> { note.presence || I18n.t("dating.verification_rejected_body") })
   end
 
   private

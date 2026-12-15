@@ -1,4 +1,4 @@
-<%= turbo_frame_tag "connections" do %>
+<%= turbo_frame_tag "connections", target: "_top" do %>
   <section>
     <% @connections.each do |connection| %>
       <% other = connection.requester == Current.user ? connection.addressee : connection.requester %>

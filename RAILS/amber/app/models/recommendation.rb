@@ -19,4 +19,11 @@ class Recommendation < ApplicationRecord
 
   scope :active, -> { where(dismissed_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
+
+  # A job writes its reason in the site's language; the key it stores beside it
+  # says the same to a reader who uses another.
+  def text
+    key = metadata.to_h["reason_key"]
+    key ? I18n.t(key, title: metadata["title"], default: reason) : reason
+  end
 end

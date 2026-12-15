@@ -9,7 +9,8 @@
 
   <%= tag.div class: "field" do %>
     <%= form.label :condition %>
-    <%= form.select :condition, WardrobeItem::CONDITIONS, include_blank: true %>
+    <%= form.select :condition, WardrobeItem::CONDITIONS.map { |value| [ t("advice.conditions.#{value}"), value ] },
+          include_blank: true %>
   <% end %>
 
   <%= tag.div class: "field" do %>

@@ -8,6 +8,10 @@ require "uri"
 class NvdCve
   Result = Data.define(:status, :count, :error)
 
+  # Newest scale first. Read with V31 and V2 alone, a CVE scored only on the
+  # others was filed as medium whatever its score.
+  CVSS_METRICS = %w[cvssMetricV31 cvssMetricV40 cvssMetricV30 cvssMetricV2].freeze
+
   BASE = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
   # Request pacing belongs to NvdCveCrossrefJob, which reserves slots in a
@@ -67,8 +71,7 @@ class NvdCve
 
     def advisory_attributes(cve, id)
       desc = cve.dig("descriptions", 0, "value").to_s[0, 500]
-      metrics = cve.dig("metrics", "cvssMetricV31", 0, "cvssData") ||
-                cve.dig("metrics", "cvssMetricV2", 0, "cvssData") || {}
+      metrics = CVSS_METRICS.lazy.filter_map { |key| cve.dig("metrics", key, 0, "cvssData") }.first || {}
       score = metrics["baseScore"]
       pub = cve["published"]
 

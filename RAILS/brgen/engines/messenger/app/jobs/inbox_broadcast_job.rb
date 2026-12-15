@@ -38,9 +38,10 @@ class InboxBroadcastJob < ApplicationJob
 
     @moved = moved
     ActsAsTenant.with_tenant(@conversation.city) do
-      I18n.with_locale(city_locale) do
-        @last_messages = Conversation.last_messages_for([ @conversation.id ])
-        readers(user_ids).each { |membership| refresh(membership) }
+      @last_messages = Conversation.last_messages_for([ @conversation.id ])
+      readers(user_ids).each do |membership|
+        # Each row is one person's, so it is in that person's language.
+        I18n.with_locale(membership.user.reading_locale) { refresh(membership) }
       end
     end
   end
@@ -52,12 +53,6 @@ class InboxBroadcastJob < ApplicationJob
     scope = memberships.strict_loading(false).includes(:user)
     scope = scope.where(user_id: user_ids) if user_ids
     scope.reject { |membership| membership.user.bot? || membership.user.guest? }
-  end
-
-  # Not `locale`: ActiveJob::Core owns that name for the enqueuer's locale.
-  def city_locale
-    wanted = @conversation.city&.locale.presence&.to_sym
-    I18n.available_locales.include?(wanted) ? wanted : I18n.default_locale
   end
 
   def refresh(membership)

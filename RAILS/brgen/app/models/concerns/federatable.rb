@@ -59,7 +59,9 @@ module Federatable
     )
   end
 
+  # Inbound only: the same table holds the accounts this person follows, and
+  # those never asked for their posts.
   def followers_inboxes
-    fedi_follows.accepted.includes(:fedi_actor).map { |follow| follow.fedi_actor.delivery_inbox }.uniq
+    fedi_follows.inbound.accepted.includes(:fedi_actor).map { |follow| follow.fedi_actor.delivery_inbox }.uniq
   end
 end

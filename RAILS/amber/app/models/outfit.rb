@@ -75,7 +75,7 @@ class Outfit < ApplicationRecord
   private
 
   def broadcast_live_refresh
-    broadcast_refresh_to "outfits"
+    broadcast_refresh_to "amber:outfits:#{user_id}"
     broadcast_refresh_to self
   end
 

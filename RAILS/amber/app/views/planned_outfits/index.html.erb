@@ -1,5 +1,5 @@
 <% content_for :title, t("pages.planner") %>
-<%= turbo_stream_from "planned_outfits" %>
+<%= turbo_stream_from "amber:planned_outfits:#{Current.user.id}" %>
 <%= tag.h1 t("pages.planner") %>
 <%# With no outfit there is nothing to plan: say so and point to making one,
     rather than a form whose submit can only fail. %>

@@ -14,6 +14,7 @@ class DeclutterHygieneJob < ApplicationJob
 
   def perform
     expire_challenges
+    settle_decided_nudges
     nudge_aging_box_items
   end
 
@@ -21,6 +22,14 @@ class DeclutterHygieneJob < ApplicationJob
 
   def expire_challenges
     DeclutterChallenge.overdue.find_each(&:expire!)
+  end
+
+  # A garment taken out of the box has been decided on.
+  def settle_decided_nudges
+    Recommendation.active.where(kind: "declutter")
+                  .where("json_extract(metadata, '$.reason_key') = ?", REASON_KEY)
+                  .where.not(item_id: Item.declutter_box.select(:id))
+                  .update_all(dismissed_at: Time.current)
   end
 
   def nudge_aging_box_items

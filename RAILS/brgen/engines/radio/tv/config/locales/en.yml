@@ -10,6 +10,9 @@
 # Keys the host already carries are NOT copied here. Use them.
 en:
   tv:
+    confirm_delete_video: "Delete the video? Its comments and notes go with it."
+    delete_channel: Delete the channel
+    confirm_delete_channel: "Delete %{name} and all its videos?"
     stream_chat_slow_mode: "Wait a couple of seconds before your next message."
     feed:
       sound_off: "Sound off"

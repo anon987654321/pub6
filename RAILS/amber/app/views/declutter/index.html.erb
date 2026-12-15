@@ -89,7 +89,7 @@
     </section>
   <% end %>
 
-  <%= turbo_frame_tag "declutter-duplicates" do %>
+  <%= turbo_frame_tag "declutter-duplicates", target: "_top" do %>
     <section role="region" aria-label="<%= t("declutter.duplicate_groups") %>">
       <%= tag.h2 t("declutter.duplicate_groups") %>
       <% if @duplicates.present? %>

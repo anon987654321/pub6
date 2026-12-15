@@ -10,11 +10,14 @@ module Shared
     class_methods do
       # Deliver a notification to a recipient (User or anything with #notifications or id).
       # For custom order-style: pass title:/body:/source:
+      # title:/body: may be lambdas, called in the reader's language: the person
+      # whose click sends a notification is rarely the person who reads it.
       # For social: pass actor:/kind:/source: (source becomes notifiable)
       def deliver_notification(recipient, title: nil, body: nil, source: nil, actor: nil, kind: "custom", **extra)
         return unless recipient
 
         notif_klass = notification_class or return
+        title, body = words_for(recipient, title, body)
 
         attrs = if title_body_shape?(notif_klass, title:, body:, source:)
                   custom_attrs(notif_klass, title:, body:, source:, kind:, **extra)
@@ -26,6 +29,13 @@ module Shared
       rescue StandardError => e
         # KISS: never let notification side-effect crash the main flow
         Rails.logger&.warn("Notification delivery skipped: #{e.class}: #{e.message}") if defined?(Rails)
+      end
+
+      def words_for(recipient, *texts)
+        locale = recipient.reading_locale if recipient.respond_to?(:reading_locale)
+        I18n.with_locale(locale || I18n.locale) do
+          texts.map { |text| text.respond_to?(:call) ? text.call : text }
+        end
       end
 
       # brgen names it at the top level; the other two apps take the engine's.

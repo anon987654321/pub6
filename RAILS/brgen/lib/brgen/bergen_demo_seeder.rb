@@ -45,8 +45,9 @@ module Brgen
     private
 
     def ensure_neighborhoods
-      NEIGHBORHOODS.index_with do |name, slug|
-        Neighborhood.find_or_create_by!(city: @city, slug: slug) { |row| row.name = name }
+      # Keyed by slug, which is how PLACES names one.
+      NEIGHBORHOODS.to_h do |name, slug|
+        [ slug, Neighborhood.find_or_create_by!(city: @city, slug: slug) { |row| row.name = name } ]
       end
     end
 
@@ -139,7 +140,7 @@ module Brgen
         listing = Marketplace::Listing.create!(
           user: user,
           title: row[:title],
-          description: "Hentes i #{@city.name}. PM for detaljer. (Guest kan sende bud uten konto.)",
+          description: "Hentes i #{@city.name}. Send melding for detaljer. Du kan by uten konto.",
           price_cents: row[:price_cents],
           category: category,
           location: @city.name,

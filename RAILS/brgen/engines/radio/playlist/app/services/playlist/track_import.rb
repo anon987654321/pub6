@@ -6,6 +6,9 @@ module Playlist
   class TrackImport
     Result = Struct.new(:track, :line, :created, keyword_init: true)
 
+    # Each whyp link is a request to whyp.it inside this one, so a paste is bounded.
+    MAX_LINES = 50
+
     def initialize(user:, playlist:, whyp_embed_resolver: ::Playlist::WhypEmbedResolver.new)
       @user = user
       @playlist = playlist
@@ -13,7 +16,7 @@ module Playlist
     end
 
     def call(text)
-      text.to_s.lines.map(&:strip).reject(&:blank?).filter_map do |line|
+      text.to_s.lines.map(&:strip).reject(&:blank?).first(MAX_LINES).filter_map do |line|
         import_line(line)
       end
     end

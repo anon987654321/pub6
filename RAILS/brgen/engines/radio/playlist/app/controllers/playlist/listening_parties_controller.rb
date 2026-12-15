@@ -11,7 +11,9 @@ class Playlist::ListeningPartiesController < Playlist::BaseController
         redirect_to set_path(@set), alert: t("flash.playlist.party_code_required")
         return
       end
-      @messages = @party.party_messages.includes(:user).chronological.limit(100)
+      # The last hundred, oldest first: the first hundred left a long party's
+      # newest lines off the page.
+      @messages = @party.party_messages.includes(:user).order(created_at: :desc, id: :desc).limit(100).to_a.reverse
       @tracks = shareable_tracks
     end
 

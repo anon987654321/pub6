@@ -43,8 +43,7 @@ class Tv::VideosController < Tv::BaseController
     @video = Tv::Video.new
     # Answering a clip is a link into this form; the sounds list is the other
     # way in, for a video that reuses audio without answering anybody.
-    @duet_of = Tv::Video.publicly_visible.find_by(id: params[:duet_of_id])
-    @sounds = Tv::Sound.popular.limit(20) if @duet_of.nil?
+    load_building_blocks(params[:duet_of_id])
   end
 
   def create
@@ -62,6 +61,7 @@ class Tv::VideosController < Tv::BaseController
       @video.apply_look_to(:thumbnail)
       redirect_to video_path(@video), notice: t("flash.tv.video_uploaded")
     else
+      load_building_blocks(params.dig(:video, :duet_of_id))
       render :new, status: :unprocessable_entity
     end
   end
@@ -69,6 +69,14 @@ class Tv::VideosController < Tv::BaseController
   def destroy = (@video.destroy and redirect_to root_path)
 
   private
+
+  # What the upload form offers to build on. A refused upload shows the form
+  # again, and without this it came back as a clip answering nobody.
+  def load_building_blocks(duet_of_id)
+    @duet_of = Tv::Video.publicly_visible.find_by(id: duet_of_id)
+    @sounds = Tv::Sound.popular.limit(20) if @duet_of.nil?
+  end
+
   def recent_view_event = @video.view_events.where(user: Current.user, created_at: VIEW_WINDOW.ago..).order(:id).last
   def own_channel = Current.user.tv_channels.find_by!(slug: params[:channel_slug])
   # ApplicationRecord sets strict_loading_by_default, and the show view reads

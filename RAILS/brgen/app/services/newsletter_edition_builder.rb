@@ -40,8 +40,8 @@ class NewsletterEditionBuilder
   def cities
     return Array(@city) if @city.present?
 
-    slugs = EmailSubscription.marketing_opted_in.distinct.pluck(:city).compact
-    slugs.presence || City.limit(12).pluck(:slug).presence || [ "brgen" ]
+    slugs = EmailSubscription.marketing_opted_in.distinct.pluck(:city)
+    slugs.map { |slug| slug.presence || NewsletterEdition.home_city }.compact.uniq.presence || City.limit(12).pluck(:slug).presence || [ "brgen" ]
   end
 
   def compose_daily_for(city_name)
@@ -57,6 +57,7 @@ class NewsletterEditionBuilder
       hero: hero,
       artworks: artworks,
       app_name: "Brgen",
+      locale: locale_for(city_record),
       cta_url: root_url(city_record),
       host:
     )
@@ -78,10 +79,11 @@ class NewsletterEditionBuilder
       hero: hero,
       artworks: artworks,
       app_name: "Brgen",
+      locale: locale_for(city_record),
       host:
     )
     record = persist!("weekly_deals", city_name, edition)
-    merge_vouchers!(record, vouchers, locale: edition.locale) if vouchers.any?
+    merge_vouchers!(record, vouchers, locale: edition.locale) if vouchers.any? && !record.sent_at?
     record
   end
 
@@ -105,11 +107,12 @@ class NewsletterEditionBuilder
       {
         "title" => v.title.to_s,
         "url" => v.track_url.to_s,
-        "description" => [ v.short_description, voucher_code(v.code, locale) ].compact.join(" — "),
+        "description" => [ v.short_description.presence, voucher_code(v.code, locale) ].compact.join(" — "),
         "price" => v.discount_amount.to_s,
         "currency" => v.currency.to_s,
         "merchant" => v.program_name.to_s,
         "image_url" => nil,
+        "source" => "tradedoubler",
       }
     end
     record.update!(deals: existing + voucher_rows)
@@ -174,6 +177,9 @@ class NewsletterEditionBuilder
 
   def persist!(kind, city_name, edition)
     NewsletterEdition.find_or_initialize_by(kind:, city: city_name, edition_date: edition.edition_date).tap do |record|
+      # Composed again the same day, a letter already sent went out twice.
+      next if record.sent_at?
+
       record.assign_attributes(
         app_name: edition.app_name,
         subject: edition.subject,
@@ -188,11 +194,14 @@ class NewsletterEditionBuilder
         cta_label: edition.cta_label,
         cta_url: edition.cta_url,
         stories: edition.stories.map(&:to_h),
-        deals: edition.deals.map(&:to_h),
-        sent_at: nil
+        deals: edition.deals.map(&:to_h)
       )
       record.save!
     end
+  end
+
+  def locale_for(city_record)
+    Brgen::LocaleBridge.resolve(city_record&.locale.presence || I18n.default_locale).to_s
   end
 
   def label_for(city_name, city_record)

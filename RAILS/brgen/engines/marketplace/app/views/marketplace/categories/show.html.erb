@@ -21,7 +21,7 @@
     pills above the results. %>
 <nav class="store_breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
   <%= link_to t("marketplace.home_title", city: city_name), listings_path %>
-  <%= link_to @category.parent.name, category_path(@category.parent) if @category.parent %>
+  <%= link_to @category.parent.label, category_path(@category.parent) if @category.parent %>
   <%= tag.span @category.label, aria: { current: "page" } %>
 </nav>
 
@@ -31,7 +31,7 @@
       <%= tag.h2 t("marketplace.browse_categories"), id: "store-filters-title" %>
       <ul class="store_pills">
         <% @shortcuts.each do |shortcut| %>
-          <li><%= link_to shortcut.name, category_path(shortcut),
+          <li><%= link_to shortcut.label, category_path(shortcut),
                     class: "deal_cat#{" active" if shortcut == @category}",
                     aria: { current: (shortcut == @category ? "page" : nil) } %></li>
         <% end %>
@@ -51,7 +51,7 @@
       </nav>
     </header>
 
-    <turbo-frame aria-live="polite" id="marketplace-category" data-turbo-action="replace">
+    <turbo-frame aria-live="polite" id="marketplace-category" target="_top" data-turbo-action="replace">
       <% if @listings.any? %>
         <div id="marketplace-category-listings" class="deal_grid" role="region" aria-label="<%= t("aria.category_listings") %>">
           <% @listings.each do |listing| %>

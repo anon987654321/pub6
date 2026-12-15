@@ -1,5 +1,7 @@
 <% content_for :title, t("pages.outfits") %>
-<%= turbo_stream_from "outfits" %>
+<%# The reader's own: on one stream for everybody, each outfit saved by anyone
+    reloaded this page for all who had it open. %>
+<%= turbo_stream_from "amber:outfits:#{Current.user.id}" %>
 
 <header aria-label="<%= t("pages.outfits") %>">
   <hgroup>

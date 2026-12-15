@@ -49,6 +49,7 @@ class ModerationWorkflow
         attrs[:decided_at] = Time.current
       end
       report.update!(**attrs)
+      undo_takedown(report) if previous_status == "resolved" && status != "resolved"
       apply_consequences(report, status)
       if previous_status != status
         Shared::Audit.record!(action: "moderation.report.#{status}", actor: actor, target: subject_for(report),
@@ -141,6 +142,22 @@ class ModerationWorkflow
     content.update_columns(removed_at: Time.current, updated_at: Time.current)
     # No callback ran, so the open pages are told here.
     content.try(:broadcast_removal)
+  end
+
+  # Resolving in error was final: nothing in the app could bring the post back.
+  # It stays down while another resolved report stands against it.
+  def undo_takedown(report)
+    signal = TrustSignal.find_by(kind: "spam_report", source: "moderation_report:#{report.id}")
+    if signal
+      signal.destroy!
+      TrustScore.new(user: User.strict_loading(false).find(signal.user_id)).call
+    end
+
+    content = subject_for(report)
+    return unless content.respond_to?(:removed_at) && content.removed_at
+    return if ModerationReport.where(reportable: content, status: "resolved").where.not(id: report.id).exists?
+
+    content.update_columns(removed_at: nil, updated_at: Time.current)
   end
 
   def penalize_owner(report)

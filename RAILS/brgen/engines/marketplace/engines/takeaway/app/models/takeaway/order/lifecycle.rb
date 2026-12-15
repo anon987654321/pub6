@@ -52,12 +52,14 @@ class Takeaway::Order
     def deliver! = transition_to!("delivered")
 
     # The diner's tracking page subscribes to the order; every move redraws its
-    # status block there.
+    # status block there, in the diner's language: the click was the kitchen's.
     def broadcast_status_change
-      Turbo::StreamsChannel.broadcast_replace_to(
-        self, target: ActionView::RecordIdentifier.dom_id(self, :status),
-        partial: "takeaway/orders/status", locals: { order: self }
-      )
+      I18n.with_locale(strict_safe(:user)&.reading_locale || I18n.locale) do
+        Turbo::StreamsChannel.broadcast_replace_to(
+          self, target: ActionView::RecordIdentifier.dom_id(self, :status),
+          partial: "takeaway/orders/status", locals: { order: self }
+        )
+      end
     end
 
     private
@@ -69,13 +71,15 @@ class Takeaway::Order
     # status: the order advanced, the customer was never told, and the caller saw
     # a 500. See Shared::StrictSafeAssociations.
     def announce_status_change
-      label = I18n.t("takeaway.statuses.#{status}", default: status.to_s)
+      label = -> { I18n.t("takeaway.statuses.#{status}", default: status.to_s) }
       restaurant_record = strict_safe(:restaurant)
       courier = courier_display_name
-      body = I18n.t("takeaway.order_status_body", restaurant: restaurant_record&.name, status: label)
-      body += " #{I18n.t("takeaway.order_status_courier", courier: courier)}" if courier
+      body = lambda do
+        [ I18n.t("takeaway.order_status_body", restaurant: restaurant_record&.name, status: label.call),
+          (I18n.t("takeaway.order_status_courier", courier: courier) if courier) ].compact.join(" ")
+      end
       deliver_notification(strict_safe(:user),
-        title: I18n.t("takeaway.order_status_title", status: label),
+        title: -> { I18n.t("takeaway.order_status_title", status: label.call) },
         body: body,
         source: self,
         # Waiting on food is the case a push exists for.

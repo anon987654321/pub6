@@ -304,7 +304,7 @@ get "i/:token" => "invites#show", as: :invite
     resources :programs, only: %i[index show new create edit update] do
       resources :memberships, only: :create
     end
-    resources :memberships, only: :show
+    resources :memberships, only: %i[show update]
   end
 
   resources(:email_subscriptions, only: %i[show create update destroy], param: :token) { post :one_click, on: :member }

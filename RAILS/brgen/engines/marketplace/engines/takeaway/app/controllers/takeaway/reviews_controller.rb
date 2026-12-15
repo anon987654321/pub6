@@ -10,16 +10,17 @@ class Takeaway::ReviewsController < Takeaway::BaseController
     end
 
     user = Current.user
-    delivered_orders = Takeaway::Order.where(user: user, restaurant: @restaurant, status: "delivered")
-    has_delivered = delivered_orders.exists?
-    unless has_delivered
+    # One review for each delivered order, so the next one belongs to an order
+    # that has none.
+    order = Takeaway::Order.awaiting_review_by(user, @restaurant).first
+    unless order
       redirect_to(restaurant_path(@restaurant), alert: t("flash.takeaway.review_requires_delivery"))
       return
     end
 
     # note: unique(order,user) + delivered check; no mutex needed
     # law_of_demeter: direct model context here is fine for reviews
-    review = @restaurant.reviews.build(review_params.merge(user: user, order: delivered_orders.first))
+    review = @restaurant.reviews.build(review_params.merge(user: user, order: order))
     Shared::ReviewGeoStamp.apply!(review, user)
 
     if review.save

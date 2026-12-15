@@ -46,12 +46,12 @@ module Brgen
       end
 
       def history(channel, limit: 20)
-        channel.messages.unexpired.order(created_at: :desc).limit(limit).reverse.map { |m| line_for(m) }
+        channel.messages.visible.unexpired.includes(:sender).order(created_at: :desc).limit(limit).reverse.map { |m| line_for(m) }
       end
 
       # Web -> IRC relay: everything newer than the last id the client has seen.
       def messages_since(channel, last_id)
-        channel.messages.visible.unexpired.where("id > ?", last_id.to_i).order(:id).map { |m| line_for(m) }
+        channel.messages.visible.unexpired.includes(:sender).where("messages.id > ?", last_id.to_i).order(:id).map { |m| line_for(m) }
       end
 
       def roster(channel)

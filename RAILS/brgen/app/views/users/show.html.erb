@@ -32,7 +32,8 @@
     <%= link_to t("profile.edit"), edit_user_path(@user), class: "button button_ghost" %>
   <% end %>
 
-  <% if @user.dating_profile.present? %>
+  <%# Their own page only: that someone dates here is theirs to tell. %>
+  <% if Current.user == @user && @user.dating_profile.present? %>
     <p><%= link_to t("dating.your_profile"), dating.root_url(subdomain: "dating"),
           class: "button button_ghost" %></p>
   <% end %>

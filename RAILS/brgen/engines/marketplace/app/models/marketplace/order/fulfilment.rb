@@ -50,7 +50,7 @@ class Marketplace::Order
       metadata = { order_id: id, carrier: carrier }
       record_listing_commerce_event("MarketplaceOrderShipped", actor: seller, metadata: metadata)
       record_listing_event("shipped", user: seller, metadata: metadata)
-      notify_buyer(I18n.t("marketplace.order_notification.on_its_way"), shipment_detail(carrier, tracking_code))
+      notify_buyer(-> { I18n.t("marketplace.order_notification.on_its_way") }, -> { shipment_detail(carrier, tracking_code) })
       self
     end
 
@@ -70,8 +70,8 @@ class Marketplace::Order
       return self unless transitioned
 
       record_delivery_events!
-      notify_buyer(I18n.t("marketplace.order_notification.delivered"),
-                   I18n.t("marketplace.order_notification.confirm_receipt_body", title: listing_title))
+      notify_buyer(-> { I18n.t("marketplace.order_notification.delivered") },
+                   -> { I18n.t("marketplace.order_notification.confirm_receipt_body", title: listing_title) })
       self
     end
 
@@ -102,10 +102,10 @@ class Marketplace::Order
     def announce_receipt(reported:)
       if reported
         record_delivery_events!
-        notify_buyer(I18n.t("marketplace.order_notification.delivered"), listing_title)
+        notify_buyer(-> { I18n.t("marketplace.order_notification.delivered") }, listing_title)
       end
-      body = I18n.t("marketplace.order_notification.receipt_confirmed_body", title: listing_title)
-      deliver_notification(seller, title: I18n.t("marketplace.order_notification.receipt_confirmed"), body: body,
+      body = -> { I18n.t("marketplace.order_notification.receipt_confirmed_body", title: listing_title) }
+      deliver_notification(seller, title: -> { I18n.t("marketplace.order_notification.receipt_confirmed") }, body: body,
                                    source: self, kind: "order")
     end
 

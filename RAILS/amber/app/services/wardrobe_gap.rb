@@ -30,6 +30,7 @@ class WardrobeGap
 
       {
         kind: "category_minimum",
+        key: "category:#{category}",
         category: category,
         owned: count,
         target: minimum,
@@ -39,13 +40,18 @@ class WardrobeGap
     end + connector_gaps
   end
 
+  # One standing recommendation per gap, and none for a gap since filled. A gap
+  # is known by its key: matched on its sentence, a reworded or translated
+  # reason was a second recommendation beside the first.
   def create_recommendations!
-    gaps.each do |gap|
-      @user.recommendations.find_or_create_by!(kind: "purchase_gap", reason: gap[:reason]) do |recommendation|
-        recommendation.score = gap.fetch(:missing, 1).to_f
-        recommendation.metadata = gap
-      end
+    standing = @user.recommendations.active.where(kind: "purchase_gap").index_by { |row| row.metadata.to_h["key"] }
+    current = gaps.index_by { |gap| gap[:key] }
+    current.each do |key, gap|
+      row = standing[key] || @user.recommendations.build(kind: "purchase_gap")
+      row.update!(reason: gap[:reason], score: gap.fetch(:missing, 1).to_f, metadata: gap)
     end
+    filled = standing.except(*current.keys).values
+    Recommendation.where(id: filled.map(&:id)).update_all(dismissed_at: Time.current) if filled.any?
   end
 
   private
@@ -58,6 +64,7 @@ class WardrobeGap
       label = I18n.t("gaps.connectors.#{key}")
       {
         kind: "connector",
+        key: "connector:#{key}",
         category:,
         name: label,
         reason: I18n.t("gaps.connector", name: label),

@@ -41,9 +41,9 @@ module Shared
         kind: :daily, city_name:, lede:, hero:, artworks:,
         subject: "#{city_name} — #{lede_subject(lede)}",
         preheader: preheader_for(curated, city_name),
-        hero_alt: "#{city_name} this week",
+        hero_alt: city_name,
         stories: curated.map { |story| story_struct(story) }, deals: [],
-        cta_label: "Open #{@app_name}", cta_url: tracked_first_party_url(cta_url),
+        cta_label: words(:open, app: @app_name), cta_url: tracked_first_party_url(cta_url),
       )
     end
 
@@ -54,11 +54,11 @@ module Shared
 
       edition(
         kind: :weekly_deals, city_name:, lede:, hero:, artworks:,
-        subject: "#{city_name} — picks worth your attention",
-        preheader: "Six curated offers for people who live in #{city_name}.",
-        hero_alt: "Curated deals",
+        subject: words(:deals_subject, city: city_name),
+        preheader: words(:deals_preheader, city: city_name),
+        hero_alt: city_name,
         stories: [], deals: curated.map { |deal| deal_struct(deal) },
-        cta_label: "Browse deals", cta_url: nil,
+        cta_label: words(:browse_deals), cta_url: nil,
       )
     end
 
@@ -77,6 +77,9 @@ module Shared
         **picks,
       )
     end
+
+    # The letter's own words, in the city's language.
+    def words(key, **values) = I18n.t("newsletter_letter.#{key}", locale: @locale, **values)
 
     def edition_today
       return Time.zone.today if defined?(Time) && Time.respond_to?(:zone) && Time.zone
@@ -184,27 +187,27 @@ module Shared
     end
 
     def default_daily_lede(city_name)
-      "A short list of what people in #{city_name} are talking about today. You asked for this. Here it is."
+      words(:daily_lede, city: city_name)
     end
 
     def default_deals_lede(city_name)
-      "A handful of offers we would actually click ourselves. Curated for #{city_name}, not sprayed at everyone on the internet."
+      words(:deals_lede, city: city_name)
     end
 
     def lede_subject(lede)
-      subject = lede.split(/[.!?]/).first.to_s.strip[0, 48]
-      subject.empty? ? "today" : subject
+      subject = lede.split(/[.!?]/).first.to_s.strip.truncate(60, separator: " ", omission: "…")
+      subject.empty? ? words(:today) : subject
     end
 
     def preheader_for(stories, city_name)
       titles = stories.filter_map { |story| read_attr(story, :title) }.first(2).join(" · ")
-      titles.empty? ? "What's moving in #{city_name} today" : titles
+      titles.empty? ? words(:daily_preheader, city: city_name) : titles
     end
 
-    def sign_off_for(city_name) = "— The #{@app_name} editors, #{city_name}"
+    def sign_off_for(city_name) = words(:sign_off, app: @app_name, city: city_name)
 
     def permission_line(city_name)
-      "You subscribed because #{city_name} matters to you. We send only what we would read ourselves."
+      words(:permission, city: city_name)
     end
 
     def polish(text) = StrunkWhitePass.call(text.to_s.gsub(/\s+/, " ").strip)

@@ -92,7 +92,7 @@ class Marketplace::Order < ApplicationRecord
 
       update!(status: "accepted")
     end
-    deliver_notification(buyer_record, title: I18n.t("marketplace.order_notification.offer_accepted"), body: I18n.t("marketplace.order_notification.offer_accepted_body", title: listing_title), source: self, kind: "order")
+    deliver_notification(buyer_record, title: -> { I18n.t("marketplace.order_notification.offer_accepted") }, body: -> { I18n.t("marketplace.order_notification.offer_accepted_body", title: listing_title) }, source: self, kind: "order")
   end
 
   def decline!
@@ -101,7 +101,7 @@ class Marketplace::Order < ApplicationRecord
 
       update!(status: "declined")
     end
-    deliver_notification(buyer_record, title: I18n.t("marketplace.order_notification.offer_declined"), body: I18n.t("marketplace.order_notification.offer_declined_body", title: listing_title), source: self, kind: "order")
+    deliver_notification(buyer_record, title: -> { I18n.t("marketplace.order_notification.offer_declined") }, body: -> { I18n.t("marketplace.order_notification.offer_declined_body", title: listing_title) }, source: self, kind: "order")
   end
 
   def open_offer?
@@ -189,6 +189,20 @@ class Marketplace::Order < ApplicationRecord
         dintero_transaction_id: transaction_id.presence || dintero_transaction_id
       )
     end
+  end
+
+  # The payment came through after the last one went to someone else, and it has
+  # been given back.
+  def sold_out_refunded!
+    update!(payment_status: "refunded", fulfilment_status: "cancelled")
+    notify_sold_out(buyer_record)
+  end
+
+  def notify_sold_out(buyer)
+    title = listing_title
+    deliver_notification(buyer, title: -> { I18n.t("marketplace.order_notification.sold_out") },
+                                body: -> { I18n.t("marketplace.order_notification.sold_out_body", title: title) },
+                                source: self, kind: "order")
   end
 
   def payment_finalized? = payment_status.in?(%w[paid refunded])
@@ -299,8 +313,8 @@ class Marketplace::Order < ApplicationRecord
 
   def deliver_paid_order_notifications!
     title = listing_title
-    deliver_notification(seller, title: I18n.t("marketplace.order_notification.payment_received"), body: I18n.t("marketplace.order_notification.payment_received_body", title: title), source: self, kind: "order")
-    deliver_notification(buyer_record, title: I18n.t("marketplace.order_notification.payment_confirmed"), body: I18n.t("marketplace.order_notification.payment_confirmed_body", title: title), source: self, kind: "order")
+    deliver_notification(seller, title: -> { I18n.t("marketplace.order_notification.payment_received") }, body: -> { I18n.t("marketplace.order_notification.payment_received_body", title: title) }, source: self, kind: "order")
+    deliver_notification(buyer_record, title: -> { I18n.t("marketplace.order_notification.payment_confirmed") }, body: -> { I18n.t("marketplace.order_notification.payment_confirmed_body", title: title) }, source: self, kind: "order")
   end
 
   def record_listing_event(type, user:, metadata:)

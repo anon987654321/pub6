@@ -34,6 +34,15 @@ module Shared
       ambient_chat_mode == :messenger
     end
 
+    # Markup Turbo carries over from page to page as it stands. The element it
+    # keeps is the first page's, so the name says who it was drawn for: under
+    # one name for everybody the menu offered "Sign in" after signing in, and
+    # kept its old language after the reader chose another.
+    def kept_between_visits(name, &)
+      drawn_for = Current.user&.persisted? ? "#{Current.user.id}-#{authenticated? ? "in" : "out"}" : "nobody"
+      tag.div(id: "#{name}-#{I18n.locale}-#{drawn_for}", data: { turbo_permanent: true }, &)
+    end
+
     # The room this visitor will land in, known at layout time.
     #
     # The tab used to render t("chat.title") — "chat" — and

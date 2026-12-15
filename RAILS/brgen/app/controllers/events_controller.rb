@@ -66,7 +66,7 @@ class EventsController < ApplicationController
   # that vanishes tells them nothing. cancel! notifies everyone who said they
   # were coming.
   def cancel
-    @event.cancel!
+    @event.cancel! unless @event.cancelled?
     redirect_to @event, notice: t("flash.event_cancelled")
   end
 

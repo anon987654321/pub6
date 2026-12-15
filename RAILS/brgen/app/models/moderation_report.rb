@@ -10,11 +10,11 @@ class ModerationReport < ApplicationRecord
   # Marketplace::Listing: duplicate-listing detection files reports on listings.
   REPORTABLE_TYPES = %w[Post Comment Message User Tv::Video Playlist::Track Marketplace::Listing].freeze
   STATUSES = %w[open reviewing resolved dismissed].freeze
-# What the report picker offers; a caller's own default joins them.
-PICKER_REASONS = %w[spam abuse illegal other].freeze
-DETAILS_LIMIT = 1_000
+  # What the report picker offers; a caller's own default joins them.
+  PICKER_REASONS = %w[spam abuse illegal other].freeze
+  DETAILS_LIMIT = 1_000
 
-def self.picker_reasons(chosen) = (PICKER_REASONS + [ chosen ]).uniq & REASONS
+  def self.picker_reasons(chosen) = (PICKER_REASONS + [ chosen ]).uniq & REASONS
 
   validates :reason, inclusion: { in: REASONS }
   validates :status, inclusion: { in: STATUSES }

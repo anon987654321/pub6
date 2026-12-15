@@ -164,7 +164,7 @@ class ItemsController < ApplicationController
     service = WardrobeGap.new(Current.user)
     service.create_recommendations!
     @gaps = service.gaps
-    @recommendations = Current.user.recommendations.where(kind: "purchase_gap").recent
+    @recommendations = Current.user.recommendations.active.where(kind: "purchase_gap").recent
     # "Allows you to include your own affiliate products as well" was only ever
     # reachable one garment at a time from items#show; there was no view of the
     # links you had already added.

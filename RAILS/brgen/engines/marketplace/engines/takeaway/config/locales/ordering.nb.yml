@@ -11,7 +11,7 @@ nb:
     options_allergens: "Spør kjøkkenet om allergener i tilbehøret."
     manage_options: "Administrer tilbehør"
     option_name: "Navn på tilbehør"
-    option_price: "Pris i øre (0 for gratis)"
+    option_price: "Pris i kroner (0 for gratis)"
     option_add: "Legg til tilbehør"
     options_saved: "Tilbehør lagret."
     option_sauce: "Saus"

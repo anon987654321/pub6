@@ -29,12 +29,14 @@ class Marketplace::CartsController < Marketplace::BaseController
 
       order.deliver_notification(
         order.seller,
-        title: I18n.t("marketplace.order_notification.offer_reminder"),
-        body: I18n.t(
-          "marketplace.order_notification.offer_reminder_body",
-          buyer: Current.user.display_name,
-          title: order.listing.title
-        ),
+        title: -> { I18n.t("marketplace.order_notification.offer_reminder") },
+        body: lambda do
+          I18n.t(
+            "marketplace.order_notification.offer_reminder_body",
+            buyer: Current.user.display_name,
+            title: order.listing.title
+          )
+        end,
         source: order,
         kind: "order"
       )

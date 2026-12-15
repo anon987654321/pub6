@@ -42,8 +42,8 @@ class ConversationParticipant < ApplicationRecord
   # A message request is a membership not yet accepted: the thread waits in
   # Requests, lights no badge and pushes nothing until its owner accepts it,
   # and the sender is not told it was seen. Every other way into a thread is
-  # accepted on arrival; only Conversation.find_or_create_direct asks for a
-  # request, through `request`.
+  # accepted on arrival; only Conversation.find_or_create_direct and
+  # Conversation#invite! ask for a request, through `request`.
   attribute :request, :boolean, default: false
   before_create { self.accepted_at ||= Time.current unless request }
   scope :accepted, -> { where.not(accepted_at: nil) }

@@ -169,6 +169,8 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
     :address,
     :phone,
     :cuisine_type,
+    :delivery_fee_kroner,
+    :min_order_kroner,
     :delivery_fee_cents,
     :min_order_cents,
     :delivery_radius_km,
@@ -194,7 +196,7 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
   end
 
   def can_leave_review?
-    authenticated? && Current.user.takeaway_orders.where(restaurant: @restaurant, status: "delivered").exists?
+    authenticated? && Takeaway::Order.awaiting_review_by(Current.user, @restaurant).exists?
   end
 
   def promotional_menu_feature

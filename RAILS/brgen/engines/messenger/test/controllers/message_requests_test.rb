@@ -153,4 +153,25 @@ class MessageRequestsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Message", spam.id ], [ report.reportable_type, report.reportable_id ]
     assert @recipient.reload.blocking?(@stranger)
   end
+
+  test "a group from a stranger waits as a request, and one from a friend does not" do
+    friend = create_user("req_group_friend")
+    friend.follow!(@stranger)
+    sign_in_as(@stranger)
+    post groups_path, params: { name: "Billige klokker", usernames: "#{@recipient.username}, #{friend.username}" }
+
+    group = Conversation.order(:id).last
+    assert membership(group, @recipient).request?
+    refute membership(group, friend).request?
+    refute membership(group, @stranger).request?
+  end
+
+  test "an invite link does not reach past a block" do
+    sign_in_as(@stranger)
+    @recipient.block!(@stranger)
+    assert_no_difference -> { Conversation.count } do
+      get invite_path(@recipient.signed_id(purpose: InvitesController::PURPOSE, expires_in: 1.day))
+    end
+    assert_equal I18n.t("invite.expired"), flash[:alert]
+  end
 end

@@ -47,6 +47,11 @@ return redirect_to(root_path, alert: t("invite.expired")) if host.deletion_sched
     # Your own link is not an error worth a message — you were probably testing
     # it — so it simply takes you to your inbox.
     return conversations_path if host.id == Current.user.id
+    # A block is not told, so it reads as a link that has run out.
+    if Current.user.blocking?(host) || host.blocking?(Current.user)
+      flash[:alert] = t("invite.expired")
+      return root_path
+    end
 
     Conversation.find_or_create_direct(Current.user, host)
   end

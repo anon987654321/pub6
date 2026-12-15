@@ -28,7 +28,7 @@ module Marketplace
         @seller_summary = Marketplace::SellerPerformance.new(@store).summary
         @inventory_summary = {
           live: @store.listings.live.count,
-          expiring: @store.listings.expiring_soon.count,
+          expiring: @store.listings.lapsing.count,
           sold: @store.listings.where(status: "sold").count,
           out_of_stock: @store.listings.live.where.not(stock: nil).where(stock: 0).count,
         }
@@ -79,7 +79,7 @@ module Marketplace
     def shop_window
       live = @store.listings.live
       newest = live.recent.with_attached_photos
-      newest.includes(:user, :category)
+      newest.includes(:user, :category, :variants)
     end
 
     def set_store

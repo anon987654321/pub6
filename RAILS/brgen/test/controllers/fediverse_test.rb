@@ -114,6 +114,19 @@ class FediverseTest < ActionDispatch::IntegrationTest
     refute_match "publicKeyPem", response.body
   end
 
+  test "the outbox never names the writer of an anonymous or Live post, and sends words rather than markup" do
+    host! "brgen.no"
+    Post.create!(user: @user, city: @city, title: "Hemmelig tanke", content: "<p>x</p>", anonymous: true)
+    Post.create!(user: @user, city: @city, title: "Her er jeg", content: "<p>x</p>", latitude: 60.39, longitude: 5.32)
+    Post.create!(user: @user, city: @city, title: "Vanlig", content: "<p>Regn &amp; vind</p>")
+
+    get "/users/kari/outbox", headers: ap_headers
+
+    refute_match(/Hemmelig tanke|Her er jeg/, response.body)
+    content = JSON.parse(response.body)["orderedItems"].map { |item| item.dig("object", "content") }
+    assert_equal [ "<p>Vanlig</p><p>Regn &amp; vind</p>" ], content
+  end
+
   test "the outbox carries public posts and never a removed one" do
     public_post = Post.create!(user: @user, title: "Sol pa Floyen #{SecureRandom.hex(3)}", content: "Fint")
     removed = Post.create!(user: @user, title: "Fjernet #{SecureRandom.hex(3)}", content: "Nei")

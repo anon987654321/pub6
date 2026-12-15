@@ -9,8 +9,8 @@ module Marketplace
     # Gives a Vipps buyer their money back for a received return.
     #
     # ePayment holds two kinds of money: reserved and captured. Brgen marks an
-    # order paid on AUTHORIZED, and nothing in the tree captures a Vipps
-    # payment, so most of these are still a reservation, and refund on a
+    # order paid on AUTHORIZED and VippsCaptureJob captures it when it ships, so
+    # an order called off before that is still a reservation, and refund on a
     # reservation is refused. The payment is read first: captured money is
     # refunded (POST /payments/{reference}/refund), a reservation is cancelled
     # (POST /payments/{reference}/cancel), which releases it to the buyer.
@@ -28,7 +28,10 @@ module Marketplace
         aggregate = call_api(:get, reference).fetch("aggregate", {})
         captured = aggregate.dig("capturedAmount", "value").to_i
         refunded = aggregate.dig("refundedAmount", "value").to_i
-        return cancel!(reference, idempotency_key) if captured.zero?
+        if captured.zero?
+          refuse_shared_reservation!(aggregate, order)
+          return cancel!(reference, idempotency_key)
+        end
 
         remaining = captured - refunded
         # Already refunded on Vipps' side (an earlier call landed and this
@@ -39,6 +42,14 @@ module Marketplace
         data = call_api(:post, "#{reference}/refund", idempotency_key: idempotency_key,
                                                       body: { modificationAmount: amount })
         data["pspReference"].presence || "refund:#{reference}"
+      end
+
+      # A basket is one reservation for every shop in it, and cancelling it to
+      # give back one line would leave the others unpaid.
+      def self.refuse_shared_reservation!(aggregate, order)
+        return unless aggregate.dig("authorizedAmount", "value").to_i > order.total_cents.to_i
+
+        raise ProviderError, "Vipps reservation covers more than this order"
       end
 
       def self.cancel!(reference, idempotency_key)
@@ -72,7 +83,7 @@ module Marketplace
         req.body = JSON.generate(body)
         req
       end
-      private_class_method :cancel!, :build_request
+      private_class_method :refuse_shared_reservation!, :cancel!, :build_request
     end
   end
 end

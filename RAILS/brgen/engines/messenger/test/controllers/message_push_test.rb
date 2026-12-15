@@ -16,6 +16,8 @@ class MessagePushTest < ActionDispatch::IntegrationTest
     @muted = create_user("push_muted")
     @vapid_before = Rails.application.config.x.vapid
 
+    # They know the sender; a group from a stranger waits as a request.
+    [ @reader, @muted ].each { |person| person.follow!(@sender) }
     @group = Conversation.create_group!(creator: @sender, name: "Middag", users: [ @reader, @muted ])
     ConversationParticipant.find_by!(conversation: @group, user: @muted).update!(muted_at: Time.current)
     host! "brgen.no"

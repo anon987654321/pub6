@@ -19,6 +19,9 @@
   <%= tag.h2 title, class: "empty_state_title" if title.present? %>
   <%= tag.p body, class: "empty_state_body" if body.present? %>
   <% if action.is_a?(Hash) && action[:label].present? && action[:path].present? %>
-    <%= link_to action[:label], action[:path], class: "button button_primary empty_state_action" %>
+    <%# The way out of an empty list is another page, so it leaves whatever frame
+        the list is in; frame: names one that can show it. %>
+    <%= link_to action[:label], action[:path], class: "button button_primary empty_state_action",
+                data: { turbo_frame: action.fetch(:frame, "_top") } %>
   <% end %>
 <% end %>

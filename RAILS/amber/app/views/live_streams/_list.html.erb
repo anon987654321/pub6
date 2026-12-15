@@ -1,4 +1,4 @@
-<%= turbo_frame_tag "live-streams" do %>
+<%= turbo_frame_tag "live-streams", target: "_top" do %>
   <section aria-label="<%= t("live_streams.scheduled_region") %>">
     <% if @live_streams.any? %>
       <ul role="list" id="amber-live-streams">

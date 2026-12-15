@@ -3,16 +3,16 @@
 <article class="partner_program">
   <header>
     <%= tag.h1 @program.name %>
-    <p><%= @program.store&.name %> · <%= @program.status %></p>
+    <p><%= @program.store&.name %> · <%= t("partner.statuses.#{@program.status}") %></p>
   </header>
 
   <dl class="meta">
     <%= tag.dt t("partner.commission") %>
     <dd>
       <% if @program.percent? %>
-        <%= t("partner.commission_of_order", rate: @program.commission_rate / 100.0) %>
+        <%= t("partner.commission_of_order", rate: @program.commission_display) %>
       <% else %>
-        <%= t("partner.commission_flat_model", rate: @program.commission_rate, model: @program.commission_model) %>
+        <%= t("partner.commission_flat", rate: @program.commission_display) %>
       <% end %>
     </dd>
     <%= tag.dt t("partner.attribution_window") %>
@@ -28,12 +28,30 @@
     </section>
   <% end %>
 
+  <% if @applications.any? %>
+    <section>
+      <%= tag.h2 t("partner.applications") %>
+      <ul class="stack">
+        <% @applications.each do |application| %>
+          <li class="cluster">
+            <%= link_to application.user.display_name, user_path(application.user) %>
+            <%= button_to t("partner.approve"), partner_membership_path(application), method: :patch,
+                  params: { decision: "approve" }, class: "button button_primary" %>
+            <%= button_to t("partner.reject"), partner_membership_path(application), method: :patch,
+                  params: { decision: "reject" }, class: "button button_ghost",
+                  data: { turbo_confirm: t("partner.confirm_reject", name: application.user.display_name) } %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
   <nav class="cluster" aria-label="<%= t("partner.actions") %>">
-    <% if authenticated? && Current.user == @program.store.owner %>
+    <% if authenticated? && Current.user.id == @program.store.owner_id %>
       <%= link_to t("partner.edit_program"), edit_partner_program_path(@program), class: "button" %>
     <% elsif authenticated? %>
       <% if @membership %>
-        <p><%= t("partner.status_label") %> <%= tag.strong @membership.status %></p>
+        <p><%= t("partner.status_label") %> <%= tag.strong t("partner.statuses.#{@membership.status}") %></p>
         <% if @membership.earning? %>
           <p><%= t("partner.link_token") %> <code><%= @membership.token %></code></p>
           <p>

@@ -258,13 +258,37 @@ def surface_theme = DEFAULT_SURFACE_THEME
     when Story then main_app.story_url(record, host: domain)
     when Post then main_app.post_path(record)
     when Community then main_app.community_path(record)
-    when Comment then polymorphic_path(record.commentable, anchor: "comment_#{record.id}") if record.commentable.present?
+    when Comment then comment_href(record)
     when User then main_app.user_path(record)
-    when Message then main_app.conversation_path(record.conversation) if record.try(:conversation)
+    when Message then main_app.conversation_path(record.conversation_id)
     when Conversation
       record.channel? ? main_app.channel_path(record.slug) : main_app.conversation_path(record)
     when Follow
-      main_app.user_path(record.follower) if record.try(:follower)
+      main_app.user_path(record.follower_id)
+    when Repost then main_app.post_path(record.post_id)
+    when ModerationReport then main_app.admin_reports_path
+    else UNROUTED
+    end
+  end
+
+  # By key: a notification loads its comment but not what the comment is on, and
+  # strict loading refused the read, so every reply linked to the writer's
+  # profile instead of the thread.
+  def comment_href(comment)
+    anchor = "comment_#{comment.id}"
+    case comment.commentable_type
+    when "Post" then main_app.post_path(comment.commentable_id, anchor:)
+    when "Event" then main_app.event_path(comment.commentable_id, anchor:)
+    end
+  end
+
+  # What a marketplace notification is about, when it is not a page itself.
+  def marketplace_followup_href(record, domain)
+    host = { host: domain, subdomain: marketplace_subdomain }
+    case record
+    when Marketplace::SavedSearch then marketplace.saved_searches_url(**host)
+    when Marketplace::Return then marketplace.order_url(record.order_id, **host)
+    when Marketplace::Question then marketplace.listing_url(record.listing_id, **host)
     else UNROUTED
     end
   end
@@ -311,7 +335,7 @@ def surface_theme = DEFAULT_SURFACE_THEME
       playlist.set_url(record, host: domain, subdomain: "playlist")
     when Playlist::Playlist
       playlist.playlist_url(record, host: domain, subdomain: "playlist")
-    else UNROUTED
+    else marketplace_followup_href(record, domain)
     end
   end
 

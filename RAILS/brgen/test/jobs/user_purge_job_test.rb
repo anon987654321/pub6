@@ -217,6 +217,20 @@ class UserPurgeJobTest < ActiveJob::TestCase
     end
   end
 
+  test "the profile photo, the bio and the choices go with the account" do
+    @user.avatar.attach(io: File.open(file_fixture("tiny.png")), filename: "meg.png", content_type: "image/png")
+    blob = @user.avatar.blob
+    @user.update_columns(bio: "Bor på Nordnes", locale: "en", notification_preferences: { "like" => { "email" => true } })
+
+    purge!
+
+    refute ActiveStorage::Blob.exists?(blob.id), "the photograph outlived the account"
+    @user.reload
+    assert_nil @user.bio
+    assert_nil @user.locale
+    assert_empty @user.notification_preferences
+  end
+
   # The most sensitive rows in the tree: a bio, coordinates, profile
   # photographs, and a selfie taken to prove the person is who they say.
   test "the dating profile, its verifications and its photographs are gone" do

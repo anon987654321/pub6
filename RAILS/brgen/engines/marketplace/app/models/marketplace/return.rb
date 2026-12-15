@@ -33,15 +33,15 @@ class Marketplace::Return < ApplicationRecord
 
   def approve!(by:, note: nil)
     return false unless resolve!("approved", by: by, note: note)
-    deliver_notification(order_buyer, title: I18n.t("marketplace.return_approved_title"),
-                                      body: note.presence || I18n.t("marketplace.return_approved_body"),
+    deliver_notification(order_buyer, title: -> { I18n.t("marketplace.return_approved_title") },
+                                      body: -> { note.presence || I18n.t("marketplace.return_approved_body") },
                                       source: self, kind: "order")
   end
 
   def refuse!(by:, note: nil)
     return false unless resolve!("refused", by: by, note: note)
-    deliver_notification(order_buyer, title: I18n.t("marketplace.return_refused_title"),
-                                      body: note.presence || I18n.t("marketplace.return_refused_body"),
+    deliver_notification(order_buyer, title: -> { I18n.t("marketplace.return_refused_title") },
+                                      body: -> { note.presence || I18n.t("marketplace.return_refused_body") },
                                       source: self, kind: "order")
   end
 
@@ -63,8 +63,8 @@ class Marketplace::Return < ApplicationRecord
     record_listing_commerce_event
     record_listing_event("return", user: order_buyer, metadata: { order_id: order_record&.id, return_id: id })
     refund_after_receive!
-    deliver_notification(order_buyer, title: I18n.t("marketplace.return_received_title"),
-                                      body: refunded? ? I18n.t("marketplace.return_refunded_body") : I18n.t("marketplace.return_refund_pending"),
+    deliver_notification(order_buyer, title: -> { I18n.t("marketplace.return_received_title") },
+                                      body: -> { refunded? ? I18n.t("marketplace.return_refunded_body") : I18n.t("marketplace.return_refund_pending") },
                                       source: self, kind: "order")
   end
 
@@ -95,6 +95,9 @@ class Marketplace::Return < ApplicationRecord
       update!(refunded_at: Time.current, refund_reference: id)
       order.update!(payment_status: "refunded")
     when "vipps"
+      # The parcel went and came back inside one sweep: take the line's money
+      # first, or the refund would come out of another shop's share.
+      Marketplace::Payments::VippsCapture.submit!(order: order) if order.marketplace_checkout_id && order.payment_captured_at.nil?
       # One key per return: a retried receive cannot refund the parcel twice.
       key = "brgen-return-#{self.id}-refund"
       psp_reference = Marketplace::Payments::VippsRefund.submit!(order: order, idempotency_key: key)

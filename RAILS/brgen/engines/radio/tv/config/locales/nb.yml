@@ -10,6 +10,9 @@
 # Keys the host already carries are NOT copied here. Use them.
 nb:
   tv:
+    confirm_delete_video: "Slette videoen? Kommentarer og notater forsvinner med den."
+    delete_channel: Slett kanalen
+    confirm_delete_channel: "Slette %{name} med alle videoene?"
     stream_chat_slow_mode: "Vent et par sekunder før neste melding."
     feed:
       sound_off: "Lyd av"

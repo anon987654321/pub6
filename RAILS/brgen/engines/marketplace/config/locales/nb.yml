@@ -95,6 +95,8 @@ nb:
     sponsored: "Sponset"
     verified: "Verifisert"
     order_notification:
+      sold_out: "Utsolgt, pengene er på vei tilbake"
+      sold_out_body: "Noen andre rakk å kjøpe den siste av %{title}. Betalingen din blir tilbakeført."
       new_order: "Nytt kjøp"
       new_order_body: "%{buyer} kjøpte %{title}."
       new_offer: "Nytt tilbud"
@@ -155,7 +157,6 @@ nb:
     wishlist:
       add: Lagre annonsen
       remove: Fjern fra lagrede
-    saved_search_default_name: Søk på markedsplassen
     all_categories: Alle
     category: Kategori
     move_up: "Flytt opp"

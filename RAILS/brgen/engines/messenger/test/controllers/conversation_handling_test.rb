@@ -146,6 +146,7 @@ class ConversationHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "a person who blocked the sender gets no push" do
+    @stranger.follow!(@user)
     group = Conversation.create_group!(creator: @user, name: "Tur", users: [ @friend, @stranger ])
     @friend.block!(@user)
     pushed = []

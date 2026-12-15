@@ -29,7 +29,8 @@ class Marketplace::SavedSearch < ApplicationRecord
   MAX_LISTINGS_PER_ALERT = 20
 
   def title
-    name.presence || query.presence || strict_safe(:category)&.name || "Saved search"
+    name.presence || query.presence || strict_safe(:category)&.label || location.presence ||
+      I18n.t("marketplace.saved_search_everything")
   end
 
   def alerts_enabled? = notify? && city_id.present?
@@ -129,7 +130,7 @@ class Marketplace::SavedSearch < ApplicationRecord
       title_key = kind == :price_drop ? "marketplace.saved_search_alert.price_drop_title" : "marketplace.saved_search_alert.title"
       notification = deliver_notification(
         strict_safe(:user),
-        title: I18n.t(title_key, search: title, count: listings.size),
+        title: -> { I18n.t(title_key, search: title, count: listings.size) },
         body: listings.first(3).map(&:title).join(" · "),
         source: self,
         kind: "alert"

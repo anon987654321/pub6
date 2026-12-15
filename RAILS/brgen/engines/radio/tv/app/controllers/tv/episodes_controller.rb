@@ -7,11 +7,13 @@ module Tv
     EPISODE_VIDEO_LOADS = [ :channel, { thumbnail_attachment: :blob, video_file_attachment: :blob } ].freeze
 
     def show
-      @channel = Tv::Channel.find_by!(slug: params[:channel_slug])
-      @show = @channel.shows.find_by!(slug: params[:slug])
+      @channel = Tv::Channel.publicly_visible.find_by!(slug: params[:channel_slug])
+      @show = @channel.shows.published.find_by!(slug: params[:slug])
       episodes = @show.episodes.includes(video: EPISODE_VIDEO_LOADS)
       @episode = episodes.find_by!(number: params[:number])
-      @video = @episode.video
+      # An episode can name a video before that video is out.
+      video = @episode.video
+      @video = video if video && Tv::Video.publicly_visible.exists?(id: video.id)
     end
   end
 end

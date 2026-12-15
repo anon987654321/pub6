@@ -23,12 +23,12 @@
         aria-controls="app-tab-bar"
         aria-expanded="false"
         aria-label="<%= t("nav.show_menu") %>"></button>
+<%= kept_between_visits "tab-bar" do %>
 <nav id="app-tab-bar"
      role="navigation"
      class="tab_bar"
      aria-label="<%= t("nav.mobile_nav") %>"
-     data-scroll-chrome-target="bar"
-     data-turbo-permanent>
+     data-scroll-chrome-target="bar">
   <%= link_to main_app.root_path, class: "tab_item", aria: { label: t("nav.home"), current: current_page?(main_app.root_path) ? "page" : nil } do %>
     <%= icon :home, size: 26 %>
   <% end %>
@@ -69,6 +69,7 @@
   <% end %>
   <%# No compose-fab: new-post expand lives in the top compose box / Post in sidebar. %>
 </nav>
+<% end %>
 <%# Backdrop dismissal is a pointer affordance; Escape is the keyboard's
     equivalent — without it a keyboard user who opened the sheet had no way
     back except tabbing to whatever happened to close it. %>

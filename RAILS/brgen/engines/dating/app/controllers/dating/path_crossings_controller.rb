@@ -20,18 +20,13 @@ class Dating::PathCrossingsController < Dating::BaseController
                                .for_user(Current.user.id)
                                .order(crossed_at: :desc).limit(100)
     other_ids = rows.map { |row| row.other_user_id(Current.user.id) }.uniq
-    candidates = Dating::Profile.visible.verified.with_photos.joins(:user)
+    # The deck's own rules, so a crossing never shows somebody the deck would
+    # not: gender and age both ways, nobody blocked, and a Like that is taken.
+    candidates = swipe_subjects.verified
       .where(user_id: other_ids, location_discovery_enabled: true)
       .includes(:user, :neighborhood, photos_attachments: :blob)
     @profiles_by_user_id = candidates.index_by(&:user_id)
-
-    blocked = Block.where(blocker_id: Current.user.id, blocked_id: other_ids)
-                   .or(Block.where(blocker_id: other_ids, blocked_id: Current.user.id))
-                   .pluck(:blocker_id, :blocked_id).flatten.to_set
-    @crossings = rows.select do |row|
-      other_id = row.other_user_id(Current.user.id)
-      @profiles_by_user_id.key?(other_id) && !blocked.include?(other_id)
-    end
+    @crossings = rows.select { |row| @profiles_by_user_id.key?(row.other_user_id(Current.user.id)) }
   end
 
   def locate

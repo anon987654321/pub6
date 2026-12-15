@@ -41,7 +41,7 @@
   </header>
 
   <section class="dating_discover_panel">
-    <turbo-frame id="dating-discover" data-turbo-action="replace">
+    <turbo-frame id="dating-discover" target="_top" data-turbo-action="replace">
       <section
         data-controller="swipe"
         data-swipe-like-url-value="<%= likes_path %>"
@@ -67,7 +67,7 @@
                   { label: t("dating.edit_profile"), path: edit_profile_path } :
                   { label: t("dating.create_profile"), path: new_profile_path } %>
         <% end %>
-        <turbo-frame id="dating-next" src="<%= next_path(exclude_user_ids: @profiles.map(&:user_id)) %>" loading="lazy" hidden></turbo-frame>
+        <turbo-frame id="dating-next" target="_top" src="<%= next_path(exclude_user_ids: @profiles.map(&:user_id)) %>" loading="lazy" hidden></turbo-frame>
       </section>
     </turbo-frame>
   </section>

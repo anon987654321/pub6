@@ -38,6 +38,29 @@ class Partner::Program < ApplicationRecord
 
   def open? = status == "open"
 
+  # A draft, a paused and a closed program are the owner's to open and edit.
+  def viewable_by?(user)
+    return true if self.class.publicly_visible.exists?(id:)
+
+    user.present? && Marketplace::Store.exists?(id: store_id, owner_id: user.id)
+  end
+
+  # The rate as a shop owner types it: 5 means 5 % for a percentage and kr 5 for
+  # a flat amount. Both are stored a hundredfold, as basis points and as øre.
+  def commission_amount
+    defined?(@commission_amount) ? @commission_amount : Marketplace::KronerFields.format(commission_rate)
+  end
+
+  def commission_amount=(text)
+    @commission_amount = text
+    rate = Marketplace::KronerFields.parse(text.to_s.delete("%"))
+    self.commission_rate = rate == :invalid ? nil : rate
+  end
+
+  def commission_display
+    percent? ? "#{Marketplace::KronerFields.format(commission_rate)}\u00A0%" : Shared::MoneyDisplay.format(commission_rate)
+  end
+
   def percent? = commission_model == "cpa_percent"
 
   # What this program pays for one order, in cents.

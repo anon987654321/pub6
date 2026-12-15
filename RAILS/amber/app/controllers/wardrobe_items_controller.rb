@@ -36,7 +36,11 @@ class WardrobeItemsController < ApplicationController
   end
 
   def new
-    @wardrobe_item = WardrobeItem.new
+    item = Current.user.items.find_by(id: params[:item_id])
+    record = item && Current.user.wardrobe_items.find_by(item:)
+    return redirect_to(edit_wardrobe_item_path(record)) if record
+
+    @wardrobe_item = WardrobeItem.new(item_id: item&.id)
   end
 
   def create

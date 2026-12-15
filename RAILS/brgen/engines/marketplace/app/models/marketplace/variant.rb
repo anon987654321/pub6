@@ -8,6 +8,8 @@
 # `listings.stock` either lists the shirt four times or oversells the medium.
 class Marketplace::Variant < ApplicationRecord
   include Shared::StrictSafeAssociations
+  include Marketplace::KronerFields
+  kroner_field :price_cents
 
   belongs_to :listing, class_name: "Marketplace::Listing"
   has_many :options, -> { order(:name) }, class_name: "Marketplace::VariantOption",

@@ -42,7 +42,9 @@ module Tv
     end
 
     def update
-      return render :show, status: :unprocessable_entity unless @live_stream.update(live_stream_params)
+      unless @live_stream.update(live_stream_params)
+        return redirect_to live_stream_path(@live_stream), alert: @live_stream.errors.full_messages.to_sentence
+      end
 
       redirect_to live_stream_path(@live_stream), notice: t("tv.live_stream_updated")
     end

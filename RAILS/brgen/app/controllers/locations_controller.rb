@@ -59,16 +59,21 @@ class LocationsController < ApplicationController
       next if other == me
       next if other.distance_to(lat, lng).to_f > ALERT_RADIUS_KM
 
-      Turbo::StreamsChannel.broadcast_append_to(
-        "nearby_alerts_#{other.id}",
-        target: "nearby-alerts",
-        partial: "nearby/alert",
-        locals: { handle: me.anon_handle, user_id: me.id }
-      )
-      Shared::Pushable.push_to(other,
-        title: t("nearby.push_title"),
-        body: t("nearby.push_body", handle: me.anon_handle, km: ALERT_RADIUS_KM.to_i),
-        url: "/nearby")
+      # Read by them, so in their language and not the arriving person's.
+      I18n.with_locale(other.reading_locale) { alert_to(other, from: me) }
     end
+  end
+
+  def alert_to(other, from:)
+    Turbo::StreamsChannel.broadcast_append_to(
+      "nearby_alerts_#{other.id}",
+      target: "nearby-alerts",
+      partial: "nearby/alert",
+      locals: { handle: from.anon_handle, user_id: from.id }
+    )
+    Shared::Pushable.push_to(other,
+      title: t("nearby.push_title"),
+      body: t("nearby.push_body", handle: from.anon_handle, km: ALERT_RADIUS_KM.to_i),
+      url: "/nearby")
   end
 end

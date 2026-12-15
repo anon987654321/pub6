@@ -176,6 +176,19 @@ class Marketplace::Checkout < ApplicationRecord
     self
   end
 
+  # One line sold out between the basket and the payment, and the payment has
+  # been given back whole. The lines return to the cart, where the sold-out one
+  # says so and the rest can be paid for.
+  def sold_out_refunded!
+    lines = order_lines.to_a
+    gone = lines.find { |order| !order.quantity_available? } || lines.first
+    transaction do
+      update!(status: "cancelled")
+      lines.each { |order| order.update!(payment_status: "failed", payment_reference: nil, marketplace_checkout_id: nil) }
+    end
+    gone.notify_sold_out(strict_safe(:user))
+  end
+
   # A basket spanning three sellers is three deliveries, and each seller only
   # ever sees their own line. Grouping here rather than in the view because the
   # notification and the seller dashboard need the same split.

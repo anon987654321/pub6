@@ -4,7 +4,6 @@
       <%= form.hidden_field :query, value: params[:q] %>
       <%= form.hidden_field :category_id, value: params[:category_id] %>
       <%= form.hidden_field :location, value: params[:location] %>
-      <%= form.hidden_field :name, value: t("marketplace.saved_search_default_name") %>
       <%= form.submit t("marketplace.save_search"), class: "button button_ghost" %>
     <% end %>
   </div>
@@ -28,7 +27,7 @@
       <%= link_to listings_path(listing_filter_params.merge("category_id" => cat.id)),
             class: "deal_cat#{" active" if params[:category_id].to_s == cat.id.to_s}",
             aria: { current: (params[:category_id].to_s == cat.id.to_s ? "page" : nil) } do %>
-        <span class="store_shortcut_well" aria-hidden="true"><%= cat.name.to_s.first&.upcase %></span><%= cat.name %>
+        <span class="store_shortcut_well" aria-hidden="true"><%= cat.label.to_s.first&.upcase %></span><%= cat.label %>
       <% end %>
     <% end %>
   </nav>
@@ -116,7 +115,7 @@
   <nav class="store_terms" aria-labelledby="store-terms-title">
     <%= tag.h2 t("marketplace.browse_categories"), id: "store-terms-title", class: "store_heading" %>
     <% @categories.flat_map(&:children).each do |sub| %>
-      <%= link_to sub.name, listings_path(listing_filter_params.merge("category_id" => sub.id)) %>
+      <%= link_to sub.label, listings_path(listing_filter_params.merge("category_id" => sub.id)) %>
     <% end %>
   </nav>
 <% end %>

@@ -7,7 +7,8 @@
       <%= button_to t("actions.follow"), follow_user_path(user), method: :post, class: "button button_primary" %>
     <% end %>
     <% unless Current.user.connected_with?(user) %>
-      <%= button_to t("users.connect"), connections_path, method: :post, params: { user_id: user.id }, class: "button button_ghost" %>
+      <%= button_to t("users.connect"), connections_path, method: :post, params: { user_id: user.id }, class: "button button_ghost",
+            data: { turbo_frame: "_top" } %>
     <% end %>
   <% end %>
 <% end %>

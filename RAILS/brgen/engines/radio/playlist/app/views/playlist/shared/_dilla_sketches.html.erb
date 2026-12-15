@@ -17,7 +17,7 @@
           · <%= t("playlist.bars_count", count: sk.try(:bars).presence || 12) %>
           · <%= t("playlist.render_statuses.#{sk.render_status || "idle"}") %>
 
-        <%= t("playlist.sketch_by", name: sk.user&.try(:display_name) || sk.user&.email || t("chat.anon")) %>
+        <%= t("playlist.sketch_by", name: sk.user&.display_name || t("chat.gone")) %>
         <% if can_manage %>
           <%= button_to t("playlist.render"), render_path_proc.call(sk), method: :post, class: "button button_primary", params: { publish: "1" } %>
           <% if local_assigns[:destroy_path_proc] %>
@@ -58,7 +58,7 @@
           <%= f.submit t("playlist.save_sketch"), class: "button button_primary" %>
         <% end %>
       <% else %>
-        <%= form_with url: create_url, scope: local_assigns[:form_scope] || :playlist_dilla_sketch, class: "dilla_sketch_form" do |f| %>
+        <%= form_with url: create_url, scope: local_assigns[:form_scope] || :dilla_sketch, class: "dilla_sketch_form" do |f| %>
           <div class="field"><%= f.text_field :name, placeholder: t("playlist.beat_name"), aria: { label: t("playlist.beat_name") }, required: true %></div>
           <div class="field" data-controller="character-counter" data-character-counter-countdown-value="true">
             <%= f.text_area :state, placeholder: t("playlist.paste_state"),

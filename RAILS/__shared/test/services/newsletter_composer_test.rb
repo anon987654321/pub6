@@ -10,6 +10,8 @@ require_relative "../../app/services/shared/plain_text"
 require_relative "../../app/services/shared/strunk_white_pass"
 require_relative "../../app/services/shared/newsletter_composer"
 
+I18n.load_path |= Dir[File.expand_path("../../config/locales/newsletter_letter.*.yml", __dir__)]
+
 class NewsletterComposerTest < Minitest::Test
   def test_daily_edition_has_godin_voice_fields
     story = Data.define(:title, :content, :community, :author_name).new(

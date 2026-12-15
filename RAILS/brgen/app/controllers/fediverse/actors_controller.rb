@@ -19,14 +19,15 @@ class Fediverse::ActorsController < ApplicationController
   def outbox
     # Public posts only, and never a removed one: an outbox is the thing
     # crawlers and relays read, so anything a moderator took down must not be
-    # served back out of it.
-    posts = Post.kept.where(user_id: @user.id, community_id: nil)
+    # served back out of it. Nor an anonymous or Live post: the outbox names
+    # its owner as the writer of everything in it.
+    posts = Post.kept.attributed.where(user_id: @user.id, community_id: nil).includes(user: :city)
                 .order(created_at: :desc).limit(40)
     render json: Fediverse::Serializer.outbox(@user, posts), content_type: CONTENT_TYPE
   end
 
   def followers
-    render json: Fediverse::Serializer.followers(@user, @user.fedi_follows.accepted.count),
+    render json: Fediverse::Serializer.followers(@user, @user.fedi_follows.inbound.accepted.count),
            content_type: CONTENT_TYPE
   end
 

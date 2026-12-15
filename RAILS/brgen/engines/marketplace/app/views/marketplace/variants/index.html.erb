@@ -44,8 +44,9 @@
     <div class="field">
       <%# Blank price means the listing's own, so a shop varying only the size
           states the price once. %>
-      <%= f.label :price_cents, t("marketplace.variant_price") %>
-      <%= f.number_field :price_cents, min: 0, step: 1, placeholder: @listing.price_cents.to_s, inputmode: "numeric" %>
+      <%= f.label :price_kroner, t("marketplace.variant_price") %>
+      <%= f.text_field :price_kroner, inputmode: "decimal", autocomplete: "off",
+            placeholder: Marketplace::KronerFields.format(@listing.price_cents) %>
     </div>
     <div class="field">
       <%= f.label :stock, t("marketplace.variant_stock") %>

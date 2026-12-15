@@ -14,6 +14,7 @@ nb:
     ports: "Porter"
     categories: "Kategorier"
     maintainers: "Maintainere"
+    watched: "Fulgte"
     sign_in: "Logg inn"
     sign_out: "Logg ut"
     primary_nav: "Hovednavigasjon"
@@ -168,6 +169,8 @@ nb:
     no_catalog: "Ingen porter importert"
     no_categories: "Ingen kategorier"
     no_categories_search: "Ingen kategorier matcher søket."
+    no_watched: "Du følger ingen porter"
+    no_watched_body: "Trykk Følg på en port for å finne den her når versjonen endres."
     no_maintainers: "Ingen maintainere"
     no_maintainers_search: "Ingen maintainere matcher søket."
   hotkeys:
@@ -178,6 +181,7 @@ nb:
     ports: "OpenBSD-porter"
     categories: "Kategorier"
     maintainers: "Maintainere"
+    watched: "Porter du følger"
     comment: "Kommentar"
   actions:
     all_categories: "Alle kategorier"

@@ -45,14 +45,15 @@ class StripePaymentsTest < ActiveSupport::TestCase
     }) do
       Marketplace::Payments::StripeClient.stub(:get, ->(_url) { { "payment_intent" => "pi_abc" } }) do
         id = Marketplace::Payments::StripeRefund.submit!(
-          order: Struct.new(:id, :payment_reference, keyword_init: true)
-                      .new(id: 42, payment_reference: "cs_test_session")
+          order: Struct.new(:id, :payment_reference, :total_cents, keyword_init: true)
+                      .new(id: 42, payment_reference: "cs_test_session", total_cents: 12_900)
         )
         assert_equal "re_1", id
       end
     end
     assert_equal "https://api.stripe.com/v1/refunds", seen[:url]
     assert_equal "pi_abc", seen[:form]["payment_intent"]
+    assert_equal 12_900, seen[:form]["amount"], "without an amount Stripe refunds the whole basket"
     assert_equal "marketplace-refund-42", seen[:idempotency_key]
   end
 

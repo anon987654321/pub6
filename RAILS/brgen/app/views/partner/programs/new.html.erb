@@ -8,15 +8,15 @@
     <div class="field"><%= f.label :name %><%= f.text_field :name, required: true %></div>
     <div class="field">
       <%= f.label :status %>
-      <%= f.select :status, Partner::Program::STATUSES %>
+      <%= f.select :status, Partner::Program::STATUSES.map { |value| [t("partner.statuses.#{value}"), value] } %>
     </div>
     <div class="field">
       <%= f.label :commission_model %>
-      <%= f.select :commission_model, Partner::Program::COMMISSION_MODELS %>
+      <%= f.select :commission_model, Partner::Program::COMMISSION_MODELS.map { |value| [t("partner.models.#{value}"), value] } %>
     </div>
     <div class="field">
-      <%= f.label :commission_rate, t("partner.rate_hint") %>
-      <%= f.number_field :commission_rate, required: true, min: 0, inputmode: "numeric" %>
+      <%= f.label :commission_amount, t("partner.rate_hint") %>
+      <%= f.text_field :commission_amount, required: true, inputmode: "decimal", autocomplete: "off" %>
     </div>
     <div class="field"><%= f.label :attribution_hours %><%= f.number_field :attribution_hours, min: 1, inputmode: "numeric" %></div>
     <div class="field"><%= f.label :hold_days %><%= f.number_field :hold_days, min: 0, inputmode: "numeric" %></div>

@@ -170,6 +170,12 @@ production:
     queue: default
     schedule: every day at 3am
 
+  # Vipps only reserves; this takes the money once the goods have gone.
+  capture_vipps_payments:
+    class: VippsCaptureJob
+    queue: default
+    schedule: every 15 minutes
+
   # A parcel the seller marked delivered and the buyer never answered counts as
   # received after Marketplace::Order::RECEIPT_WINDOW; that creates the payout.
   confirm_marketplace_receipts:

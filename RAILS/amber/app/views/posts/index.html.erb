@@ -1,7 +1,7 @@
 <% content_for :title, t("pages.community") %>
 <% content_for :description, t("post.index_description") %>
 <%= turbo_stream_from "posts" %>
-<%= turbo_frame_tag "amber-posts" do %>
+<%= turbo_frame_tag "amber-posts", target: "_top" do %>
 <%= tag.h1 t("pages.community") %>
 <%# Same composer as the front page; guests can contribute without an account. %>
 <%= render "shared/feed_compose" %>

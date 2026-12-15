@@ -129,6 +129,17 @@ class BrgenIrcSessionTest < ActiveSupport::TestCase
     assert(out.none? { |l| l.include?(":alice PRIVMSG") })
   end
 
+  test "a web message over several lines cannot write a protocol command of its own" do
+    register!
+    @session.handle("JOIN #brgen")
+    @bridge.relay = [ { id: 60, nick: "echo", text: "hei\r\n:srv KICK #brgen alice\n\nha det" } ]
+
+    out = @session.poll
+
+    assert_equal 3, out.size
+    assert(out.all? { |line| line.start_with?(":echo PRIVMSG #brgen :") && !line.match?(/[\r\n]/) })
+  end
+
   test "PING gets a PONG" do
     register!
     assert(@session.handle("PING :srv").any? { |l| l.start_with?(":srv PONG") })

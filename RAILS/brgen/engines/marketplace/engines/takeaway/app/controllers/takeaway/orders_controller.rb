@@ -136,8 +136,8 @@ class Takeaway::OrdersController < Takeaway::BaseController
     end
 
     @order.deliver_notification(@order.restaurant.owner,
-                                title: t("takeaway.diner_cancelled_title", id: @order.id),
-                                body: t("takeaway.diner_cancelled_body", id: @order.id),
+                                title: -> { t("takeaway.diner_cancelled_title", id: @order.id) },
+                                body: -> { t("takeaway.diner_cancelled_body", id: @order.id) },
                                 source: @order, kind: "order")
     redirect_to order_path(@order), notice: t("flash.takeaway.order_cancelled_by_diner")
   end

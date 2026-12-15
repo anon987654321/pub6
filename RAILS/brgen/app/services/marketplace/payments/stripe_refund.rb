@@ -2,7 +2,10 @@
 
 module Marketplace
   module Payments
-    # Refunds the original Stripe payment. Fail-closed: no key means no refund
+    # Refunds this order's share of the original Stripe payment. The amount is
+    # named because a basket is one payment for several shops: without it Stripe
+    # refunds the whole basket for one returned item.
+    # Fail-closed: no key means no refund
     # row, and the UI keeps saying the money has not been sent.
     class StripeRefund
       SESSIONS = "https://api.stripe.com/v1/checkout/sessions"
@@ -18,8 +21,8 @@ module Marketplace
 
         data = StripeClient.post(
           REFUNDS,
-          { "payment_intent" => intent, "reason" => "requested_by_customer" },
-          idempotency_key: "marketplace-refund-#{order.id}"
+          { "payment_intent" => intent, "amount" => order.total_cents.to_i, "reason" => "requested_by_customer" },
+          idempotency_key: "marketplace-refund-#{"checkout-" if order.is_a?(Marketplace::Checkout)}#{order.id}"
         )
         data.fetch("id")
       end

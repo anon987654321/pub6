@@ -6,9 +6,8 @@ class BookmarksController < ApplicationController
 
   def index
     @pagy, @posts = pagy(
-      Current.user.bookmarked_posts.kept.visible_to(Current.user)
-             .includes(:user, :community, :viewer_vote)
-             .order(created_at: :desc)
+      Current.user.bookmarked_posts.kept.visible_to(Current.user).for_feed
+             .order("bookmarks.created_at DESC, bookmarks.id DESC")
     )
   end
 

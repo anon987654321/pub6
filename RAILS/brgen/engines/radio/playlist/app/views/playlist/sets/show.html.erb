@@ -9,13 +9,15 @@
   <% if authenticated? && (Current.user == @set.user || @set.collaborations.exists?(user: Current.user, role: %w[owner editor])) %>
     <div class="cluster playlist_set_actions">
       <%= link_to t("actions.edit"), edit_set_path(@set), class: "button button_ghost" %>
-      <%= button_to t("actions.delete"), set_path(@set), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" %>
+      <% if Current.user.id == @set.user_id %>
+        <%= button_to t("actions.delete"), set_path(@set), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" %>
+      <% end %>
     </div>
   <% end %>
 </div>
 
 <%# Collection player: waveform, timestamp comments, queue auto-next, customizable %>
-<%= render "playlist/playlists/player", playlist: @set, tracks: @tracks, playlist_name: @set.name, titled: false, tracks_count: @tracks.count, plays_count: 0, color: params[:color], comments: @comments, track_comments: @track_comments %>
+<%= render "playlist/playlists/player", playlist: @set, tracks: @tracks, playlist_name: @set.name, titled: false, tracks_count: @tracks.count, plays_count: @plays, color: params[:color], comments: @comments, track_comments: @track_comments %>
 
 <article>
   <% if @set.description.present? %>
@@ -111,7 +113,7 @@
     <% if Current.user && @set.user_id == Current.user.id %>
       <%= t("playlist.join_code") %>: <%= @set.listening_party.join_code %>
     <% end %>
-  <% else %>
+  <% elsif set_can_manage %>
     <%= button_to t("playlist.start_party"), set_listening_party_path(@set), method: :post, class: "button button_primary" %>
   <% end %>
 </section>

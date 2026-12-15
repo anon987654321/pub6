@@ -11,11 +11,12 @@
   </hgroup>
 </header>
 
+<% owned = @outfit.user_id == Current.user&.id %>
 <div class="tag_row">
   <%= tag.span t("outfits.linked_items", count: @outfit.items.size), class: "tag" %>
   <%= render "outfits/likes_tag", outfit: @outfit %>
   <span class="tag"><%= t("outfits.combined_wears", count: @outfit.total_wears) %></span>
-  <% if @outfit.estimated_value.positive? %><span class="tag"><%= t("outfits.wardrobe_value", amount: number_to_currency(@outfit.estimated_value)) %></span><% end %>
+  <% if owned && @outfit.estimated_value.positive? %><span class="tag"><%= t("outfits.wardrobe_value", amount: number_to_currency(@outfit.estimated_value)) %></span><% end %>
 </div>
 
 <% if @outfit.description.present? %>
@@ -35,15 +36,14 @@
   <%= tag.h2 t("outfits.items_section") %>
   <%# The move labels are this controller's own values: under the sortable's
       identifier they named nothing, and the buttons said "Move up" in English. %>
-  <div class="item_grid" data-controller="outfit-sortable"
-       data-outfit-sortable-update-url-value="<%= reorder_outfit_path(@outfit) %>"
-       data-outfit-sortable-move-up-label-value="<%= t("actions.move_up") %>"
-       data-outfit-sortable-move-down-label-value="<%= t("actions.move_down") %>"
-       data-outfit-sortable-status-id-value="outfit-order-status"
-       data-outfit-sortable-saved-label-value="<%= t("outfits.order_saved") %>"
-       data-outfit-sortable-failed-label-value="<%= t("outfits.order_failed") %>">
-    <%= render @outfit.items %>
-  </div>
+  <% sortable = { controller: "outfit-sortable",
+                  outfit_sortable_update_url_value: reorder_outfit_path(@outfit),
+                  outfit_sortable_move_up_label_value: t("actions.move_up"),
+                  outfit_sortable_move_down_label_value: t("actions.move_down"),
+                  outfit_sortable_status_id_value: "outfit-order-status",
+                  outfit_sortable_saved_label_value: t("outfits.order_saved"),
+                  outfit_sortable_failed_label_value: t("outfits.order_failed") } %>
+  <%= tag.div render(@outfit.items), class: "item_grid", data: (sortable if owned) %>
   <p id="outfit-order-status" role="status"></p>
 </section>
 
@@ -53,9 +53,11 @@
 
 <nav role="navigation" aria-label="<%= t("outfits.actions_label") %>">
   <%= render "outfits/like_button", outfit: @outfit %>
-  <%= button_to t("outfits.share_brgen"), share_outfit_path(@outfit), method: :post, class: "button" %>
-  <%= button_to t("outfits.wear_again"), wear_outfit_path(@outfit), method: :post, class: "button" %>
-  <%= link_to t("actions.edit"), edit_outfit_path(@outfit), class: "button" %>
+  <% if owned %>
+    <%= button_to t("outfits.share_brgen"), share_outfit_path(@outfit), method: :post, class: "button" %>
+    <%= button_to t("outfits.wear_again"), wear_outfit_path(@outfit), method: :post, class: "button" %>
+    <%= link_to t("actions.edit"), edit_outfit_path(@outfit), class: "button" %>
+  <% end %>
   <%= link_to t("nav.outfits"), outfits_path, class: "button" %>
-  <%= button_to t("actions.delete"), @outfit, method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" %>
+  <%= button_to t("actions.delete"), @outfit, method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" if owned %>
 </nav>

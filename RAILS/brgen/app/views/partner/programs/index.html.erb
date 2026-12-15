@@ -6,6 +6,20 @@
     <p><%= t("partner.programs_lead") %></p>
   </header>
 
+  <% if @owned.any? %>
+    <section aria-label="<%= t("partner.your_programs") %>">
+      <%= tag.h2 t("partner.your_programs") %>
+      <ul class="stack">
+        <% @owned.each do |program| %>
+          <li>
+            <%= link_to program.name, partner_program_path(program) %>
+            <span class="tag"><%= t("partner.statuses.#{program.status}") %></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
   <% if @mine.any? %>
     <section aria-label="<%= t("partner.your_memberships") %>">
       <%= tag.h2 t("partner.your_memberships") %>
@@ -13,7 +27,7 @@
         <% @mine.each do |m| %>
           <li>
             <%= link_to m.program.name, partner_program_path(m.program) %>
-            <span class="tag"><%= m.status %></span>
+            <span class="tag"><%= t("partner.statuses.#{m.status}") %></span>
             <%= link_to t("partner.dashboard"), partner_membership_path(m), class: "button" %>
           </li>
         <% end %>
@@ -31,9 +45,9 @@
             <p><%= program.store&.name %></p>
             <p>
               <% if program.percent? %>
-                <%= t("partner.commission_percent", rate: program.commission_rate / 100.0) %>
+                <%= t("partner.commission_percent", rate: program.commission_display) %>
               <% else %>
-                <%= t("partner.commission_flat", rate: program.commission_rate) %>
+                <%= t("partner.commission_flat", rate: program.commission_display) %>
               <% end %>
               · <%= t("partner.hold", count: program.hold_days) %>
             </p>

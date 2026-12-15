@@ -3,7 +3,6 @@
 class NewsletterEditionDeliveryJob < ApplicationJob
   queue_as :bulk
 
-  retry_on ActiveRecord::RecordNotFound, wait: :polynomially_longer, attempts: 5
   retry_on StandardError, wait: :polynomially_longer, attempts: 5
   discard_on ActiveJob::DeserializationError
 

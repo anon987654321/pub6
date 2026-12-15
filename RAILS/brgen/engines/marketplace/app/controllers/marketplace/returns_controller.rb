@@ -13,7 +13,7 @@ class Marketplace::ReturnsController < Marketplace::BaseController
 
     marketplace_return = @order.returns.new(reason: params.require(:return)[:reason])
     if marketplace_return.save
-      marketplace_return.deliver_notification(@order.seller, title: t("marketplace.return_requested_title"),
+      marketplace_return.deliver_notification(@order.seller, title: -> { t("marketplace.return_requested_title") },
                                               body: marketplace_return.reason.to_s.truncate(120),
                                               source: marketplace_return, kind: "order")
       redirect_to order_path(@order), notice: t("flash.marketplace.return_requested")

@@ -14,16 +14,54 @@ class ActivityEvent < ApplicationRecord
 
   scope :visible, -> { where(moderation_state: "clean") }
   scope :recent, -> { order(created_at: :desc) }
-  # Never surface private activity on a public profile (dating likes are private).
-  scope :public_only, -> { where(visibility: "public") }
-  # A post's event follows the post as it is now: once the post is removed, or
-  # when it sits in a private community the viewer is not in, its title must
-  # not surface here either. Checked at read time because the event row is
-  # written once, at creation, and never learns of either change.
+  # What the city and a profile's visitors may be told a person did. Named here
+  # because visibility defaults to public when an event is recorded, and the
+  # table also holds messages sent, orders placed, searches saved and places and
+  # shows looked at: all of them stood on the sender's public profile.
+  PUBLIC_EVENTS = %w[
+    PostCreated CommentCreated EventCreated
+    ListingCreated MarketplaceStoreCreated MarketplaceDealCreated MarketplaceReviewCreated
+    TakeawayRestaurantCreated TakeawayMenuItemCreated TakeawayReviewCreated
+    VideoPublished TvChannelCreated TvShowCreated TvEpisodeCreated TvCommentCreated
+    BroadcastScheduled BroadcastStarted LiveStreamScheduled LiveStreamStarted
+    PlaylistCreated PlaylistSetCreated PlaylistTrackCreated PlaylistListeningPartyStarted
+  ].freeze
+
+  scope :public_only, -> { where(visibility: "public", event_name: PUBLIC_EVENTS) }
+  # An event follows its subject as it is now: a removed post, a private
+  # playlist or an unpublished show must not surface its title here. Checked at
+  # read time because the event row is written once, at creation, and never
+  # learns of the change.
   scope :readable_by, lambda { |viewer|
-    readable = Post.kept.visible_to(viewer).select(:id)
-    where.not(subject_type: "Post").or(where(subject_type: "Post", subject_id: readable))
+    gates = readable_subjects(viewer)
+    gates.reduce(where.not(subject_type: gates.keys)) do |events, (type, subjects)|
+      events.or(where(subject_type: type, subject_id: subjects.reorder(nil).select(:id)))
+    end
   }
+
+  # What `viewer` may open, per subject type that can be hidden.
+  def self.readable_subjects(viewer)
+    posts = Post.kept.visible_to(viewer)
+    sets = Playlist::Set.publicly_listed
+    shows = Tv::Show.published
+    {
+      "Post" => posts,
+      "Comment" => Comment.kept.where.not(commentable_type: "Post")
+                          .or(Comment.kept.where(commentable_type: "Post", commentable_id: posts.select(:id))),
+      "Event" => Event.published,
+      "Marketplace::Listing" => Marketplace::Listing.publicly_visible,
+      "Marketplace::Store" => Marketplace::Store.publicly_visible,
+      "Takeaway::Restaurant" => Takeaway::Restaurant.publicly_visible,
+      "Tv::Video" => Tv::Video.publicly_visible,
+      "Tv::Show" => shows,
+      "Tv::Episode" => Tv::Episode.where(show_id: shows.select(:id)),
+      "Playlist::Playlist" => Playlist::Playlist.public_playlists,
+      "Playlist::Set" => sets,
+      "Playlist::Track" => Playlist::Track.publicly_visible,
+      "Playlist::ListeningParty" => Playlist::ListeningParty.where(playlist_set_id: sets.select(:id)),
+    }
+  end
+
   # On a profile the event also says who wrote the post, so an anonymous or
   # Live post's event would unmask its author.
   scope :attributable, lambda {
@@ -48,7 +86,7 @@ class ActivityEvent < ApplicationRecord
   def self.for_city_home(city, limit: 8)
     return none unless city
 
-    candidates = visible.public_only.where(event_name: HOME_STRIP_EVENTS)
+    candidates = visible.public_only.readable_by(nil).where(event_name: HOME_STRIP_EVENTS)
                                 .joins(:actor)
                                 .where(users: { guest: false, deleted_at: nil, deletion_scheduled_at: nil })
                                 .recent.limit(limit * 4).to_a

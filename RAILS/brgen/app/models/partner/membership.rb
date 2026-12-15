@@ -6,6 +6,8 @@
 # partner has already posted, and rotating it silently orphans every click those
 # links would have earned.
 class Partner::Membership < ApplicationRecord
+  include Shared::Notifiable
+
   self.table_name = "partner_memberships"
 
   belongs_to :program, class_name: "Partner::Program"
@@ -31,11 +33,24 @@ class Partner::Membership < ApplicationRecord
   # the click that was legitimate when it happened must not pay out after.
   def earning? = status == "approved" && User.where(id: user_id, deleted_at: nil, deletion_scheduled_at: nil).exists? && Partner::Program.publicly_visible.where(id: program_id).exists?
 
+  # The shop owner's answer to an application, which the partner is told.
   def approve!
     update!(status: "approved", approved_at: Time.current)
+    tell_partner("approved")
+  end
+
+  def reject!
+    update!(status: "rejected")
+    tell_partner("rejected")
   end
 
   private
+
+  def tell_partner(answer)
+    name = Partner::Program.where(id: program_id).pick(:name)
+    deliver_notification(User.find_by(id: user_id), title: -> { I18n.t("partner.answers.#{answer}", name:) },
+                                                    source: self, kind: "alert")
+  end
 
   def assign_token
     self.token ||= self.class.generate_token

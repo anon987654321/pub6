@@ -118,7 +118,7 @@
   <div class="layout">
     <%# The home page is the logo, the four looks and the footer: no rails. %>
     <% unless home %>
-    <div class="sidebar_swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="left" data-turbo-permanent>
+    <div class="sidebar_swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="left">
     <aside class="sidebar" data-edge-swiper-target="root">
       <nav role="navigation" aria-label="<%= t("nav.primary_nav") %>">
         <%= render "shared/sidebar_nav" %>
@@ -173,12 +173,12 @@
           aria-controls="app-tab-bar"
           aria-expanded="false"
           aria-label="<%= t("nav.show_menu") %>"></button>
+  <%= kept_between_visits "tab-bar" do %>
   <nav id="app-tab-bar"
        role="navigation"
        class="tab_bar"
        aria-label="<%= t("nav.mobile_nav") %>"
-       data-scroll-chrome-target="bar"
-       data-turbo-permanent>
+       data-scroll-chrome-target="bar">
     <%= link_to root_path, class: "tab_item", aria: { label: t("nav.home"), current: current_page?(root_path) ? "page" : nil } do %>
       <%= icon :home, size: 26 %>
     <% end %>
@@ -206,6 +206,7 @@
       <% end %>
     <% end %>
   </nav>
+  <% end %>
 </div>
 </div>
 

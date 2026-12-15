@@ -5,6 +5,9 @@
 <% content_for :description, meta_description_for(@item) if respond_to?(:meta_description_for) %>
 <% content_for :json_ld, json_ld_for(@item, type: :product) %>
 
+<%# Followers may look at a garment; what it cost, what its owner feels about it
+    and every button that changes it are the owner's. %>
+<% owned = @item.user_id == Current.user&.id %>
 <article class="item_detail item_detail__wardrobe">
   <div class="item_detail_layout">
   <% if @item.photos.attached? %>
@@ -35,11 +38,11 @@
 
   <%= turbo_frame_tag dom_id(@item, :stats), class: "tag_row item_detail_tags" do %>
     <span class="tag"><%= t("items.wear_count", count: @item.times_worn.to_i) %></span>
-    <% if @item.price? && @item.times_worn.to_i.positive? %>
+    <% if owned && @item.price? && @item.times_worn.to_i.positive? %>
       <span class="tag"><%= t("items.per_wear", amount: number_to_currency(@item.cost_per_wear || (@item.price / @item.times_worn.to_i))) %></span>
     <% end %>
-    <%= tag.span lifecycle_state_label(@item.lifecycle_state), class: "tag" if @item.lifecycle_state.present? %>
-    <% if @item.analysis_status.present? %><span class="tag"><%= analysis_status_label(@item.analysis_status) %></span><% end %>
+    <%= tag.span lifecycle_state_label(@item.lifecycle_state), class: "tag" if owned && @item.lifecycle_state.present? %>
+    <% if owned && @item.analysis_status.present? %><span class="tag"><%= analysis_status_label(@item.analysis_status) %></span><% end %>
   <% end %>
 
   <dl class="meta item_detail_fact_list">
@@ -48,12 +51,12 @@
     <% if @item.size.present? %><%= tag.dt t("items.size") %><%= tag.dd @item.size %><% end %>
     <% if @item.material.present? %><%= tag.dt t("items.material") %><%= tag.dd @item.material %><% end %>
     <% if @item.brand.present? %><%= tag.dt t("items.brand") %><%= tag.dd @item.brand %><% end %>
-    <% if @item.price? %><%= tag.dt t("items.price") %><%= tag.dd number_to_currency(@item.price) %><% end %>
+    <% if owned && @item.price? %><%= tag.dt t("items.price") %><%= tag.dd number_to_currency(@item.price) %><% end %>
     <%= tag.dt t("items.worn") %><dd id="<%= dom_id(@item, :worn) %>"><%= t("items.worn_times", count: @item.times_worn.to_i) %></dd>
-    <% if @item.purchase_date? %><%= tag.dt t("items.purchased") %><dd><%= l(@item.purchase_date, format: :month) %></dd><% end %>
+    <% if owned && @item.purchase_date? %><%= tag.dt t("items.purchased") %><dd><%= l(@item.purchase_date, format: :month) %></dd><% end %>
   </dl>
 
-  <% if @item.mood_effect.present? || @item.life_phase.present? %>
+  <% if owned && (@item.mood_effect.present? || @item.life_phase.present?) %>
     <div class="tag_row item_detail_tags">
       <% if @item.mood_effect.present? %>
         <%= tag.span "#{t("items.mood")} #{mood_effect_label(@item.mood_effect)}", class: "tag" %>
@@ -62,6 +65,7 @@
     </div>
   <% end %>
 
+  <% if owned %>
   <section class="item_detail_section">
     <%= tag.h2 t("items.wardrobe_intelligence") %>
     <% if amber_ai_available? %>
@@ -93,6 +97,7 @@
         <%= button_to amber_ai_available? ? t("items.tag_ai") : t("items.tag_heuristic"),
                       ai_tag_item_path(@item), method: :post, class: "button" %>
         <%= link_to t("items.declutter_review"), review_declutter_path(@item), class: "button" %>
+        <%= link_to t("advice.conditions.link"), new_wardrobe_item_path(item_id: @item.id), class: "button" %>
         <% if @item.lifecycle_state == "sentimental_archive" %>
           <%= button_to t("items.restore"), restore_item_path(@item), method: :post, class: "button" %>
         <% else %>
@@ -101,13 +106,14 @@
       </div>
     </details>
   </nav>
+  <% end %>
 
   <section class="item_detail_section" aria-label="<%= t("items.affiliate_label") %>">
     <%= tag.h2 t("items.affiliate_link") %>
     <%# Was a hardcoded English sentence that also stood in for a disclosure. The
         real disclosure is the engine partial: it names the partner programmes that
         are actually configured, and says nothing when none are. %>
-    <p><%= t("items.affiliate_help") %></p>
+    <%= tag.p t("items.affiliate_help") if owned %>
     <%= render "shared/affiliate_disclosure" %>
     <% affiliate_route = "#{params[:controller]}##{params[:action]}" %>
     <% affiliate_click_epi = Shared::LinkConverter.request_epi(route: affiliate_route) %>
@@ -124,9 +130,11 @@
                           outbound_click_merchant_value: link.merchant,
                           outbound_click_surface_value: "item_affiliate",
                           outbound_click_epi_value: affiliate_click_epi } %>
-            <%= button_to t("actions.remove"), item_affiliate_link_path(@item, link), method: :delete,
-                  class: "button",
-                  data: { turbo_confirm: t("items.confirm_remove_affiliate_link") } %>
+            <% if owned %>
+              <%= button_to t("actions.remove"), item_affiliate_link_path(@item, link), method: :delete,
+                    class: "button",
+                    data: { turbo_confirm: t("items.confirm_remove_affiliate_link") } %>
+            <% end %>
           </li>
         <% end %>
       </ul>
@@ -156,18 +164,22 @@
     <%= render "shared/affiliate_feed_unit",
           deals: affiliate_catalog_for(terms: [@item.title] + ShopTheLook.catalog_terms([@item.category])),
           title: t("affiliate.shop_the_look"), surface: "amber_item" %>
+    <% if owned %>
     <%= form_with model: [@item, @affiliate_link], url: item_affiliate_links_path(@item), class: "form_wrap" do |f| %>
       <div class="field"><%= f.label :merchant %><%= f.text_field :merchant, required: true, placeholder: t("items.merchant_placeholder") %></div>
       <div class="field"><%= f.label :url %><%= f.url_field :url, required: true, placeholder: t("items.url_placeholder"), inputmode: "url" %></div>
       <div class="field"><%= f.submit t("items.save_link"), class: "button" %></div>
     <% end %>
+    <% end %>
   </section>
 
+  <% if owned %>
   <details class="danger_zone">
     <summary><%= t("items.permanent_removal") %></summary>
     <p><%= t("items.archiving_safer") %></p>
     <%= button_to t("items.delete_permanent"), @item, method: :delete, data: { turbo_confirm: t("items.confirm_delete") }, class: "button button_danger" %>
   </details>
+  <% end %>
   </div>
 </div>
 </article>

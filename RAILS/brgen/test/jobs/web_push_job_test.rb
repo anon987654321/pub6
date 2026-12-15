@@ -47,7 +47,7 @@ class WebPushJobTest < ActiveSupport::TestCase
     Webpush.stub(:payload_send, ->(**kw) { messages << JSON.parse(kw[:message]) }) do
       Shared::WebPushJob.new.perform(notification_id: @notification.id)
     end
-    assert_equal "/notifications", messages.first["url"]
+    assert_equal "/notifications/#{@notification.id}/open", messages.first["url"]
     assert_equal "brgen-follow", messages.first["tag"]
     assert_equal @notification.title, messages.first["title"]
   end

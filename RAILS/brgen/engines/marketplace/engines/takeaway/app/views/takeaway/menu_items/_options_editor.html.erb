@@ -17,8 +17,8 @@
       <%= f.text_field :name, id: "option_name_#{item.id}", required: true, maxlength: 100 %>
     </div>
     <div class="field">
-      <%= f.label :price_cents, t("takeaway.option_price"), for: "option_price_#{item.id}" %>
-      <%= f.number_field :price_cents, id: "option_price_#{item.id}", value: 0, min: 0, step: 1, required: true %>
+      <%= f.label :price_kroner, t("takeaway.option_price"), for: "option_price_#{item.id}" %>
+      <%= f.text_field :price_kroner, id: "option_price_#{item.id}", value: "0", inputmode: "decimal", autocomplete: "off" %>
     </div>
     <%= f.submit t("takeaway.option_add"), class: "button" %>
   <% end %>

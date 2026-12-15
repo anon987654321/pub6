@@ -49,7 +49,7 @@ class Marketplace::VariantsController < Marketplace::BaseController
   end
 
   def variant_params
-    params.require(:variant).permit(:price_cents, :stock, :sku, :position)
+    params.require(:variant).permit(:price_kroner, :price_cents, :stock, :sku, :position)
   end
 
   # Two axes in the form, any number in the schema: size and colour is what a

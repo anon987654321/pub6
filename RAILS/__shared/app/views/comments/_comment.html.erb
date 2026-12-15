@@ -34,7 +34,9 @@
                Rails.application.routes.named_routes.key?(:edit_comment) %>
 <% root_post = comment_root_post(comment) if threaded %>
 
-<%= turbo_frame_tag dom_id(comment) do %>
+<%# The frame is for the edit form alone. Everything else in a comment, its
+    author above all, opens a page that has no such frame. %>
+<%= turbo_frame_tag dom_id(comment), target: "_top" do %>
   <%# comment_thread_controller (brgen) collapses a thread and focuses a
       reply's editor; where no such controller is registered the toggle stays
       hidden and the disclosure works as plain HTML. %>
@@ -80,7 +82,8 @@
         <%= tag.span t("comments.edited"), class: "comment_edited", title: l(comment.edited_at, format: :long) %>
       <% end %>
       <% if can_edit %>
-        <%= link_to t("comments.edit"), main_app.edit_comment_path(comment), class: "comment_edit" %>
+        <%= link_to t("comments.edit"), main_app.edit_comment_path(comment), class: "comment_edit",
+              data: { turbo_frame: dom_id(comment) } %>
       <% end %>
       <% if can_delete %>
         <%= button_to t("actions.delete"), destroy_arg,

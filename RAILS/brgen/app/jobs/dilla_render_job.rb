@@ -4,7 +4,8 @@ class DillaRenderJob < ApplicationJob
   queue_as :bulk
 
   def perform(sketch_id, publish: true)
-    sketch = Playlist::DillaSketch.find_by(id: sketch_id)
+    # Publishing reads the sketch's person, set and playlist off it.
+    sketch = Playlist::DillaSketch.strict_loading(false).find_by(id: sketch_id)
     return unless sketch
 
     sketch.update!(render_status: "rendering", render_error: nil)

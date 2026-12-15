@@ -111,7 +111,7 @@ class Marketplace::OrdersController < Marketplace::BaseController
     # the one to record — the listing's is the fallback for a listing with none.
     variant_id = params.dig(:order, :variant_id).presence
     variant = @listing.variants.find_by(id: variant_id)
-    return if variant_id && !variant
+    return if !variant && (variant_id || @listing.varied?)
 
     @listing.orders.build(
       buyer: Current.user,
@@ -126,8 +126,8 @@ class Marketplace::OrdersController < Marketplace::BaseController
   def announce_offer(quantity)
     @order.deliver_notification(
       @listing.user,
-      title: I18n.t("marketplace.order_notification.new_offer"),
-      body: I18n.t("marketplace.order_notification.new_offer_body", buyer: Current.user.display_name, title: @listing.title),
+      title: -> { I18n.t("marketplace.order_notification.new_offer") },
+      body: -> { I18n.t("marketplace.order_notification.new_offer_body", buyer: Current.user.display_name, title: @listing.title) },
       source: @order,
       kind: "order"
     )

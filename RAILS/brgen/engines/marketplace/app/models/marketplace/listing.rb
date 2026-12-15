@@ -53,7 +53,7 @@ class Marketplace::Listing < ApplicationRecord
   has_one :job_detail, class_name: "Marketplace::JobDetail", dependent: :destroy
   has_one :housing_detail, class_name: "Marketplace::HousingDetail", dependent: :destroy
   has_one :gig_detail, class_name: "Marketplace::GigDetail", dependent: :destroy
-  accepts_nested_attributes_for :job_detail, :housing_detail, :gig_detail, allow_destroy: true
+  accepts_nested_attributes_for :job_detail, :housing_detail, :gig_detail, allow_destroy: true, update_only: true
   has_many :favorited_by_users, through: :favorites, source: :user
   include Shared::PhotoSet
   has_many_attached :photos
@@ -143,9 +143,9 @@ class Marketplace::Listing < ApplicationRecord
   scope :live, -> { active.where("expires_at IS NULL OR expires_at > ?", Time.current) }
   scope :publicly_visible, -> { live.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
   scope :expired, -> { active.where("expires_at IS NOT NULL AND expires_at <= ?", Time.current) }
-  scope :expiring_soon, lambda {
-    live.where(renewal_notice_sent_at: nil).where("expires_at <= ?", Time.current + RENEWAL_NOTICE)
-  }
+  scope :lapsing, -> { live.where("expires_at <= ?", Time.current + RENEWAL_NOTICE) }
+  # Those whose seller has not been told yet.
+  scope :expiring_soon, -> { lapsing.where(renewal_notice_sent_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
   # The three orders a browsing buyer asks for. Anything else in the param is
   # newest first, which is the page as it arrives.
@@ -238,12 +238,24 @@ class Marketplace::Listing < ApplicationRecord
     stock.to_i
   end
 
-  # The Omnibus Art. 6a anchor: the lowest price this listing actually carried
-  # in the trailing 30 days, or nil. A card may say "was X" only when X is
-  # that observed minimum and the current price is strictly below it — never
-  # from a seller-entered field, and never from a price nobody observed.
+  # The Omnibus Art. 6a anchor: the lowest price this listing carried in the
+  # 30 days before it took the price it has now, or nil. Counting from today
+  # instead included today's own price, so the minimum was never above it and no
+  # reduction could ever be shown. A reduction older than the window is simply
+  # the price, and has no "was".
+  OMNIBUS_WINDOW = 30.days
+
   def omnibus_reference_price_cents
-    price_observations.trailing_30_days.minimum(:price_cents)
+    observed = price_observations.order(:observed_at, :id).pluck(:observed_at, :price_cents)
+    current = observed.reverse.take_while { |_at, cents| cents == price_cents }
+    earlier = observed.first(observed.size - current.size)
+    changed_at = current.last&.first || Time.current
+    return if changed_at < OMNIBUS_WINDOW.ago
+
+    # A price holds until the next one replaces it, so the one in force when
+    # the window opened counts as well as those set inside it.
+    before, inside = earlier.partition { |at, _cents| at < changed_at - OMNIBUS_WINDOW }
+    [ before.last, *inside ].compact.map(&:last).min
   end
 
   # Nil, or the Omnibus-true "was" price for a deal card, formatted. One

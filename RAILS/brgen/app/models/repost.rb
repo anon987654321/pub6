@@ -75,7 +75,7 @@ class Repost < ApplicationRecord
     name = strict_safe(:user)&.display_name || "Someone"
     deliver_notification(
       author,
-      title: I18n.t(quoted? ? "post.quote_notification" : "post.repost_notification", user: name),
+      title: -> { I18n.t(quoted? ? "post.quote_notification" : "post.repost_notification", user: name) },
       body: quoted? ? comment : strict_safe(:post)&.title,
       source: self
     )

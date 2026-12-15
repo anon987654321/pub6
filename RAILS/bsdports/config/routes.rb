@@ -31,6 +31,7 @@ Rails.application.routes.draw do
 
   resources :categories, only: %i[index show]
   resources :maintainers, only: %i[index show]
+  resources :watches, only: :index
 
   resources :ports, only: %i[index show] do
     member do

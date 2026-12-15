@@ -21,6 +21,21 @@ module Partner
       redirect_to partner_program_path(program), notice: t("flash.application_submitted")
     end
 
+    # The shop owner answers an application. A program that does not approve on
+    # its own had no way to say yes, so everyone who joined one stayed pending.
+    def update
+      membership = Partner::Membership.where(status: "pending").find(params[:id])
+      program = Partner::Program.includes(:store).find(membership.program_id)
+      return head :forbidden unless program.store.owner_id == Current.user.id
+
+      case params[:decision]
+      when "approve" then membership.approve!
+      when "reject" then membership.reject!
+      else return redirect_to(partner_program_path(program), alert: t("partner.no_decision"))
+      end
+      redirect_to partner_program_path(program), notice: t("partner.answered")
+    end
+
     def show
       @membership = Partner::Membership.includes(program: :store).find(params[:id])
       unless @membership.user_id == Current.user.id || @membership.program.store.owner_id == Current.user.id

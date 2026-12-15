@@ -34,7 +34,7 @@ class Marketplace::Question < ApplicationRecord
     # already loaded, and walking a second association off a strict-loaded
     # record raises after the question has been written.
     deliver_notification(User.find_by(id: strict_safe_attribute(:listing, :user_id)),
-      title: I18n.t("marketplace.question_notification_title"),
+      title: -> { I18n.t("marketplace.question_notification_title") },
       body: body.to_s.truncate(120), source: self, kind: "alert")
     true
   end
@@ -43,7 +43,7 @@ class Marketplace::Question < ApplicationRecord
     return false unless update(answer: text, answered_by: by, answered_at: Time.current)
 
     deliver_notification(strict_safe(:user),
-      title: I18n.t("marketplace.answer_notification_title"),
+      title: -> { I18n.t("marketplace.answer_notification_title") },
       body: text.to_s.truncate(120), source: self, kind: "alert")
     true
   end

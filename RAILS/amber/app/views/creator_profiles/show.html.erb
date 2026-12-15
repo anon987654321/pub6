@@ -15,15 +15,17 @@
   <% end %>
 </header>
 
+<%# The showcase is public; the garment page behind it is as open as the wardrobe. %>
+<% open_wardrobe = WardrobeVisibilityPolicy.new(viewer: Current.user, owner: @profile.user).can_view_wardrobe? %>
 <%= tag.h2 t("creator.showcase") %>
 <% if @showcase_items.any? %>
   <div class="item_grid">
     <% @showcase_items.each do |showcase| %>
-      <%= link_to item_path(showcase.item) do %>
+      <%= link_to_if_open open_wardrobe, item_path(showcase.item) do %>
         <% if showcase.item.photos.attached? %>
           <%= responsive_image_tag showcase.item.photos.first, alt: showcase.item.title %>
         <% else %>
-          <div class="item_placeholder"><%= showcase.item.category %></div>
+          <div class="item_placeholder"><%= item_category_label(showcase.item.category) %></div>
         <% end %>
         <%= tag.p showcase.caption.presence || showcase.item.title %>
       <% end %>

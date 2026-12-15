@@ -309,7 +309,7 @@ class Post < ApplicationRecord
 
   def live_content_length
     return if content.blank?
-    return if content.to_s.length <= LIVE_CONTENT_MAX
+    return if Shared::PlainText.call(content).length <= LIVE_CONTENT_MAX
 
     errors.add(:content, :too_long_for_live, count: LIVE_CONTENT_MAX)
   end

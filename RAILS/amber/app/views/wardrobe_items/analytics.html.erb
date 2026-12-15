@@ -36,10 +36,9 @@
         title: t("wardrobe.category_mix"),
         caption: t("wardrobe.viz.category_caption", count: @analytics[:active_items]),
         empty: t("wardrobe.viz.category_empty"),
-        # No href: items#index filters on lifecycle and free-text search only,
-        # so a category link would carry a parameter nothing reads.
         rows: @charts[:category_mix].map { |bar|
-          { label: bar.label.presence || t("wardrobe.unsorted"), share: bar.share, value: bar.value }
+          { label: bar.label.present? ? item_category_label(bar.label) : t("wardrobe.unsorted"),
+            share: bar.share, value: bar.value, href: (items_path(category: bar.label) if bar.label.present?) }
         } %>
 
   <%= render "histogram",
@@ -93,8 +92,8 @@
   <% else %>
     <% @recommendations.each do |recommendation| %>
       <article>
-        <%= tag.strong recommendation.kind.humanize %>
-        <p><%= recommendation.reason %></p>
+        <%= tag.strong t("advice.recommendations.#{recommendation.kind}") %>
+        <%= tag.p recommendation.text %>
       </article>
     <% end %>
   <% end %>

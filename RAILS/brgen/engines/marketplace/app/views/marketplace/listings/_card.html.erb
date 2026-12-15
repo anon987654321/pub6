@@ -70,10 +70,16 @@
 
   <% if listing.buyable? && authenticated? && Current.user != listing.user %>
     <div class="deal_card_actions">
-      <%= button_to t("marketplace.add_to_cart"),
-            listing_orders_path(listing),
-            params: { quantity: 1 },
-            class: "button button_primary deal_card_buy" %>
+      <%# A listing with sizes is bought by the size, and the sizes are on its
+          own page. %>
+      <% if listing.varied? %>
+        <%= link_to t("marketplace.choose_variant"), listing_path(listing), class: "button button_primary deal_card_buy" %>
+      <% else %>
+        <%= button_to t("marketplace.add_to_cart"),
+              listing_orders_path(listing),
+              params: { quantity: 1 },
+              class: "button button_primary deal_card_buy" %>
+      <% end %>
       <%# The offer form lives on the listing page; a bare #make-offer on a
           grid jumped nowhere. %>
       <%= link_to t("marketplace.offer"), listing_path(listing, anchor: "make-offer"), class: "deal_card_offer" %>

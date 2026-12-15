@@ -291,7 +291,8 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
       assert_select "form#takeaway-menu-order[action=?]", takeaway.restaurant_orders_path(@restaurant), count: 1
       assert_select "input.qty_field[form='takeaway-menu-order'][data-price-cents='18900']", count: 1
       assert_select "form input.qty_field", count: 0
-      assert_select "form[action=?]", takeaway.restaurant_menu_item_path(@restaurant, @soup), count: 1
+      # What the dish contains, what it is, and taking it off.
+      assert_select "form[action=?]", takeaway.restaurant_menu_item_path(@restaurant, @soup), count: 3
       assert_select "[data-takeaway-total-target='subtotal']", count: 1
       assert_select "[data-takeaway-total-target='shortfall']", count: 1
     end
@@ -507,5 +508,22 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "section.errors li", /#{Takeaway::Restaurant.human_attribute_name(:name)}/
     assert_select "[name='restaurant[address]'][value='Torget 5']"
+  end
+
+  test "the kitchen types a dish's price in kroner and keeps its allergens" do
+    @soup.update!(allergens: %w[fish])
+    sign_in_as(@owner)
+    patch takeaway.restaurant_menu_item_path(@restaurant, @soup),
+          params: { takeaway_menu_item: { name: "Fiskesuppe", price_kroner: "199,50", description: "Med brød" } }
+
+    dish = Takeaway::MenuItem.find(@soup.id)
+    assert_equal [ "Fiskesuppe", 19_950, %w[fish] ], [ dish.name, dish.price_cents, dish.allergens ]
+  end
+
+  test "a delivery fee is typed in kroner" do
+    sign_in_as(@owner)
+    patch takeaway.restaurant_path(@restaurant), params: { restaurant: { delivery_fee_kroner: "49", min_order_kroner: "150" } }
+
+    assert_equal [ 4_900, 15_000 ], Takeaway::Restaurant.where(id: @restaurant.id).pick(:delivery_fee_cents, :min_order_cents)
   end
 end

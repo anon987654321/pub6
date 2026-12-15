@@ -49,8 +49,8 @@ module Shared
         processed = postpro_attachment(seed_attachment)
         return Hero.new(
           url: processed,
-          alt: "#{city_name} — #{theme}",
-          caption: "Processed with postpro",
+          alt: city_name,
+          caption: nil,
           source: :postpro,
         ) if processed
       end
@@ -138,8 +138,10 @@ module Shared
 
       Artwork.new(
         url:,
-        alt: "#{city_name} — #{theme}",
-        caption: "Generated with Replicate for this edition",
+        # The theme is the brief the picture was ordered with, in English and
+        # for the painter; how it was made is no caption either.
+        alt: city_name,
+        caption: nil,
         source: :replicate,
       )
     rescue StandardError => error

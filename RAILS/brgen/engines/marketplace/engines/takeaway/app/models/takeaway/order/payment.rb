@@ -77,8 +77,8 @@ class Takeaway::Order
 
       kitchen = strict_safe(:restaurant)
       deliver_notification(kitchen && User.find_by(id: kitchen.user_id),
-                           title: I18n.t("takeaway.payment_received_title", id: id),
-                           body: I18n.t("takeaway.payment_received_body", id: id, amount: total_display),
+                           title: -> { I18n.t("takeaway.payment_received_title", id: id) },
+                           body: -> { I18n.t("takeaway.payment_received_body", id: id, amount: total_display) },
                            source: self, kind: "order")
       self
     end

@@ -12,6 +12,7 @@ class WardrobeVisibilityPolicy
 
     setting = @owner.privacy_setting
     return false unless setting
+    return false if @viewer && Connection.blocked_ids(@viewer).include?(@owner.id)
     return true if setting.wardrobe_public?
     return @viewer&.following?(@owner) if setting.wardrobe_followers?
 

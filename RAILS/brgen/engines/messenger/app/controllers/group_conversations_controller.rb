@@ -4,6 +4,10 @@
 # a #channel, which is a public room with a slug.
 class GroupConversationsController < ApplicationController
   before_action :require_user_session
+  # The bound a guest's direct threads have (ConversationsController).
+  rate_limit to: 5, within: 1.hour, only: :create, name: "guest_groups",
+             by: -> { "u#{Current.user.id}" }, if: -> { Current.user&.guest? },
+             with: -> { redirect_to conversations_path, alert: t("flash.messages_rate_limited") }
 
   def new
     @conversation = Conversation.new
@@ -39,7 +43,7 @@ class GroupConversationsController < ApplicationController
     names = raw.to_s.split(",").map { |name| name.strip.downcase }.reject(&:empty?).first(Conversation::MAX_GROUP_PARTICIPANTS)
     return [] if names.empty?
 
-    User.where(username: names).reject { |user| blocked_either_way?(user) }
+    User.messageable.where(username: names).reject { |user| blocked_either_way?(user) }
   end
 
   def blocked_either_way?(other)

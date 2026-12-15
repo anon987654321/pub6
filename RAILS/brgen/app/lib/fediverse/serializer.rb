@@ -182,7 +182,8 @@ module Fediverse
     end
 
     def note_content(post)
-      body = post.content.to_s.strip
+      # The editor stores HTML; escaped whole, the reader saw its tags.
+      body = Shared::PlainText.call(post.content).strip
       title = post.title.to_s.strip
       parts = [ title.presence, body.presence ].compact
       # Escaped, not raw: this is HTML on the receiving end, and a post body is

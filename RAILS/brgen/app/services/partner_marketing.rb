@@ -47,9 +47,11 @@ module PartnerMarketing
       # under strict_loading_by_default — the same 500 that used to fire on
       # listing.user after payment had already committed.
       store_id = Marketplace::Listing.where(id: order.listing_id).pick(:store_id)
-      if store_id
-        scope = scope.joins(membership: :program).where(partner_programs: { store_id: store_id })
-      end
+      # A private sale has no shop and no programme, so nobody owes a commission
+      # on it; unscoped, any click on any shop's link claimed one.
+      return if store_id.nil?
+
+      scope = scope.joins(membership: :program).where(partner_programs: { store_id: store_id })
       # The buyer's own account beats a cookie: a visitor who clicked a partner
       # link on their phone and bought on their laptop is the same sale.
       by_user = scope.where(user_id: order.buyer_id).first if order.buyer_id

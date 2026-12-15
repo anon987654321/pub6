@@ -9,7 +9,7 @@ class Marketplace::FavoritesController < Marketplace::BaseController
   def index
     @pagy, @listings = pagy(
       Marketplace::Listing.where(id: Marketplace::ListingFavorite.where(user_id: Current.user.id).select(:listing_id))
-                          .live.with_attached_photos.includes(:user, :category).recent
+                          .live.with_attached_photos.includes(:user, :category, :variants).recent
     )
   end
 

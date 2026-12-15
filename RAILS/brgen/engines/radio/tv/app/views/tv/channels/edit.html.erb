@@ -14,4 +14,6 @@
     <div class="field"><%= f.label :banner %><%= f.file_field :banner, accept: "image/*", direct_upload: true, data: { controller: "direct-upload" } %></div>
     <div class="field"><%= f.submit t("actions.save"), class: "button button_primary" %></div>
   <% end %>
+  <%= button_to t("tv.delete_channel"), channel_path(@channel), method: :delete, class: "button button_danger",
+        form: { data: { turbo_confirm: t("tv.confirm_delete_channel", name: @channel.name) } } %>
 </div>

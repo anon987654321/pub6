@@ -408,7 +408,7 @@ nb:
     letting_go: "Plagg du kan vurdere å gi slipp på:"
     no_candidates: "Ingen kandidater for rydding – garderoben din er i god form."
     packing_lead: "Velg reiselengde og klima. MASTER foreslår antrekk fra garderoben din."
-    packing_created: "Pakkeliste opprettet (demo). Se den under planlagt eller garderobe."
+    packing_created: "Pakkelisten er lagret. Du finner den under antrekk."
     style_profile_lead: "MASTER utleder estetikken din: minimal, dristig eller klassisk."
     suggest_lead: "OpenRouter + garderobedata%{vision}. Handlelenker påvirker ikke rangeringen."
     suggest_vision: " (bildeanalyse når det finnes bilder)"

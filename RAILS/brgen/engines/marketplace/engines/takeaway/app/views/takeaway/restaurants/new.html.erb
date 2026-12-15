@@ -25,8 +25,8 @@
         <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :card)), width: 960, height: 640, alt: "", class: "restaurant_cover_preview" %>
       <% end %>
     </div>
-    <div class="field"><%= f.label :delivery_fee_cents, t("takeaway.delivery_fee") %><%= f.number_field :delivery_fee_cents, inputmode: "numeric" %></div>
-    <div class="field"><%= f.label :min_order_cents, t("takeaway.min_order") %><%= f.number_field :min_order_cents, inputmode: "numeric" %></div>
+    <div class="field"><%= f.label :delivery_fee_kroner, t("takeaway.delivery_fee") %><%= f.text_field :delivery_fee_kroner, inputmode: "decimal", autocomplete: "off" %></div>
+    <div class="field"><%= f.label :min_order_kroner, t("takeaway.min_order") %><%= f.text_field :min_order_kroner, inputmode: "decimal", autocomplete: "off" %></div>
     <div class="field"><%= f.label :delivery_radius_km, t("takeaway.delivery_radius") %><%= f.number_field :delivery_radius_km, min: 1, max: Takeaway::Restaurant::MAX_DELIVERY_RADIUS_KM, inputmode: "numeric" %></div>
     <%= tag.p t("takeaway.setup_draft_hint"), class: "form_help" %>
     <%= render "takeaway/restaurants/place_field", f: f %>

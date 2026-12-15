@@ -1,0 +1,23 @@
+<%# The kitchen's own correction of a dish, and taking it off the menu. %>
+<details class="menu_item_details_edit">
+  <summary><%= t("takeaway.edit_menu_item") %></summary>
+  <%= form_with scope: :takeaway_menu_item, method: :patch, url: restaurant_menu_item_path(@restaurant, item) do |f| %>
+    <div class="field">
+      <%= f.label :name, t("takeaway.item_name"), for: "item_name_#{item.id}" %>
+      <%= f.text_field :name, id: "item_name_#{item.id}", value: item.name, required: true %>
+    </div>
+    <div class="field">
+      <%= f.label :price_kroner, t("takeaway.item_price"), for: "item_price_#{item.id}" %>
+      <%= f.text_field :price_kroner, id: "item_price_#{item.id}", value: item.price_kroner, required: true,
+            inputmode: "decimal", autocomplete: "off" %>
+    </div>
+    <div class="field">
+      <%= f.label :description, t("takeaway.item_description"), for: "item_description_#{item.id}" %>
+      <%= f.text_field :description, id: "item_description_#{item.id}", value: item.description %>
+    </div>
+    <%= f.submit t("actions.save"), class: "button" %>
+  <% end %>
+  <%= button_to t("takeaway.remove_menu_item"), restaurant_menu_item_path(@restaurant, item), method: :delete,
+        class: "button button_ghost",
+        form: { data: { turbo_confirm: t("takeaway.confirm_remove_menu_item", name: item.name) } } %>
+</details>

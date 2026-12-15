@@ -13,7 +13,7 @@ class NotificationMailer < ApplicationMailer
     @open_url = "https://#{host}#{notification.push_path}"
     @preferences_url = account_url(host:, protocol: "https")
     reader = notification.user
-    I18n.with_locale(reader.locale.presence || I18n.default_locale) do
+    I18n.with_locale(reader.reading_locale) do
       mail to: reader.email_address, subject: notification.title
     end
   end

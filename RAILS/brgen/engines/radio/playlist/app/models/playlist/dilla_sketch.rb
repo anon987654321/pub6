@@ -16,7 +16,8 @@ class Playlist::DillaSketch < ApplicationRecord
   STATUSES = %w[idle queued rendering ready failed].freeze
 
   validates :name, presence: true, length: { maximum: MAX_NAME }
-  validates :state, presence: true
+  # Empty is a sketch on the lab's defaults; presence refused every one of those.
+  validate { errors.add(:state, :blank) if state.nil? }
   validates :render_status, inclusion: { in: STATUSES }, allow_nil: true
 
   scope :recent, -> { order(created_at: :desc) }
@@ -50,7 +51,7 @@ class Playlist::DillaSketch < ApplicationRecord
     t = Playlist::Track.create!(
       user: user,
       title: name.to_s.truncate(100),
-      artist: user.try(:display_name).presence || user.try(:email).to_s.split("@").first.presence || "Dilla Lab",
+      artist: user.display_name,
       source_type: "dilla",
       privacy: "unlisted"
     )
@@ -63,9 +64,9 @@ class Playlist::DillaSketch < ApplicationRecord
     end
     if playlist
       playlist.add_track!(t, user: user)
-    elsif set&.respond_to?(:tracks)
-      # sets may use a different association; best-effort
-      set.tracks << t if set.tracks.respond_to?(:<<)
+    elsif set
+      # add_track!, not tracks <<: the join row needs its place and who added it.
+      set.add_track!(t, user: user)
     end
     t
   end

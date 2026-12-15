@@ -107,10 +107,18 @@ module Fediverse
       object = @activity["object"]
       object_uri = object.is_a?(Hash) ? object["id"] : object
       return :ignored unless object_uri.is_a?(String)
+      return forget_actor if object_uri == @actor.uri
       return :not_ours unless actor_owned_uri?(object_uri)
 
       FediActivity.where(uri: object_uri, fedi_actor_id: @actor.id)
                   .where.not(uri: @activity["id"]).destroy_all
+      :deleted
+    end
+
+    # The account itself is gone. Its follows are all this app holds for it, and
+    # left standing every later post was delivered to an inbox nobody has.
+    def forget_actor
+      FediFollow.where(fedi_actor: @actor).destroy_all
       :deleted
     end
 

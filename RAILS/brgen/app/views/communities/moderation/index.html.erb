@@ -35,8 +35,8 @@
               <%= t("community.subject_gone") %>
             <% end %>
           </td>
-          <td><%= report.reason %></td>
-          <td><%= report.status %></td>
+          <%= tag.td t("report_picker.reasons.#{report.reason}") %>
+          <%= tag.td t("community.report_statuses.#{report.status}") %>
           <td class="cluster">
             <% %w[reviewing resolved dismissed].each do |status| %>
               <% next if report.status == status %>

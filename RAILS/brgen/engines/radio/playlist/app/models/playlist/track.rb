@@ -146,7 +146,9 @@ class Playlist::Track < ApplicationRecord
 
   def youtube_embed_url
     uri = URI.parse(source_url)
-    id = uri.host.to_s.include?("youtu.be") ? uri.path.delete_prefix("/") : Rack::Utils.parse_query(uri.query)["v"]
+    # youtu.be/ID, /shorts/ID, /embed/ID and /live/ID name the clip in the path.
+    id = uri.path[%r{\A/(?:shorts|embed|live)/([\w-]+)}, 1]
+    id ||= uri.host.to_s.include?("youtu.be") ? uri.path.delete_prefix("/") : Rack::Utils.parse_query(uri.query)["v"]
     return if id.blank?
 
     "https://www.youtube.com/embed/#{id}"

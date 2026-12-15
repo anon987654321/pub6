@@ -1,7 +1,7 @@
-<%= turbo_stream.replace "message-form",
+<%= turbo_stream.replace "widget-message-form",
       partial: "messages/form",
       locals: {
-        message: Current.user.sent_messages.build,
+        message: (@message.persisted? ? Current.user.sent_messages.build : @message),
         recipients: Current.user.messageable_users,
         origin: "widget"
       } %>

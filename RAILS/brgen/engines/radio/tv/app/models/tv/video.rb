@@ -76,6 +76,7 @@ class Tv::Video < ApplicationRecord
   scope :recent, -> { publicly_visible.in_current_city.order(published_at: :desc) }
 
   after_update_commit :record_video_published, if: :published_status_change?
+  after_create_commit -> { VideoDurationJob.perform_later(id) }, if: -> { video_file.attached? && duration_seconds.nil? }
 
   # Off the preloaded comments: an ordered query would load each comment's
   # user lazily, which strict loading refuses.

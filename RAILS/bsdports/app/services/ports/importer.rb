@@ -65,6 +65,7 @@ module Ports
       ImportRun.transaction do
         @import_run.mark_succeeded!(ports_count:, source_revision: source.to_s)
         reconcile_package_index_availability! if @package_index_refresh
+        hide_index_rows_the_tree_covers!
       end
       Result.new(platform:, import_run: @import_run, ports_count:, tree_path: source.to_s)
     rescue StandardError => e
@@ -82,8 +83,8 @@ module Ports
     # takes, and every web write in that window would wait out its 5 s
     # busy_timeout and fail. Per-port saves interleave with the web instead.
     def import_from_tree(root)
-      TreeLocator.each_port(root) do |_category, _name, makefile|
-        metadata = Openbsd::MakefileParser.parse(makefile)
+      TreeLocator.each_port(root) do |pkgpath, makefile|
+        metadata = Openbsd::MakefileParser.parse(makefile, pkgpath:)
         next unless metadata
 
         upsert_port(metadata)
@@ -110,9 +111,25 @@ module Ports
       entries = fetcher.each_entry
       return nil if entries.nil? || entries.empty?
 
-      entries.each { |metadata| upsert_port(metadata) }
+      newest_builds(entries).each { |metadata| upsert_port(metadata) }
       @package_index_refresh = true
       fetcher.index_url
+    end
+
+    # The index lists every build: autoconf in a dozen versions, vim once per
+    # flavor. They share one row, so each build in turn rewrote its version and
+    # every nightly import recorded the whole sequence as new releases.
+    def newest_builds(entries)
+      entries.group_by { |entry| entry[:pkgpath] }.map do |_pkgpath, builds|
+        builds.max_by { |build| build_rank(build[:version]) }
+      end
+    end
+
+    # Highest version first, then the build without a flavor.
+    def build_rank(full_version)
+      version, flavor = full_version.to_s.split("-", 2)
+      parts = version.to_s.scan(/\d+|[a-z]+/i).map { |part| part.match?(/\d/) ? [ 1, part.to_i, "" ] : [ 0, 0, part ] }
+      [ parts, flavor ? 0 : 1, flavor.to_s ]
     end
 
     def safe_release(fetcher)
@@ -147,8 +164,10 @@ module Ports
       attributes = {
         name: metadata[:name],
         version: metadata[:version].presence || "unknown",
-        last_updated: Date.current,
       }
+      # The day the version changed. Set on every run it dated the whole tree
+      # today each night, so "updated" sorted nothing and the feed had no news.
+      attributes[:last_updated] = Date.current if port.new_record? || port.version != attributes[:version]
       if thin_metadata
         attributes[:category] = category if port.new_record?
         # New synthetic rows stay hidden until this complete index run has
@@ -175,10 +194,17 @@ module Ports
       Port.where(id: @package_index_port_ids.uniq).update_all(
         available: true, package_index_seen_at: seen_at, updated_at: now
       )
-      Port.where(platform:)
-          .where("pkgpath LIKE ?", "#{Ports::Openbsd::PackageIndexParser::SYNTHETIC_PREFIX}/%")
+      Port.index_only.where(platform:)
           .where("package_index_seen_at IS NULL OR package_index_seen_at <> ?", seen_at)
           .update_all(available: false, updated_at: now)
+    end
+
+    # A package known only by its file name steps aside once the ports tree has
+    # given the same name a real path, or the catalogue lists git twice.
+    def hide_index_rows_the_tree_covers!
+      tree_names = Port.available.from_tree.where(platform:).select(:name)
+      Port.available.index_only.where(platform:, name: tree_names)
+          .update_all(available: false, updated_at: Time.current)
     end
 
     def safe_homepage(value, pkgpath)

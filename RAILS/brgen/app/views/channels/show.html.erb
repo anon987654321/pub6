@@ -13,7 +13,7 @@
 
   <section class="channel_room" aria-label="<%= t("aria.channel") %>">
     <header class="channel_room_header">
-      <%= link_to t("messages.back_channels"), channels_path, class: "channel_back" %>
+      <%= link_to t("messages.back_channels"), channels_path, class: "channel_back", data: { turbo_frame: "_top" } %>
       <%= tag.h1 @conversation.channel_title %>
       <%# This blurb is what lib/brgen/irc/bridge.rb:27 already serves to a real
           IRC client as the TOPIC reply, so name it that on the web too rather

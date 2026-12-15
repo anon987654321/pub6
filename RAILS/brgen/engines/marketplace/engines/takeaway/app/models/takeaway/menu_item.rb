@@ -2,6 +2,8 @@
 
 class Takeaway::MenuItem < ApplicationRecord
   include Shared::MediaProcessable
+  include Marketplace::KronerFields
+  kroner_field :price_cents
   tracks_activity created: "TakeawayMenuItemCreated", updated: "TakeawayMenuItemUpdated", source_vertical: "takeaway", actor: :restaurant_owner
 
   belongs_to :restaurant, class_name: "Takeaway::Restaurant"

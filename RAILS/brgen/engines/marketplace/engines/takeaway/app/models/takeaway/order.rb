@@ -61,6 +61,9 @@ class Takeaway::Order < ApplicationRecord
   scope :active, -> { where.not(status: TERMINAL_STATUSES) }
   scope :out_for_delivery, -> { where(status: "out_for_delivery") }
   scope :recent, -> { order(created_at: :desc) }
+  scope :awaiting_review_by, lambda { |user, restaurant|
+    where(user:, restaurant:, status: "delivered").where.missing(:reviews).order(:created_at)
+  }
   # Rows with no deadline are never expired by definition; the sweep is what
   # turns a stale one into a cancelled row. Mirrors the SQL shape the feed and
   # local-activity readers already use for their own expiry columns.

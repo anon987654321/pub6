@@ -152,6 +152,7 @@ en:
     looking_note: This page refreshes itself. The conversation opens as soon as someone else asks.
     leave: Leave
   chat:
+    gone: Deleted user
     anon_handle: "Stranger #%{code}"
     roster: In this channel
     nearby_tab: nearby
@@ -557,10 +558,9 @@ en:
     none_open: No open partner programs yet. Store owners can create one from their
       shop page.
     commission: Commission
-    commission_percent: "%{rate}% commission"
-    commission_flat: "%{rate} øre flat"
-    commission_of_order: "%{rate}% of order value"
-    commission_flat_model: "%{rate} (model: %{model})"
+    commission_percent: "%{rate} commission"
+    commission_flat: "%{rate} flat"
+    commission_of_order: "%{rate} of order value"
     attribution_window: Attribution window
     hold_before_payable: Hold before payable
     hold:
@@ -591,15 +591,39 @@ en:
     click_listing: 'listing #%{id}'
     conversions: Conversions
     no_conversions: No conversions yet.
-    conversion_row: "%{commission} øre on %{value}"
+    conversion_row: "%{commission} on %{value}"
     payable_after: payable after %{on}
     new_title: New partner program
     new_heading: New partner program for %{store}
-    rate_hint: Rate (basis points for %, cents for flat)
+    rate_hint: "Rate (percent, or kroner for a flat amount)"
     create: Create program
     edit_title: Edit %{name}
     edit_heading: Edit partner program
     save: Save
+    your_programs: "Your programs"
+    applications: "Applications"
+    approve: "Approve"
+    reject: "Decline"
+    confirm_reject: "Decline the application from %{name}?"
+    answered: "The application has been answered."
+    no_decision: "No decision was given."
+    answers:
+      approved: "You are approved as a partner in %{name}."
+      rejected: "Your application to %{name} was declined."
+    statuses:
+      draft: "Draft"
+      open: "Open"
+      paused: "Paused"
+      closed: "Closed"
+      pending: "Awaiting an answer"
+      approved: "Approved"
+      rejected: "Declined"
+      suspended: "Suspended"
+      paid: "Paid"
+    models:
+      cpa_percent: "Percentage of the sale"
+      cpa_flat: "Flat amount per sale"
+      cpl: "Flat amount per referral"
   activerecord:
     models:
       post:
@@ -799,7 +823,9 @@ en:
     new: New post
     share_draft_lead: "This share is private. Nothing appears in the feed until you publish it."
     shared_media_staged: "Staged privately"
-    photo: photo
+    shared_photos:
+      one: "%{count} photo"
+      other: "%{count} photos"
     and_video: "and one video"
     guest_sign_in: " to use your name."
     posting_as_anon: Posting as
@@ -1180,7 +1206,6 @@ en:
     open_in_lab: open in lab
     analytics: Analytics
     privacy_line: 'Privacy: %{value}'
-    privacy_private: private
     expires_on: "· expires %{date}"
     public_access: Public
     public: Public
@@ -1260,6 +1285,7 @@ en:
       country: Country (two letters)
       phone: Phone (optional)
     home_title: Market · %{city}
+    saved_search_everything: The whole marketplace
     saved_search_alert:
       title: "%{count} new matches for “%{search}”"
       price_drop_title: "%{count} price drops for “%{search}”"
@@ -1428,7 +1454,7 @@ en:
     option_size: Size
     option_colour: Colour
     option_colour_example: Blue
-    variant_price: Price for this version
+    variant_price: Price for this version (NOK)
     variant_stock: How many in stock
     add_variant: Add version
     confirm_remove_variant: Remove this version?
@@ -1568,10 +1594,14 @@ en:
     save: Save
     update: Update
     active: Active
-    delivery_fee: Delivery fee (øre)
-    min_order: Min order (øre)
+    delivery_fee: Delivery fee (NOK)
+    min_order: Min order (NOK)
     item_name: Name
-    item_price: Price (øre)
+    item_price: Price (NOK)
+    edit_menu_item: Edit the dish
+    remove_menu_item: Take off the menu
+    confirm_remove_menu_item: "Take %{name} off the menu?"
+    kitchen_cancel_confirm: "Cancel this order? The customer is told, and a paid order is refunded."
     item_description: Description
     menu_category: Menu section
     menu_category_hint: Type a section name; existing sections are reused.
@@ -1939,6 +1969,7 @@ en:
       restaurant_saved: Restaurant saved.
       restaurant_unsaved: Restaurant removed from saved.
       menu_item_added: Menu item added.
+      menu_item_saved: The dish is updated.
       order_placed: Order placed.
       closed_now: The kitchen is closed right now.
       reorder_empty: Nothing from that order is still on the menu.
@@ -2089,6 +2120,11 @@ en:
     status: Status
     action: Action
     subject_gone: The content is gone
+    report_statuses:
+      open: Open
+      reviewing: Under review
+      resolved: Resolved
+      dismissed: Dismissed
     mark_reviewing: Reviewing
     mark_resolved: Resolve
     mark_open: Open
@@ -2199,10 +2235,13 @@ en:
     trending_content: Trending content
     recent_content: Recent content
   report_picker:
+    notice_title: New report
     legend: What is wrong?
     details: Tell us more (optional)
     submit: Send report
     reasons:
+      unsafe: Unsafe
+      duplicate: Duplicate
       spam: Spam
       abuse: Harassment
       scam: Scam

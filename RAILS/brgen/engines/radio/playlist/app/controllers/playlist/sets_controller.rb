@@ -13,7 +13,9 @@ class Playlist::SetsController < ApplicationController
 
   before_action :require_user_session, only: %i[new create]
   before_action :set_set, only: %i[show edit update destroy]
-  before_action :authorize_owner_or_editor, only: %i[edit update destroy]
+  before_action :authorize_owner_or_editor, only: %i[edit update]
+  # An editor works on what is in the set; only its owner takes it away.
+  before_action :authorize_owner, only: :destroy
 
   def index
     scope = Playlist::Set.publicly_listed
@@ -29,7 +31,7 @@ class Playlist::SetsController < ApplicationController
       track_set_ids = Playlist::SetTrack.where(playlist_track_id: matching_tracks).pluck(:playlist_set_id)
       scope = scope.where(id: (set_ids + track_set_ids).uniq)
     end
-    @pagy, @sets = pagy(scope)
+    @pagy, @sets = pagy(scope.order(created_at: :desc, id: :desc))
     # One grouped count for the page, through the join table sets reach tracks
     # by. The card asked each set for tracks.count — a COUNT per card, and
     # .count would query even if the association had been preloaded.
@@ -44,6 +46,7 @@ class Playlist::SetsController < ApplicationController
     @set_tracks = @set.set_tracks.includes(:user, track: [ :user, { audio_file_attachment: :blob }, { artwork_attachment: :blob } ])
     @set_tracks = @set_tracks.select { |entry| entry.track.playable_by?(Current.user) }
     @tracks = @set_tracks.map(&:track)
+    @plays = Playlist::Listen.where(playlist_track_id: @tracks.map(&:id)).count
     @dilla_sketches = @set.dilla_sketches.recent.includes(:user)
     # Prepare full waveform player + per-track timestamp comments on collection
     @track_comments = waveform_comments_for(@tracks)
@@ -107,6 +110,12 @@ class Playlist::SetsController < ApplicationController
   # form_with model: @set submits "set": the engine isolates the Playlist namespace, so the param_key drops the prefix.
   def set_params
     params.require(:set).permit(:name, :description, :privacy, :collaborative)
+  end
+
+  def authorize_owner
+    return if Current.user&.id == @set.user_id
+
+    redirect_to(set_path(@set), alert: t("shared.flash.not_authorized"))
   end
 
   def authorize_owner_or_editor

@@ -156,6 +156,7 @@ nb:
     looking_note: Siden oppdaterer seg selv. Så snart noen andre spør, åpnes samtalen.
     leave: Avbryt
   chat:
+    gone: Slettet bruker
     anon_handle: "Fremmed #%{code}"
     roster: I denne kanalen
     nearby_tab: nærheten
@@ -562,10 +563,9 @@ nb:
     none_open: Ingen åpne partnerprogrammer ennå. Butikkeiere kan opprette ett fra
       butikksiden.
     commission: Provisjon
-    commission_percent: "%{rate} % provisjon"
-    commission_flat: "%{rate} øre fast"
-    commission_of_order: "%{rate} % av ordreverdien"
-    commission_flat_model: "%{rate} (modell: %{model})"
+    commission_percent: "%{rate} provisjon"
+    commission_flat: "%{rate} fast"
+    commission_of_order: "%{rate} av ordreverdien"
     attribution_window: Attribusjonsvindu
     hold_before_payable: Hold før utbetaling
     hold:
@@ -596,15 +596,39 @@ nb:
     click_listing: 'annonse #%{id}'
     conversions: Konverteringer
     no_conversions: Ingen konverteringer ennå.
-    conversion_row: "%{commission} øre på %{value}"
+    conversion_row: "%{commission} på %{value}"
     payable_after: utbetales etter %{on}
     new_title: Nytt partnerprogram
     new_heading: Nytt partnerprogram for %{store}
-    rate_hint: Sats (basispunkter for %, øre for fast)
+    rate_hint: "Sats (prosent, eller kroner for fast beløp)"
     create: Opprett program
     edit_title: Rediger %{name}
     edit_heading: Rediger partnerprogram
     save: Lagre
+    your_programs: "Programmene dine"
+    applications: "Søknader"
+    approve: "Godkjenn"
+    reject: "Avslå"
+    confirm_reject: "Avslå søknaden fra %{name}?"
+    answered: "Søknaden er besvart."
+    no_decision: "Ingen avgjørelse ble gitt."
+    answers:
+      approved: "Du er godkjent som partner i %{name}."
+      rejected: "Søknaden din til %{name} ble avslått."
+    statuses:
+      draft: "Utkast"
+      open: "Åpent"
+      paused: "Satt på pause"
+      closed: "Avsluttet"
+      pending: "Venter på svar"
+      approved: "Godkjent"
+      rejected: "Avslått"
+      suspended: "Stanset"
+      paid: "Utbetalt"
+    models:
+      cpa_percent: "Prosent av salget"
+      cpa_flat: "Fast beløp per salg"
+      cpl: "Fast beløp per henvisning"
   activerecord:
     models:
       post:
@@ -806,7 +830,9 @@ nb:
     new: Nytt innlegg
     share_draft_lead: "Denne delingen er privat. Ingenting vises i strømmen før du publiserer den."
     shared_media_staged: "Klargjort privat"
-    photo: bilde
+    shared_photos:
+      one: "%{count} bilde"
+      other: "%{count} bilder"
     and_video: "og én video"
     guest_sign_in: " for å bruke navnet ditt."
     posting_as_anon: Poster som
@@ -1187,7 +1213,6 @@ nb:
     open_in_lab: åpne i lab
     analytics: Statistikk
     privacy_line: 'Synlighet: %{value}'
-    privacy_private: privat
     expires_on: "· utløper %{date}"
     public_access: Offentlig
     public: Offentlig
@@ -1268,6 +1293,7 @@ nb:
       country: Land (to bokstaver)
       phone: Telefon (valgfritt)
     home_title: Markedsplass · %{city}
+    saved_search_everything: Hele markedsplassen
     saved_search_alert:
       title: "%{count} nye treff for «%{search}»"
       price_drop_title: "%{count} prisreduksjoner for «%{search}»"
@@ -1436,7 +1462,7 @@ nb:
     option_size: Størrelse
     option_colour: Farge
     option_colour_example: Blå
-    variant_price: Pris for denne versjonen
+    variant_price: Pris for denne versjonen (kr)
     variant_stock: Antall på lager
     add_variant: Legg til versjon
     confirm_remove_variant: Fjerne denne versjonen?
@@ -1576,10 +1602,14 @@ nb:
     save: Lagre
     update: Oppdater
     active: Aktiv
-    delivery_fee: Leveringsgebyr (øre)
-    min_order: Minsteordre (øre)
+    delivery_fee: Leveringsgebyr (kr)
+    min_order: Minsteordre (kr)
     item_name: Navn
-    item_price: Pris (øre)
+    item_price: Pris (kr)
+    edit_menu_item: Rett opp retten
+    remove_menu_item: Ta av menyen
+    confirm_remove_menu_item: "Ta %{name} av menyen?"
+    kitchen_cancel_confirm: "Avbestille denne bestillingen? Kunden får beskjed, og en betalt bestilling blir refundert."
     item_description: Beskrivelse
     menu_category: Menygruppe
     menu_category_hint: Skriv et gruppenavn. Eksisterende grupper gjenbrukes.
@@ -1949,6 +1979,7 @@ nb:
       restaurant_saved: Restauranten er lagret.
       restaurant_unsaved: Restauranten er fjernet fra lagrede.
       menu_item_added: Retten er lagt til.
+      menu_item_saved: Retten er oppdatert.
       order_placed: Bestillingen er sendt.
       closed_now: Kjøkkenet er stengt akkurat nå.
       reorder_empty: Ingenting fra den bestillingen er på menyen lenger.
@@ -2100,6 +2131,11 @@ nb:
     status: Status
     action: Handling
     subject_gone: Innholdet er borte
+    report_statuses:
+      open: Åpen
+      reviewing: Under vurdering
+      resolved: Løst
+      dismissed: Avvist
     mark_reviewing: Under vurdering
     mark_resolved: Løst
     mark_open: Åpen
@@ -2210,10 +2246,13 @@ nb:
     trending_content: Populært innhold
     recent_content: Nytt innhold
   report_picker:
+    notice_title: Ny rapport
     legend: Hva er galt?
     details: Mer om det (valgfritt)
     submit: Send rapport
     reasons:
+      unsafe: Utrygt
+      duplicate: Duplikat
       spam: Spam
       abuse: Trakassering
       scam: Svindel

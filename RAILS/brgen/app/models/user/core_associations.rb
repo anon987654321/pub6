@@ -55,6 +55,7 @@ class User
       has_many :reactions, dependent: :destroy
       has_many :stories, dependent: :destroy
       has_many :story_views, dependent: :destroy
+      has_many :search_recents, dependent: :destroy
       has_many :story_streaks_started, class_name: "StoryStreak", foreign_key: :user_a_id, dependent: :destroy,
                inverse_of: :user_a
       has_many :story_streaks_joined, class_name: "StoryStreak", foreign_key: :user_b_id, dependent: :destroy,

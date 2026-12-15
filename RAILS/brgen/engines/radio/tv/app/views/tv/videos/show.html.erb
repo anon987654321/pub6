@@ -18,6 +18,10 @@
       video until a moderator decides (ModerationWorkflow::HOLD_REASONS). %>
   <% if authenticated? && Current.user != @video.user %>
     <%= render "shared/report_button", target: @video, reason: "copyright" %>
+  <% elsif authenticated? %>
+    <%# The route took a delete and no page offered one. %>
+    <%= button_to t("actions.delete"), video_path(@video), method: :delete, class: "button button_danger",
+          form: { data: { turbo_confirm: t("tv.confirm_delete_video") } } %>
   <% end %>
 </div>
 
@@ -74,7 +78,7 @@
   <% if @video.sound %>
     <%= link_to @video.sound.title, sound_path(@video.sound) %>
   <% end %>
-  <% if @video.duet_of %>
+  <% if @video.duet_of&.status == "published" %>
     · <%= t("tv.duet_of") %> <%= link_to @video.duet_of.title, video_path(@video.duet_of) %>
   <% end %>
   <% if @video.duets.any? %>

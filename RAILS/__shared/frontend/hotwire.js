@@ -12,6 +12,15 @@ if (window.Turbo?.config?.drive) {
   Turbo.config.drive.progressBarDelay = 100
 }
 
+// A frame whose answer holds no such frame: signing in is asked for, or the
+// link leads out of the list. Turbo's default writes "Content missing" where
+// the list was. Open the page that answered instead. The response itself was
+// rendered without the layout, so its address is visited, not its body.
+document.addEventListener("turbo:frame-missing", (event) => {
+  event.preventDefault()
+  event.detail.visit(event.detail.response.url)
+})
+
 // Turbo runs the page swap inside a view transition itself (each layout's
 // view-transition meta). Do not wrap its render in a second
 // startViewTransition: that makes the swap asynchronous to Turbo, which then

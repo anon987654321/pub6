@@ -57,7 +57,7 @@
     the skip link, which must stay the first focusable element. %>
 <%= render "shared/brand_mark", label: "bsdports" %>
 <div class="app_shell">
-<nav class="nav_visible" data-pwa-primary-nav data-turbo-permanent aria-label="<%= t("nav.primary_nav") %>">
+<nav class="nav_visible" data-pwa-primary-nav aria-label="<%= t("nav.primary_nav") %>">
   <%# The wordmark is shared/_brand_mark, fixed top-left above this nav. A
       second copy inside the nav was the same link twice, 9px apart. %>
   <%# The section, not the exact URL: "/" is the ports index and a port page is
@@ -67,6 +67,7 @@
   <%= link_to t("nav.ports"), ports_path, aria: { current: section_current.("ports") } %>
   <%= link_to t("nav.categories"), categories_path, aria: { current: section_current.("categories") } %>
   <%= link_to t("nav.maintainers"), maintainers_path, aria: { current: section_current.("maintainers") } %>
+  <%= link_to t("nav.watched"), watches_path, aria: { current: section_current.("watches") } if authenticated? %>
   <div class="nav_actions">
     <% if authenticated? %>
       <%= render "shared/inbox_link" %>

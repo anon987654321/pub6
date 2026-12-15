@@ -12,15 +12,15 @@ class TemplateCopyContractTest < Minitest::Test
 
   def test_share_draft_copy_comes_from_both_locale_files
     view = read("brgen/app/views/share_drafts/show.html.erb")
-    %w[share_draft_lead shared_media_staged photo and_video].each do |key|
-      assert_includes view, %(t("post.#{key}")), "share-draft copy must be translated: #{key}"
+    %w[share_draft_lead shared_media_staged shared_photos and_video].each do |key|
+      assert_includes view, %[t("post.#{key}"], "share-draft copy must be translated: #{key}"
       refute_match(/t\("post\.#{key}",\s*default:/, view, "remove the fallback for #{key}")
     end
 
     %w[en nb].each do |locale|
       translations = YAML.safe_load(read("brgen/config/locales/#{locale}.yml"), aliases: true).fetch(locale)
       post = translations.fetch("post")
-      %w[share_draft_lead shared_media_staged photo and_video].each do |key|
+      %w[share_draft_lead shared_media_staged shared_photos and_video].each do |key|
         assert post.key?(key), "#{locale} must define post.#{key}"
       end
     end

@@ -60,16 +60,18 @@ class Playlist::DillaSketchesController < Playlist::BaseController
   end
 
   def dilla_sketch_params
-    params.require(:dilla_sketch).permit(:name, :state, :notes, :style, :bars).tap do |p|
-      if p[:state].is_a?(String) && p[:state].present?
-        begin
-          p[:state] = JSON.parse(p[:state])
-        rescue JSON::ParserError
-          p[:state] = {}
-        end
-      end
-      p[:state] = {} if p[:state].blank?
-    end
+    # A plain hash: a parsed state put back into the parameters came out as
+    # parameters nobody had permitted, and every sketch with a state was an error.
+    attrs = params.require(:dilla_sketch).permit(:name, :state, :notes, :style, :bars).to_h
+    attrs["state"] = parsed_state(attrs["state"]) if attrs.key?("state") || action_name == "create"
+    attrs
+  end
+
+  def parsed_state(text)
+    state = JSON.parse(text.presence || "{}")
+    state.is_a?(Hash) ? state : {}
+  rescue JSON::ParserError
+    {}
   end
 
   def authorize_editor

@@ -46,12 +46,12 @@ class BusinessVerification < ApplicationRecord
 
   def approve!(by:, note: nil)
     decide!(status: "verified", by: by, note: note)
-    notify(I18n.t("business_verifications.approved_title"), I18n.t("business_verifications.approved_body"))
+    notify(-> { I18n.t("business_verifications.approved_title") }, -> { I18n.t("business_verifications.approved_body") })
   end
 
   def reject!(by:, note: nil)
     decide!(status: "rejected", by: by, note: note)
-    notify(I18n.t("business_verifications.rejected_title"), note.presence || I18n.t("business_verifications.rejected_body"))
+    notify(-> { I18n.t("business_verifications.rejected_title") }, -> { note.presence || I18n.t("business_verifications.rejected_body") })
   end
 
   private

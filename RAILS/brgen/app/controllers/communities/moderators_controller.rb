@@ -40,8 +40,8 @@ class Communities::ModeratorsController < ApplicationController
     )
     membership.deliver_notification(
       membership.user,
-      title: t("community.moderator_appointed", community: @community.name),
-      body: t("community.moderator_appointed_body"),
+      title: -> { t("community.moderator_appointed", community: @community.name) },
+      body: -> { t("community.moderator_appointed_body") },
       source: @community
     )
 

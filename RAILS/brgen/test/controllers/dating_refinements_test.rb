@@ -119,6 +119,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
 
   test "a crossing is dated in a time element with ago" do
     other = user_with_profile("dr_cross")
+    Dating::Profile.where(user_id: other.id).update_all(gender: "man", looking_for: "woman")
     Dating::Profile.where(user_id: [ @me.id, other.id ])
                    .update_all(verified_at: Time.current, location_discovery_enabled: true)
     crossed = 7.minutes.ago

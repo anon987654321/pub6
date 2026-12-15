@@ -1,5 +1,7 @@
 <% origin = local_assigns[:origin] %>
-<%= form_with model: message, id: "message-form", data: { turbo: true } do |f| %>
+<%# The chat widget is on every page, the messages page included, so its form
+    goes by a name of its own. %>
+<%= form_with model: message, id: [ origin, "message-form" ].compact_blank.join("-"), data: { turbo: true } do |f| %>
   <%= hidden_field_tag :origin, origin if origin.present? %>
   <%# The conversation this form was sent from, so the reply joins it on the page. %>
   <%= hidden_field_tag :with, local_assigns[:with] if local_assigns[:with].present? %>

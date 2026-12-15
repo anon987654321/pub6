@@ -27,13 +27,17 @@ class Playlist::CollaborationsController < Playlist::BaseController
   end
 
   def destroy
-    unless authenticated? && owner_or_editor?
+    collab = @target.collaborations.find(params[:id])
+    # A viewer may always leave; taking somebody else off is the editors'.
+    leaving = Current.user.present? && collab.user_id == Current.user.id
+    unless leaving || owner_or_editor?
       redirect_to(target_path, alert: t("shared.flash.not_authorized")) and return
     end
 
-    collab = @target.collaborations.find(params[:id])
     collab.destroy
-    redirect_to(target_path, notice: t("flash.playlist.collaborator_removed"))
+    # The page may be closed to somebody who has just left it.
+    redirect_to(leaving ? (@set ? sets_path : playlists_path) : target_path,
+                notice: t("flash.playlist.collaborator_removed"))
   end
 
   private

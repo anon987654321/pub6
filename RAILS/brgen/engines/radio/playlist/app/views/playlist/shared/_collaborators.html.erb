@@ -8,7 +8,7 @@
   <h2><%= t("playlist.collaborators") %></h2>
   <% if collaborations.any? %>
     <% collaborations.includes(:user).each do |c| %>
-      <%= c.user&.username || c.user&.email %> (<%= t("playlist.roles.#{c.role}") %>)
+      <%= c.user&.display_name || t("chat.gone") %> (<%= t("playlist.roles.#{c.role}") %>)
       <% if Current.user == parent.user || c.user == Current.user %>
         <%= button_to t("actions.remove"), collaboration_path_proc.call(c), method: :delete, class: "button button_ghost",
               data: { turbo_confirm: t("playlist.confirm_remove_collaborator") } %>

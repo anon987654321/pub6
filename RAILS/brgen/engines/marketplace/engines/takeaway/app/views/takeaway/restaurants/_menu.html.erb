@@ -64,6 +64,7 @@
                     <% end %>
                   </details>
                   <%= render "takeaway/menu_items/options_editor", item: item %>
+                  <%= render "takeaway/menu_items/details_editor", item: item %>
                 <% end %>
                 <% if Current.user.present? %>
                   <%= render "takeaway/orders/options", item: item, selected_ids: [], form_id: "takeaway-menu-order" %>

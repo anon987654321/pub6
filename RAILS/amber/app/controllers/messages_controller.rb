@@ -41,6 +41,8 @@ class MessagesController < ApplicationController
       end
     else
       @message.errors.add(:recipient_id, :invalid) if @message.recipient.nil?
+      return render(:create_widget, formats: :turbo_stream, status: :unprocessable_entity) if from_widget?
+
       load_conversations
       render :index, status: :unprocessable_entity
     end

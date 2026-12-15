@@ -4,7 +4,7 @@
   <%= tag.h1 t("playlist.new_playlist") %>
 </div>
 
-<turbo-frame id="playlist-new" data-turbo-action="replace">
+<turbo-frame id="playlist-new" target="_top" data-turbo-action="replace">
 <div class="form_wrap">
   <%= form_with model: @playlist, url: playlists_path, html: { role: "form", "aria-label": t("playlist.new_playlist") } do |f| %>
     <%= render "shared/errors", object: @playlist %>

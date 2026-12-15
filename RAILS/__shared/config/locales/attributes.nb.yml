@@ -18,7 +18,6 @@ nb:
     category: Kategori
     color: Farge
     commission_model: Provisjonsmodell
-    commission_rate: Provisjonssats
     condition: Tilstand
     cuisine_type: Kjøkken
     decision: Avgjørelse

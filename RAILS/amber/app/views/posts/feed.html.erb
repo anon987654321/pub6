@@ -4,7 +4,7 @@
   <%= tag.h1 t("pages.feed") %>
   <%= link_to t("actions.new_post"), new_post_path, class: "button" %>
 </div>
-<%= turbo_frame_tag "amber-feed" do %>
+<%= turbo_frame_tag "amber-feed", target: "_top" do %>
 <%# One affiliate band after every FEED_EVERY posts, never before the first and
     never trailing the last — a band in the last slot reads as the end of the
     feed. Category-filtered to fashion rather than showing brgen's whole

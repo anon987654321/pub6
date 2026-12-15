@@ -10,6 +10,4 @@ class Comment < ApplicationRecord
 
   validates :content, presence: true, length: { maximum: 5000 }
   validate { errors.add(:parent_id, "does not match port") if parent && parent.port_id != port_id }
-
-  after_create_commit -> { broadcast_append_to [ port, "comments" ] }
 end

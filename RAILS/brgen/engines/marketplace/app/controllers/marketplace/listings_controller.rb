@@ -102,15 +102,18 @@ class Marketplace::ListingsController < Marketplace::BaseController
 
   def edit
     authorize @listing
+    load_kind_detail
     @categories, @stores = listing_form_options
   end
 
   def update
     authorize @listing
+    load_kind_detail
     permitted = listing_update_params
     source = permitted.delete(:source).to_s
     store_id = permitted.delete(:store_id)
-    assign_listing_source(@listing, source, store_id)
+    # No answer leaves the seller as it was; it used to take the shop off.
+    assign_listing_source(@listing, source, store_id) if source.present?
     if @listing.errors.empty? && @listing.update_keeping_photos(permitted)
       Shared::DomainEvent.record!(
         actor: Current.user, action: "listing.updated", subject: @listing,
@@ -136,6 +139,16 @@ class Marketplace::ListingsController < Marketplace::BaseController
   end
 
   private
+
+  # The edit form's row for a job, a home or a gig, built when the listing
+  # predates it.
+  def load_kind_detail
+    return if @listing.goods?
+
+    detail = "#{@listing.kind}_detail"
+    ActiveRecord::Associations::Preloader.new(records: [ @listing ], associations: detail.to_sym).call
+    @listing.public_send(detail) || @listing.public_send("build_#{detail}")
+  end
 
   def set_listing = (@listing = find_by_slug_or_id(Marketplace::Listing.includes(:user, :store, :category, photos_attachments: :blob, video_attachment: :blob), params[:id]))
 

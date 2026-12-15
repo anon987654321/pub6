@@ -52,9 +52,9 @@ class Conversation < ApplicationRecord
   # 20260825120000 is what actually stops the second write; this rescue is how
   # the loser of that race gets the winner's row instead of a 500. Without both,
   # a duplicate row split `last_read_at` and the unread badge never cleared.
-  def join!(user, role: "member")
+  def join!(user, role: "member", request: false)
     membership = begin
-      conversation_participants.find_or_create_by!(user_id: user.id)
+      conversation_participants.find_or_create_by!(user_id: user.id) { |row| row.request = request }
     rescue ActiveRecord::RecordNotUnique
       conversation_participants.find_by!(user_id: user.id)
     end
@@ -140,9 +140,16 @@ class Conversation < ApplicationRecord
       # The creator is an op. Nothing else in the app appoints one, so a group
       # created without an op could never be renamed or moderated by anyone.
       group.join!(creator, role: "op")
-      users.uniq.excluding(creator).each { |user| group.join!(user) }
+      users.uniq.excluding(creator).each { |user| group.invite!(user, by: creator) }
       group
     end
+  end
+
+  # Brought into a group by somebody. It waits as a request unless they know who
+  # did it: a group used to put a stranger's words straight into an inbox that
+  # the same stranger's direct message had to ask its way into.
+  def invite!(user, by:)
+    join!(user, request: !self.class.known_to?(user, by))
   end
 
   def group_dm? = conversation_type == "group" && slug.blank?
@@ -224,7 +231,7 @@ class Conversation < ApplicationRecord
   def display_name_for(user)
     return name if conversation_type == "group" && name.present?
 
-    other_participants(user).first&.display_name || "Unknown"
+    other_participants(user).first&.display_name || I18n.t("chat.gone")
   end
 
   # reject when the association is already loaded, where.not when it is not.

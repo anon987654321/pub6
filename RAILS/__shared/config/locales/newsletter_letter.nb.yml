@@ -1,0 +1,12 @@
+nb:
+  newsletter_letter:
+    daily_lede: "En kort liste over det folk i %{city} snakker om i dag. Du ba om dette. Her er det."
+    daily_preheader: "Dette skjer i %{city} i dag"
+    deals_lede: "En håndfull tilbud vi ville ha klikket på selv. Plukket ut for %{city}, ikke sendt til hele internett."
+    deals_subject: "%{city} – tilbud verdt et blikk"
+    deals_preheader: "Utvalgte tilbud for deg som bor i %{city}."
+    open: "Åpne %{app}"
+    browse_deals: "Se tilbudene"
+    today: "i dag"
+    sign_off: "– Redaksjonen i %{app}, %{city}"
+    permission: "Du abonnerer fordi %{city} betyr noe for deg. Vi sender bare det vi selv ville ha lest."

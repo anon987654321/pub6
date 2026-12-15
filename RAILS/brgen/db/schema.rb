@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_10_080000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -916,6 +916,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_10_080000) do
     t.integer "marketplace_checkout_id"
     t.text "message"
     t.datetime "paid_at"
+    t.datetime "payment_captured_at"
     t.string "payment_provider"
     t.string "payment_reference"
     t.string "payment_status", default: "unpaid", null: false
@@ -1858,6 +1859,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_10_080000) do
     t.boolean "group_open", default: false, null: false
     t.string "group_token"
     t.datetime "paid_at"
+    t.datetime "payment_captured_at"
     t.string "payment_provider"
     t.string "payment_reference"
     t.string "payment_status", default: "unpaid", null: false

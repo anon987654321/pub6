@@ -6,8 +6,9 @@ class Playlist::PlaylistsController < Playlist::BaseController
   allow_unauthenticated_access only: %i[index show embed visualizer]
   before_action :require_user_session, only: %i[new create analytics]
   before_action :set_playlist, only: %i[show embed analytics edit update destroy]
-  before_action :authorize_owner_or_editor, only: %i[edit update destroy]
-  before_action :authorize_analytics_owner, only: :analytics
+  before_action :authorize_owner_or_editor, only: %i[edit update]
+  # An editor works on what is in the playlist; only its owner takes it away.
+  before_action :authorize_owner, only: %i[analytics destroy]
   # The embed is the page the playlist hands out as an iframe snippet, so any
   # site may frame it; every other page keeps the app-wide frame_ancestors :self.
   content_security_policy(only: :embed) { |policy| policy.frame_ancestors "*" }
@@ -61,7 +62,7 @@ class Playlist::PlaylistsController < Playlist::BaseController
       hide_branding: params[:hide_branding] == "1",
     }
     response.headers.delete("X-Frame-Options")
-    render layout: false
+    render layout: "playlist_embed"
   end
 
   def new
@@ -138,7 +139,7 @@ class Playlist::PlaylistsController < Playlist::BaseController
     redirect_to(playlist_path(@playlist), alert: t("shared.flash.not_authorized"))
   end
 
-  def authorize_analytics_owner
+  def authorize_owner
     return if Current.user == @playlist.user
 
     redirect_to(playlist_path(@playlist), alert: t("shared.flash.not_authorized"))

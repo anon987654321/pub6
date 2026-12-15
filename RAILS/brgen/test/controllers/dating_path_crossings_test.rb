@@ -13,7 +13,7 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
     @previous_slugs = Rails.application.config.x.oauth_provider_slugs
     Rails.application.config.x.oauth_provider_slugs = %w[vipps]
     @me = user_with_profile("pc_me")
-    @other = user_with_profile("pc_other")
+    @other = user_with_profile("pc_other", gender: "man", looking_for: "woman")
   end
 
   teardown do
@@ -21,13 +21,13 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
     Rails.application.config.x.oauth_provider_slugs = @previous_slugs
   end
 
-  def user_with_profile(handle)
+  def user_with_profile(handle, gender: "woman", looking_for: "man")
     handle = "#{handle}_#{SecureRandom.hex(3)}"
     user = User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: "password123",
                                               username: handle, guest: false, city: @city)
     vipps = IdentityProvider.find_by(slug: "vipps") || IdentityProvider.create!(slug: "vipps", name: "Vipps")
     ExternalIdentity.create!(user:, identity_provider: vipps, subject: "sub-#{handle}", assurance_level: "verified")
-    profile = Dating::Profile.new(user:, age: 30, bio: "hei", visible: true, gender: "woman", looking_for: "man",
+    profile = Dating::Profile.new(user:, age: 30, bio: "hei", visible: true, gender:, looking_for:,
                                   location_discovery_enabled: true, verified_at: Time.current)
     attach_pixel!(profile.photos, filename: "#{handle}.png")
     profile.save!
@@ -90,5 +90,19 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
     @other.block!(@me)
     get dating.path_crossings_path
     assert_select card, @other.id.to_s, 0
+  end
+
+  # The list showed people the deck would not, and liking one answered 404.
+  test "a crossing with somebody the deck would not show is left out" do
+    profile_for(@me).update!(looking_for: "woman")
+    [ @other, @me ].each do |user|
+      Dating::PathCrossingRecorder.new(user:, profile: profile_for(user), latitude: 60.3921, longitude: 5.3225).call
+    end
+    assert_predicate Dating::PathCrossing.for_user(@me.id), :exists?
+    sign_in_as(@me)
+    get dating.path_crossings_path
+
+    assert_response :success
+    assert_select "article.dating_crossing", 0
   end
 end

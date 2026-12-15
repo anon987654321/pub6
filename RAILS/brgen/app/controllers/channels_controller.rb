@@ -11,11 +11,11 @@ class ChannelsController < ApplicationController
 
   def index
     @city = Current.city_record
-rooms = Conversation.channels.where(city_id: @city&.id).to_a
-@channels = rooms.index_by(&:slug)
-# Two queries for the whole list rather than two per room.
-@message_counts = Conversation.message_counts_for(rooms)
-@active_counts = Conversation.active_counts_for(rooms)
+    rooms = Conversation.channels.where(city_id: @city&.id).to_a
+    @channels = rooms.index_by(&:slug)
+    # Two queries for the whole list rather than two per room.
+    @message_counts = Conversation.message_counts_for(rooms)
+    @active_counts = Conversation.active_counts_for(rooms)
   end
 
   def show
@@ -38,18 +38,19 @@ rooms = Conversation.channels.where(city_id: @city&.id).to_a
     end
 
     ActsAsTenant.without_tenant do
-# The same preloads conversations#show uses, because the same partial
-# renders here. This included only :sender, while messages/_message also
-# reads message_receipts for the read chip, link_preview for the card,
-# parent.sender for the reply line, message.conversation (channel?,
-# view_once?) and the attachment - five reads per message that the DM
-# view had already paid once for the page, and the attachment pays on
-# every line even for text-only threads.
-@messages = @conversation.messages.for_thread_render
-                         .order(:created_at).last(100).to_a
+      # The same preloads conversations#show uses, because the same partial
+      # renders here. This included only :sender, while messages/_message also
+      # reads message_receipts for the read chip, link_preview for the card,
+      # parent.sender for the reply line, message.conversation (channel?,
+      # view_once?) and the attachment - five reads per message that the DM
+      # view had already paid once for the page, and the attachment pays on
+      # every line even for text-only threads.
+      @messages = @conversation.messages.for_thread_render
+                               .order(:created_at).last(100).to_a
     end
     @message = Message.new
   end
+
   private
 
   def load_rail

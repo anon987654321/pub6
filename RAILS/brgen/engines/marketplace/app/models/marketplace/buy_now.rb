@@ -72,8 +72,10 @@ module Marketplace
       seller = User.find_by(id: @listing.user_id)
       return unless seller
 
-      title = I18n.t("marketplace.order_notification.new_order")
-      body = I18n.t("marketplace.order_notification.new_order_body", buyer: @buyer.display_name, title: @listing.title)
+      title = -> { I18n.t("marketplace.order_notification.new_order") }
+      body = lambda do
+        I18n.t("marketplace.order_notification.new_order_body", buyer: @buyer.display_name, title: @listing.title)
+      end
       order.deliver_notification(seller, title:, body:, source: order, kind: "order")
     end
   end

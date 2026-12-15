@@ -44,10 +44,13 @@ module Shared
     # the page: brgen's search palette renders a #live_search_results of its own
     # ahead of <main> on every surface, and a stream finds the first id in the
     # document. suggestions names the slot for the no-match terms the same way.
+    #
+    # target: "_top", because a result is a link to its own page, which has no
+    # such frame in it. The search form names the frame it fills.
     def live_search_results(frame_id:, results_partial:, label:, target: "live_search_results", suggestions: nil)
       slot = suggestions ? tag.div(id: suggestions) : "".html_safe
 
-      frame = turbo_frame_tag(frame_id, data: { turbo_action: "replace" }) do
+      frame = turbo_frame_tag(frame_id, target: "_top", data: { turbo_action: "replace" }) do
         tag.div(render(results_partial), id: target, role: "region", aria: { label: t("search.results_for_label", label:) })
       end
       slot + frame

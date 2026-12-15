@@ -11,7 +11,7 @@ en:
     options_allergens: "Ask the kitchen about allergens in extras."
     manage_options: "Manage options"
     option_name: "Option name"
-    option_price: "Price in øre (0 for free)"
+    option_price: "Price in NOK (0 for free)"
     option_add: "Add option"
     options_saved: "Options saved."
     option_sauce: "Sauce"

@@ -72,7 +72,7 @@ module Marketplace
     end
 
     def condition_for(listing)
-      listing.condition.to_s == "new" ? "new" : "used"
+      listing.condition.to_s.start_with?("new") ? "new" : "used"
     end
 
     def storefront_url

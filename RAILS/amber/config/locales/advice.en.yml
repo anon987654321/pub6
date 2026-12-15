@@ -108,3 +108,18 @@ en:
       mixed: "Mixed"
     sources:
       rules: "Amber's own rules"
+    recommendations:
+      outfit: "Outfit"
+      declutter: "Declutter"
+      purchase_gap: "Missing from the wardrobe"
+      repair: "Repair"
+      resale: "Resale"
+      packing: "Packing"
+    conditions:
+      link: "Condition and notes"
+      new: "New"
+      excellent: "Excellent"
+      good: "Good"
+      worn: "Worn"
+      repair: "Needs repair"
+      retire: "Worn out"

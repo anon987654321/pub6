@@ -31,7 +31,7 @@ module Ports
         mismatches: []
       ) unless makefile.file?
 
-      source = Openbsd::MakefileParser.parse(makefile)
+      source = Openbsd::MakefileParser.parse(makefile, pkgpath: @port.pkgpath)
       return Result.new(issues: issues + [ :unreadable_makefile ], source_status: :invalid, source_path: makefile.to_s, mismatches: []) unless source
 
       mismatches = metadata_mismatches(source)

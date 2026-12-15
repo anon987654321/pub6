@@ -9,12 +9,34 @@ class NewsletterEdition < ApplicationRecord
   scope :for_today, -> { where(edition_date: Date.current) }
   scope :unsent, -> { where(sent_at: nil) }
 
+  # One job per reader, and the edition marked sent before any of them runs: a
+  # second run the same day, or a retry after one bad address, mailed everybody
+  # who already had it again.
+  def send_out!
+    return unless self.class.unsent.where(id:).update_all(sent_at: Time.current, updated_at: Time.current) == 1
+
+    readers = EmailSubscription.delivery_eligible
+    readers = readers.where(city: city == self.class.home_city ? [ city, nil, "" ] : city) if city.present?
+    readers.ids.each_slice(200) do |ids|
+      ActiveJob.perform_all_later(ids.map { |id| NewsletterEditionDeliveryJob.new(self.id, [ id ]) })
+    end
+  end
+
+  # The main site's city. It writes to readers who signed up before the form
+  # recorded a city, who belonged to no letter at all.
+  def self.home_city = City.where(domain: ENV.fetch("APP_HOST", "brgen.no")).pick(:slug)
+
+  # The city's language, which is what the letter was written in.
+  def locale
+    Brgen::LocaleBridge.resolve(City.where(slug: city).pick(:locale).presence || I18n.default_locale)
+  end
+
   def to_edition
     Shared::NewsletterComposer::Edition.new(
       kind: kind.to_sym,
       app_name: app_name,
       city_name: city_label,
-      locale: "en",
+      locale:,
       subject: subject,
       preheader: preheader,
       lede: lede,
@@ -63,7 +85,8 @@ class NewsletterEdition < ApplicationRecord
       price: row["price"],
       currency: row["currency"],
       merchant: row["merchant"],
-      image_url: row["image_url"]
+      image_url: row["image_url"],
+      source: row["source"].to_s
     )
   end
 end

@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class Takeaway::ItemOption < ApplicationRecord
+  include Marketplace::KronerFields
+  # A sauce that costs nothing is a blank price.
+  kroner_field :price_cents, blank: 0
   KINDS = %w[sauce topping extra].freeze
   belongs_to :menu_item, class_name: "Takeaway::MenuItem"
 

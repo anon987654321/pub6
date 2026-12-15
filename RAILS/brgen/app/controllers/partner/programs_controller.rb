@@ -15,11 +15,17 @@ module Partner
       else
                 []
       end
+      @owned = authenticated? ? owned_programs : []
     end
 
     def show
       @membership = if Current.user.present?
                       Partner::Membership.find_by(program: @program, user: Current.user)
+      end
+      @applications = if authenticated? && @program.store.owner_id == Current.user.id
+                        @program.memberships.where(status: "pending").includes(:user).order(:created_at)
+      else
+                        []
       end
     end
 
@@ -65,11 +71,17 @@ module Partner
     private
 
     def set_public_program
-      @program = Partner::Program.publicly_visible.find(params[:id])
+      @program = Partner::Program.includes(:store).find(params[:id])
+      raise ActiveRecord::RecordNotFound unless @program.viewable_by?(Current.user)
     end
 
     def set_program
-      @program = Partner::Program.find(params[:id])
+      @program = Partner::Program.includes(:store).find(params[:id])
+    end
+
+    def owned_programs
+      stores = Marketplace::Store.where(owner_id: Current.user.id)
+      Partner::Program.where(store_id: stores.select(:id)).includes(:store).order(created_at: :desc)
     end
 
     # owner_id, not owner — the store arrives from a finder with nothing
@@ -84,7 +96,7 @@ module Partner
 
     def program_params
       params.require(:partner_program).permit(
-        :name, :status, :commission_model, :commission_rate,
+        :name, :status, :commission_model, :commission_rate, :commission_amount,
         :attribution_hours, :hold_days, :auto_approve_partners, :terms
       )
     end

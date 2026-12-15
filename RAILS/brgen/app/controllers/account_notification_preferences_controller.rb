@@ -7,7 +7,7 @@ class AccountNotificationPreferencesController < ApplicationController
              by: -> { "u#{Current.user&.id}" }
 
   def update
-    Current.user.update_notification_preferences!(params.fetch(:preferences, {}).to_unsafe_h)
+    Current.user.update_notification_preferences!(params.permit(preferences: {})[:preferences].to_h)
     redirect_to account_path, notice: t("account_notifications.saved")
   end
 end

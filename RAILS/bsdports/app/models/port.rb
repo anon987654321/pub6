@@ -25,7 +25,12 @@ class Port < ApplicationRecord
   validates :pkgpath, uniqueness: { scope: :platform_id }
   validate :homepage_uses_safe_protocol
 
+  # A row the package index named: its pkgpath is a placeholder, not a directory.
+  INDEX_PATHS = "#{Ports::Openbsd::PackageIndexParser::SYNTHETIC_PREFIX}/".freeze
+
   scope :available, -> { where(available: true) }
+  scope :index_only, -> { where("ports.pkgpath LIKE ?", "#{INDEX_PATHS}%") }
+  scope :from_tree, -> { where("ports.pkgpath NOT LIKE ?", "#{INDEX_PATHS}%") }
   scope :recent_updates, -> { joins(:port_updates).order("port_updates.committed_at DESC").distinct }
   scope :by_category, ->(cat) { where(category: cat) }
   scope :by_maintainer, ->(maintainer) { where(maintainer_id: maintainer.id) }
@@ -157,6 +162,8 @@ class Port < ApplicationRecord
       "url" => url,
     }.compact
   end
+
+  def index_only? = pkgpath.to_s.start_with?(INDEX_PATHS)
 
   def watched_by?(user)
     watches.exists?(user: user)

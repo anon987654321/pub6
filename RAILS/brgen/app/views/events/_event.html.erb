@@ -2,8 +2,9 @@
 <%# Cached on the event alone: nothing user-specific renders here. The viewer's
     own RSVP is passed in from a single query in the controller rather than
     asked per card, and it only changes the chip below. Its labels are
-    translated, so the locale is in the key too. %>
-<% cache [I18n.locale, event, local_assigns[:rsvp_status]] do %>
+    translated, so the locale is in the key too, and "happening now" comes and
+    goes with the clock while the row stays as it was. %>
+<% cache [I18n.locale, event, event.in_progress?, local_assigns[:rsvp_status]] do %>
   <article class="event_card" aria-labelledby="event-<%= event.id %>-title">
     <% if event.cover.attached? %>
       <%= link_to event_path(event), class: "event_card_media", tabindex: -1, aria: { hidden: true } do %>

@@ -109,3 +109,18 @@ nb:
       mixed: "Skiftende"
     sources:
       rules: "Ambers egne regler"
+    recommendations:
+      outfit: "Antrekk"
+      declutter: "Rydding"
+      purchase_gap: "Mangler i garderoben"
+      repair: "Reparasjon"
+      resale: "Videresalg"
+      packing: "Pakking"
+    conditions:
+      link: "Tilstand og notater"
+      new: "Nytt"
+      excellent: "Svært godt"
+      good: "Godt"
+      worn: "Slitt"
+      repair: "Må repareres"
+      retire: "Utbrukt"

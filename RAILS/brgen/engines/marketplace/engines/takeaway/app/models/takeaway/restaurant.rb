@@ -10,6 +10,9 @@ class Takeaway::Restaurant < ApplicationRecord
   include Shared::Sluggable # /restaurants/<name-slug>; from :name, unique per city
   sluggable_from :name
   include Shared::StrictSafeAssociations
+  include Marketplace::KronerFields
+  kroner_field :delivery_fee_cents
+  kroner_field :min_order_cents
 
   include Shared::Notifiable
   include Shared::Reactable

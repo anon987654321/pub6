@@ -83,14 +83,31 @@ class Marketplace::ListingPersuasionTest < ActiveSupport::TestCase
     assert_nil @listing.omnibus_anchor_display
   end
 
-  test "the anchor renders the observed minimum when the current price is strictly below it" do
+  # Through the model's own hooks: with rows written by hand this passed while
+  # no real reduction could ever show one.
+  test "a real reduction shows the price it was reduced from" do
+    listed_long_ago
+    ActsAsTenant.with_tenant(@city) { @listing.update!(price_cents: 40_000) }
+
+    assert_includes @listing.omnibus_anchor_display.to_s, "500"
+  end
+
+  test "raising the price first does not make a larger reduction" do
     ActsAsTenant.with_tenant(@city) do
-      listed_long_ago
-      @listing.price_observations.create!(price_cents: 60_000, observed_at: 2.days.ago)
+      travel_to(10.days.ago) { @listing.price_observations.update_all(observed_at: Time.current) }
+      travel_to(5.days.ago) { @listing.update!(price_cents: 70_000) }
+      @listing.update!(price_cents: 60_000)
     end
 
-    anchor = @listing.omnibus_anchor_display
-    assert anchor.present?
-    assert anchor.include?("600"), "the anchor shows the observed 600 kr, not the current 500 kr"
+    assert_nil @listing.omnibus_anchor_display
+  end
+
+  test "a reduction from long ago is simply the price" do
+    ActsAsTenant.with_tenant(@city) do
+      travel_to(60.days.ago) { @listing.update!(price_cents: 40_000) }
+      @listing.price_observations.where(price_cents: 50_000).update_all(observed_at: 90.days.ago)
+    end
+
+    assert_nil @listing.omnibus_anchor_display
   end
 end

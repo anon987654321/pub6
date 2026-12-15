@@ -75,9 +75,9 @@ module Webhooks
     # cannot reopen a refunded or cancelled one. The models guard the transition
     # itself inside their own transaction.
     #
-    # Out of stock is answered, not raised: the buyer paid for the last one after
-    # someone else did, the webhook has nothing to retry, and a 4xx or 5xx would
-    # have Stripe redeliver it for three days.
+    # Out of stock gives the money back: the buyer paid for the last one after
+    # someone else did, and a log line left them charged for nothing. A refund
+    # the provider refuses is raised, so the redelivered event tries it again.
     def mark_paid!(payable, reference:)
       return payable unless payable.payable?
 
@@ -87,8 +87,22 @@ module Webhooks
     rescue RuntimeError => e
       raise unless e.message.include?("not in stock")
 
-      Rails.logger.warn("[webhooks] #{payable.class.name}##{payable.id} paid while out of stock")
+      Rails.logger.warn("[webhooks] #{payable.class.name}##{payable.id} paid while out of stock, refunding")
+      payable = payable.class.strict_loading(false).find(payable.id)
+      payable.payment_reference = reference if reference.present?
+      refund_sold_out!(payable)
+      payable.sold_out_refunded!
       payable
+    end
+
+    def refund_sold_out!(payable)
+      case payable.payment_provider
+      when "stripe" then Marketplace::Payments::StripeRefund.submit!(order: payable)
+      when "vipps"
+        key = "brgen-#{payable.model_name.element}-#{payable.id}-sold-out"
+        Marketplace::Payments::VippsRefund.submit!(order: payable, idempotency_key: key)
+      else raise Marketplace::Payments::ProviderError, "no refund for #{payable.payment_provider}"
+      end
     end
 
     # Runs only after the payable's guarded paid transition. The unique
