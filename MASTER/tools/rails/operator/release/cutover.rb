@@ -181,8 +181,14 @@ module Deploy
         name, domain = plan.values_at(:name, :domain)
         raise Failure, "#{name}: cutover revision mismatch" unless remote("cat /home/#{name}/app/REVISION").strip == @sha
 
-        @cutover_routes.fetch(name).each do |host|
-          raise Failure, "#{host}: cutover tenant home failed" unless cutover_get(host, "/").code == "200"
+        # The boot check's rule, so a build it admits is not refused here.
+        hosts = @cutover_routes.fetch(name)
+        hosts.each do |host|
+          home = cutover_get(host, "/")
+          status = home.code.to_i
+          next if status == 200 || own_redirect?(status, home["location"], [domain, *hosts])
+
+          raise Failure, "#{host}: cutover tenant home answered #{status}"
         end
         response = cutover_get(domain, "/")
         stylesheet = response.body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]

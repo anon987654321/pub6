@@ -327,7 +327,7 @@ module Deploy
         next if host == @app.domain
 
         status, _, location = local_get(port, "/", host: host)
-        raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location)
+        raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location, [@app.domain, *@cutover_hosts])
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
     end
@@ -845,9 +845,9 @@ module Deploy
 
     # A host that is not a page of its own (mail.brgen.no) may send a browser,
     # permanently and over HTTPS, to one of this app's own hosts.
-    def own_redirect?(status, location)
+    def own_redirect?(status, location, hosts)
       target = URI(location.to_s)
-      [301, 308].include?(status) && target.scheme == "https" && [@app.domain, *@cutover_hosts].include?(target.host)
+      [301, 308].include?(status) && target.scheme == "https" && hosts.include?(target.host)
     rescue URI::InvalidURIError
       false
     end

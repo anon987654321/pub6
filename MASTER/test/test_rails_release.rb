@@ -79,13 +79,14 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::RailsRelease.new(root: @root, app: "amber")
     subject.instance_variable_set(:@app, Struct.new(:domain).new("brgen.no"))
     subject.instance_variable_set(:@cutover_hosts, %w[mail.brgen.no www.brgen.no])
-    assert subject.send(:own_redirect?, 301, "https://brgen.no/")
-    assert subject.send(:own_redirect?, 308, "https://www.brgen.no/")
-    refute subject.send(:own_redirect?, 302, "https://brgen.no/")
-    refute subject.send(:own_redirect?, 301, "http://brgen.no/")
-    refute subject.send(:own_redirect?, 301, "https://example.com/")
-    refute subject.send(:own_redirect?, 301, nil)
-    refute subject.send(:own_redirect?, 301, "https://bad host/")
+    hosts = %w[brgen.no www.brgen.no]
+    assert subject.send(:own_redirect?, 301, "https://brgen.no/", hosts)
+    assert subject.send(:own_redirect?, 308, "https://www.brgen.no/", hosts)
+    refute subject.send(:own_redirect?, 302, "https://brgen.no/", hosts)
+    refute subject.send(:own_redirect?, 301, "http://brgen.no/", hosts)
+    refute subject.send(:own_redirect?, 301, "https://example.com/", hosts)
+    refute subject.send(:own_redirect?, 301, nil, hosts)
+    refute subject.send(:own_redirect?, 301, "https://bad host/", hosts)
   end
 
   def test_catalogue_load_has_no_build_migration_or_restart

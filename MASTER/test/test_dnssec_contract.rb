@@ -802,6 +802,23 @@ class DnssecContractTest < Minitest::Test
     assert_operator needed.call(3), :>, limit, "the default would fit again; drop the prefork line"
   end
 
+  def test_cutover_homes_follow_the_boot_check_redirect_rule
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "b" * 40)
+    release.instance_variable_set(:@cutover_routes, { "brgen" => %w[mail.brgen.no] })
+    release.define_singleton_method(:remote) { |_| "#{"b" * 40}\n" }
+    page = Class.new(Struct.new(:code, :location, :body)) { def [](_) = location }
+    home = page.new("200", nil, '<link href="/assets/application-1.css">')
+    verify = lambda do |code, location|
+      release.define_singleton_method(:cutover_get) { |host, _| host == "mail.brgen.no" ? page.new(code, location, "") : home }
+      release.send(:verify_cutover_apps!, [{ name: "brgen", domain: "brgen.no" }])
+    end
+    verify.call("301", "https://brgen.no/")
+    [["301", "https://foreign.example/"], ["302", "https://brgen.no/"], ["404", nil]].each do |code, location|
+      assert_raises(Deploy::RailsRelease::Failure) { verify.call(code, location) }
+    end
+  end
+
   def test_cutover_foreign_directory_is_not_overwritten
     assert_equal [99, "foreign", "old", true], cutover_fixture(:foreign).first(4)
   end
