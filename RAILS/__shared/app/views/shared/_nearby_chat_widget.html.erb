@@ -69,7 +69,8 @@
       <% if (chat_frame_src = ambient_chat_frame_path) %>
         <%# Lazy: the panel rests closed, so the room loads when it is opened, not
             on every page view (it also reloaded once more when located). %>
-        <% frame_options = { src: chat_frame_src, loading: :lazy, class: "nearby_chat_widget_frame" } %>
+        <%# target _top: a link on a line (report, forward) opens its own page. %>
+        <% frame_options = { src: chat_frame_src, loading: :lazy, target: "_top", class: "nearby_chat_widget_frame" } %>
         <%= turbo_frame_tag "nearby-chat-widget-frame", **frame_options do %>
           <div class="nearby_chat_widget_empty">
             <% if messenger_href %>

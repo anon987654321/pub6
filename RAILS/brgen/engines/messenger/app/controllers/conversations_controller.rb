@@ -76,6 +76,13 @@ class ConversationsController < ApplicationController
     # participants for the group roster; strict loading makes that a preload
     # rather than a nice-to-have.
     @conversation = Conversation.for_user(Current.user).includes(:participants).find(params[:id])
+    # A channel has its own page, where people go by handle. This one names
+    # everyone in the thread.
+    if @conversation.channel?
+      flash.keep
+      return redirect_to channel_path(@conversation.slug, params.permit(:reply_to))
+    end
+
     open_for_reader
     load_rail
     @blocked = @conversation.blocked_between?(Current.user)

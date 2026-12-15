@@ -6,7 +6,8 @@
                lookup_context.exists?("reactions", [ "messages" ], true, formats: [ :html ]) %>
 <% if chat_line %>
   <%= turbo_stream.replace "reactions_#{dom_id(@target)}" do %>
-    <%= render "messages/reactions", message: @target %>
+    <%# One record, found by its signature alone: the row reads its thread. %>
+    <%= render "messages/reactions", message: @target.tap { |line| line.strict_loading!(false) } %>
   <% end %>
 <% else %>
   <%= turbo_stream.replace "reactions_#{dom_id(@target)}" do %>

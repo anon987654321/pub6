@@ -71,7 +71,7 @@ class MessageReactionsTest < ActionDispatch::IntegrationTest
   test "a preloaded chip row asks the database nothing" do
     Reaction.create!(user: @reactor, reactable: @message, kind: "love")
     Reaction.create!(user: @friend, reactable: @message, kind: "love")
-    message = Message.strict_loading(false).includes(:reactions).find(@message.id)
+    message = Message.strict_loading(false).includes(:reactions, :conversation).find(@message.id)
     Current.user = @friend
 
     queries = []

@@ -8,12 +8,12 @@
     whoever is looking. %>
 <% broadcast = local_assigns.fetch(:broadcast, false) %>
 <% viewer = broadcast ? nil : Current.user %>
-<% who = in_channel ? message.sender.channel_handle : message.sender.display_name %>
+<% who = message.conversation.name_of(message.sender) %>
 <li id="<%= dom_id(message) %>" role="listitem">
 <%# data-sender-id is viewer-independent so it stays correct when this partial
     is rendered from a broadcast job (no Current.user); the conversation-log
     controller turns it into data-from on arrival. %>
-<article data-sender-id="<%= message.sender_id %>"
+<article data-sender-id="<%= message.conversation.member_key(message.sender_id) %>"
          data-from="<%= message.sender_id == viewer&.id ? "self" : "peer" %>"
          <%= " data-bot" if in_channel && message.sender.bot? %>
          <%= " data-expiry=\"#{message.expiry_urgency}\"" if message.expiry_urgency %>
@@ -71,7 +71,7 @@
     <% if parent.deleted? || parent.expired? %>
       <%= tag.p t("messages.parent_gone"), class: "msg_reply_context" %>
     <% else %>
-      <% replying = t("messages.replying_to", name: parent.sender.display_name) %>
+      <% replying = t("messages.replying_to", name: message.conversation.name_of(parent.sender)) %>
       <% quoted = [ replying, truncate(parent.content.to_s, length: 60) ] %>
       <%= tag.p link_to(quoted.join(": "), "##{dom_id(parent)}"), class: "msg_reply_context" %>
     <% end %>
@@ -119,39 +119,33 @@
       control anywhere in the tree, so none of them could be reached from a
       page. Plain forms and links rather than a Stimulus controller: the state
       each one needs lives in the URL, and a message list is long. %>
-  <% if !message.deleted? && (broadcast || !in_channel || message.sender_id != viewer&.id) %>
+  <%# A channel is open to a reader with no session, who can do none of these. %>
+  <% if !message.deleted? && (broadcast || viewer) %>
     <details class="msg_actions">
       <summary><%= t("messages.actions") %></summary>
-      <% sender = message.sender %>
-      <% messageable = !sender.guest? && !sender.bot? && sender.deleted_at.blank? %>
-      <% if in_channel && (broadcast || viewer.present?) && messageable %>
-        <%= button_to t("messages.private_message_action"), user_conversations_path(message.sender),
-              method: :post, class: "msg_action", form: { data: { for: "others" } } %>
-      <% else %>
-        <%# Reply fills the composer in place (message-reply on the pane); Edit
-            swaps only the composer's frame. Both hrefs are the no-JS path. %>
-        <%= link_to t("messages.reply"), conversation_path(message.conversation, reply_to: message.id),
-                    data: { action: "message-reply#start", message_reply_id_param: message.id } %>
-        <% if message.editable_by?(broadcast ? message.sender : viewer) %>
-          <%= link_to t("actions.edit"), conversation_path(message.conversation, edit: message.id),
-                      data: { for: "sender", turbo_frame: "messenger_composer" } %>
-        <% end %>
-        <% if message.deletable_by?(broadcast ? message.sender : viewer) %>
-          <%= button_to t("messages.unsend"), conversation_message_path(message.conversation, message), method: :delete,
-                data: { turbo_confirm: t("messages.confirm_unsend") }, form: { data: { for: "sender" } } %>
-        <% end %>
-        <%# A link to one picker, not a select of every other thread on every
-            line: fifty copies of that list made the thread page heavy. %>
-        <% if message.forwardable? %>
-          <%= link_to t("messages.forward"), forward_to_conversation_message_path(message.conversation, message) %>
-        <% end %>
-        <%# Reporting is for someone else's line, and for a signed-in person: a
-            report names its author, and an anonymous visitor has no name to put
-            on one. %>
-        <% if broadcast || (message.sender_id != viewer&.id && authenticated?) %>
-          <%= render "shared/report_button", target: message, reason: "abuse",
-                     marks: (broadcast ? { for: "others", needs_account: true } : {}) %>
-        <% end %>
+      <%# Reply fills the composer in place (message-reply on the pane); Edit
+          swaps only the composer's frame. Both hrefs are the no-JS path. %>
+      <%= link_to t("messages.reply"), conversation_path(message.conversation, reply_to: message.id),
+                  data: { action: "message-reply#start", message_reply_id_param: message.id } %>
+      <% if !in_channel && message.editable_by?(broadcast ? message.sender : viewer) %>
+        <%= link_to t("actions.edit"), conversation_path(message.conversation, edit: message.id),
+                    data: { for: "sender", turbo_frame: "messenger_composer" } %>
+      <% end %>
+      <% if message.deletable_by?(broadcast ? message.sender : viewer) %>
+        <%= button_to t("messages.unsend"), conversation_message_path(message.conversation, message), method: :delete,
+              data: { turbo_confirm: t("messages.confirm_unsend") }, form: { data: { for: "sender" } } %>
+      <% end %>
+      <%# A link to one picker, not a select of every other thread on every
+          line: fifty copies of that list made the thread page heavy. %>
+      <% if message.forwardable? %>
+        <%= link_to t("messages.forward"), forward_to_conversation_message_path(message.conversation, message) %>
+      <% end %>
+      <%# Reporting is for someone else's line, and for a signed-in person: a
+          report names its author, and an anonymous visitor has no name to put
+          on one. %>
+      <% if broadcast || (message.sender_id != viewer&.id && authenticated?) %>
+        <%= render "shared/report_button", target: message, reason: "abuse",
+                   marks: (broadcast ? { for: "others", needs_account: true } : {}) %>
       <% end %>
     </details>
   <% end %>

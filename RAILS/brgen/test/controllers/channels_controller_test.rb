@@ -32,6 +32,39 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
     assert channel.messages.exists?, "welcome line from host bot"
   end
 
+  # A reply link led a visitor with no session to a 404, and in a room where
+  # people go by handle the page gave away who they were: by id, by username in
+  # the private-message button, and by name in a quoted reply.
+  test "a member's line names them by handle and nothing else" do
+    author = create_member("ola_nordmann_#{SecureRandom.hex(3)}")
+    get channel_path("brgen")
+    room = Conversation.find_by!(slug: "brgen")
+    room.join!(author)
+    line = room.messages.create!(sender: author, message_type: "text", content: "Noen ved Bryggen?")
+    room.messages.create!(sender: author, message_type: "text", content: "Hallo?", parent_id: line.id)
+
+    sign_in_member(create_member("leser_#{SecureRandom.hex(3)}"))
+    get channel_path("brgen", reply_to: line.id)
+
+    assert_response :success
+    refute_includes response.body, author.username
+    refute_includes response.body, %(data-sender-id="#{author.id}")
+    assert_select "#message_#{line.id} .msg_actions a[data-action=?]", "message-reply#start"
+    assert_select "#new_message input[name='message[parent_id]'][value='#{line.id}']"
+    assert_select "#message_#{line.id} article[data-from=peer]"
+  end
+
+  # The thread page lists its members by name, and it opened for a channel too.
+  test "a channel opened as a conversation goes to the channel" do
+    reader = create_member("leser_#{SecureRandom.hex(3)}")
+    sign_in_member(reader)
+    get channel_path("brgen")
+    room = Conversation.find_by!(slug: "brgen")
+
+    get conversation_path(room, reply_to: 5)
+    assert_redirected_to channel_path("brgen", reply_to: 5)
+  end
+
   test "show unknown slug redirects" do
     get channel_path("no-such-room")
     assert_redirected_to channels_path
@@ -119,5 +152,15 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal 1, response.body.scan('id="new_message"').size
     end
+  end
+
+  private
+
+  def create_member(name)
+    User.strict_loading(false).create!(email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false)
+  end
+
+  def sign_in_member(user)
+    post session_path, params: { email_address: user.email_address, password: "password123" }
   end
 end

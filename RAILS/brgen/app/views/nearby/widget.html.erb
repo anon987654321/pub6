@@ -2,6 +2,13 @@
   <% if @conversation.present? && Current.user.present? %>
     <%= turbo_stream_from @conversation %>
 
+    <%# A div of its own: Turbo keeps the waiting page's frame element and takes
+        only what is inside this one, so a controller on the frame would be lost.
+        Reply on a line fills the composer below. %>
+    <%= tag.div class: "nearby_chat_widget_frame",
+          data: { controller: "message-reply",
+                  message_reply_label_value: t("messages.replying_to", name: "%{name}"),
+                  message_reply_cancel_value: t("actions.cancel") } do %>
     <div class="nearby_chat_widget_mode" data-nearby-chat-target="mode">
       <% if @located %>
         <strong>#<%= ambient_chat_room_label %></strong>
@@ -30,7 +37,7 @@
         data-nearby-chat-target="log"
         data-controller="conversation-log"
         data-conversation-id="<%= @conversation.id %>"
-        data-conversation-log-viewer-id-value="<%= Current.user&.id %>"
+        data-conversation-log-viewer-id-value="<%= @conversation.member_key(Current.user&.id) %>"
         data-conversation-log-viewer-account-value="<%= authenticated? %>"
         data-conversation-log-unread-one-value="<%= t("messages.unread_one") %>"
         data-conversation-log-unread-other-value="<%= t("messages.unread_other") %>"
@@ -59,6 +66,7 @@
     </ul>
 
     <%= render "nearby/widget_composer", conversation: @conversation %>
+    <% end %>
   <% else %>
     <%# Soft guests are minted every request on brgen; this branch is recovery
         if identity or channel create failed — never a pure loading dead end. %>

@@ -14,7 +14,8 @@
   <%= stylesheet_link_tag "application" %>
   <%= javascript_importmap_tags %>
 </head>
-<body class="<%= body_surface_classes %>">
+<body class="<%= body_surface_classes %> playlist_embed">
+  <%= render "shared/icon_sprite" if icon_sprite? %>
   <main id="main-content"><%= yield %></main>
 </body>
 </html>

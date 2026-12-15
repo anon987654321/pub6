@@ -223,7 +223,7 @@ class MessagesController < ApplicationController
   # so NativePushJob never fired for one and a chat never reached a phone. Same
   # words and the same path on both, and one lock-screen thread per conversation.
   def notify_recipients(message)
-    payload = { title: Current.user.display_name, body: push_body_for(message), path: conversation_path(@conversation) }
+    payload = { title: @conversation.name_of(Current.user), body: push_body_for(message), path: conversation_path(@conversation) }
     native = Apns.configured?
     push_recipients.each do |recipient|
       Shared::Pushable.push_to(

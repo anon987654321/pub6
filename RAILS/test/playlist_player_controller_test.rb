@@ -57,6 +57,15 @@ class PlaylistPlayerControllerTest < Minitest::Test
     console.log(JSON.stringify(controller.scrubTarget.attributes))
   JS
 
+  # An empty src set on an audio element is a failed load.
+  EXTERNAL = <<~JS
+    let assigned = null
+    const audio = element({ duration: NaN, currentTime: 0, paused: true })
+    Object.defineProperty(audio, "src", { get: () => "", set: (value) => { assigned = value } })
+    player({ audioTarget: audio, srcValue: "", hasSrcValue: true })
+    console.log(JSON.stringify({ assigned }))
+  JS
+
   SKIP_BUTTONS = <<~JS
     const controller = player()
     play(controller)
@@ -87,6 +96,10 @@ class PlaylistPlayerControllerTest < Minitest::Test
     out, status = Open3.capture2e("node", "--input-type=module", stdin_data: program)
     assert status.success?, out
     JSON.parse(out.lines.last)
+  end
+
+  def test_a_track_in_its_own_frame_loads_nothing_into_the_audio_element
+    assert_nil run_page(EXTERNAL).fetch("assigned")
   end
 
   def test_the_scrub_slider_speaks_the_position_in_seconds

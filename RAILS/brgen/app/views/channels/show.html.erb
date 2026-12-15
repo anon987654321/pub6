@@ -4,7 +4,10 @@
     way out of it. %>
 <section class="messenger_window" aria-label="<%= t("messages.title") %>">
   <%= render "conversations/rooms_rail" %>
-  <%= turbo_frame_tag "messenger-pane", class: "messenger_pane" do %>
+  <%= turbo_frame_tag "messenger-pane", class: "messenger_pane",
+        data: { controller: "message-reply",
+                message_reply_label_value: t("messages.replying_to", name: "%{name}"),
+                message_reply_cancel_value: t("actions.cancel") } do %>
   <% spec = Conversation::CHANNELS[@conversation.slug] || {} %>
   <% content_for :title, @conversation.channel_title %>
 
@@ -36,7 +39,7 @@
         data-controller="conversation-log conversation-catch-up"
         data-conversation-id="<%= @conversation.id %>"
         data-conversation-catch-up-url-value="<%= conversation_messages_path(@conversation) %>"
-        data-conversation-log-viewer-id-value="<%= Current.user&.id %>"
+        data-conversation-log-viewer-id-value="<%= @conversation.member_key(Current.user&.id) %>"
         data-conversation-log-viewer-account-value="<%= authenticated? %>"
         data-conversation-log-unread-one-value="<%= t("messages.unread_one") %>"
         data-conversation-log-unread-other-value="<%= t("messages.unread_other") %>"
@@ -50,11 +53,11 @@
 
     <p id="typing-indicator" role="status" data-controller="typing"
        data-typing-conversation-id-value="<%= @conversation.id %>"
-       data-typing-viewer-value="<%= Current.user&.id %>"></p>
+       data-typing-viewer-value="<%= @conversation.member_key(Current.user&.id) %>"></p>
 
     <% if Current.user.present? %>
       <% handle = Current.user.channel_handle %>
-      <%= render "channels/composer", conversation: @conversation, message: @message %>
+      <%= render "channels/composer", conversation: @conversation, message: @message, reply_to: @reply_to %>
       <p>
         <%= t("chat.posting_as") %> <%= tag.strong handle %><% if Current.user.guest? %> — <%= t("chat.no_signup") %><% end %>.
       </p>

@@ -1,0 +1,13 @@
+<%# locals: (reply_to:, conversation:) %>
+<%# The referent travels in the form, so a reply is still a reply after a
+    reload — and the line says what is being answered, because a reply with
+    no visible referent is one nobody can follow.
+
+    Above the box rather than below it: it qualifies what you are about
+    to type, and it was printing after the field it qualifies. %>
+<p class="msg_reply_context" data-message-reply-line>
+  <%= t("messages.replying_to", name: conversation.name_of(reply_to.sender)) %>:
+  <%= truncate(reply_to.content.to_s, length: 60) %>
+  <%= link_to t("actions.cancel"), conversation_path(conversation) %>
+</p>
+<%= hidden_field_tag "message[parent_id]", reply_to.id, id: nil, data: { message_reply_parent: true } %>

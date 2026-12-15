@@ -22,7 +22,6 @@ export default class extends Controller {
     trackComments: { type: Object, default: {} },
     showArtwork: { type: Boolean, default: true },
     compact: { type: Boolean, default: false },
-    hideBranding: { type: Boolean, default: false },
     untitledLabel: String,
     unknownArtistLabel: String,
     // Every word the player writes after the first click, in the page's locale.
@@ -85,7 +84,9 @@ export default class extends Controller {
     this.boundHandOff = event => this.#handOff(event)
     document.addEventListener("turbo:before-render", this.boundHandOff)
 
-    if (this.hasSrcValue && this.hasAudioTarget && !this.audioTarget.src) {
+    // A track that plays in its own frame has an empty src, and setting that on
+    // the audio element is a failed load: the player said so over a track that worked.
+    if (this.srcValue && this.hasAudioTarget && !this.audioTarget.src) {
       this.audioTarget.src = this.srcValue
     }
 
@@ -332,12 +333,14 @@ export default class extends Controller {
       if (embed) this.embedTarget.src = embed
       else this.embedTarget.removeAttribute("src")
       this.embedTarget.hidden = !embed
+      this.element.classList.toggle("is_external", !!embed)
     }
 
     if (this.hasTitleTarget) this.titleTarget.textContent = title || this.untitledLabelValue
     if (this.hasArtistTarget) this.artistTarget.textContent = artist || this.unknownArtistLabelValue
     if (this.hasArtworkTarget && artwork) {
       this.artworkTarget.src = artwork
+      this.artworkTarget.alt = title ?? ""
       this.artworkTarget.hidden = false
     } else if (this.hasArtworkTarget) {
       this.artworkTarget.hidden = true

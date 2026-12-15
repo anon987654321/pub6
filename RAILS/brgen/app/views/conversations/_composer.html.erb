@@ -18,20 +18,7 @@
               } do |f| %>
   <%# message-reply writes the same line and hidden field here when Reply is
       pressed with JavaScript; this server copy is the ?reply_to= path. %>
-  <% if reply_to %>
-    <%# The referent travels in the form, so a reply is still a reply after a
-        reload — and the line says what is being answered, because a reply with
-        no visible referent is one nobody can follow.
-
-        Above the box rather than below it: it qualifies what you are about
-        to type, and it was printing after the field it qualifies. %>
-    <p class="msg_reply_context" data-message-reply-line>
-      <%= t("messages.replying_to", name: reply_to.sender.display_name) %>:
-      <%= truncate(reply_to.content.to_s, length: 60) %>
-      <%= link_to t("actions.cancel"), conversation_path(conversation) %>
-    </p>
-    <%= f.hidden_field :parent_id, value: reply_to.id, data: { message_reply_parent: true } %>
-  <% end %>
+  <%= render "messages/reply_context", reply_to: reply_to, conversation: conversation if reply_to %>
 
   <%# One box: attach, record, type, send. The four were a stacked field, a
       visually-hidden label, a paragraph holding the recorder and a second

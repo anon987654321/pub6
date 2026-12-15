@@ -55,6 +55,15 @@ class MessagePushTest < ActionDispatch::IntegrationTest
     assert_equal "/conversations/#{@group.id}", sent.first[:path]
   end
 
+  # People in a channel go by handle, and its push carried their real name.
+  test "a channel's push names its sender by handle" do
+    @group = Conversation.find_or_create_channel("brgen", city: City.find_by!(domain: "brgen.no"))
+    [ @sender, @reader ].each { |person| @group.join!(person) }
+    sent = native_pushes_for(content: "Noen ved Bryggen?", message_type: "text")
+
+    assert_equal [ @sender.channel_handle ], sent.map { |payload| payload[:title] }.uniq
+  end
+
   test "a photo says it is a photo on the lock screen" do
     photo = Rack::Test::UploadedFile.new(StringIO.new("GIF89a"), "image/gif", true, original_filename: "kart.gif")
     sent = native_pushes_for(content: "", message_type: "text", attachment: photo)

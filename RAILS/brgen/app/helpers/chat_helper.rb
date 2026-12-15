@@ -50,13 +50,12 @@ module ChatHelper
     end)
   end
 
-  # Typer id => name as the thread shows it. A public channel names its humans
+  # Typer key => name as the thread shows it. A public channel names its humans
   # by channel handle, never a username.
   def typing_names(conversation)
     active = conversation.typing_indicators.active
     typers = active.includes(:user).map(&:user)
-    channel = conversation.slug.present?
-    typers.to_h { |user| [ user.id, channel ? user.channel_handle : user.display_name ] }
+    typers.to_h { |user| [ conversation.member_key(user.id), conversation.name_of(user) ] }
   end
 
   def typing_sentence(names)

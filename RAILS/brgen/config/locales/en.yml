@@ -1180,6 +1180,7 @@ en:
     source: Source
     expires_at: Expires at
     embed_code: Embed code
+    embed_source: "%{name} on brgen"
     comment_at_time: Comment at this time…
     role: Role
     style: Style

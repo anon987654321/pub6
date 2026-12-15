@@ -1186,6 +1186,7 @@ nb:
     source: Kilde
     expires_at: Utløper
     embed_code: Innbyggingskode
+    embed_source: "%{name} på brgen"
     comment_at_time: Kommenter her…
     role: Rolle
     style: Stil

@@ -122,6 +122,18 @@ class Conversation
 
     def channel? = slug.present?
 
+    # What a page calls a person so the browser can tell the reader's own lines
+    # from the rest. In a channel people are anonymous, and a user id leads to a
+    # profile, so there it is a code that means nothing outside the room.
+    def member_key(user_id)
+      return user_id unless channel? && user_id
+
+      Shared::AnonHandle.digest("channel", id, user_id)[0, 16]
+    end
+
+    # The name a person goes by here.
+    def name_of(user) = channel? ? user.channel_handle : user.display_name
+
     def recent_active_count
       messages.where(created_at: (Time.current - ACTIVE_WINDOW_SECONDS)..).distinct.count(:sender_id)
     end

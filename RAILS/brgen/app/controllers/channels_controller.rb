@@ -49,6 +49,7 @@ class ChannelsController < ApplicationController
                                .order(:created_at).last(100).to_a
     end
     @message = Message.new
+    @reply_to = @messages.find { |line| line.id == params[:reply_to].to_i && !line.deleted? }
   end
 
   private

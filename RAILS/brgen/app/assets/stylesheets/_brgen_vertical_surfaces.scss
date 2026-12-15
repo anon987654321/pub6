@@ -1241,6 +1241,10 @@ body.vertical_playlist .playlist_details {
   background: var(--color-elevated);
 }
 
+.playlist_embed_frame[src*="youtube"] {
+  aspect-ratio: 16 / 9;
+}
+
 .playlist_queue_item {
   width: 100%;
   display: grid;
@@ -1298,8 +1302,31 @@ body.vertical_playlist .playlist_details {
   border: 0;
 }
 
-.playlist_artwork__fallback {
-  background: var(--color-elevated);
+/* A track without a cover takes no room for one. */
+.playlist_artwork_wrap:has(.playlist_artwork[hidden]) {
+  display: none;
+}
+
+/* YouTube, Spotify and whyp.it bring their own controls in their own frame:
+   the waveform and clock here would stand at zero beside them, and play, stop
+   and volume cannot reach into that frame. Previous and next still can. */
+.playlist_app.is_external .playlist_waveform_canvas,
+.playlist_app.is_external .playlist_transport,
+.playlist_app.is_external .transport_button__primary,
+.playlist_app.is_external .transport_volume,
+.playlist_app.is_external .transport_button[data-action$="#stop"] {
+  display: none;
+}
+
+.playlist_embed .playlist_artwork_wrap {
+  width: min(50vw, 200px);
+}
+
+.playlist_embed_source {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px 96px;
+  font-size: var(--text-small);
 }
 
 .playlist_now_playing {
@@ -1343,6 +1370,10 @@ body.vertical_playlist .playlist_details {
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0;
+}
+
+.playlist_comment_form[hidden] {
+  display: none;
 }
 
 .playlist_comment_form input {

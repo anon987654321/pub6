@@ -10,7 +10,7 @@ export default class extends Controller {
   static values = { label: String, cancel: String }
 
   start(event) {
-    const form = this.element.querySelector("#new_message")
+    const form = this.element.querySelector("#new_message, #nearby_widget_message")
     if (!form) return
 
     event.preventDefault()
