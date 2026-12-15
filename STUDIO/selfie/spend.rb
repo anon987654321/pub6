@@ -3,8 +3,9 @@
 
 # What did the LoRA studio actually spend, and is it inside the envelope?
 #
-# Every training run appends to a private per-subject ledger
-# (.cache/training-spend.jsonl, studio.lora.training_spend.v1) and every film
+# Every training batch appends one record, with a result per subject, to the
+# private ledger beside the subject directories (.cache/training-spend.jsonl,
+# studio.lora.training_spend.v1; train.rb writes it) and every film
 # render writes a receipt beside it carrying the provider-reported cost when
 # the provider reported one. This tool walks those receipts - read-only - and
 # sums them per subject per month against billing.monthly_envelope_usd from
@@ -48,41 +49,50 @@ module Studio
       # receipts. Rows carry month (YYYY-MM) so any window can aggregate them.
       def rows_for(subject_directory, receipt_root: File.dirname(subject_directory))
         rows = []
-        return [{ "kind" => "training", "month" => "unknown", "cost_usd" => nil }] if File.symlink?(subject_directory)
+        return [unpriced_training_row] if File.symlink?(subject_directory)
 
         parent = File.realpath(File.dirname(subject_directory))
         subject_directory = File.join(parent, File.basename(subject_directory))
         receipt_root = File.realpath(receipt_root)
-        ledger = File.join(subject_directory, ".cache", "training-spend.jsonl")
+        ledger = File.join(parent, ".cache", "training-spend.jsonl")
         if File.file?(ledger) && File.realpath(ledger) == ledger
-          rows.concat(training_ledger_rows(ledger))
+          rows.concat(training_ledger_rows(ledger, File.basename(subject_directory)))
         elsif File.exist?(ledger) || File.symlink?(ledger)
-          rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
+          rows << unpriced_training_row
         end
 
         rows.concat(film_rows(subject_directory, receipt_root:))
       end
 
-      def training_ledger_rows(ledger)
-        File.readlines(ledger, chomp: true).filter_map do |line|
-          next if line.empty?
-
+      # A line nobody can read may hold anyone's spend, so it counts as an
+      # undated, unpriced row for every subject rather than vanishing.
+      def training_ledger_rows(ledger, subject)
+        File.readlines(ledger, chomp: true).reject(&:empty?).flat_map do |line|
           record = JSON.parse(line)
-          raise ArgumentError, "invalid training receipt" unless record.is_a?(Hash)
+          raise ArgumentError, "invalid training receipt" unless record.is_a?(Hash) && record["results"].is_a?(Array)
 
-          cost = record.dig("spend", "calculated_cost_usd_not_invoice")
-          cost = BigDecimal(cost.to_s) unless cost.nil?
-          cost = nil if cost && (!cost.finite? || cost.negative?)
-          {
-            "kind" => "training",
-            "month" => month_of(record["recorded_at"]),
-            "cost_usd" => cost,
-          }
+          record["results"].filter_map { |result| training_row(record, result, subject) }
         rescue JSON::ParserError, ArgumentError, TypeError
-          { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
+          [unpriced_training_row]
         end
       end
       private_class_method :training_ledger_rows
+
+      # One subject's share of a batch, or nil when the result is another
+      # subject's or never reached the provider.
+      def training_row(record, result, subject)
+        raise ArgumentError, "invalid training result" unless result.is_a?(Hash)
+        return unless result["subject"] == subject && result["provider_request_dispatched"]
+
+        cost = result.dig("billing", "calculated_cost_usd")
+        cost = BigDecimal(cost.to_s) unless cost.nil?
+        cost = nil if cost && (!cost.finite? || cost.negative?)
+        { "kind" => "training", "month" => month_of(record["recorded_at"]), "cost_usd" => cost }
+      end
+      private_class_method :training_row
+
+      def unpriced_training_row = { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
+      private_class_method :unpriced_training_row
 
       # Historical renders sit beside the subject directories. Local motion
       # sidecars are not paid predictions; a copied prediction counts once.

@@ -7,6 +7,7 @@ require "tmpdir"
 
 begin
   require_relative "../spend"
+  require_relative "../train"
 rescue LoadError => error
   warn "skipping spend envelope tests: #{error.message}"
   return
@@ -22,11 +23,19 @@ class TestStudioLoraSpend < Minitest::Test
     costs.map { |cost| { "month" => "2026-11", "cost_usd" => cost } }
   end
 
-  def write_spend_receipt_fixtures(dir, subject, cache)
+  def training_result(subject, cost, dispatched: true)
+    { subject:, provider_request_dispatched: dispatched, billing: { calculated_cost_usd: cost } }
+  end
+
+  def write_spend_receipt_fixtures(dir, root, subject)
     File.write(File.join(subject, "train.yaml"), "schema: 1")
-    File.write(File.join(cache, "training-spend.jsonl"), [
-      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "2.50" }),
-      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "-2" }),
+    FileUtils.mkdir_p(File.join(root, ".cache"))
+    File.write(File.join(root, ".cache", "training-spend.jsonl"), [
+      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", results: [
+        training_result("sample", "2.50"), training_result("someone_else", "90"),
+        training_result("sample", "70", dispatched: false)
+      ]),
+      JSON.generate(recorded_at: "2026-11-25T00:00:00Z", results: [training_result("sample", "-2")]),
       "{"
     ].join("\n"))
     File.write(File.join(dir, "sample_film.mp4.json"), JSON.generate(
@@ -74,9 +83,8 @@ class TestStudioLoraSpend < Minitest::Test
     Dir.mktmpdir do |dir|
       root = File.join(dir, "lora")
       subject = File.join(root, "sample")
-      cache = File.join(subject, ".cache")
-      FileUtils.mkdir_p(cache)
-      write_spend_receipt_fixtures(dir, subject, cache)
+      FileUtils.mkdir_p(subject)
+      write_spend_receipt_fixtures(dir, root, subject)
       report = Spend.report(month: "2026-11", root:)
       row = report.fetch("subjects").fetch("sample")
       assert_equal "3.75", row.fetch("total_usd")
@@ -87,6 +95,24 @@ class TestStudioLoraSpend < Minitest::Test
       assert_equal false, report.fetch("subjects").fetch("jorgen").fetch("profile_present")
       assert_equal true, row.fetch("profile_present")
       assert_raises(ArgumentError) { Spend.report(month: "2026-13", root:) }
+    end
+  end
+
+  # The report reads the file the trainer writes, not a fixture of its own.
+  def test_the_trainers_own_ledger_reaches_the_report
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "lora")
+      FileUtils.mkdir_p(File.join(root, ".cache"), mode: 0o700)
+      runner = Studio::Lora::Training::Runner.new(client: Object.new, validator: Object.new, root:)
+      runner.send(:prepare_spend_ledger!)
+      runner.send(:append_spend_receipt!, {
+        "status" => "PARTIAL_FAILURE", "spend" => {},
+        "results" => [JSON.parse(JSON.generate(training_result("johann", "1.464000")))]
+      }, subjects: ["johann"])
+
+      subjects = Spend.report(root:).fetch("subjects")
+      assert_equal "1.464", subjects.fetch("johann").fetch("total_usd")
+      assert_equal "0.0", subjects.fetch("ragnhild").fetch("total_usd")
     end
   end
 
