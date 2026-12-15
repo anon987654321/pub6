@@ -1,7 +1,7 @@
 <% content_for :title, t("tv.shows_title") %>
 
 <div class="page_header">
-  <%= tag.h1 t("tv.shows_on", channel: @channel&.name || t("tv.city_tv", city: city_name)) %>
+  <%= tag.h1 t("tv.shows_on", channel: @channel.name) %>
 </div>
 
 <% if @shows.any? %>
@@ -19,5 +19,5 @@
   <%= render "shared/empty_state",
         title: t("empty.no_shows"),
         body: t("empty.no_shows_body"),
-        action: { label: t("tv.back_to_channel"), path: (@channel ? channel_path(@channel) : channels_path) } %>
+        action: { label: t("tv.back_to_channel"), path: channel_path(@channel) } %>
 <% end %>

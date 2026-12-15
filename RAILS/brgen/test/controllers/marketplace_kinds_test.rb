@@ -216,4 +216,28 @@ end
     assert_not detail.valid?
     assert_includes detail.errors.attribute_names, :salary_max_cents
   end
+
+  test "a listing sent with a look for its photos is published" do
+    sign_in_as(@lister)
+
+    assert_difference -> { Marketplace::Listing.count }, 1 do
+      post marketplace.listings_path, params: {
+        listing: { title: "Stol", description: "God stand", price_kroner: "400", kind: "goods", condition: "very_good",
+                   location: "Bergen", category_id: @category.id, preset: "portrait",
+                   photos: [ fixture_file_upload("tiny.png", "image/png") ] },
+      }
+    end
+    assert_equal "pending", Marketplace::Listing.find_by!(title: "Stol").photo_status
+  end
+
+  test "keeping a photo as it is leaves nothing pending" do
+    sign_in_as(@lister)
+    post marketplace.listings_path, params: {
+      listing: { title: "Bord", description: "God stand", price_kroner: "400", kind: "goods", condition: "very_good",
+                 location: "Bergen", category_id: @category.id, preset: "none",
+                 photos: [ fixture_file_upload("tiny.png", "image/png") ] },
+    }
+
+    assert_nil Marketplace::Listing.find_by!(title: "Bord").photo_status
+  end
 end

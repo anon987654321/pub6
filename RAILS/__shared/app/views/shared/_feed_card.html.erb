@@ -17,12 +17,13 @@
 %>
 
 <article class="feed_card <%= local_assigns[:class] %>" <%= local_assigns[:data_attributes] || "" %>>
+  <%# The name is beside it, so the picture says nothing of its own. %>
   <div class="feed_card_avatar">
     <% if local_assigns[:avatar_url].present? %>
-      <%= image_tag local_assigns[:avatar_url], class: "feed_card_avatar_img", alt: local_assigns[:name] || "avatar", width: 40, height: 40 %>
+      <%= image_tag local_assigns[:avatar_url], class: "feed_card_avatar_img", alt: "", width: 40, height: 40 %>
     <% else %>
       <% monogram = (local_assigns[:name] || "?").first.upcase %>
-      <div class="feed_card_avatar_placeholder monogram monogram__<%= monogram.ord % 6 %>" role="img" aria-label="<%= local_assigns[:name] || "Anonymous" %> monogram"><%= monogram %></div>
+      <div class="feed_card_avatar_placeholder monogram monogram__<%= monogram.ord % 6 %>" aria-hidden="true"><%= monogram %></div>
     <% end %>
   </div>
 

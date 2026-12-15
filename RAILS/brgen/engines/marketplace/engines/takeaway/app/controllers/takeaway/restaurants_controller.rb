@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Takeaway::RestaurantsController < Takeaway::BaseController
-    include StorefrontSearch
+  include StorefrontSearch
 
   allow_unauthenticated_access only: %i[index show]
   before_action :require_real_user, except: %i[index show]
@@ -49,8 +49,10 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
     @restaurant = result.restaurant
     redirect_to restaurant_path(@restaurant), notice: t("flash.takeaway.restaurant_created")
   rescue ActiveRecord::RecordInvalid => error
+    # The storefront is made first, so its refusal can arrive instead of the
+    # restaurant's own; the form shows what the restaurant is missing.
     @restaurant = error.record if error.record.is_a?(Takeaway::Restaurant)
-    @restaurant ||= Takeaway::Restaurant.new(restaurant_params)
+    @restaurant ||= Current.user.takeaway_restaurants.build(restaurant_params).tap(&:validate)
     render :new, status: :unprocessable_entity
   end
 
@@ -165,11 +167,11 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
     :name,
     :description,
     :address,
-    :city,
     :phone,
     :cuisine_type,
     :delivery_fee_cents,
     :min_order_cents,
+    :delivery_radius_km,
     :latitude,
     :longitude,
     :active,

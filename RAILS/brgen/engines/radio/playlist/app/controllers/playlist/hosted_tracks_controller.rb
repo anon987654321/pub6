@@ -57,7 +57,7 @@ class Playlist::HostedTracksController < Playlist::BaseController
   end
 
   def create
-    files = Array(params.dig(:track, :audio_file)).compact
+    files = Array(params.dig(:track, :audio_file)).compact_blank
     if files.size > 1
       saved, failed = files.map { |file| [ file, build_upload(file) ] }.partition { |_file, track| track.save }
       flash[:alert] = upload_failures(failed) if failed.any?

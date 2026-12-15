@@ -56,6 +56,9 @@ module Shared
 
     def new_attachments_within_limits
       attachment_changes.each do |name, change|
+        # Assigning "" is a request to remove the file, which has nothing to weigh.
+        next unless change.respond_to?(:blobs) || change.respond_to?(:blob)
+
         limits = KINDS.fetch(AttachmentLimits.kind_for(name))
         Array(change.respond_to?(:blobs) ? change.blobs : change.blob).each do |blob|
           attachment_limit_errors(name, blob, limits)

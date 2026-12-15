@@ -1,6 +1,6 @@
 <%# Fields for shared comments/_form — not rendered alone. %>
 <% if parent_id.present? %>
-  <%= hidden_field_tag :parent_id, parent_id %>
+  <%= hidden_field_tag :parent_id, parent_id, id: nil %>
 <% end %>
 <div class="field">
   <%# maxlength is not forwarded to the textarea any more. The field carries the

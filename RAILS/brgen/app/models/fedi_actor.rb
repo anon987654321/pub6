@@ -8,6 +8,8 @@
 # pointed at whoever is being impersonated.
 class FediActor < ApplicationRecord
   has_many :fedi_follows, dependent: :destroy
+  # The row is what stops an activity being handled twice, with or without its sender.
+  has_many :fedi_activities, dependent: :nullify
   has_many :followed_users, through: :fedi_follows, source: :user
 
   validates :uri, presence: true, uniqueness: true

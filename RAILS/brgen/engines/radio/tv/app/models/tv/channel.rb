@@ -14,6 +14,9 @@ class Tv::Channel < ApplicationRecord
                            inverse_of: :channel
   has_many :shows, class_name: "Tv::Show", foreign_key: :channel_id, dependent: :destroy,
                            inverse_of: :channel
+  # A stream belongs to whoever went live; the channel is only where it showed.
+  has_many :live_streams, class_name: "Tv::LiveStream", foreign_key: :channel_id, dependent: :nullify,
+           inverse_of: :channel
   has_many :broadcasts, class_name: "Tv::Broadcast", foreign_key: :tv_channel_id, dependent: :destroy,
                            inverse_of: :channel
   has_many :subscriptions, class_name: "Tv::Subscription", foreign_key: :tv_channel_id, dependent: :destroy,

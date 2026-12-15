@@ -20,8 +20,12 @@ module Marketplace
     belongs_to :owner, class_name: "User"
     belongs_to :place, optional: true
     has_many :listings, class_name: "Marketplace::Listing", dependent: :nullify
-    has_one :takeaway_restaurant, class_name: "Takeaway::Restaurant", dependent: :nullify
+    has_one :takeaway_restaurant, class_name: "Takeaway::Restaurant", foreign_key: :marketplace_store_id,
+            dependent: :nullify, inverse_of: :marketplace_store
+    # Both are money owed to somebody: the seller's payouts, and what partners
+    # have earned under the shop's programme.
     has_many :payouts, class_name: "Marketplace::Payout", dependent: :restrict_with_error
+    has_many :partner_programs, class_name: "Partner::Program", dependent: :restrict_with_error, inverse_of: :store
 
     validates :name, presence: true, length: { maximum: 160 }
     validates :slug, presence: true, uniqueness: true, length: { maximum: 180 }

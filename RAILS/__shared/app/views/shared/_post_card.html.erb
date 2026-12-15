@@ -20,8 +20,8 @@
 <% vote_score = local_assigns.fetch(:vote_score, post.respond_to?(:score) ? post.score : 0).to_i %>
 <% upvoted = local_assigns.fetch(:upvoted, false) %>
 <% downvoted = local_assigns.fetch(:downvoted, false) %>
-<% body_plain = strip_tags(content.to_s).squish %>
-<% derived_title = strip_tags(title.to_s).squish.presence || body_plain.truncate(88, separator: " ") %>
+<% body_plain = Shared::PlainText.from(content) %>
+<% derived_title = Shared::PlainText.from(title).presence || body_plain.truncate(88, separator: " ") %>
 <% more_label = local_assigns.fetch(:more_label, t("post.read_more")) %>
 <%# One element per id. The id is the frame's when the card is framed, here or
     by the caller, which passes article_id: nil. %>

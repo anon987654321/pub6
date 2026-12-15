@@ -327,4 +327,15 @@ class ConversationHandlingTest < ActionDispatch::IntegrationTest
     get conversations_path
     assert response.body.exclude?("Hei på deg")
   end
+
+  # Without JavaScript nothing fills the token in, and "" is one value to a
+  # unique index: the second message a person ever sent was a 500.
+  test "messages sent without a token are separate messages" do
+    sign_in_as(@user)
+
+    assert_difference -> { Message.count }, 2 do
+      send_message("første", token: "")
+      send_message("andre", token: "")
+    end
+  end
 end

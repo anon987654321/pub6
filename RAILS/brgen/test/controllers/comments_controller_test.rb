@@ -188,4 +188,22 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     post comments_path, params: { comment: { content: "til ingen" } }
     assert_response :not_found
   end
+
+  # Every reply form on a thread carried comment_content and parent_id, so the
+  # browser and every label resolved to the first.
+  test "each comment form on a thread has ids of its own" do
+    commenter = User.create!(email_address: "ids-#{SecureRandom.hex(4)}@example.com", password: "password12345",
+                             city: City.find_by!(domain: "brgen.no"), guest: false)
+    thread = ActsAsTenant.with_tenant(commenter.city) do
+      Post.create!(user: commenter, title: "Tråd", content: "…").tap do |post|
+        2.times { |i| Comment.create!(user: commenter, commentable: post, content: "Svar #{i}") }
+      end
+    end
+    host! "brgen.no"
+    post session_url, params: { email_address: commenter.email_address, password: "password12345" }
+    get post_path(thread)
+    ids = Nokogiri::HTML(response.body).css("[id]").map { |node| node["id"] }
+
+    assert_empty ids.tally.select { |_, count| count > 1 }
+  end
 end

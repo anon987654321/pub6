@@ -11,6 +11,7 @@ class Marketplace::Listing < ApplicationRecord
 
   include Shared::Reactable
   include Shared::Notifiable
+  include PhotoLook
   belongs_to :user
   belongs_to :store, class_name: "Marketplace::Store", optional: true
   belongs_to :category, class_name: "Marketplace::Category",
@@ -46,6 +47,7 @@ class Marketplace::Listing < ApplicationRecord
   has_many :events, class_name: "Marketplace::ListingEvent",
            foreign_key: :listing_id, dependent: :delete_all, inverse_of: :listing
   # The price trail the Omnibus anchor reads — see record_price_observation.
+  has_many :partner_clicks, class_name: "Partner::Click", dependent: :nullify, inverse_of: :listing
   has_many :price_observations, class_name: "Marketplace::ListingPriceObservation",
            foreign_key: :listing_id, dependent: :delete_all, inverse_of: :listing
   has_one :job_detail, class_name: "Marketplace::JobDetail", dependent: :destroy

@@ -267,7 +267,8 @@ class LocaleContractTest < Minitest::Test
   end
 
   # rails-i18n, ActiveModel and the form builder read these by convention.
-  FRAMEWORK_ROOTS = %w[errors activerecord activemodel time date datetime number helpers support i18n].freeze
+  # form_label_contract_test finds a key under attributes that no label uses.
+  FRAMEWORK_ROOTS = %w[attributes errors activerecord activemodel time date datetime number helpers support i18n].freeze
   KEY_LITERAL = /["'`:]([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)(?![\w.])/
   # A config file names a key as a bare YAML value.
   YAML_KEY_VALUE = /:[ \t]+([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)[ \t]*$/

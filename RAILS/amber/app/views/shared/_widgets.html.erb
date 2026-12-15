@@ -1,7 +1,7 @@
 <%# The shared search shell (pen vYroQxg), as every app's search wears it. %>
 <div class="search" data-controller="search-focus">
 <%= form_with url: ai_search_path, method: :get, class: "search_form", role: "search", local: true do |form| %>
-  <%= form.search_field :q, value: params[:q], placeholder: t("search.wardrobe_short"), aria: { label: t("search.wardrobe_short") } %>
+  <%= form.search_field :q, id: "widget_q", value: params[:q], placeholder: t("search.wardrobe_short"), aria: { label: t("search.wardrobe_short") } %>
 <%# tabindex -1: this submit exists only so the form posts on Enter, which
     implicit submission already does. Being focusable AND visually hidden made it
     a keyboard trap — keyboard_flow counted it both as a stop with no visible

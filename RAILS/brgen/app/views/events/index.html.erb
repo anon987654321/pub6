@@ -60,7 +60,7 @@
       last month to find tonight. %>
   <section aria-labelledby="events-past-heading">
     <%= tag.h2 t("events.past"), id: "events-past-heading" %>
-    <ul class="event_list feed_list" id="upcoming-events" role="list">
+    <ul class="event_list feed_list" role="list">
       <% @past.each do |event| %>
         <li><%= render "events/event", event: event %></li>
       <% end %>

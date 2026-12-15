@@ -308,4 +308,41 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#post_#{theirs.id}", 0
   end
+
+  # The form names a look for the photo, which is not a column: assigning it
+  # raised UnknownAttributeError, so every post sent with a look was a 500.
+  test "a look chosen for the photo is applied on create and on edit" do
+    author = User.create!(email_address: "post-look-#{SecureRandom.hex(4)}@example.com",
+                          password: "password12345", city: brgen_city, guest: false)
+    host! "brgen.no"
+    post session_url, params: { email_address: author.email_address, password: "password12345" }
+
+    assert_enqueued_with(job: PostproJob) do
+      post posts_url, params: { post: { title: "Med bilde", content: "Hei", preset: "portrait",
+                                        image: fixture_file_upload("tiny.png", "image/png") } }
+    end
+    created = ActsAsTenant.without_tenant { Post.find_by!(title: "Med bilde") }
+
+    assert_redirected_to post_path(created)
+    assert_enqueued_with(job: PostproJob, args: [ created.to_gid.to_s, "street", "image" ]) do
+      patch post_path(created), params: { post: { title: "Med bilde", preset: "street" } }
+    end
+  end
+
+  test "a title with an ampersand is escaped once, on the card and in what is stored" do
+    author = User.create!(email_address: "post-amp-#{SecureRandom.hex(4)}@example.com",
+                          password: "password12345", city: brgen_city, guest: false)
+    host! "brgen.no"
+    post session_url, params: { email_address: author.email_address, password: "password12345" }
+    post posts_url, params: { post: { title: "", content: "<p>Mat &amp; drikke</p>" } }
+
+    assert_equal "Mat & drikke", ActsAsTenant.without_tenant { author.posts.sole.title }
+
+    get posts_url
+
+    assert_select ".post_reading_title", text: "Mat & drikke"
+    assert_select "[data-share-title-value]", minimum: 1 do |shares|
+      assert_equal [ "Mat & drikke" ], shares.map { |share| share["data-share-title-value"] }.uniq
+    end
+  end
 end

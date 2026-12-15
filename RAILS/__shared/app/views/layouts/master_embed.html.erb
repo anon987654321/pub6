@@ -12,6 +12,7 @@
 <body>
   <a class="skip_link" href="#main-content"><%= t("skip_to_content") %></a>
   <main id="main-content">
+  <%= tag.h1 master_embed_title, class: "visually_hidden" %>
   <%= link_to t("master.open_full"), master_web_url,
         class: "master_embed_open", target: "_blank", rel: "noopener noreferrer" %>
   <iframe

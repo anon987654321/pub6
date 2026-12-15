@@ -35,7 +35,6 @@ nb:
     channel_actions_aria: "Kanalhandlinger"
     channel_results_aria: "Resultater for TV-kanaler"
     channels_empty_body: "Kanaler dukker opp her når noen publiserer."
-    city_tv: "%{city} TV"
     discussion: "Diskusjon"
     live_stream_created: "Direktesending opprettet"
     live_stream_deleted: "Direktesending fjernet"

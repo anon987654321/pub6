@@ -83,11 +83,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
     @listing = Current.user.marketplace_listings.build(permitted)
     assign_listing_source(@listing, source, store_id)
     if @listing.errors.empty? && @listing.save
-      preset = params[:listing][:preset].presence
-      if preset && @listing.photos.attached?
-        @listing.mark_photo_status!("pending")
-        PostproJob.perform_later(@listing.to_gid.to_s, preset, "photos")
-      end
+      @listing.apply_look_to(:photos)
       Shared::DomainEvent.record!(
         actor: Current.user, action: "listing.created", subject: @listing,
         source_vertical: "marketplace", locality: @listing.location

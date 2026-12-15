@@ -12,6 +12,7 @@ class Post < ApplicationRecord
   include Shared::Reactable
   include Shared::MediaProcessable
   include Shared::LinkEmbeddable
+  include PhotoLook
   embeds_links_from :content
   tracks_activity created: "PostCreated", source_vertical: "social", actor: :user
 
@@ -36,6 +37,7 @@ class Post < ApplicationRecord
   belongs_to :neighborhood, optional: true
 
   has_many :reposts, dependent: :destroy
+  has_many :bookmarks, dependent: :destroy
   has_many :reposters, through: :reposts, source: :user
   # The same content in a second community, with its own comment thread. A
   # repost is the other act: it boosts into followers' timelines and belongs to
@@ -259,7 +261,7 @@ class Post < ApplicationRecord
   end
 
   def reading_time_minutes
-    text = ActionView::Base.full_sanitizer.sanitize(content.to_s)
+    text = Shared::PlainText.from(content)
     words = text.scan(/[[:alnum:]]+(?:['-][[:alnum:]]+)*/).size
     return 0 if words.zero?
 

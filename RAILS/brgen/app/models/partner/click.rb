@@ -11,6 +11,8 @@ class Partner::Click < ApplicationRecord
   belongs_to :membership, class_name: "Partner::Membership"
   belongs_to :listing, class_name: "Marketplace::Listing", optional: true
   belongs_to :user, optional: true
+  # What was earned is the conversion's own record; the click only explains it.
+  has_many :conversions, class_name: "Partner::Conversion", dependent: :nullify, inverse_of: :click
 
   validates :occurred_at, :expires_at, presence: true
 

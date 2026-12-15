@@ -1,0 +1,62 @@
+# What a form calls a field when its model has no name of its own for it.
+nb:
+  attributes:
+    acquisition_date: Anskaffet
+    address: Adresse
+    album: Album
+    artist: Artist
+    artwork: Omslagsbilde
+    attachment: Vedlegg
+    attribution_hours: Sporingsvindu (timer)
+    auto_approve_partners: Godkjenn partnere automatisk
+    available: Tilgjengelig
+    avatar: Profilbilde
+    banner: Banner
+    bio: Om deg
+    body: Tekst
+    brand: Merke
+    category: Kategori
+    color: Farge
+    commission_model: Provisjonsmodell
+    commission_rate: Provisjonssats
+    condition: Tilstand
+    cuisine_type: Kjøkken
+    decision: Avgjørelse
+    description: Beskrivelse
+    display_name: Visningsnavn
+    expires_at: Utløper
+    handle: Brukernavn
+    hold_days: Dager før utbetaling
+    item_id: Plagg
+    latitude: Breddegrad
+    legal_name: Juridisk navn
+    location: Sted
+    longitude: Lengdegrad
+    material: Materiale
+    merchant: Butikk
+    name: Navn
+    notes: Notater
+    occasion: Anledning
+    organisation_number: Organisasjonsnummer
+    phone: Telefon
+    photos: Bilder
+    privacy: Synlighet
+    purchase_date: Kjøpsdato
+    rating: Vurdering
+    reason_kept: Hvorfor du beholder det
+    recipient_id: Mottaker
+    scheduled_at: Starter
+    season: Sesong
+    size: Størrelse
+    source_type: Kilde
+    source_url: Lenke til kilden
+    status: Status
+    terms: Vilkår
+    thumbnail: Miniatyrbilde
+    title: Tittel
+    url: Lenke
+    vegan: Vegansk
+    vegetarian: Vegetarisk
+    vehicle_type: Kjøretøy
+    vertical: Type butikk
+    video_file: Video

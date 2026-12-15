@@ -1827,6 +1827,7 @@ en:
   share:
     photo_title: "Shared photo"
     video_title: "Shared video"
+    text_title: "Shared draft"
   flash:
     share_nothing: "There is nothing to share."
     share_limits: "Use up to five images and one video."

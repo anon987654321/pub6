@@ -14,7 +14,7 @@ module Shared
              resource.try(:content) ||
              resource.try(:body) ||
              resource.try(:bio)
-      strip_tags(text.to_s).squish.truncate(160).presence || fallback
+      Shared::PlainText.from(text).truncate(160).presence || fallback
     end
 
     # The one canonical: rel=canonical, og:url and the last breadcrumb all read

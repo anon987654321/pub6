@@ -16,7 +16,7 @@
   <div class="field"><%= f.label :occasion %><%= f.text_field :occasion %></div>
   <%# The controller defaults to .nested-form-wrapper; the wrappers are .nested_form_wrapper. %>
   <section data-controller="nested-form" data-nested-form-wrapper-selector-value=".nested_form_wrapper">
-    <%= tag.h3 t("outfits.items_heading") %>
+    <%= tag.h2 t("outfits.items_heading") %>
     <% item_options = outfit_item_options %>
     <template data-nested-form-target="template">
       <%= f.fields_for :outfit_items, OutfitItem.new, child_index: "NEW_RECORD" do |outfit_item_fields| %>

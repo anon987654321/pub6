@@ -7,6 +7,7 @@ class Tv::Video < ApplicationRecord
   include Shared::MediaProcessable
   include Shared::Reactable
   include Shared::Notifiable
+  include PhotoLook
   include Tv::ChannelTenanted
 
   belongs_to :channel, class_name: "Tv::Channel", foreign_key: :tv_channel_id, inverse_of: :videos
@@ -15,6 +16,8 @@ class Tv::Video < ApplicationRecord
                            inverse_of: :video
   has_many :video_notes, class_name: "Tv::VideoNote", foreign_key: :video_id, dependent: :destroy, inverse_of: :video
   has_many :comments, class_name: "Tv::Comment", dependent: :destroy
+  # An episode keeps its place in the running order without its video.
+  has_many :episodes, class_name: "Tv::Episode", foreign_key: :video_id, dependent: :nullify, inverse_of: :video
   # The audio this clip is built on, and — when it answers another clip — the
   # one it answers. Both nullable: most videos carry their own sound and answer
   # nothing.

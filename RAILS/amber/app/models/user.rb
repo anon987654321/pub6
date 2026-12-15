@@ -17,6 +17,16 @@ class User < ApplicationRecord
   has_many :encounters_as_partner, class_name: "Encounter", foreign_key: :partner_id,
                                      dependent: :nullify, inverse_of: :partner
   has_many :comments, dependent: :destroy
+  notification_class = defined?(::Notification) ? "::Notification" : "Shared::Notification"
+  has_many :notifications, class_name: notification_class, dependent: :destroy, inverse_of: :user
+  has_many :notifications_as_actor, class_name: notification_class, foreign_key: :actor_id,
+           dependent: :nullify, inverse_of: :actor
+  has_many :wear_logs, dependent: :destroy
+  # A report is about what it names, and stands without whoever sent or read it.
+  has_many :review_cases_reported, class_name: "Shared::ReviewCase", foreign_key: :reporter_id,
+           dependent: :nullify, inverse_of: :reporter
+  has_many :review_cases_reviewed, class_name: "Shared::ReviewCase", foreign_key: :reviewer_id,
+           dependent: :nullify, inverse_of: :reviewer
   # votes.user_id is a foreign key: without the cascade, deleting a voter is a 500.
   has_many :votes, dependent: :destroy
   # reactions.user_id is one too, since Reaction became a model (57f30ee2f).

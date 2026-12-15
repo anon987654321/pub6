@@ -11,6 +11,7 @@ class Dating::Profile < ApplicationRecord
   belongs_to :user
   belongs_to :neighborhood, optional: true
   has_many :verifications, class_name: "Dating::Verification", dependent: :destroy
+  has_many :daily_picks, class_name: "Dating::DailyPick", dependent: :destroy
   # Denormalised from the accepted verification: every deck card reads it.
   scope :verified, -> { where.not(verified_at: nil) }
 

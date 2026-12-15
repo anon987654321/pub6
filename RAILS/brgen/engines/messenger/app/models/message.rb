@@ -51,6 +51,9 @@ class Message < ApplicationRecord
   validates :content, length: { maximum: MAX_LENGTH }
   # A token is a name for one attempt, not content: bounded so a client cannot
   # park a large string in an indexed column.
+  # A form sent without JavaScript posts "", which the unique index would hold
+  # to one message per sender.
+  normalizes :client_token, with: ->(token) { token.presence }
   validates :client_token, length: { maximum: 64 }, allow_nil: true
   validates :message_type, inclusion: { in: %w[text image file audio] }
 

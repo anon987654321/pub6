@@ -171,6 +171,9 @@ nb:
     restaurant_store_created: "Butikken er opprettet. Fullfør restaurantprofilen nå."
     store_updated: Butikken er oppdatert
     store_deleted: Butikken er fjernet
+    address_in_use: Adressen er i bruk på en bestilling som ikke er levert ennå.
+    delivery_address: Leveringsadresse
+    store_not_deleted: Butikken har utbetalinger eller et partnerprogram og kan ikke fjernes.
     store_not_allowed: Bare eieren kan endre denne butikken
     card_label: "%{title}, %{price}"
     update_quantity: Oppdater

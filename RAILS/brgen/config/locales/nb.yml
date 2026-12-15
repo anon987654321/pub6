@@ -1837,6 +1837,7 @@ nb:
   share:
     photo_title: "Delt bilde"
     video_title: "Delt video"
+    text_title: "Delt utkast"
   flash:
     share_nothing: "Det er ingenting å dele."
     share_limits: "Bruk opptil fem bilder og én video."

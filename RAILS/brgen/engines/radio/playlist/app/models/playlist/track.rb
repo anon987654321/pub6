@@ -18,6 +18,13 @@ class Playlist::Track < ApplicationRecord
            foreign_key: :track_id, dependent: :destroy, inverse_of: :track
   has_many :audio_versions, class_name: "Playlist::AudioVersion",
            foreign_key: :track_id, dependent: :destroy, inverse_of: :track
+  has_many :set_tracks, class_name: "Playlist::SetTrack",
+           foreign_key: :playlist_track_id, dependent: :destroy, inverse_of: :track
+  # A party and a sketch are somebody else's and go on without the track.
+  has_many :listening_parties, class_name: "Playlist::ListeningParty",
+           foreign_key: :current_track_id, dependent: :nullify, inverse_of: :current_track
+  has_many :dilla_sketches, class_name: "Playlist::DillaSketch",
+           foreign_key: :track_id, dependent: :nullify, inverse_of: :track
   has_one_attached :audio_file
   has_one_attached :artwork
   after_commit :enqueue_audio_analysis, on: %i[create update]

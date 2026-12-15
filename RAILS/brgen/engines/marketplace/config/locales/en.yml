@@ -171,6 +171,9 @@ en:
     restaurant_store_created: "Store created. Complete its restaurant profile next."
     store_updated: Store updated
     store_deleted: Store removed
+    address_in_use: This address is on an order that has not arrived yet.
+    delivery_address: Delivery address
+    store_not_deleted: The store has payouts or a partner programme and cannot be removed.
     store_not_allowed: Only the owner can change this store
     card_label: "%{title}, %{price}"
     update_quantity: Update

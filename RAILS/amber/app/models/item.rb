@@ -25,6 +25,11 @@ class Item < ApplicationRecord
   has_many :wear_logs, dependent: :destroy
   has_many :affiliate_links, dependent: :destroy
   has_many :declutter_challenges, dependent: :destroy
+  has_many :wardrobe_items, dependent: :destroy
+  has_many :creator_wardrobe_items, dependent: :destroy
+  has_many :recommendations, dependent: :destroy
+  # What somebody wrote about a garment outlives it.
+  has_many :posts, dependent: :nullify
   # packing_list_items carries a foreign key to items and nothing here declared
   # it, so deleting a garment that was on any packing list raised
   # ActiveRecord::InvalidForeignKey. destroy rather than nullify: a packing entry

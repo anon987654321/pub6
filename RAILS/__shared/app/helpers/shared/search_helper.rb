@@ -48,7 +48,7 @@ module Shared
       slot = suggestions ? tag.div(id: suggestions) : "".html_safe
 
       frame = turbo_frame_tag(frame_id, data: { turbo_action: "replace" }) do
-        tag.div(render(results_partial), id: target, role: "region", aria: { label: "#{label} results" })
+        tag.div(render(results_partial), id: target, role: "region", aria: { label: t("search.results_for_label", label:) })
       end
       slot + frame
     end

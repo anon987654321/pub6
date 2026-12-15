@@ -87,6 +87,22 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # url_for(page: 2) keeps only the path, so page two of a filtered list was
+  # page two of everything.
+  test "the pager keeps what the reader filtered by" do
+    ActsAsTenant.with_tenant(@city) do
+      reader = user("pager-filter")
+      author = user("pager-filter-author")
+      OVERFLOW.times do |i|
+        Bookmark.create!(user: reader, post: Post.create!(user: author, title: "Filtered #{i}", content: "…"))
+      end
+      sign_in(reader)
+      get saved_path, params: { q: "kaffe", page: 2 }
+
+      assert_select "nav.pager a[rel=prev][href=?]", saved_path(page: 1, q: "kaffe")
+    end
+  end
+
   # The pager is the one piece shared across three apps on two pagy majors. It
   # uses page/pages/next only; `prev` is `previous` in pagy 43 and would raise.
   test "the pager renders on a pagy 43 app without calling a pagy 9 helper" do

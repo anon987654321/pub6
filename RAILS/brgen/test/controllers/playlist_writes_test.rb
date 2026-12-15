@@ -214,4 +214,12 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-controller=radio-tunnel]"
   end
+
+  # The file field always posts an empty part beside the chosen files.
+  test "a hosted track without a file comes back as a form" do
+    sign_in_as(@owner)
+    post playlist.hosted_tracks_path, params: { track: { title: "", artist: "", audio_file: [ "" ] } }
+
+    assert_response :unprocessable_entity
+  end
 end

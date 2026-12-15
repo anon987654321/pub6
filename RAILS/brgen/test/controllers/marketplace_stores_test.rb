@@ -131,4 +131,16 @@ class MarketplaceStoresTest < ActionDispatch::IntegrationTest
   ensure
     ENV["STRIPE_SECRET_KEY"] = prior if prior
   end
+
+  # Payouts block the deletion; the page said "deleted" anyway.
+  test "a shop that cannot be deleted says so" do
+    payout_for_delivery(1.day.ago)
+    sign_in_as(@owner)
+
+    assert_no_difference(-> { Marketplace::Store.count }) { delete marketplace.shop_path(@store.slug) }
+    assert_redirected_to marketplace.shop_path(@store.slug)
+    assert_predicate flash[:alert], :present?
+    assert_nil flash[:notice]
+    assert_equal @store.id, @listing.reload.store_id
+  end
 end

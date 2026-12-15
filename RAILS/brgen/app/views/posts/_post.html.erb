@@ -168,7 +168,7 @@
     <%= render "shared/post_card",
           post: post,
           name: (post.attributed? ? post.author_name : t("chat.anon")),
-          handle: (post.community ? "@#{post.community.slug}" : nil),
+          handle: ("@#{post.community.slug}" if post.community&.slug.present?),
           time: post_time_slot,
           title: post.title,
           content: post.content,

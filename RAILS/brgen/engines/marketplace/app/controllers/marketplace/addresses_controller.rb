@@ -37,8 +37,10 @@ class Marketplace::AddressesController < Marketplace::BaseController
   end
 
   def destroy
-    Current.user.marketplace_addresses.find(params[:id]).destroy
-    redirect_back fallback_location: addresses_path, notice: t("flash.marketplace.address_removed")
+    address = Current.user.marketplace_addresses.find(params[:id])
+    answer = address.destroy ? { notice: t("flash.marketplace.address_removed") }
+                             : { alert: address.errors.full_messages.to_sentence }
+    redirect_back fallback_location: addresses_path, **answer
   end
 
   private

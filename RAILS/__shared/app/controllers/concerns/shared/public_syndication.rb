@@ -24,7 +24,7 @@ module Shared
           public_feed_records.limit(LIMIT).each do |record|
             url = post_url(record)
             xml.item do
-              xml.title helpers.strip_tags(public_feed_title(record).to_s).squish.truncate(160)
+              xml.title Shared::PlainText.from(public_feed_title(record)).truncate(160)
               xml.link url
               xml.guid url, isPermaLink: true
               xml.pubDate record.created_at.rfc2822

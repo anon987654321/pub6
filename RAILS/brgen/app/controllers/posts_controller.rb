@@ -103,8 +103,7 @@ class PostsController < ApplicationController
     if @post.save
       anon.record_post!
 
-      preset = post_params[:preset].presence
-      PostproJob.perform_later(@post.to_gid.to_s, preset) if preset && @post.image.attached?
+      @post.apply_look_to(:image)
       redirect_to @post, notice: t("flash.posted")
     else
       load_compose_choices
@@ -122,6 +121,7 @@ class PostsController < ApplicationController
       return render :edit, status: :unprocessable_entity
     end
 
+    @post.apply_look_to(:image)
     redirect_to @post, notice: t("flash.post_updated")
   end
 
@@ -168,7 +168,7 @@ class PostsController < ApplicationController
   def normalize_post_content!
     return unless @post.content.present?
 
-    plain = ActionController::Base.helpers.strip_tags(@post.content.to_s).squish
+    plain = Shared::PlainText.from(@post.content)
     tagged = @post.title.present? && @post.title.match?(/<[^>]+>/)
     if @post.title.blank? || tagged
       @post.title = (plain.presence || @post.title.to_s).truncate(300)
@@ -275,12 +275,12 @@ class PostsController < ApplicationController
 
   def share_title(media_kind: nil)
     raw = params[:title].presence || params[:text].presence || params[:url].presence
-    return ActionController::Base.helpers.strip_tags(raw.to_s).squish.truncate(300) if raw.present?
+    return Shared::PlainText.from(raw).truncate(300) if raw.present?
 
     case media_kind
     when :image then t("share.photo_title")
     when :video then t("share.video_title")
-    else "Shared draft"
+    else t("share.text_title")
     end
   end
 

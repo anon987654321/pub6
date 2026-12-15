@@ -59,8 +59,7 @@ class Tv::VideosController < Tv::BaseController
       # update!, not update_column: the counter cache on Tv::Sound#videos_count
       # is what the sounds list ranks by, and a column write does not touch it.
       @video.update!(sound: Tv::Sound.original_for(@video)) if @video.sound_id.nil?
-      preset = video_params[:preset].presence
-      PostproJob.perform_later(@video.to_gid.to_s, preset, "thumbnail") if preset && @video.thumbnail.attached?
+      @video.apply_look_to(:thumbnail)
       redirect_to video_path(@video), notice: t("flash.tv.video_uploaded")
     else
       render :new, status: :unprocessable_entity

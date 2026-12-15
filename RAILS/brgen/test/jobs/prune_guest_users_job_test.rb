@@ -44,6 +44,19 @@ class PruneGuestUsersJobTest < ActiveSupport::TestCase
                  "left #{User.where(id: ids).count} of #{over_one_batch} behind — batching stopped early again"
   end
 
+  test "a guest the ledger holds on to does not stop the others" do
+    paying = build_guest(created_at: 30.days.ago)
+    Shared::CommerceLedgerEntry.create!(user: paying, entry_type: Shared::CommerceLedgerEntry::ENTRY_TYPES.first,
+                                        entitlement: "brgen_plus", idempotency_key: SecureRandom.hex(8),
+                                        expires_at: 1.year.from_now)
+    stale = build_guest(created_at: 30.days.ago)
+
+    Shared::PruneGuestUsersJob.perform_now
+
+    assert User.exists?(paying.id), "a guest with a payment on record stays"
+    refute User.exists?(stale.id), "one guest that cannot go must not keep the rest"
+  end
+
   # A guest who has read a channel owns message_receipts, which carry an FK to
   # users. Without has_many on User the destroy raises FOREIGN KEY constraint
   # failed from SQLite and the job dies on the first batch containing one.

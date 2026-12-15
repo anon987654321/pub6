@@ -474,4 +474,38 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
                      "refusing deletion must explain why"
     assert Takeaway::Order.exists?(order.id)
   end
+
+  def restaurant_fields(**changes)
+    { name: "Nytt sted", address: "Torget 5", cuisine_type: "Norwegian", delivery_radius_km: 4 }.merge(changes)
+  end
+
+  # The form asked for a city as text. City is a record the page already knows,
+  # so a filled field raised AssociationTypeMismatch.
+  test "the owner opens a restaurant, with the radius they deliver to" do
+    sign_in_as(@diner)
+    get takeaway.new_restaurant_path
+
+    assert_select "[name='restaurant[city]']", 0
+
+    post takeaway.restaurants_path, params: { restaurant: restaurant_fields }
+    restaurant = Takeaway::Restaurant.find_by!(name: "Nytt sted")
+
+    assert_redirected_to takeaway.restaurant_path(restaurant)
+    assert_equal 4, restaurant.delivery_radius_km
+    assert_equal @city.id, restaurant.city_id
+    get takeaway.edit_restaurant_path(restaurant)
+
+    assert_select "[name='restaurant[city]']", 0
+  end
+
+  test "a restaurant without a name comes back with the reason" do
+    sign_in_as(@diner)
+
+    assert_no_difference -> { Marketplace::Store.count } do
+      post takeaway.restaurants_path, params: { restaurant: restaurant_fields(name: "") }
+    end
+    assert_response :unprocessable_entity
+    assert_select "section.errors li", /#{Takeaway::Restaurant.human_attribute_name(:name)}/
+    assert_select "[name='restaurant[address]'][value='Torget 5']"
+  end
 end

@@ -35,7 +35,6 @@ en:
     channel_actions_aria: "Channel actions"
     channel_results_aria: "TV channel results"
     channels_empty_body: "Channels will appear when creators publish."
-    city_tv: "%{city} TV"
     discussion: "Discussion"
     live_stream_created: "Live stream created"
     live_stream_deleted: "Live stream removed"

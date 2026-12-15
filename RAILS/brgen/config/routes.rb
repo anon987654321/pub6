@@ -58,11 +58,6 @@ Rails.application.routes.draw do
   get "food/about", to: "pages#about", as: :food_about,
       constraints: { subdomain: Brgen::DomainRegistry::MARKETPLACE_SUBDOMAINS }
 
-  jobs_constraint = lambda { |request|
-    session_id = request.cookie_jar.signed[:session_id]
-    session_id.present? && ::Session.exists?(id: session_id)
-  }
-
   TV_SUBDOMAINS = Brgen::DomainRegistry::TV_SUBDOMAINS
   DATING_SUBDOMAINS = Brgen::DomainRegistry::DATING_SUBDOMAINS
   RADIO_SUBDOMAINS = Brgen::DomainRegistry::RADIO_SUBDOMAINS
@@ -314,8 +309,6 @@ get "i/:token" => "invites#show", as: :invite
 
   resources(:email_subscriptions, only: %i[show create update destroy], param: :token) { post :one_click, on: :member }
   get "confirm_email/:token" => "email_subscriptions#confirm", as: :confirm_email_subscription
-
-  constraints(jobs_constraint) { mount SolidQueue::Engine, at: "/admin/jobs" }
 
   patch "location" => "locations#update", as: :location
   resources :push_subscriptions, only: %i[create destroy]

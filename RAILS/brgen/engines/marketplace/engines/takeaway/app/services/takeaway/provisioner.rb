@@ -22,7 +22,6 @@ module Takeaway
 
     def create_restaurant!
       raise ArgumentError, "restaurant owner is required" unless @owner&.persisted?
-      raise ArgumentError, "restaurant name is required" if @attributes[:name].to_s.strip.empty?
 
       ActiveRecord::Base.transaction do
         store = find_or_create_store!

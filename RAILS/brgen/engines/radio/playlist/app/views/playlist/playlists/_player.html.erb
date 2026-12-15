@@ -1,4 +1,4 @@
-<%# locals: (playlist:, tracks:, active_track: nil, playlist_name: nil, tracks_count: nil, plays_count: nil, color: "#00d4ff", comments: [], track_comments: {}, embedded: false, show_artwork: nil, compact: false, hide_branding: false) %>
+<%# locals: (playlist:, tracks:, active_track: nil, playlist_name: nil, tracks_count: nil, plays_count: nil, color: "#00d4ff", comments: [], track_comments: {}, embedded: false, titled: true, show_artwork: nil, compact: false, hide_branding: false) %>
 <% rows = tracks.map { |entry| entry.is_a?(Playlist::Track) ? entry : entry.track } %>
 <% active = active_track || rows.first %>
 <% heading = playlist_name || playlist.name %>
@@ -42,7 +42,8 @@
   data-playlist-player-load-error-label-value="<%= t("playlist.status_load_error") %>"
   data-playlist-player-play-refused-label-value="<%= t("playlist.status_play_refused") %>"
 >
-  <% unless local_assigns[:embedded] %>
+  <%# titled: false is a page with a heading of its own. %>
+  <% if local_assigns.fetch(:titled, true) && !local_assigns[:embedded] %>
 <header class="playlist_top">
     <hgroup>
       <h1 class="playlist_top_title" itemprop="name"><%= heading %></h1>

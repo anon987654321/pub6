@@ -160,4 +160,42 @@ class Marketplace::OrderFulfilmentTest < ActionDispatch::IntegrationTest
     assert_equal offer.id.to_s, form.at_css("input[name='order_id']")["value"]
     assert_equal "vipps", form.at_css("input[name='provider']")["value"]
   end
+
+  def address_on(order)
+    address = Marketplace::Address.create!(user: @buyer, recipient: "Kari Nordmann", line1: "Bryggen 1",
+                                           postcode: "5003", city_name: "Bergen", country_code: "NO", phone: "40000000")
+    checkout = @buyer.marketplace_checkouts.create!(marketplace_address: address, currency: "NOK")
+    order.update!(marketplace_checkout_id: checkout.id)
+    address
+  end
+
+  # The buyer typed it at checkout and no page ever showed it to the person
+  # holding the parcel.
+  test "the seller of a paid order reads where to send it" do
+    order = paid_order
+    address_on(order)
+    sign_in(@seller)
+    get marketplace.order_path(order)
+
+    assert_includes page.at_css(".order_fulfilment address").text, "Kari Nordmann, Bryggen 1, 5003 Bergen"
+
+    order.update!(payment_status: "unpaid", status: "pending")
+    get marketplace.order_path(order)
+
+    refute_includes response.body, "Bryggen 1", "an unpaid offer does not need the buyer's address"
+  end
+
+  test "the address stays until the parcel has arrived and can then be deleted" do
+    order = paid_order
+    address = address_on(order)
+    sign_in(@buyer)
+
+    assert_no_difference(-> { Marketplace::Address.count }) { delete marketplace.address_path(address) }
+    assert_equal I18n.t("marketplace.address_in_use"), flash[:alert]
+
+    order.update!(fulfilment_status: "delivered")
+
+    assert_difference(-> { Marketplace::Address.count }, -1) { delete marketplace.address_path(address) }
+    assert_nil @buyer.marketplace_checkouts.sole.marketplace_address_id
+  end
 end

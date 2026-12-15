@@ -7,6 +7,10 @@
     <dl class="order_meta">
       <%= tag.dt t("marketplace.fulfilment_status") %>
       <%= tag.dd tag.span(t("marketplace.fulfilment_statuses.#{order.fulfilment_status}"), class: "chip") %>
+      <% if (address = order.checkout&.marketplace_address) %>
+        <%= tag.dt t("marketplace.delivery_address") %>
+        <%= tag.dd tag.address(safe_join([ address.to_s, address.phone.presence ].compact, tag.br)) %>
+      <% end %>
       <% if order.tracking_code.present? %>
         <%= tag.dt t("marketplace.order_tracking") %>
         <%= tag.dd [ order.carrier.presence, order.tracking_code ].compact.join(": ") %>

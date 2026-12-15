@@ -16,14 +16,10 @@ module Shared
   module RichTextLength
     extend ActiveSupport::Concern
 
-    def self.plain(html)
-      ActionView::Base.full_sanitizer.sanitize(html.to_s).to_s
-    end
-
     class_methods do
       def validates_rich_text_length(attribute, maximum:)
         validate do
-          value = Shared::RichTextLength.plain(public_send(attribute))
+          value = Shared::PlainText.from(public_send(attribute))
           next if value.length <= maximum
 
           errors.add(attribute, :too_long, count: maximum)

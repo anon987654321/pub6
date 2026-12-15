@@ -33,18 +33,19 @@ module SearchHelper
     public_send(proxy).public_send(route, q: query, host: domain, subdomain: subdomain || marketplace_subdomain)
   end
 
-  # Mark the query consistently in result labels and excerpts.
+  # Mark the query consistently in result labels and excerpts. The text is
+  # escaped first: highlight sanitizes, which would drop a "<" and what follows.
   def search_highlight(text, query)
-    highlight(text.to_s, query, highlighter: '<mark>\1</mark>')
+    highlight(h(text), query, highlighter: '<mark>\1</mark>')
   end
 
   # The post's text around the first match. A post found by its title alone
   # shows the opening instead, so every row reads the same.
   def search_snippet(text, query)
-    plain = strip_tags(text.to_s).squish
+    plain = Shared::PlainText.from(text)
     return if plain.blank?
 
-    shown = excerpt(plain, query, radius: SNIPPET_RADIUS) || truncate(plain, length: SNIPPET_LENGTH)
+    shown = excerpt(plain, query, radius: SNIPPET_RADIUS) || plain.truncate(SNIPPET_LENGTH)
     search_highlight(shown, query)
   end
 end

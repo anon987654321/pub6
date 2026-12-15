@@ -5,8 +5,8 @@
   <%= hidden_field_tag :with, local_assigns[:with] if local_assigns[:with].present? %>
   <%= render "shared/errors", object: message if lookup_context.exists?("shared/errors", [], true) %>
   <div class="field">
-    <%= f.label :recipient_id %>
     <% if recipients.any? %>
+      <%= f.label :recipient_id %>
       <%= f.collection_select :recipient_id, recipients, :id, :display_name, include_blank: t("messages.choose_recipient") %>
     <% else %>
       <p><%= t("messages.no_recipients") %></p>

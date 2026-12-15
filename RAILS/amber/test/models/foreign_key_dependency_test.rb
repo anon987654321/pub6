@@ -1,34 +1,16 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "shared/foreign_key_examples"
 
-# destroy_cascade_test.rb asks whether a declared cascade can load what it must
-# delete. This asks the question one step earlier: whether the cascade is
-# declared at all.
-#
-# The schema has fifty-four foreign keys. Sixteen of them point at a parent
-# whose model declares no association with a `dependent:` option, and SQLite
-# enforces the constraint, so `parent.destroy` on any of those raises
-# ActiveRecord::InvalidForeignKey — a 500 on a delete button, not a validation
-# error a form can show.
-#
-# Three were reachable from ordinary use and are fixed:
-#
-#   delete an outfit you have worn      Outfit -> WearLog
-#   delete an outfit you have planned   Outfit -> PlannedOutfit
-#   delete a garment on a packing list  Item   -> PackingListItem
-#
-# The rest are recorded below rather than guessed at. Choosing between destroy
-# and nullify is a statement about what the record means once its parent is
-# gone, and that is not a decision to make in bulk.
+# Choosing between destroy and nullify is a statement about what a record means
+# once its parent is gone. The cases below are the ones a reader can reach.
 class ForeignKeyDependencyTest < ActiveSupport::TestCase
   setup do
     @user = User.strict_loading(false).create!(email_address: "fk@amber.test", password: "password123")
     @outfit = Outfit.create!(user: @user, name: "Rain day")
     @item = Item.create!(user: @user, title: "Wool coat", category: "Outerwear")
   end
-
-  # the three that were live 500s
 
   test "an outfit that has been worn can be deleted" do
     WearLog.create!(user: @user, item: @item, outfit: @outfit, worn_on: Date.current)
@@ -65,83 +47,41 @@ class ForeignKeyDependencyTest < ActiveSupport::TestCase
     assert PackingList.exists?(list.id), "losing a garment deleted the whole trip"
   end
 
-  # the inventory
+  test "a garment leaves the showcase, its care record and its suggestions with it" do
+    WardrobeItem.create!(user: @user, item: @item, condition: "good")
+    profile = CreatorProfile.create!(user: @user, display_name: "Vera", handle: "vera-#{SecureRandom.hex(3)}")
+    CreatorWardrobeItem.create!(creator_profile: profile, item: @item)
+    Recommendation.create!(user: @user, item: @item, kind: "repair", reason: "Loose button")
+    post = Post.create!(user: @user, item: @item, body: "My coat")
 
-  # Every foreign key whose parent model declares no dependent option. An entry
-  # is a statement that someone looked and left it; a gap that is not here is one
-  # that arrived unnoticed, and it is a 500 waiting on a delete button.
+    Item.find(@item.id).destroy!
+
+    assert_equal [ 0, 0, 0 ], [ WardrobeItem, CreatorWardrobeItem, Recommendation ].map(&:count)
+    assert_nil post.reload.item_id, "what somebody wrote outlives the garment"
+  end
+
+  test "an outfit leaves its posts and challenges behind and takes its suggestions" do
+    Recommendation.create!(user: @user, outfit: @outfit, kind: "outfit", reason: "Rain")
+    challenge = DeclutterChallenge.create!(user: @user, item: @item, outfit: @outfit)
+    post = Post.create!(user: @user, outfit: @outfit, body: "Rain day")
+
+    Outfit.find(@outfit.id).destroy!
+
+    assert_equal 0, Recommendation.count
+    assert_nil challenge.reload.outfit_id
+    assert_nil post.reload.outfit_id
+  end
+
+  # An entry here is a statement that someone looked and left it.
   KNOWN_GAPS = [
-    # Framework-owned. ActiveStorage deletes variant records through
-    # Blob#purge and its own jobs rather than through a dependent option, and
-    # this app does not get to choose otherwise.
-    "ActiveStorage::Blob -> ActiveStorage::VariantRecord (blob_id)",
-    "Item -> CreatorWardrobeItem (item_id)",
-    "Item -> Post (item_id)",
-    "Item -> Recommendation (item_id)",
-    "Item -> WardrobeItem (item_id)",
-    "Outfit -> DeclutterChallenge (outfit_id)",
-    "Outfit -> Post (outfit_id)",
-    "Outfit -> Recommendation (outfit_id)",
-    # The commerce ledger is append-only: its rows refuse destroy and update,
-    # and user_id is NOT NULL, so neither destroy nor nullify can be the answer.
-    "User -> Shared::CommerceLedgerEntry (actor_id)",
-    "User -> Shared::CommerceLedgerEntry (user_id)",
-    "User -> Shared::Notification (actor_id)",
-    "User -> Shared::Notification (user_id)",
-    "User -> Shared::Reaction (user_id)",
-    "User -> Shared::ReviewCase (reporter_id)",
-    "User -> Shared::ReviewCase (reviewer_id)",
-    "User -> WearLog (user_id)",
+    # Framework-owned: Blob#purge removes these itself.
+    "ActiveStorage::Blob <- active_storage_attachments.blob_id",
+    "ActiveStorage::Blob <- active_storage_variant_records.blob_id",
+    # The ledger is append-only and user_id is NOT NULL, so neither destroy nor
+    # nullify can be the answer.
+    "User <- commerce_ledger_entries.actor_id",
+    "User <- commerce_ledger_entries.user_id",
   ].freeze
 
-  def uncovered_foreign_keys
-    Rails.application.eager_load!
-    models = ActiveRecord::Base.descendants.reject(&:abstract_class?).select do |model|
-      model.table_exists?
-    rescue StandardError # scan: intentional — a model without a table is excluded; false is the filter answer
-      false
-    end
-    by_table = models.index_by(&:table_name)
-
-    models.flat_map do |model|
-      ActiveRecord::Base.connection.foreign_keys(model.table_name).filter_map do |key|
-        parent = by_table[key.to_table]
-        next unless parent
-
-        covered = parent.reflect_on_all_associations.any? do |reflection|
-          reflection.options[:dependent] && (reflection.klass == model rescue false)
-        end
-        "#{parent.name} -> #{model.name} (#{key.column})" unless covered
-      end
-    end.sort
-  end
-
-  def test_no_new_foreign_key_is_left_without_a_dependent_option
-    new_gaps = uncovered_foreign_keys - KNOWN_GAPS
-
-    assert_empty new_gaps,
-                 "these foreign keys have no dependent option on the parent, so destroying the " \
-                 "parent raises InvalidForeignKey — a 500, not a form error:\n  #{new_gaps.join("\n  ")}"
-  end
-
-  # The other direction: a gap that has been closed must leave the list, or the
-  # list stops being a description of the tree.
-  def test_the_known_gaps_are_still_gaps
-    closed = KNOWN_GAPS - uncovered_foreign_keys
-
-    assert_empty closed, "these are covered now — remove them from KNOWN_GAPS:\n  #{closed.join("\n  ")}"
-  end
-
-  # The instrument: if the scan stops finding foreign keys at all, both tests
-  # above pass having measured nothing.
-  def test_the_scan_reads_the_schema
-    Rails.application.eager_load!
-    total = ActiveRecord::Base.descendants.reject(&:abstract_class?).sum do |model|
-      model.table_exists? ? ActiveRecord::Base.connection.foreign_keys(model.table_name).size : 0
-    rescue StandardError
-      0
-    end
-
-    assert_operator total, :>, 30, "the foreign-key scan is returning almost nothing"
-  end
+  include Shared::ForeignKeyExamples
 end

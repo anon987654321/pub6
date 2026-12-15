@@ -15,6 +15,9 @@ class Marketplace::Order < ApplicationRecord
   # Optional, because a per-listing offer to a stranger has no basket above it —
   # that shape is still how classifieds work here. See Marketplace::Checkout.
   has_many :returns, class_name: "Marketplace::Return", dependent: :destroy
+  # Money owed on the order: to the shop, and to a partner who sent the buyer.
+  has_many :payouts, class_name: "Marketplace::Payout", dependent: :restrict_with_error, inverse_of: :order
+  has_one :partner_conversion, class_name: "Partner::Conversion", dependent: :restrict_with_error, inverse_of: :order
   belongs_to :checkout, class_name: "Marketplace::Checkout",
              foreign_key: :marketplace_checkout_id, optional: true, inverse_of: :orders
 

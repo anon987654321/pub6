@@ -66,8 +66,11 @@ module Marketplace
     end
 
     def destroy
-      @store.destroy
-      redirect_to shops_path, notice: t("marketplace.store_deleted")
+      if @store.destroy
+        redirect_to shops_path, notice: t("marketplace.store_deleted")
+      else
+        redirect_to shop_path(@store.slug), alert: t("marketplace.store_not_deleted")
+      end
     end
 
     private

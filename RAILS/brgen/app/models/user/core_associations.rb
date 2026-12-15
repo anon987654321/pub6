@@ -52,8 +52,25 @@ class User
       has_many :events, dependent: :destroy
       has_many :event_rsvps, dependent: :destroy
       has_many :attending_events, through: :event_rsvps, source: :event
+      has_many :reactions, dependent: :destroy
       has_many :stories, dependent: :destroy
       has_many :story_views, dependent: :destroy
+      has_many :story_streaks_started, class_name: "StoryStreak", foreign_key: :user_a_id, dependent: :destroy,
+               inverse_of: :user_a
+      has_many :story_streaks_joined, class_name: "StoryStreak", foreign_key: :user_b_id, dependent: :destroy,
+               inverse_of: :user_b
+      has_many :mentions_received, class_name: "Mention", foreign_key: :mentioned_user_id, dependent: :destroy,
+               inverse_of: :mentioned_user
+      has_many :place_check_ins, dependent: :destroy
+      has_many :community_bans, dependent: :destroy
+      # A wiki page is the community's and a block is the site's, whoever wrote it.
+      has_many :updated_wiki_pages, class_name: "CommunityWikiPage", foreign_key: :updated_by_id,
+               dependent: :nullify, inverse_of: :updated_by
+      has_many :wiki_revisions, class_name: "CommunityWikiRevision", dependent: :nullify, inverse_of: :user
+      has_many :fedi_blocks_created, class_name: "FediBlock", foreign_key: :created_by_id, dependent: :nullify,
+               inverse_of: :created_by
+      has_many :reviewed_business_verifications, class_name: "BusinessVerification", foreign_key: :reviewed_by_id,
+               dependent: :nullify, inverse_of: :reviewed_by
     end
   end
 end

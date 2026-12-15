@@ -112,4 +112,18 @@ class TvSoundsAndDuetsTest < ActionDispatch::IntegrationTest
     assert Tv::Sound.exists?(sound.id)
     assert_nil sound.reload.source_video_id
   end
+
+  # The upload form has a look selected from the start, and a look is not a
+  # column: assigning it raised UnknownAttributeError on every upload.
+  test "a video uploaded from the form is published" do
+    sign_in_as(@creator)
+
+    assert_difference -> { Tv::Video.count }, 1 do
+      post tv.channel_videos_path(@channel), params: {
+        video: { title: "Fra skjemaet", preset: "blockbuster",
+                 video_file: fixture_file_upload("tiny.mp4", "video/mp4") },
+      }
+    end
+    assert_redirected_to tv.video_path(Tv::Video.find_by!(title: "Fra skjemaet"))
+  end
 end

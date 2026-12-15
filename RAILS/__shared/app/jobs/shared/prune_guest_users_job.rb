@@ -40,15 +40,18 @@ module Shared
 
     def perform
       removed = 0
+      last_id = 0
 
       while removed < MAX_PER_RUN
         break if busy?
 
-        ids = stale_guest_ids
+        # Upwards by id, because a guest who cannot be removed is still eligible
+        # and would otherwise lead every batch after this one.
+        ids = eligible.where(id: (last_id + 1)..).order(:id).limit(BATCH).pluck(:id)
         break if ids.empty?
 
-        ::User.where(id: ids).destroy_all
-        removed += ids.size
+        removed += ::User.where(id: ids).count { |guest| remove(guest) }
+        last_id = ids.last
         sleep(pause) unless Rails.env.test?
       end
 
@@ -58,8 +61,13 @@ module Shared
 
     private
 
-    def stale_guest_ids
-      eligible.limit(BATCH).pluck(:id)
+    # A guest who has paid for something is in the ledger, which refuses to let
+    # go. That guest stays; it must not keep every other one here as well.
+    def remove(guest)
+      guest.destroy!
+    rescue ActiveRecord::InvalidForeignKey, ActiveRecord::RecordNotDestroyed => error
+      Rails.logger.warn("PruneGuestUsersJob: kept guest #{guest.id}: #{error.class}: #{error.message.lines.first&.strip}")
+      false
     end
 
     # Public channels do not save a guest from collection; private threads do.

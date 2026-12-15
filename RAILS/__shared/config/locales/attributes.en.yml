@@ -1,0 +1,62 @@
+# What a form calls a field when its model has no name of its own for it.
+en:
+  attributes:
+    acquisition_date: Acquired
+    address: Address
+    album: Album
+    artist: Artist
+    artwork: Cover art
+    attachment: Attachment
+    attribution_hours: Attribution window (hours)
+    auto_approve_partners: Approve partners automatically
+    available: Available
+    avatar: Profile picture
+    banner: Banner
+    bio: About
+    body: Text
+    brand: Brand
+    category: Category
+    color: Colour
+    commission_model: Commission model
+    commission_rate: Commission rate
+    condition: Condition
+    cuisine_type: Cuisine
+    decision: Decision
+    description: Description
+    display_name: Display name
+    expires_at: Expires
+    handle: Handle
+    hold_days: Days before payout
+    item_id: Garment
+    latitude: Latitude
+    legal_name: Legal name
+    location: Location
+    longitude: Longitude
+    material: Material
+    merchant: Shop
+    name: Name
+    notes: Notes
+    occasion: Occasion
+    organisation_number: Organisation number
+    phone: Phone
+    photos: Photos
+    privacy: Visibility
+    purchase_date: Purchase date
+    rating: Rating
+    reason_kept: Why you are keeping it
+    recipient_id: Recipient
+    scheduled_at: Starts
+    season: Season
+    size: Size
+    source_type: Source
+    source_url: Source link
+    status: Status
+    terms: Terms
+    thumbnail: Thumbnail
+    title: Title
+    url: Link
+    vegan: Vegan
+    vegetarian: Vegetarian
+    vehicle_type: Vehicle
+    vertical: Type of shop
+    video_file: Video

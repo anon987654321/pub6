@@ -9,11 +9,6 @@ Rails.application.routes.draw do
   get "internal/version" => "internal#version", as: :internal_version
   get "sso/from_master" => "sso#from_master", as: :sso_from_master
 
-  jobs_constraint = lambda { |request|
-    session_id = request.cookie_jar.signed[:session_id]
-    session_id.present? && ::Session.exists?(id: session_id)
-  }
-
   resource :session, only: %i[new create destroy] do
     # Passwordless sign-in. The mailer, the token generator and the columns
     # have existed since 20260709120000; the route the link pointed at never
@@ -33,9 +28,6 @@ Rails.application.routes.draw do
   resources :passwords, param: :token, only: %i[new create edit update]
 
   root "ports#index"
-  constraints(jobs_constraint) do
-    mount SolidQueue::Engine, at: "/admin/jobs"
-  end
 
   resources :categories, only: %i[index show]
   resources :maintainers, only: %i[index show]

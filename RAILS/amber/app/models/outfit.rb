@@ -25,6 +25,11 @@ class Outfit < ApplicationRecord
   has_many :wear_logs, dependent: :nullify, strict_loading: false
   has_many :planned_outfits, dependent: :destroy, strict_loading: false
 
+  has_many :recommendations, dependent: :destroy
+  # A challenge is about the garment, and a post is its author's.
+  has_many :declutter_challenges, dependent: :nullify
+  has_many :posts, dependent: :nullify
+
   # Same card/thumb sizes as Item photos for grid consistency.
   IMAGE_VARIANTS = Item::PHOTO_VARIANTS
 
