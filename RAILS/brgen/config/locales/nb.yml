@@ -2180,7 +2180,6 @@ nb:
     reported_by: av %{name}
   aria:
     channel: Kanal
-    conversations: Samtaler
     react: Reager
     profile_sections: Profilseksjoner
     places: Steder

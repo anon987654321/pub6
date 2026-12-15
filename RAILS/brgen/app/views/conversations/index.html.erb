@@ -72,19 +72,3 @@
     </div>
   <% end %>
 </section>
-
-<%# The no-JS path. Without Turbo the frame above renders its empty state and
-    never changes, so the plain list stays as the way through. %>
-<noscript>
-  <ul role="list" id="conversation-list" aria-label="<%= t("aria.conversations") %>">
-    <% @conversations.each do |conversation| %>
-      <%= render "conversations/conversation_row",
-                 conversation: conversation,
-                 unread: @unread_counts.fetch(conversation.id, 0),
-                 pinned: @pinned_ids.include?(conversation.id),
-                 muted: @muted_ids.include?(conversation.id),
-                 last: @last_messages[conversation.id] %>
-    <% end %>
-  </ul>
-  <%= render "shared/pager", pagy: @pagy %>
-</noscript>

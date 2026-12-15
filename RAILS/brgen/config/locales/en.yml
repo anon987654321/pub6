@@ -2169,7 +2169,6 @@ en:
     reported_by: by %{name}
   aria:
     channel: Channel
-    conversations: Conversations
     react: React
     profile_sections: Profile sections
     places: Places

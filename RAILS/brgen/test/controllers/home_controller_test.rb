@@ -298,4 +298,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url(sort: "hot")
     assert_response :success
   end
+
+  test "the feed has one heading on the city host and on the AI host" do
+    %w[brgen.no ai.brgen.no].each do |name|
+      host! name
+      get root_url(host: name)
+
+      assert_select "h1", 1, name
+    end
+  end
 end

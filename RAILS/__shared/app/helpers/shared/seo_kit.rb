@@ -17,6 +17,13 @@ module Shared
       Shared::PlainText.from(text).truncate(160).presence || fallback
     end
 
+    # "Page — Site" for the title element, or the site alone on a page named
+    # after it. content_for answers with escaped text, and joining it into a
+    # string had every tab on a page with an "&" read "&amp;".
+    def document_title(site_name)
+      safe_join([ content_for(:title).presence, ERB::Util.html_escape(site_name) ].compact.uniq, " — ")
+    end
+
     # The one canonical: rel=canonical, og:url and the last breadcrumb all read
     # it, so the three cannot name different URLs for one page.
     def seo_canonical_url(url = nil)

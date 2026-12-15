@@ -31,9 +31,7 @@
       so content_for?(:x) ? yield(:x) : … was two lookups and the key named twice. %>
   <% page_title = content_for(:title).presence %>
   <% page_description = content_for(:description).presence || t("pages.default_description", city: city_name) %>
-  <%# A page titled with the city's own name — the home page — takes no suffix,
-      or the tab reads "Bergen — Bergen". %>
-  <title><%= page_title && page_title != city_name ? "#{page_title} — #{city_name}" : city_name %></title>
+  <title><%= document_title(city_name) %></title>
   <meta name="description" content="<%= page_description %>">
   <link rel="canonical" href="<%= seo_canonical_url %>">
   <%= render "shared/social_card_meta", site_name: city_name, page_title: page_title,
@@ -176,7 +174,8 @@
       <main id="main-content" role="main" aria-label="<%= t("nav.main") %>" data-controller="pull-to-refresh">
 
         <%= render "shared/offline_status" %>
-        <% if !vertical_surface? && current_page?(main_app.root_path) %>
+        <%# The AI host opens on the same feed, so it is this page under its own name. %>
+        <% if controller_path == "home" && action_name == "index" %>
           <div class="feed_header">
             <%# Visual brand is the fixed top-left .brgen_logo_mark (all surfaces).
                 No .feed_tabs row here. It listed subapp_nav_items -- exactly the
@@ -188,7 +187,7 @@
                 (shared/README.md "Layout"); this row was the duplicate. %>
             <%# The page is named as its current tab names it, so the heading a
                 screen reader lands on and the tab it heard are one word. %>
-            <h1 class="visually_hidden"><%= nav_label("front") %></h1>
+            <h1 class="visually_hidden"><%= nav_label(active_vertical || "front") %></h1>
           </div>
         <% end %>
         <%# City feed + compose first. AI lives as a compact chip in the home

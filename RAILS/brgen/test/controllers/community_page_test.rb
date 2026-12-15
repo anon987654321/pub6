@@ -95,4 +95,16 @@ class CommunityPageTest < ActionDispatch::IntegrationTest
     assert_select ".community_header p", text: /\A#{I18n.t("community.posts_count", count: 1, locale: :nb)}/
     assert_equal 1, counts
   end
+
+  test "the tab names a community with an ampersand as it is written" do
+    city = City.find_by!(domain: "brgen.no")
+    community = ActsAsTenant.with_tenant(city) do
+      Community.create!(name: "Mat & drikke", slug: "mat-#{SecureRandom.hex(3)}")
+    end
+    host! "brgen.no"
+    get community_path(community)
+
+    assert_select "title", text: "Mat & drikke — Bergen"
+    assert_includes response.body, "<title>Mat &amp; drikke — Bergen</title>"
+  end
 end

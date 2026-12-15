@@ -19,7 +19,7 @@
   <%= render "shared/theme_bootstrap", storage_key: "amber-theme" %>
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff" data-light-color="#ffffff" data-dark-color="#000000">
-  <title><%= content_for?(:title) ? "#{yield :title} — Amber" : "Amber" %></title>
+  <title><%= document_title("Amber") %></title>
   <% page_description = content_for(:description).presence || t("pwa.description") %>
   <meta name="description" content="<%= page_description %>">
   <link rel="canonical" href="<%= seo_canonical_url %>">
