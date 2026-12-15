@@ -651,7 +651,7 @@ class DnssecContractTest < Minitest::Test
   def test_cutover_worker_keeps_unique_backups_and_rejects_foreign_plan
     release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
     release.instance_variable_set(:@sha, "b" * 40)
-    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu", port: 61_352 }
     preflight, activation, rollback = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan])
     assert_includes preflight, "release.new/app/REVISION"
     assert_includes preflight, "dir_id '/home/amber/app'"
@@ -693,7 +693,7 @@ class DnssecContractTest < Minitest::Test
   def cutover_fixture_scripts(home, stage)
     release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
     release.instance_variable_set(:@sha, "b" * 40)
-    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu", port: 61_352 }
     preflight, activation, restore = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan]).map do |script|
       script.gsub("/home/amber", home).gsub("/var/tmp/pub6-mirror.fixture", stage).gsub("/usr/sbin/rcctl", "rcctl")
     end
@@ -711,6 +711,7 @@ class DnssecContractTest < Minitest::Test
         #{Shellwords.escape(RbConfig.ruby)} -e 'puts File.stat(ARGV.fetch(0)).ino' "$1"
       }
       rcctl() { :; }
+      answers() { echo "answers $1 $2"; }
     SH
   end
 
@@ -749,6 +750,43 @@ class DnssecContractTest < Minitest::Test
     assert_equal [0, "b" * 40, "new", true], cutover_fixture(:commit).first(4)
     assert_equal [7, "a" * 40, "old", false], cutover_fixture(:rollback).first(4)
     assert_equal [7, "a" * 40, "old", false], cutover_fixture(:partial).first(4)
+  end
+
+  def test_cutover_waits_for_the_new_app_and_for_the_restored_one
+    assert_equal "answers 61352 amber.nu\n", cutover_fixture(:commit).last
+    assert_equal "answers 61352 amber.nu\nanswers 61352 127.0.0.1\n", cutover_fixture(:rollback).last
+    assert_equal "answers 61352 127.0.0.1\n", cutover_fixture(:partial).last
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    [[0, "amber.nu"], ["61352", "amber.nu"], [61_352, "amber.nu'; id"]].each do |port, domain|
+      assert_raises(Deploy::RailsRelease::Failure) { release.send(:validate_cutover_probe!, port, domain) }
+    end
+  end
+
+  # The real function, with curl and sleep shimmed: an app that starts late
+  # passes, and one that never serves fails instead of waiting forever.
+  def test_answers_polls_until_up_and_gives_up
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    Dir.mktmpdir do |dir|
+      shims = "sleep() { :; }\ncurl() { echo x >> #{dir}/n; test \"$(wc -l < #{dir}/n)\" -ge \"$up_after\" && printf 200 || printf 000; }\n"
+      run = lambda do |up_after|
+        FileUtils.rm_f("#{dir}/n")
+        _, status = Open3.capture2e("/bin/sh", "-e", "-c", "#{release.send(:mirror_worker_probe)}#{shims}up_after=#{up_after}\nanswers 61352 amber.nu\n")
+        [status.success?, File.readlines("#{dir}/n").size]
+      end
+      assert_equal [true, 4], run.call(4)
+      assert_equal [false, 60], run.call(1000)
+    end
+  end
+
+  def test_settled_retries_lost_connections_within_one_budget
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    waits = []
+    release.instance_variable_set(:@sleep, ->(seconds) { waits << seconds })
+    losses = 2
+    assert_equal :up, release.send(:settled) { (losses -= 1) >= 0 ? raise(EOFError) : :up }
+    assert_equal [5, 5], waits
+    assert_raises(EOFError) { release.send(:settled) { raise EOFError } }
+    assert_equal 12, waits.size
   end
 
   def test_cutover_foreign_directory_is_not_overwritten

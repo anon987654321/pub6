@@ -148,7 +148,7 @@ module Deploy
         raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
 
         transfer_and_stage!
-        { name: @name, domain: @app.domain, previous:, services: @services }
+        { name: @name, domain: @app.domain, port: @app.port, previous:, services: @services }
       end
     end
 

@@ -470,6 +470,7 @@ module Deploy
         # claim a staged transaction, even if a transport retries its launch.
         mkdir #{stage}/running
         #{mirror_worker_functions}
+        #{mirror_worker_probe}
         #{mirror_worker_replace}
         #{mirror_worker_finish(stage, master_stop, rollback, app_restore, restore_services)}
         #{preflight}
@@ -508,6 +509,20 @@ module Deploy
         dir_id() {
           test -d "$1" && test ! -L "$1" || return 1
           stat -f %i "$1"
+        }
+      SH
+    end
+
+    def mirror_worker_probe
+      <<~SH
+        # rcctl proves a process; only /up proves the app behind it serves.
+        answers() {
+          tries=60
+          until test "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H "Host: $2" "http://127.0.0.1:$1/up")" = 200; do
+            tries=$((tries - 1))
+            test "$tries" -gt 0 || { echo "mirror0: port $1 never answered /up for $2" >&2; return 1; }
+            sleep 2
+          done
         }
       SH
     end

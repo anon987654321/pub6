@@ -69,12 +69,20 @@ module Deploy
         activate.concat(plan_activate)
         restore.unshift(plan_restore)
       end
+      # relayd restarts next and closes every connection to a backend until
+      # its probe passes, so each app must serve first. A rollback waits too,
+      # but a slow old release is no reason to abandon restoring ingress.
+      plans.each do |plan|
+        activate << "answers '#{plan.fetch(:port)}' '#{plan.fetch(:domain)}'"
+        restore << "if [ -f '#{stage}/#{plan.fetch(:name)}.intent' ]; then answers '#{plan.fetch(:port)}' 127.0.0.1 || :; fi"
+      end
       [preflight.join("\n"), activate.join("\n"), restore.join("\n")]
     end
 
     def cutover_plan_commands(stage, token, plan)
       name, before, services = plan.values_at(:name, :previous, :services)
       validate_cutover_plan!(name, before, services)
+      validate_cutover_probe!(*plan.values_at(:port, :domain))
       home = "/home/#{name}"
       marker = "#{stage}/#{name}.intent"
       preflight = cutover_preflight(name, before, services, home, stage, token)
@@ -87,6 +95,12 @@ module Deploy
                 services.include?(name) && (services - [name, "#{name}_jobs"]).empty?
 
       raise Failure, "unsafe cutover plan"
+    end
+
+    def validate_cutover_probe!(port, domain)
+      return if port.is_a?(Integer) && port.between?(1, 65_535) && domain.to_s.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/)
+
+      raise Failure, "unsafe cutover probe"
     end
 
     def cutover_preflight(name, before, services, home, stage, token)
@@ -179,7 +193,7 @@ module Deploy
     end
 
     def cutover_get(domain, path)
-      release_http(URI("https://#{domain}#{path}"), open_timeout: 4, read_timeout: 8)
+      settled { release_http(URI("https://#{domain}#{path}"), open_timeout: 4, read_timeout: 8) }
     end
   end
 end

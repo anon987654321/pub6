@@ -226,6 +226,23 @@ module Deploy
       end
     end
 
+    UNSETTLED = [IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError].freeze
+    SETTLE_RETRIES = 12
+    SETTLE_GAP = 5
+
+    # A restarted relayd drops connections until its own probes pass. Retry a
+    # lost connection, never an answer, within one budget for the whole release.
+    def settled
+      yield
+    rescue *UNSETTLED
+      @settle_retries ||= SETTLE_RETRIES
+      raise unless @settle_retries.positive?
+
+      @settle_retries -= 1
+      @sleep.call(SETTLE_GAP)
+      retry
+    end
+
     # Never acknowledge a service change on a local rcctl result alone.
     # TLS verifies the canonical host name and chain in the off-host client.
     def verify_web_services!(services)
@@ -234,17 +251,17 @@ module Deploy
       web_hostnames.each do |host|
         if services.include?("httpd")
           uri = URI("http://#{host}/")
-          response = release_http(uri)
+          response = settled { release_http(uri) }
           unless response.code == "301" && response["location"] == "https://#{host}/"
             raise Failure, "httpd external redirect failed for #{host}"
           end
         end
         if services.include?("relayd")
           uri = URI("https://#{host}/up")
-          response = release_http(uri)
+          response = settled { release_http(uri) }
           raise Failure, "relayd external TLS health failed for #{host}" unless response.code == "200"
         end
-      rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
+      rescue *UNSETTLED => error
         raise Failure, "web service health failed for #{host}: #{error.class}"
       end
       log "mirror0: #{@origin_ip ? 'direct origin web health verified; public DNS separate' : 'external web health verified'}"
