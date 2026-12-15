@@ -89,6 +89,9 @@ class TestGitHooks < Minitest::Test
     input = "refs/heads/main #{commits.last} refs/heads/main #{@base}\n"
     output, status = hook("pre-push", env, input)
     assert status.success?, output
+    output, status = hook("pre-push", env.merge("MASTER_MODEL" => "relay:any"), input)
+    refute status.success?
+    assert_includes output, "free-model work must use a PR branch"
     output, status = hook("pre-push", { "MASTER_GIT_SESSION" => "other" }, input)
     refute status.success?
     assert_includes output, "MASTER_GIT_PUSH_ALL=1"
@@ -107,8 +110,8 @@ class TestGitHooks < Minitest::Test
   end
 
   def hook(name, env = {}, input = "")
-    # The operator's own override flags must not affect the fixture.
-    clean = ENV.keys.grep(/\A(?:MASTER_GIT_|CLAUDE_CODE_SESSION_ID\z)/).to_h { |key| [key, nil] }
+    # The operator's own override flags and model route must not affect the fixture.
+    clean = ENV.keys.grep(/\A(?:MASTER_GIT_|MASTER_(?:MODEL|FREE_MODEL|FIX_FREE_ONLY)\z|CLAUDE_CODE_SESSION_ID\z)/).to_h { |key| [key, nil] }
     Open3.capture2e(clean.merge(env), RbConfig.ruby, File.join(@hooks, name), chdir: @repo, stdin_data: input)
   end
 end
