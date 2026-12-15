@@ -110,6 +110,15 @@ class TestLaws < Minitest::Test
     refute_empty law.check("late.sh", "#!/bin/sh\n#{"cd /tmp\n" * 15}set -eu\n")
   end
 
+  def test_shell_strict_mode_spares_a_sourced_function_library
+    law = Master::Law::REGISTRY.fetch("shell_strict_mode")
+    library = "#!/bin/ksh\n# why\nfirst() {\n  run\n}\n\nsecond() {\n  run\n}\n"
+    assert_empty law.check("library.ksh", library)
+    refute_empty law.check("library.ksh", "#{library}first\n")
+    refute_empty law.check("library.ksh", library.sub("first()", "LIMIT=$(run)\nfirst()"))
+    refute_empty law.check("library.ksh", "#!/bin/ksh\nfirst() {\n  run\n}; first\n")
+  end
+
   def test_native_rcd_contract_and_named_status_capture
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     native = "#!/bin/ksh\n. /etc/rc.d/rc.subr\nrc_cmd $1\n"

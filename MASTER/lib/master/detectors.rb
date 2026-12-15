@@ -130,6 +130,10 @@ module Master
     captures = text.match?(/^status=\$\?\s*$/) && text.include?('if [ "$status" -ne 0 ]')
     next [] if receipt && captures
 
+    # A file of functions alone is sourced; its options would leak into the caller's shell.
+    code = text.lines.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.join
+    next [] if code.match?(/\A(?:\w+\(\) \{\n(?:[ \t]+[^\n]*\n)*\}\n)+\z/)
+
     # Strict mode must precede the first command, however long the header comment.
     head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(15).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
