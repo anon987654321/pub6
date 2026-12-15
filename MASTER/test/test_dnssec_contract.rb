@@ -789,6 +789,19 @@ class DnssecContractTest < Minitest::Test
     assert_equal 12, waits.size
   end
 
+  # relayd's config_setrelay (7.8) dups each cert and key per worker before it
+  # flushes any. vm23 at rest holds 12 files in the parent.
+  def test_relayd_keypairs_fit_the_parent_file_limit
+    conf = File.read(File.join(ROOT, "OPENBSD/mirror/etc/relayd.conf"))
+    daemon = File.read(File.join(ROOT, "OPENBSD/mirror/etc/login.conf"))[/^daemon:.*?tc=default:/m]
+    limit = Integer(daemon[/openfiles-cur=(\d+)/, 1])
+    keypairs = conf.scan(/^\s*tls keypair /).size
+    workers = Integer(conf[/^prefork (\d+)/, 1] || 3)
+    needed = ->(workers) { 12 + (2 * keypairs) + (2 * keypairs * workers) }
+    assert_operator needed.call(workers), :<, limit - 10
+    assert_operator needed.call(3), :>, limit, "the default would fit again; drop the prefork line"
+  end
+
   def test_cutover_foreign_directory_is_not_overwritten
     assert_equal [99, "foreign", "old", true], cutover_fixture(:foreign).first(4)
   end
