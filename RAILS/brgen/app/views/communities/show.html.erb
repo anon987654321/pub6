@@ -1,7 +1,7 @@
 <% content_for :title, @community.name %>
 <%# A shared link previews with the community's own words and banner. %>
 <% if @community.description.present? %>
-  <% content_for :description, Shared::PlainText.from(@community.description).truncate(160) %>
+  <% content_for :description, Shared::PlainText.call(@community.description).truncate(160) %>
 <% end %>
 <% if (og_image = seo_image_url(@community.banner)) %>
   <% content_for :og_image, og_image %>

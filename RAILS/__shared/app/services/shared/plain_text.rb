@@ -10,7 +10,7 @@ module Shared
   module PlainText
     BREAK = %r{<br\s*/?>|</(?:p|div|li|h[1-6]|blockquote|pre|tr)>}i
 
-    def self.from(html)
+    def self.call(html)
       spaced = html.to_s.gsub(BREAK) { |tag| " #{tag}" }
       CGI.unescapeHTML(ActionView::Base.full_sanitizer.sanitize(spaced).to_s).squish
     end

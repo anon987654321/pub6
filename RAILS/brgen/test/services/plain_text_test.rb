@@ -3,7 +3,7 @@
 require "test_helper"
 
 class PlainTextTest < ActiveSupport::TestCase
-  def plain(html) = Shared::PlainText.from(html)
+  def plain(html) = Shared::PlainText.call(html)
 
   test "an ampersand and an apostrophe are themselves" do
     assert_equal "Mat & drikke hos Kari's", plain("<p>Mat &amp; drikke hos Kari's</p>")

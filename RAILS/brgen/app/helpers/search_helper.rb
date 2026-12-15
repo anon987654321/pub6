@@ -42,7 +42,7 @@ module SearchHelper
   # The post's text around the first match. A post found by its title alone
   # shows the opening instead, so every row reads the same.
   def search_snippet(text, query)
-    plain = Shared::PlainText.from(text)
+    plain = Shared::PlainText.call(text)
     return if plain.blank?
 
     shown = excerpt(plain, query, radius: SNIPPET_RADIUS) || plain.truncate(SNIPPET_LENGTH)

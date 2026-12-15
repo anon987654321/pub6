@@ -1,4 +1,4 @@
-<html lang="en" manifest="data:application/manifest+json;base64,eyJuYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJzaG9ydF9uYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJkZXNjcmlwdGlvbiI6Ik1pbmltYWwgYXVkaW8gdmlzdWFsaXplciIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImljb25zIjpbeyJzcmMiOiJkYXRhOmltYWdlL3BuZzt3aWR0aD0xOTI7aGVpZ2h0PTE5Mjt0eXBlPWltYWdlL3BuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmcifV19">
+<html lang="nb" manifest="data:application/manifest+json;base64,eyJuYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJzaG9ydF9uYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJkZXNjcmlwdGlvbiI6Ik1pbmltYWwgYXVkaW8gdmlzdWFsaXplciIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImljb25zIjpbeyJzcmMiOiJkYXRhOmltYWdlL3BuZzt3aWR0aD0xOTI7aGVpZ2h0PTE5Mjt0eXBlPWltYWdlL3BuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmcifV19">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -37,13 +37,13 @@
 </head>
 <body>
   <h1 class="site" aria-hidden="true">radio.brgen.no</h1>
-  <canvas id="canvas" aria-label="Minimal three-color gradient wireframe tunnel"></canvas>
+  <canvas id="canvas" aria-label="Trådtunnel i tre farger som følger musikken"></canvas>
   <div id="overlay" class="overlay" role="dialog" aria-labelledby="start-title" tabindex="0">
-    <h2 id="start-title" style="position:absolute;left:-9999px;">Start</h2>
-    <p>Click / tap to start · ← / → switch modes (22) · Space next track · M mute/unmute · Mobile: tilt for parallax</p>
+    <h2 id="start-title" style="position:absolute;left:-9999px;">Start musikken</h2>
+    <p>Klikk eller trykk for å starte · ← / → bytter mønster (22) · Mellomrom gir neste spor · M slår lyden av og på · Vipp telefonen for dybde</p>
   </div>
-  <div class="ui" id="ui">Ready</div>
-  <nav class="library" aria-label="Music"><a href="/playlists">Playlist</a> · <a href="/visualizer">Radio player</a></nav>
+  <div class="ui" id="ui">Klar</div>
+  <nav class="library" aria-label="Musikk"><a href="/playlists">Spillelister</a> · <a href="/visualizer">Radiospiller</a></nav>
   <!-- The crate is the "J Dilla Experience" codepen's; the pen is the origin artifact. -->
   <a class="pen" href="https://codepen.io/anon987654321/pen/jdilla-experience" target="_blank" rel="noopener">the pen</a>
   <iframe id="player" src="about:blank" frameborder="0" allow="autoplay; encrypted-media; accelerometer; gyroscope"></iframe>
@@ -198,7 +198,7 @@
           setTimeout(() => {
             if (currentState !== 1) { // Not playing
               this.muted = true;
-              UI.text(this.trackLabel() + " • muted (press M) • " + modeLabel());
+              UI.text(this.trackLabel() + " • lyd av (trykk M) • " + modeLabel());
             }
           }, 600);
         };
@@ -215,7 +215,7 @@
       }
       toggleMute() {
         this.muted = !this.muted;
-        UI.text(this.trackLabel() + (this.muted ? " • muted" : "") + " • " + modeLabel());
+        UI.text(this.trackLabel() + (this.muted ? " • lyd av" : "") + " • " + modeLabel());
       }
       trackLabel() { const t = TRACKS[this.track]; return `${t.artist} — ${t.title}`; }
       // Cross-origin embeds expose no measured FFT. Do not invent audio bands.
@@ -386,7 +386,7 @@
         }, diagEvery: 2, twist: 0.98 }
     ];
     let currentMode = 0;
-    function modeLabel() { return `Mode ${currentMode+1}/${Modes.length}: ${Modes[currentMode].name}`; }
+    function modeLabel() { return `Mønster ${currentMode+1}/${Modes.length}: ${Modes[currentMode].name}`; }
     // ------------------ Project + advance (three-color gradient) ------------------
     function projectAndAdvance(audio, ringShapeFn, diagEvery = 1, twist = 1.0, dt = 0.016, mouseDx, mouseDy) {
       const R = rows.length;
@@ -507,7 +507,7 @@
       requestAnimationFrame(animate);
     }
     // Boot
-    function boot() { resize(); initField(); UI.text("Ready · click to start • " + modeLabel()); requestAnimationFrame(animate); }
+    function boot() { resize(); initField(); UI.text("Klar · klikk for å starte • " + modeLabel()); requestAnimationFrame(animate); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
     else boot();
   </script>

@@ -1514,7 +1514,9 @@ body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_action
 // Enhance the compact header with the four-track storefront at the canonical desktop edge.
 @media (min-width: 1024px) {
   body.vertical_marketplace .storefront_bol_header {
-    grid-template-columns: 176px 168px minmax(320px, 1fr) auto;
+    // The brand cell is the logo stage and the wordmark; a fixed 176px let the
+    // wordmark run under the place beside it.
+    grid-template-columns: max-content max-content minmax(320px, 1fr) auto;
     gap: 16px;
     min-height: 72px;
     padding: 12px var(--bol-gutter);

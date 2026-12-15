@@ -228,7 +228,7 @@ nb:
     resend: Send e-posten på nytt
   tv:
     feed:
-      title: Strøm
+      title: Videoer
       sound_on: Lyd
       empty_title: Ingen videoer ennå
       empty_body: Når noen laster opp noe, dukker det opp her.

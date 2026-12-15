@@ -55,6 +55,12 @@ body.vertical_takeaway {
   background: var(--store-page);
 }
 
+/* The menu band is opaque so the page can scroll under it; on a storefront it
+   takes the storefront's page colour, not a black box across it. */
+:is(body.vertical_marketplace, body.vertical_takeaway) .nav_swiper_bar {
+  background: var(--store-page);
+}
+
 /* A dark reader keeps the anatomy and takes brgen's own dark greys, because
    Kaufland ships no dark theme to copy. */
 :root[data-theme="dark"] :is(body.vertical_marketplace, body.vertical_takeaway) {

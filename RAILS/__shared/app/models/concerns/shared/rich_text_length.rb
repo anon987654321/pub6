@@ -19,7 +19,7 @@ module Shared
     class_methods do
       def validates_rich_text_length(attribute, maximum:)
         validate do
-          value = Shared::PlainText.from(public_send(attribute))
+          value = Shared::PlainText.call(public_send(attribute))
           next if value.length <= maximum
 
           errors.add(attribute, :too_long, count: maximum)

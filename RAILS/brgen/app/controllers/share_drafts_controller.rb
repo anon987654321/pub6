@@ -72,7 +72,7 @@ class ShareDraftsController < ApplicationController
     title = attributes[:title].to_s.strip
     content = attributes[:content].to_s
     if content.present?
-      plain = Shared::PlainText.from(content)
+      plain = Shared::PlainText.call(content)
       title = plain.truncate(300) if title.blank? || title.match?(/<[^>]+>/)
     end
     post = Post.new(

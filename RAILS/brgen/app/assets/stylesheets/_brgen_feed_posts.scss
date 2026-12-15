@@ -205,6 +205,9 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 
 .community_list li:hover { background: var(--hover); }
 
+/* A feed card is already a padded, filled card; the row around it adds neither. */
+.community_list li:has(> .feed_card) { padding: 0; overflow: hidden; }
+
 .community_list a {
   font-weight: var(--weight-bold);
   text-decoration: none;

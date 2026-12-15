@@ -1,8 +1,8 @@
 <%# posts#show is public. The shared Article schema builds its URL from
     url_for(@post), which is already the public path, so it needs no override. %>
 <% unless @post.ppv? %>
-  <% content_for :title, Shared::PlainText.from(@post.body).truncate(80, separator: " ") %>
-  <% content_for :description, Shared::PlainText.from(@post.body).truncate(160, separator: " ") %>
+  <% content_for :title, Shared::PlainText.call(@post.body).truncate(80, separator: " ") %>
+  <% content_for :description, Shared::PlainText.call(@post.body).truncate(160, separator: " ") %>
   <% content_for :json_ld, json_ld_for(@post, type: :article) %>
 <% end %>
 <%= turbo_stream_from @post %>
@@ -23,7 +23,7 @@
   <%# Stripped first: truncating the raw field would cut inside a tag and put
       half an element in the page title. Hidden from sight: the body below
       opens with the same words, and printed it read twice. %>
-  <%= tag.h1 Shared::PlainText.from(@post.body).truncate(80, separator: " "), class: "visually_hidden" %>
+  <%= tag.h1 Shared::PlainText.call(@post.body).truncate(80, separator: " "), class: "visually_hidden" %>
   <div class="feed_post_body feed_post_prose prose"><%= rich_text @post.body %></div>
   <% if (embed = @post.link_embed_record) %>
     <%= render "shared/link_embed", embed: embed %>

@@ -14,7 +14,7 @@ module Shared
              resource.try(:content) ||
              resource.try(:body) ||
              resource.try(:bio)
-      Shared::PlainText.from(text).truncate(160).presence || fallback
+      Shared::PlainText.call(text).truncate(160).presence || fallback
     end
 
     # "Page — Site" for the title element, or the site alone on a page named

@@ -168,7 +168,7 @@ class PostsController < ApplicationController
   def normalize_post_content!
     return unless @post.content.present?
 
-    plain = Shared::PlainText.from(@post.content)
+    plain = Shared::PlainText.call(@post.content)
     tagged = @post.title.present? && @post.title.match?(/<[^>]+>/)
     if @post.title.blank? || tagged
       @post.title = (plain.presence || @post.title.to_s).truncate(300)
@@ -275,7 +275,7 @@ class PostsController < ApplicationController
 
   def share_title(media_kind: nil)
     raw = params[:title].presence || params[:text].presence || params[:url].presence
-    return Shared::PlainText.from(raw).truncate(300) if raw.present?
+    return Shared::PlainText.call(raw).truncate(300) if raw.present?
 
     case media_kind
     when :image then t("share.photo_title")

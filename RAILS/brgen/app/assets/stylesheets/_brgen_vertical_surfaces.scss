@@ -2567,6 +2567,11 @@ body.vertical_messenger article[data-from="peer"] > header .read_receipt {
   flex: none;
 }
 
+/* One letter does not fill a 16/9 band; without a picture the card keeps its tile. */
+.feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) .feed_card_avatar:has(.monogram) {
+  width: 80px;
+}
+
 @media (min-width: 768px) {
   .feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) {
     flex-direction: row;

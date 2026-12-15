@@ -261,7 +261,7 @@ class Post < ApplicationRecord
   end
 
   def reading_time_minutes
-    text = Shared::PlainText.from(content)
+    text = Shared::PlainText.call(content)
     words = text.scan(/[[:alnum:]]+(?:['-][[:alnum:]]+)*/).size
     return 0 if words.zero?
 

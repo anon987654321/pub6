@@ -66,7 +66,7 @@ module Marketplace
     end
 
     def feed_description(listing)
-      text = Shared::PlainText.from(listing.description)
+      text = Shared::PlainText.call(listing.description)
       text = "Goods listed on Brgen Marketplace." if text.blank?
       text[0, 5_000]
     end

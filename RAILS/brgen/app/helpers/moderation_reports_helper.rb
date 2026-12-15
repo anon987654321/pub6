@@ -32,7 +32,7 @@ module ModerationReportsHelper
 
   def report_excerpt(subject)
     text = %i[title name content body description].lazy.map { subject.try(_1).to_s }.find(&:present?)
-    text = Shared::PlainText.from(text)
+    text = Shared::PlainText.call(text)
     text.present? ? text.truncate(EXCERPT_LENGTH) : subject.model_name.human
   end
 
