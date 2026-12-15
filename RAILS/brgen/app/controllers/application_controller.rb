@@ -20,7 +20,10 @@ class ApplicationController < ActionController::Base
   # exists; then bind them to that account. No raw session id or IP is stored.
   def capture_s2s_attribution
     unless helpers.advertising_consent?
-      Shared::S2sAttribution.where(user: Current.user).delete_all if Current.user.present?
+      # Asked first: a DELETE takes SQLite's one write lock even with no row to
+      # remove, and this runs on every page a signed-in reader opens.
+      stored = Shared::S2sAttribution.where(user: Current.user) if Current.user.present?
+      stored.delete_all if stored&.exists?
       session.delete(:s2s_click_ids)
       return
     end

@@ -7,6 +7,10 @@ class PushSubscriptionsController < ApplicationController
 
   def create
     data = JSON.parse(request.body.read)
+    # A browser has one endpoint. When the next person signs in on a shared
+    # machine it is theirs: left on both accounts, the first one's messages
+    # still appeared on that screen.
+    PushSubscription.where(endpoint: data["endpoint"]).where.not(user_id: Current.user.id).destroy_all
     Current.user.push_subscriptions.find_or_create_by!(endpoint: data["endpoint"]) do |s|
       s.p256dh = data.dig("keys", "p256dh")
       s.auth = data.dig("keys", "auth")

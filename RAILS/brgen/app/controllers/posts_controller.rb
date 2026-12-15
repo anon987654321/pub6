@@ -58,7 +58,7 @@ class PostsController < ApplicationController
     @new_comment = Comment.new
     @quotes = @post.reposts.quoted.includes(:user).order(created_at: :desc)
     @quote_comment = @post.quote_comment_by(Current.user)
-    @crossposts = (@post.crossposted_from || @post).crossposts.includes(:community).where.not(id: @post.id)
+    load_crosspost_links
     # Where this post can still go. Communities the reader may post in, minus
     # the one it is already in and the ones it already reached — an option that
     # answers "already crossposted" is a control that does nothing.
@@ -181,6 +181,16 @@ class PostsController < ApplicationController
     roots = @post.comments.where(parent_id: nil)
     roots = roots.where.not(user_id: Current.user&.blocked_user_ids.to_a)
     roots.public_send(COMMENT_SORT_SCOPES.fetch(@comment_sort, :best))
+  end
+
+  # Where the post came from and where else it went, as far as this reader may
+  # follow: a private community's name is not for people outside it, and a
+  # removed post is gone here too.
+  def load_crosspost_links
+    original = @post.crossposted_from || @post
+    @crosspost_source = original if original != @post && original.removed_at.nil? &&
+                                    Post.includes(:community).find(original.id).readable_by?(Current.user)
+    @crossposts = original.crossposts.kept.visible_to(Current.user).includes(:community).where.not(id: @post.id)
   end
 
   # postable_by? reads bans before privacy, so a community that banned this

@@ -51,7 +51,11 @@ class LocationsController < ApplicationController
 
   # Tell each nearby user that I just arrived or am still near.
   def announce(me, lat, lng)
-    User.messageable.nearby(lat, lng, ALERT_RADIUS_KM).each do |other|
+    # Near now, not once: someone who shared a position here weeks ago is not
+    # here. And neither side of a block hears about the other.
+    people = User.messageable.nearby(lat, lng, ALERT_RADIUS_KM)
+    people = people.located_since(NearbyController::LOCATION_FRESH_FOR.ago).unblocked_with(me)
+    people.each do |other|
       next if other == me
       next if other.distance_to(lat, lng).to_f > ALERT_RADIUS_KM
 

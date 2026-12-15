@@ -4,8 +4,8 @@ class HashtagsController < ApplicationController
   allow_unauthenticated_access only: :show
 
   def show
-    normalized = params[:name].to_s.downcase.gsub(/[^a-z0-9_]/, "")
-    @hashtag = Hashtag.find_by(name: normalized)
+    # The model normalizes the name it is asked for as it does the one it stores.
+    @hashtag = Hashtag.find_by(name: params[:name].to_s)
     raise ActiveRecord::RecordNotFound unless @hashtag
 
     scope = Post.kept.visible_to(Current.user)

@@ -5,7 +5,9 @@ class Hashtag < ApplicationRecord
 
   # normalizes unifies write-side and lookup normalization (find_by(name:) too),
   # so #foo, #FOO and #Foo! all resolve to the one "foo" tag.
-  normalizes :name, with: ->(name) { name.to_s.downcase.gsub(/[^a-z0-9_]/, "") }
+  # Letters of any alphabet: an ASCII class cut "blåbær" down to "blbr", and
+  # extract stopped at the first å, so the tag became "bl".
+  normalizes :name, with: ->(name) { name.to_s.unicode_normalize(:nfc).downcase.gsub(/[^\p{L}\p{N}_]/, "") }
 
   validates :name, presence: true, uniqueness: { case_sensitive: false }
 
@@ -21,7 +23,10 @@ class Hashtag < ApplicationRecord
       .order(Arel.sql("COUNT(taggings.id) DESC"))
   }
 
+  # Read from the words, not the markup: the editor's HTML holds "&#39;" for an
+  # apostrophe and "#" in link addresses, and neither is a tag.
   def self.extract(text)
-    text.to_s.scan(/#([a-zA-Z0-9_]+)/).flatten.map(&:downcase).uniq
+    plain = Shared::PlainText.call(text).unicode_normalize(:nfc)
+    plain.scan(%r{(?<![\p{L}\p{N}_/&])#([\p{L}\p{N}_]+)}).flatten.map(&:downcase).uniq
   end
 end

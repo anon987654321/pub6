@@ -38,6 +38,12 @@ module Shared
     end
 
     def update
+      # has_secure_password ignores an empty string, so update would succeed,
+      # change nothing and report a new password.
+      if params[:password].blank?
+        return redirect_to(edit_password_path(params[:token]), alert: t("account_security.password_blank"))
+      end
+
       if @user.update(params.permit(:password, :password_confirmation))
         @user.sessions.destroy_all
         redirect_to new_session_path, notice: t("shared.flash.password_reset_done")

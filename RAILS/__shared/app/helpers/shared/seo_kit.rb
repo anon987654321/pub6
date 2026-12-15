@@ -72,24 +72,6 @@ module Shared
       ENV["SITE_CONTACT_EMAIL"].presence
     end
 
-    def amazon_affiliate_url(url_or_asin)
-      target = url_or_asin.to_s.strip
-      return target if AMAZON_TAG.blank?
-
-      if target.match?(%r{\Ahttps?://})
-        uri = URI.parse(target)
-        params = URI.decode_www_form(uri.query.to_s).to_h
-        params["tag"] = AMAZON_TAG
-        uri.query = URI.encode_www_form(params)
-
-        uri.to_s
-      else
-        "https://www.amazon.com/dp/#{target}?tag=#{AMAZON_TAG}"
-      end
-    rescue URI::InvalidURIError
-      target
-    end
-
     def organization_json_ld(site_name:, url:, logo: nil, area_served: nil)
       {
         "@context" => "https://schema.org",

@@ -9,6 +9,7 @@ class UsersController < ApplicationController
   skip_before_action :ensure_guest_user!, only: :create
   rate_limit to: 10, within: 10.minutes, only: :create, name: "signup",
     with: -> { redirect_to new_user_path, alert: t("shared.flash.rate_limited") }
+  before_action :require_user_session, only: %i[edit update username_availability]
   # The edit form asks as the person types, after a pause; this bounds a script.
   rate_limit to: 60, within: 1.minute, only: :username_availability, name: "username_availability"
 
@@ -33,12 +34,10 @@ class UsersController < ApplicationController
 
   # Edit/update your own profile — always Current.user, never someone else's row.
   def edit
-    require_user_session
     @user = Current.user
   end
 
   def update
-    require_user_session
     @user = Current.user
     @user.assign_attributes(profile_params)
     return render :edit, status: :unprocessable_entity unless @user.save(context: :profile)
@@ -55,9 +54,6 @@ class UsersController < ApplicationController
   # The edit form's live hint: whether the typed name is free for this person,
   # as the sentence the form shows, so the rule is worded in one place.
   def username_availability
-    require_user_session
-    return if performed?
-
     name = params[:username].to_s.strip
     available = Current.user.username_available?(name)
     limits = { min: User::USERNAME_LENGTH.min, max: User::USERNAME_LENGTH.max }

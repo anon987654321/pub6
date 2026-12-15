@@ -18,7 +18,9 @@ class StoryRepliesController < ApplicationController
     return redirect_to(stories_path, alert: t("flash.story_reply_self")) if author.id == Current.user.id
     return redirect_to(stories_path, alert: t("flash.user_not_found")) if blocked_either_way?(author)
 
-    conversation = Conversation.find_or_create_direct(Current.user, author)
+    # A stranger's first words are a message request, as from a profile or the
+    # nearby list: a public story is not an open door into someone's inbox.
+    conversation = Conversation.find_or_create_direct(Current.user, author, as_request: true)
     message = conversation.messages.new(
       sender: Current.user, content: params[:content].to_s.strip, message_type: "text", story: story
     )

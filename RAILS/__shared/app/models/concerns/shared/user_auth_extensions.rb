@@ -81,11 +81,21 @@ module Shared
       false
     end
 
-    def enable_otp!
+    # The secret alone asks nothing of a sign-in. Only a code made from it does,
+    # or a reader who opened the setup page and left would be asked next time
+    # for a code no device of theirs can produce.
+    def start_otp_setup!
       ensure_auth_column!(:otp_secret, :two_factor_enabled)
-      secret = ROTP::Base32.random
-      update!(otp_secret: secret, two_factor_enabled: true)
-      secret
+      update!(otp_secret: ROTP::Base32.random) if otp_secret.blank?
+    end
+
+    def confirm_otp!
+      ensure_auth_column!(:otp_secret, :two_factor_enabled)
+      update!(two_factor_enabled: true)
+    end
+
+    def otp_enabled?
+      two_factor_enabled_for_auth? && otp_secret.present?
     end
 
     def disable_otp!

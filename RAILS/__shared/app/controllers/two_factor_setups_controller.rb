@@ -5,21 +5,28 @@
 class TwoFactorSetupsController < ::ApplicationController
   include Shared::TwoFactorAuth
 
-  before_action :require_user_session
+  before_action :require_real_user
+  # Three codes are valid at any moment, so the shared ceiling of 60 writes a
+  # minute would let a script with the password walk the million codes in days.
+  rate_limit to: 10, within: 10.minutes, only: %i[create update verify], name: "two_factor_code",
+             by: -> { "u#{Current.user&.id}" },
+             with: -> { redirect_to two_factor_setup_path, alert: t("shared.flash.rate_limited") }
 
   def show
     @user = Current.user
-    # Login-challenge and setup share this page. A member arriving through
-    # Shared::TwoFactorGate already has a working secret on their device: they
-    # need the code form, not the QR to scan again.
+    # Login-challenge and setup share this page. A member who has confirmed a
+    # device needs the code form; only one still setting up is shown the secret.
     @two_factor_pending = session[:two_factor_pending].present?
-    @user.enable_otp! unless @user.otp_secret.present?
-    @provisioning_uri = generate_otp_provisioning_uri(@user)
-    @qr = build_qr(@provisioning_uri) if @provisioning_uri && !@two_factor_pending
+    @two_factor_enabled = @user.otp_enabled?
+    return if @two_factor_enabled
+
+    @user.start_otp_setup!
+    @qr = build_qr(generate_otp_provisioning_uri(@user))
   end
 
   def create
     if verify_totp(Current.user, params[:code].to_s)
+      Current.user.confirm_otp!
       session[:two_factor_verified_at] = Time.current.to_i
       session.delete(:two_factor_pending)
       redirect_to account_path, notice: t("shared.flash.two_factor_enabled")

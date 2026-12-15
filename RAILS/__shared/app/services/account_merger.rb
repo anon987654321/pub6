@@ -3,9 +3,9 @@
 require "bcrypt"
 require "securerandom"
 # Transfers the user-owned history of a persisted guest to a registered
-# account. Shared signup and OAuth use this one transaction, while optional
-# associations keep the contract portable across Brgen and Amber: Brgen owns
-# conversations, channel messages and trust signals; Amber owns direct inboxes.
+# account. Shared signup and OAuth use this one transaction, while what
+# belongs to a person is read off the app's own User model: Brgen adds baskets,
+# listings and votes; Amber adds a wardrobe and direct inboxes.
 # Guest sessions are invalidated, never promoted into registered credentials.
 class AccountMerger
   def initialize(guest_user:, user:)
@@ -25,12 +25,11 @@ class AccountMerger
       user.lock!
       next unless guest_user.guest?
 
-      merge_posts
-      merge_comments
       merge_conversations
       merge_messages
       merge_trust_signals
       merge_moderation_flags
+      merge_everything_else
       invalidate_guest_sessions
       record_merge
       retire_guest_source
@@ -43,9 +42,77 @@ class AccountMerger
 
   attr_reader :guest_user, :user
 
-  def merge_posts = move_owned_rows(:posts)
+  # Moved by their own methods here, belonging to the login rather than the
+  # person, or meaningful only while it is happening. story_streaks stores a pair
+  # in a fixed order, which a changed id would break.
+  NOT_MOVED = %i[
+    sessions account_merges account_merges_as_guest external_identities identity_assurances identity_verifications
+    reputation_scores conversation_participants message_receipts typing_indicators trust_signals
+    sent_messages received_messages encounters encounters_as_partner dating_daily_picks
+    story_streaks_started story_streaks_joined
+  ].freeze
 
-  def merge_comments = move_owned_rows(:comments)
+  # Read off the model rather than listed. A list named posts and comments, and
+  # so a guest who filled a basket, ordered, listed something for sale or saved a
+  # favourite and then signed up found none of it: it stayed on the retired row.
+  def merge_everything_else
+    owned = guest_user.class.reflect_on_all_associations.select { |reflection| movable?(reflection) }
+    owned.each { |reflection| move_owned_rows(reflection, pair_columns(reflection)) }
+  end
+
+  def movable?(reflection)
+    return false unless %i[has_many has_one].include?(reflection.macro)
+    return false if reflection.options[:through] || reflection.options[:as] || NOT_MOVED.include?(reflection.name)
+    return false unless reflection.klass.table_exists?
+    return false unless reflection.klass.column_names.include?(reflection.foreign_key.to_s)
+
+    # One each: the account's own profile stands.
+    reflection.macro == :has_many || !rows_of(reflection, user).exists?
+  end
+
+  # unscoped: the rows move whichever city is being visited, and a default scope
+  # that hides a row would leave it behind.
+  def rows_of(reflection, owner)
+    reflection.klass.unscoped.where(reflection.foreign_key => owner.id)
+  end
+
+  def move_owned_rows(reflection, other_ends)
+    key = reflection.foreign_key.to_s
+    rows = rows_of(reflection, guest_user)
+    return rows.update_all(key => user.id) if unique_indexes(reflection).empty?
+
+    rows.strict_loading(false).find_each do |row|
+      # A guest who followed or blocked the account it became.
+      next row.destroy if other_ends.any? { |column| row[column] == user.id }
+
+      move_or_drop(row, key)
+    end
+  end
+
+  # Both identities voted on the same post, or saved the same listing. The
+  # account's own row stays, and destroy takes the second out of the counts.
+  def move_or_drop(row, key)
+    row.class.transaction(requires_new: true) { row.class.unscoped.where(id: row.id).update_all(key => user.id) }
+  rescue ActiveRecord::RecordNotUnique
+    row.destroy
+  end
+
+  def unique_indexes(reflection)
+    key = reflection.foreign_key.to_s
+    indexes = reflection.klass.connection.indexes(reflection.klass.table_name)
+    indexes.select { |index| index.unique && Array(index.columns).include?(key) }
+  end
+
+  # The other column of a pair of people: followed beside follower.
+  def pair_columns(reflection)
+    paired = unique_indexes(reflection).flat_map { |index| Array(index.columns) }.uniq - [ reflection.foreign_key.to_s ]
+    people = guest_user.class.reflect_on_all_associations.filter_map do |other|
+      other.foreign_key.to_s if !other.options[:through] && other.klass.table_name == reflection.klass.table_name
+    rescue NameError
+      nil
+    end
+    paired & people
+  end
 
   # Conversation membership and receipts both have pair-unique indexes. Merge them
   # by their natural key instead of a bulk user_id update, which would fail when
@@ -219,16 +286,5 @@ class AccountMerger
       status: "merged",
       merged_at: Time.current
     )
-  end
-
-  def move_owned_rows(association)
-    reflection = guest_user.class.reflect_on_association(association)
-    return unless reflection&.macro == :has_many && !reflection.options[:through]
-
-    model = reflection.klass
-    foreign_key = reflection.foreign_key.to_s
-    return unless model.table_exists? && model.column_names.include?(foreign_key)
-
-    model.where(foreign_key => guest_user.id).update_all(foreign_key => user.id)
   end
 end

@@ -1853,6 +1853,7 @@ en:
       ban_lifted: Ban lifted
       no_such_person: No such person
       not_a_member: That person is not a member
+      already_moderator: That person already moderates here.
       moderator_added: Moderator added
       moderator_removed: Moderator removed
       members_only: Members only

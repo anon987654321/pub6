@@ -22,6 +22,14 @@ class Communities::ModeratorsController < ApplicationController
       return
     end
 
+    # An owner already moderates; writing "moderator" over that took the
+    # community from them, or answered an error page when they were the last.
+    if membership.moderator?
+      redirect_back fallback_location: community_moderators_path(@community),
+                    alert: t("flash.community.already_moderator")
+      return
+    end
+
     membership.update!(role: "moderator")
     # A role change leaves no trace of its own: community_memberships.role is
     # overwritten in place, so the previous value and who changed it are gone.

@@ -31,6 +31,15 @@ class HashtagTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "#oslotest"
   end
 
+  test "a tag keeps its Norwegian letters, and markup is not a tag" do
+    assert_equal %w[blåbær ærlig], Hashtag.extract("<p>Plukket #Blåbær i dag, det&#39;s #ærlig</p><a href=\"/x#topp\">x</a>")
+
+    ActsAsTenant.with_tenant(@city) { Post.create!(user: @user, title: "bær", content: "#blåbær overalt") }
+    get hashtag_path(name: "blåbær")
+    assert_response :success
+    assert_select "h1", text: "#blåbær"
+  end
+
   test "trending ranks by recent taggings, not all-time usage" do
     ActsAsTenant.with_tenant(@city) do
       # `stale` has the higher all-time usage_count, but its taggings are old;

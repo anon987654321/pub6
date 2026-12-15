@@ -6,7 +6,9 @@ module Shared
   module DraftsActions
     extend ActiveSupport::Concern
 
-    MAX_BYTES = 3_000
+    # All drafts together, not each: they live in the one session cookie, which
+    # encryption grows by about 1.8 times and the browser caps at 4 KB.
+    MAX_BYTES = 1_500
     SENSITIVE_PARTS = %w[
       password password_confirmation token secret api_key private_key otp authenticity
     ].freeze
@@ -15,12 +17,17 @@ module Shared
       draft = draft_params
       return head :content_too_large if JSON.generate(draft).bytesize > MAX_BYTES
 
-      session[:drafts] ||= {}
-      session[:drafts][params[:id].to_s] = draft
+      session[:drafts] = keep_newest_drafts(params[:id].to_s, draft)
       head :no_content
     end
 
     private
+
+    def keep_newest_drafts(id, draft)
+      drafts = (session[:drafts] || {}).except(id).merge(id => draft)
+      drafts.shift while drafts.size > 1 && JSON.generate(drafts).bytesize > MAX_BYTES
+      drafts
+    end
 
     # Autosave fields are intentionally opaque to the shared endpoint, but
     # credential-shaped names are never useful as drafts and must not reach the

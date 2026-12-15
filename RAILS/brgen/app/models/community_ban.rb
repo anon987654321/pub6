@@ -16,6 +16,7 @@ class CommunityBan < ApplicationRecord
   validates :user_id, uniqueness: { scope: :community_id }
   validates :reason, length: { maximum: 280 }
   validate :not_a_moderator
+  before_validation :clear_expired_ban, on: :create
 
   scope :active, -> { where("expires_at IS NULL OR expires_at > ?", Time.current) }
 
@@ -25,6 +26,13 @@ class CommunityBan < ApplicationRecord
   def expired? = expires_at.present? && expires_at <= Time.current
 
   private
+
+  # A ban that has run out keeps its row, and one row per person is the rule, so
+  # somebody banned for a week could not be banned again until a moderator
+  # lifted a ban that no longer held.
+  def clear_expired_ban
+    CommunityBan.where(community_id:, user_id:, expires_at: ..Time.current).delete_all
+  end
 
   # A moderator banning another moderator is a fight the app should not settle.
   # Demote first, which is an owner-only action, and the ban becomes possible.

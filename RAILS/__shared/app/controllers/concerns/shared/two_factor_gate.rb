@@ -11,7 +11,7 @@ module Shared
   # told them.
   #
   # The flag is written by Authentication#start_new_session_for for any user
-  # carrying an otp_secret, so every sign-in path — password, magic link,
+  # with a confirmed authenticator, so every sign-in path — password, magic link,
   # OAuth — goes through the same gate. start_new_session_for calls
   # reset_session first, so a fresh sign-in clears a stale pending flag by
   # construction. The gate admits only what the challenge needs: the sign-out
@@ -38,7 +38,7 @@ module Shared
       return unless session[:two_factor_pending]
 
       user = Current.user
-      if user.blank? || user.try(:otp_secret).blank?
+      unless user.try(:otp_enabled?)
         # 2FA vanished under the flag — purged account, or disabled on another
         # device between sign-in and this request. Clear and continue; the
         # session itself is real, only the challenge is gone.

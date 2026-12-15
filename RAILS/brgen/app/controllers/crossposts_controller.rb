@@ -10,7 +10,11 @@ class CrosspostsController < ApplicationController
     # post_repost_path and friends carry the slug (Sluggable#to_param), and
     # looking one up by id is the trap that discarded every vote cast from a
     # feed card until 2026-08-13.
-    source = find_by_slug_or_id(Post.all, params[:post_id])
+    source = find_by_slug_or_id(Post.kept.includes(:community), params[:post_id])
+    # A crosspost copies the title and the text, so a post this person may not
+    # read must not be copied out of its private community by its address.
+    raise ActiveRecord::RecordNotFound unless source.readable_by?(Current.user)
+
     community = find_by_slug_or_id(Community.all, params[:community_id])
 
     # postable_by? is the whole check: it reads bans before privacy, so a

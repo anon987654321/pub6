@@ -1,11 +1,11 @@
 <%# Where this post came from, where else it went, and the control that sends
     it somewhere new. Its own partial because posts/show carries a length
     ceiling (RAILS/test/file_length_ratchet_test.rb). %>
-<% if post.crosspost? && post.crossposted_from %>
+<% if source %>
   <p class="post_crosspost_source">
     <%= t("post.crossposted_from") %>
-    <%= link_to post.crossposted_from.community&.name || t("posts.community_platform", city: city_name),
-          post_path(post.crossposted_from) %>
+    <%= link_to source.community&.name || t("posts.community_platform", city: city_name),
+          post_path(source) %>
   </p>
 <% end %>
 

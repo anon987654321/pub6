@@ -258,7 +258,7 @@ def surface_theme = DEFAULT_SURFACE_THEME
     when Story then main_app.story_url(record, host: domain)
     when Post then main_app.post_path(record)
     when Community then main_app.community_path(record)
-    when Comment then record.commentable.present? ? polymorphic_path(record.commentable) : nil
+    when Comment then polymorphic_path(record.commentable, anchor: "comment_#{record.id}") if record.commentable.present?
     when User then main_app.user_path(record)
     when Message then main_app.conversation_path(record.conversation) if record.try(:conversation)
     when Conversation

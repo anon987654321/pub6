@@ -46,6 +46,30 @@ class AccountMergerAndModerationTest < ActiveSupport::TestCase
     assert_empty Session.where(user_id: source.id)
   end
 
+  test "a basket, a listing and a saved post follow the guest into the account" do
+    seller = User.create!(email_address: "s-#{SecureRandom.hex(4)}@brgen.no", password: "password123",
+                          username: "s_#{SecureRandom.hex(3)}", city: @city)
+    category = Marketplace::Category.first || Marketplace::Category.create!(name: "Ting")
+    sold = Marketplace::Listing.create!(user: seller, title: "Sykkel", price_cents: 50_000, category:, location: "Bergen",
+                                        description: "En fin sykkel til salgs")
+    own = Marketplace::Listing.create!(user: @guest, title: "Lampe", price_cents: 5_000, category:, location: "Bergen",
+                                       description: "En fin lampe til salgs")
+    line = Marketplace::Order.create!(listing: sold, buyer: @guest, price_cents: 50_000, quantity: 1)
+    post = Post.create!(title: "lagret", content: "nabolagsfest på lørdag", user: seller)
+    @guest.bookmark!(post)
+    @member.bookmark!(post)
+    @guest.follow!(@member)
+    @guest.follow!(seller)
+
+    AccountMerger.new(guest_user: @guest, user: @member).call
+
+    assert_equal @member.id, line.reload.buyer_id
+    assert_equal @member.id, own.reload.user_id
+    assert_equal [ @member.id ], Bookmark.where(post_id: post.id).pluck(:user_id), "one bookmark, not two"
+    assert @member.following?(seller)
+    refute @member.following?(@member), "a guest who followed the account must not make it follow itself"
+  end
+
   test "merging duplicate messenger membership and receipts preserves state without violating unique indexes" do
     conversation = Conversation.create!(conversation_type: "group", city: @city)
     guest_read = 4.hours.ago

@@ -19,4 +19,19 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("auth.forgot_title")
     assert_includes response.body, "auth_form"
   end
+
+  # has_secure_password ignores an empty string, so the update succeeds and
+  # changes nothing; the page must not report a new password.
+  test "a blank new password is refused and changes nothing" do
+    user = User.create!(email_address: "blank-#{SecureRandom.hex(4)}@example.com", password: "password12345",
+                        city: City.find_by!(domain: "brgen.no"), guest: false)
+    digest = user.password_digest
+    token = user.password_reset_token
+
+    patch password_url(token), params: { password: "", password_confirmation: "" }
+
+    assert_redirected_to edit_password_url(token)
+    assert_equal I18n.t("account_security.password_blank"), flash[:alert]
+    assert_equal digest, user.reload.password_digest
+  end
 end

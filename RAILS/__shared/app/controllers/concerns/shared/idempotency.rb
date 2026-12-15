@@ -19,7 +19,7 @@ module Shared
     LOCK_TTL = 10.minutes
 
     included do
-      before_action :check_idempotency, if: :idempotency_request?
+      around_action :claim_idempotency, if: :idempotency_request?
       after_action :store_idempotency_response
     end
 
@@ -38,6 +38,17 @@ module Shared
          request.headers[KEY_HEADER]].join("\0"),
       )
       "pub4:idempotency:v2:#{digest}"
+    end
+
+    # The claim outlives this request only when the response was stored. A later
+    # callback that stopped the write, or an exception, gives the key back: the
+    # offline queue reads the 409 a stale claim answers as "already saved" and
+    # drops what the reader wrote.
+    def claim_idempotency
+      check_idempotency
+      yield unless performed?
+    ensure
+      Rails.cache.delete(@idempotency_claim) if @idempotency_claim && !@idempotency_stored
     end
 
     def check_idempotency
@@ -72,16 +83,7 @@ module Shared
       key = @idempotency_claim
       return unless key
 
-      if response.status >= 500
-        # Release the claim by recomputing the key from the request, not by
-        # trusting the instance variable: a recovery path that replays a
-        # failed mutation may hold no claim of its own, and the retry that
-        # follows must find the lock gone either way.
-        Rails.cache.delete(idempotency_cache_key)
-        return
-      end
-      cached = Rails.cache.read(key)
-      return if cached.is_a?(Hash) && cached["state"] == "complete"
+      return if response.status >= 500
 
       Rails.cache.write(
         key,
@@ -94,6 +96,7 @@ module Shared
         },
         expires_in: TTL,
       )
+      @idempotency_stored = true
     rescue StandardError => error
       Rails.logger.warn("[idempotency] response cache failed: #{error.class}: #{error.message}")
     end

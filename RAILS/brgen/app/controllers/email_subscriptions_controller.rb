@@ -35,8 +35,10 @@ class EmailSubscriptionsController < ApplicationController
     end
 
     sub = EmailSubscription.find_or_initialize_by(email: params.dig(:email_subscription, :email))
-    if sub.new_record? || !sub.agreed_to_marketing?
-      reconfirm = sub.persisted?
+    # One who agreed but never confirmed is sent the mail again: it may have been
+    # lost, and "already subscribed" left them no way to get another.
+    if sub.new_record? || !sub.agreed_to_marketing? || !sub.confirmed?
+      reconfirm = sub.persisted? && !sub.agreed_to_marketing?
       city = params.dig(:email_subscription, :city).presence
       interests = params.dig(:email_subscription, :interests).presence
       sub.city = city if sub.new_record? || city.present?

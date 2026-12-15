@@ -36,7 +36,6 @@ class DraftsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "one", session[:drafts]["post_new"]["title"]
     assert_equal "two", session[:drafts]["comment_9"]["title"]
   end
-end
 
   def test_update_redacts_credential_shaped_fields
     patch draft_path("post_new"), params: {
@@ -58,3 +57,20 @@ end
     assert_response :content_too_large
     assert_nil session[:drafts]&.[]("post_new")
   end
+
+  # The session is one 4 KB cookie: two drafts that each fit must not overflow it.
+  def test_a_second_large_draft_keeps_the_newest_rather_than_failing
+    patch draft_path("post_new"), params: { body: "x" * 1_400 }
+    assert_response :no_content
+    patch draft_path("comment_9"), params: { body: "y" * 1_400 }
+
+    assert_response :no_content
+    assert_equal %w[comment_9], session[:drafts].keys
+  end
+
+  def test_the_largest_accepted_draft_fits_the_cookie
+    patch draft_path("post_new"), params: { body: "x" * (Shared::DraftsActions::MAX_BYTES - 20) }
+
+    assert_response :no_content
+  end
+end

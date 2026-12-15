@@ -119,7 +119,7 @@ module Shared
       # here rather than per sign-in action so password, magic-link and OAuth
       # entries cannot drift apart; reset_session above already cleared any
       # previous flag, so re-signing in re-arms the challenge honestly.
-      session[:two_factor_pending] = true if user.try(:otp_secret).present?
+      session[:two_factor_pending] = true if user.try(:otp_enabled?)
     end
 
     def terminate_session

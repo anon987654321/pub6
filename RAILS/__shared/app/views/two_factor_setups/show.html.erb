@@ -5,6 +5,8 @@
       needs the code form, not the QR to scan again. %>
   <% if @two_factor_pending %>
     <p class="auth_form_lead"><%= t("auth.two_factor_challenge_lead") %></p>
+  <% elsif @two_factor_enabled %>
+    <p class="auth_form_lead"><%= t("auth.two_factor_on_lead") %></p>
   <% else %>
     <p class="auth_form_lead"><%= t("auth.two_factor_lead") %></p>
   <% end %>
@@ -14,15 +16,20 @@
       would render an empty box where the QR code goes. %>
   <% if @qr.present? %>
     <div class="auth_form_qr"><%= @qr.html_safe %></div>
+    <p><%= t("auth.two_factor_secret") %> <code><%= @user.otp_secret.scan(/.{1,4}/).join(" ") %></code></p>
   <% end %>
 
-  <%= form_with url: two_factor_setup_path, method: :post do |f| %>
+  <%= form_with url: (@two_factor_enabled ? two_factor_verify_path : two_factor_setup_path), method: :post do |f| %>
     <div class="field">
       <%= f.label :code, t("auth.verification_code") %>
-      <%= f.text_field :code, autocomplete: "one-time-code", required: true %>
+      <%= f.text_field :code, autocomplete: "one-time-code", inputmode: "numeric", required: true %>
     </div>
     <div class="actions">
-      <%= f.submit t(@two_factor_pending ? "auth.verify_2fa" : "auth.enable_2fa"), class: "button button_primary" %>
+      <%= f.submit t(@two_factor_enabled ? "auth.verify_2fa" : "auth.enable_2fa"), class: "button button_primary" %>
+      <% if @two_factor_enabled && !@two_factor_pending %>
+        <%= f.button t("auth.disable_2fa"), name: "_method", value: "patch", formaction: two_factor_setup_path,
+                     class: "button button_ghost" %>
+      <% end %>
     </div>
   <% end %>
 </div>

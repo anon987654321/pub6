@@ -48,7 +48,7 @@ Rails.application.routes.draw do
   # The welcome dialog's first step: neighbourhood and communities.
   get "welcome" => "welcome#show", as: :welcome_start
 
-  get "tags/:name" => "hashtags#show", as: :hashtag, constraints: { name: /[A-Za-z0-9_]+/ }
+  get "tags/:name" => "hashtags#show", as: :hashtag, constraints: { name: %r{[^/.]+} }
 
   get "saved" => "bookmarks#index", as: :saved
   post "posts/:post_id/bookmark" => "bookmarks#create", as: :bookmark_post
