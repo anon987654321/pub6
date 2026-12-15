@@ -6,7 +6,7 @@
 # person.
 class LinktreePagesController < ApplicationController
   def show
-    page = LinktreePage.find_by(slug: params[:slug] || params[:id])
+    page = LinktreePage.published.includes(:creator_profile).find_by(slug: params[:slug] || params[:id])
     return redirect_to root_path, alert: t("flash.linktree_not_found") if page.nil?
 
     @page = page

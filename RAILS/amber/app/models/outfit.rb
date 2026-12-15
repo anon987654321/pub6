@@ -55,6 +55,15 @@ class Outfit < ApplicationRecord
     [ season, category, occasion ].compact_blank.join(", ")
   end
 
+  # Wearing the outfit is wearing each garment in it: the counts, the wear log
+  # and every figure built on them read the garments.
+  def wear!
+    transaction do
+      items.each { |item| item.wear!(outfit: self) }
+      touch
+    end
+  end
+
   def total_wears
     items.sum { |item| item.times_worn.to_i }
   end

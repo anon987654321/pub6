@@ -5,7 +5,8 @@
 # checks take over; an external link is a plain redirect.
 class LinktreeLinksController < ApplicationController
   def show
-    link = LinktreeLink.find(params[:id])
+    link = LinktreeLink.visible.where(linktree_page: LinktreePage.published)
+                       .preload(:linktree_page, :linkable).find(params[:id])
     destination = link.destination_path
     return redirect_to link.linktree_page, alert: t("flash.linktree_link_unavailable") if destination.blank?
 

@@ -2,6 +2,9 @@
 
 class CreatorProfilesController < ApplicationController
   before_action :require_real_user, only: %i[new create edit update]
+  # Building the has_one again deletes the page it already holds, so a member
+  # who has one never reaches the two actions that build.
+  before_action :redirect_to_existing_profile, only: %i[new create]
   before_action :set_own_profile, only: %i[edit update]
   before_action :set_public_profile, only: :show
 
@@ -16,7 +19,6 @@ class CreatorProfilesController < ApplicationController
   end
 
   def new
-    redirect_to(edit_my_creator_profile_path) if CreatorProfile.exists?(user: Current.user)
     @profile = Current.user.build_creator_profile(
       display_name: Current.user.profile&.display_name,
       handle: default_handle
@@ -47,6 +49,10 @@ class CreatorProfilesController < ApplicationController
   end
 
   private
+
+  def redirect_to_existing_profile
+    redirect_to edit_my_creator_profile_path if CreatorProfile.exists?(user: Current.user)
+  end
 
   # What the "add to showcase" select offers: garments not already on it.
   def showcase_candidates

@@ -10,6 +10,9 @@ class LinktreePage < ApplicationRecord
   has_many :linktree_links, -> { order(:position) }, dependent: :destroy, inverse_of: :linktree_page
   has_many :linktree_events, dependent: :destroy
 
+  # Not the page of someone who has left or is leaving.
+  scope :published, -> { joins(creator_profile: :user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
+
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9\-_]+\z/ }
 

@@ -13,6 +13,12 @@ class Connection < ApplicationRecord
   scope :accepted, -> { where(status: "accepted") }
   scope :pending, -> { where(status: "pending") }
 
+  # Everyone on the other side of a block, whichever of the two set it.
+  def self.blocked_ids(user)
+    blocked = where(status: "blocked")
+    blocked.where(requester_id: user.id).pluck(:addressee_id) | blocked.where(addressee_id: user.id).pluck(:requester_id)
+  end
+
   def accept! = update!(status: "accepted")
   def block! = update!(status: "blocked")
 

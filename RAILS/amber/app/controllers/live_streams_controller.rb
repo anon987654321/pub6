@@ -10,9 +10,7 @@ class LiveStreamsController < ApplicationController
   before_action :set_live_stream, only: %i[update destroy]
 
   def index
-    @pagy, @live_streams = pagy(
-      LiveStream.publicly_visible.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
-    )
+    load_streams
     # The next full hour, the time a session is most often planned for. A
     # guest watches but does not schedule - the composer is an owner's tool.
     @live_stream = Current.user.live_streams.build(scheduled_at: Time.current.beginning_of_hour + 1.hour) unless guest?
@@ -40,7 +38,7 @@ class LiveStreamsController < ApplicationController
     if @live_stream.save
       redirect_to live_streams_path, notice: t("flash.live_stream_scheduled")
     else
-      @live_streams = LiveStream.publicly_visible.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
+      load_streams
       render :index, status: :unprocessable_entity
     end
   end
@@ -79,7 +77,7 @@ class LiveStreamsController < ApplicationController
 
   def load_streams
     @pagy, @live_streams = pagy(
-      LiveStream.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
+      LiveStream.publicly_visible.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
     )
   end
 end

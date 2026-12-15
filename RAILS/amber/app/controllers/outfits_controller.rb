@@ -17,9 +17,8 @@ class OutfitsController < ApplicationController
   def index
     scope = Current.user.outfits.with_images_for_display.order(created_at: :desc)
     if live_search_query.present?
-      scope = apply_live_search(scope, columns: %w[name season category occasion], vertical: "outfits")
-      item_ids = Current.user.items.where("title LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(live_search_query)}%").pluck(:id)
-      scope = scope.joins(:outfit_items).where(outfit_items: { item_id: item_ids }).distinct if item_ids.any?
+      scope = apply_live_search(scope.left_joins(:items).distinct,
+                                columns: %w[name season category occasion items.title], vertical: "outfits")
     end
     @pagy, @outfits = pagy(scope)
     @weather = Weather.today
@@ -140,7 +139,7 @@ class OutfitsController < ApplicationController
   end
 
   def wear
-    @outfit.touch
+    @outfit.wear!
     @outfit.record_activity!("AmberOutfitWorn", source_vertical: "amber")
     redirect_to @outfit, notice: t("flash.marked_as_worn_again")
   end

@@ -161,7 +161,7 @@ class User < ApplicationRecord
   # ids are all the WHERE needs.
   def feed_posts
     followee_ids = Follow.where(follower_id: id).select(:followee_id)
-    Post.where(user_id: followee_ids).or(Post.where(user_id: id)).recent
+    Post.signed.where(user_id: followee_ids).or(Post.where(user_id: id)).recent
   end
 
   def public_creator? = creator_profile&.public? || false

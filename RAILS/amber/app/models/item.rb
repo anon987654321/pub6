@@ -143,7 +143,7 @@ class Item < ApplicationRecord
 
   def wear!(worn_on: Date.current, outfit: nil, context: nil)
     with_lock do
-      log = wear_logs.create!(user:, outfit:, worn_on:, context:)
+      log = wear_logs.create!(user_id:, outfit:, worn_on:, context:)
       increment!(:times_worn)
       # Entering a historical wear must not move the most recent wear backward.
       if has_attribute?(:last_worn_on)

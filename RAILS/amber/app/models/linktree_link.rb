@@ -9,7 +9,7 @@ class LinktreeLink < ApplicationRecord
   has_many :linktree_events, dependent: :destroy
 
   validates :title, presence: true, length: { maximum: 120 }
-  validates :url, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]) }, if: -> { url.present? }
+  validates :url, format: { with: /\A#{URI::DEFAULT_PARSER.make_regexp(%w[http https])}\z/ }, if: -> { url.present? }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   scope :visible, -> { where(visible: true) }
@@ -27,4 +27,5 @@ class LinktreeLink < ApplicationRecord
   end
 
   def internal? = url.blank? && linkable.present?
+  def external? = url.present?
 end

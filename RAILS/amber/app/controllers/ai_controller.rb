@@ -142,7 +142,7 @@ class AiController < ApplicationController
     list = Current.user.packing_lists.create!(
       name: "#{@climate} #{@duration}d trip",
       starts_on: Date.current,
-      ends_on: Date.current + @duration
+      ends_on: Date.current + @duration - 1
     )
     Array(@result["outfits"]).each do |outfit|
       ids = Array(outfit["item_ids"]).filter_map do |value|

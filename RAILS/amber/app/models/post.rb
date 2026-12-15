@@ -21,6 +21,9 @@ class Post < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc) }
   scope :anonymous, -> { where(anonymous: true) }
+  # Posts that carry their writer's name. A profile or a follower's feed lists
+  # only these: an "anon" post under somebody's own name is not anonymous.
+  scope :signed, -> { where(anonymous: false) }
 
   # Feed counts are projected once with the posts query, not read from the
   # comments association once per card. The composite commentable index serves
