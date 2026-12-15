@@ -185,7 +185,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a comment posted to no parent is a 404, not a 500" do
-    post comments_path, params: { comment: { content: "til ingen" } }
+    post "/comments", params: { comment: { content: "til ingen" } }
     assert_response :not_found
   end
 

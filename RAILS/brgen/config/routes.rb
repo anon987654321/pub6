@@ -175,9 +175,7 @@ resources :fediverse_follows, only: %i[index create destroy], controller: "fediv
       member { post :revert }
     end
     resources :posts, shallow: true do
-      resources :comments, shallow: true, only: %i[create destroy] do
-        resources :comments, shallow: true, only: %i[create destroy], as: :replies
-      end
+      resources :comments, shallow: true, only: %i[create destroy]
       resource :vote, only: [ :create ], controller: "votes"
       resource :repost, only: [ :create ], controller: "reposts"
     end
@@ -185,9 +183,9 @@ resources :fediverse_follows, only: %i[index create destroy], controller: "fediv
   patch "drafts/:id", to: "drafts#update", as: :draft
 
   # edit/update: the author rewrites a comment within Comment::EDIT_WINDOW.
-  resources :comments, only: %i[create edit update destroy] do
+  # Writing one, reply or not, goes through its post or event.
+  resources :comments, only: %i[edit update destroy] do
     resource :vote, only: [ :create ], controller: "votes"
-    resources :comments, only: [ :create ], as: :replies
     member do
       post :generate_summary
       # A moderator of the post's community takes the comment down.

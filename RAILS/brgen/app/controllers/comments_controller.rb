@@ -157,16 +157,11 @@ class CommentsController < ApplicationController
     # Posts and events are slug-routed. Post.find("konsert-pa-landmark") 404s
     # the comment form on every post show; Event was never even looked up, so
     # events#show's form_with [@event, @comment] 500'd on comments.build.
-    if params[:event_id]
-      @commentable = find_by_slug_or_id(Event, params[:event_id])
-    elsif params[:post_id]
-      @commentable = find_by_slug_or_id(Post.includes(:community), params[:post_id])
-    elsif params[:comment_id]
-      @commentable = Comment.find(params[:comment_id])
+    @commentable = if params[:event_id]
+      find_by_slug_or_id(Event, params[:event_id])
+    else
+      find_by_slug_or_id(Post.includes(:community), params[:post_id])
     end
-    # POST /comments names no parent at all; that is a missing record, not a 500.
-    raise ActiveRecord::RecordNotFound unless @commentable
-    return unless @commentable.respond_to?(:readable_by?)
     raise ActiveRecord::RecordNotFound unless @commentable.readable_by?(Current.user)
   end
 
