@@ -1,14 +1,10 @@
-<%# One inbox row. Extracted from conversations/index so the infinite-scroll
-    reflex has a partial to render — the spine renders one partial per record,
-    and this markup was inline in the index, which is why the messenger was the
-    last of the four feeds still on a pager.
+<%# One inbox row. The inbox and the InboxBroadcastJob both render it.
 
     unread and pinned are passed in rather than asked of the conversation. Both
     are computed once per page by the controller (one grouped COUNT and one
     pluck), because the row used to call unread_count_for per conversation,
     which `includes(:messages)` does not help with — it is a find_by plus its
-    own COUNT, so the preload was paid for and ignored. The reflex recomputes
-    them for its own page in after_paginate for the same reason.
+    own COUNT, so the preload was paid for and ignored.
 
     Same anatomy as the rail's DM row — avatar, name, preview, then unread or
     time — because they are the same object at two sizes. The rail row is the

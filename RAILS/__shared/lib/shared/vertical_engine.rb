@@ -20,7 +20,7 @@ module Shared
     AUTOLOAD_DIRS = %w[
       app/controllers app/controllers/concerns
       app/models app/models/concerns
-      app/helpers app/services app/jobs app/reflexes app/channels
+      app/helpers app/services app/jobs app/channels
     ].freeze
 
     # No stylesheets. brgen styles every vertical from its one application.scss,

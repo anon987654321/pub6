@@ -21,15 +21,8 @@
       <li><%= render "posts/post", post: post %></li>
     <% end %>
   </ul>
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "HashtagPostsInfiniteScrollReflex#load_more",
-             sentinel_id: "hashtag-posts-sentinel",
-             data: { hashtag: @hashtag.name } %>
-  <%# Pager kept as the no-JS path: the sentinel needs a reflex round trip over
-      ActionCable, so without JavaScript a truncated list would say nothing about
-      the rest of itself. noscript, so a reader with JavaScript sees one
-      mechanism rather than two. %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "hashtag-posts",
+                                                  sentinel_id: "hashtag-posts-sentinel" %>
   <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
 
 <% else %>

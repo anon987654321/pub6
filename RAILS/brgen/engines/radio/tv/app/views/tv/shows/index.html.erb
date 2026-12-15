@@ -12,11 +12,8 @@
       <% end %>
     </ul>
 
-    <%= render "shared/infinite_scroll_sentinel",
-               pagy: @pagy,
-               reflex: "ShowsInfiniteScrollReflex#load_more",
-               sentinel_id: "tv-shows-sentinel",
-               channel_slug: @channel&.slug %>
+    <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "tv-shows-grid",
+                                                    sentinel_id: "tv-shows-sentinel" %>
   <% end %>
 <% else %>
   <%= render "shared/empty_state",

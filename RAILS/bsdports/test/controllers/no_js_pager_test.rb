@@ -13,8 +13,6 @@ class NoJsPagerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The infinite-scroll sentinel needs a reflex; without JavaScript the
-  # lists stopped at page one.
   test "the ports, category and maintainer lists carry a no-JS pager" do
     [ ports_path, category_path(@category), maintainer_path(@maintainer) ].each do |path|
       get path

@@ -55,14 +55,10 @@ class FeedRankingContractTest < Minitest::Test
                     "the deck's signature is the shape the feed follows"
   end
 
-  def test_the_controller_and_the_reflex_read_one_lane_resolver
+  def test_the_controller_reads_the_lane_resolver
     controller = File.read(File.expand_path("../brgen/app/controllers/posts_controller.rb", __dir__))
-    reflexes = Dir.glob(File.expand_path("../brgen/app/reflexes/posts_infinite_scroll_reflex.rb", __dir__))
-                 .flat_map { |path| File.readlines(path) }
 
     assert_includes controller, "Post.sorted_lane(params[:sort], viewer: Current.user)"
-    assert reflexes.any? { |line| line.include?("sorted_lane") },
-           "the infinite-scroll reflex pages the same lanes the controller renders"
   end
 
   def test_the_bare_ruby_host_proves_the_order_shape_in_sqlite

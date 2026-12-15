@@ -144,7 +144,6 @@ class AmberBacklogTest < Minitest::Test
     item = read("app/models/item.rb")
     helper = read("app/helpers/application_helper.rb")
     items_controller = read("app/controllers/items_controller.rb")
-    items_reflex = read("app/reflexes/items_infinite_scroll_reflex.rb")
     item_partial = read("app/views/items/_item.html.erb")
 
     assert_includes item, "PHOTO_VARIANTS"
@@ -153,7 +152,6 @@ class AmberBacklogTest < Minitest::Test
     assert_includes helper, "IMAGE_PRESETS"
     assert_includes helper, "named_responsive_image_tag"
     assert_includes items_controller, "with_photos_for_display"
-    assert_includes items_reflex, "with_photos_for_display"
     assert_includes item_partial, "preset: :card"
     refute_includes item_partial, "widths:"
   end

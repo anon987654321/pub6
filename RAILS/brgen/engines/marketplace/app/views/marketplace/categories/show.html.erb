@@ -59,12 +59,8 @@
           <% end %>
         </div>
 
-        <%= render "shared/infinite_scroll_sentinel",
-                   pagy: @pagy,
-                   reflex: "CategoryListingsInfiniteScrollReflex#load_more",
-                   sentinel_id: "marketplace-category-sentinel",
-                   category_id: @category.id,
-                   sort: @sort %>
+        <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "marketplace-category-listings",
+                                                        sentinel_id: "marketplace-category-sentinel" %>
       <% else %>
         <%= render "shared/empty_state",
               title: t("empty.no_category"),

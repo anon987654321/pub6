@@ -1,13 +1,10 @@
 <%= turbo_frame_tag "tv-channel-videos", target: "_top" do %>
-  <section id="tv-channel-videos" class="video_grid" role="list" aria-label="<%= t("aria.channel_videos") %>">
+  <section id="tv-channel-videos-grid" class="video_grid" role="list" aria-label="<%= t("aria.channel_videos") %>">
     <% @videos.each do |video| %>
       <%= render "tv/videos/tv_video", tv_video: video %>
     <% end %>
   </section>
 
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "ChannelVideosInfiniteScrollReflex#load_more",
-             sentinel_id: "tv-channel-videos-sentinel",
-             channel_slug: @channel.slug %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "tv-channel-videos-grid",
+                                                  sentinel_id: "tv-channel-videos-sentinel" %>
 <% end %>

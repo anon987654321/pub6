@@ -1,84 +1,91 @@
 import { Controller } from "@hotwired/stimulus"
 import { useIntersection } from "stimulus-use"
-import StimulusReflex from "stimulus_reflex"
 
-// A page that never arrives must not stop the feed. data-loading went to "true"
-// before the reflex and only the reflex's own reply set it back, so an error, a
-// halted reflex or a dropped socket left it "true" for good and the feed stopped
-// without a word. Now a failure or TIMEOUT_MS of silence clears it, says so in
-// the status line, and leaves the Load more button as the way to try again.
+// Scrolling to the end of a list, or pressing its link, fetches the next page
+// and moves that page's rows into the list. The address is the link's own, so
+// the rows are what the server would show on that page: same reader, same city,
+// same filters. This used to be a reflex per list, each repeating its
+// controller's scope; the socket knew neither the reader nor the city, and it
+// refused signed-out visitors outright.
 const TIMEOUT_MS = 15000
 
 export default class extends Controller {
   static targets = ["status", "link"]
-  static values = { reflex: String, loading: String, failed: String }
+  static values = { list: String, loading: String, failed: String }
 
   connect() {
-    StimulusReflex.register(this)
     useIntersection(this)
-    this.cleared = (event) => {
-      if (event.detail?.id && event.detail.id !== this.element.id) return
-      this.settle()
-      this.syncLink()
-      this.announce("")
-    }
-    document.addEventListener("infinite-scroll:updated", this.cleared)
   }
 
   disconnect() {
-    clearTimeout(this.timer)
-    document.removeEventListener("infinite-scroll:updated", this.cleared)
+    this.request?.abort()
   }
 
-  // A normal link is the fallback for a failed socket, disabled JavaScript,
-  // search crawlers and modified clicks. No duplicate paging UI is needed.
-  pageLink(event) {
+  // After a failure the link is an ordinary link again, and a modified click
+  // always was one.
+  follow(event) {
     if (this.failed || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    this.appear(event)
+    this.load()
   }
 
-  syncLink() {
-    if (!this.hasLinkTarget || !this.element.dataset.nextPage) return
-    const url = new URL(this.linkTarget.href)
-    url.searchParams.set("page", this.element.dataset.nextPage)
-    this.linkTarget.href = url.href
+  // Scrolling past a sentinel that just failed would otherwise ask again in a
+  // tight loop, so only the link retries.
+  appear() {
+    if (!this.failed) this.load()
   }
 
-  // Called by the intersection observer and by the Load more button. After a
-  // failure only the button retries: scrolling past a sentinel that just failed
-  // would otherwise ask again in a tight loop.
-  appear(event) {
-    if (this.element.dataset.loading === "true") return
-    if (!this.element.dataset.nextPage) return
-    if (this.failed && !(event instanceof Event)) return
+  async load() {
+    if (this.request) return
 
-    this.failed = false
-    this.element.dataset.loading = "true"
+    const request = this.request = new AbortController()
+    const timer = setTimeout(() => request.abort(), TIMEOUT_MS)
     this.announce(this.loadingValue)
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.fail(), TIMEOUT_MS)
-    const reflex = this.reflexValue || this.element.dataset.reflex
-    this.stimulate(reflex, this.element)
+    try {
+      const page = await this.fetchPage(request.signal)
+      if (this.element.isConnected) this.append(page)
+    } catch (error) {
+      if (this.element.isConnected) this.fail()
+    } finally {
+      clearTimeout(timer)
+      this.request = null
+    }
   }
 
-  // StimulusReflex's generic lifecycle callbacks for a reflex that did not land.
-  reflexError() { this.fail() }
-  reflexHalted() { this.fail() }
-  reflexForbidden() { this.fail() }
+  // The prefetch header is how the app knows a request is not a new visit, so a
+  // reader who scrolls is counted once.
+  async fetchPage(signal) {
+    const response = await fetch(this.linkTarget.href, {
+      headers: { Accept: "text/html", "X-Sec-Purpose": "prefetch" },
+      signal
+    })
+    if (!response.ok) throw new Error(`page answered ${response.status}`)
+    return new DOMParser().parseFromString(await response.text(), "text/html")
+  }
+
+  append(page) {
+    const rows = page.getElementById(this.listValue)
+    const list = document.getElementById(this.listValue)
+    if (!rows || !list) throw new Error(`no #${this.listValue} to append to`)
+
+    const focused = this.element.contains(document.activeElement)
+    const fresh = [...rows.children].filter((row) => !this.shown(row))
+    list.append(...fresh)
+    const next = page.getElementById(this.element.id) || page.querySelector(".infinite-scroll-end")
+    next ? this.element.replaceWith(next) : this.element.remove()
+    // The link the reader pressed is gone; carry on from the first new row.
+    if (focused) fresh[0]?.querySelector("a[href], button")?.focus()
+  }
+
+  // Something posted since page one pushes its last row onto page two.
+  shown(row) {
+    const id = row.id || row.firstElementChild?.id
+    return Boolean(id && document.getElementById(id))
+  }
 
   fail() {
-    if (this.element.dataset.loading !== "true") return
-
-    this.settle()
     this.failed = true
     this.announce(this.failedValue)
-  }
-
-  settle() {
-    const { dataset } = this.element
-    clearTimeout(this.timer)
-    dataset.loading = "false"
   }
 
   announce(text) {

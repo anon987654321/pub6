@@ -2,7 +2,7 @@
  <p><%= t("search.results_for", count: @categories.size, query: live_search_query) %></p>
 <% end %>
 
-<%= turbo_frame_tag "bsdports-categories", target: "_top" do %>
+<%= turbo_frame_tag "bsdports-categories-results", target: "_top" do %>
 <ul id="categories" role="list" aria-label="<%= t("ports.categories_results_label") %>">
  <% @categories.each do |cat| %>
  <li>

@@ -21,7 +21,7 @@ class MapsEngineWiringContractTest < Minitest::Test
     File.read(path)
   end
 
-  # The engine is mounted by the host app, which is where its routes and reflexes live.
+  # The engine is mounted by the host app, which is where its routes live.
   def host_read(relative)
     path = File.join(File.expand_path("../brgen", __dir__), relative)
     assert File.file?(path), "brgen/#{relative} is gone"
@@ -68,13 +68,6 @@ class MapsEngineWiringContractTest < Minitest::Test
     # still served — through the any() form.
     assert_match(/format\.any\(:html, :turbo_stream\)|format\.html/, controller)
     assert_includes controller, "@pagy, @places = pagy"
-  end
-
-  def test_places_infinite_scroll_is_wired_end_to_end
-    assert_includes read("app/views/maps/places/_live_search_results.html.erb"),
-                    "PlacesInfiniteScrollReflex#load_more"
-    assert_includes host_read("app/reflexes/places_infinite_scroll_reflex.rb"), "maps/places/card",
-                    "the reflex renders a card partial that lives in the engine"
   end
 
   def test_places_are_reachable_from_index_and_home

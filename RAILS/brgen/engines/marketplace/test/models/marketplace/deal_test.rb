@@ -18,9 +18,8 @@ class Marketplace::DealTest < ActiveSupport::TestCase
     assert_nil Marketplace::Deal.new(headline: "Tilbud", ends_at: 1.hour.ago).ends_in
   end
 
-  # The deals index and its infinite-scroll reflex both search through this, and
-  # a deal is found by its listing's title as well as its own words.
-  test "matching finds a live deal by headline, badge or listing title" do
+  # A deal is found by its listing's title as well as its own words.
+  test "a search finds a live deal by headline, badge or listing title" do
     Brgen::CitySeed.sync! if City.table_exists?
     city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.with_tenant(city) do
@@ -30,12 +29,13 @@ class Marketplace::DealTest < ActiveSupport::TestCase
                                              price_cents: 10_000, status: "active")
       deal = Marketplace::Deal.create!(listing:, headline: "Vårsalg", badge: "100% ekte")
 
-      live = Marketplace::Deal.live.includes(:listing)
-      assert_equal [ deal.id ], live.matching("racer").map(&:id)
-      assert_equal [ deal.id ], live.matching("vårsalg").map(&:id)
-      assert_equal [ deal.id ], live.matching("100%").map(&:id)
-      assert_empty live.matching("0% ekte!").map(&:id), "% in the query is a literal, not a wildcard"
-      assert_empty live.matching("sofa").map(&:id)
+      live = Marketplace::Deal.live.includes(:listing).joins(:listing)
+      search = ->(query) { Shared::LiveSearch.call(live, query:, columns: Marketplace::Deal::SEARCH_COLUMNS) }
+      assert_equal [ deal.id ], search.call("racer").map(&:id)
+      assert_equal [ deal.id ], search.call("vårsalg").map(&:id)
+      assert_equal [ deal.id ], search.call("100%").map(&:id)
+      assert_empty search.call("0% ekte!").map(&:id), "% in the query is a literal, not a wildcard"
+      assert_empty search.call("sofa").map(&:id)
     end
   end
 

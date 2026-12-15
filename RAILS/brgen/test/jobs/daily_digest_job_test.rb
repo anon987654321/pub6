@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "ostruct"
 require "test_helper"
 
 class DailyDigestJobTest < ActiveSupport::TestCase

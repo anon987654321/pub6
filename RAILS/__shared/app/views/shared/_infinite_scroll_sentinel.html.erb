@@ -1,45 +1,21 @@
+<%# locals: (pagy:, list:, sentinel_id:) %>
+<%# The end of a paged list. Its link is the next page, an address that works
+    without JavaScript; infinite_scroll_controller.js fetches the same address
+    and moves the rows of #list into the list already on the page. So there is
+    one page two, the controller's, and nothing here repeats its scope. %>
 <% if pagy&.next %>
-  <div id="<%= local_assigns.fetch(:sentinel_id, "infinite-scroll-sentinel") %>"
+  <div id="<%= sentinel_id %>"
        class="infinite_scroll_sentinel"
        data-controller="infinite-scroll"
-       data-infinite-scroll-reflex-value="<%= reflex %>"
-       data-reflex="<%= reflex %>"
-       data-turbo="false"
-       data-next-page="<%= pagy.next %>"
-       <% if local_assigns[:sort].present? %>data-sort="<%= sort %>"<% end %>
-       <% if local_assigns[:blog_id].present? %>data-blog-id="<%= blog_id %>"<% end %>
-       <% if local_assigns[:q].present? %>data-q="<%= q %>"<% end %>
-       <% if local_assigns[:category_id].present? %>data-category-id="<%= category_id %>"<% end %>
-       <% if local_assigns[:lat].present? %>data-lat="<%= lat %>"<% end %>
-       <% if local_assigns[:lng].present? %>data-lng="<%= lng %>"<% end %>
-       <% if local_assigns[:radius_km].present? %>data-radius-km="<%= radius_km %>"<% end %>
-       <% if local_assigns[:cuisine].present? %>data-cuisine="<%= cuisine %>"<% end %>
-       <% if local_assigns[:kind].present? %>data-kind="<%= kind %>"<% end %>
-       <% if local_assigns[:lifecycle].present? %>data-lifecycle="<%= lifecycle %>"<% end %>
-       <% if local_assigns[:from].present? %>data-from="<%= from %>"<% end %>
-       <% if local_assigns[:vertical].present? %>data-vertical="<%= vertical %>"<% end %>
-       <% if local_assigns[:channel_slug].present? %>data-channel-slug="<%= channel_slug %>"<% end %>
-       <% if local_assigns[:feed].present? %>data-feed="<%= feed %>"<% end %>
-       <% if local_assigns[:maintainer_id].present? %>data-maintainer-id="<%= maintainer_id %>"<% end %>
-       <%# Sixteen named pass-throughs above, one per filter any surface has
-           ever needed, and every new surface added a seventeenth. `data:` is
-           the escape hatch: pass a hash and it becomes data-* attributes, so
-           a reflex that needs a key nobody anticipated does not edit this
-           partial. The named ones stay — they are in eighteen call sites. %>
-       <%= tag.attributes(data: local_assigns[:data]) if local_assigns[:data].present? %>
+       data-infinite-scroll-list-value="<%= list %>"
        data-infinite-scroll-loading-value="<%= t("status.loading_more") %>"
        data-infinite-scroll-failed-value="<%= t("status.load_more_failed") %>">
-    <%# Scrolling to the bottom edge is one way to page; the button is the
+    <%# Scrolling to the bottom edge is one way to page; the link is the
         other, for keyboard and switch users. The status starts empty so a
         page load announces nothing; the controller writes the loading text
         only while a page is on its way. %>
-    <% if local_assigns[:next_url].present? %>
-      <%= link_to t("status.load_more"), next_url, rel: "next", class: "button button_ghost",
-                  data: { action: "infinite-scroll#pageLink", infinite_scroll_target: "link", turbo: false } %>
-    <% else %>
-      <%= tag.button t("status.load_more"), type: "button", class: "button button_ghost",
-                     data: { action: "infinite-scroll#appear" } %>
-    <% end %>
+    <%= link_to t("status.load_more"), page_path(pagy.next), rel: "next", class: "button button_ghost",
+                data: { action: "infinite-scroll#follow", infinite_scroll_target: "link", turbo: false } %>
     <span role="status" class="infinite_scroll_status" data-infinite-scroll-target="status"></span>
   </div>
 <%# The list has paged and reached its last page: say so, rather than end

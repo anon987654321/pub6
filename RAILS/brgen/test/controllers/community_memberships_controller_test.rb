@@ -80,15 +80,15 @@ class CommunityMembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form##{ActionView::RecordIdentifier.dom_id(other, :membership)} input[name=_method]", 0
   end
 
-  test "a later page of the community list leaves out private communities the reader is outside" do
+  test "the community list leaves out private communities the reader is outside" do
+    shown = community
     hidden = community(privacy: "private")
-    Current.user = @visitor
-    reflex = CommunitiesInfiniteScrollReflex.allocate
-    reflex.define_singleton_method(:element) { Struct.new(:dataset).new({}) }
+    sign_in_as(@visitor)
 
-    refute_includes reflex.send(:scope).to_a, hidden
-  ensure
-    Current.reset
+    get communities_path
+
+    assert_select "#communities-grid > li a[href=?]", community_path(shown)
+    assert_select "#communities-grid a[href=?]", community_path(hidden), 0
   end
 
   test "an outsider cannot join a private community" do

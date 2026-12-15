@@ -5,16 +5,15 @@ require "rails"
 require "logger"
 
 Rails.logger ||= Logger.new(File::NULL)
-require "ostruct"
 require_relative "../../app/services/shared/strunk_white_pass"
 require_relative "../../app/services/shared/newsletter_composer"
 
 class NewsletterComposerTest < Minitest::Test
   def test_daily_edition_has_godin_voice_fields
-    story = OpenStruct.new(
+    story = Data.define(:title, :content, :community, :author_name).new(
       title: "New café on Torget",
       content: "I think that perhaps you should try the cinnamon bun.",
-      community: OpenStruct.new(name: "Mat"),
+      community: Data.define(:name).new(name: "Mat"),
       author_name: "local",
     )
 
@@ -33,7 +32,7 @@ class NewsletterComposerTest < Minitest::Test
   end
 
   def test_weekly_deals_edition_curates_offers
-    deal = OpenStruct.new(
+    deal = Data.define(:title, :click_url, :description, :price, :currency, :merchant, :image_url).new(
       title: "Wool sweater",
       click_url: "https://example.com/deal",
       description: "Perhaps the best price this week.",

@@ -37,16 +37,6 @@ class UsersController < ApplicationController
     @user = Current.user
   end
 
-  # Newest first, with the preloads HomeController uses for the same card,
-  # which reads post.image.attached? (one query per post without them).
-  # Shared with the reflex, so page two follows from page one.
-  def self.profile_page_scope(readable)
-    cards = readable.includes(:user, :community, :viewer_vote)
-    # images too: the card's media block reads post.images.attached?, which
-    # an image-only preload still paid one query per post on every profile.
-    cards.with_attached_image.with_attached_images.order(created_at: :desc)
-  end
-
   def update
     require_user_session
     @user = Current.user
@@ -121,12 +111,20 @@ class UsersController < ApplicationController
   private
 
   # The first page of what this viewer may read (User#readable_posts_for),
-  # and how many there are in full for the header. Later pages come from
-  # ProfilePostsInfiniteScrollReflex, which pages the same scope.
+  # and how many there are in full for the header.
   def load_posts
     readable = @user.readable_posts_for(Current.user)
     @posts_count = readable.count
-    @pagy, @posts = pagy(self.class.profile_page_scope(readable))
+    @pagy, @posts = pagy(profile_page_scope(readable))
+  end
+
+  # Newest first, with the preloads HomeController uses for the same card,
+  # which reads post.image.attached? (one query per post without them).
+  def profile_page_scope(readable)
+    cards = readable.includes(:user, :community, :viewer_vote)
+    # images too: the card's media block reads post.images.attached?, which
+    # an image-only preload still paid one query per post on every profile.
+    cards.with_attached_image.with_attached_images.order(created_at: :desc)
   end
 
   # The same rule for the activity list, which names the person beside each post.

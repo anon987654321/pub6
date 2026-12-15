@@ -20,6 +20,7 @@ en:
     status_buffering: "Buffering…"
     status_load_error: "Could not load this track."
     status_play_refused: "The browser did not start playback. Press Play."
+    status_comment_failed: "Could not save the comment. Try again."
     open_embed: "Open"
     comment_at: "Comment at %{time}"
     scrub_position: "%{current} of %{total}"

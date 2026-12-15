@@ -1,17 +1,13 @@
 <% if @places.any? %>
-  <%= turbo_frame_tag "maps-places", target: "_top" do %>
+  <%= turbo_frame_tag "maps-places-results", target: "_top" do %>
     <div class="place_list" id="maps-places-list" role="list" aria-label="<%= t("aria.places") %>">
       <% @places.each do |place| %>
         <%= render "maps/places/card", place: %>
       <% end %>
     </div>
 
-    <%= render "shared/infinite_scroll_sentinel",
-               pagy: @pagy,
-               reflex: "PlacesInfiniteScrollReflex#load_more",
-               sentinel_id: "maps-places-sentinel",
-               q: params[:q],
-               kind: params[:kind] %>
+    <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "maps-places-list",
+                                                    sentinel_id: "maps-places-sentinel" %>
   <% end %>
 <% else %>
   <%= render "shared/empty_state",

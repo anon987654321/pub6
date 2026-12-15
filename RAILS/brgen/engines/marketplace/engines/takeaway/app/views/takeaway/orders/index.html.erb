@@ -15,7 +15,5 @@
         action: { label: t("takeaway.order_food"), path: restaurants_path } %>
 <% end %>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "OrdersInfiniteScrollReflex#load_more",
-           sentinel_id: "takeaway-orders-sentinel" %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "takeaway-orders-list",
+                                                sentinel_id: "takeaway-orders-sentinel" %>

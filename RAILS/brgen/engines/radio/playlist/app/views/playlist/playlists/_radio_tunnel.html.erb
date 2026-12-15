@@ -90,7 +90,7 @@
   </div>
 
   <% if local_assigns.fetch(:show_library, false) %>
-    <%= render "playlist/playlists/library", playlists: playlists, pagy: local_assigns[:pagy] %>
+    <%= render "playlist/playlists/library", playlists: playlists %>
   <% end %>
 
   <%# play/stop/next only: this surface is driven by RadioBrgen, whose AudioEngine

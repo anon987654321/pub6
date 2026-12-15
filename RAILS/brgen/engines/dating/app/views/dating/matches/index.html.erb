@@ -20,9 +20,7 @@
     <% end %>
   </section>
 
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "MatchesInfiniteScrollReflex#load_more",
-             sentinel_id: "dating-matches-sentinel" %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "dating-matches-list",
+                                                  sentinel_id: "dating-matches-sentinel" %>
 <% end %>
 </turbo-frame>

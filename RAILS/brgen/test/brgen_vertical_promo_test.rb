@@ -15,17 +15,15 @@ class BrgenVerticalPromoTest < ActiveSupport::TestCase
     assert_equal :takeaway, Brgen::HomeFeed.promotion_for(18)
   end
 
-  test "feed and infinite scroll both use the first-party promo seam" do
+  test "the feed uses the first-party promo seam" do
     feed = File.read(Rails.root.join("lib/brgen/home_feed.rb"))
     view = File.read(Rails.root.join("app/views/home/_live_search_results.html.erb"))
     partial = File.read(Rails.root.join("app/views/home/_vertical_promo_unit.html.erb"))
-    reflex = File.read(Rails.root.join("app/reflexes/home_infinite_scroll_reflex.rb"))
     locales = File.read(Rails.root.join("config/locales/promo.en.yml"))
 
     assert_includes feed, "PROMOTION_EVERY = AFFILIATE_EVERY * 3"
     assert_includes feed, "VERTICAL_PROMOTIONS"
     assert_includes view, 'render "home/vertical_promo_unit"'
-    assert_includes reflex, 'partial: "home/vertical_promo_unit"'
     assert_includes partial, 't("promo.#{slug}.kicker")'
     # The kickers were rewritten by the editorial copy wave (31c9eefe); the
     # seam contract is that a first-party kicker exists, not which words.

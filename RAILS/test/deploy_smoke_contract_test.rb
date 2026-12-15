@@ -92,7 +92,7 @@ class DeploySmokeContractTest < Minitest::Test
       Dir.glob(File.join(ROOT, app, "app/javascript/controllers/**/*_controller.js")).each do |controller|
         body = read(controller)
         refute_match(/^\s{2}},\s*$/m, body, "#{controller} has a trailing comma after a class method")
-        body.lines.grep(/StimulusReflex\.register|textContent|addEventListener|removeEventListener|style\.height/).each do |line|
+        body.lines.grep(/textContent|addEventListener|removeEventListener|style\.height/).each do |line|
           refute_match(/,\s*$/, line, "#{controller} has a trailing comma after a statement")
         end
       end

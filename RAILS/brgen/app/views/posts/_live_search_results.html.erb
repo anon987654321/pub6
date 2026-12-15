@@ -17,12 +17,8 @@
     <% end %>
   </ul>
 
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "PostsInfiniteScrollReflex#load_more",
-             sentinel_id: "posts-sentinel",
-             sort: params[:sort],
-             q: live_search_query %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "posts-feed",
+                                                  sentinel_id: "posts-sentinel" %>
   <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
 <% else %>
   <% if params[:sort] == "following" && live_search_query.blank? %>

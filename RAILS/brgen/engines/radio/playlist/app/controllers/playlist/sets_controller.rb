@@ -9,6 +9,8 @@ class Playlist::SetsController < ApplicationController
   include Playlist::OwnerVisibility
   include Playlist::WaveformComments
 
+  helper PlaylistHelper
+
   before_action :require_user_session, only: %i[new create]
   before_action :set_set, only: %i[show edit update destroy]
   before_action :authorize_owner_or_editor, only: %i[edit update destroy]

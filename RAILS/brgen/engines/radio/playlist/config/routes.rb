@@ -30,6 +30,7 @@ Playlist::Engine.routes.draw do
       end
     end
     resources :listens, only: :create
+    resources :timestamped_comments, only: :create
     resources :hosted_tracks do
       member do
         get :audio

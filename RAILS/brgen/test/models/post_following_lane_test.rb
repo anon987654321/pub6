@@ -4,9 +4,7 @@ require "test_helper"
 
 # The follow button wrote a row nothing read: Follow existed, profiles carried
 # the button, and the feed had no lane that consulted the graph. This pins the
-# lane and the ONE resolver both the controller and the infinite-scroll reflex
-# now share — twin case statements over the same param is how a lane pages
-# differently than it renders.
+# lane and the one resolver that reads the sort param.
 class PostFollowingLaneTest < ActiveSupport::TestCase
   setup do
     Brgen::CitySeed.sync! if City.table_exists?

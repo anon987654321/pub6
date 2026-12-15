@@ -14,8 +14,6 @@ pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
 pin "@rails/request.js", to: "@rails--request.js"
 pin "morphdom", to: "morphdom.js"
 pin "stimulus-use"
-pin "stimulus_reflex"
-pin "cable_ready"
 pin "sortablejs"
 pin "tiptap", to: "tiptap.js", preload: false
 pin "shared/tiptap_editor", to: "tiptap_editor_controller.js"

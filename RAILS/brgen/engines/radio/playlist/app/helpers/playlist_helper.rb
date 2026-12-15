@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module PlaylistHelper
+  # A moment in a track the way the player writes it: 1:23, not 83.0.
+  def track_moment(seconds) = format("%d:%02d", *seconds.to_i.divmod(60))
+
   YOUTUBE_ID = /
     (?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)
     ([\w-]{11})

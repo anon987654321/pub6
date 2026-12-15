@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-require "ostruct"
 require "minitest/mock"
 require "test_helper"
 
 class PasswordResetJobTest < ActiveSupport::TestCase
   test "performs password reset mailer synchronously" do
-    user = OpenStruct.new(id: 7, email_address: "user@example.com")
+    user = Data.define(:id, :email_address).new(id: 7, email_address: "user@example.com")
     delivered = false
     mail = Object.new
     mail.define_singleton_method(:deliver_now) { delivered = true }
@@ -25,7 +24,7 @@ class PasswordResetJobTest < ActiveSupport::TestCase
   # enqueued password reset is a password reset that never arrives, under a page
   # that says one was sent.
   test "perform_later sends immediately rather than enqueuing" do
-    user = OpenStruct.new(id: 7, email_address: "user@example.com")
+    user = Data.define(:id, :email_address).new(id: 7, email_address: "user@example.com")
     delivered = false
     mail = Object.new
     mail.define_singleton_method(:deliver_now) { delivered = true }
@@ -43,7 +42,7 @@ class PasswordResetJobTest < ActiveSupport::TestCase
   # mailer inside the request. An SMTP failure must not 500 the reset form: that
   # breaks the page and confirms to whoever is probing that the address exists.
   test "a delivery failure is logged, not raised at the controller" do
-    user = OpenStruct.new(id: 7, email_address: "user@example.com")
+    user = Data.define(:id, :email_address).new(id: 7, email_address: "user@example.com")
     mail = Object.new
     mail.define_singleton_method(:deliver_now) { raise Net::SMTPServerBusy, "nope" }
 

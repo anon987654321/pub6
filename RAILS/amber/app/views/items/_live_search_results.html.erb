@@ -22,12 +22,12 @@
 <%# One band after every FEED_EVERY garments, never trailing the last — a band in
     the final slot reads as the end of the wardrobe. in_grid because this is a
     grid: the band spans the row rather than sitting in it as a tile.
-    ItemsInfiniteScrollReflex#after_row keeps the same rhythm on appended pages,
-    counting slots from the top rather than restarting each scroll. %>
-<div class="item_grid item_grid__wardrobe" id="items">
-  <% @items.each_with_index do |item, index| %>
+    The slot counts from the top of the wardrobe, not of the page, so the rhythm
+    does not restart on every scroll. %>
+<div class="item_grid item_grid__wardrobe" id="wardrobe-items">
+  <% @items.each.with_index((@pagy.page - 1) * @pagy.limit + 1) do |item, slot| %>
     <%= render item %>
-    <% if ((index + 1) % Shared::AffiliateHelper::FEED_EVERY).zero? && index + 1 < @items.size %>
+    <% if (slot % Shared::AffiliateHelper::FEED_EVERY).zero? && (@pagy.next || item != @items.last) %>
       <%= render "shared/affiliate_feed_unit", category: "fashion", in_grid: true %>
     <% end %>
   <% end %>
@@ -40,11 +40,6 @@
         action: { label: t("home.first_item"), path: new_item_path } %>
 <% end %>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "ItemsInfiniteScrollReflex#load_more",
-           sentinel_id: "amber-items-sentinel",
-           q: live_search_query,
-           lifecycle: @lifecycle_filter,
-           data: { usage: @usage_filter, category: @category_filter }.compact %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "wardrobe-items",
+                                                sentinel_id: "amber-items-sentinel" %>
 <% end %>

@@ -136,7 +136,7 @@ class Marketplace::OrdersController < Marketplace::BaseController
   end
 
   # The seller's list beside the buyer's: orders on their own listings,
-  # filterable by status, with the pager rather than the buyer-only reflex.
+  # filterable by status.
   def index_sales
     @status = params[:status].presence_in(Marketplace::Sales::STATUSES)
     @pagy, @orders = pagy(Marketplace::Sales.for(Current.user, status: @status))

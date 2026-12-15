@@ -15,19 +15,19 @@ class WardrobeFiltersTest < ActionDispatch::IntegrationTest
     @shirt = @user.items.create!(title: "Linen shirt", category: "Tops", times_worn: 7, spark_joy: true)
   end
 
-  def reflex_scope(dataset)
-    reflex = ItemsInfiniteScrollReflex.allocate
-    reflex.define_singleton_method(:element) { Struct.new(:dataset).new(dataset) }
-    Current.set(user: @user) { reflex.send(:scope).to_a }
-  end
-
   test "the category filter is applied by the server, on later pages too" do
     get items_path(category: "Tops")
     assert_select "#items article.item_card", 1
     assert_select "#items article##{ActionView::RecordIdentifier.dom_id(@shirt)}"
     assert_select "form[action=?][method=get] select[name=category] option[selected][value=Tops]", items_path
 
-    assert_equal [ @shirt ], reflex_scope("lifecycle" => "active", "category" => "Tops")
+    24.times { |n| @user.items.create!(title: "Shirt #{n}", category: "Tops") }
+    @user.items.create!(title: "Last shirt", category: "Tops", created_at: 1.year.ago)
+    get items_path(category: "Tops")
+    next_page = css_select("#amber-items-sentinel a[rel=next]").first["href"]
+    get next_page
+    assert_select "#items article.item_card", 1
+    assert_select "#items", text: /Last shirt/
   end
 
   test "the analytics chips open the garments they count" do
@@ -38,7 +38,6 @@ class WardrobeFiltersTest < ActionDispatch::IntegrationTest
     get items_path(lifecycle: "all", usage: "never_worn")
     assert_select "#items article.item_card", 1
     assert_select "#items article##{ActionView::RecordIdentifier.dom_id(@coat)}"
-    assert_equal [ @coat ], reflex_scope("lifecycle" => "all", "usage" => "never_worn")
   end
 
   test "the counters count the whole filtered wardrobe" do

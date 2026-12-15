@@ -1,5 +1,4 @@
 import { Controller } from "@hotwired/stimulus"
-import StimulusReflex from "stimulus_reflex"
 
 export default class extends Controller {
   static targets = [
@@ -31,6 +30,7 @@ export default class extends Controller {
     pauseLabel: { type: String, default: "Pause" },
     openLabel: { type: String, default: "Open" },
     commentAtLabel: { type: String, default: "Comment at %{time}" },
+    commentFailedLabel: { type: String, default: "Could not save the comment." },
     commentPromptLabel: { type: String, default: "Comment at this time…" },
     positionLabel: { type: String, default: "%{current} of %{total}" },
     fallbackTitleLabel: { type: String, default: "brgen playlist" },
@@ -42,8 +42,6 @@ export default class extends Controller {
   #resizeWaveform
 
   connect() {
-    // submitComment calls this.stimulate, which exists only once registered.
-    StimulusReflex.register(this)
     this.playing = false
     this.peaks = this.#validPeaks(this.peaksValue)
     this.#resizeWaveform = () => this.#tick()
@@ -262,22 +260,26 @@ export default class extends Controller {
     this.commentInputTarget.placeholder = this.commentAtLabelValue.replace("%{time}", at)
   }
 
-  submitComment() {
+  // The box closes only once the comment is kept: a refused one leaves the
+  // words in it, and the status line says so.
+  async submitComment() {
     if (!this.hasCommentInputTarget || this.pendingCommentTime == null) return
     const body = this.commentInputTarget.value.trim()
-    if (!body) return
     const trackId = this.trackIdValue
-    if (!trackId) return
+    if (!body || !trackId) return
 
-    // Stimulate the reflex
-    this.stimulate('PlaylistTimestampedComments#create', {
-      track_id: trackId,
-      body: body,
-      timestamp: this.pendingCommentTime
-    })
-
-    this.cancelComment()
-    // Note: model broadcasts append to comments; for full update, may need turbo or reload
+    try {
+      const response = await this.#post("/timestamped_comments", { track_id: trackId, body, timestamp: this.pendingCommentTime })
+      if (!response.ok) throw new Error(`comment answered ${response.status}`)
+      const comment = await response.json()
+      this.cancelComment()
+      if (this.trackIdValue !== trackId) return
+      this.commentsValue = [...this.commentsValue, comment].sort((a, b) => a.time - b.time)
+      this.#refreshCommentsList()
+      this.#tick()
+    } catch {
+      this.#setStatus(this.commentFailedLabelValue)
+    }
   }
 
   cancelComment() {
@@ -548,16 +550,20 @@ export default class extends Controller {
     const trackId = this.trackIdValue
     if (!trackId || trackId === this.listenedTrackId) return
     this.listenedTrackId = trackId
+    this.#post("/listens", { track_id: trackId }).catch(() => { /* silent for public/embeds */ })
+  }
+
+  #post(path, body) {
     const token = document.querySelector('meta[name="csrf-token"]')?.content
-    fetch("/listens", {
+    return fetch(path, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-CSRF-Token": token || "",
         "Accept": "application/json"
       },
-      body: JSON.stringify({ track_id: trackId })
-    }).catch(() => { /* silent for public/embeds */ })
+      body: JSON.stringify(body)
+    })
   }
 
   #refreshCommentsList() {

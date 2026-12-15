@@ -9,12 +9,8 @@
  <% end %>
 </div>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "StoresInfiniteScrollReflex#load_more",
-           sentinel_id: "marketplace-stores-sentinel",
-           q: params[:q],
-           vertical: params[:vertical] %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "marketplace-stores-grid",
+                                                sentinel_id: "marketplace-stores-sentinel" %>
 <% else %>
  <%= render "shared/empty_state",
        title: t("empty.no_stores"),

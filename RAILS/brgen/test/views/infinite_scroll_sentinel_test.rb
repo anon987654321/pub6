@@ -11,24 +11,26 @@ class InfiniteScrollSentinelTest < ActionView::TestCase
 
   def sentinel(pagy)
     render partial: "shared/infinite_scroll_sentinel",
-           locals: { pagy:, reflex: "HomeInfiniteScrollReflex#load_more" }
+           locals: { pagy:, list: "posts-feed", sentinel_id: "posts-sentinel" }
     Nokogiri::HTML5.fragment(rendered)
   end
 
-  test "a keyboard or switch user can page with a button" do
-    html = sentinel(Page.new(2, 1))
+  test "the next page is an ordinary link a keyboard, a crawler or a reader without JavaScript can follow" do
+    link = sentinel(Page.new(2, 1)).at_css("#posts-sentinel a[rel=next]")
 
-    button = html.at_css(".infinite_scroll_sentinel button[type=button][data-action='infinite-scroll#appear']")
-    refute_nil button, "the sentinel offers no Load more button"
-    assert_equal I18n.t("status.load_more"), button.text.strip
+    assert_equal I18n.t("status.load_more"), link.text.strip
+    assert_equal "infinite-scroll#follow", link["data-action"]
+    assert_match(/\?page=2\z/, link["href"])
   end
 
-  test "public archives can expose the real next page as an ordinary link" do
-    render partial: "shared/infinite_scroll_sentinel",
-           locals: { pagy: Page.new(2, 1), reflex: "HomeInfiniteScrollReflex#load_more", next_url: "/?page=2" }
-    link = Nokogiri::HTML5.fragment(rendered).at_css("a[rel=next]")
-    assert_equal "/?page=2", link["href"]
-    assert_equal "infinite-scroll#pageLink", link["data-action"]
+  test "the next page keeps the search, the sort and every filter" do
+    controller.request.env["QUERY_STRING"] = "q=sofa&category_id=3&page=2&host=example.com"
+
+    href = sentinel(Page.new(3, 2)).at_css("a[rel=next]")["href"]
+
+    assert href.start_with?("/") || href.start_with?("?"), "a host in the query string moved the link: #{href}"
+    assert_equal({ "q" => "sofa", "category_id" => "3", "page" => "3", "host" => "example.com" },
+                 Rack::Utils.parse_query(href.split("?").last))
   end
 
   test "the loading text is not on the page until a page is loading" do
@@ -38,7 +40,7 @@ class InfiniteScrollSentinelTest < ActionView::TestCase
     refute_nil status, "the sentinel has no status target for the loading text"
     assert_equal "", status.text.strip, "the status announces on page load"
     assert_nil html.at_css(".infinite_scroll_sentinel[aria-live]"),
-               "the whole sentinel is a live region again, button and all"
+               "the whole sentinel is a live region again, link and all"
     assert_equal I18n.t("status.loading_more"),
                  html.at_css(".infinite_scroll_sentinel")["data-infinite-scroll-loading-value"]
   end
@@ -52,12 +54,5 @@ class InfiniteScrollSentinelTest < ActionView::TestCase
 
   test "a list that fits on one page carries no end line" do
     assert_nil sentinel(Page.new(nil, 1)).at_css(".infinite-scroll-end")
-  end
-
-  test "the reflex replaces the sentinel with the end line on the last page" do
-    source = File.read(Rails.root.join("../__shared/app/reflexes/shared/infinite_scroll_reflex.rb"))
-
-    assert_match(/cable_ready\.outer_html\(selector:, html: end_of_list_html\)/, source)
-    refute_match(/cable_ready\.remove\(selector:\)/, source)
   end
 end

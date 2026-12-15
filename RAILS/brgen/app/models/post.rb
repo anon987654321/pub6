@@ -167,13 +167,10 @@ class Post < ApplicationRecord
         .order(created_at: :desc, id: :desc)
   }
 
-  # ONE resolver for the feed lanes, used by PostsController AND the
-  # infinite-scroll reflex. They carried twin case statements over the same
-  # param before this, which is the two-implementations defect wearing a
-  # scope: a lane added to one and not the other pages differently than it
-  # renders. A signed-out "following" falls back to the ranked default rather
-  # than raising — the tab is only rendered for signed-in members, so reaching
-  # it signed out is a crafted URL, not a flow. The default lane is
+  # The one resolver for the feed lanes. A signed-out "following" falls back to
+  # the ranked default rather than raising — the tab is only rendered for
+  # signed-in members, so reaching it signed out is a crafted URL, not a flow.
+  # The default lane is
   # ranked_for: recency bands plus local engagement, deterministic per viewer
   # and day. :hot stays its own tab (score decay, no recency floor), and the
   # following lane stays chronological on purpose — ranking what chosen people

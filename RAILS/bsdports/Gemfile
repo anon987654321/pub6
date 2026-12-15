@@ -82,5 +82,3 @@ gem "falcon"
 gem "rails-shared", path: "../__shared"
 
 gem "dartsass-rails", "~> 0.5.1"
-
-gem "stimulus_reflex", "~> 3.5"

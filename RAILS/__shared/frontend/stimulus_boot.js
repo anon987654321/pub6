@@ -1,5 +1,5 @@
 // Registers the controllers every app uses, plus @stimulus-components
-// baseline entries and StimulusReflex.
+// baseline entries.
 import AutoSubmit from "@stimulus-components/auto-submit"
 import Clipboard from "@stimulus-components/clipboard"
 import Notification from "@stimulus-components/notification"
@@ -7,8 +7,6 @@ import ReadMore from "@stimulus-components/read-more"
 import Reveal from "@stimulus-components/reveal"
 import PasswordVisibility from "@stimulus-components/password-visibility"
 import Popover from "@stimulus-components/popover"
-import StimulusReflex from "stimulus_reflex"
-import ApplicationController from "controllers/application_controller"
 import LiveSearch from "shared/live_search"
 import SearchFocus from "shared/search_focus"
 import OfflinePage from "shared/offline_page"
@@ -175,17 +173,5 @@ export function bootPub5Stimulus(application) {
 
   COMPONENT_REGISTRATIONS.forEach(([ name, component ]) => {
     if (component) application.register(name, component)
-  })
-
-  // stimulus_reflex 3.5.5's rejected() callback reads `Debug.enabled`, a name
-  // its bundler renamed to Debug$1 everywhere else, so a refused subscription
-  // threw "Debug is not defined". brgen refuses the reflex channel to every
-  // connection with nobody behind it (ApplicationCable::Channel), so it threw
-  // for each signed-out visitor. The stray read gets the value it meant:
-  // debug logging off.
-  if (!("Debug" in globalThis)) globalThis.Debug = Object.freeze({ enabled: false })
-  StimulusReflex.initialize(application, {
-    applicationController: ApplicationController,
-    isolate: true
   })
 }

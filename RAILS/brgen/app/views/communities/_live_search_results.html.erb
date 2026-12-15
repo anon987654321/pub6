@@ -4,17 +4,14 @@
 
 <% if @communities.any? %>
  <%= turbo_frame_tag "communities-list", target: "_top" do %>
- <ul class="community_list" id="communities-list">
+ <ul class="community_list" id="communities-grid" role="list">
  <% @communities.each do |community| %>
-   <%= render "communities/card", community:, joined: @joined_community_ids.include?(community.id) %>
+   <li><%= render "communities/card", community:, joined: @joined_community_ids.include?(community.id) %></li>
  <% end %>
  </ul>
 
- <%= render "shared/infinite_scroll_sentinel",
-            pagy: @pagy,
-            reflex: "CommunitiesInfiniteScrollReflex#load_more",
-            sentinel_id: "communities-sentinel",
-            q: params[:q] %>
+ <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "communities-grid",
+                                                 sentinel_id: "communities-sentinel" %>
  <% end %>
 <% else %>
  <%= render "shared/empty_state",

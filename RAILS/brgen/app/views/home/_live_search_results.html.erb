@@ -34,15 +34,8 @@
 
  <%= render "shared/pager", pagy: @pagy, label: t("home.pagination") if params[:view].to_s == "media" %>
  <% if params[:view].to_s != "media" %>
-   <%= render "shared/infinite_scroll_sentinel",
-              pagy: @pagy,
-              reflex: "HomeInfiniteScrollReflex#load_more",
-              sentinel_id: "home-feed-sentinel",
-              next_url: (@pagy.next && root_path(page: @pagy.next, q: live_search_query.presence, feed: params[:feed], sort: params[:sort], neighborhood_id: @neighborhood_id)),
-              q: live_search_query,
-              feed: params[:feed],
-              sort: params[:sort],
-              data: { neighborhood_id: @neighborhood_id } %>
+   <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "home-feed",
+                                                   sentinel_id: "home-feed-sentinel" %>
    <% if @pagy.page > 1 %>
      <noscript><%= render "shared/pager", pagy: @pagy, label: t("home.pagination") %></noscript>
    <% end %>

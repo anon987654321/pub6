@@ -3,18 +3,15 @@
 <% end %>
 
 <% if @sets.any? %>
-  <%= turbo_frame_tag "playlist-sets", target: "_top" do %>
+  <%= turbo_frame_tag "playlist-sets-results", target: "_top" do %>
     <div id="playlist-sets-grid">
       <% @sets.each do |set| %>
         <%= render "playlist/sets/card", set: set %>
       <% end %>
     </div>
 
-    <%= render "shared/infinite_scroll_sentinel",
-               pagy: @pagy,
-               reflex: "SetsInfiniteScrollReflex#load_more",
-               sentinel_id: "playlist-sets-sentinel",
-               q: params[:q] %>
+    <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "playlist-sets-grid",
+                                                    sentinel_id: "playlist-sets-sentinel" %>
   <% end %>
 <% else %>
   <%= render "shared/empty_state",

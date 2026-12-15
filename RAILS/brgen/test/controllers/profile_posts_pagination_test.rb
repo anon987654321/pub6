@@ -4,7 +4,7 @@ require "test_helper"
 
 # A profile with more posts than a page keeps going: the first page ends in the
 # infinite-scroll sentinel, with the pager for a reader without JavaScript,
-# and the reflex behind the sentinel pages the profile's own scope.
+# and both lead to the same second page.
 class ProfilePostsPaginationTest < ActionDispatch::IntegrationTest
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
@@ -18,21 +18,13 @@ class ProfilePostsPaginationTest < ActionDispatch::IntegrationTest
     count.times.map { |i| Post.create!(user: @author, city: @city, title: "Innlegg #{i}", content: "hei", **attrs) }
   end
 
-  def reflex_scope
-    reflex = ProfilePostsInfiniteScrollReflex.allocate
-    author_id = @author.id.to_s
-    reflex.define_singleton_method(:element) { Struct.new(:dataset).new({ "user_id" => author_id }) }
-    reflex.send(:scope)
-  end
-
   test "a profile past one page ends in the sentinel and a no-JS pager" do
     posts(27)
 
     get user_path(@author)
 
     assert_select "ul#profile-posts > li", 25
-    assert_select "#profile-posts-sentinel[data-next-page='2'][data-user-id='#{@author.id}']" \
-                  "[data-reflex='ProfilePostsInfiniteScrollReflex#load_more']"
+    assert_select "#profile-posts-sentinel a[rel=next][href=?]", user_path(@author, page: 2)
     assert_select "noscript", 1
   end
 
@@ -45,10 +37,13 @@ class ProfilePostsPaginationTest < ActionDispatch::IntegrationTest
     assert_select "#profile-posts-sentinel", count: 0
   end
 
-  test "the reflex pages the profile's own posts, newest first, without anonymous ones" do
-    shown = posts(2)
+  test "page two goes on from page one, without anonymous posts" do
+    shown = posts(26)
     posts(1, anonymous: true)
 
-    assert_equal shown.reverse.map(&:id), reflex_scope.pluck(:id)
+    get user_path(@author, page: 2)
+
+    assert_select "ul#profile-posts > li", 1
+    assert_select "ul#profile-posts", text: /#{shown.first.title}/
   end
 end

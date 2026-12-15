@@ -2,7 +2,7 @@
 
 require "minitest/autorun"
 
-# A budget, not a ban. Rails, ActionCable and StimulusReflex all resolve host
+# A budget, not a ban. Rails and ActionCable both resolve host
 # constants by bare name, so SessionsController and friends must exist in every
 # app even when their whole body is `include Shared::Something`. Those are 4-9
 # lines each and not worth chasing. Anything *substantial* appearing in two

@@ -1,5 +1,4 @@
-<%# One row of the buyer's order history. Extracted from orders/index for the
-    reflex; the markup is unchanged. %>
+<%# One row of the buyer's order history. %>
 <li class="order_row">
   <%= link_to order, class: "order_link" do %>
     <span class="order_title"><%= order.listing&.title || t("marketplace.orders.listing") %></span>

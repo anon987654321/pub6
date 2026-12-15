@@ -72,11 +72,8 @@
     <ul class="post_feed feed_list post_card_list" id="profile-posts" role="list">
       <%= render partial: "users/profile_post", collection: @posts, as: :post %>
     </ul>
-    <%= render "shared/infinite_scroll_sentinel",
-               pagy: @pagy,
-               reflex: "ProfilePostsInfiniteScrollReflex#load_more",
-               sentinel_id: "profile-posts-sentinel",
-               data: { user_id: @user.id } %>
+    <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "profile-posts",
+                                                    sentinel_id: "profile-posts-sentinel" %>
     <%# The pager is the no-JS path, as on hashtag pages: the sentinel pages
         over ActionCable. %>
     <noscript><%= render "shared/pager", pagy: @pagy %></noscript>

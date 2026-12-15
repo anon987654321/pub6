@@ -1,6 +1,6 @@
 <%# A community in a list: how many are in it, and Join or Leave beside it.
-    joined: the index's one query for the reader's memberships; a page the
-    reflex appends asks per card. %>
+    joined: the index's one query for the reader's memberships; without it the
+    card asks for itself. %>
 <% joined = local_assigns.fetch(:joined) { Current.user.present? && Current.user.member_of?(community) } %>
 <%= render "shared/feed_card",
   avatar_url: nil,

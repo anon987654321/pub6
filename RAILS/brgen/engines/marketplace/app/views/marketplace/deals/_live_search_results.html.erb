@@ -22,11 +22,8 @@
  <% end %>
 </ul>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "DealsInfiniteScrollReflex#load_more",
-           sentinel_id: "marketplace-deals-sentinel",
-           q: params[:q] %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "marketplace-deals-grid",
+                                                sentinel_id: "marketplace-deals-sentinel" %>
 <% elsif live_search_query.present? %>
  <%= render "shared/empty_state",
        title: t("empty.no_deals"),

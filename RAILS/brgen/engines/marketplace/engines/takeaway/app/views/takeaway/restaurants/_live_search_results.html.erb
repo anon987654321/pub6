@@ -46,11 +46,6 @@
   <% end %>
 </section>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "RestaurantsInfiniteScrollReflex#load_more",
-           sentinel_id: "takeaway-restaurants-sentinel",
-           q: params[:q],
-           cuisine: params[:cuisine],
-           sort: @sort %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "takeaway-restaurants-grid",
+                                                sentinel_id: "takeaway-restaurants-sentinel" %>
 <% end %>

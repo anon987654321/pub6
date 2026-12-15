@@ -11,11 +11,8 @@
       <li><%= render post %></li>
     <% end %>
   </ul>
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "PostsInfiniteScrollReflex#load_more",
-             sentinel_id: "amber-posts-sentinel",
-             next_url: (@pagy.next && posts_path(page: @pagy.next)) %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "amber-posts-list",
+                                                  sentinel_id: "amber-posts-sentinel" %>
   <% if @pagy.page > 1 %>
     <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
   <% end %>

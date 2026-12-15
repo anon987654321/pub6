@@ -7,7 +7,7 @@
   <% (comments || []).each do |c| %>
     <button type="button" class="playlist_comment" data-time="<%= c[:time] %>"
             data-action="click->playlist-player#seekToComment">
-      <span class="time"><%= c[:time] %></span>
+      <span class="time"><%= track_moment(c[:time]) %></span>
       <span class="text"><%= c[:text] %></span>
     </button>
   <% end %>

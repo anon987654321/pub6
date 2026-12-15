@@ -1,5 +1,5 @@
 <%= turbo_frame_tag "ports", target: "_top" do %>
-<ul id="ports" role="list" aria-label="<%= t("ports.list_label") %>" class="port_list">
+<ul id="port-list" role="list" aria-label="<%= t("ports.list_label") %>" class="port_list">
   <% @ports.each do |port| %>
     <%= render "ports/row", port: %>
   <% end %>
@@ -25,14 +25,7 @@
     </p>
   <% end %>
 <% end %>
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "PortsInfiniteScrollReflex#load_more",
-           sentinel_id: "bsdports-ports-sentinel",
-           q: params[:q],
-           category_id: params[:category_id],
-           sort: params[:sort] %>
-<%# The sentinel needs a reflex over ActionCable; without JavaScript the list
-    stopped at page one with no way on. %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "port-list",
+                                                sentinel_id: "bsdports-ports-sentinel" %>
 <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
 <% end %>

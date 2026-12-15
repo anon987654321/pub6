@@ -84,13 +84,8 @@
   <ul class="post_feed feed_list post_card_list" id="community-posts" role="list">
     <%= safe_join(@posts.map { |post| tag.li(render("posts/post", post:)) }) %>
   </ul>
-  <%# The sentinel the other feeds use, with this community's scope in
-      CommunityPostsInfiniteScrollReflex; the pager stays as the no-JS path. %>
-  <%= render "shared/infinite_scroll_sentinel",
-             pagy: @pagy,
-             reflex: "CommunityPostsInfiniteScrollReflex#load_more",
-             sentinel_id: "community-posts-sentinel",
-             data: { community_id: @community.id, flair: @flair.presence } %>
+  <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "community-posts",
+                                                  sentinel_id: "community-posts-sentinel" %>
   <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
 <% else %>
   <%# The compose action only for someone who may post; the Join button in the

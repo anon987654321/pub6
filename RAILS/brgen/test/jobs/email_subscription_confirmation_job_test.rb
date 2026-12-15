@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-require "ostruct"
 require "minitest/mock"
 require "test_helper"
 
 class EmailSubscriptionConfirmationJobTest < ActiveSupport::TestCase
   test "performs subscription confirmation mailer synchronously" do
-    subscription = OpenStruct.new(id: 42, email: "news@example.com", token: "abc123")
+    subscription = Data.define(:id, :email, :token).new(id: 42, email: "news@example.com", token: "abc123")
     delivered = false
     mail = Object.new
     mail.define_singleton_method(:deliver_now) { delivered = true }

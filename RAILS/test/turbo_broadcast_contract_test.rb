@@ -160,7 +160,7 @@ class TurboBroadcastContractTest < Minitest::Test
     hits = []
 
     roots = (APPS - %w[brgen]).map { |app| File.join(ROOT, app, "app/models") } +
-            [ File.join(ROOT, "__shared/app/models"), File.join(ROOT, "__shared/app/reflexes") ]
+            [ File.join(ROOT, "__shared/app/models") ]
 
     roots.each do |glob|
       Dir.glob(File.join(glob, "**", "*.rb")).each do |path|

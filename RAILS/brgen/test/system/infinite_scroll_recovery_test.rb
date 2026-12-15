@@ -2,9 +2,8 @@
 
 require "application_system_test_case"
 
-# The infinite-scroll sentinel set data-loading="true" before its reflex and
-# only the reflex's reply set it back, so a page that never arrived stopped the
-# feed for good, with "Laster mer…" in the status line.
+# A page that never arrives must not stop the feed: the status line says it
+# failed, and the link becomes the way to try again.
 class InfiniteScrollRecoveryTest < ApplicationSystemTestCase
   setup do
     Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
@@ -22,18 +21,18 @@ class InfiniteScrollRecoveryTest < ApplicationSystemTestCase
     end
   end
 
-  test "a page that never arrives clears the loading state and offers the button again" do
+  test "a page that never arrives says so and leaves the link as an ordinary one" do
     visit community_path(@club)
     answer_first_visit
 
-    # A reflex the server does not know: nothing comes back.
-    sentinel = find("#community-posts-sentinel")
-    page.execute_script("arguments[0].dataset.infiniteScrollReflexValue = arguments[1]",
-                        sentinel, "MissingReflex#load_more")
-    within("#community-posts-sentinel") { click_button I18n.t("status.load_more") }
-
+    good = page.evaluate_script("document.querySelector('#community-posts-sentinel a').href")
+    page.execute_script("document.querySelector('#community-posts-sentinel a').href = '/no-such-page'")
+    within("#community-posts-sentinel") { click_link I18n.t("status.load_more") }
     assert_selector "#community-posts-sentinel [role=status]", text: I18n.t("status.load_more_failed"), wait: 25
-    assert_selector "#community-posts-sentinel[data-loading='false']"
-    assert_selector "#community-posts-sentinel button", text: I18n.t("status.load_more")
+
+    page.execute_script("document.querySelector('#community-posts-sentinel a').href = arguments[0]", good)
+    within("#community-posts-sentinel") { click_link I18n.t("status.load_more") }
+    assert_current_path(/page=2/, url: true)
+    assert_selector "#community-posts > li", count: 1
   end
 end

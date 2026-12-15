@@ -12,7 +12,7 @@ module Shared
     isolate_namespace Shared
     # Use << not += — Rails 8.2 freezes path arrays during engine boot; += breaks later engines.
     %w[app/models app/models/concerns app/services app/controllers app/controllers/concerns app/policies app/helpers
-app/jobs app/reflexes].each do |dir|
+app/jobs].each do |dir|
       config.autoload_paths << root.join(dir).to_s
     end
     # NO db/migrate path. Deliberate, and the deletion of a line that looked like
@@ -66,6 +66,8 @@ app/jobs app/reflexes].each do |dir|
       ActiveSupport.on_load(:action_controller_base) do
         require Shared::Engine.root.join("app/helpers/shared/search_helper").to_s
         helper Shared::SearchHelper
+        require Shared::Engine.root.join("app/helpers/shared/pagination_helper").to_s
+        helper Shared::PaginationHelper
       end
     end
 

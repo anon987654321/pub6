@@ -62,7 +62,7 @@
     <%= tag.h2 t("playlist.timestamped_comments") %>
     <% @comments.each do |comment| %>
       <article>
-        <p><%= comment.timestamp_seconds %>s</p>
+        <p><%= track_moment(comment.timestamp_seconds) %></p>
         <%= tag.p comment.body %>
       </article>
     <% end %>

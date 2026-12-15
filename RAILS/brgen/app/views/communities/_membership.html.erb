@@ -2,7 +2,6 @@
     The form is the target community_memberships/update replaces after either;
     a <p> around it would be closed by the parser before the form began.
     locals: community, joined %>
-<%# The reflex that appends a page of cards renders this too, outside a request's helpers. %>
 <% signed_in = respond_to?(:authenticated?) ? authenticated? : (Current.user.present? && !Current.user.guest?) %>
 <% if signed_in && Current.user.id != community.user_id %>
   <% form = { id: dom_id(community, :membership), class: "button_to community_membership" } %>

@@ -2,9 +2,8 @@
 
 require "test_helper"
 
-# The inbox's heading, kicker and cards, and the partial its read reflex
-# morphs in: the h1 is the page's name alone, the kicker names this city, each
-# card has one link to where it leads, and the reflex redraws the inbox's card.
+# The inbox's heading, kicker and cards: the h1 is the page's name alone, the kicker names this city, and
+# each card has one link to where it leads.
 class NotificationsPageTest < ActionDispatch::IntegrationTest
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
@@ -121,14 +120,6 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
     get open_notification_path(theirs)
     assert_response :not_found
     refute theirs.reload.read?
-  end
-
-  test "the read reflex morphs the inbox's own card" do
-    notification = Notification.create!(user: @user, actor: @actor, kind: "follow")
-    html = ApplicationController.render(partial: Shared::NotificationReadReflex::PARTIAL, locals: { notification: })
-
-    assert_includes html, %(id="#{ActionView::RecordIdentifier.dom_id(notification)}")
-    refute Rails.root.join("app/views/notifications/_notification_row.html.erb").exist?
   end
 
   test "likes on one post and follows fold into one row each, naming the newest" do

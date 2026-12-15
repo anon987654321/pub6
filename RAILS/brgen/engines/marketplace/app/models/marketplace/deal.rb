@@ -33,13 +33,8 @@ module Marketplace
     scope :featured, -> { where(featured: true) }
 
     # Headline, badge or the listing's title, through Shared::LiveSearch like
-    # every other vertical. The controller searches with these columns so the
-    # query is counted and suggested; the infinite-scroll reflex uses matching.
+    # every other vertical. The deals page searches with these.
     SEARCH_COLUMNS = %w[headline badge marketplace_listings.title].freeze
-
-    scope :matching, ->(query) {
-      Shared::LiveSearch.call(joins(:listing), query:, columns: SEARCH_COLUMNS)
-    }
 
     def active?
       (starts_at.blank? || starts_at <= Time.current) && (ends_at.blank? || ends_at >= Time.current)

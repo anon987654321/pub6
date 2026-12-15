@@ -20,6 +20,7 @@ nb:
     status_buffering: "Laster inn …"
     status_load_error: "Klarte ikke å laste sporet."
     status_play_refused: "Nettleseren startet ikke avspillingen. Trykk Spill av."
+    status_comment_failed: "Klarte ikke å lagre kommentaren. Prøv igjen."
     open_embed: "Åpne"
     comment_at: "Kommentar ved %{time}"
     scrub_position: "%{current} av %{total}"

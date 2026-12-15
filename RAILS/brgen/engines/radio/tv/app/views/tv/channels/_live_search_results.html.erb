@@ -1,5 +1,5 @@
 <%= turbo_frame_tag "tv-channels-list", target: "_top" do %>
-<section id="tv-channels-list" class="card_list" role="region" aria-label="<%= t("tv.channel_results_aria") %>">
+<section id="tv-channel-cards" class="card_list" role="region" aria-label="<%= t("tv.channel_results_aria") %>">
   <% if @channels.any? %>
     <% @channels.each do |c| %>
       <%= render "tv/channels/row", channel: c %>
@@ -14,9 +14,6 @@
   <% end %>
 </section>
 
-<%= render "shared/infinite_scroll_sentinel",
-           pagy: @pagy,
-           reflex: "ChannelsInfiniteScrollReflex#load_more",
-           sentinel_id: "tv-channels-sentinel",
-           q: params[:q] %>
+<%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "tv-channel-cards",
+                                                sentinel_id: "tv-channels-sentinel" %>
 <% end %>

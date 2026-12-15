@@ -15,11 +15,4 @@
           body: t("empty.create_playlist"),
           action: { label: t("playlist.new_playlist"), path: new_playlist_path } %>
   <% end %>
-
-  <% if local_assigns[:pagy]&.next %>
-    <%= render "shared/infinite_scroll_sentinel",
-               pagy: pagy,
-               reflex: "PlaylistsInfiniteScrollReflex#load_more",
-               sentinel_id: "playlist-library-sentinel" %>
-  <% end %>
 </aside>
