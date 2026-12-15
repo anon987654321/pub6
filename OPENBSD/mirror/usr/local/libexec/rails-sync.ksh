@@ -80,7 +80,7 @@ archive_tracked_tree() {
     "$app"|__shared) ;;
     *) echo "rails-sync: refused source tree: $source_rel" >&2; return 1 ;;
   esac
-  archive_root=$target/.archive.$
+  archive_root=$target/.archive.$$
   [ ! -e "$archive_root" ] && [ ! -L "$archive_root" ] || {
     echo "rails-sync: refusing stale archive path: $archive_root" >&2
     return 1

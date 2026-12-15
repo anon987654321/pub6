@@ -24,7 +24,7 @@ trap release_apply_lock EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-print -r -- "pid=$ started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$LOCK_DIR/owner"
+print -r -- "pid=$$ started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$LOCK_DIR/owner"
 
 # Overridable so the intersection below can be run against a fixture.
 ACME_CONF=${RENEW_CERTS_ACME_CONF:-/etc/acme-client.conf}

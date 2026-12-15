@@ -135,7 +135,8 @@ watch_load() {
   case $ip$fp in *[!0-9]*|'') return 0 ;; esac
   while (( ${#fp} > 2 )); do fp=${fp%?}; done
   case $fp in '') fp=0 ;; ?) fp=${fp}0 ;; esac
-  load1=$(( ip * 100 + fp ))
+  # 10# because ksh(1) reads a leading 0 as octal and stops at 08 or 09.
+  load1=$(( ip * 100 + 10#$fp ))
   sf=$STATE/load.strikes
   strikes=0
   if [[ -f $sf ]]; then read strikes < "$sf" || strikes=0; fi
