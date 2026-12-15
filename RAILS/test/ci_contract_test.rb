@@ -32,6 +32,7 @@ class CiContractTest < Minitest::Test
     end
 
     shared = read(SHARED_CI)
+    refute_match(/--autocorrect|-a(?:ll)?"/, shared.lines.grep(/"rubocop"/).join)
     %w[bin/setup --skip-server css_build importmap_audit rubocop bundler-audit brakeman db:test:prepare rails_test system_test seeds].each do |token|
       assert_includes shared, token, "shared CI lost #{token}"
     end

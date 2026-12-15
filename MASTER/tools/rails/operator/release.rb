@@ -1286,8 +1286,8 @@ module Deploy
         end
         log "verify0: #{name}: start"
         failure = verification_failure(name, args, path)
-        remember_verified!(key) if key && !failure
         verify_result_revision!(failure)
+        remember_verified!(key) if key && !failure
         log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
         failure
       end

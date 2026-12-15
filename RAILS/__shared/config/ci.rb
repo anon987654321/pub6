@@ -33,7 +33,6 @@ Master::RailsCI.run(app) do
   step "importmap_audit", "bundle", "exec", RbConfig.ruby, "-e",
        'require "./config/environment"; require "importmap/commands"; Importmap::Commands.start(%w[audit])'
   dirs = %w[app lib config db/migrate test engines].select { |dir| File.directory?(dir) }
-  step "rubocop_autocorrect", "bundle", "exec", "rubocop", "--autocorrect", "--format", "quiet", *dirs
   step "rubocop", "bundle", "exec", "rubocop", *dirs
   audit = ["bundle", "exec", "bundler-audit", "check", "--config", File.join(__dir__, "bundler-audit.yml")]
   audit << "--update" if ENV["BUNDLER_AUDIT_UPDATE"] == "1"
