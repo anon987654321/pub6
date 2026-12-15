@@ -101,6 +101,10 @@ class User < ApplicationRecord
   # third-party age-assurance vendor) lives outside this app's data.
   def age_verified? = age_verified_at.present?
 
+  # An account, not a guest, whose age is confirmed by that answer or by an
+  # approved check of who they are.
+  def adult_confirmed? = !guest? && (age_verified? || identity_verifications.human.approved.exists?)
+
   # Scheduled for deletion or already gone. The person still has a row, so a
   # lookup by id finds them; what they no longer have is a mailbox, which is
   # why #messageable_users filters them out of the directory. Anything that

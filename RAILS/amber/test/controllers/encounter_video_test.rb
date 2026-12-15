@@ -50,6 +50,11 @@ class EncounterVideoTest < ActionDispatch::IntegrationTest
 
     get encounter_video_path
     assert_response :ok
+    assert_includes response.headers["Permissions-Policy"], "camera=(self)"
+    assert_select "head meta[name='turbo-visit-control'][content='reload']"
+
+    get root_path
+    assert_includes response.headers["Permissions-Policy"], "camera=()"
   end
 
   test "an approved human verification also opens the gate" do

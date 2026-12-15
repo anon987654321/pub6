@@ -15,13 +15,8 @@ module AgeGate
   private
 
   def require_age_verification
-    user = Current.user
-    return if user.present? && !user.guest? && (user.age_verified? || approved_human_verification?(user))
+    return if Current.user&.adult_confirmed?
 
     redirect_to root_path, alert: t("flash.age_verification_required")
-  end
-
-  def approved_human_verification?(user)
-    user.identity_verifications.human.approved.exists?
   end
 end

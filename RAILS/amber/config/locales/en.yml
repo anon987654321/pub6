@@ -1103,6 +1103,10 @@ en:
     video_self: Yourself
     video_stranger: The stranger
     video_leave: Leave the room
+    video_connected: Connected
+    video_closed: The other person has left the room.
+    video_failed: Could not connect to the other person.
+    video_denied: We cannot use the camera and microphone. Allow access in the browser and reload the page.
   linktree:
     links: Links
     empty: No links yet.

@@ -50,7 +50,13 @@ class EncountersController < ApplicationController
   # its own: the browser peers connect through the RandomVideoChannel's
   # signaling and the TURN credentials below.
   def video
-    @encounter = live_match or redirect_to(waiting_encounters_path, alert: t("flash.encounter_no_match"))
+    unless Encounter.live_pairing(Current.user)
+      return redirect_to(waiting_encounters_path, alert: t("flash.encounter_no_match"))
+    end
+
+    # Every other page refuses the camera; this is the one that needs it.
+    policy = response.headers["Permissions-Policy"].to_s
+    response.headers["Permissions-Policy"] = policy.sub("camera=()", "camera=(self)")
   end
 
   # TURN REST credentials for the room's peer connection. They name this
@@ -63,11 +69,5 @@ class EncountersController < ApplicationController
     # No coturn on this host: the room answers without a relay, and peers on
     # friendly networks still connect.
     render json: { urls: [] }
-  end
-
-  private
-
-  def live_match
-    Current.user.encounters.matched.order(:updated_at).last
   end
 end

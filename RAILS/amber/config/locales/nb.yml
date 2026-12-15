@@ -1107,6 +1107,10 @@ nb:
     video_self: Deg selv
     video_stranger: Fremmeden
     video_leave: Forlat rommet
+    video_connected: Tilkoblet
+    video_closed: Den andre har forlatt rommet.
+    video_failed: Fikk ikke koblet til den andre.
+    video_denied: Vi får ikke bruke kameraet og mikrofonen. Gi tilgang i nettleseren og last siden på nytt.
   linktree:
     links: Lenker
     empty: Ingen lenker ennå.

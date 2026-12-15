@@ -26,6 +26,16 @@ class Encounter < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
 
+  # The person's newest pairing that is still fresh. A closed row counts: the
+  # side that waited has its row closed on the way into the thread.
+  def self.live_pairing(user)
+    where(user:).where.not(partner_id: nil).where(updated_at: MATCH_REMEMBERED_FOR.ago..).order(:updated_at, :id).last
+  end
+
+  # One name for both sides. Each side has its own row, so a room named after
+  # the row's id put the two strangers in different rooms.
+  def room = "random_video:#{[ user_id, partner_id ].sort.join("-")}"
+
   def close! = update!(status: CLOSED)
   def fresh? = updated_at > MATCH_REMEMBERED_FOR.ago
   def waiting? = status == WAITING

@@ -1,4 +1,8 @@
 <% content_for :title, t("encounters.video_title") %>
+<%# A full page load: a Turbo visit keeps the last page's camera policy. %>
+<% content_for :head, tag.meta(name: "turbo-visit-control", content: "reload") %>
+<% messages = { connected: t("encounters.video_connected"), closed: t("encounters.video_closed"),
+                failed: t("encounters.video_failed"), denied: t("encounters.video_denied") } %>
 
 <header aria-label="<%= t("encounters.video_title") %>">
   <%= tag.h1 t("encounters.video_title") %>
@@ -7,8 +11,9 @@
 <section data-controller="random-video"
          data-random-video-turn-url-value="<%= encounter_turn_path %>"
          data-random-video-channel-value="RandomVideoChannel"
-         aria-live="polite">
-  <p data-random-video-target="status"><%= t("encounters.video_connecting") %></p>
+         data-random-video-member-value="<%= Current.user.id %>"
+         data-random-video-messages-value="<%= messages.to_json %>">
+  <p data-random-video-target="status" role="status"><%= t("encounters.video_connecting") %></p>
   <video data-random-video-target="local" autoplay playsinline muted
          aria-label="<%= t("encounters.video_self") %>"></video>
   <video data-random-video-target="remote" autoplay playsinline
