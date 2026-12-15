@@ -62,6 +62,29 @@ class TestStudioReplicateRepligen < Minitest::Test
     assert_equal %w[heal score], plan.find { |step| step["id"] == "assemble" }["references"]
   end
 
+  def test_a_plan_prices_a_clip_as_the_spend_guard_does
+    inputs = { "duration" => 6, "resolution" => "480P" }
+    plan = Studio::ReplicateClient::Chain.plan(
+      definition: [{ "id" => "clip", "model" => "minimax/h3-lite", "produces" => "video", "inputs" => inputs }]
+    )
+    assert_equal Studio::ReplicateClient::Models.video_cost_usd("minimax/h3-lite", inputs),
+                 plan.first.fetch("estimated_cost_usd")
+  end
+
+  def test_a_budget_refuses_unpriced_steps_before_anything_is_spent
+    spent = []
+    budget = Object.new
+    budget.define_singleton_method(:consume!) { |amount| spent << amount }
+    definition = [{ "id" => "portrait", "model" => "google/nano-banana", "inputs" => { "prompt" => "x" } }]
+    error = assert_raises(ArgumentError) do
+      Studio::ReplicateClient::Chain.run_graph(
+        client: Object.new, source: @frame, definition:, subject: "probe", directory: @dir, budget:
+      )
+    end
+    assert_match(/no catalogue price: portrait/, error.message)
+    assert_empty spent
+  end
+
   def test_graph_resolves_refs_uploads_and_runs_local_degrade
     definition = [
       { "id" => "portrait", "model" => "google/nano-banana", "produces" => "image",

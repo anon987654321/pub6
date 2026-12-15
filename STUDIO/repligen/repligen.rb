@@ -35,7 +35,7 @@ OptionParser.new do |parser|
   parser.on("--until STEP", "run steps up to and including this id") { |value| options[:until_step] = value }
   parser.on("--out DIR", "output directory (default current directory)") { |value| options[:out] = value }
   parser.on("--plan", "validate the graph and estimate cost; spend nothing") { options[:plan] = true }
-  parser.on("--budget USD", Float, "hard spend ceiling for paid steps") { |value| options[:budget] = value }
+  parser.on("--budget USD", Float, "hard spend ceiling; refuses a chain with an unpriced step") { |value| options[:budget] = value }
   parser.on("--force", "continue past a failed identity gate (pipeline test only)") { options[:force] = true }
 end.parse!
 

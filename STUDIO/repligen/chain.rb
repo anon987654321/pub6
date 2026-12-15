@@ -178,7 +178,9 @@ module Studio
                     until_step: nil, force: false)
         outputs = {}
         records = []
-        selected_steps(definition, until_step).each do |step|
+        steps = selected_steps(definition, until_step)
+        require_priced_steps!(steps) if budget
+        steps.each do |step|
           inputs = resolve_inputs(step["inputs"], outputs, source, reference)
           if step["local"]
             path = run_local(step, inputs, directory, force: force)
@@ -189,7 +191,7 @@ module Studio
 
           model = step.fetch("model")
           uploaded = upload_inputs(client, inputs, subject)
-          budget&.consume!(estimate_step(step) || 0.0)
+          budget&.consume!(estimate_step(step))
           output = client.predict(model, uploaded, timeout: Integer(step["timeout"] || 600))
           path = File.join(directory, graph_name(step, output))
           client.download_url(first_url(output), path)
@@ -203,6 +205,15 @@ module Studio
           }
         end
         { "path" => outputs.values.last, "steps" => records, "outputs" => outputs }
+      end
+
+      # A ceiling cannot bound a step whose price nobody knows. Refuse before the
+      # first paid step rather than counting it as free.
+      def require_priced_steps!(steps)
+        unpriced = steps.select { |step| estimate_step(step).nil? }.map { |step| step["id"] }
+        return if unpriced.empty?
+
+        raise ArgumentError, "a budget cannot bound steps with no catalogue price: #{unpriced.join(", ")}"
       end
 
       def resolve_inputs(inputs, outputs, source, reference = nil)
@@ -264,12 +275,9 @@ module Studio
         pricing = Models.any_engine(step["model"])["pricing"]
         return nil unless pricing.is_a?(Hash)
 
-        if pricing["usd_per_second"]
-          rate = pricing["usd_per_second"]
-          duration = step["inputs"]["duration"] || 5
-          rate = rate[duration.to_s] if rate.is_a?(Hash)
-          return Float(rate) * Float(duration) if rate.is_a?(Numeric)
-        end
+        # The same figure the client reserves before the paid request, so a plan
+        # and the spend guard cannot disagree about one clip.
+        return Models.video_cost_usd(step["model"], step["inputs"]) if pricing["usd_per_second"]
         return Float(pricing["usd_per_image"]) if pricing["usd_per_image"]
 
         nil
