@@ -69,6 +69,7 @@ en:
       other: "Continue thread (%{count} replies)"
 
   chat:
+    anon_handle: "Member #%{code}"
     # The eight strings the ambient chat widget shows while it is asking for, or
     # failing to get, a location. They lived only as t(..., default: "English")
     # fallbacks in the view, so amber and bsdports rendered the whole recovery

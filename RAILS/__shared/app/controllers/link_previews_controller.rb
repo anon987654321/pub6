@@ -15,7 +15,6 @@
 # request parameter ever reaches a file path.
 class LinkPreviewsController < ApplicationController
   URL_MAX = 2_048
-  THUMBNAIL_DIGEST = /\A[0-9a-f]{32}\z/
 
   allow_unauthenticated_access only: %i[show thumbnail] if respond_to?(:allow_unauthenticated_access)
   rate_limit to: 30, within: 1.minute, only: :show if respond_to?(:rate_limit)

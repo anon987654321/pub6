@@ -3,8 +3,10 @@
 require "minitest/autorun"
 require "rails"
 require "logger"
+require "action_view"
 
 Rails.logger ||= Logger.new(File::NULL)
+require_relative "../../app/services/shared/plain_text"
 require_relative "../../app/services/shared/strunk_white_pass"
 require_relative "../../app/services/shared/newsletter_composer"
 
@@ -12,7 +14,7 @@ class NewsletterComposerTest < Minitest::Test
   def test_daily_edition_has_godin_voice_fields
     story = Data.define(:title, :content, :community, :author_name).new(
       title: "New café on Torget",
-      content: "I think that perhaps you should try the cinnamon bun.",
+      content: "<p>I think that perhaps you should try the cinnamon bun &amp; coffee.</p>",
       community: Data.define(:name).new(name: "Mat"),
       author_name: "local",
     )
@@ -29,6 +31,8 @@ class NewsletterComposerTest < Minitest::Test
     assert edition.permission_line.include?("subscribed")
     assert_equal 1, edition.stories.size
     refute_match(/I think that/i, edition.stories.first.teaser)
+    assert_match(/bun & coffee\.\z/, edition.stories.first.teaser)
+    refute_includes edition.stories.first.teaser, "<"
   end
 
   def test_weekly_deals_edition_curates_offers

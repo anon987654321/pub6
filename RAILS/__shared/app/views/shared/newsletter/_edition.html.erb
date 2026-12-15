@@ -32,8 +32,10 @@
     <tr><td><p class="mail_section_title"><%= t("newsletter.curated_offers") %></p></td></tr>
     <% edition.deals.each_with_index do |deal, index| %>
       <%= render "shared/newsletter/deal", deal: deal %>
-      <% if edition.artworks[index].present? %>
-        <%= render "shared/newsletter/artwork", artwork: edition.artworks[index] %>
+      <%# The pictures the stories did not use, so none is shown twice. %>
+      <% artwork = edition.artworks[edition.stories.size + index] %>
+      <% if artwork.present? %>
+        <%= render "shared/newsletter/artwork", artwork: artwork %>
       <% end %>
     <% end %>
   <% end %>

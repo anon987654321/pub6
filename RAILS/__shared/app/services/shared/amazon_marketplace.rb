@@ -10,7 +10,7 @@ module Shared
   # single global AMAZON_ASSOCIATE_TAG cannot serve a network of city sites
   # spread across countries — which is what pub4 is.
   #
-  # It was worse than un-tracked before this existed: SeoKit#amazon_affiliate_url
+  # It was worse than un-tracked before this existed: a helper since removed
   # built bare ASIN links against amazon.COM for every city, so a Bergen or
   # Stockholm reader was sent to a storefront that does not sell to them, using
   # a tag not registered there.

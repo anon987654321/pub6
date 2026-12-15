@@ -1,5 +1,5 @@
 <%= @edition.app_name %> — <%= @edition.city_name %>
-<%= @edition.edition_date %>
+<%= l(@edition.edition_date, format: :long) %>
 
 <%= @edition.lede %>
 

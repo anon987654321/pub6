@@ -116,10 +116,15 @@ module Shared
       Story.new(
         title: read_attr(story, :title).to_s,
         url: story_url(story),
-        teaser: StrunkWhitePass.call(truncate_text(read_attr(story, :content).to_s, 140)),
+        teaser: teaser_for(story),
         meta: [ read_attr(read_attr(story, :community), :name), read_attr(story, :author_name) ].compact.join(" · "),
         image_url: story_image_url(story),
       )
+    end
+
+    # The words, not the editor's markup, which reached the reader as "<p>".
+    def teaser_for(story)
+      truncate_text(StrunkWhitePass.call(PlainText.call(read_attr(story, :content))), 140)
     end
 
     def deal_struct(deal)

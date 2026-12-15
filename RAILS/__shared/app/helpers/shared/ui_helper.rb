@@ -126,8 +126,7 @@ module Shared
       user.try(:username).presence ||
         user.try(:display_name).presence ||
         user.try(:channel_handle).presence ||
-        user.try(:email_address).to_s.split("@").first.presence ||
-        t("chat.anon", default: "anon")
+        Shared::AnonHandle.for(user)
     end
 
     # Polymorphic destroy target: nested [commentable, comment] where the app

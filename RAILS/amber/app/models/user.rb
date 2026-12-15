@@ -121,7 +121,7 @@ class User < ApplicationRecord
     return "MASTER" if master_bot?
     return "anon" if guest? || departing?
 
-    profile&.display_name.presence || email_address.to_s.split("@").first
+    profile&.display_name.presence || Shared::AnonHandle.for(self)
   end
 
   after_commit :broadcast_live_refresh

@@ -18,7 +18,6 @@ module Shared
     VERSION = "v2"
     LEDGER_DIR = "artwork"
     GRADE_PRESET = ENV.fetch("ARTWORK_POSTPRO_PRESET", "magic_hour")
-    GRADE_STOCK = ENV.fetch("ARTWORK_POSTPRO_STOCK", "kodak_portra")
 
     class << self
       def seed(surface:, city:, brief: "")

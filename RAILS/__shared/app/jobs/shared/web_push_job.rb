@@ -46,10 +46,10 @@ module Shared
 
       Shared::Pushable.deliver_now(
         notification.user,
-        title: notification.title.presence || "brgen",
+        title: notification.title.presence || I18n.t("app.name"),
         body: notification.body.to_s,
         url: notification.push_path,
-        tag: "brgen-#{notification.kind}"
+        tag: "#{I18n.t("app.name").downcase}-#{notification.kind}"
       )
     end
   end

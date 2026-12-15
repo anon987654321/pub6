@@ -17,9 +17,11 @@ module Shared
       happy[ ]to[ ]help|i(?:'d|[ ]would)[ ]be[ ](?:happy|glad)|no[ ]problem
     )[!.,]*\s*/ix
 
+    # Only phrases a sentence stands without. Verbs are not hedges: cutting
+    # "will" made "The café will open" into "The café open".
     DEFAULT_RULES = {
       "preambles" => [ "In summary,", "Consequently,", "Therefore,", "Notably,", "Importantly," ],
-      "hedges" => [ "I think that", "I believe", "will", "would", "might", "could", "perhaps", "seems", "appears" ],
+      "hedges" => [ "I think that", "I believe", "perhaps" ],
       "endings" => [ "as a result.", "for this reason.", "thus.", "in effect.", "accordingly." ],
     }.freeze
 

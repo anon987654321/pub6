@@ -33,6 +33,11 @@ module Shared
       def artworks_for(city_name:, themes:, public_base: nil, seed: nil)
         new(public_base:).artworks_for(city_name:, themes:, seed:)
       end
+
+      # The provider's own URL for a picture the caller publishes itself.
+      def provider_url(city_name:, theme:, seed:, role:, aspect_ratio: "16:9")
+        new.provider_url(city_name:, theme:, seed:, role:, aspect_ratio:)
+      end
     end
 
     def initialize(public_base: nil)
@@ -81,6 +86,15 @@ module Shared
       workers.filter_map(&:value)
     end
 
+    # nil, before anything is paid for, when no token is set or when the
+    # grading that every published picture must pass cannot run here.
+    def provider_url(city_name:, theme:, seed:, role:, aspect_ratio:)
+      token = ENV["REPLICATE_API_TOKEN"].presence
+      return nil unless token && Shared::PostproProcessor.available?
+
+      replicate_predict(token:, prompt: artwork_prompt(role, city_name, theme), aspect_ratio:, seed:)
+    end
+
     private
 
     def postpro_attachment(attachment)
@@ -108,16 +122,15 @@ module Shared
     end
 
     def replicate_artwork(city_name:, theme:, aspect_ratio:, role:, seed: nil)
-      token = ENV["REPLICATE_API_TOKEN"].presence
-      return nil if token.blank?
+      return nil unless @public_base
+
       seed ||= Shared::ArtworkPipeline.seed(
         surface: "newsletter",
         city: city_name,
         brief: "#{role}:#{theme}",
       )
 
-      prompt = artwork_prompt(role, city_name, theme)
-      output = replicate_predict(token:, prompt:, aspect_ratio:, seed:)
+      output = provider_url(city_name:, theme:, seed:, role:, aspect_ratio:)
       return nil if output.blank?
 
       url = materialize_url(output, role, city_name, theme, seed)
@@ -137,7 +150,7 @@ module Shared
     # The house art direction every generated newsletter image shares.
     def artwork_prompt(role, city_name, theme)
       <<~PROMPT.squish
-        #{role}, #{city_name}, Norway. #{theme}. Refined literary magazine
+        #{role}, #{city_name}. #{theme}. Refined literary magazine
         art direction, sophisticated editorial illustration or candid fashion
         photography as appropriate, tactile material detail, natural light,
         human scale, local specificity, restrained Nordic palette, quietly witty,

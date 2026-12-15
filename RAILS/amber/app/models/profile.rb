@@ -10,6 +10,6 @@ class Profile < ApplicationRecord
   enum :visibility, { private_profile: "private", followers_only: "followers", public_profile: "public" }, default: :private_profile
 
   def name
-    display_name.presence || user.email_address.to_s.split("@").first
+    display_name.presence || Shared::AnonHandle.for(user)
   end
 end

@@ -26,14 +26,20 @@ class CspReportsController < ActionController::API
     # Four fields, not the whole document. A blocked-uri can carry a full URL
     # with query string, and this endpoint takes anything anyone posts to it.
     Rails.logger.warn(
-      "csp_violation directive=#{report['violated-directive'].to_s.first(120)} " \
-      "blocked=#{report['blocked-uri'].to_s.first(200)} " \
-      "document=#{report['document-uri'].to_s.first(200)} " \
-      "line=#{report['line-number']}",
+      "csp_violation directive=#{field(report, 'violated-directive', 120)} " \
+      "blocked=#{field(report, 'blocked-uri', 200)} " \
+      "document=#{field(report, 'document-uri', 200)} " \
+      "line=#{field(report, 'line-number', 12)}",
     )
 
     head :no_content
   rescue JSON::ParserError
     head :bad_request
   end
+
+  private
+
+  # One line per report: a newline in a posted field would write a log line of
+  # the sender's own.
+  def field(report, name, limit) = report[name].to_s.scrub("?").gsub(/[[:cntrl:]]+/, " ").first(limit)
 end

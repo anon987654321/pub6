@@ -14,6 +14,12 @@ class StrunkWhitePassTest < Minitest::Test
     assert_match(/useful/i, output)
   end
 
+  def test_keeps_the_verbs_a_sentence_needs
+    input = "The café will open Friday, and it seems we could get a table."
+
+    assert_equal input, Shared::StrunkWhitePass.call(input)
+  end
+
   def test_removes_reddit_markers
     input = "[r/bergen] Great café — scraped & fictivized from Reddit (score: 42, comments: 7)"
     output = Shared::StrunkWhitePass.call(input)

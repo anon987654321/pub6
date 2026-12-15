@@ -31,4 +31,13 @@ class LiveSearchTest < ActiveSupport::TestCase
     assert_includes result.scope.pluck(:id), listing.id
     assert_operator result.result_count, :>=, 1
   end
+
+  test "a Norwegian letter is found in either case" do
+    user = User.create!(email_address: "o-#{SecureRandom.hex(4)}@example.com", password: "secret123!")
+    community = Community.create!(name: "Økologisk mat #{SecureRandom.hex(3)}", user:)
+    %w[økologisk ØKOLOGISK Økologisk].each do |query|
+      found = Shared::LiveSearch.call(Community.all, query:, columns: %w[name description])
+      assert_includes found.pluck(:id), community.id, query
+    end
+  end
 end

@@ -44,22 +44,31 @@ module Shared
         end
       end
 
-      like = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
       operator = sqlite? ? "LIKE" : "ILIKE"
+      patterns = spellings.map { |spelling| "%#{ActiveRecord::Base.sanitize_sql_like(spelling)}%" }
+      binds = patterns.each_with_index.to_h { |pattern, index| [ :"query#{index}", pattern ] }
       table = scope_model.table_name
       # ESCAPE names the backslash sanitize_sql_like escapes with. SQLite has no
       # default escape character, so without it "50%" searched for a backslash.
       # A column already naming its table is a joined one and is used as given.
-      predicate = columns.map do |column|
+      predicate = columns.product(binds.keys).map do |column, bind|
         qualified = column.include?(".") ? column : "#{table}.#{column}"
-        "#{qualified} #{operator} :query ESCAPE '\\'"
+        "#{qualified} #{operator} :#{bind} ESCAPE '\\'"
       end.join(" OR ")
-      scope.where(predicate, query: like)
+      scope.where(predicate, **binds)
     end
 
     private
 
     attr_reader :scope, :query, :columns, :vertical, :app
+
+    # SQLite's LIKE folds case for ASCII alone, so "økologisk" did not find
+    # "Økologisk brød". The other casings are asked for by name.
+    def spellings
+      return [ query ] if query.ascii_only? || !sqlite?
+
+      [ query, query.downcase, query.capitalize, query.upcase ].uniq
+    end
 
     # The search controller asks ten verticals per keystroke, so the connection's
     # table inventory is checked once per model class and remembered. SQLite FTS
@@ -99,7 +108,7 @@ module Shared
     end
 
     def related_terms
-      tokens = query.downcase.split(/\W+/).reject { |token| token.length < 3 }
+      tokens = query.downcase.split(/[^[:alnum:]]+/).reject { |token| token.length < 3 }
       tokens.flat_map { |token| [ token, token.chop, "#{token}s" ] }.uniq.first(5)
     end
 

@@ -44,12 +44,7 @@ module Shared
         city = sanitize_city(city)
         theme = prompt_for(surface:, city:)
         seed = ArtworkPipeline.seed(surface:, city:, brief: theme)
-        hero = Shared::NewsletterVisuals.hero_for(
-          city_name: city,
-          theme:,
-          seed:
-        )
-        source = hero&.url.to_s
+        source = Shared::NewsletterVisuals.provider_url(city_name: city, theme:, seed:, role: "onboarding illustration").to_s
         return nil unless source.start_with?("https://")
 
         ArtworkPipeline.publish_remote(
@@ -87,7 +82,7 @@ module Shared
         cues = CITY_CUES[slug(city)].presence ||
           "ordinary streets, local architecture, local weather, public transit and recognizable neighborhood texture"
         direction = SURFACE_DIRECTIONS.fetch(sanitize_surface(surface))
-        "#{direction}; unmistakably #{city}, Norway; #{cues}; sophisticated literary-magazine linework, tactile ink and paper texture, restrained natural color, human scale, quietly witty, no text, no logos, no invented monuments, no recognizable public figures"
+        "#{direction}; unmistakably #{city}; #{cues}; sophisticated literary-magazine linework, tactile ink and paper texture, restrained natural color, human scale, quietly witty, no text, no logos, no invented monuments, no recognizable public figures"
       end
 
       def filename_for(surface, city)

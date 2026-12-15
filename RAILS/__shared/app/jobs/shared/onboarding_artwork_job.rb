@@ -9,10 +9,10 @@ module Shared
       duration: 15.minutes,
       on_conflict: :discard
 
+    # The hour the enqueue claimed is left to run out. Releasing it here made
+    # every visit after a failed attempt order, and pay for, another picture.
     def perform(surface:, city_name:)
       Shared::OnboardingArtwork.generate(surface:, city: city_name)
-    ensure
-      Rails.cache.delete(Shared::OnboardingArtwork.cache_key(surface:, city: city_name))
     end
   end
 end

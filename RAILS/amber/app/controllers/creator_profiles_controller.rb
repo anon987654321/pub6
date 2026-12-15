@@ -18,7 +18,7 @@ class CreatorProfilesController < ApplicationController
   def new
     redirect_to(edit_my_creator_profile_path) if CreatorProfile.exists?(user: Current.user)
     @profile = Current.user.build_creator_profile(
-      display_name: Current.user.profile&.display_name.presence || Current.user.email_address.split("@").first,
+      display_name: Current.user.profile&.display_name,
       handle: default_handle
     )
   end
@@ -66,8 +66,10 @@ class CreatorProfilesController < ApplicationController
     params.require(:creator_profile).permit(:handle, :display_name, :bio, :public)
   end
 
+  # A suggestion for a public address, so it starts from the public name and
+  # never from the email.
   def default_handle
-    base = Current.user.email_address.to_s.split("@").first.parameterize(separator: "_")
+    base = Current.user.profile&.display_name.to_s.parameterize(separator: "_").presence || "amber"
     candidate = base
     suffix = 1
     while CreatorProfile.exists?(handle: candidate)

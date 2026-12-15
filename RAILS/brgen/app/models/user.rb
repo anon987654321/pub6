@@ -129,7 +129,7 @@ class User < ApplicationRecord
   # SSO provisioning writes that column; read it.
   def display_name = guest? ? "anon" : (self[:display_name].presence || username.presence || anon_handle)
 
-  def anon_handle = I18n.t("chat.anon_handle", code: Digest::SHA1.hexdigest(id.to_s)[0, 4].upcase)
+  def anon_handle = Shared::AnonHandle.for(self)
 
   # In public channels humans stay anonymous ("Fremmed #A1B2"); bots wear their
   # persona name so the room can tell an agent from a lurker.
