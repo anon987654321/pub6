@@ -67,7 +67,7 @@ module Studio
         record_blocked = validate_consent_record_gate(subject, directory, errors)
         return record_blocked if record_blocked
 
-        document = load_consent_document(subject, directory)
+        document = load_consent_document(directory)
         errors << "consent schema must be 1" unless document["schema"] == 1
         errors << "consent subject must match #{subject.inspect}" unless document["subject"] == subject
         errors.concat(check_subject_consent(document, directory:, subject_scopes:, action:))
@@ -110,19 +110,21 @@ module Studio
           return result(subject, directory, ["private consent.yml is missing"])
         end
         errors << "consent.yml must be owner-only (mode 0600)" unless private_mode?(consent_path)
-        return result(subject, directory, errors) if File.size(consent_path) > MAX_RECORD_BYTES
+        if File.size(consent_path) > MAX_RECORD_BYTES
+          return result(subject, directory, errors + ["consent.yml exceeds #{MAX_RECORD_BYTES} bytes"])
+        end
 
         nil
       end
       private_class_method :validate_consent_record_gate
 
-      def load_consent_document(subject, directory)
+      def load_consent_document(directory)
         consent_path = File.join(directory, "consent.yml")
         document = YAML.safe_load(
           File.read(consent_path, encoding: "UTF-8"),
           permitted_classes: [], permitted_symbols: [], aliases: false
         )
-        return result(subject, directory, ["consent.yml root must be a mapping"]) unless document.is_a?(Hash)
+        raise Error, "consent.yml root must be a mapping" unless document.is_a?(Hash)
 
         document
       end

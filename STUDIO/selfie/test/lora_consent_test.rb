@@ -78,6 +78,19 @@ class TestLoraConsent < Minitest::Test
     assert Consent.validate(subject: "probe", subject_directory: @subject_dir, action: :distribution).fetch("valid")
   end
 
+  def test_an_unreadably_large_or_shapeless_record_is_never_permission
+    { "#" * (Consent::MAX_RECORD_BYTES + 1) => "exceeds", "- a list\n" => "must be a mapping" }.each do |body, reason|
+      write_record(training: true)
+      path = File.join(@subject_dir, "consent.yml")
+      File.write(path, body)
+      File.chmod(0o600, path)
+      report = Consent.validate(subject: "probe", subject_directory: @subject_dir, action: :training)
+
+      refute report.fetch("valid")
+      assert_includes report.fetch("errors").join("; "), reason
+    end
+  end
+
   def test_public_or_symlinked_evidence_is_refused
     write_record
     path = File.join(@subject_dir, "evidence", "source-rights.txt")
