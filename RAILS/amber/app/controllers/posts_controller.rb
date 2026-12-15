@@ -7,11 +7,11 @@ class PostsController < ApplicationController
   before_action :authorize_owner!, only: :destroy
 
   def index
-    @pagy, @posts = pagy(Post.public_feed.includes(:outfit, :item, user: :profile))
+    @pagy, @posts = pagy(Post.public_feed.includes(:outfit, :item, user: %i[profile privacy_setting]))
   end
 
   def feed
-    @pagy, @posts = pagy(Current.user.feed_posts.with_feed_comment_count.includes(:outfit, :item, user: :profile))
+    @pagy, @posts = pagy(Current.user.feed_posts.with_feed_comment_count.includes(:outfit, :item, user: %i[profile privacy_setting]))
   end
 
   def show
@@ -79,7 +79,7 @@ class PostsController < ApplicationController
   # reads the author again. Bare `find` left all three to lazy loading, which
   # strict_loading refuses outright — the page only worked because production
   # does not enable it.
-  def set_post = @post = Post.includes(:user, :outfit, :item).find(params[:id])
+  def set_post = @post = Post.includes(:outfit, :item, user: :privacy_setting).find(params[:id])
   def authorize_owner!
     redirect_to(posts_path, alert: t("shared.flash.not_authorized")) unless @post.user == Current.user
   end

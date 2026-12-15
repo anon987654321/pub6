@@ -1,4 +1,4 @@
-<article class="item_card item_card__wardrobe" id="<%= dom_id(item) %>" data-id="<%= item.id %>" data-category="<%= item.category %>" data-controller="offline-feed luxury-product" data-offline-feed-key-value="amber-items" data-offline-feed-title-value="<%= item.title %>" data-offline-feed-url-value="<%= item_path(item) %>" data-offline-feed-meta-value="<%= [item.category, item.color, item.brand].compact.join(" · ") %>">
+<article class="item_card item_card__wardrobe" id="<%= dom_id(item) %>" data-id="<%= item.id %>" data-category="<%= item.category %>" data-controller="offline-feed luxury-product" data-offline-feed-key-value="amber-items" data-offline-feed-title-value="<%= item.title %>" data-offline-feed-url-value="<%= item_path(item) %>" data-offline-feed-meta-value="<%= [item_category_label(item.category), garment_color_name(item), item.brand].compact.join(" · ") %>">
   <div class="item_photo_wrap">
     <% if item.photos.attached? %>
       <%= responsive_image_tag item.photos.first, alt: item.title, preset: :card, sizes: "(max-width: 768px) 50vw, 280px", class: "item_photo" %>
@@ -23,6 +23,6 @@
       stylesheet; a middle dot between them was punctuation standing in for layout. %>
   <p class="item_meta">
     <%= tag.span item_category_label(item.category) %>
-    <%= tag.span item.color if item.color.present? %>
+    <%= tag.span garment_color_name(item) if garment_color_name(item) %>
   </p>
 </article>

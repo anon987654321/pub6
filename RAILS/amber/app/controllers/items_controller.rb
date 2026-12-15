@@ -63,7 +63,7 @@ class ItemsController < ApplicationController
   end
 
   def create
-    @item = Current.user.items.build(item_params.except(:commerce_key, :source_url))
+    @item = Current.user.items.build(item_params.except(:commerce_key, :source_url, :remove_photo_ids))
     @item.metadata = commerce_metadata_from_params
     if @item.save
       WardrobeMediaJob.perform_later(@item.id) if @item.photos.attached?
@@ -78,7 +78,7 @@ class ItemsController < ApplicationController
 
   def update
     photos_changed = incoming_photos?
-    return render(:edit, status: :unprocessable_entity) unless @item.update(item_params)
+    return render(:edit, status: :unprocessable_entity) unless @item.update_keeping_photos(item_params.except(:commerce_key, :source_url))
 
     WardrobeMediaJob.perform_later(@item.id) if photos_changed && @item.photos.attached?
     @item.record_activity!("AmberItemUpdated", source_vertical: "amber")
@@ -230,7 +230,7 @@ class ItemsController < ApplicationController
       :brand, :price, :times_worn, :purchase_date,
       :mood_effect, :life_phase, :occasion_tags, :season,
       :commerce_key, :source_url,
-      photos: []
+      photos: [], remove_photo_ids: []
     )
   end
 

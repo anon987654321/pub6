@@ -17,16 +17,16 @@ class OutfitGeneration
     return nil if picks.empty?
 
     outfit = user.outfits.create!(
-      name: [ weather, season, occasion, "Generated outfit" ].compact_blank.join(" / "),
+      name: [ weather, season_name(season), occasion, I18n.t("advice.outfit.generated") ].compact_blank.join(" / "),
       season: season,
       occasion: occasion,
-      description: "Generated from weather, season, occasion, and underused wardrobe signals."
+      description: I18n.t("advice.outfit.generated_description")
     )
     picks.each_with_index { |item, index| outfit.outfit_items.create!(item: item, position: index) }
     user.recommendations.create!(
       kind: "outfit",
       outfit: outfit,
-      reason: "Outfit generated for #{[ weather, season, occasion ].compact_blank.join(', ')}",
+      reason: reason_for([ weather, season_name(season), occasion ].compact_blank),
       score: picks.sum { |item| item.underused? ? 1.0 : 0.5 },
       metadata: { weather: weather, season: season, occasion: occasion, item_ids: picks.map(&:id) }
     )
@@ -46,8 +46,21 @@ class OutfitGeneration
     scope.order(times_worn: :asc, updated_at: :asc).limit(50).to_a
   end
 
+  def reason_for(context)
+    return I18n.t("advice.outfit.generated_any") if context.empty?
+
+    I18n.t("advice.outfit.generated_reason", context: context.join(", "))
+  end
+
+  def season_name(season)
+    I18n.t("outfits.seasons.#{season.to_s.tr("-", "_").downcase}", default: season.to_s) if season.present?
+  end
+
+  # The weather is text the reader can edit: "Regn, 7°C", "cold and dry".
   def layer_for(weather, grouped)
-    return unless weather.to_s.match?(/cold|rain|snow|wind/i)
+    words = GarmentWords.english(weather)
+    cold = words[/-?\d+(?=\s*°)/]&.to_i&.<(StyleAssistant::COLD_C)
+    return unless cold || words.match?(/cold|rain|shower|thunder|snow|wind/)
 
     grouped["Outerwear"]&.first
   end

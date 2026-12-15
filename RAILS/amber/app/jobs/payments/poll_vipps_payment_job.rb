@@ -13,7 +13,7 @@ module Payments
     BASE_WAIT = 5.seconds
 
     def perform(payment_id, attempt: 1)
-      payment = VippsPayment.find_by(id: payment_id)
+      payment = VippsPayment.includes(:user, :purchasable).find_by(id: payment_id)
       return if payment.nil? || payment.settled?
 
       state = Payments::VippsAdapter.payment_state(reference: payment.reference)
@@ -22,24 +22,40 @@ module Payments
       return if payment.settled?
       return if attempt >= MAX_ATTEMPTS
 
-      Payments::PollVippsPaymentJob.set(wait: BASE_WAIT * attempt)
-                                   .perform_later(payment.id, attempt: attempt + 1)
+      poll_again(payment_id, attempt)
     rescue Payments::VippsClient::Error => e
       Rails.logger.warn("[vipps/poll] payment=#{payment_id} attempt=#{attempt}: #{e.message}")
-      raise if attempt < MAX_ATTEMPTS && e.message.exclude?("HTTP 4")
+      # A refusal answers the same next time; an outage does not.
+      poll_again(payment_id, attempt) if attempt < MAX_ATTEMPTS && e.message.exclude?("HTTP 4")
     end
 
     private
 
+    def poll_again(payment_id, attempt)
+      self.class.set(wait: BASE_WAIT * attempt).perform_later(payment_id, attempt: attempt + 1)
+    end
+
     def apply_state(payment, state)
-      payment.update!(state:) if payment.state != state && VippsPayment::STATUSES.include?(state)
+      return unless VippsPayment::STATUSES.include?(state)
+      return book_capture(payment) if state == VippsPayment::TERMINAL_CAPTURED
+
+      payment.update!(state:) if payment.state != state
       # AUTHORIZED holds the money but has not moved it; amber's goods unlock
-      # the moment payment lands, so the capture follows in the same run.
+      # the moment payment lands, so the capture follows in the same run and
+      # the next poll reads CAPTURED.
       Payments::VippsAdapter.capture(reference: payment.reference, amount_minor: payment.amount_minor) if
         payment.state == "AUTHORIZED"
-      return unless payment.captured?
+    end
 
+    # CAPTURED ends the polling, so it is written together with the receipt and
+    # the grant: a run that fails halfway leaves the payment open for the next.
+    # The conditional update lets one of two simultaneous polls through.
+    def book_capture(payment)
       ApplicationRecord.transaction do
+        claimed = VippsPayment.pending.where(id: payment.id)
+                              .update_all(state: VippsPayment::TERMINAL_CAPTURED, updated_at: Time.current)
+        next if claimed.zero?
+
         PaymentTransaction.create!(
           user: payment.user, rail: "vipps", reference: payment.reference,
           amount_minor: payment.amount_minor, currency: payment.currency, state: "captured",
@@ -47,6 +63,7 @@ module Payments
         )
         grant_purchasable(payment)
       end
+      payment.reload
     end
 
     # What a captured charge buys, by the thing it was for: a Post's unlock,

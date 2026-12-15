@@ -30,6 +30,40 @@ module Payments
       end
     end
 
+    test "an authorized payment is captured and opens what it paid for" do
+      states = %w[AUTHORIZED CAPTURED]
+      captured = []
+      VippsAdapter.stub(:payment_state, ->(reference:) { { "state" => states.shift } }) do
+        VippsAdapter.stub(:capture, ->(reference:, amount_minor:) { captured << [ reference, amount_minor ] }) do
+          2.times { PollVippsPaymentJob.perform_now(@payment.id) }
+        end
+      end
+
+      assert_equal [ [ "ref-poll", 4900 ] ], captured
+      assert @buyer.entitled_to?(@post)
+      assert_equal 1, PaymentTransaction.where(reference: "ref-poll", state: "captured").count
+    end
+
+    test "a capture that cannot be booked is not settled, so the next poll books it" do
+      VippsAdapter.stub(:payment_state, ->(reference:) { { "state" => "CAPTURED" } }) do
+        PaymentTransaction.stub(:create!, ->(*) { raise ActiveRecord::Deadlocked }) do
+          PollVippsPaymentJob.new.perform(@payment.id)
+        rescue ActiveRecord::Deadlocked
+          nil
+        end
+        assert_not_predicate @payment.reload, :settled?
+        PollVippsPaymentJob.perform_now(@payment.id)
+      end
+
+      assert @buyer.entitled_to?(@post)
+    end
+
+    test "Vipps being away puts the next poll in the queue" do
+      VippsAdapter.stub(:payment_state, ->(reference:) { raise VippsClient::Error, "vipps: HTTP 503 from x" }) do
+        assert_enqueued_with(job: PollVippsPaymentJob) { PollVippsPaymentJob.perform_now(@payment.id) }
+      end
+    end
+
     test "a webhook wake enqueues the poll for a pending payment" do
       controller = Webhooks::VippsController.new
 

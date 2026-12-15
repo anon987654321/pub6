@@ -52,6 +52,13 @@ class Weather
       { temp: temp.to_f, code: code, wind: wind.to_f, description: decode_weather(code) }
     end
 
+    # The forecast in the reader's language. The description itself stays the
+    # English word the rules read, and is what the cache holds.
+    def label(weather)
+      description = weather[:description].to_s
+      I18n.t("advice.weather.#{description.parameterize(separator: "_")}", default: description)
+    end
+
     def decode_weather(code)
       case code
       when 0 then "Clear"

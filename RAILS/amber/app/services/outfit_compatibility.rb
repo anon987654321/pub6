@@ -83,7 +83,7 @@ class OutfitCompatibility
 
   def occasion_fit(items, occasion)
     return 0.7 if occasion.blank?
-    desired = OCCASION_WEIGHTS.fetch(occasion.to_s.downcase, 0.5)
+    desired = OCCASION_WEIGHTS.fetch(GarmentWords.occasion(occasion), 0.5)
     avg = items.sum { |item| GarmentTaxonomy.formality_score(item) } / items.size.to_f
     (1.0 - (desired - avg).abs).clamp(0.0, 1.0)
   end

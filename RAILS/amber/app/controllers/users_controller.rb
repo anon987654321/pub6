@@ -6,7 +6,7 @@ class UsersController < ApplicationController
     visible = WardrobeVisibilityPolicy.new(viewer: Current.user, owner: @user).can_view_wardrobe?
     @items = visible ? recent_items : Item.none
     @outfits = visible ? recent_outfits : Outfit.none
-    @posts = @user.posts.signed.recent.limit(10).includes(:outfit, :item, user: :profile)
+    @posts = @user.posts.signed.recent.limit(10).includes(:outfit, :item, user: %i[profile privacy_setting])
   end
 
   private

@@ -40,6 +40,7 @@
     <%= f.label :life_phase, t("items.life_phase") %>
     <%= f.select :life_phase, amber_life_phase_options, include_blank: t("items.not_set") %>
   </div>
+  <%= render "shared/photo_set_fields", f:, record: item %>
   <div class="field media_picker" data-controller="media-picker direct-upload" data-action="dragover->media-picker#dragover dragleave->media-picker#dragleave drop->media-picker#drop">
     <%= f.label :photos %>
     <%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { media_picker_target: "input", action: "change->media-picker#pick" } %>

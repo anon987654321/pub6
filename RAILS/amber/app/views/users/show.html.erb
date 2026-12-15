@@ -37,7 +37,7 @@
       <%= link_to item.title, item_path(item), class: "item_title" %>
       <p class="item_meta">
         <%= tag.span item_category_label(item.category) %>
-        <%= tag.span item.color if item.color.present? %>
+        <%= tag.span garment_color_name(item) if garment_color_name(item) %>
       </p>
     <% end %>
   <% end %>

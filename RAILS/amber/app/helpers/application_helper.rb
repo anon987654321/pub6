@@ -154,6 +154,11 @@ end
     Current.user.items.order(:title).pluck(:title, :id)
   end
 
+  # Who answered: the model by name, or Amber's own rules.
+  def advice_source_label(source)
+    %w[heuristic rule capsule_builder].include?(source) ? t("advice.sources.rules") : source
+  end
+
   def live_stream_status_label(status)
     t("live_streams.status.#{status}", default: status.to_s)
   end
@@ -191,6 +196,18 @@ end
     CreatorProfile.find_by(user: Current.user)
   end
 
+  # A post names the garment or outfit it is about, and links to it for those
+  # its owner lets in. Everyone else was sent to their own wardrobe with "not
+  # authorized".
+  def wardrobe_link(post, name, path)
+    policy = WardrobeVisibilityPolicy.new(viewer: Current.user, owner: post.user)
+    link_to_if(policy.can_view_wardrobe?, name, path)
+  end
+
+  # The colour in words. A hex value is what the upload read off the photo: it
+  # fills the swatch, and nobody calls a coat #4a3b2c.
+  def garment_color_name(item) = item.color.presence.then { |color| color unless color&.start_with?("#") }
+
   # A garment's colour, and the ink that reads on it.
   #
   # One map rather than two, because the second value only makes sense beside
@@ -215,7 +232,17 @@ end
     [ /rust|terracotta/, "#c96b4b", "#111111" ],
     [ /camel|tan|gold/, "#d4a574", "#111111" ],
     [ /nude/, "#e8d2c5", "#111111" ],
-    [ /tortoise/, "#8b5e3c", "#ffffff" ],
+    [ /tortoise|brown/, "#8b5e3c", "#ffffff" ],
+    [ /burgundy/, "#7b2d3b", "#ffffff" ],
+    [ /red/, "#b3392f", "#ffffff" ],
+    [ /orange/, "#e8954a", "#111111" ],
+    [ /yellow/, "#f2d46b", "#111111" ],
+    [ /green/, "#4f7a56", "#ffffff" ],
+    [ /blue/, "#7fa3c7", "#111111" ],
+    [ /purple|lilac/, "#b39bc8", "#111111" ],
+    [ /pink/, "#f0b7c4", "#111111" ],
+    [ /beige/, "#e3d5bf", "#111111" ],
+    [ /silver|grey|gray/, "#c4c7cc", "#111111" ],
   ].freeze
 
   WARDROBE_SWATCH_DEFAULT = [ "#e8eaed", "#111111" ].freeze
@@ -251,6 +278,9 @@ end
 
   def wardrobe_swatch_pair(color)
     name = color.to_s.downcase
+    return [ name, hex_ink(name) ] if name.match?(/\A#\h{6}\z/)
+
+    name = GarmentWords.english(name)
     match = WARDROBE_SWATCHES.find { |pattern, _swatch, _ink| pattern.match?(name) }
     return WARDROBE_SWATCH_DEFAULT unless match
 
@@ -270,6 +300,17 @@ end
   end
 
   private
+
+  # Black or white, whichever reads better on the colour (WCAG 2.2 luminance;
+  # 0.179 is where the two contrasts are equal).
+  def hex_ink(hex)
+    linear = hex.delete_prefix("#").scan(/../).map do |pair|
+      channel = pair.to_i(16) / 255.0
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055)**2.4
+    end
+    luminance = (linear[0] * 0.2126) + (linear[1] * 0.7152) + (linear[2] * 0.0722)
+    luminance > 0.179 ? "#111111" : "#ffffff"
+  end
 
   def named_variant_preset?(attachment, preset)
     entries = IMAGE_PRESETS[preset.to_sym]

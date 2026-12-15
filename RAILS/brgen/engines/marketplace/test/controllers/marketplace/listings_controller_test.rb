@@ -167,6 +167,23 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "order[message]"
   end
 
+  test "saving a listing without choosing a photo keeps its photos, and a new one joins them" do
+    listing = listing_for(@seller, "Sykkel med bilder", price_cents: 100_00)
+    png = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+    2.times { |n| listing.photos.attach(io: StringIO.new(png), filename: "s#{n}.png", content_type: "image/png") }
+    sign_in(@seller)
+
+    get marketplace.edit_listing_path(listing)
+    assert_select "input[name='listing[remove_photo_ids][]']", 2
+
+    patch marketplace.listing_path(listing), params: { listing: { title: "Sykkel", photos: [ "" ] } }
+    assert_equal 2, Marketplace::Listing.find(listing.id).photos.count
+
+    added = Rack::Test::UploadedFile.new(StringIO.new(png), "image/png", original_filename: "ny.png")
+    patch marketplace.listing_path(listing.reload), params: { listing: { photos: [ added ] } }
+    assert_equal 3, Marketplace::Listing.find(listing.id).photos.count
+  end
+
   test "an old numeric link answers with a permanent redirect to the slug" do
     listing = listing_for(@seller, "Fjellski 180", price_cents: 45_000)
 

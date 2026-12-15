@@ -8,6 +8,8 @@ module Shared
 
     def schedule_account_deletion(user)
       user.schedule_deletion!
+      Shared::EndSubscriptionsJob.perform_later(user.id) if user.respond_to?(:billing_subscriptions)
+      Shared::AccountDeletionMailer.scheduled(user, request.host).deliver_later unless user.try(:guest?)
     end
 
     def cancel_account_deletion(user)

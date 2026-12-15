@@ -1,0 +1,111 @@
+# The wardrobe's own rules, in words. They answer whenever no model is asked,
+# which is most of the time, so they speak the reader's language like the rest.
+nb:
+  advice:
+    joy:
+      keep_reason: "Brukt jevnlig eller merket som deg nå. Behold det til du føler noe annet."
+      keep_suggestion: "Ha det framme, og logg når du bruker det."
+      release_reason: "Lite brukt og ikke merket med glede. Prøv det én gang til, eller gi slipp."
+      release_suggestion: "Ta en ukesutfordring, eller åpne ryddevurderingen."
+      unavailable: "Analysen er ikke tilgjengelig"
+      trust: "Stol på magefølelsen"
+    capsule:
+      worn: "Mye brukt: %{count} ganger."
+      joy: "Gir glede."
+      coverage: "Dekker %{category}."
+      outside: "Utenfor kjernen i kapselen."
+      gap: "%{count} til i %{category}"
+      decisions:
+        keep: "Behold"
+        consider: "Vurder"
+        release: "Gi slipp"
+    palette:
+      unknown: "ukjent"
+      unclassified: "ikke klassifisert"
+      tag_colors: "Skriv inn fargen på plaggene, så blir paletten mer presis."
+      photos: "Last opp bilder i dagslys, så leser Amber fargen riktigere."
+    search:
+      empty: "Skriv hva du leter etter."
+      matches:
+        one: "%{count} plagg passer til ordene dine."
+        other: "%{count} plagg passer til ordene dine."
+    mood:
+      name: "Fra garderoben din"
+      description: "Plagg som passer til ordene du skrev."
+    tags:
+      reason: "Foreslått etter det du har registrert."
+    outfit:
+      name: "Fra garderoben"
+      suggested: "Foreslått antrekk"
+      description: "Satt sammen etter kategori og hva du har i bruk."
+      generated: "Generert antrekk"
+      generated_description: "Satt sammen etter vær, sesong, anledning og plagg du bruker lite."
+      generated_reason: "Antrekk for %{context}"
+      generated_any: "Antrekk fra garderoben din"
+      option: "Forslag %{number}"
+    packing:
+      day: "Dag %{number}"
+      tips: "Hentet fra plaggene du har i bruk. Pakk lag du kan ta av og på."
+      list_name: "%{climate}, %{days} dager"
+      climates:
+        hot: "Varmt"
+        cold: "Kaldt"
+        mild: "Mildt"
+        rainy: "Regn"
+        dry: "Tørt"
+    declutter:
+      copy:
+        keep: "Behold: Det gir fortsatt glede og er i bruk."
+        wear_this_week: "Bruk det én gang denne uken før du bestemmer deg."
+        replace_gradually: "Nyttig, men gir lite glede. Bytt det først når du finner noe bedre."
+        repair: "Reparer før du gir slipp. Det kan fortsatt gjøre nytte."
+        sell: "Passer for videresalg. Ta bilder og legg det ut mens det er sesong."
+        donate: "Klart til å gis videre."
+        sentimental_archive: "Flytt det fra hverdagsgarderoben til minnearkivet."
+        declutter_box: "Legg det i utrangeringsboksen i 30 dager."
+      destinations:
+        active_wardrobe: "Garderoben"
+        challenge: "Ukesutfordring"
+        replacement_watchlist: "Byttes når noe bedre dukker opp"
+        repair_queue: "Reparasjon"
+        resale: "Videresalg"
+        winter_clothing_donation: "Innsamling av vinterklær"
+        workwear_donation: "Innsamling av jobbklær"
+        textile_recycling: "Tekstilgjenvinning"
+        general_donation: "Klesinnsamling"
+        memory_box: "Minnearkiv"
+        declutter_box: "Utrangeringsboks"
+      reasons:
+        wear: "Jeg bruker det"
+        love: "Jeg er glad i det"
+        need: "Jeg trenger det"
+        guilt: "Dårlig samvittighet"
+        expensive: "Det var dyrt"
+        gift: "Det var en gave"
+        memory: "Et minne"
+        goal_weight: "Skal passe en dag"
+        past_self: "Den jeg var før"
+        aspirational: "Den jeg vil bli"
+        rare: "Sjeldent"
+        status: "Status"
+        uncomfortable: "Ubehagelig å ha på"
+        duplicate: "Har et likt"
+      last_chance: "Siste sjanse for %{title}: se om det fortsatt har en plass i garderoben."
+    occasions:
+      work: "Jobb"
+      casual: "Hverdag"
+      formal: "Fest"
+      gym: "Trening"
+      date: "Stevnemøte"
+      travel: "Reise"
+    weather:
+      clear: "Klart"
+      partly_cloudy: "Delvis skyet"
+      foggy: "Tåke"
+      rainy: "Regn"
+      snowy: "Snø"
+      showers: "Byger"
+      thunderstorm: "Torden"
+      mixed: "Skiftende"
+    sources:
+      rules: "Ambers egne regler"

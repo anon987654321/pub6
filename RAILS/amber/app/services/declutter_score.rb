@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 class DeclutterScore
-  def initialize(item)
+  def initialize(item, alike: nil)
     @item = item
+    @alike = alike
   end
 
   def score
@@ -60,8 +61,14 @@ class DeclutterScore
   end
 
   def duplicate_pressure
-    similar = @item.user.items.active_wardrobe.where.not(id: @item.id).select { |candidate| candidate.duplicate_key == @item.duplicate_key }
-    [ similar.size / 4.0, 1.0 ].min
+    @duplicate_pressure ||= [ others_alike / 4.0, 1.0 ].min
+  end
+
+  def others_alike
+    return [ @alike - 1, 0 ].max if @alike
+
+    Item.active_wardrobe.where(user_id: @item.user_id, category: @item.category).where.not(id: @item.id)
+        .count { |candidate| candidate.duplicate_key == @item.duplicate_key }
   end
 
   def cost_pressure

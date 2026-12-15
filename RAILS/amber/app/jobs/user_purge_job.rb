@@ -35,6 +35,8 @@ class UserPurgeJob < ApplicationJob
     { model: "Connection", key: :addressee_id },
     { model: "Message", key: :sender_id },
     { model: "Message", key: :recipient_id },
+    { model: "Encounter", key: :user_id },
+    { model: "Encounter", key: :partner_id },
     { model: "LiveStream", key: :user_id },
     { model: "WearLog", key: :user_id },
     { model: "DeclutterReview", key: :user_id },

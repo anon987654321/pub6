@@ -16,9 +16,6 @@ class WardrobeMediaJob < ApplicationJob
 
   def perform(item_id)
     item = Item.find(item_id)
-    if defined?(Shared::MediaProcessingJob)
-      Shared::MediaProcessingJob.perform_now("Item", item.id, "photos", variants: VARIANTS)
-    end
     Shared::EventEmitter.call("amber.photo.queued", item_id: item.id) if defined?(Shared::EventEmitter)
 
     if item.photos.attached?
@@ -31,6 +28,8 @@ class WardrobeMediaJob < ApplicationJob
       status = polish_ok ? "photo_polish_done" : "photo_polish_skipped"
       item.update!(analysis_status: status) if item.respond_to?(:analysis_status=)
       Rails.logger.info("WardrobeMediaJob item=#{item.id} photo_polish=#{status}")
+      # After the polish, which swaps the blobs these are made from.
+      Shared::MediaProcessingJob.perform_now("Item", item.id, "photos", variants: VARIANTS)
     else
       item.update!(analysis_status: "no_photos") if item.respond_to?(:analysis_status=)
     end

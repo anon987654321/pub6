@@ -9,7 +9,7 @@
       stylesheet; a middle dot between them was punctuation standing in for layout. %>
   <p class="item_meta">
     <%= tag.span item.category %>
-    <%= tag.span item.color if item.color.present? %>
+    <%= tag.span garment_color_name(item) if garment_color_name(item) %>
   </p>
   <p class="item_meta">
     <%= tag.span item.brand if item.brand.present? %>

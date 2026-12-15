@@ -43,6 +43,7 @@
       <div class="field"><%= f.label :longitude %><%= f.number_field :longitude, step: "0.000001", min: -180, max: 180, inputmode: "decimal" %></div>
     </details>
     <div class="field"><%= f.label :status %><%= f.select :status, Marketplace::Listing::STATUSES %></div>
+    <%= render "shared/photo_set_fields", f:, record: @listing %>
     <div class="field"><%= f.label :photos %><%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { controller: "direct-upload" } %></div>
     <div class="field"><%= f.submit t("actions.save"), class: "button button_primary" %></div>
   <% end %>

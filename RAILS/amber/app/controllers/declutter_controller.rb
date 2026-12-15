@@ -59,7 +59,9 @@ class DeclutterController < ApplicationController
   end
 
   def complete_challenge
-    challenge = @item.declutter_challenges.active.order(:due_on).first || @item.declutter_challenges.order(created_at: :desc).first
+    # Pending ones only, overdue included: completing a finished challenge again
+    # would log another wear.
+    challenge = @item.declutter_challenges.where(status: "pending").order(:due_on).first
     challenge&.complete!
     redirect_to @item, notice: t("flash.challenge_completed")
   end

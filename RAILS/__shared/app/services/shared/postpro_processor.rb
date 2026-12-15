@@ -39,17 +39,44 @@ module Shared
       attached = record.public_send(attachment_name)
       return false unless attached.attached?
 
-      if attached.is_a?(ActiveStorage::Attached::Many)
-        blob = attached.blobs.first
-        return false unless blob
+      many = attached.is_a?(ActiveStorage::Attached::Many)
+      return grade_each_in_place!(record, attachment_name, preset:) if many && replace
 
-        apply_blob!(record, attached, blob, preset:, replace:)
-      else
-        apply_blob!(record, attached, attached.blob, preset:, replace:)
-      end
+      apply_blob!(record, attached, many ? attached.blobs.first : attached.blob, preset:)
     end
 
-    def apply_blob!(record, attached, blob, preset:, replace:)
+    # Each photo of the set swaps its blob for the graded one and keeps its place
+    # and its attachment. A graded blob says so, so a later run grades only what
+    # is new. False when no photo was graded, and then nothing was touched.
+    def grade_each_in_place!(record, attachment_name, preset:)
+      photos = ActiveStorage::Attachment.where(record:, name: attachment_name.to_s).includes(:blob).order(:id)
+      graded = photos.reject { |photo| photo.blob.metadata["graded"] }.count do |photo|
+        original = photo.blob
+        grade(original, preset:) do |io, filename|
+          copy = ActiveStorage::Blob.create_and_upload!(io:, filename:, content_type: "image/jpeg",
+                                                        metadata: { "graded" => preset.to_s })
+          photo.update!(blob: copy)
+          original.purge_later
+        end
+      end
+      record.public_send("#{attachment_name}_attachments").reset if graded.positive?
+      graded.positive?
+    rescue StandardError => error
+      log("postpro failed for #{record.class.name}##{record.id}: #{error.class}: #{error.message}")
+      false
+    end
+
+    def apply_blob!(record, attached, blob, preset:)
+      return false unless blob
+
+      grade(blob, preset:) { |io, filename| attached.attach(io:, filename:, content_type: "image/jpeg") }
+    rescue StandardError => error
+      log("postpro failed for #{record.class.name}##{record.id}: #{error.class}: #{error.message}")
+      false
+    end
+
+    # Yields the graded file and its name; false when there is none.
+    def grade(blob, preset:)
       preset = preset.to_s
       return false unless VALID_PRESETS.include?(preset)
       return false if skip?
@@ -64,19 +91,9 @@ module Shared
         return false unless File.exist?(output) && File.size?(output).positive?
 
         base = File.basename(blob.filename.to_s, ".*")
-        filename = "#{base}_#{preset}.jpg"
-
-        File.open(output, "rb") do |io|
-          if attached.is_a?(ActiveStorage::Attached::Many) && replace
-            attached.purge
-          end
-          attached.attach(io:, filename:, content_type: "image/jpeg")
-        end
+        File.open(output, "rb") { |io| yield io, "#{base}_#{preset}.jpg" }
         true
       end
-    rescue StandardError => error
-      log("postpro failed for #{record.class.name}##{record.id}: #{error.class}: #{error.message}")
-      false
     end
 
     def run_script(input, output, preset)

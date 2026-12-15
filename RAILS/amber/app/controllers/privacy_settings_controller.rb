@@ -22,6 +22,6 @@ class PrivacySettingsController < ApplicationController
   end
 
   def privacy_setting_params
-    params.require(:privacy_setting).permit(:allow_ai_analysis)
+    params.require(:privacy_setting).permit(:wardrobe_visibility, :allow_ai_analysis)
   end
 end

@@ -70,6 +70,13 @@ module Shared
       post("/billing_portal/sessions", { "customer" => customer, "return_url" => return_url }).fetch("url")
     end
 
+    # Stops the renewal and keeps what is paid for. The row follows at once
+    # rather than waiting for the webhook, which reports the same change.
+    def end_with_period!(subscription)
+      post("/subscriptions/#{subscription.stripe_subscription_id}", { "cancel_at_period_end" => "true" })
+      subscription.update!(cancel_at_period_end: true)
+    end
+
     # Applies a verified webhook event; true when it was a subscription event.
     def handle(event)
       return false unless SUBSCRIPTION_EVENTS.include?(event["type"].to_s)

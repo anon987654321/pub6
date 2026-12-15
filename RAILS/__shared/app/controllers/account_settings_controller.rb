@@ -6,7 +6,10 @@ class AccountSettingsController < ::ApplicationController
   include Shared::AccountDeletion
   include Shared::AccountSecurityActions
 
-  before_action :require_user_session
+  # Keeping an account is done by link: a departing account cannot sign in.
+  allow_unauthenticated_access only: %i[keep cancel_deletion]
+  before_action :require_user_session, except: %i[keep cancel_deletion]
+  before_action :set_departing_user, only: %i[keep cancel_deletion]
 
   def show
     @user = Current.user
@@ -24,8 +27,18 @@ class AccountSettingsController < ::ApplicationController
     redirect_to root_path, notice: t("shared.flash.account_deletion_scheduled")
   end
 
+  def keep
+  end
+
   def cancel_deletion
-    cancel_account_deletion(Current.user)
-    redirect_to account_path, notice: t("shared.flash.account_deletion_cancelled")
+    cancel_account_deletion(@user)
+    redirect_to new_session_path, notice: t("shared.flash.account_deletion_cancelled")
+  end
+
+  private
+
+  def set_departing_user
+    @user = User.find_departing(params[:token])
+    redirect_to new_session_path, alert: t("shared.flash.keep_link_invalid") unless @user
   end
 end

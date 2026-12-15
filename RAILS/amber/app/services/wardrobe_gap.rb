@@ -34,7 +34,7 @@ class WardrobeGap
         owned: count,
         target: minimum,
         missing: minimum - count,
-        reason: I18n.t("gaps.category_minimum", count: minimum, category: category.downcase),
+        reason: I18n.t("gaps.category_minimum", count: minimum, category: Item.category_name(category)),
       }
     end + connector_gaps
   end
@@ -69,7 +69,7 @@ class WardrobeGap
   # wearing one of the colours that bridge between clothing groups.
   def connector_colour_present?(category:, colours:)
     @user.items.by_category(category).any? do |item|
-      colours.include?(item.color.to_s.downcase)
+      GarmentWords.english(item.color).split.intersect?(colours)
     end
   end
 end

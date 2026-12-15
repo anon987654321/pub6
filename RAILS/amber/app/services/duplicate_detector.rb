@@ -29,14 +29,13 @@ class DuplicateDetector
 
   def release_candidates(items)
     keeper = best_keeper(items)
-    items.reject { |item| item == keeper }.sort_by { |item| [ -item.declutter_score[:total_release_score], item.times_worn.to_i ] }
+    items.reject { |item| item == keeper }.sort_by { |item| [ -item.declutter_score(alike: items.size)[:total_release_score], item.times_worn.to_i ] }
   end
 
   def reason_for(items)
     first = items.first
     I18n.t("duplicates.reason",
            count: items.size,
-           color: first.color.presence,
-           category: first.category.to_s.downcase).squish
+           garment: [ first.category_name, (first.color unless first.color.to_s.start_with?("#")) ].compact_blank.join(", "))
   end
 end

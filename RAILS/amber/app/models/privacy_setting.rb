@@ -8,7 +8,7 @@ class PrivacySetting < ApplicationRecord
   # create_privacy_setting! on every signup.
   validates :user_id, uniqueness: true
 
-  enum :wardrobe_visibility, { wardrobe_private: "private", wardrobe_followers: "followers", wardrobe_public: "public" }, default: :wardrobe_private
+  enum :wardrobe_visibility, { wardrobe_private: "private", wardrobe_followers: "followers", wardrobe_public: "public" }, default: :wardrobe_private, validate: true
   enum :analytics_visibility, { analytics_private: "private", analytics_aggregate: "aggregate", analytics_public: "public" }, default: :analytics_private
 
   def public_wardrobe? = wardrobe_public?

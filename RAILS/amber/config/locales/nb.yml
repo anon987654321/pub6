@@ -398,7 +398,6 @@ nb:
     palette: "Palett:"
     seasonal_type: "Sesongtype:"
     suggestions: "Forslag"
-    heuristic_source: "lokal heuristikk (ingen OpenRouter-nøkkel eller tom modell)"
     local_rules_html: "Bruker <strong>lokale kapselregler</strong>%{note}. Slå på <code>OPENROUTER_API_KEY</code> for LLM-optimalisering."
     openrouter_missing: " (OpenRouter er ikke satt opp)"
     source: "Kilde: %{source}"
@@ -656,7 +655,6 @@ nb:
       declutter_box: "Ryddingsboks"
     tools_label: "Ryddeverktøy"
     ai_guide: "Ryddeveiledning"
-    reason_kept: "minne, gave, sjelden, ubehagelig…"
     save_review: "Lagre vurdering"
     declutter_box: "Ryddingsboks"
     create_challenge: "Opprett utfordring"
@@ -775,7 +773,7 @@ nb:
       weather_layer: "et værlag"
       versatile_shoe: "en allsidig sko"
   duplicates:
-    reason: "%{count} like %{color} %{category}-plagg. Behold favoritten som sitter best og gi de svake duplikatene videre."
+    reason: "%{count} nesten like plagg (%{garment}). Behold favoritten som sitter best og gi de svake duplikatene videre."
   # Se merknaden i en.yml. Hvert tips har tittel (hva), brødtekst (hvorfor) og
   # prinsippet det er hentet fra.
   closet:
@@ -890,8 +888,15 @@ nb:
         principle: "Tomrommet er designet"
 
   privacy_settings:
-    title: "Personvern og KI"
+    title: "Personvern"
     lead: "Velg om Amber kan sende garderobedetaljer til en ekstern KI-tjeneste. Lokale garderoberegler fungerer fortsatt når dette er slått av."
+    wardrobe_heading: "Garderoben"
+    wardrobe_visibility: "Hvem kan se garderoben og antrekkene dine"
+    wardrobe_description: "Innlegg du deler, kan vise til et plagg eller et antrekk. Bare de du velger her, kan åpne det."
+    visibilities:
+      wardrobe_private: "Bare jeg"
+      wardrobe_followers: "De som følger meg"
+      wardrobe_public: "Alle"
     ai_heading: "KI-behandling"
     allow_ai_analysis: "Tillat ekstern KI-analyse"
     ai_description: "Når dette er slått av, bruker Amber lokale regler og sender ikke garderobedetaljer til OpenRouter eller bruker den valgfrie STUDIO-tjenesten for antrekksbilder."

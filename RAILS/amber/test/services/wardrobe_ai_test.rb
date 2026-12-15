@@ -73,8 +73,8 @@ class WardrobeAiTest < ActiveSupport::TestCase
     result = service.analyze_joy(item)
 
     assert_nil result["sparks_joy"]
-    assert_equal "Analysis unavailable", result["reason"]
-    assert_equal "Trust your instincts", result["suggestion"]
+    assert_equal I18n.t("advice.joy.unavailable"), result["reason"]
+    assert_equal I18n.t("advice.joy.trust"), result["suggestion"]
   end
 
   test "suggest_outfits returns an empty array when wardrobe empty and provider fails" do

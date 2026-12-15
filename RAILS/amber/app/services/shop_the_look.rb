@@ -50,7 +50,7 @@ module ShopTheLook
     end
 
     def query_for(item)
-      [ item.brand, item.title, item.category, item.color, item.material ].compact.join(" ").strip
+      [ item.brand, item.title, item.category, (item.color unless item.color.to_s.start_with?("#")), item.material ].compact.join(" ").strip
     end
 
     def remote_suggestions(item, limit:, include_tradedoubler: true)
@@ -117,7 +117,7 @@ module ShopTheLook
     end
 
     def text_score(query, candidate)
-      words = query.downcase.split(/\W+/).reject { |word| word.length < 3 }.uniq
+      words = query.downcase.scan(/[[:alnum:]]+/).reject { |word| word.length < 3 }.uniq
       return 0.0 if words.empty?
 
       candidate_text = candidate.downcase

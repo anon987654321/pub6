@@ -1,0 +1,7 @@
+<% content_for :title, t("account.cancel_deletion") %>
+<section class="account_settings">
+  <%= tag.h1 t("account.cancel_deletion") %>
+  <%= tag.p t("account.deletion_scheduled", on: l(@user.deletion_scheduled_at.to_date, format: :long)) %>
+  <%= button_to t("account.cancel_deletion"), keep_account_path, params: { token: params[:token] }, method: :post,
+                class: "button button_primary" %>
+</section>

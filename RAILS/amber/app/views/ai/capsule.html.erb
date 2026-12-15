@@ -14,7 +14,7 @@
 <% if @result["source"] == "capsule_builder" || !@ai_available %>
   <p><%= t("ai.local_rules_html", note: (@ai_available ? "" : t("ai.openrouter_missing"))) %></p>
 <% elsif @result["source"] %>
-  <p><%= t("ai.source", source: @result["source"]) %></p>
+  <p><%= t("ai.source", source: advice_source_label(@result["source"])) %></p>
 <% end %>
 
 <% if @result["items"].present? %>
@@ -26,7 +26,7 @@
   <div class="capsule_list">
     <% @result["items"].each do |item| %>
       <div class="capsule_row capsule_row__<%= item["decision"] %>">
-        <span class="capsule_decision"><%= item["decision"].to_s.humanize %></span>
+        <span class="capsule_decision"><%= t("advice.capsule.decisions.#{item["decision"]}", default: item["decision"].to_s.humanize) %></span>
         <%= tag.strong item["title"] %>
         <%= item["reason"] %>
       </div>

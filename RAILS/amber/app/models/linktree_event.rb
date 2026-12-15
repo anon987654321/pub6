@@ -16,11 +16,12 @@ class LinktreeEvent < ApplicationRecord
   scope :clicks, -> { where(event_type: "link_click") }
 
   class << self
-    # SHA-256 of the coarse visitor signature (IP-day-user-agent). The hash
-    # counts unique visitors without holding anything that identifies one.
+    # Keyed digest of the coarse visitor signature (IP-day-user-agent). It
+    # counts unique visitors; without the key, a bare hash of an IP address is
+    # found again by trying every address.
     def visitor_hash(request)
       coarse = [ request.remote_ip, Time.current.strftime("%Y%m%d"), request.user_agent ].join("|")
-      Digest::SHA256.hexdigest(coarse)
+      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, coarse)
     end
   end
 end

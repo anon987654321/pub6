@@ -3,7 +3,7 @@
 <div class="occasion_grid">
   <% @coverage.each do |occasion, items| %>
     <div class="occasion_card occasion_card__<%= items.size < 2 ? 'sparse' : 'covered' %>">
-      <%= tag.h2 occasion.capitalize %>
+      <%= tag.h2 t("advice.occasions.#{occasion}") %>
       <span class="occasion_count"><%= t("wardrobe.chip_items", count: items.size) %></span>
       <% if items.size < 2 %>
         <p class="occasion_warn"><%= t("pages.occasion_gap") %></p>

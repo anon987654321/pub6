@@ -39,9 +39,9 @@ class CapsuleBuilder
   private
 
   def reason_for(item)
-    return "High utility: worn #{item.times_worn} times." if item.times_worn.to_i.positive?
-    return "Strong emotional signal: sparks joy." if item.spark_joy?
+    return I18n.t("advice.capsule.worn", count: item.times_worn) if item.times_worn.to_i.positive?
+    return I18n.t("advice.capsule.joy") if item.spark_joy?
 
-    "Adds category coverage for #{item.category}."
+    I18n.t("advice.capsule.coverage", category: item.category_name)
   end
 end

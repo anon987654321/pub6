@@ -9,6 +9,10 @@ class ConnectionsController < ApplicationController
 
   def create
     addressee = User.publicly_visible.find(params[:user_id])
+    # Asking someone who has already asked is a yes.
+    received = Current.user.connections_received.pending.find_by(requester: addressee)
+    return redirect_to(connections_path, notice: decide_accept(received)) if received
+
     Current.user.connections_requested.find_or_create_by!(addressee: addressee)
     redirect_to connections_path, notice: t("flash.connection_requested")
   end
@@ -32,10 +36,7 @@ class ConnectionsController < ApplicationController
   # Accept, block or decline, and the notice that says which. Declined is gone
   # rather than blocked: a stranger turned down may ask again.
   def decide(connection)
-    if params[:accept]
-      connection.accept!
-      return t("flash.connection_accepted")
-    end
+    return decide_accept(connection) if params[:accept]
 
     if params[:block]
       connection.block!
@@ -46,6 +47,11 @@ class ConnectionsController < ApplicationController
 
     connection.destroy!
     t("flash.connection_declined")
+  end
+
+  def decide_accept(connection)
+    connection.accept!
+    t("flash.connection_accepted")
   end
 
   def load_connections

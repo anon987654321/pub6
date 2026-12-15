@@ -15,7 +15,7 @@
   <span class="chip"><%= t("wardrobe.total_items", count: @timeline[:summary][:total_items]) %></span>
   <span class="chip"><%= t("wardrobe.with_phase", count: @timeline[:summary][:phased_items]) %></span>
   <% if @timeline[:summary][:dominant_phase].present? %>
-    <span class="chip"><%= t("wardrobe.dominant") %> <%= @timeline[:summary][:dominant_phase].humanize %></span>
+    <span class="chip"><%= t("wardrobe.dominant") %> <%= life_phase_label(@timeline[:summary][:dominant_phase]) %></span>
   <% end %>
 </section>
 
@@ -33,9 +33,9 @@
             <% group[:items].each do |item| %>
               <li role="listitem" class="timeline_item" data-scroll-reveal-target="item">
                 <%= link_to item[:title], item_path(item[:id]) %>
-                <%= item[:category] %>
+                <%= item_category_label(item[:category]) %>
                 <% if item[:mood_effect].present? %>
-                  <span class="tag"><%= item[:mood_effect] %></span>
+                  <span class="tag"><%= mood_effect_label(item[:mood_effect]) %></span>
                 <% end %>
               </li>
             <% end %>
@@ -65,7 +65,7 @@
             <% end %>
           </p>
           <% if event[:life_phase].present? %>
-            <span class="tag tag__phase"><%= event[:life_phase] %></span>
+            <span class="tag tag__phase"><%= life_phase_label(event[:life_phase]) %></span>
           <% end %>
           <% if event[:context].present? %>
             <p><%= event[:context] %></p>

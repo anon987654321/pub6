@@ -171,7 +171,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     advice = I18n.t("home.wear_layers")
 
     stub_weather(temp: 4.0, description: "Rainy") { get root_url }
-    assert_select ".weather_bar", text: /Bergen.*Rainy.*4.*#{Regexp.escape(advice)}/m
+    assert_select ".weather_bar", text: /Bergen.*Regn.*4.*#{Regexp.escape(advice)}/m
     assert_select ".weather_bar svg"
 
     stub_weather(temp: 4.0, description: "Rainy") { get outfits_url }

@@ -15,6 +15,7 @@ class Item < ApplicationRecord
 
   include Shared::Reactable
   include Shared::Notifiable
+  include Shared::PhotoSet
   belongs_to :user
   has_one :garment_embedding, dependent: :destroy
   has_one :sustainability_metric, dependent: :destroy
@@ -69,7 +70,12 @@ class Item < ApplicationRecord
   scope :joy, -> { where(spark_joy: true) }
   scope :by_category, ->(c) { where(category: c) }
   scope :by_mood, ->(m) { where(mood_effect: m) }
-  scope :by_occasion, ->(o) { where("occasion_tags LIKE ?", "%#{sanitize_sql_like(o.to_s)}%") }
+  # Tags are free text, so an owner's "jobb" is the rules' "work".
+  scope :by_occasion, lambda { |wanted|
+    known = GarmentWords.occasion(wanted) || wanted.to_s.strip.downcase
+    tagged = where.not(occasion_tags: [ nil, "" ]).pluck(:id, :occasion_tags)
+    where(id: tagged.filter_map { |id, tags| id if GarmentWords.english(tags).include?(known) })
+  }
   scope :current_self, -> { where(life_phase: "current") }
   scope :recent, -> { order(created_at: :desc) }
   scope :worn_most, -> { order(times_worn: :desc) }
@@ -157,15 +163,28 @@ class Item < ApplicationRecord
     [ title, category, color, brand, material, season, mood_effect, life_phase, occasion_tags ].compact.join(" ")
   end
 
-  def declutter_score
-    DeclutterScore.new(self).score
+  # +alike+ is how many garments share this one's duplicate_key, itself
+  # included, for a caller that scores a whole wardrobe and has counted them.
+  def declutter_score(alike: nil)
+    DeclutterScore.new(self, alike:).score
   end
 
   def declutter_recommendation
     DeclutterScore.new(self).recommendation
   end
 
+  # The category as the reader's sentences carry it: "topper", "outerwear".
+  def self.category_name(category)
+    I18n.t("items.item_categories.#{category.to_s.downcase}", default: category.to_s).downcase
+  end
+
+  def category_name = self.class.category_name(category)
+
+  # A garment nobody has described is like no other: without this, every
+  # untagged top was a duplicate of every other untagged top.
   def duplicate_key
+    return "item:#{id}" if [ color, material, brand ].all?(&:blank?)
+
     [ category, color, material, brand ].map { |value| value.to_s.strip.downcase.presence || "unknown" }.join(":")
   end
 
@@ -196,8 +215,11 @@ class Item < ApplicationRecord
     update!(lifecycle_state: "active")
   end
 
+  # The owner's word for the colour stands; a hex value is one this wrote.
   def extract_dominant_color!
     return unless photos.attached?
+    return if color.present? && !color.start_with?("#")
+
     photo = photos.first
     tempfile = nil
     begin
@@ -207,6 +229,9 @@ class Item < ApplicationRecord
       tempfile.write(photo.download)
       tempfile.rewind
       image = Vips::Image.new_from_file(tempfile.path)
+      image = image.flatten(background: 255) if image.has_alpha?
+      # A grey photo has one band, and its missing green and blue read as red.
+      image = image.colourspace(:srgb)
       # resize to 1px for approx dominant/average color
       thumb = image.resize(1.0 / [ image.width, image.height ].max.to_f)
       px = thumb.getpoint(0, 0)

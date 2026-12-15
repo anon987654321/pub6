@@ -77,7 +77,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
 
   def create
     authorize Marketplace::Listing
-    permitted = listing_params_for_kind(listing_params[:kind].presence || "goods")
+    permitted = listing_params_for_kind(listing_params[:kind].presence || "goods").except(:remove_photo_ids)
     source = permitted.delete(:source).to_s
     store_id = permitted.delete(:store_id)
     @listing = Current.user.marketplace_listings.build(permitted)
@@ -111,7 +111,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
     source = permitted.delete(:source).to_s
     store_id = permitted.delete(:store_id)
     assign_listing_source(@listing, source, store_id)
-    if @listing.errors.empty? && @listing.update(permitted)
+    if @listing.errors.empty? && @listing.update_keeping_photos(permitted)
       Shared::DomainEvent.record!(
         actor: Current.user, action: "listing.updated", subject: @listing,
         source_vertical: "marketplace", locality: @listing.location
@@ -167,7 +167,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
   def listing_params
     params.require(:listing).permit(
       :title, :description, :price_kroner, :price_cents, :condition, :status, :location,
-      :latitude, :longitude, :category_id, :preset, :kind, :delivery_promise, :fulfilment_method, :source, :store_id, :buy_box_key, :video, photos: [],
+      :latitude, :longitude, :category_id, :preset, :kind, :delivery_promise, :fulfilment_method, :source, :store_id, :buy_box_key, :video, photos: [], remove_photo_ids: [],
       job_detail_attributes: %i[employer employment_type salary_min_kroner salary_max_kroner
                                 salary_min_cents salary_max_cents remote],
       housing_detail_attributes: %i[rent_kroner deposit_kroner rent_cents deposit_cents

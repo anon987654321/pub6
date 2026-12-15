@@ -36,8 +36,8 @@ class WardrobeAi
       end
       {
         "sparks_joy" => joy,
-        "reason" => joy ? "Worn enough or tagged current-self — treat as a keeper until you feel otherwise." : "Low wear signal and no joy mark — try once more or release.",
-        "suggestion" => joy ? "Keep in active wardrobe and log wears." : "Start a wear-this-week challenge or open declutter review.",
+        "reason" => I18n.t("advice.joy.#{joy ? "keep" : "release"}_reason"),
+        "suggestion" => I18n.t("advice.joy.#{joy ? "keep" : "release"}_suggestion"),
         "source" => "heuristic",
       }
     end
@@ -54,39 +54,41 @@ class WardrobeAi
         else
           "keep"
         end
-        reason = explained.find { |row| row[:id] == item.id }&.dig(:reason) || "Outside primary capsule set."
+        reason = explained.find { |row| row[:id] == item.id }&.dig(:reason) || I18n.t("advice.capsule.outside")
         { "id" => item.id, "title" => item.title, "decision" => decision, "reason" => reason }
       end
       gaps = WardrobeGap.new(@user).gaps.map { |g|
-        g[:reason].presence || "#{g[:missing]} more #{g[:category]}"
+        g[:reason].presence || I18n.t("advice.capsule.gap", count: g[:missing], category: Item.category_name(g[:category]))
       }
       { "items" => items, "gap_items" => gaps, "source" => "capsule_builder" }
     end
 
     def offline_palette
-      colors = @user.items.where.not(color: [ nil, "" ]).pluck(:color)
+      colors = @user.items.where.not(color: [ nil, "" ]).pluck(:color).reject { |color| color.start_with?("#") }
+      common = colors.map(&:downcase).tally.sort_by { |color, count| [ -count, color ] }.map(&:first)
       {
-        "palette" => colors.first(6).join(", ").presence || "unknown",
-        "season_type" => "unclassified",
-        "harmonious" => colors.first(5),
+        "palette" => common.first(6).join(", ").presence || I18n.t("advice.palette.unknown"),
+        "season_type" => I18n.t("advice.palette.unclassified"),
+        "harmonious" => common.first(5),
         "clashing" => [],
-        "suggestions" => [ "Enable OpenRouter for seasonal colour analysis.", "Add hex/color tags when uploading photos." ],
+        "suggestions" => [ I18n.t("advice.palette.tag_colors"), I18n.t("advice.palette.photos") ],
         "source" => "heuristic",
       }
     end
 
     def offline_search(query)
       q = query.to_s.strip.downcase
-      return { "item_ids" => [], "explanation" => "Empty query", "source" => "heuristic" } if q.blank?
+      return { "item_ids" => [], "explanation" => I18n.t("advice.search.empty"), "source" => "heuristic" } if q.blank?
 
       tokens = q.split(/\s+/).reject(&:blank?)
       matched = @user.items.select do |item|
-        hay = [ item.title, item.category, item.color, item.brand, item.material, item.occasion_tags, item.season ].join(" ").downcase
-        tokens.any? { |t| hay.include?(t) }
+        hay = GarmentWords.english([ item.title, item.category, item.category_name, item.color, item.brand,
+                                     item.material, item.occasion_tags, item.season ].join(" "))
+        tokens.any? { |token| hay.include?(token) }
       end
       {
         "item_ids" => matched.map(&:id),
-        "explanation" => "Local keyword match (#{matched.size} items). OpenRouter improves natural language.",
+        "explanation" => I18n.t("advice.search.matches", count: matched.size),
         "source" => "heuristic",
       }
     end
@@ -103,10 +105,10 @@ class WardrobeAi
       return [] if picks.size < 2
 
       [ {
-        "name" => [ occasion, season, "Closet combo" ].compact_blank.join(" · "),
+        "name" => [ occasion, season, I18n.t("advice.outfit.name") ].compact_blank.join(" · "),
         "items" => picks.map(&:title),
         "item_ids" => picks.map(&:id),
-        "description" => "Rule-based from your active wardrobe (AI key not configured or model returned empty).",
+        "description" => I18n.t("advice.outfit.description"),
         "source" => "rule",
       } ]
     end

@@ -240,6 +240,7 @@ All under `app/services/`.
 | `WardrobeAi` | Joy analysis and outfit suggestion; reports `available?` and degrades when unconfigured |
 | `WardrobeVisibilityPolicy` | Answers view / remix / run-AI-analysis against layer 1 consent |
 | `GarmentTaxonomy` | Category normalization, weather fit, formality score, semantic tags |
+| `GarmentWords` | Reads Norwegian materials, colours and occasions as the English words the rules match |
 | `ShopTheLook` | Local affiliate links plus remote suggestions for an item |
 | `Weather` | Today's conditions, decoded for planning |
 | `DeclutterScore` | Joy, utility and fit into one score and a recommendation |

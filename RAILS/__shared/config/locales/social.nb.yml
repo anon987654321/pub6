@@ -108,6 +108,9 @@ nb:
   account:
     deletion_scheduled: "Sletting planlagt %{on}."
     cancel_deletion: "Avbryt sletting"
+    deletion_mail:
+      subject: "Kontoen din blir slettet"
+      body: "Vil du beholde kontoen, kan du avbryte slettingen med lenken under. Betalte abonnementer fornyes ikke."
     export: "Eksporter data"
     two_factor: "Tofaktoroppsett"
     delete: "Slett konto"
@@ -254,9 +257,10 @@ nb:
     # apps at once – the shared engine was the largest single block of the 169 the
     # controller_flash lint counts, and the one the original hand count missed.
     flash:
-      account_deletion_scheduled: "Kontoen slettes om 30 dager. Eksport sendes på e-post hvis det er satt opp."
+      account_deletion_scheduled: "Kontoen slettes om 30 dager. Vi har sendt deg en e-post med en lenke som avbryter slettingen."
       account_deletion_cancelled: "Sletting av kontoen er avbrutt."
-      account_scheduled_for_deletion: "Denne kontoen er satt opp for sletting."
+      account_scheduled_for_deletion: "Denne kontoen er satt opp for sletting. Bruk lenken i e-posten vi sendte for å beholde den."
+      keep_link_invalid: "Lenken er ugyldig, eller kontoen er ikke satt opp for sletting."
       guest_history_transfer_failed: "Vi kunne ikke knytte den anonyme aktiviteten din trygt til kontoen. Gjestesesjonen din er fortsatt aktiv; prøv igjen senere før du logger ut."
       sign_in_required: "Logg inn for å fortsette."
       magic_link_sent: "Finnes det en konto på den adressen, er innloggingslenken på vei."

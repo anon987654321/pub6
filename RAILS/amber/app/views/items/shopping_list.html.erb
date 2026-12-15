@@ -17,7 +17,7 @@
     <ul>
       <% @gaps.each do |gap| %>
         <li>
-          <%= tag.strong gap[:category] || gap[:name] %>
+          <%= tag.strong gap[:name]&.upcase_first || item_category_label(gap[:category]) %>
           <%= tag.p gap[:reason] %>
           <% if gap[:missing] %><span class="tag"><%= t("shop.missing", count: gap[:missing]) %></span><% end %>
           <% if gap[:owned] %><span class="tag"><%= t("shop.owned", count: gap[:owned], target: gap[:target]) %></span><% end %>

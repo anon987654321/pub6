@@ -27,7 +27,7 @@
       <% recommendation = @action[:recommendation] || @action["recommendation"] %>
       <%= tag.p tag.strong(declutter_score_value(:recommendation, recommendation)) %>
       <p><%= @action[:copy] || @action["copy"] %></p>
-      <p><%= t("declutter.destination") %> <%= (@action[:destination] || @action["destination"]).to_s.humanize %></p>
+      <p><%= t("declutter.destination") %> <%= t("advice.declutter.destinations.#{@action[:destination] || @action["destination"]}") %></p>
     </section>
   <% end %>
 
@@ -41,7 +41,7 @@
       </div>
       <div class="field">
         <%= form.label :reason_kept %>
-        <%= form.text_field :reason_kept, placeholder: t("declutter.reason_kept") %>
+        <%= form.select :reason_kept, DeclutterReview::REASONS.map { |reason| [ t("advice.declutter.reasons.#{reason}"), reason ] }, include_blank: true %>
       </div>
       <div class="field">
         <%= form.label :notes %>

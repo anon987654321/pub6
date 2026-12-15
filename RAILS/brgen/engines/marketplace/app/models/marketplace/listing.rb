@@ -55,6 +55,7 @@ class Marketplace::Listing < ApplicationRecord
   has_one :gig_detail, class_name: "Marketplace::GigDetail", dependent: :destroy
   accepts_nested_attributes_for :job_detail, :housing_detail, :gig_detail, allow_destroy: true
   has_many :favorited_by_users, through: :favorites, source: :user
+  include Shared::PhotoSet
   has_many_attached :photos
   has_one_attached :video
   attr_accessor :source

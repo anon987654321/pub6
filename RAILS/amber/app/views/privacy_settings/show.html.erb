@@ -2,12 +2,20 @@
 
 <section class="form_page" aria-labelledby="privacy-settings-title">
   <%= tag.h1 t("privacy_settings.title"), id: "privacy-settings-title" %>
-  <p><%= t("privacy_settings.lead") %></p>
 
   <%= form_with model: @privacy_setting, url: privacy_setting_path, method: :patch, class: "form" do |form| %>
     <%= render "shared/errors", object: @privacy_setting %>
     <fieldset>
+      <legend><%= t("privacy_settings.wardrobe_heading") %></legend>
+      <div class="field">
+        <%= form.label :wardrobe_visibility, t("privacy_settings.wardrobe_visibility") %>
+        <%= form.select :wardrobe_visibility, PrivacySetting.wardrobe_visibilities.keys.map { |key| [ t("privacy_settings.visibilities.#{key}"), key ] } %>
+        <p><%= t("privacy_settings.wardrobe_description") %></p>
+      </div>
+    </fieldset>
+    <fieldset>
       <legend><%= t("privacy_settings.ai_heading") %></legend>
+      <p><%= t("privacy_settings.lead") %></p>
       <div class="field">
         <%= form.check_box :allow_ai_analysis %>
         <%= form.label :allow_ai_analysis, t("privacy_settings.allow_ai_analysis") %>

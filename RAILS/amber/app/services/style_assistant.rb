@@ -56,7 +56,7 @@ class StyleAssistant
   # "Bergen now: Clear, 5 °C, Wear layers": the place, the forecast and the
   # note, said the same on both pages.
   def self.weather_line(weather, wind: false)
-    forecast = I18n.t("outfits.weather_now", description: weather[:description])
+    forecast = I18n.t("outfits.weather_now", description: Weather.label(weather))
     forecast += I18n.t("outfits.weather_temp", temp: weather[:temp].round) if weather[:temp]
     forecast += I18n.t("outfits.weather_wind", wind: weather[:wind]) if wind && weather[:wind]
     advice = weather_advice(weather)
@@ -194,7 +194,7 @@ class StyleAssistant
   # Weather vetoes, applied before taste: no ranking makes suede the right
   # answer in the rain.
   def unsuitable?(zone, item)
-    zone == :shoes && wet? && item.material.to_s.match?(DELICATE_SHOES)
+    zone == :shoes && wet? && GarmentWords.english(item.material).match?(DELICATE_SHOES)
   end
 
   # A dress leads when the wardrobe's best dress out-ranks its best top —
@@ -223,7 +223,7 @@ class StyleAssistant
   def reasons_for(zone, item)
     [
       (:weatherproof if zone == :outer && layer?),
-      (:light_fabric if warm? && item.material.to_s.match?(LIGHT_MATERIALS)),
+      (:light_fabric if warm? && GarmentWords.english(item.material).match?(LIGHT_MATERIALS)),
       *ranker.explain(item),
     ].compact.first(3)
   end

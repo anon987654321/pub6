@@ -36,7 +36,7 @@
 <% if @suggestions.present? %>
   <% @suggestions.each_with_index do |s, i| %>
     <article class="ai_card">
-      <%= tag.h2 s["name"] || "Option #{i + 1}" %>
+      <%= tag.h2 s["name"] || t("advice.outfit.option", number: i + 1) %>
       <p><%= Array(s["items"]).join(", ") %></p>
       <%# The rationale was rendered bare, so a reader couldn't tell it *was* the
           reasoning rather than a product blurb. Labelling it is the point of the
@@ -44,7 +44,7 @@
       <% if s["description"].present? %>
         <p><%= tag.strong t("ai.why_it_works") %> <%= s["description"] %></p>
       <% end %>
-      <% if s["source"] %><p><%= t("ai.source", source: s["source"]) %></p><% end %>
+      <% if s["source"] %><p><%= t("ai.source", source: advice_source_label(s["source"])) %></p><% end %>
       <% if s["outfit_id"] %>
         <p><%= link_to t("actions.view_outfit"), outfit_path(s["outfit_id"]), class: "button" %></p>
       <% end %>

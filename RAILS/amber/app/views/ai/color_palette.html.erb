@@ -1,6 +1,6 @@
 <% content_for :title, t("pages.colour_palette") %>
 <%= tag.h1 t("pages.colour_palette_title") %>
-<% if @result["source"] %><p><%= t("ai.source", source: @result["source"]) %></p><% end %>
+<% if @result["source"] %><p><%= t("ai.source", source: advice_source_label(@result["source"])) %></p><% end %>
 
 <% if @swatches.present? %>
   <section aria-label="<%= t("ai.palette_aria") %>">
@@ -11,8 +11,12 @@
             reader, where it was a hover title naming the item, not the colour. %>
         <%= tag.span class: "chip" do %>
           <%= wardrobe_swatch_tag(color, small: true) %>
-          <%= color %>
-          <%= tag.span ", #{title}", class: "visually_hidden" %>
+          <% if color.start_with?("#") %>
+            <%= title %>
+          <% else %>
+            <%= color %>
+            <%= tag.span ", #{title}", class: "visually_hidden" %>
+          <% end %>
         <% end %>
       <% end %>
     </div>

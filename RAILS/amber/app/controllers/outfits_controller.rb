@@ -186,7 +186,7 @@ class OutfitsController < ApplicationController
   def weather_prompt(weather)
     return nil unless weather.is_a?(Hash)
 
-    parts = [ weather[:description], weather[:temp] ? "#{weather[:temp].round}°C" : nil ].compact
+    parts = [ Weather.label(weather), weather[:temp] ? "#{weather[:temp].round}°C" : nil ].compact
     parts.join(", ").presence
   end
 

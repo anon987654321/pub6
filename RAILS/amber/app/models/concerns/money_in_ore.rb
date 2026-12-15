@@ -3,6 +3,18 @@
 module MoneyInOre
   extend ActiveSupport::Concern
 
+  # "1 299,50", "1.299,50" and "1299.5" are one amount. Text that is no amount
+  # goes to the column as it is, where the numericality validation refuses it.
+  def self.cents(value)
+    return if value.blank?
+
+    amount = value.to_s.gsub(/[[:space:]]/, "")
+    amount = amount.delete(".").tr(",", ".") if amount.include?(",")
+    (BigDecimal(amount) * 100).round.to_i
+  rescue ArgumentError
+    value
+  end
+
   class_methods do
     def money_reader(column)
       cents_col = "#{column}_cents"
@@ -17,10 +29,7 @@ module MoneyInOre
       end
 
       define_method("#{column}=") do |value|
-        self.public_send(
-          "#{cents_col}=",
-          value.blank? ? nil : (BigDecimal(value.to_s) * 100).round.to_i
-        )
+        public_send("#{cents_col}=", MoneyInOre.cents(value))
       end
     end
   end

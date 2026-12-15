@@ -59,8 +59,8 @@ class WardrobeAi
 
     result.tap do |r|
       r["sparks_joy"] = nil unless r.key?("sparks_joy")
-      r["reason"] ||= "Analysis unavailable"
-      r["suggestion"] ||= "Trust your instincts"
+      r["reason"] ||= I18n.t("advice.joy.unavailable")
+      r["suggestion"] ||= I18n.t("advice.joy.trust")
       r["source"] ||= available? ? PROVIDER_SOURCE : "heuristic"
     end
   end
@@ -159,8 +159,8 @@ class WardrobeAi
     end
 
     offline_search(description).merge(
-      "outfit_name" => "Closet match",
-      "description" => "Keyword match from your wardrobe (rule-based; enable OpenRouter for styled matching)."
+      "outfit_name" => I18n.t("advice.mood.name"),
+      "description" => I18n.t("advice.mood.description")
     )
   end
 
@@ -180,7 +180,7 @@ class WardrobeAi
     {
       "mood_effect" => item.mood_effect.presence || "neutral",
       "life_phase" => item.life_phase.presence || "current",
-      "reason" => "Heuristic default (OpenRouter not configured).",
+      "reason" => I18n.t("advice.tags.reason"),
       "source" => "heuristic",
     }
   end
@@ -213,7 +213,7 @@ class WardrobeAi
     if available? && items.any?
       catalog = items.map { |item| "#{item.id}: #{item.title} (#{item.category}, #{item.color}, #{item.season})" }.join("; ")
       prompt = <<~PROMPT
-        Suggest 5-8 day-by-day outfit groups for a #{duration}-day trip in #{climate} climate.
+        Suggest one outfit for each day of a #{duration}-day trip in a #{climate} climate. A garment may be worn on more than one day.
         Only use these wardrobe garments, each identified by its numeric ID.
         Return JSON: {"outfits":[{"name":"Day 1","item_ids":[12,34]}],"tips":"brief packing tip"}.
         Do not invent or replace IDs. Wardrobe: #{catalog}
@@ -226,9 +226,9 @@ class WardrobeAi
     items = @user.items.in_rotation.limit(8).to_a if items.empty?
     {
       "outfits" => items.each_slice(3).with_index.map do |slice, index|
-        { "name" => "Day #{index + 1}", "items" => slice.map(&:title), "item_ids" => slice.map(&:id) }
+        { "name" => I18n.t("advice.packing.day", number: index + 1), "items" => slice.map(&:title), "item_ids" => slice.map(&:id) }
       end,
-      "tips" => "Rule-based pack from active wardrobe (#{duration} days, #{climate}).",
+      "tips" => I18n.t("advice.packing.tips"),
       "source" => "heuristic",
     }
   end
@@ -270,6 +270,13 @@ class WardrobeAi
     end
   end
 
+  # The answer is printed as it comes, on a page in the reader's language. The
+  # rules read the listed options and the JSON keys, so those stay.
+  def language_instruction
+    language = I18n.locale == :nb ? "Norwegian (Bokmal)" : "English"
+    "Write names, reasons and tips in #{language}. Keep JSON keys and any value you were given as an option unchanged."
+  end
+
   def build_client
     return nil unless Shared::Llm.configured?
 
@@ -279,7 +286,7 @@ class WardrobeAi
   def chat(prompt, with: nil)
     return fallback_response(prompt) unless available?
 
-    content = @client.ask(prompt, with:)
+    content = @client.ask("#{prompt}\n#{language_instruction}", with:)
     return fallback_response(prompt) if content.blank?
 
     JSON.parse(content)

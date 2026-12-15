@@ -78,10 +78,6 @@ class StyleEvolution
   end
 
   def phase_label(phase)
-    {
-      "current" => "Current self",
-      "past-self" => "Past self",
-      "aspirational" => "Aspirational",
-    }.fetch(phase, phase.humanize)
+    I18n.t("items.life_phases.#{phase.tr("-", "_")}", default: phase.humanize)
   end
 end

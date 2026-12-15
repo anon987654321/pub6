@@ -12,7 +12,7 @@ class DeclutterActionRouter
     {
       recommendation: recommendation,
       destination: destination_for(recommendation),
-      copy: copy_for(recommendation),
+      copy: I18n.t("advice.declutter.copy.#{recommendation}"),
       score:,
     }
   end
@@ -38,18 +38,5 @@ class DeclutterActionRouter
     return "textile_recycling" if @item.lifecycle_state == "repair"
 
     "general_donation"
-  end
-
-  def copy_for(recommendation)
-    case recommendation
-    when "keep" then "Keep: it still has joy and real utility."
-    when "wear_this_week" then "Try once this week before deciding."
-    when "replace_gradually" then "Useful but low joy: replace only when a better version appears."
-    when "repair" then "Repair before releasing; this may still serve you."
-    when "sell" then "Good resale candidate. Photograph and list it while in season."
-    when "donate" then "Ready to release through donation."
-    when "sentimental_archive" then "Move out of daily wardrobe into a memory archive."
-    else "Move to a 30-day declutter box."
-    end
   end
 end

@@ -158,7 +158,7 @@ class ClosetOrganization
     @counts_by_state ||= items.group_by(&:lifecycle_state).transform_values(&:size)
   end
 
-  def material_count(pattern) = active.count { |item| item.material.to_s.match?(pattern) }
+  def material_count(pattern) = active.count { |item| GarmentWords.english(item.material).match?(pattern) }
 
   # "Condition twice a year, never seal in plastic" (care) and "cotton bags,
   # never plastic" (storage) are the same instruction twice, and on any wardrobe
@@ -173,7 +173,7 @@ class ClosetOrganization
   def material_care_tips
     counts = Hash.new(0)
     active.each do |item|
-      family = MATERIAL_FAMILIES.find { |_key, pattern| item.material.to_s.match?(pattern) }&.first
+      family = MATERIAL_FAMILIES.find { |_key, pattern| GarmentWords.english(item.material).match?(pattern) }&.first
       counts[family] += 1 if family
     end
 
@@ -193,7 +193,7 @@ class ClosetOrganization
     return nil if spread.size < 3
 
     order = spread.sort_by { |_category, group| -group.size }.map(&:first)
-    tip(:category_zones, :zoning, spread.size, zones: order.first(4).join(" → "))
+    tip(:category_zones, :zoning, spread.size, zones: order.first(4).map { |category| Item.category_name(category) }.join(" → "))
   end
 
   def color_run_tip
@@ -209,7 +209,7 @@ class ClosetOrganization
     return nil if crowded.empty?
 
     tip(:density, :restraint, crowded.values.sum(&:size),
-        categories: crowded.keys.to_sentence,
+        categories: crowded.keys.map { |category| Item.category_name(category) }.to_sentence,
         verb: I18n.t("closet.is_are", count: crowded.size),
         crowded: CROWDED_PER_CATEGORY,
         airy: AIRY_PER_CATEGORY)

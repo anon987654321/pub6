@@ -1,0 +1,6 @@
+en:
+  shared:
+    photo_set:
+      legend: "Photos"
+      photo: "Photo %{number} of %{total}"
+      remove: "Remove photo %{number}"

@@ -1,0 +1,110 @@
+# See advice.nb.yml.
+en:
+  advice:
+    joy:
+      keep_reason: "Worn regularly, or tagged as who you are now. Keep it until you feel otherwise."
+      keep_suggestion: "Keep it within reach, and log when you wear it."
+      release_reason: "Rarely worn and not marked with joy. Try it once more, or let it go."
+      release_suggestion: "Start a week challenge, or open the declutter review."
+      unavailable: "Analysis unavailable"
+      trust: "Trust your instincts"
+    capsule:
+      worn: "Well used: worn %{count} times."
+      joy: "Sparks joy."
+      coverage: "Covers %{category}."
+      outside: "Outside the core of the capsule."
+      gap: "%{count} more in %{category}"
+      decisions:
+        keep: "Keep"
+        consider: "Consider"
+        release: "Release"
+    palette:
+      unknown: "unknown"
+      unclassified: "not classified"
+      tag_colors: "Write the colour on each garment for a more exact palette."
+      photos: "Upload photos taken in daylight, so Amber reads the colour right."
+    search:
+      empty: "Write what you are looking for."
+      matches:
+        one: "%{count} garment matches your words."
+        other: "%{count} garments match your words."
+    mood:
+      name: "From your wardrobe"
+      description: "Garments that match the words you wrote."
+    tags:
+      reason: "Suggested from what you have recorded."
+    outfit:
+      name: "From the wardrobe"
+      suggested: "Suggested outfit"
+      description: "Put together by category from what you have in use."
+      generated: "Generated outfit"
+      generated_description: "Put together from weather, season, occasion and garments you rarely wear."
+      generated_reason: "An outfit for %{context}"
+      generated_any: "An outfit from your wardrobe"
+      option: "Option %{number}"
+    packing:
+      day: "Day %{number}"
+      tips: "Taken from the garments you have in use. Pack layers you can put on and take off."
+      list_name: "%{climate}, %{days} days"
+      climates:
+        hot: "Hot"
+        cold: "Cold"
+        mild: "Mild"
+        rainy: "Rainy"
+        dry: "Dry"
+    declutter:
+      copy:
+        keep: "Keep: it still has joy and real utility."
+        wear_this_week: "Wear it once this week before deciding."
+        replace_gradually: "Useful but low joy: replace it only when you find something better."
+        repair: "Repair it before letting go. It may still serve you."
+        sell: "Good for resale. Photograph it and list it while it is in season."
+        donate: "Ready to be passed on."
+        sentimental_archive: "Move it from the daily wardrobe to the memory archive."
+        declutter_box: "Put it in the declutter box for 30 days."
+      destinations:
+        active_wardrobe: "The wardrobe"
+        challenge: "Week challenge"
+        replacement_watchlist: "Replaced when something better turns up"
+        repair_queue: "Repair"
+        resale: "Resale"
+        winter_clothing_donation: "Winter clothing collection"
+        workwear_donation: "Workwear collection"
+        textile_recycling: "Textile recycling"
+        general_donation: "Clothing collection"
+        memory_box: "Memory archive"
+        declutter_box: "Declutter box"
+      reasons:
+        wear: "I wear it"
+        love: "I love it"
+        need: "I need it"
+        guilt: "Guilt"
+        expensive: "It was expensive"
+        gift: "It was a gift"
+        memory: "A memory"
+        goal_weight: "It will fit one day"
+        past_self: "Who I used to be"
+        aspirational: "Who I want to be"
+        rare: "Rare"
+        status: "Status"
+        uncomfortable: "Uncomfortable to wear"
+        duplicate: "I have one like it"
+      last_chance: "Last chance for %{title}: see whether it still has a place in your wardrobe."
+    occasions:
+      work: "Work"
+      casual: "Casual"
+      formal: "Formal"
+      gym: "Gym"
+      date: "Date"
+      travel: "Travel"
+    weather:
+      clear: "Clear"
+      partly_cloudy: "Partly cloudy"
+      foggy: "Foggy"
+      rainy: "Rainy"
+      snowy: "Snowy"
+      showers: "Showers"
+      thunderstorm: "Thunderstorm"
+      mixed: "Mixed"
+    sources:
+      rules: "Amber's own rules"

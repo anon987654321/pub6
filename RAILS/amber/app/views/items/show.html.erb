@@ -29,7 +29,7 @@
       </hgroup>
       <% if @item.spark_joy? %><span class="badge"><%= t("items.sparks_joy") %></span><% end %>
       <% if @item.color.present? %>
-        <%= wardrobe_swatch_tag(@item.color, label: t("items.color_named", color: @item.color)) %>
+        <%= wardrobe_swatch_tag(@item.color, label: (t("items.color_named", color: garment_color_name(@item)) if garment_color_name(@item))) %>
       <% end %>
     </header>
 
@@ -44,7 +44,7 @@
 
   <dl class="meta item_detail_fact_list">
     <%= tag.dt t("items.category") %><%= tag.dd item_category_label(@item.category) %>
-    <% if @item.color.present? %><%= tag.dt t("items.color") %><%= tag.dd @item.color %><% end %>
+    <% if garment_color_name(@item) %><%= tag.dt t("items.color") %><%= tag.dd garment_color_name(@item) %><% end %>
     <% if @item.size.present? %><%= tag.dt t("items.size") %><%= tag.dd @item.size %><% end %>
     <% if @item.material.present? %><%= tag.dt t("items.material") %><%= tag.dd @item.material %><% end %>
     <% if @item.brand.present? %><%= tag.dt t("items.brand") %><%= tag.dd @item.brand %><% end %>

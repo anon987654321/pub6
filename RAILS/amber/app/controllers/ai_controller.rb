@@ -140,7 +140,7 @@ class AiController < ApplicationController
     return unless @result["outfits"]
 
     list = Current.user.packing_lists.create!(
-      name: "#{@climate} #{@duration}d trip",
+      name: t("advice.packing.list_name", climate: t("advice.packing.climates.#{@climate}"), days: @duration),
       starts_on: Date.current,
       ends_on: Date.current + @duration - 1
     )
@@ -179,7 +179,7 @@ class AiController < ApplicationController
     return if items.empty?
 
     outfit = Current.user.outfits.create!(
-      name: suggestion["name"].presence || "Suggested outfit",
+      name: suggestion["name"].presence || t("advice.outfit.suggested"),
       description: suggestion["description"].to_s,
       season: params[:season],
       occasion: params[:occasion]

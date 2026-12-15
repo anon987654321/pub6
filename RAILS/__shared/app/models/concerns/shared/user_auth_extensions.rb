@@ -11,6 +11,13 @@ module Shared
       has_many :device_logins, dependent: :destroy if defined?(::DeviceLogin)
     end
 
+    class_methods do
+      def find_departing(token)
+        user = find_signed(token.to_s, purpose: :keep_account)
+        user if user&.deletion_pending?
+      end
+    end
+
     def generate_remember_token!
       ensure_auth_column!(:remember_token, :remember_token_expires_at)
       token = SecureRandom.urlsafe_base64(32)
@@ -58,6 +65,10 @@ module Shared
       ensure_auth_column!(:deletion_scheduled_at, :deleted_at)
       update!(deletion_scheduled_at: 30.days.from_now, deleted_at: Time.current)
     end
+
+    # The link that keeps an account scheduled for deletion. It dies on the day
+    # the account does, and opens nothing once the deletion is cancelled.
+    def keep_account_token = signed_id(purpose: :keep_account, expires_at: deletion_scheduled_at)
 
     def deletion_pending?
       return false unless has_attribute?(:deletion_scheduled_at)

@@ -19,7 +19,7 @@ class WardrobeSwatchInkTest < ActiveSupport::TestCase
 
   # One colour word per branch, plus a word matching nothing so the default
   # pair is covered too.
-  COLOURS = %w[navy charcoal ivory blush sage terracotta camel nude tortoise chartreuse].freeze
+  COLOURS = %w[navy charcoal ivory blush sage terracotta camel nude tortoise brown burgundy red orange yellow green blue purple pink beige grey chartreuse].freeze
 
   # WCAG 2.2: decode each sRGB channel, weight it, then (L1 + 0.05) / (L2 + 0.05).
   def contrast_ratio(a, b)

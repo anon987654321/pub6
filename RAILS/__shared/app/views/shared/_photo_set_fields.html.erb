@@ -1,0 +1,22 @@
+<%# locals: (f:, record:) %>
+<%# The photos a record has, each with a box that removes it on save
+    (Shared::PhotoSet). The app draws its own field for adding more. %>
+<% photos = record.persisted? ? record.photos_attachments.includes(blob: :variant_records).order(:id).to_a : [] %>
+<% if photos.any? %>
+  <fieldset class="field photo_set_fields">
+    <%= tag.legend t("shared.photo_set.legend") %>
+    <ul role="list">
+      <% photos.each.with_index(1) do |photo, number| %>
+        <% field_id = "#{f.object_name}_remove_photo_#{photo.id}" %>
+        <li>
+          <%= image_tag main_app.url_for(photo.variant(resize_to_limit: [ 160, 160 ])), width: 160, height: 160,
+                loading: "lazy", alt: t("shared.photo_set.photo", number:, total: photos.size) %>
+          <%= label_tag field_id do %>
+            <%= check_box_tag "#{f.object_name}[remove_photo_ids][]", photo.id, false, id: field_id %>
+            <%= t("shared.photo_set.remove", number:) %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </fieldset>
+<% end %>
