@@ -905,6 +905,7 @@ module Master
       units.each_slice((units.size + 1) / 2).map(&:flatten)
     end
 
+    # Keep named MASTER tests with their implementation.
     def owner_units(files)
       admitted = files.to_set
       files.group_by do |path|
@@ -913,7 +914,6 @@ module Master
       end
     end
 
-    # Keep named MASTER tests with their implementation; bound large owner groups.
     def record_architecture(stage, observation)
       counts = Scan.architecture_counts(observation)
       counts.each { |key, count| @log.out("architecture", "#{stage}: #{key}: #{count}") }

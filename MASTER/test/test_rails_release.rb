@@ -52,41 +52,41 @@ class TestRailsRelease < Minitest::Test
                "meta:\n  vps: dev@city.no\n  ssh_identity_file: ~/.ssh/none\n  hostname: city.example\n  platform: OpenBSD 7.8 amd64\n")
   end
 
-# An app that refuses to serve without some rows (Brgen's cities) declares
-# them in db/boot_fixtures.rb; the boot check loads them after the schema.
-def test_boot_check_loads_app_fixtures_only_when_the_app_declares_them
-  Dir.mktmpdir do |work|
-    calls = []
-    subject = Deploy::RailsRelease.new(root: @root, app: "amber", runner: ->(*argv, **) { calls << argv; ["", true] })
-    subject.instance_variable_set(:@work, work)
-    subject.define_singleton_method(:app_dir) { work }
-    subject.define_singleton_method(:spawn_boot_server) { |*| 0 }
-    subject.define_singleton_method(:probe_boot_server) { |*| nil }
-    subject.define_singleton_method(:stop_boot_server) { |*| nil }
-    subject.send(:boot_check)
-    assert_equal [%w[bin/rails db:schema:load]], calls
-    FileUtils.mkdir_p(File.join(work, "db"))
-    File.write(File.join(work, "db/boot_fixtures.rb"), "")
-    calls.clear
-    subject.send(:boot_check)
-    assert_equal [%w[bin/rails db:schema:load], %w[bin/rails runner db/boot_fixtures.rb]], calls
+  # An app that refuses to serve without some rows (Brgen's cities) declares
+  # them in db/boot_fixtures.rb; the boot check loads them after the schema.
+  def test_boot_check_loads_app_fixtures_only_when_the_app_declares_them
+    Dir.mktmpdir do |work|
+      calls = []
+      subject = Deploy::RailsRelease.new(root: @root, app: "amber", runner: ->(*argv, **) { calls << argv; ["", true] })
+      subject.instance_variable_set(:@work, work)
+      subject.define_singleton_method(:app_dir) { work }
+      subject.define_singleton_method(:spawn_boot_server) { |*| 0 }
+      subject.define_singleton_method(:probe_boot_server) { |*| nil }
+      subject.define_singleton_method(:stop_boot_server) { |*| nil }
+      subject.send(:boot_check)
+      assert_equal [%w[bin/rails db:schema:load]], calls
+      FileUtils.mkdir_p(File.join(work, "db"))
+      File.write(File.join(work, "db/boot_fixtures.rb"), "")
+      calls.clear
+      subject.send(:boot_check)
+      assert_equal [%w[bin/rails db:schema:load], %w[bin/rails runner db/boot_fixtures.rb]], calls
+    end
   end
-end
 
-# Only a permanent HTTPS redirect to one of the app's own hosts counts as
-# the app answering a host deliberately.
-def test_boot_check_accepts_only_permanent_redirects_to_own_https_hosts
-  subject = Deploy::RailsRelease.new(root: @root, app: "amber")
-  subject.instance_variable_set(:@app, Struct.new(:domain).new("brgen.no"))
-  subject.instance_variable_set(:@cutover_hosts, %w[mail.brgen.no www.brgen.no])
-  assert subject.send(:own_redirect?, 301, "https://brgen.no/")
-  assert subject.send(:own_redirect?, 308, "https://www.brgen.no/")
-  refute subject.send(:own_redirect?, 302, "https://brgen.no/")
-  refute subject.send(:own_redirect?, 301, "http://brgen.no/")
-  refute subject.send(:own_redirect?, 301, "https://example.com/")
-  refute subject.send(:own_redirect?, 301, nil)
-  refute subject.send(:own_redirect?, 301, "https://bad host/")
-end
+  # Only a permanent HTTPS redirect to one of the app's own hosts counts as
+  # the app answering a host deliberately.
+  def test_boot_check_accepts_only_permanent_redirects_to_own_https_hosts
+    subject = Deploy::RailsRelease.new(root: @root, app: "amber")
+    subject.instance_variable_set(:@app, Struct.new(:domain).new("brgen.no"))
+    subject.instance_variable_set(:@cutover_hosts, %w[mail.brgen.no www.brgen.no])
+    assert subject.send(:own_redirect?, 301, "https://brgen.no/")
+    assert subject.send(:own_redirect?, 308, "https://www.brgen.no/")
+    refute subject.send(:own_redirect?, 302, "https://brgen.no/")
+    refute subject.send(:own_redirect?, 301, "http://brgen.no/")
+    refute subject.send(:own_redirect?, 301, "https://example.com/")
+    refute subject.send(:own_redirect?, 301, nil)
+    refute subject.send(:own_redirect?, 301, "https://bad host/")
+  end
 
   def test_catalogue_load_has_no_build_migration_or_restart
     subject = Deploy::RailsRelease.new(root: @root, app: "amber")

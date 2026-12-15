@@ -8,7 +8,7 @@ class TestLawLookup < Minitest::Test
   end
 
   def test_complete_reference_index_preserves_all_entries
-    source = @constitution.laws_text
+    source = @constitution.reference_source
     expected = @constitution.data.fetch("elaborations")
     entries = @constitution.reference_entries
     assert_equal expected.keys.sort, entries.keys.sort

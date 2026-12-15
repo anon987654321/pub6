@@ -289,6 +289,7 @@ module Deploy
     ensure
       @cutover_poll_limit = nil
     end
+
     def verify_mirror_transaction_scope!(changed, master_cutover, boot_enabled)
       if master_cutover && changed.keys != [MASTER_LAUNCHER]
         raise Failure, "MASTER launcher transaction must be isolated"

@@ -216,8 +216,6 @@ module Master
       end
     end
 
-    def laws_text = reference_source
-
     def spine_text
       range = elaboration_range
       return text unless range
@@ -415,10 +413,6 @@ module Master
         FileUtils.mkdir_p(File.dirname(file))
         File.write(file, expected)
       end
-    end
-
-    def integration_review
-      law_excerpt("SEAMLESS_INTEGRATION")
     end
 
     def law_excerpt(id)

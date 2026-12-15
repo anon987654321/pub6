@@ -117,8 +117,6 @@ module Master
         false
       end
 
-      def self.safe_uri?(uri) = !pinned_address(uri).nil?
-
       # The address to connect to, or nil when the host is unsafe. Every answer
       # must be public: a name with one public and one private address is the
       # shape of a rebinding setup, not a choice.

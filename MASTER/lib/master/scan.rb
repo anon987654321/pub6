@@ -86,8 +86,6 @@ module Master
       self
     end
 
-    def by_file = findings.group_by(&:path)
-
     # Reobserve file identity even when reusing an existing detector result.
     # Equal diff statistics alone cannot establish unchanged source.
     def measure

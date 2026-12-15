@@ -942,7 +942,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless ["all", "rails", *Inventory::HOST_TARGETS].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         scheduled = ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
@@ -1047,10 +1047,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates", "readiness", "cutover" then []
+                 when *Inventory::HOST_TARGETS then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
+      raise Failure, "empty fleet scope" if selected.empty? && !Inventory::HOST_TARGETS.include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       [inventory, selected]
@@ -1370,6 +1370,7 @@ module Deploy
     HTTP_CONFIG = "/etc/httpd.conf"
     NSD_CONFIG = "/var/nsd/etc/nsd.conf"
     DNS_SIGNER = "/usr/local/bin/nsd-resign"
+
     def mirror_entries(scope)
       git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
         metadata, source = line.chomp.split("\t", 2)
@@ -1844,13 +1845,6 @@ module Deploy
       expected = File.read(File.join(@staged || @root, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
       status, body = public_get("/")
       public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
-    end
-
-    def healthy?
-      30.times.any? do
-        @sleep.call(5)
-        installed_healthy?
-      end
     end
   end
 end

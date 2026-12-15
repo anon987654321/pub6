@@ -36,7 +36,7 @@ module Master
              "Answer the public message directly. Do not request local files, secrets or tool access."
     # A route that answers under another assistant's name has not answered as
     # MASTER; the next route is asked instead.
-    ASSISTANTS = "ChatGPT|GPT-?\d|Claude|Gemini|Bard|Llama|Mistral|Qwen|DeepSeek|Grok|Copilot"
+    ASSISTANTS = "ChatGPT|GPT-?\\d\\w*|Claude|Gemini|Bard|Llama|Mistral|Qwen|DeepSeek|Grok|Copilot"
     MAKERS = "OpenAI|Anthropic|Google|Meta|Mistral|Alibaba|DeepSeek|xAI|Microsoft"
     FOREIGN_IDENTITY = Regexp.union(
       /\b(?:I['’]?m|I\s+am|my\s+name\s+is|jeg\s+er|jeg\s+heter)\s+(?:\S+\s+){0,3}?(?:#{ASSISTANTS})\b/i,

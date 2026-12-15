@@ -516,7 +516,6 @@ module Master
       end
     end
 
-    # Read official documentation on any platform without granting shell access.
     # Network calls are constrained to public catalog vocabulary and previously
     # observed URLs. Model text and private source never become query parameters.
     def tool_research(args)
@@ -682,6 +681,7 @@ module Master
       end
     end
 
+    # Read official documentation on any platform without granting shell access.
     def tool_manual(args)
       raise Denied, "manual lookup prohibited on production" if ProductionHost.detected?
 

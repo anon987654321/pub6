@@ -395,8 +395,6 @@ personas:
       recover from errors. Cite the violated heuristic by name. Demand evidence or
       a testable hypothesis for every claim.
 
-# Council deliberation parameters. Source: master2 v4 reunification.
-
   - name: "Urban Planner"
     aliases: [urban_planner]
     role: "City circulation"

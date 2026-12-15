@@ -87,15 +87,13 @@ module Deploy
 
       return true if body.match?(/table_exists\?\(\s*[:"']#{table}\b/)
 
-      # GUARD_EXPENSIVE_OPS sees drop_table inside the pattern and cannot tell a
-      # match from an execution; this reads the word in somebody else's migration.
-      body.match?(/drop_table\s+[:"']#{table}\b/) # scan: intentional
+      body.match?(/drop_table\s+[:"']#{table}\b/)
     end
 
     def duplicate_create_tables(app_dir, result, app_name)
       seen = {}
       Dir.glob(File.join(app_dir, "db", "migrate", "*.rb")).sort.each do |path|
-        body = read_utf8(path) # scan: intentional — two plain lines beat a .then
+        body = read_utf8(path)
         create_table_names(body).each do |table|
           first = seen[table]
 
@@ -112,16 +110,18 @@ module Deploy
       end
     end
 
+    # An app that mounts rails-shared also routes to the engine's controllers.
     def controller_exists?(app_dir, controller)
-      parts = controller.split("/")
-      candidates = [
-        File.join(app_dir, "app", "controllers", *parts.map { |part| "#{part}_controller.rb" }),
-        File.join(app_dir, "app", "controllers", "#{controller}_controller.rb"),
-      ]
-      return true if candidates.any? { |path| File.file?(path) }
+      owners = [app_dir]
+      owners << File.join(@rails_root, "__shared") if mounts_shared_engine?(app_dir)
+      owners.any? do |owner|
+        Dir.glob(File.join(owner, "app", "controllers", "**", "#{File.basename(controller)}_controller.rb")).any?
+      end
+    end
 
-      leaf = parts.last
-      Dir.glob(File.join(app_dir, "app", "controllers", "**", "#{leaf}_controller.rb")).any?
+    def mounts_shared_engine?(app_dir)
+      gemfile = File.join(app_dir, "Gemfile")
+      File.file?(gemfile) && read_utf8(gemfile).include?('gem "rails-shared"')
     end
 
     def route_controllers(app_dir, result, app_name)

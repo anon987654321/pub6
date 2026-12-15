@@ -4,6 +4,7 @@ require "digest"
 require "open3"
 require "socket"
 require "io/console"
+require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "inspection_commands"
 
@@ -244,7 +245,7 @@ module Master
     end
 
     # One list for deploy and redeploy admission, so the two cannot drift.
-    FLEET_TARGETS = %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].freeze
+    FLEET_TARGETS = ["all", "rails", *Deploy::Inventory::HOST_TARGETS].freeze
 
     def redeploy(args)
       scope = args.first || "all"

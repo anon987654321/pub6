@@ -20,10 +20,13 @@
 
 require "fileutils"
 require "open3"
+require "tmpdir"
 
 module Master
   module BootstrapRuby
     RUBY_VERSION_PIN = "3.3.8"
+    # Ruby keeps its library under the ABI version, always patch level zero.
+    ABI = "#{RUBY_VERSION_PIN[/\A\d+\.\d+/]}.0"
     TARBALL = "https://cache.ruby-lang.org/pub/ruby/#{RUBY_VERSION_PIN[/\A\d+\.\d+/]}/ruby-#{RUBY_VERSION_PIN}.tar.gz"
 
     module_function
@@ -48,9 +51,9 @@ module Master
     end
 
     def restore_stdlib(source, home)
-      stdlib = File.join(home, "lib", "ruby", RUBY_VERSION_PIN)
+      stdlib = File.join(home, "lib", "ruby", ABI)
       FileUtils.mkdir_p(stdlib)
-      system("cp", "-rn", File.join(source, "lib", "."), File.join(home, "lib")) || raise("stdlib copy failed")
+      system("cp", "-rn", File.join(source, "lib", "."), stdlib) || raise("stdlib copy failed")
     end
 
     # A bundled .gem is a tar containing data.tar.gz and metadata.gz.
@@ -61,11 +64,11 @@ module Master
 
     def restore_gem(gem_path, home)
       base = File.basename(gem_path, ".gem")
-      name, version = base.rsplit("-", 1)
-      specs = File.join(home, "lib/ruby/gems/#{RUBY_VERSION_PIN}/specifications")
+      name, _, version = base.rpartition("-")
+      specs = File.join(home, "lib/ruby/gems/#{ABI}/specifications")
       return if File.exist?(File.join(specs, "default", "#{name}-#{version}.gemspec"))
 
-      gem_dir = File.join(home, "lib/ruby/gems/#{RUBY_VERSION_PIN}/gems", base)
+      gem_dir = File.join(home, "lib/ruby/gems/#{ABI}/gems", base)
       work = File.join(Dir.tmpdir, "gem-#{base}-#{Process.pid}")
       FileUtils.mkdir_p([gem_dir, work, specs])
       system("tar", "xzf", gem_path, "-C", work) || raise("gem unwrap failed: #{base}")

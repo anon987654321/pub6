@@ -2,6 +2,7 @@
 
 require_relative "helper"
 load File.expand_path("../script/run-suite", __dir__)
+load File.expand_path("../script/bootstrap-ruby", __dir__)
 
 module Master
   class TestSuiteRun < Minitest::Test
@@ -54,6 +55,32 @@ module Master
       baseline = Set["TestFix#test_a"]
       verdict = SuiteRun.attribute(baseline, Set["TestFix#test_a", "TestFix#test_new"])
       refute verdict[:introduced].empty?
+    end
+  end
+
+  class TestBootstrapRuby < Minitest::Test
+    def test_restores_the_library_and_gems_under_the_abi_directory
+      Dir.mktmpdir do |dir|
+        source, home = %w[source home].map { |name| File.join(dir, name).tap { |path| Dir.mkdir(path) } }
+        FileUtils.mkdir_p([File.join(source, "lib"), File.join(source, "gems")])
+        File.write(File.join(source, "lib", "fixture.rb"), "FIXTURE = 1\n")
+        build_gem(dir, File.join(source, "gems", "two-part-1.2.gem"))
+        BootstrapRuby.restore_stdlib(source, home)
+        BootstrapRuby.restore_gems(source, home)
+        assert File.file?(File.join(home, "lib/ruby/3.3.0/fixture.rb"))
+        gems = File.join(home, "lib/ruby/gems/3.3.0")
+        assert File.file?(File.join(gems, "gems/two-part-1.2/lib/part.rb"))
+        spec = File.read(File.join(gems, "specifications/two-part-1.2.gemspec"))
+        assert_includes spec, 's.name = "two-part"'
+        assert_includes spec, 's.version = "1.2"'
+      end
+    end
+
+    def build_gem(dir, path)
+      FileUtils.mkdir_p(File.join(dir, "content", "lib"))
+      File.write(File.join(dir, "content", "lib", "part.rb"), "")
+      assert system("tar", "czf", File.join(dir, "data.tar.gz"), "-C", File.join(dir, "content"), "lib")
+      assert system("tar", "czf", path, "-C", dir, "data.tar.gz")
     end
   end
 end

@@ -1,13 +1,12 @@
 ---
 # Design tokens: the one source for colour, type, spacing, viewport, dialects and the face
-# interface. RAILS/__shared/design_tokens.yml, the face CSS :root and the SCSS views are
-# generated from this file (MASTER/tools/design_tokens.rb). Read it through Master.tokens;
+# interface. RAILS/__shared/design_tokens.yml and the SCSS views are generated from this
+# file (MASTER/tools/design_tokens.rb). Read it through Operator::MasterDesign.tokens;
 # values here are operator-owned (constitution.yml OPERATOR_RENDERED).
 tokens:
   # Canonical material design values. This block is the only machine-readable
   # design-token authority; RAILS/__shared/design_tokens.yml is a generated view.
-  # Canonical design token anchors — keep in sync with _dialect_tokens.scss defaults and face.css :root.
-  # Regenerate face :root: ruby MASTER/tools/design_tokens.rb generate_face_root_css
+  # Canonical design token anchors — keep in sync with _dialect_tokens.scss defaults.
   #
   # Dialect → consumer map (do not merge casually):
   #   social       → brgen + shared shell (IRIX flat dark/light)
@@ -18,7 +17,7 @@ tokens:
   #                    ultraminimal white (RAILS/apps.yml visual_character)
   #   face_root    → MASTER web face.css :root only (CRT-flat, all radii 0)
   # Intent: social = soft radii; face/bsdports = CRT-flat zeros; luxury = calm product.
-  # Light social = indigo on cool paper (not Twitter
+  # Light social = indigo on cool paper.
   visual_identity:
     name: "signal_and_stillness"
     # The primary material under the identity: greyscale particle stipple. The meaning of
@@ -150,7 +149,7 @@ tokens:
   # NOT a CSS custom property, and cannot be one: `@media (min-width: var(--x))` is
   # invalid CSS, so a media query has to carry a literal. That is why this section is
   # a declared set rather than a generated variable — the numbers stay in the
-  # stylesheets and Operator::BreakpointLint asserts they are these numbers.
+  # stylesheets and must match these numbers. No check compares them today.
   #
   # Every edge below is `min-width`. A max-width bound is the edge MINUS 1px, never
   # the edge itself: `(max-width: 768px)` and `(min-width: 768px)` both match at
@@ -763,10 +762,9 @@ tokens:
       converged: ready
       settled: idle
     # The plain-ASCII face: a lit triangle mesh rasterised in software and
-    # sampled onto a ramp of characters. Two readers: lib/cli/face/ascii.rb (the
-    # terminal) and the web face (MASTER/web), which ports the same steps
-    # with no WebGL, so every tunable lives here and nowhere else. Braille is
-    # retired. Rounding is floor(x + 0.5), half up, and every cell index is a
+    # sampled onto a ramp of characters, with no WebGL; every tunable lives here
+    # and nowhere else. Braille is retired.
+    # Rounding is floor(x + 0.5), half up, and every cell index is a
     # floor; the dither is an integer matrix; the renderer uses no randomness.
     # A frame of rows x cols cells is a buffer of cols*samples by 2*rows*samples
     # square samples: a cell is `samples` wide and 2*samples tall, being twice as
@@ -1294,8 +1292,7 @@ tokens:
         motion_vocabulary: [orbit, drift, attract, repel, bloom, collapse, fragment, remember, connect, breathe, resolve]
   # BRGEN_OLD dark — dark-inverted port of the real 2014 desktop.css/mobile.css
   # from pub/__OLD_BACKUPS/BRGEN_OLD. True neutral grayscale, no accent hue,
-  # Arial. chrome_bg is the utility-bar tone (darker than bg), mirroring
-  # the original's dark
+  # Arial. chrome_bg is the utility-bar tone (darker than bg).
   brgen_old_dark:
     bg: "#000000"
     surface: "#111111"
@@ -1427,7 +1424,7 @@ tokens:
   vertical_accent_ink: "#110f19"
   # The rhythm scale. Every spacing, radius, line-height and weight literal in the
   # family's stylesheets must land on a step below, or on a token that resolves to
-  # one. Operator::ScaleLint reads this; scale_lint_test.rb ratchets the findings.
+  # one. LINE_HEIGHT_ON_SCALE is the governing law; no scan counts the rest today.
   #
   # This is the same argument `viewport:` above makes, applied to the axis it says
   # is already single-sourced and is not. Colour, motion, elevation and the dialect
@@ -1437,8 +1434,8 @@ tokens:
   #
   # NOT CSS custom properties, and mostly cannot be: `padding: 0.35rem` is a
   # literal an author typed, and no variable exists that would have stopped them.
-  # Like `viewport:`, this is a declared set that a lint asserts the sheets obey,
-  # not a variable the sheets consume.
+  # Like `viewport:`, this is a declared set the sheets must obey, not a variable
+  # they consume.
   scale:
     space_px: &eight_px_rhythm [0, 1, 2, 3, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 96, 128]
     letter_spacing_em: [-0.03, -0.02, -0.01, 0, 0.05, 0.08, 0.14]

@@ -381,5 +381,4 @@ class TestTools < Minitest::Test
     assert_includes output, "before timeout"
     assert_includes @ledger.receipts.last.output, "before timeout"
   end
-
 end

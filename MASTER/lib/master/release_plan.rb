@@ -35,14 +35,14 @@ module Deploy
     private
 
     def select_apps(inventory, target)
-      selected = case %w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target) ? :mirror : inventory.target_kind(target)
+      selected = case Inventory::HOST_TARGETS.include?(target) ? :mirror : inventory.target_kind(target)
                  when :mirror then []
                  when :all then inventory.ordered_apps
                  when :group then inventory.ordered_apps(group: target)
                  when :app then inventory.apps.select { |app| app.name == target }
                  else raise ArgumentError, "unknown deployment target: #{target}"
                  end
-      raise ArgumentError, "empty deployment scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target)
+      raise ArgumentError, "empty deployment scope" if selected.empty? && !Inventory::HOST_TARGETS.include?(target)
 
       selected
     end
@@ -66,7 +66,7 @@ module Deploy
 
     def source_tree_gaps(selected, target, state)
       roots = selected.map(&:deploy_root)
-      roots << "OPENBSD/mirror" if %w[all openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target)
+      roots << "OPENBSD/mirror" if ["all", *Inventory::HOST_TARGETS].include?(target)
       roots << "RAILS/__shared" if selected.any? { |app| app.deploy_group == "rails" }
       roots.uniq.filter_map do |path|
         tree = tree_at(state[:sha], path)

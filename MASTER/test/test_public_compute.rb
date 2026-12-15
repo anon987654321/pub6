@@ -198,6 +198,8 @@ class TestPublicCompute < Minitest::Test
     paid.define_singleton_method(:chat) { |**| { text: "I am MASTER.", calls: [] } }
     assert_equal "I am MASTER.", compute.reply("who are you?")
     assert_includes io.string, "answered under another identity"
+    assert_match Master::PublicCompute::FOREIGN_IDENTITY, "I'm GPT-4."
+    assert_match Master::PublicCompute::FOREIGN_IDENTITY, "I am GPT-4o"
     paid.define_singleton_method(:chat) { |**| { text: "Jeg er utviklet av OpenAI.", calls: [] } }
     assert_nil compute.reply("hvem er du?"), "no route answered as MASTER"
     Master::ProcessRunner.stub(:clock, Master::ProcessRunner.clock + 61) do

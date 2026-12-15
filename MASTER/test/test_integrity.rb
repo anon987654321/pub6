@@ -5,6 +5,7 @@ require "tmpdir"
 require "stringio"
 require "open3"
 require_relative "../checks/integrity"
+require_relative "../checks/lib/source/schema_migration"
 
 class IntegrityTest < Minitest::Test
   def test_leaf_exit_codes_render_all_outcomes
@@ -17,7 +18,6 @@ class IntegrityTest < Minitest::Test
     output, errors = capture_io { assert_equal 3, result.render_exit_code("source checks passed") }
     refute_includes output, "source checks passed"
     assert_includes errors, "nothing read"
-    capture_io { assert_nil result.report!("legacy") }
 
     ENV["CHECK_STRICT_INCONCLUSIVE"] = "1"
     capture_io { assert_equal 1, result.render_exit_code("measured") }
@@ -26,9 +26,28 @@ class IntegrityTest < Minitest::Test
     capture_io { assert_equal 1, failed.render_exit_code }
     errored = Deploy::CheckResult.new.errored!("broken check")
     capture_io { assert_equal 1, errored.render_exit_code }
-    capture_io { assert_equal 1, assert_raises(SystemExit) { errored.report!("legacy") }.status }
   ensure
     ENV["CHECK_STRICT_INCONCLUSIVE"] = previous
+  end
+
+  def test_route_controllers_may_come_from_the_mounted_shared_engine
+    Dir.mktmpdir do |root|
+      app = File.join(root, "RAILS/app")
+      shared = File.join(root, "RAILS/__shared/app/controllers")
+      FileUtils.mkdir_p([File.join(app, "config"), shared])
+      File.write(File.join(app, "config/routes.rb"), "get 'about', to: 'pages#about'\n")
+      File.write(File.join(shared, "pages_controller.rb"), "")
+      check = Deploy::SchemaMigrationCheck.new(root:)
+
+      result = Deploy::CheckResult.new
+      check.send(:route_controllers, app, result, "app")
+      assert_equal ["app: route target pages#about missing controller"], result.failures
+
+      File.write(File.join(app, "Gemfile"), %(gem "rails-shared", path: "../__shared"\n))
+      result = Deploy::CheckResult.new
+      check.send(:route_controllers, app, result, "app")
+      assert_empty result.failures
+    end
   end
 
   def test_foreign_key_entrypoint_refuses_production

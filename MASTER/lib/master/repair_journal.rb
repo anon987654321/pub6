@@ -247,8 +247,6 @@ module Master
       @state = next_state
     end
 
-    # Persist original bytes and the intended digest before the atomic rename.
-    # The receipt includes the intent ID only after the source is replaced.
     # Only the latest committed removal in this mission can supply a restore
     # preimage. The caller still checks current absence and admitted ownership.
     def removal_preimage(path, ledger)
@@ -276,6 +274,8 @@ module Master
       [read_journal_file("#{receipt.intent}.before"), entry.fetch("mode"), receipt.id]
     end
 
+    # Persist original bytes and the intended digest before the atomic rename.
+    # The receipt includes the intent ID only after the source is replaced.
     def prepare(tool, path, original, content, mode)
       return if original == content
 

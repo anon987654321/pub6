@@ -271,7 +271,7 @@ module Master
         ["say", "-v", voices.fetch(index % voices.size), "-r", rate.to_s, "--", words]
       else
         variants = %w[m1 f1 m2 f2 m3 f3 m4 f4 m5 f5 m6 m7]
-        ["#{engine}", "-v", "en-us+#{variants.fetch(index % variants.size)}",
+        [engine, "-v", "en-us+#{variants.fetch(index % variants.size)}",
          "-s", rate.to_s, "-p", pitch.to_s, "--", words]
       end
     end

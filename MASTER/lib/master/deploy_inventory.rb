@@ -9,6 +9,9 @@ module Deploy
       def deploy_group = name == "master" ? "master" : deploy_root.to_s.split("/", 2).first.to_s.downcase
     end unless defined?(App)
 
+    # Release scopes that change the host itself, not one application.
+    HOST_TARGETS = %w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].freeze
+
     attr_reader :root
 
     def initialize(root:)
@@ -17,10 +20,6 @@ module Deploy
 
     def apps
       @apps ||= load_apps
-    end
-
-    def app_names
-      apps.map(&:name)
     end
 
     def group_names

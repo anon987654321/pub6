@@ -929,7 +929,7 @@ Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from p
 
 ## Active Rails refinements
 
-The 2 active entries are owned by [RAILS/refinements.yml](../RAILS/refinements.yml). Reconcile source and rendered evidence there, not in a duplicate checklist. See [RAILS backlog](../RAILS/TODO.md).
+[RAILS/refinements.yml](../RAILS/refinements.yml) owns active entries; none remain. Reconcile source and rendered evidence there, not in a duplicate checklist. See [RAILS backlog](../RAILS/TODO.md).
 
 ## Product horizon (aspirational; reconcile overlapping or already implemented slices)
 

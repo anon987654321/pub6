@@ -114,8 +114,7 @@ module Master
           end
         end
 
-        # One fixed gain from the measured peak: deterministic, for the reason voice.yml gives for refusing
-        # loudnorm.
+        # One fixed gain from the measured peak, so the render stays deterministic.
         def normalise(stereo, ceiling_dbfs)
           peak = stereo.flatten.map(&:abs).max
           return stereo unless peak.positive?
