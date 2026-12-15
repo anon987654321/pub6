@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "open3"
+require "shellwords"
 
 class TestMaintenanceCoordination < Minitest::Test
   BIN = File.expand_path("../../OPENBSD/mirror/usr/local/bin", __dir__)
@@ -51,6 +53,29 @@ class TestMaintenanceCoordination < Minitest::Test
         assert_match(/restart failed\z/, attempts.fetch(0))
       end
     end
+  end
+
+  # The helper reads the load through the sourcing script's at_least. Without
+  # one, ksh reports it missing and the cleanup returns success having done nothing.
+  def test_emergency_relief_runs_the_stale_worker_cleanup
+    source = File.read(File.join(BIN, "emergency_cpu.sh"))
+    helper = File.expand_path("../libexec/stale_ci_cleanup.ksh", BIN)
+    load_helper = source[/^GUARD_HELPER=.*?^fi\n/m].sub(/^GUARD_HELPER=.*/) { "GUARD_HELPER=#{helper.shellescape}" }
+    cleanup = source[/^echo "=== kill stale CI.*?^fi\n/m]
+    script = "set -euo pipefail\nlogger() { :; }\npkill() { print -r -- \"pkill $*\"; }\n#{load_helper}#{cleanup}"
+    output, status = Open3.capture2e("ksh", "-c", script)
+    assert status.success?, output
+    assert_includes output, "pkill -f bin/rails test"
+  end
+
+  def test_process_ids_expand_in_lock_and_staging_names
+    assert_includes File.read(File.join(BIN, "renew-certs.sh")), '"pid=$$ started='
+    assert_includes File.read(File.expand_path("../libexec/rails-sync.ksh", BIN)), "archive_root=$target/.archive.$$\n"
+  end
+
+  # OpenBSD ksh reads 08 as octal and stops: a load of 1.08 ended the whole watch.
+  def test_load_fractions_are_read_as_decimal
+    assert_includes File.read(File.join(BIN, "pub5-alert")), 'load1=$(( ip * 100 + 10#$fp ))'
   end
 
   def test_uptime_reads_current_checkout_and_refuses_unknown_inventory
