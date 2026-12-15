@@ -60,7 +60,8 @@ class CiGuardTest < Minitest::Test
         "-e", 'Master::RailsCI.freeze_bundle!(ARGV.fetch(0)); puts ENV.values_at("BUNDLE_GEMFILE", "BUNDLE_FROZEN")', directory
       )
       assert status.success?, output
-      assert_equal [File.join(directory, "Gemfile"), "true"], output.lines.map(&:chomp)
+      # macOS keeps its temp directory behind a symlink, and chdir resolves it.
+      assert_equal [File.join(File.realpath(directory), "Gemfile"), "true"], output.lines.map(&:chomp)
     end
   end
 
