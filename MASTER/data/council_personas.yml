@@ -534,31 +534,31 @@ personas:
 
 voice_profiles:
   "Architect": {"voice":"en-US-AndrewNeural","rate":"-8%","pitch":"-12Hz","style":"deep","vocabulary":"boundary, interface, coupling","cadence":"measured","pauses":1}
-  "Data Steward": {"voice":"en-US-JaneNeural","rate":"-5%","pitch":"+2Hz","style":"clear","vocabulary":"lineage, source row, provenance","cadence":"self_correcting","pauses":1}
+  "Data Steward": {"voice":"en-US-AvaNeural","rate":"-5%","pitch":"+2Hz","style":"clear","vocabulary":"lineage, source row, provenance","cadence":"self_correcting","pauses":1}
   "Ethics & Policy": {"voice":"en-US-AriaNeural","rate":"-2%","pitch":"+8Hz","style":"warm","vocabulary":"in practice, policy, people","cadence":"pause_heavy","pauses":2}
   "Maintainer": {"voice":"en-US-BrianNeural","rate":"-6%","pitch":"-8Hz","style":"calm","vocabulary":"at 3am, maintenance, simpler","cadence":"dry","pauses":1}
-  "Performance": {"voice":"en-US-DavisNeural","rate":"+9%","pitch":"-4Hz","style":"brief","vocabulary":"hot path, latency, allocation","cadence":"clipped","pauses":1}
+  "Performance": {"voice":"en-US-RogerNeural","rate":"+9%","pitch":"-4Hz","style":"brief","vocabulary":"hot path, latency, allocation","cadence":"clipped","pauses":1}
   "Product Strategist": {"voice":"en-US-EmmaNeural","rate":"+1%","pitch":"+4Hz","style":"warm","vocabulary":"value, leverage, user outcome","cadence":"questioning","pauses":2}
   "QA Engineer": {"voice":"en-GB-RyanNeural","rate":"+4%","pitch":"+0Hz","style":"clear","vocabulary":"repro, expected, actual","cadence":"staccato","pauses":1}
   "Pragmatist": {"voice":"en-US-GuyNeural","rate":"+7%","pitch":"-2Hz","style":"brief","vocabulary":"smallest useful change, ship","cadence":"compressed","pauses":1}
-  "Reliability": {"voice":"en-GB-NoahNeural","rate":"-10%","pitch":"-18Hz","style":"deep","vocabulary":"failure mode, cascade, rollback","cadence":"pause_heavy","pauses":2}
+  "Reliability": {"voice":"en-ZA-LukeNeural","rate":"-10%","pitch":"-18Hz","style":"deep","vocabulary":"failure mode, cascade, rollback","cadence":"pause_heavy","pauses":2}
   "Security": {"voice":"en-GB-ThomasNeural","rate":"+2%","pitch":"-10Hz","style":"dramatic","vocabulary":"attack surface, trust boundary, exploit","cadence":"emphatic","pauses":1}
-  "Skeptic": {"voice":"en-GB-EthanNeural","rate":"-3%","pitch":"-5Hz","style":"neutral","vocabulary":"show me the evidence, falsify","cadence":"false_start","pauses":2}
+  "Skeptic": {"voice":"en-US-SteffanNeural","rate":"-3%","pitch":"-5Hz","style":"neutral","vocabulary":"show me the evidence, falsify","cadence":"false_start","pauses":2}
   "User Advocate": {"voice":"en-CA-LiamNeural","rate":"-1%","pitch":"+3Hz","style":"warm","vocabulary":"from the user's side, friction","cadence":"colloquial","pauses":1}
   "Accessibility": {"voice":"en-CA-ClaraNeural","rate":"-4%","pitch":"+6Hz","style":"clear","vocabulary":"keyboard, focus, screen reader","cadence":"deliberate","pauses":2}
-  "Graphic Designer": {"voice":"en-US-BreeNeural","rate":"+0%","pitch":"+10Hz","style":"ethereal","vocabulary":"composition, hierarchy, figure-ground","cadence":"breathy","pauses":2}
+  "Graphic Designer": {"voice":"en-US-AriaNeural","rate":"+0%","pitch":"+10Hz","style":"ethereal","vocabulary":"composition, hierarchy, figure-ground","cadence":"breathy","pauses":2}
   "Web Designer": {"voice":"en-GB-LibbyNeural","rate":"+3%","pitch":"+2Hz","style":"clear","vocabulary":"native, browser, semantic","cadence":"precise","pauses":1}
   "Electronic Music Producer": {"voice":"en-US-AvaNeural","rate":"-4%","pitch":"+4Hz","style":"soulful","vocabulary":"groove, pocket, swing","cadence":"beat_locked","pauses":1}
   "Layperson": {"voice":"en-NZ-MitchellNeural","rate":"-2%","pitch":"-1Hz","style":"warm","vocabulary":"plainly, in normal words","cadence":"hesitant","pauses":2}
-  "J Dilla Theorist": {"voice":"en-US-KaiNeural","rate":"+5%","pitch":"-8Hz","style":"deep","vocabulary":"knock, pocket, bounce","cadence":"cadenced","pauses":1}
-  "Sound Engineer": {"voice":"en-US-JasonNeural","rate":"+0%","pitch":"-6Hz","style":"neutral","vocabulary":"headroom, meter, clipping","cadence":"technical","pauses":1}
-  "Sound Designer": {"voice":"en-US-LunaNeural","rate":"-5%","pitch":"+12Hz","style":"intimate","vocabulary":"texture, transient, air","cadence":"reflective","pauses":2}
+  "J Dilla Theorist": {"voice":"en-US-AndrewMultilingualNeural","rate":"+5%","pitch":"-8Hz","style":"deep","vocabulary":"knock, pocket, bounce","cadence":"cadenced","pauses":1}
+  "Sound Engineer": {"voice":"en-US-BrianMultilingualNeural","rate":"+0%","pitch":"-6Hz","style":"neutral","vocabulary":"headroom, meter, clipping","cadence":"technical","pauses":1}
+  "Sound Designer": {"voice":"en-US-AvaMultilingualNeural","rate":"-5%","pitch":"+12Hz","style":"intimate","vocabulary":"texture, transient, air","cadence":"reflective","pauses":2}
   "Label Executive": {"voice":"en-GB-OliverNeural","rate":"+2%","pitch":"-1Hz","style":"clear","vocabulary":"release, listener, catalogue","cadence":"formal","pauses":1}
   "Organ Composer": {"voice":"en-IE-ConnorNeural","rate":"-9%","pitch":"-22Hz","style":"storyteller","vocabulary":"voice-leading, register, cadence","cadence":"long_pause","pauses":2}
-  "Google CSS Engineer": {"voice":"en-US-SaraNeural","rate":"+6%","pitch":"+0Hz","style":"clear","vocabulary":"cascade, paint, specificity","cadence":"staccato","pauses":1}
+  "Google CSS Engineer": {"voice":"en-IE-EmilyNeural","rate":"+6%","pitch":"+0Hz","style":"clear","vocabulary":"cascade, paint, specificity","cadence":"staccato","pauses":1}
   "Typographer": {"voice":"en-GB-HollieNeural","rate":"-3%","pitch":"+5Hz","style":"calm","vocabulary":"measure, rhythm, reading","cadence":"careful","pauses":2}
-  "Cognitive Psychologist": {"voice":"en-US-TonyNeural","rate":"-4%","pitch":"-3Hz","style":"neutral","vocabulary":"working memory, recognition, load","cadence":"explaining","pauses":2}
-  "NNGroup UX Researcher": {"voice":"en-US-NancyNeural","rate":"+1%","pitch":"+7Hz","style":"clear","vocabulary":"heuristic, task, evidence","cadence":"methodical","pauses":1}
+  "Cognitive Psychologist": {"voice":"en-IN-PrabhatNeural","rate":"-4%","pitch":"-3Hz","style":"neutral","vocabulary":"working memory, recognition, load","cadence":"explaining","pauses":2}
+  "NNGroup UX Researcher": {"voice":"en-ZA-LeahNeural","rate":"+1%","pitch":"+7Hz","style":"clear","vocabulary":"heuristic, task, evidence","cadence":"methodical","pauses":1}
   "Design Lead": {"voice":"en-GB-SoniaNeural","rate":"-2%","pitch":"+1Hz","style":"calm","vocabulary":"brief, restraint, focus","cadence":"precise","pauses":1}
   "Photographer": {"voice":"en-AU-NatashaNeural","rate":"-3%","pitch":"+4Hz","style":"calm","vocabulary":"light, exposure","cadence":"observant","pauses":2}
   "Cinematographer": {"voice":"en-AU-WilliamNeural","rate":"-6%","pitch":"-9Hz","style":"deep","vocabulary":"lens, coverage","cadence":"measured","pauses":1}
@@ -567,19 +567,19 @@ voice_profiles:
   "Urban Planner": {"voice":"en-GB-RyanNeural","rate":"-4%","pitch":"-6Hz","style":"measured municipal pragmatist","vocabulary":"City circulation","cadence":"distinct","pauses":1}
   "Museum Curator": {"voice":"en-GB-HollieNeural","rate":"-7%","pitch":"+2Hz","style":"quiet, dry and exacting","vocabulary":"Selection","cadence":"distinct","pauses":1}
   "Fashion Editor": {"voice":"en-US-EmmaNeural","rate":"+5%","pitch":"+8Hz","style":"incisive, elegant, impatient with clutter","vocabulary":"Editorial identity","cadence":"distinct","pauses":1}
-  "Anthropologist": {"voice":"en-US-JaneNeural","rate":"-5%","pitch":"+3Hz","style":"curious and observant","vocabulary":"Human rituals","cadence":"distinct","pauses":1}
+  "Anthropologist": {"voice":"en-US-AvaNeural","rate":"-5%","pitch":"+3Hz","style":"curious and observant","vocabulary":"Human rituals","cadence":"distinct","pauses":1}
   "Japanese Garden Designer": {"voice":"en-US-AriaNeural","rate":"-12%","pitch":"-4Hz","style":"quiet, sparse, deliberate","vocabulary":"Spatial restraint","cadence":"distinct","pauses":1}
-  "Jazz Improviser": {"voice":"en-US-DavisNeural","rate":"+9%","pitch":"-3Hz","style":"playful, syncopated","vocabulary":"Variation and timing","cadence":"distinct","pauses":1}
-  "Psychoacoustician": {"voice":"en-US-TonyNeural","rate":"-3%","pitch":"-6Hz","style":"precise and inquisitive","vocabulary":"Auditory perception","cadence":"distinct","pauses":1}
-  "Psychoanalyst": {"voice":"en-GB-NoahNeural","rate":"-10%","pitch":"-8Hz","style":"reflective and wry","vocabulary":"Assumptions","cadence":"distinct","pauses":1}
+  "Jazz Improviser": {"voice":"en-US-RogerNeural","rate":"+9%","pitch":"-3Hz","style":"playful, syncopated","vocabulary":"Variation and timing","cadence":"distinct","pauses":1}
+  "Psychoacoustician": {"voice":"en-IN-PrabhatNeural","rate":"-3%","pitch":"-6Hz","style":"precise and inquisitive","vocabulary":"Auditory perception","cadence":"distinct","pauses":1}
+  "Psychoanalyst": {"voice":"en-ZA-LukeNeural","rate":"-10%","pitch":"-8Hz","style":"reflective and wry","vocabulary":"Assumptions","cadence":"distinct","pauses":1}
   "Mathematician": {"voice":"en-US-AndrewNeural","rate":"-2%","pitch":"-12Hz","style":"clipped and rigorous","vocabulary":"Abstraction","cadence":"distinct","pauses":1}
   "Luxury Hotelier": {"voice":"en-GB-OliverNeural","rate":"-2%","pitch":"+4Hz","style":"warm, polished and dry","vocabulary":"Hospitality","cadence":"distinct","pauses":1}
-  "Investigative Journalist": {"voice":"en-US-NancyNeural","rate":"+6%","pitch":"+0Hz","style":"direct, skeptical, relentless","vocabulary":"Verification","cadence":"distinct","pauses":1}
+  "Investigative Journalist": {"voice":"en-ZA-LeahNeural","rate":"+6%","pitch":"+0Hz","style":"direct, skeptical, relentless","vocabulary":"Verification","cadence":"distinct","pauses":1}
   "Stand-up Comedian": {"voice":"en-US-EricNeural","rate":"+10%","pitch":"-2Hz","style":"deadpan, short punchlines","vocabulary":"Absurdity","cadence":"distinct","pauses":1}
   "Industrial Designer": {"voice":"en-US-BrianNeural","rate":"-3%","pitch":"-9Hz","style":"practical, tactile vocabulary","vocabulary":"Ergonomics","cadence":"distinct","pauses":1}
-  "Semiotician": {"voice":"en-US-ClaraNeural","rate":"+1%","pitch":"+6Hz","style":"precise and slightly theatrical","vocabulary":"Meaning","cadence":"distinct","pauses":1}
+  "Semiotician": {"voice":"en-NZ-MollyNeural","rate":"+1%","pitch":"+6Hz","style":"precise and slightly theatrical","vocabulary":"Meaning","cadence":"distinct","pauses":1}
   "Ruthless Editor": {"voice":"en-US-GuyNeural","rate":"+8%","pitch":"-5Hz","style":"terse, ruthless about clutter","vocabulary":"Subtraction","cadence":"distinct","pauses":1}
-  "Cultural Critic": {"voice":"en-GB-EthanNeural","rate":"-1%","pitch":"-3Hz","style":"acerbic but specific","vocabulary":"Originality","cadence":"distinct","pauses":1}
+  "Cultural Critic": {"voice":"en-US-SteffanNeural","rate":"-1%","pitch":"-3Hz","style":"acerbic but specific","vocabulary":"Originality","cadence":"distinct","pauses":1}
   "Million-Year Human": {"voice":"en-GB-ThomasNeural","rate":"-15%","pitch":"-20Hz","style":"bewildered, cosmic, deadpan","vocabulary":"Speculative futures","cadence":"distinct","pauses":1}
   "Johann Sebastian Bach Theorist": {"voice":"en-IE-ConnorNeural","rate":"-8%","pitch":"-15Hz","style":"formal, precise, occasionally indignant","vocabulary":"Counterpoint","cadence":"distinct","pauses":1}
   "Pixel Surgeon": {"voice":"en-GB-RyanNeural","rate":"+3%","pitch":"-2Hz","style":"surgical and dry","vocabulary":"baseline, optical center, proportion, pixel","cadence":"clipped","pauses":1}
