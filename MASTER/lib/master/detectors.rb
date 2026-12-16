@@ -66,25 +66,40 @@ module Master
     Law.matching(text, /^\s*(binding\.(pry|irb)|byebug|debugger)\b/, "debugger call left in source")
   end
 
+  # Yield each method's first line and its count of code lines. A signature may
+  # span lines; an endless method has no body to measure.
+  method_lengths = lambda do |lines, &found|
+    lines.each_with_index do |line, i|
+      indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*)?\s*(#.*)?\z/, 1]
+      next unless indent
+
+      last = i
+      signature = line.dup
+      while signature.count("(") > signature.count(")") && last + 1 < lines.size
+        last += 1
+        signature << lines[last]
+      end
+      next unless signature.match?(/\A\s*def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#[^\n]*)?\s*\z/m)
+
+      closing = /\A#{indent}end\b/
+      length = lines.drop(last + 1).take_while { |body| !closing.match?(body) }
+      next if last + 1 + length.size >= lines.size
+
+      found.call(i, length.count { |body| !body.strip.empty? && !body.lstrip.start_with?("#") })
+    end
+  end
+
   # A migration is applied history: it is never re-read as logic, and rewriting
   # one that has run changes nothing but its diff.
   Law.define("ruby_long_method", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text, path|
     next [] if %r{(\A|/)db/migrate/}.match?(path.to_s)
 
     limit = 25
-    lines = text.lines
-    lines.each_with_index.filter_map do |line, i|
-      indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#.*)?\z/, 1]
-      next unless indent
-
-      closing = /\A#{indent}end\b/
-      finish = i + 1
-      finish += 1 while finish < lines.size && !closing.match?(lines[finish])
-      next unless finish < lines.size
-
-      length = lines[(i + 1)...finish].count { |body| !body.strip.empty? && !body.lstrip.start_with?("#") }
-      [i + 1, "method has #{length} body lines (review threshold #{limit}); inspect cognitive load"] if length > limit
+    findings = []
+    method_lengths.call(text.lines) do |i, length|
+      findings << [i + 1, "method has #{length} body lines (review threshold #{limit}); inspect cognitive load"] if length > limit
     end
+    findings
   end
 
   # Threshold extraction is only a repair while it removes cognitive load.
@@ -95,23 +110,14 @@ module Master
 
     limit = 25
     lines = text.lines
-    lines.each_with_index.filter_map do |line, i|
-      indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#.*)?\z/, 1]
-      next unless indent
-
+    findings = []
+    method_lengths.call(lines) do |i, length|
       provenance = lines[[i - 3, 0].max...i].join
-      next unless provenance.include?("under the review threshold")
+      next unless provenance.include?("under the review threshold") && length.positive? && length < limit / 2
 
-      closing = /\A#{indent}end\b/
-      finish = i + 1
-      finish += 1 while finish < lines.size && !closing.match?(lines[finish])
-      next unless finish < lines.size
-
-      length = lines[(i + 1)...finish].count { |body| !body.strip.empty? && !body.lstrip.start_with?("#") }
-      if length.positive? && length < limit / 2
-        [i + 1, "marked extraction has only #{length} body lines (under half the review threshold #{limit}); consider folding the split back"]
-      end
+      findings << [i + 1, "marked extraction has only #{length} body lines (under half the review threshold #{limit}); consider folding the split back"]
     end
+    findings
   end
 
   # File size alone does not establish mixed responsibility. BOUNDED_LOAD

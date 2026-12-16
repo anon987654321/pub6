@@ -22,6 +22,11 @@ module Master
       assert_includes SuiteRun.affected(["tools/rails/operator/release/mirror.rb"]), "test/test_rails_release.rb"
     end
 
+    def test_explicit_map_names_only_files_that_exist
+      paths = SuiteRun::EXPLICIT_MAP.flat_map { |source, suites| [source, *suites] }.uniq
+      assert_empty paths.reject { |path| File.file?(File.join(SuiteRun::ROOT, path)) }
+    end
+
     def test_unmapped_source_is_marked_not_silently_dropped
       assert_equal ["?tools/openbsd/nonexistent.rb"], SuiteRun.affected(["tools/openbsd/nonexistent.rb"])
     end

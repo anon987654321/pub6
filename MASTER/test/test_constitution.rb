@@ -251,6 +251,11 @@ class TestConstitution < Minitest::Test
     end
   end
 
+  def test_every_absolute_law_is_named_at_entry
+    constitution = Master::Constitution.load
+    assert_empty constitution.data.fetch("absolute").keys - Master::Constitution::ENTRY_LAWS
+  end
+
   def test_contract_drift_is_detected
     constitution = Master::Constitution.load
     errors = constitution.contract_errors(read: ->(path) { constitution.agent_contract(path) + "drift" })

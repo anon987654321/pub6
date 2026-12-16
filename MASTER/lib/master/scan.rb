@@ -317,13 +317,14 @@ module Master
       end
       source = File.binread(full).force_encoding(Encoding::UTF_8)
       identities[path] = Digest::SHA256.hexdigest(source)
-      return :skipped unless source.valid_encoding?
-      return :ignored unless source.include?("require_relative")
+      if source.valid_encoding?
+        return :ignored unless source.include?("require_relative")
 
-      syntax = Ripper.sexp(source)
-      return :skipped unless syntax
-
-      syntax
+        syntax = Ripper.sexp(source)
+        return syntax if syntax
+      end
+      skipped << path
+      :skipped
     end
 
     # Method under the review threshold; behavior unchanged; evidence: test_fix.

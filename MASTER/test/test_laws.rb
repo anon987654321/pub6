@@ -154,6 +154,17 @@ class TestLaws < Minitest::Test
     assert_includes findings.first.message, "review threshold"
   end
 
+  def test_method_length_reads_signatures_that_span_lines
+    law = Master::Law::REGISTRY.fetch("ruby_long_method")
+    signature = "  def self.long(first,\n                second: nil, third: call(1))\n"
+    findings = law.check("long.rb", "#{signature}#{"    x = 1\n" * 26}  end\n")
+    assert_equal [1], findings.map(&:line)
+    assert_includes findings.first.message, "26 body lines"
+    assert_empty law.check("short.rb", "#{signature}#{"    x = 1\n" * 25}  end\n")
+    endless = "  def pair(first,\n           second) = [first, second]\n"
+    assert_empty law.check("endless.rb", "#{endless}#{"  attr_reader :x\n" * 40}end\n")
+  end
+
   def test_migrations_are_history_not_load
     law = Master::Law::REGISTRY.fetch("ruby_long_method")
     long = "def change\n#{"  add_column :a, :b, :string\n" * 30}end\n"

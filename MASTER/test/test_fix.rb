@@ -638,6 +638,15 @@ class TestFix < Minitest::Test
     assert_equal [["RAILS/unit.rb", "BIZ/missing"]], observation.fetch(:missing)
   end
 
+  def test_cross_tree_integration_names_changed_ruby_it_cannot_parse
+    product_tree_fixture
+    File.write(File.join(@dir, "RAILS/unit.rb"), "require_relative '../BIZ/missing'\ndef broken(\n")
+    File.binwrite(File.join(@dir, "STUDIO/unit.rb"), "# \xFF\nrequire_relative '../BIZ/missing'\n")
+    observation = Master::Scan.cross_tree_dependencies(@dir, Master::Fix::TREES)
+    assert_equal %w[RAILS/unit.rb STUDIO/unit.rb], observation.fetch(:skipped)
+    assert_equal "INCONCLUSIVE", Master::Fix.integration_review(@dir, @ledger, StringIO.new).status
+  end
+
   def test_removal_recovery_observes_callers_outside_admitted_tree_and_path
     product_tree_fixture
     File.write(File.join(@dir, "MASTER/other.rb"), "require_relative 'unit'\n")

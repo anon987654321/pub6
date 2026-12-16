@@ -1,9 +1,9 @@
-# MASTER Constitution v1.6.7
+# MASTER Constitution v1.6.8
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.7"
+version: "1.6.8"
 
 identity:
   name: MASTER
@@ -1008,14 +1008,6 @@ elaborations:
       status.values. Animation, colour and cursor motion never carry meaning
       absent from text. Report cause before a reliable recovery action. Omit
       heartbeat noise and decorative hierarchy.
-  CHROME_COPY_CALM:
-    parent: STRUNK_WHITE
-    statement: Interface copy states facts without exclamation marks or hype.
-  ACTION_LABEL_BRIEF:
-    parent: STRUNK_WHITE
-    statement: >-
-      A button or action label is at most three words and leads with the
-      verb.
   BRINGHURST:
     parent: PROPORTION
     statement: >-
@@ -1023,21 +1015,11 @@ elaborations:
       word, line and column spacing; then their hierarchy and relationship to
       images.
     lineage: "Robert Bringhurst, The Elements of Typographic Style"
-  TYPEFACE_PER_ROLE:
-    parent: BRINGHURST
-    statement: >-
-      One sans family sets interface and text. Monospace serves only code,
-      terminal and chat. BIZ may use serifs; a serif pair contrasts clearly.
   NO_FAUX_TYPE:
     parent: BRINGHURST
     statement: >-
       Never stretch letters; every requested variant must exist in the face that
       paints it.
-  EMPHASIS_ONE_DEVICE:
-    parent: BRINGHURST
-    statement: >-
-      Emphasis uses one device at a time; bold and italic are never
-      combined, and underline is reserved for links.
   PROPORTION:
     statement: >-
       Preserve meaningful differences in magnitude, grouping and visual weight.
@@ -1045,14 +1027,6 @@ elaborations:
       Derive numbers so they can be checked and changed together. Assess
       purpose, whole, groups, elements and details; refine locally only when the
       whole benefits.
-  ONE_PRIMARY_ACTION:
-    parent: PROPORTION
-    statement: >-
-      A view has exactly one primary action, and the eye finds it first.
-  SMALLEST_EFFECTIVE_DIFFERENCE:
-    statement: >-
-      Structure is drawn with the quietest mark that still reads, quieter
-      than the content it frames.
   PROGRESSIVE_DISCLOSURE:
     parent: BOUNDED_LOAD
     statement: >-
