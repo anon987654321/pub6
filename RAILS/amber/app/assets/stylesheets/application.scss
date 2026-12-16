@@ -429,6 +429,11 @@
     .amber_sparkle {
       mask-position: calc(-18 * var(--px)) 0;
     }
+
+    /* Stopped, the streak reads as a scratch. */
+    .amber_magic_shooting_star {
+      display: none;
+    }
   }
 
   .amber_logo_home {
