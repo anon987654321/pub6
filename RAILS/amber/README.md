@@ -556,9 +556,10 @@ truth, verified pixel-equivalent against the browser's own text rendering:
 - The original textPath carrier curve `M50,220 C250,180 750,180 950,220`
   (dropped as dead code from the partial in 8544e23b, still the canonical
   carrier the letters ride).
-- Ink: an animated radial gradient from honey to cognac (#ffcf6b → #f9a826 →
-  #e07a12 → #b4500f, the `--amber-logo-*` values) clipped by the glyph mask. The
-  study plates keep the earlier pastel ink they were reviewed with; the brand-mark exception to the theme palette
+- Ink: an animated radial gradient from honey through sand to mint and ice
+  (#ffc56e → #f8b27c → #dcc8b4 → #93dcc6 → #8ec3ea, the `--amber-logo-*` values)
+  clipped by the glyph mask. The study plates keep the earlier ink they were
+  reviewed with; the brand-mark exception to the theme palette
   ("a brand mark is painted in its own fixed values", `scan:
   intentional-colors` in the partial).
 - Contract test: `RAILS/amber/test/logo_contract_test.rb` — viewBox

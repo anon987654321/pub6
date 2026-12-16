@@ -71,6 +71,16 @@ class LogoContractTest < ActionView::TestCase
     assert_includes second, "b-caprasimo-a"
   end
 
+  test "the dark choice repaints the paper as well as the text" do
+    css = Rails.root.join("app/assets/stylesheets/application.scss").read
+    light = css[/^  body\[data-surface="luxury"\] \{.*?^  \}/m]
+    dark = css[/^  :root\[data-theme="dark"\] body\[data-surface="luxury"\] \{.*?^  \}/m]
+    assert dark, "dark text on an unrepainted white page hides the menu"
+    (light.scan(/--amber-(?:pink|lilac|blue|mint|yellow|ink|muted|rule|danger)[\w-]*(?=:)|--luxury-surface(?=:)/) -
+      dark.scan(/--[\w-]+(?=:)/)).then { |missing| assert_empty missing }
+    assert_match(/\.amber_logo_svg > path \{\s*stroke: var\(--luxury-surface\);/, css)
+  end
+
   test "chrome uses the amber mark, not the shared brgen wordmark" do
     layout = Rails.root.join("app/views/layouts/application.html.erb").read
 
@@ -90,9 +100,13 @@ class LogoContractTest < ActionView::TestCase
     assert_includes css, ".amber_magic_layer"
     assert_includes css, "pointer-events: none"
     assert_includes css, "@media (prefers-reduced-motion: reduce)"
+    # One sprite sheet of five frames, held whole, and a still star for reduced motion.
+    assert_match(/animation: amber-sparkle [\d.]+s steps\(5\) infinite/, css)
+    assert_match(/prefers-reduced-motion: reduce\) \{.*?\.amber_sparkle \{\s*mask-position: calc\(-18/m, css)
+    assert_equal layout[/(\d+)\.times do %><span class="amber_sparkle"/, 1].to_i, css.scan(/\.amber_sparkle:nth-child\(/).size
     # The decorations must never become part of, or style, the canonical SVG.
-    refute_includes logo, "amber-magic"
-    refute_match(/\.amber-magic[^}]*\.amber_logo_svg/m, css)
+    refute_includes logo, "amber_sparkle"
+    refute_match(/\.amber_sparkle[^}]*\.amber_logo_svg/m, css)
   end
 
   test "public brand icons exist with amber palette" do
@@ -105,7 +119,7 @@ class LogoContractTest < ActionView::TestCase
     svg = File.read(root.join("icon.svg"))
     css = Rails.root.join("app/assets/stylesheets/application.scss").read
     ink = css.scan(/--amber-logo-\w+: (#\h{6});/).flatten.map(&:upcase)
-    assert_equal 4, ink.size
+    assert_equal 5, ink.size
     assert_equal ink, svg.scan(/stop-color="(#\h{6})"/).flatten, "the icon and the wordmark share one ink"
     assert_includes svg, "Amber"
     refute_includes svg, "<text", "a font fallback once replaced the Caprasimo letter"

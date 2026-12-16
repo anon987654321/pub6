@@ -297,9 +297,10 @@
     background: radial-gradient(
       circle at var(--gradient-x) var(--gradient-y),
       var(--amber-logo-honey) 0%,
-      var(--amber-logo-amber) 34%,
-      var(--amber-logo-resin) 68%,
-      var(--amber-logo-cognac) 100%
+      var(--amber-logo-apricot) 26%,
+      var(--amber-logo-sand) 48%,
+      var(--amber-logo-mint) 70%,
+      var(--amber-logo-ice) 100%
     );
     animation: moveGradient 24s infinite ease-in-out;
   }
@@ -368,169 +369,46 @@
     z-index: 1;
   }
 
-  .amber_magic_pixel_star,
-  .amber_magic_sakura,
-  .amber_magic_shooting_star {
-    position: absolute;
-    display: block;
-    pointer-events: none;
-  }
+    /* One sheet of five 9 by 9 frames: dot, plus, star, burst, dark. steps() holds
+       each frame whole, the way a sprite blinks on an old console. */
+    .amber_sparkle {
+      --px: 3px;
+      position: absolute;
+      inline-size: calc(9 * var(--px));
+      block-size: calc(9 * var(--px));
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2045%209%27%20shape-rendering=%27crispEdges%27%3E%3Cpath%20d=%27M4%204h1v1h-1zM13%203h1v1h-1zM13%204h1v1h-1zM13%205h1v1h-1zM12%204h1v1h-1zM14%204h1v1h-1zM22%200h1v1h-1zM22%201h1v1h-1zM22%202h1v1h-1zM22%203h1v1h-1zM22%204h1v1h-1zM22%205h1v1h-1zM22%206h1v1h-1zM22%207h1v1h-1zM22%208h1v1h-1zM18%204h1v1h-1zM19%204h1v1h-1zM20%204h1v1h-1zM21%204h1v1h-1zM23%204h1v1h-1zM24%204h1v1h-1zM25%204h1v1h-1zM26%204h1v1h-1zM21%203h1v1h-1zM23%203h1v1h-1zM21%205h1v1h-1zM23%205h1v1h-1zM31%200h1v1h-1zM31%201h1v1h-1zM31%207h1v1h-1zM31%208h1v1h-1zM27%204h1v1h-1zM28%204h1v1h-1zM34%204h1v1h-1zM35%204h1v1h-1zM29%202h1v1h-1zM33%202h1v1h-1zM29%206h1v1h-1zM33%206h1v1h-1z%27/%3E%3C/svg%3E") 0 0 / calc(45 * var(--px)) calc(9 * var(--px)) no-repeat;
+      animation: amber-sparkle 2.8s steps(5) infinite;
+    }
 
-  .amber_magic_pixel_star {
-    inline-size: 4px;
-    block-size: 4px;
-    background: var(--amber-magic-peach);
-    outline: 4px solid var(--amber-magic-lilac);
-    animation: amber-pixel-twinkle 4.8s steps(2, end) infinite;
-  }
-
-  /* The quincunx arms are painted as two hard-stop bars, flat like the centre
-     square; box-shadow is barred from first-party UI. */
-  .amber_magic_pixel_star::before,
-  .amber_magic_pixel_star::after {
-    content: "";
-    position: absolute;
-    background: linear-gradient(var(--amber-magic-peach) 0 4px, transparent 4px 16px, var(--amber-magic-peach) 16px 20px);
-  }
-
-  .amber_magic_pixel_star::before {
-    inline-size: 4px;
-    block-size: 20px;
-    inset-block-start: -12px;
-    inset-inline-start: 0;
-  }
-
-  .amber_magic_pixel_star::after {
-    inline-size: 20px;
-    block-size: 4px;
-    inset-block-start: 0;
-    inset-inline-start: -12px;
-    background: linear-gradient(90deg, var(--amber-magic-peach) 0 4px, transparent 4px 16px, var(--amber-magic-peach) 16px 20px);
-  }
-
-  .amber_magic_pixel_star__one {
-    inset-block-start: 24%;
-    inset-inline-start: 12%;
-  }
-
-  .amber_magic_pixel_star__two {
-    inset-block-start: 31%;
-    inset-inline-end: 13%;
-    background: var(--amber-magic-sky);
-    animation-delay: -1.7s;
-  }
-
-  .amber_magic_pixel_star__two::before,
-  .amber_magic_pixel_star__two::after {
-    background: linear-gradient(var(--amber-magic-sky) 0 4px, transparent 4px 12px, var(--amber-magic-sky) 12px 16px);
-  }
-
-  .amber_magic_pixel_star__two::before {
-    inline-size: 4px;
-    block-size: 16px;
-    inset-block-start: -10px;
-    inset-inline-start: 0;
-  }
-
-  .amber_magic_pixel_star__two::after {
-    inline-size: 16px;
-    block-size: 4px;
-    inset-block-start: 0;
-    inset-inline-start: -10px;
-    background: linear-gradient(90deg, var(--amber-magic-sky) 0 4px, transparent 4px 12px, var(--amber-magic-sky) 12px 16px);
-  }
-
-  .amber_magic_pixel_star__three {
-    inset-block-end: 19%;
-    inset-inline-start: 21%;
-    inline-size: 3px;
-    block-size: 3px;
-    background: var(--amber-magic-mint);
-    animation-delay: -3.1s;
-  }
-
-  .amber_magic_pixel_star__three::before,
-  .amber_magic_pixel_star__three::after {
-    background: linear-gradient(var(--amber-magic-mint) 0 3px, transparent 3px 12px, var(--amber-magic-mint) 12px 15px);
-  }
-
-  .amber_magic_pixel_star__three::before {
-    inline-size: 3px;
-    block-size: 15px;
-    inset-block-start: -7.5px;
-    inset-inline-start: 0;
-  }
-
-  .amber_magic_pixel_star__three::after {
-    inline-size: 15px;
-    block-size: 3px;
-    inset-block-start: 0;
-    inset-inline-start: -7.5px;
-    background: linear-gradient(90deg, var(--amber-magic-mint) 0 3px, transparent 3px 12px, var(--amber-magic-mint) 12px 15px);
-  }
-
-  .amber_magic_sakura {
-    inline-size: 5px;
-    block-size: 5px;
-    background: var(--amber-magic-peach);
-    outline: 2px solid var(--amber-magic-outline);
-    animation: amber-petal-drift 12s var(--ease-in-out) infinite;
-  }
-
-  .amber_magic_sakura::before,
-  .amber_magic_sakura::after {
-    content: "";
-    position: absolute;
-  }
-
-  .amber_magic_sakura::before {
-    inline-size: 5px;
-    block-size: 15px;
-    inset-block-start: -10px;
-    inset-inline-start: 0;
-    background: linear-gradient(var(--amber-magic-lilac) 0 5px, transparent 5px 10px, var(--amber-magic-lilac) 10px 15px);
-  }
-
-  .amber_magic_sakura::after {
-    inline-size: 15px;
-    block-size: 5px;
-    inset-block-start: 0;
-    inset-inline-start: -10px;
-    background: linear-gradient(90deg, var(--amber-magic-peach) 0 5px, transparent 5px 10px, var(--amber-magic-peach) 10px 15px);
-  }
-
-  .amber_magic_sakura__one {
-    inset-block-start: 38%;
-    inset-inline-start: 7%;
-  }
-
-  .amber_magic_sakura__two {
-    inset-block-end: 30%;
-    inset-inline-end: 8%;
-    transform: scale(.8);
-    animation-delay: -6s;
-  }
+  .amber_sparkle:nth-child(1) { --px: 4px; inset-block-start: 12%; inset-inline-start: 9%; color: var(--amber-logo-honey); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(2) { --px: 3px; inset-block-start: 30%; inset-inline-start: 20%; color: var(--amber-logo-ice); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(3) { --px: 2px; inset-block-start: 9%; inset-inline-start: 33%; color: var(--amber-logo-mint); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(4) { --px: 3px; inset-block-start: 62%; inset-inline-start: 6%; color: var(--amber-logo-mint); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(5) { --px: 2px; inset-block-start: 74%; inset-inline-start: 17%; color: var(--amber-logo-sand); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(6) { --px: 3px; inset-block-start: 84%; inset-inline-start: 30%; color: var(--amber-logo-honey); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(7) { --px: 2px; inset-block-start: 80%; inset-inline-start: 47%; color: var(--amber-logo-ice); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(8) { --px: 2px; inset-block-start: 10%; inset-inline-start: 58%; color: var(--amber-logo-sand); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(9) { --px: 3px; inset-block-start: 14%; inset-inline-start: 72%; color: var(--amber-logo-mint); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(10) { --px: 4px; inset-block-start: 34%; inset-inline-start: 83%; color: var(--amber-logo-ice); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(11) { --px: 3px; inset-block-start: 58%; inset-inline-start: 92%; color: var(--amber-logo-sand); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(12) { --px: 2px; inset-block-start: 76%; inset-inline-start: 85%; color: var(--amber-logo-honey); animation-delay: -2.1s; }
 
   .amber_magic_shooting_star {
+    position: absolute;
     inset-block-start: 18%;
     inset-inline-end: 28%;
     inline-size: 30px;
     block-size: 2px;
-    background: linear-gradient(90deg, var(--amber-magic-lilac), var(--amber-magic-peach) 65%, transparent);
+    background: linear-gradient(90deg, var(--amber-logo-ice), var(--amber-logo-mint) 65%, transparent);
     transform: rotate(-24deg);
     transform-origin: right center;
     animation: amber-shooting-star 9s steps(8, end) infinite;
     animation-delay: -4s;
   }
 
-  @keyframes amber-pixel-twinkle {
-    0%, 100% { opacity: .35; transform: scale(.75); }
-    50% { opacity: 1; transform: scale(1); }
-  }
-
-  @keyframes amber-petal-drift {
-    0%, 100% { opacity: .65; translate: 0 0; }
-    50% { opacity: 1; translate: 8px 12px; }
+  @keyframes amber-sparkle {
+    to { mask-position: calc(-45 * var(--px)) 0; }
   }
 
   @keyframes amber-shooting-star {
@@ -544,6 +422,10 @@
     .amber_magic_layer *::before,
     .amber_magic_layer *::after {
       animation: none !important;
+    }
+
+    .amber_sparkle {
+      mask-position: calc(-18 * var(--px)) 0;
     }
   }
 
@@ -575,6 +457,11 @@
     width: 100%;
     height: 100%;
     display: block;
+  }
+
+  /* The retro lines are gaps in the ink, so they take the page's own ground. */
+  .amber_logo_svg > path {
+    stroke: var(--luxury-surface);
   }
 
   /* An alternative mark (AmberLogoHelper) fills the same box the canonical
@@ -615,7 +502,7 @@
   }
 
   /* Each link holds the 44px Fitts floor: they are what a thumb hunts for. */
-  .amber_footer_col a {
+  .amber_footer_col :is(a, button) {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-min, 44px);
@@ -2629,27 +2516,20 @@
      wordmark remains untouched; the surrounding system carries the new mood. */
   body[data-surface="luxury"] {
     --amber-pink: #f6d8e7;
-    --amber-pink-strong: #e7a9c8;
     --amber-lilac: #e8def6;
     --amber-blue: #dcecf8;
     --amber-mint: #dff1e7;
     --amber-yellow: #fff0c9;
     --amber-ink: #2d2831;
-    --amber-muted: #746d77;
+    --amber-muted: #665f69;
     --amber-rule: #ebe4ee;
-    /* The amber-magic decoration palette (pixel stars, sakura, shooting star,
-       hero gradient) and the luxury danger pair, named once so the use-sites
-       stop restating the hex (css_constitution magic_hex). */
-    --amber-magic-peach: #ffb999;
-    --amber-magic-lilac: #e6cce6;
-    --amber-magic-mint: #cce6cc;
-    --amber-magic-sky: #99e6e6;
-    --amber-magic-outline: #ffffff;
-    /* The wordmark's ink, light to deep: the stone the shop is named after. */
-    --amber-logo-honey: #ffcf6b;
-    --amber-logo-amber: #f9a826;
-    --amber-logo-resin: #e07a12;
-    --amber-logo-cognac: #b4500f;
+    /* The wordmark's ink and the sparkles round it: the stone the shop is
+       named after, cooling through sand to mint and ice. */
+    --amber-logo-honey: #ffc56e;
+    --amber-logo-apricot: #f8b27c;
+    --amber-logo-sand: #dcc8b4;
+    --amber-logo-mint: #93dcc6;
+    --amber-logo-ice: #8ec3ea;
     --amber-danger-soft: #f2c9c9;
     --amber-danger-ink: #52282b;
     --bg: var(--luxury-surface);
@@ -2663,9 +2543,34 @@
     --text: var(--amber-ink);
     --text-secondary: var(--amber-muted);
     --border: var(--amber-rule);
-    --accent: #a96e96;
+    --accent: #985c84;
     --color-black: var(--amber-ink);
     --color-white: var(--luxury-surface);
+  }
+
+  /* The same names for the dark choice. Without them the page kept its white
+     paper while .theme_root turned the text near-white, and the menu vanished. */
+  :root[data-theme="dark"] body[data-surface="luxury"] {
+    color-scheme: dark;
+    --amber-pink: #3a2530;
+    --amber-lilac: #2e2838;
+    --amber-blue: #1f2d38;
+    --amber-mint: #1f3127;
+    --amber-yellow: #372f1b;
+    --amber-ink: #efefef;
+    --amber-muted: #b3adb6;
+    --amber-rule: #3d3740;
+    --amber-danger-soft: #4a2326;
+    --amber-danger-ink: #f7d5d5;
+    --luxury-surface: #000000;
+    --surface-elevated: #1a171c;
+    --accent: #d3a3c2;
+    --dark-grey: var(--amber-muted);
+  }
+
+  :root[data-theme="dark"] body[data-surface="luxury"] .sidebar .nav_item[aria-current] {
+    color: var(--brand-signal);
+    text-decoration-color: var(--brand-signal);
   }
 
   body[data-surface="luxury"] .amber_editorial_nav {
@@ -2968,102 +2873,6 @@
     }
   }
 
-  /* 8-bit stardust belongs around the logo; the canonical logo artwork stays intact. */
-  .amber_instance__stardust {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .amber_instance__stardust .amber_logo_svg {
-    position: relative;
-    z-index: 1;
-  }
-
-  .amber_logo_stardust {
-    position: absolute;
-    inset: -10%;
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  .amber_stardust_spark,
-  .amber_stardust_speck {
-    position: absolute;
-    display: block;
-    image-rendering: pixelated;
-    pointer-events: none;
-  }
-
-  .amber_stardust_spark {
-    width: 4px;
-    height: 4px;
-    background: currentColor;
-  }
-
-  .amber_stardust_spark::before,
-  .amber_stardust_spark::after {
-    position: absolute;
-    display: block;
-    content: "";
-    background: currentColor;
-  }
-
-  .amber_stardust_spark::before {
-    width: 4px;
-    height: 12px;
-    inset-inline-start: 0;
-    inset-block-start: -4px;
-  }
-
-  .amber_stardust_spark::after {
-    width: 12px;
-    height: 4px;
-    inset-inline-start: -4px;
-    inset-block-start: 0;
-  }
-
-  .amber_stardust_spark__1 { inset-inline-start: 8%; inset-block-start: 40%; color: var(--amber-pink-strong); }
-  .amber_stardust_spark__2 { inset-inline-start: 22%; inset-block-start: 14%; color: var(--amber-lilac); transform: scale(.72); }
-  .amber_stardust_spark__3 { inset-inline-start: 46%; inset-block-start: 2%; color: var(--amber-blue); transform: scale(.58); }
-  .amber_stardust_spark__4 { inset-inline-end: 20%; inset-block-start: 10%; color: var(--amber-pink-strong); transform: scale(.78); }
-  .amber_stardust_spark__5 { inset-inline-end: 8%; inset-block-start: 39%; color: var(--amber-lilac); }
-  .amber_stardust_spark__6 { inset-inline-end: 20%; inset-block-end: 12%; color: var(--amber-mint); transform: scale(.64); }
-  .amber_stardust_spark__7 { inset-inline-start: 25%; inset-block-end: 6%; color: var(--amber-yellow); transform: scale(.52); }
-
-  .amber_stardust_speck {
-    width: 3px;
-    height: 3px;
-    background: currentColor;
-  }
-
-  .amber_stardust_speck__1 { inset-inline-start: 15%; inset-block-start: 28%; color: var(--amber-mint); }
-  .amber_stardust_speck__2 { inset-inline-start: 33%; inset-block-start: 7%; color: var(--amber-pink-strong); }
-  .amber_stardust_speck__3 { inset-inline-end: 32%; inset-block-start: 5%; color: var(--amber-yellow); }
-  .amber_stardust_speck__4 { inset-inline-end: 12%; inset-block-start: 58%; color: var(--amber-blue); }
-  .amber_stardust_speck__5 { inset-inline-end: 36%; inset-block-end: 4%; color: var(--amber-lilac); }
-  .amber_stardust_speck__6 { inset-inline-start: 12%; inset-block-end: 16%; color: var(--amber-pink-strong); }
-  .amber_stardust_speck__7 { inset-inline-start: 41%; inset-block-end: 10%; color: var(--amber-mint); }
-
-  @keyframes amber-stardust-twinkle {
-    0%, 100% { opacity: .55; }
-    50% { opacity: 1; }
-  }
-
-  .amber_stardust_spark__2,
-  .amber_stardust_spark__4,
-  .amber_stardust_speck__1,
-  .amber_stardust_speck__5 {
-    animation: amber-stardust-twinkle 4.8s var(--ease-in-out) infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .amber_stardust_spark__2,
-    .amber_stardust_spark__4,
-    .amber_stardust_speck__1,
-    .amber_stardust_speck__5 {
-      animation: none;
-    }
-  }
   // ---- /amber_late_product_finish ----
 
   @include endgame.amber_precision;

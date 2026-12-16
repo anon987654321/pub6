@@ -81,14 +81,10 @@
 
 <header class="amber_masthead<%= " amber_masthead__home" if home %>">
   <% if home %>
-    <%# Decorative pixel-anime layer is a sibling of the canonical logo link.
+    <%# Decorative 8-bit sparkles; the layer is a sibling of the canonical logo link.
         It cannot mask, filter, transform or otherwise touch the SVG. %>
     <div class="amber_magic_layer" aria-hidden="true">
-      <span class="amber_magic_pixel_star amber_magic_pixel_star__one"></span>
-      <span class="amber_magic_pixel_star amber_magic_pixel_star__two"></span>
-      <span class="amber_magic_pixel_star amber_magic_pixel_star__three"></span>
-      <span class="amber_magic_sakura amber_magic_sakura__one"></span>
-      <span class="amber_magic_sakura amber_magic_sakura__two"></span>
+      <% 12.times do %><span class="amber_sparkle"></span><% end %>
       <span class="amber_magic_shooting_star"></span>
     </div>
   <% end %>
