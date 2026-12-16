@@ -859,6 +859,8 @@ class TestRailsRelease < Minitest::Test
     out = StringIO.new
     runner = FakeHost.new({ /rake verify/ => ["fixture passed", true] })
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: out)
+    subject.instance_variable_set(:@sha, "1" * 40)
+    subject.define_singleton_method(:git) { |*| "100644 blob #{"a" * 40}\tRAILS/city/app.rb\n" }
     attempts = 0
     subject.define_singleton_method(:assert_revision!) do
       attempts += 1
@@ -867,6 +869,7 @@ class TestRailsRelease < Minitest::Test
     apps = Deploy::Inventory.new(root: @root).ordered_apps
     assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.send(:verify_apps!, apps) }
     refute_includes out.string, "PASS"
+    refute File.exist?(File.join(@root, "verified.json")), "rejected verification must not cache a pass"
     assert_equal 1, runner.calls.size
   end
 
