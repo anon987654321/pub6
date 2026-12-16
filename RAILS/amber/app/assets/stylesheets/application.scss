@@ -250,8 +250,11 @@
   }
 
   @keyframes moveGradient {
-    0%, 100% { --gradient-x: 22%; --gradient-y: 12%; }
-    50% { --gradient-x: 78%; --gradient-y: 30%; }
+    0% { --gradient-x: 0%; --gradient-y: 0%; }
+    25% { --gradient-x: 100%; --gradient-y: 0%; }
+    50% { --gradient-x: 100%; --gradient-y: 100%; }
+    75% { --gradient-x: 0%; --gradient-y: 100%; }
+    100% { --gradient-x: 0%; --gradient-y: 0%; }
   }
 
   @keyframes amber-skeleton {
@@ -296,20 +299,19 @@
     height: 100%;
     background: radial-gradient(
       circle at var(--gradient-x) var(--gradient-y),
-      var(--amber-logo-honey) 0%,
-      var(--amber-logo-apricot) 26%,
-      var(--amber-logo-sand) 48%,
-      var(--amber-logo-mint) 70%,
-      var(--amber-logo-ice) 100%
+      var(--amber-logo-peach) 0%,
+      var(--amber-logo-lilac) 33%,
+      var(--amber-logo-mint) 66%,
+      var(--amber-logo-sky) 100%
     );
-    animation: moveGradient 24s infinite ease-in-out;
+    animation: moveGradient 20s infinite var(--ease-out, cubic-bezier(0.25, 0.1, 0.25, 1));
   }
 
   @media (prefers-reduced-motion: reduce) {
     .animated_gradient {
       animation: none;
-      --gradient-x: 22%;
-      --gradient-y: 12%;
+      --gradient-x: 50%;
+      --gradient-y: 50%;
     }
   }
 
@@ -381,18 +383,18 @@
       animation: amber-sparkle 2.8s steps(5) infinite;
     }
 
-  .amber_sparkle:nth-child(1) { --px: 4px; inset-block-start: 12%; inset-inline-start: 9%; color: var(--amber-logo-honey); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(2) { --px: 3px; inset-block-start: 30%; inset-inline-start: 20%; color: var(--amber-logo-ice); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(1) { --px: 4px; inset-block-start: 12%; inset-inline-start: 9%; color: var(--amber-logo-peach); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(2) { --px: 3px; inset-block-start: 30%; inset-inline-start: 20%; color: var(--amber-logo-sky); animation-delay: -0.7s; }
   .amber_sparkle:nth-child(3) { --px: 2px; inset-block-start: 9%; inset-inline-start: 33%; color: var(--amber-logo-mint); animation-delay: -1.4s; }
   .amber_sparkle:nth-child(4) { --px: 3px; inset-block-start: 62%; inset-inline-start: 6%; color: var(--amber-logo-mint); animation-delay: -2.1s; }
-  .amber_sparkle:nth-child(5) { --px: 2px; inset-block-start: 74%; inset-inline-start: 17%; color: var(--amber-logo-sand); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(6) { --px: 3px; inset-block-start: 84%; inset-inline-start: 30%; color: var(--amber-logo-honey); animation-delay: -0.7s; }
-  .amber_sparkle:nth-child(7) { --px: 2px; inset-block-start: 80%; inset-inline-start: 47%; color: var(--amber-logo-ice); animation-delay: -1.4s; }
-  .amber_sparkle:nth-child(8) { --px: 2px; inset-block-start: 10%; inset-inline-start: 58%; color: var(--amber-logo-sand); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(5) { --px: 2px; inset-block-start: 74%; inset-inline-start: 17%; color: var(--amber-logo-lilac); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(6) { --px: 3px; inset-block-start: 84%; inset-inline-start: 30%; color: var(--amber-logo-peach); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(7) { --px: 2px; inset-block-start: 80%; inset-inline-start: 47%; color: var(--amber-logo-sky); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(8) { --px: 2px; inset-block-start: 10%; inset-inline-start: 58%; color: var(--amber-logo-lilac); animation-delay: -2.1s; }
   .amber_sparkle:nth-child(9) { --px: 3px; inset-block-start: 14%; inset-inline-start: 72%; color: var(--amber-logo-mint); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(10) { --px: 4px; inset-block-start: 34%; inset-inline-start: 83%; color: var(--amber-logo-ice); animation-delay: -0.7s; }
-  .amber_sparkle:nth-child(11) { --px: 3px; inset-block-start: 58%; inset-inline-start: 92%; color: var(--amber-logo-sand); animation-delay: -1.4s; }
-  .amber_sparkle:nth-child(12) { --px: 2px; inset-block-start: 76%; inset-inline-start: 85%; color: var(--amber-logo-honey); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(10) { --px: 4px; inset-block-start: 34%; inset-inline-start: 83%; color: var(--amber-logo-sky); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(11) { --px: 3px; inset-block-start: 58%; inset-inline-start: 92%; color: var(--amber-logo-lilac); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(12) { --px: 2px; inset-block-start: 76%; inset-inline-start: 85%; color: var(--amber-logo-peach); animation-delay: -2.1s; }
 
   .amber_magic_shooting_star {
     position: absolute;
@@ -400,7 +402,7 @@
     inset-inline-end: 28%;
     inline-size: 30px;
     block-size: 2px;
-    background: linear-gradient(90deg, var(--amber-logo-ice), var(--amber-logo-mint) 65%, transparent);
+    background: linear-gradient(90deg, var(--amber-logo-lilac), var(--amber-logo-peach) 65%, transparent);
     transform: rotate(-24deg);
     transform-origin: right center;
     animation: amber-shooting-star 9s steps(8, end) infinite;
@@ -2523,13 +2525,11 @@
     --amber-ink: #2d2831;
     --amber-muted: #665f69;
     --amber-rule: #ebe4ee;
-    /* The wordmark's ink and the sparkles round it: the stone the shop is
-       named after, cooling through sand to mint and ice. */
-    --amber-logo-honey: #ffc56e;
-    --amber-logo-apricot: #f8b27c;
-    --amber-logo-sand: #dcc8b4;
-    --amber-logo-mint: #93dcc6;
-    --amber-logo-ice: #8ec3ea;
+    /* The wordmark's ink and the sparkles round it. */
+    --amber-logo-peach: #ffb999;
+    --amber-logo-lilac: #e6cce6;
+    --amber-logo-mint: #cce6cc;
+    --amber-logo-sky: #99e6e6;
     --amber-danger-soft: #f2c9c9;
     --amber-danger-ink: #52282b;
     --bg: var(--luxury-surface);

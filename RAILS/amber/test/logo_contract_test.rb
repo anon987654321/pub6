@@ -119,7 +119,7 @@ class LogoContractTest < ActionView::TestCase
     svg = File.read(root.join("icon.svg"))
     css = Rails.root.join("app/assets/stylesheets/application.scss").read
     ink = css.scan(/--amber-logo-\w+: (#\h{6});/).flatten.map(&:upcase)
-    assert_equal 5, ink.size
+    assert_equal %w[#FFB999 #E6CCE6 #CCE6CC #99E6E6], ink
     assert_equal ink, svg.scan(/stop-color="(#\h{6})"/).flatten, "the icon and the wordmark share one ink"
     assert_includes svg, "Amber"
     refute_includes svg, "<text", "a font fallback once replaced the Caprasimo letter"

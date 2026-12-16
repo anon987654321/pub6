@@ -2,11 +2,10 @@
   <title>Amber</title>
   <defs>
     <radialGradient id="amberInk" cx="30%" cy="20%" r="85%">
-      <stop offset="0%" stop-color="#FFC56E"/>
-      <stop offset="26%" stop-color="#F8B27C"/>
-      <stop offset="48%" stop-color="#DCC8B4"/>
-      <stop offset="70%" stop-color="#93DCC6"/>
-      <stop offset="100%" stop-color="#8EC3EA"/>
+      <stop offset="0%" stop-color="#FFB999"/>
+      <stop offset="33%" stop-color="#E6CCE6"/>
+      <stop offset="66%" stop-color="#CCE6CC"/>
+      <stop offset="100%" stop-color="#99E6E6"/>
     </radialGradient>
     <clipPath id="amberDisc"><circle cx="256" cy="256" r="220"/></clipPath>
   </defs>
