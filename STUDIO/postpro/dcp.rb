@@ -63,6 +63,79 @@ module Postpro
       { dimensions:, values: }
     end
 
+    # DNG stores saturation fastest, then hue, then value. Hue coordinates
+    # wrap; saturation and value include both endpoints. See DNG 1.6 and
+    # dng_hue_sat_map / dng_reference in Adobe's SDK.
+    def encoding(name)
+      TABLES.fetch(name)
+      tag = name == :look ? 51108 : 51107
+      return :linear unless @tags.key?(tag)
+      bytes = payload(tag, 4, 4)
+      raise Error, "invalid table encoding count" unless bytes.bytesize == 4
+      case bytes.unpack1(@little ? "V" : "N")
+      when 0 then :linear
+      when 1 then :srgb
+      else raise Error, "unsupported table encoding"
+      end
+    end
+
+    # Diagnostic sampler, not a renderer. Coordinates are already in the
+    # profile's HSV working space and encoding. Hue shifts are signed degrees,
+    # not angles to be independently wrapped during interpolation.
+    def self.sample(table, hue:, saturation:, value:)
+      h_count, s_count, v_count = table.fetch(:dimensions)
+      values = table.fetch(:values)
+      hue = Float(hue)
+      raise Error, "invalid hue" unless hue.finite?
+      h = (hue % 360.0) / 360.0 * h_count
+      s = unit(saturation) * (s_count - 1)
+      v = unit(value) * (v_count - 1)
+      hi = h.floor % h_count
+      si = s.floor
+      vi = v.floor
+      axes = [
+        [[hi, 1 - (h - h.floor)], [(hi + 1) % h_count, h - h.floor]],
+        [[si, 1 - (s - si)], [[si + 1, s_count - 1].min, s - si]],
+        [[vi, 1 - (v - vi)], [[vi + 1, v_count - 1].min, v - vi]],
+      ]
+      result = [0.0, 0.0, 0.0]
+      axes[0].product(axes[1], axes[2]).each do |(hh, hw), (ss, sw), (vv, vw)|
+        index = ((vv * h_count + hh) * s_count + ss) * 3
+        3.times { |channel| result[channel] += values.fetch(index + channel) * hw * sw * vw }
+      end
+      result
+    end
+
+    # Encode only the value coordinate for a 3D lookup. This does not apply
+    # the resulting value scale or convert an RGB image between colour spaces.
+    def self.value_coordinate(value, encoding:)
+      value = unit(value)
+      case encoding
+      when :linear then value
+      when :srgb then value <= 0.0031308 ? 12.92 * value : 1.055 * value**(1.0 / 2.4) - 0.055
+      else raise Error, "unsupported table encoding"
+      end
+    end
+
+    # Piecewise-linear diagnostic curve. Adobe's rendering spline and
+    # channel-preserving tone application are deliberately not implied.
+    def self.curve_value(points, input)
+      input = unit(input)
+      return points.first.last if input <= points.first.first
+      return points.last.last if input >= points.last.first
+      right = points.bsearch_index { |x, _| x >= input }
+      x0, y0 = points.fetch(right - 1)
+      x1, y1 = points.fetch(right)
+      y0 + (y1 - y0) * (input - x0) / (x1 - x0)
+    end
+
+    def self.unit(value)
+      value = Float(value)
+      raise Error, "coordinate outside unit interval" unless value.finite? && value.between?(0, 1)
+      value
+    end
+    private_class_method :unit
+
     private
 
     def slice(offset, length)

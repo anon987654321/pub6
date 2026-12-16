@@ -70,4 +70,48 @@ class TestPostproDCP < Minitest::Test
     assert_raises(DCP::Error) { DCP.new("II" + "\0" * 6) }
     assert_raises(DCP::Error) { DCP.new("x" * (DCP::MAX_BYTES + 1)) }
   end
+  def test_encoding_defaults_and_explicit_values
+    assert_equal :linear, DCP.new(profile(entries)).encoding(:look)
+    assert_equal :srgb, DCP.new(profile(entries + [[51108, 4, [1]]])).encoding(:look)
+    assert_raises(DCP::Error) { DCP.new(profile(entries + [[51108, 4, [2]]])).encoding(:look) }
+    assert_raises(DCP::Error) { DCP.new(profile(entries + [[51108, 4, [0, 1]]])).encoding(:look) }
+  end
+
+  def test_saturation_fastest_and_trilinear_midpoint
+    values = 2.times.flat_map do |v|
+      2.times.flat_map do |h|
+        2.times.flat_map { |s| [100 * v + 10 * h + s, 1.0, 1.0] }
+      end
+    end
+    table = { dimensions: [2, 2, 2], values: }
+    assert_equal [111.0, 1.0, 1.0], DCP.sample(table, hue: 180, saturation: 1, value: 1)
+    assert_equal [55.5, 1.0, 1.0], DCP.sample(table, hue: 90, saturation: 0.5, value: 0.5)
+    assert_equal [55.5, 1.0, 1.0], DCP.sample(table, hue: 270, saturation: 0.5, value: 0.5)
+    assert_equal [55.5, 1.0, 1.0], DCP.sample(table, hue: -90, saturation: 0.5, value: 0.5)
+    assert_equal [0.0, 1.0, 1.0], DCP.sample(table, hue: 360, saturation: 0, value: 0)
+  end
+
+  def test_single_value_and_hue_axes
+    table = DCP.new(profile(entries)).table(:look)
+    assert_equal [2.5, 0.875, 1.125], DCP.sample(table, hue: 123, saturation: 0.5, value: 0.9)
+    assert_raises(DCP::Error) { DCP.sample(table, hue: Float::NAN, saturation: 0, value: 0) }
+    assert_raises(DCP::Error) { DCP.sample(table, hue: 0, saturation: 1.1, value: 0) }
+  end
+
+  def test_value_encoding
+    assert_equal 0.5, DCP.value_coordinate(0.5, encoding: :linear)
+    assert_in_delta 0.73535698, DCP.value_coordinate(0.5, encoding: :srgb), 1e-7
+    assert_in_delta 0.001292, DCP.value_coordinate(0.0001, encoding: :srgb), 1e-9
+    assert_raises(DCP::Error) { DCP.value_coordinate(0.5, encoding: :unknown) }
+  end
+
+  def test_diagnostic_curve
+    points = DCP.new(profile(entries)).tone_curve
+    assert_equal 0.0, DCP.curve_value(points, 0)
+    assert_equal 0.125, DCP.curve_value(points, 0.25)
+    assert_equal 0.625, DCP.curve_value(points, 0.75)
+    assert_equal 1.0, DCP.curve_value(points, 1)
+    assert_raises(DCP::Error) { DCP.curve_value(points, -1) }
+  end
+
 end
