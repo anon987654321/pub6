@@ -97,21 +97,11 @@ module Deploy
 
       return if failed_compile?(build, result, app_name)
 
+      # Git ignores the build, so a checkout never writes it: a source newer than
+      # the build was edited or pulled after it, even in a clean tree.
       build_mtime = File.mtime(build)
-      dirty = dirty_paths
       sources.each do |source|
         next if File.mtime(source) <= build_mtime
-
-        # mtime alone is not evidence. `git checkout`/`pull` rewrites every file
-        # in one pass, so which of two files lands a millisecond later is write
-        # order, not an edit — this reported brgen's _channels.scss (1.3ms) and
-        # _nav_swiper.scss (3.7ms) as newer than a build that in fact contained
-        # both files' selectors verbatim. A source only counts as stale if it is
-        # actually modified in the working tree while the build is not: that is
-        # the real failure (edit the SCSS, forget to rebuild). With a clean tree
-        # the committed build is by construction the one built from the committed
-        # sources, whatever the checkout stamped on them.
-        next if dirty && !(dirty.include?(source) && !dirty.include?(build))
 
         rel = source.sub("#{app_dir}/", "").sub("#{RAILS_ROOT}/", "")
         result.fail("#{app_name}: stale asset build - #{rel} newer than application.css")
@@ -128,8 +118,7 @@ module Deploy
       File.file?(gemfile) && File.read(gemfile).include?('gem "rails-shared"')
     end
 
-    # mtime and dirtiness miss a committed build that no longer matches its
-    # sources: both files are clean and the checkout stamped them together.
+    # mtime misses a build copied or touched after its sources changed.
     # Compare custom-property literals. Interpolated source values (`#{$bg}`)
     # are skipped — those compile to a hex the source never spells, and
     # treating that as drift is why a property-by-property check was
@@ -250,8 +239,8 @@ module Deploy
       return unless File.mtime(sw_source) > File.mtime(sw_build)
 
       # git checkout writes files in path order, so shared/ lands after the app
-      # trees and is newer than every build in a fresh clone. Only an edit the
-      # working tree has and the build lacks is stale, as for the stylesheets.
+      # trees and is newer than every worker in a fresh clone. Workers are
+      # committed, so only an edit the tree has and the worker lacks is stale.
       dirty = dirty_paths
 
       return if dirty && !(dirty.include?(sw_source) && !dirty.include?(sw_build))

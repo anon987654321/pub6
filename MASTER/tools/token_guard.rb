@@ -16,6 +16,8 @@ module Master
   class TokenGuard
     FIXTURES = "MASTER/test/fixtures/"
     LAW = Law.all.find { |law| law.id == "secret_in_source" }
+    # Explicit, so that no local Git setting can hide or rename what is scanned.
+    PLAIN = %w[-p --no-color --no-ext-diff --no-textconv --no-relative --unified=0 --src-prefix=a/ --dst-prefix=b/].freeze
 
     def initialize(range: nil, root: Dir.pwd)
       @range = range
@@ -32,28 +34,24 @@ module Master
 
     private
 
+    # A push publishes every commit, so each is read: comparing only its ends
+    # would miss a credential added by one commit and removed by the next.
     def added_lines
-      diff = @range&.include?("..") ? git("diff", "--no-color", "--unified=0", @range) : diff_for_range
-      parse(diff)
-    end
-
-    def diff_for_range
-      return git("diff", "--cached", "--no-color", "--unified=0") unless @range
-
-      git("log", "-p", "--format=", "--no-color", "--unified=0", @range)
+      diff = if @range
+               git("log", "--format=", "--no-show-signature", "--diff-merges=remerge", *PLAIN, @range)
+             else
+               git("diff", "--cached", *PLAIN)
+             end
+      state = { path: nil, line: nil, in_hunk: false }
+      added = []
+      diff.scrub.each_line { |raw| parse_line(raw, state, added) }
+      added
     end
 
     def git(*args)
-      out, status = Open3.capture2e("git", "-C", @root, *args)
+      out, status = Open3.capture2("git", "-C", @root, "-c", "core.quotePath=false", *args)
       abort("token-guard: git #{args.join(' ')} failed") unless status.success?
       out
-    end
-
-    def parse(diff)
-      state = { path: nil, line: nil, in_hunk: false }
-      added = []
-      diff.each_line { |raw| parse_line(raw, state, added) }
-      added
     end
 
     def parse_line(raw, state, added)
@@ -88,11 +86,11 @@ module Master
       added << [state[:path], state[:line], raw.delete_prefix("+").chomp]
     end
 
+    # Git quotes a name that holds a quote, a backslash or a control character.
     def unquote(raw)
-      path = raw.sub(%r{\Ab/}, "")
-      return path unless path.start_with?('"') && path.end_with?('"')
-
-      path[1..-2].gsub(/\\(["\\])/, '\1').gsub("\\t", "\t").gsub("\\n", "\n")
+      name = raw.chomp("\t")
+      name = name[1..-2].gsub(/\\(["\\])/, '\1').gsub("\\t", "\t").gsub("\\n", "\n") if name.match?(/\A".*"\z/)
+      name.delete_prefix("b/")
     end
 
     def finding(path, line, text)

@@ -21,6 +21,24 @@ class TestMasterRelease < Minitest::Test
     end
   end
 
+  # The fixture checkout holds placeholder bytes; only the real ones show
+  # whether the runtime boots from the files a release carries.
+  def test_released_files_are_enough_to_load_the_runtime
+    checkout = File.expand_path("../..", __dir__)
+    Dir.mktmpdir do |dir|
+      released = Deploy::MasterRelease::REQUIRED | Dir.glob("MASTER/lib/**/*.rb", base: checkout)
+      released.each do |path|
+        target = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(target))
+        FileUtils.cp(File.join(checkout, path), target)
+      end
+      script = "ARGV.each { |path| require path }; Master::Constitution.load.evidence_guide"
+      files = %w[MASTER/lib/master.rb MASTER/lib/master/web.rb].map { |path| File.join(dir, path) }
+      out, status = Open3.capture2e(RbConfig.ruby, "-e", script, *files)
+      assert status.success?, out
+    end
+  end
+
   def test_stage_preserves_committed_lock_bytes
     fixture do |root, output|
       lock = "RAILS/master/Gemfile.lock"

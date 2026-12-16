@@ -73,7 +73,13 @@ class TestVoice < Minitest::Test
     spoken = []
     voice = Master::Voice.new("say", spawner: ->(argv) { spoken << argv && nil })
     voice.speak("Fixed **a.rb**; see `ruby -c`.\n```ruby\nx = 1\n```\nhttps://brgen.no\n\nstatus: PASS")
-    assert_equal [["say", "Fixed a.rb; see."]], spoken
+    assert_equal [["say", "--", "Fixed a.rb; see."]], spoken
+  end
+
+  def test_prose_never_becomes_an_engine_option
+    (Master::Voice::ENGINES - ["edge-tts"]).each do |engine|
+      assert_equal ["--", "-o/tmp/x hello"], Master::Voice.new(engine).speech_argv("-o/tmp/x hello").last(2), engine
+    end
   end
 
   def test_local_transcription_uses_only_private_files_and_argument_vectors

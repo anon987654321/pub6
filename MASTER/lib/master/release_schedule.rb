@@ -22,23 +22,21 @@ module Deploy
       raise ArgumentError, "production host: scheduling prohibited" if Master::ProductionHost.detected?(env: @env)
       raise ArgumentError, "requires an unprivileged macOS login" unless RUBY_PLATFORM.include?("darwin") && !Process.euid.zero?
 
-      FileUtils.mkdir_p(@state_dir, mode: 0o700)
-      state = File.lstat(@state_dir)
-      raise ArgumentError, "unsafe schedule state" unless state.directory? && state.uid == Process.euid && (state.mode & 0o077).zero?
-
-      directory = File.join(Dir.home, "Library", "LaunchAgents")
-      FileUtils.mkdir_p(directory, mode: 0o700)
-      stat = File.lstat(directory)
-      raise ArgumentError, "unsafe LaunchAgents directory" unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
-
-      path = File.join(directory, "#{label}.plist")
+      owned_directory!(@state_dir, 0o077, "schedule state")
+      path = File.join(owned_directory!(File.join(Dir.home, "Library", "LaunchAgents"), 0o022, "LaunchAgents directory"), "#{label}.plist")
       File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o600) do |file|
         file.write(plist)
         file.flush
         file.fsync
       end
-      command!("/usr/bin/plutil", "-lint", path)
-      command!("/bin/launchctl", "bootstrap", "gui/#{Process.euid}", path)
+      begin
+        command!("/usr/bin/plutil", "-lint", path)
+        command!("/bin/launchctl", "bootstrap", "gui/#{Process.euid}", path)
+      rescue ArgumentError, SystemCallError
+        # launchd would load a plist left here at the next login.
+        File.unlink(path)
+        raise
+      end
       @io.puts "schedule0: every #{interval}s #{label}", "schedule0: log #{log_path}",
                "schedule0: disable: launchctl bootout gui/#{Process.euid}/#{label}"
       path
@@ -77,6 +75,14 @@ module Deploy
     end
 
     private
+
+    def owned_directory!(path, forbidden, name)
+      FileUtils.mkdir_p(path, mode: 0o700)
+      stat = File.lstat(path)
+      raise ArgumentError, "unsafe #{name}" unless stat.directory? && stat.uid == Process.euid && (stat.mode & forbidden).zero?
+
+      path
+    end
 
     def interval = INTERVAL
     def command_args(ruby) = [ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--follow"]

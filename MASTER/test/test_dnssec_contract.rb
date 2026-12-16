@@ -627,6 +627,22 @@ class DnssecContractTest < Minitest::Test
     assert_equal "all", release.instance_variable_get(:@name)
   end
 
+  # sh -e ignores a failure before the last &&, so the guard must exit itself.
+  def test_ownership_repair_stops_at_a_symlink
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/zone", "")
+      File.symlink("#{dir}/zone", "#{dir}/link")
+      # A root-owned answer takes the loop's "nothing to repair" path.
+      stat = 'stat() { case "$2" in %u) echo 0;; %l) echo 1;; *) echo 640;; esac; }'
+      exits = %w[zone link].map do |name|
+        script = "#{stat}\n#{release.send(:dns_ownership_repair_loop, "#{dir}/#{name}", "owner")}"
+        Open3.capture2e("/bin/sh", "-ec", script).last.exitstatus
+      end
+      assert_equal [0, 1], exits
+    end
+  end
+
   def test_ingress_preflight_probes_only_changed_routes_once_per_owner_and_backend
     release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
     previous = %(pass request header "Host" value "brgen.no" forward to <brgen>\n)

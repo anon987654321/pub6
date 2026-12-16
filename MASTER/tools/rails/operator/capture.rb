@@ -23,6 +23,9 @@ module Master
     # A long feed runs to twenty screens; eight hid most of brgen's front page.
     MAX_SLICES = 24
     SKIP = %r{/(?:logout|sign_?out|destroy|delete|rails/|cable|assets/|up\z)|\.(?:pdf|xml|json|rss|atom|csv|zip|txt|webmanifest)\z}i
+    # Every name and address a page reaches, redirects included, is this
+    # machine, so neither a capture nor a probe can measure a production server.
+    LOCAL_ONLY = { "host-resolver-rules" => "MAP * 127.0.0.1" }.freeze
     CONSENT = "Avvis valgfrie"
     LAWS = %w[BRINGHURST RAMS NIELSEN REACH STRUNK_WHITE PROSE_COMPOSITION ENGLISH_FIRST].freeze
 
@@ -291,7 +294,7 @@ module Master
     def new_browser
       require "ferrum"
       Ferrum::Browser.new(headless: true, timeout: 60, process_timeout: 60,
-                          browser_options: { "host-resolver-rules" => "MAP #{@domain} 127.0.0.1, MAP *.#{@domain} 127.0.0.1" })
+                          browser_options: LOCAL_ONLY)
     end
 
     def start_server

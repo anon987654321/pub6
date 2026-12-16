@@ -106,7 +106,7 @@ module Deploy
 
     private
 
-    def measured_nothing? = @checks_ran.zero? && !@unchecked.empty?
+    def measured_nothing? = @checks_ran.zero?
 
     # Strict mode fails a check that recorded no failure of its own; say why.
     def render_failed

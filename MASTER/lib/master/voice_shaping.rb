@@ -14,7 +14,7 @@ module Master
         "en" => [
           [/\A(?:certainly|of course|absolutely|great question|sure thing|good question)[!,.]\s*/i, ""],
           [/\b(?:in summary|notably|importantly|it is worth noting that|it's worth noting that|needless to say),?\s*/i, ""],
-          [/\b(?:basically|really)\s+/i, ""],
+          [/\b(?:basically|(?<!not )(?<!n't )(?<!n’t )really)\s+/i, ""],
           [/\bin order to\b/i, "to"], [/\bdue to the fact that\b/i, "because"],
           [/\bat this point in time\b/i, "now"], [/\ba number of\b/i, "several"],
           [/,?\s*(?:as a result|for this reason|accordingly|in effect)\./i, "."],

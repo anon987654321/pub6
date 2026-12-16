@@ -480,7 +480,17 @@ class TestProvider < Minitest::Test
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
-    p = provider(:anthropic, ->(*) { { "stop_reason" => "max_tokens", "content" => [] } })
-    assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
+    %w[max_tokens model_context_window_exceeded refusal].each do |reason|
+      p = provider(:anthropic, ->(*) { { "stop_reason" => reason, "content" => [{ "type" => "text", "text" => "partial" }] } })
+      error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
+      assert_includes error.message, reason
+    end
+  end
+
+  def test_openai_request_without_tools_omits_the_tool_list
+    sent = nil
+    http = ->(_url, body, _headers) { sent = body; { "choices" => [{ "message" => { "content" => "ok" } }] } }
+    provider(:openai, http).chat(system: "S", history: [], tools: [])
+    refute sent.key?(:tools)
   end
 end

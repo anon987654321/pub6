@@ -6,6 +6,13 @@ require_relative "../lib/master/voice_speech"
 class TestVoiceSpeech < Minitest::Test
   Speech = Master::Voice::Speech
 
+  def test_filler_goes_but_a_hedged_negation_keeps_its_meaning
+    assert_equal "It works.", Master::Voice.spoken("It really works.")
+    ["It is not really a bug.", "It doesn't really work.", "It doesn’t really work."].each do |text|
+      assert_equal text, Master::Voice.spoken(text)
+    end
+  end
+
   def test_local_native_engine_and_historical_filter
     Dir.mktmpdir do |dir|
       %w[espeak ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }

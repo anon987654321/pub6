@@ -232,6 +232,14 @@ class TestPublicCompute < Minitest::Test
                    input: [{ role: "user", content: "hello" }], store: false, stream: true }, requests.last[3])
   end
 
+  def test_chatgpt_catalog_without_dns_leaves_the_other_routes
+    env = { "MASTER_CHATGPT_ACCESS_TOKEN" => "fixture", "OPENROUTER_API_KEY" => "fixture" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    compute.stub(:chatgpt_request, ->(*) { raise SocketError, "name resolution failed" }) do
+      assert_equal ["openrouter:openrouter/free"], compute.discover.map(&:label)
+    end
+  end
+
   def test_chatgpt_partial_stream_is_not_a_reply
     compute = Master::PublicCompute.new(env: {}, io: StringIO.new)
     delta = "data: #{JSON.generate(type: "response.output_text.delta", delta: "partial")}\n\n"

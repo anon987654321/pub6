@@ -41,7 +41,7 @@ module Deploy
           expected = Array(spec.fetch("expect_status"))
           result.fail("#{name} #{path}: HTTP #{response.code}, expected #{expected.join('/')}") unless expected.include?(response.code.to_i)
           body = spec["expect_body"]
-          result.fail("#{name} #{path}: missing expected body") if body && !response.body.to_s.include?(body)
+          result.fail("#{name} #{path}: missing expected body") if body && !response.body.to_s.b.include?(body.b)
         end
       end
     rescue Errno::ECONNREFUSED

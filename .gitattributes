@@ -37,8 +37,6 @@ snapshot_*.md -text whitespace=-trailing-space
 *.ico -diff
 
 # GitHub language statistics: generated projections are not handwritten source.
-MASTER/web/public/face.runtime.js linguist-generated=true
-MASTER/web/public/face.css linguist-generated=true
 RAILS/__shared/design_tokens.yml linguist-generated=true
 
 # Third-party source is retained for reproducibility, but is not project code.

@@ -19,6 +19,21 @@ class TestReleaseSchedule < Minitest::Test
     end
   end
 
+  def test_failed_install_leaves_no_agent_for_the_next_login
+    skip "launchd is macOS only" unless RUBY_PLATFORM.include?("darwin")
+    Dir.mktmpdir("master-schedule") do |root|
+      subject = Deploy::ReleaseSchedule.new(root:, state_dir: File.join(root, "state"), env: {}, io: StringIO.new)
+      subject.define_singleton_method(:command!) { |*args| raise ArgumentError, "launchctl refused" if args.first.end_with?("launchctl") }
+      home = ENV["HOME"]
+      ENV["HOME"] = root
+      error = assert_raises(ArgumentError) { subject.install }
+      assert_includes error.message, "launchctl refused"
+      assert_empty Dir.glob(File.join(root, "Library/LaunchAgents/*"))
+    ensure
+      ENV["HOME"] = home
+    end
+  end
+
   def test_launch_agent_has_only_fixed_arguments_and_no_credentials
     Dir.mktmpdir("master-schedule") do |directory|
       # Ruby may sanitize temporary-directory prefixes. Create the literal path.

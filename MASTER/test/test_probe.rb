@@ -12,11 +12,16 @@ class TestProbe < Minitest::Test
     FileUtils.rm_rf(@dir)
   end
 
-  def test_a_named_host_and_its_subdomains_resolve_to_this_machine
-    assert_equal "MAP brgen.no 127.0.0.1, MAP *.brgen.no 127.0.0.1",
-                 Master::Probe.resolver_rules("http://markedsplass.brgen.no:3000/listings")
-    assert_nil Master::Probe.resolver_rules("http://127.0.0.1:3000/")
-    assert_nil Master::Probe.resolver_rules("http://localhost:3000/")
+  def test_every_host_resolves_to_this_machine
+    options = nil
+    launch = ->(**given) { options = given.fetch(:browser_options); raise IOError, "no browser in this test" }
+    require "ferrum"
+    Ferrum::Browser.stub(:new, launch) do
+      %w[http://localhost:3000/ http://192.0.2.1/ http://markedsplass.brgen.no/].each do |url|
+        assert_raises(IOError) { Master::Probe.new(root: @dir, url: url, selectors: [".x"]).run }
+        assert_equal "MAP * 127.0.0.1", options.fetch("host-resolver-rules"), url
+      end
+    end
   end
 
   def test_source_hints_point_at_the_stylesheet_line_that_carries_the_selector
@@ -26,6 +31,7 @@ class TestProbe < Minitest::Test
     assert_equal ["RAILS/city/app/assets/stylesheets/_rail.scss:2"],
                  Master::Probe.source_hints(@dir, "body.market .deal-grid.rail")
     assert_empty Master::Probe.source_hints(@dir, "*, ::before, ::after")
+    assert_empty Master::Probe.source_hints(@dir, "p"), "a tag name is not a letter inside another word"
   end
 
   def test_a_probe_needs_a_url_a_selector_and_a_known_theme

@@ -143,7 +143,9 @@ constitution and starts the command as a nonblocking process, for example:
     export MASTER_RELAY_DIR=$(mktemp -d)
     MASTER/bin/master fix all --free
 
-Use relay:qwen or relay:openhands when that is the actual host. For interactive
+Use relay:qwen or relay:openhands when that is the actual host. A signed-in
+Claude Code session sets relay:claude-opus-5-5 and omits both free-model
+markers; raise MASTER_RELAY_TIMEOUT for long reviews. For interactive
 work run MASTER/bin/master with the same environment instead. While the child
 runs, the existing host agent reads each request-NNNN.json and answers using
 its own model. Write the OpenAI-compatible reply-NNNN.json atomically using
@@ -359,6 +361,17 @@ manually and report it as manual, not as a native /fix receipt. Publish only
 verified changes under the current publication law. Preserve exact diffs and
 record the base revision, test commands, counts and blocked checks.
 
+### Model failover
+
+When an automatically selected local repair lead fails its synthetic repair challenge,
+MASTER checks the remaining installed preferred Ollama models in order (or installed
+local models in sorted order when no preference exists). Each must pass tool,
+full-context and synthetic repair probes before accessing repository content.
+An explicit `MASTER_MODEL` remains pinned. An interrupted repair is not silently
+replayed on another model; its journal remains authoritative. Public gateway
+discovery failures do not hide other public routes. No private repair history is
+sent to public compute.
+
 ## Perceptual review
 
 On an isolated disposable development host, set `MASTER_BROWSER_ISOLATED=1`
@@ -466,9 +479,34 @@ unanimous review. An unchanged rejected patch stops rather than polling for
 a favorable vote. Missing models or failed transports do not trigger retries.
 This is model review, not human approval or proof of independent weights.
 
-## Voice sound
+Set `MASTER_FIX_MAX_PASSES` to an explicit positive integer to adjust the repair
+safety budget. Repeated source identities and unchanged plateaus still stop the
+run; hitting the configured ceiling remains INCONCLUSIVE.
 
-Read the constitution aloud from its canonical source. On macOS:
+After the ordinary repair reaches verified convergence, pub6 scopes enter a
+separate cosmetic review within the same pass budget. It uses the same scoped
+writes and evidence gates. A changed finish returns to ordinary repair and
+verification; an unchanged, verified finish may close. No extra command.
+
+Consequential /fix reviews convene six relevant personas from
+`data/council_personas.yml`, with individual observations followed by peer
+replies. Each advisory stage allows at most twelve calls and 120 seconds.
+The complete registry remains available to explicitly scoped callers.
+The admitted model seats are reused serially; persona diversity is not
+independent model identity. The existing candidate and final-diff ballots
+still decide admission. Record incomplete exchanges and retain observations;
+a provider deadline does not prove cancellation or acceptance. Trivial fixes
+still avoid consequential council review.
+
+### Inspect a council
+
+`bin/master council` lists recorded council and visual review receipts in the current repair mission. `bin/master council last` shows the latest review and its linked synthesis basis; choose `rN` for an exact receipt. Add `dialogue` for ordered, attributed recorded proposals, peer critiques, ballots, synthesis and visual observations, or `proposals`, `critiques`, `synthesis` or `evidence` for a specific section. `--session` selects the current CLI process; `--mission ID` selects an earlier private mission. These commands read existing judgments, not hidden model reasoning. No inference, browser access or repair is performed. A successful inspection does not certify the reviewed changes.
+
+## Voice
+
+### Read the constitution aloud
+
+Narrate from the canonical source. On macOS:
 
 ~~~zsh
 ruby MASTER/bin/master prompt --spoken | say
@@ -487,6 +525,8 @@ include the separate law corpus. Use plain prompt or prompt --full for raw text.
 Keep constitutional narration local; do not pass it through conversational
 speech shaping or Edge TTS.
 
+### Chime and local rendering
+
 The historical Lysbue score and Ruby DSP are retained in `data/voice_sound.yml`
 and `lib/master/voice_sound.rb`. The terminal remains silent at startup.
 Use `/chime` for deliberate local playback through afplay or ffplay, or
@@ -501,6 +541,8 @@ and limiter:
 ```zsh
 printf '%s\n' 'MASTER is ready.' | bin/master voice speech ~/Desktop/master.wav en
 ```
+
+### Live speech
 
 When `edge-tts`, FFmpeg and afplay or ffplay are installed, MASTER speaks
 as Christopher (`en-US-ChristopherNeural`) or, for Norwegian, Pernille
@@ -527,15 +569,6 @@ not verified Bergen or Oslo dialect synthesis.
 sending it as conversation, never executing it as a command. Temporary audio and
 transcript files are removed. No cloud recognition, automatic microphone capture
 or production recording. Missing dependencies are INCONCLUSIVE.
-
-Set `MASTER_FIX_MAX_PASSES` to an explicit positive integer to adjust the repair
-safety budget. Repeated source identities and unchanged plateaus still stop the
-run; hitting the configured ceiling remains INCONCLUSIVE.
-
-After the ordinary repair reaches verified convergence, pub6 scopes enter a
-separate cosmetic review within the same pass budget. It uses the same scoped
-writes and evidence gates. A changed finish returns to ordinary repair and
-verification; an unchanged, verified finish may close. No extra command.
 
 ## Web face and ingress
 
@@ -644,6 +677,8 @@ previous release stays as `app.prev`. Pending migrations require explicit
 `--migrate` and a database backup before applying them. Restoring the previous
 application release does not reverse database migrations. MASTER web uses the native staged release and Falcon rehearsal.
 
+### Fleet release
+
 For unattended use from a dedicated, clean off-host checkout:
 
 ```zsh
@@ -663,7 +698,11 @@ sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
-applications. Use /redeploy from the development machine. It follows clean
+applications.
+
+### Redeploy
+
+Use /redeploy from the development machine. It follows clean
 main, prepares missing signed zones, admits ACME and NSD configuration,
 checks public DNS, admits missing certificates and coordinates Rails/relayd
 cutover if necessary before releasing the fleet. If registrar DS publication
@@ -681,6 +720,9 @@ It prints installed and desired SHA-256 values, never file contents.
 Existing preimages are checked against the complete committed path history
 on the development machine, not just recent changes. A matching old blob
 does not authorize firewall, privilege or startup configuration changes.
+
+### Admitted host transitions
+
 Two exact migration transitions are admitted: PF comment-only changes
 (no firewall reload) and removing the obsolete SKIP_MASTER_SCAN doas
 environment variable. The detached worker validates old and new files
@@ -709,6 +751,9 @@ SHA-256 pairs recorded in the release operator. No predecessor checkout,
 network fetch or arbitrary hash approval is required; other bytes remain
 blocked. These exceptions still require the normal syntax, ownership,
 locking, staging and rollback gates.
+
+### Scoped releases
+
 Full release checks readiness before builds and applies changed existing zones
 one at a time, then the mirror and app fleet. A manual full release selects
 the coordinated cutover automatically when an installed app cannot serve
@@ -731,6 +776,9 @@ matching authoritative KSKs; it does not publish them. `/redeploy certificates`
 requests missing certificates after DNSSEC, address and HTTP-01 checks, then
 verifies trust and renewal-safe links without restarting relayd. See OPENBSD/README.md
 for the cutover boundary.
+
+### Mirror transaction and rollback
+
 Existing maintenance scripts, manuals and httpd/relayd
 configuration matching a known committed preimage are eligible. Script syntax
 checks run off-host. The native daemons parse both old and staged configuration
@@ -755,6 +803,9 @@ acknowledgement. Ambiguous launch, a killed
 worker or incomplete rollback keeps the lock for inspection; never delete it
 merely because the workstation disconnected. This is not firewall, SSH or DNSSEC
 activation or a proof of recovery across host reboot.
+
+### Scheduled releases
+
 No schedule is installed on vm23. From a dedicated off-host checkout, a
 workstation scheduler may invoke:
 
@@ -861,7 +912,6 @@ quota usage, billing webhooks, copy-review receipts, pairing, sessions, chat
 history, cancellation, dashboard and event-stream contracts before cutover.
 Proxy checks, native OpenBSD startup and rollback proof remain required.
 
-
 ## Browser acceptance
 
 On an isolated, unprivileged development host with Ruby, WEBrick, Node and
@@ -913,18 +963,7 @@ questions, not policy or verdicts.
 In repair, `evidence-gap: LAW_ID reason` blocks PASS even if closing tests
 succeed. Repair receives the complete governing corpus.
 
-### Model failover
-
-When an automatically selected local repair lead fails its synthetic repair challenge,
-MASTER checks the remaining installed preferred Ollama models in order (or installed
-local models in sorted order when no preference exists). Each must pass tool,
-full-context and synthetic repair probes before accessing repository content.
-An explicit `MASTER_MODEL` remains pinned. An interrupted repair is not silently
-replayed on another model; its journal remains authoritative. Public gateway
-discovery failures do not hide other public routes. No private repair history is
-sent to public compute.
-
-### Public page browsing
+## Public page browsing
 
     MASTER/bin/master browse https://example.org/ --select main
     MASTER/bin/master browse https://example.org/news --select article --next 'a.next' --pages 3
@@ -951,6 +990,9 @@ replay. Cross-origin requests, writes, resource redirects and navigation to
 other documents are refused. The replay records binary/version, source and
 rendered hashes, resource counts and byte totals. The origin changes; sites
 requiring live origin state, cross-origin resources or login may not work.
+
+### Compare extraction engines
+
 Compare static and dynamic extraction from one guarded response:
 
     MASTER/bin/master browse https://example.org/ --engine compare --select main
@@ -961,6 +1003,9 @@ process startup, resource retrieval and DOM extraction. Each admitted replay
 resource carries its URL, byte count and SHA-256. Comparisons do not certify
 content accuracy. Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
 on a machine with private files, credentials or accessible internal services.
+
+### Prepare native browsers
+
 Prepare both pinned native releases with one command:
 
 ```zsh
@@ -992,17 +1037,3 @@ MASTER_BROWSER_ENGINE_SMOKE=1 ruby MASTER/test/test_perception.rb
 Use an egress-denied disposable sandbox for these fixtures. No remote sites,
 credentials or model calls are needed. The fixture verifies actual JavaScript
 execution and native face PNG capture; it does not prove aesthetic acceptance.
-
-Consequential /fix reviews convene six relevant personas from
-`data/council_personas.yml`, with individual observations followed by peer
-replies. Each advisory stage allows at most twelve calls and 120 seconds.
-The complete registry remains available to explicitly scoped callers.
-The admitted model seats are reused serially; persona diversity is not
-independent model identity. The existing candidate and final-diff ballots
-still decide admission. Record incomplete exchanges and retain observations;
-a provider deadline does not prove cancellation or acceptance. Trivial fixes
-still avoid consequential council review.
-
-## Inspect a council
-
-`bin/master council` lists recorded council and visual review receipts in the current repair mission. `bin/master council last` shows the latest review and its linked synthesis basis; choose `rN` for an exact receipt. Add `dialogue` for ordered, attributed recorded proposals, peer critiques, ballots, synthesis and visual observations, or `proposals`, `critiques`, `synthesis` or `evidence` for a specific section. `--session` selects the current CLI process; `--mission ID` selects an earlier private mission. These commands read existing judgments, not hidden model reasoning. No inference, browser access or repair is performed. A successful inspection does not certify the reviewed changes.

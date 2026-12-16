@@ -96,6 +96,9 @@ module Operator
     /x
     OPT_OUT = "chrome_i18n: ok"
 
+    # A call to t or I18n.t, not any name that ends in t: submit( is no translation.
+    TRANSLATED = /(?<!\w)t\(|I18n\.t\b/
+
     # All six categories hold at zero. Zero is a ban, not a target to relax.
     # Measure on a settled tree: concurrent edits cause false regressions.
     BASELINES = {
@@ -189,7 +192,7 @@ module Operator
     def findings_in(path, rules, skip_translated: true)
       lines = File.readlines(path, encoding: "UTF-8")
       lines.each_with_index.filter_map do |line, i|
-        next if skip_translated && (line.include?("t(") || line.include?("I18n.t"))
+        next if skip_translated && line.match?(TRANSLATED)
         next if comment_or_opt_out?(lines, i)
 
         kind, = rules.find { |_, pattern| line.match?(pattern) }

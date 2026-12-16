@@ -15,6 +15,7 @@
 
 require "open3"
 require "fileutils"
+require_relative "../lib/master/production_host"
 
 module Master
   module SuiteRun
@@ -100,6 +101,7 @@ module Master
 end
 
 if $PROGRAM_NAME == __FILE__
+  abort "suite0: production host: tests prohibited" if Master::ProductionHost.detected?
   require "set"
   require "tmpdir"
 

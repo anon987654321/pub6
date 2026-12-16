@@ -466,7 +466,9 @@ module Master
     end
 
     def parse_anthropic(data)
-      raise Error, "provider stopped before completing its reply: max_tokens" if data["stop_reason"] == "max_tokens"
+      if %w[max_tokens model_context_window_exceeded refusal].include?(data["stop_reason"])
+        raise Error, "provider stopped before completing its reply: #{data["stop_reason"]}"
+      end
 
       blocks = data.fetch("content")
       { text: blocks.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n"),
@@ -490,7 +492,9 @@ module Master
         when :tool then messages << { role: "tool", tool_call_id: m[:id], content: m[:result] }
         end
       end
-      body = { model: model, messages: messages, tools: tools.map { |t| { type: "function", function: t } } }
+      body = { model: model, messages: messages }
+      # Compatible services refuse an empty tool list, which every review sends.
+      body[:tools] = tools.map { |t| { type: "function", function: t } } if tools.any?
       # The free router must never fall through to a priced provider.
       if name == "openrouter" && model == "openrouter/free"
         body[:provider] = { max_price: { prompt: 0, completion: 0, request: 0 } }

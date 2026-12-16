@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "json"
-require "uri"
 require_relative "../../tools/rails/operator/capture"
 
 module Master
@@ -27,23 +26,15 @@ module Master
       })
     JS
 
-    # Probes stay on this machine: a named host and its subdomains resolve to
-    # 127.0.0.1, so a probe can never measure a production server.
-    def self.resolver_rules(url)
-      host = URI(url).host.to_s
-      return nil if host.empty? || host == "localhost" || host.match?(/\A127\./)
-
-      apex = host.split(".").last(2).join(".")
-      "MAP #{apex} 127.0.0.1, MAP *.#{apex} 127.0.0.1"
-    end
-
     # Lines in the app's and the shared stylesheets that carry this selector.
     def self.source_hints(root, selector, limit: 3)
       needle = selector.split(",").first.to_s.strip.gsub(/\s+/, " ")
       return [] unless needle.match?(/[.#\[]|\A[a-z]/i) && !needle.start_with?("*")
 
+      before = needle.match?(/\A[a-z]/i) ? /(?<![\w.#-])/ : //
+      whole = /#{before}#{Regexp.escape(needle)}(?![\w-])/
       stylesheets(root).lazy.flat_map do |path, lines|
-        lines.each_with_index.filter_map { |line, index| "#{path}:#{index + 1}" if line.include?(needle) }
+        lines.each_with_index.filter_map { |line, index| "#{path}:#{index + 1}" if line.match?(whole) }
       end.first(limit)
     end
 
@@ -78,12 +69,9 @@ module Master
 
     def new_browser
       require "ferrum"
-      options = {}
-      rules = self.class.resolver_rules(@url)
-      options["host-resolver-rules"] = rules if rules
       # The window is only a host: the viewport is emulated below, because
       # headless Chrome keeps windows at least about 500 pixels wide.
-      Ferrum::Browser.new(headless: true, timeout: 60, window_size: [[@width, 800].max, 900], browser_options: options)
+      Ferrum::Browser.new(headless: true, timeout: 60, window_size: [[@width, 800].max, 900], browser_options: RailsCapture::LOCAL_ONLY)
     end
 
     def open_page(browser)

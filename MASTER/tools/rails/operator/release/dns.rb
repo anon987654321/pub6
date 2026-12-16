@@ -157,7 +157,7 @@ module Deploy
             mode=$(stat -f %Lp "$dir")
             test "$((0$mode & 022))" -eq 0 || exit 1
           done
-          test ! -L #{quoted} && test -f #{quoted}
+          test ! -L #{quoted} && test -f #{quoted} || exit 1
           test "$(stat -f %u #{quoted})" = 0
           test "$(stat -f %z #{quoted})" -le 65536
           test "$(sha256 -q #{quoted})" = '#{hash}'
@@ -548,7 +548,7 @@ module Deploy
     def dns_ownership_repair_loop(files, owner)
       <<~SH
         for file in #{files}; do
-          test ! -L "$file" && test -f "$file" && test "$(stat -f %l "$file")" = 1
+          test ! -L "$file" && test -f "$file" && test "$(stat -f %l "$file")" = 1 || exit 1
           uid=$(stat -f %u "$file")
           mode=$(stat -f %Lp "$file")
           if test "$uid" = 0 && test "$((0$mode & 022))" -eq 0; then
@@ -559,7 +559,7 @@ module Deploy
           before=$(stat -f '%d:%i' "$file")
           hash=$(sha256 -q "$file")
           chown -h 0 "$file"
-          test ! -L "$file" && test -f "$file"
+          test ! -L "$file" && test -f "$file" || exit 1
           test "$(stat -f '%d:%i' "$file")" = "$before"
           test "$(stat -f '%u:%g:%Lp:%l' "$file")" = 0:97:640:1
           test "$(sha256 -q "$file")" = "$hash"
@@ -609,7 +609,7 @@ module Deploy
           test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
           before=$(stat -f '%d:%i' "$dir")
           chown -h 0 "$dir"
-          test ! -L "$dir" && test -d "$dir"
+          test ! -L "$dir" && test -d "$dir" || exit 1
           test "$(stat -f '%d:%i' "$dir")" = "$before"
           test "$(stat -f '%u:%g:%Lp' "$dir")" = 0:97:750
           echo "dns0: reconciled $dir owner 97 -> 0; group 97 and mode 750 retained"

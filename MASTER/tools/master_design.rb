@@ -33,13 +33,8 @@ module Operator
       YAML.safe_load_file(path, aliases: true) || {}
     end
 
-    def blocks(path = tokens_path) = document(path)["tokens"] || {}
-
     def tokens(path = tokens_path) = document(path)["tokens"] || {}
 
-    # Compatibility name retained at the canonical reader: design_system is the token map.
-    def design_system(path = tokens_path) = tokens(path)
-
-    def dig(*keys, path: tokens_path) = blocks(path).dig(*keys.map(&:to_s))
+    def dig(*keys, path: tokens_path) = tokens(path).dig(*keys.map(&:to_s))
   end
 end

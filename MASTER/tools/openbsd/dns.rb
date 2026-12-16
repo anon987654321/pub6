@@ -570,8 +570,6 @@ module StaticDns
     candidates
   end
 
-  # Export only public KSKs confirmed by both authorities. These are proposals
-  # for registrar publication, not evidence of an already complete chain.
   # SOA names are case insensitive; all five numeric fields are unsigned
   # 32-bit values. Matching serials alone cannot prove matching SOAs.
   def canonical_soa(record)
@@ -583,6 +581,8 @@ module StaticDns
     [primary.downcase.delete_suffix("."), contact.downcase.delete_suffix("."), *numbers.map { |value| Integer(value, 10) }]
   end
 
+  # Export only public KSKs confirmed by both authorities. These are proposals
+  # for registrar publication, not evidence of an already complete chain.
   def ds_records(root: ROOT, query: method(:query_authority), domains: zone_declarations(root: root).map(&:first))
     servers = [nameserver(root: root), "ns.hyp.net"]
     domains.flat_map do |domain|

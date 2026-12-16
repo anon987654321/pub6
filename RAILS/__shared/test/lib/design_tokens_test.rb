@@ -9,61 +9,7 @@ require_relative "../../lib/shared/contracts"
 require Shared::Contracts.tool_path("design_tokens")
 
 class DesignTokensTest < Minitest::Test
-  def test_face_root_css_emits_anchors
-    data = DesignTokens.load.fetch("face_root")
-    css = DesignTokens.face_root_css
-
-    assert_includes css, ":root {"
-    data.fetch("anchors").each_key do |key|
-      assert_includes css, "--#{key.to_s.tr('_', '-')}:", "missing face anchor #{key}"
-    end
-  end
-
-  def test_face_root_block_has_generated_markers
-    block = DesignTokens.face_root_block
-
-    assert_includes block, "BEGIN:generated-face-root"
-    assert_includes block, "END:generated-face-root"
-    assert_includes block, "design_tokens.rb generate_face_root_css"
-  end
-
-  def test_sync_face_css_updates_drifted_block
-    data = DesignTokens.load.fetch("face_root")
-    anchors = data.fetch("anchors")
-    key = anchors.keys.first
-    stale = anchors.fetch(key) == "#ffffff" ? "#000000" : "#ffffff"
-
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "face.css")
-      File.write(path, <<~CSS)
-        /* BEGIN:generated-face-root - ruby MASTER/tools/design_tokens.rb generate_face_root_css */
-        :root {
-          --#{key.to_s.tr('_', '-')}: #{stale};
-        }
-        /* END:generated-face-root */
-      CSS
-
-      assert DesignTokens.sync_face_css!(path)
-      body = File.read(path)
-      assert_includes body,
-DesignTokens.face_root_css.lines.grep(/--#{key.to_s.tr('_', '-')}/).first.to_s.strip.split(";").first
-      refute_includes body, stale
-    end
-  end
-
-  def test_face_root_drift_detects_mismatch
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "face.css")
-      File.write(path, <<~CSS)
-        /* BEGIN:generated-face-root - ruby MASTER/tools/design_tokens.rb generate_face_root_css */
-        :root { --c-text: #000000; }
-        /* END:generated-face-root */
-      CSS
-
-      assert DesignTokens.face_root_drift?(path)
-    end
-  end
-  # drift failure is a "you forgot to run the generator", not a bug to debug.
+  # A failure here means the generator was not run, not a bug to debug.
   def test_committed_dialect_scss_anchors_match_design_tokens
     drift = DesignTokens.scss_anchor_drift?
 
@@ -82,7 +28,7 @@ DesignTokens.face_root_css.lines.grep(/--#{key.to_s.tr('_', '-')}/).first.to_s.s
     artifact = YAML.safe_load_file(File.expand_path("../../design_tokens.yml", __dir__), aliases: true)
     assert_equal DesignTokens.load, artifact
   end
-  # into theme-color, which is why it is held equal to the family ground here.
+
   def test_committed_static_tokens_css_matches_master_projection
     path = File.join(DesignTokens::ROOT, "RAILS/__shared/public/styles/tokens.css")
 
@@ -153,7 +99,7 @@ end
     refute DesignTokens.app_owned?(brgen, "font"), "brgen must not own --font"
   end
 
-  def test_signal_and_stillness_is_single_sourced_for_both_css_generators
+  def test_signal_and_stillness_is_single_sourced
     identity = DesignTokens.load.fetch("visual_identity")
 
     assert_equal "signal_and_stillness", identity.fetch("name")
@@ -162,13 +108,8 @@ end
     assert_equal "#50630A", identity.fetch("signal_on_light")
     assert_equal "var(--brand-signal)", DesignTokens.load.dig("face_root", "anchors", "c_accent")
 
-    shared = DesignTokens.static_tokens_css
-    face = DesignTokens.face_root_css
-    %w[brand-signal brand-signal-ink brand-signal-on-light].each do |name|
-      assert_includes shared, "--#{name}:"
-      assert_includes face, "--#{name}:"
-    end
-    assert_includes face, "--c-accent: var(--brand-signal);"
+    css = DesignTokens.static_tokens_css
+    %w[brand-signal brand-signal-ink brand-signal-on-light].each { |name| assert_includes css, "--#{name}:" }
   end
 
   def test_signal_ink_has_adequate_contrast_for_its_intended_surfaces
@@ -192,7 +133,6 @@ end
     scss = File.read(DesignTokens::DIALECT_PATH, encoding: "UTF-8")
 
     assert_includes scss, "$c-accent: oklch(78% 0.10 300),"
-    assert_includes DesignTokens.face_root_css, "--c-accent: var(--brand-signal);"
     assert_nil DesignTokens.scss_anchor_drift?
   end
 

@@ -272,8 +272,10 @@ module Deploy
     def build
       out = "#{@work}/export"
       FileUtils.mkdir_p(out)
-      sh!("export", "sh", "-c", "git -C \"$1\" archive \"$2\" \"$3\" RAILS/__shared | tar -x -C \"$4\"",
-          "sh", @root, @sha, @app.deploy_root, out)
+      # Written to files: a pipeline reports only its last command, so a failed
+      # git archive would pass as an empty or short release.
+      sh!("export", "git", "-C", @root, "archive", "-o", "#{@work}/export.tar", @sha, @app.deploy_root, "RAILS/__shared")
+      sh!("export", "tar", "-xf", "#{@work}/export.tar", "-C", out)
       env = build_env
       sh!("sass", "bin/rails", "dartsass:build", env:, chdir: app_dir)
       sh!("precompile", "bin/rails", "assets:precompile", env:, chdir: app_dir)
@@ -282,14 +284,15 @@ module Deploy
 
       File.write(File.join(app_dir, "REVISION"), "#{@sha}\n")
       sh!("package", "tar", "-C", File.dirname(app_dir), "-czf", "#{@work}/release.tgz", File.basename(app_dir), "__shared")
-      sh!("package", "sh", "-c", "git -C \"$1\" archive --prefix=pub6/ \"$2\" MASTER | gzip > \"$3\"",
-          "sh", @root, @sha, "#{@work}/master.tgz")
+      sh!("package", "git", "-C", @root, "archive", "--prefix=pub6/", "-o", "#{@work}/master.tgz", @sha, "MASTER")
       log "build0: #{manifest.size} assets, release #{File.size("#{@work}/release.tgz") / 1_048_576} MB"
     end
 
     # The build answers in production mode here before vm23 ever runs it.
     def boot_check
-      env = build_env.merge("DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1")
+      # Rails lets DATABASE_URL override database.yml, and this loads a schema.
+      inherited = ENV.keys.grep(/(?:\A|_)DATABASE_URL\z/).to_h { |key| [key, nil] }
+      env = build_env.merge(inherited, "DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1")
       sh!("boot", "bin/rails", "db:schema:load", env:, chdir: app_dir)
       # An empty schema lacks rows an app refuses to serve without (Brgen's
       # cities); the app owns them in db/boot_fixtures.rb, as production does.
@@ -696,12 +699,19 @@ module Deploy
     def transfer
       if remote("cat #{BOX_MASTER}/REVISION 2>/dev/null; true").strip != @sha
         copy("#{@work}/master.tgz", "#{@upload_dir}/master.tgz")
+        # One command per line: sh -e ignores a failure before the last &&.
         remote(<<~SH)
-          doas sh -ec 'cd /home/dev && rm -rf pub6.new && mkdir pub6.new
-          nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C pub6.new && echo #{@sha} > pub6.new/pub6/REVISION
-          chown -R dev:_pub5ci pub6.new && chmod -R u=rwX,go=rX pub6.new
+          doas sh -ec 'cd /home/dev
+          rm -rf pub6.new
+          mkdir pub6.new
+          nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C pub6.new
+          echo #{@sha} > pub6.new/pub6/REVISION
+          chown -R dev:_pub5ci pub6.new
+          chmod -R u=rwX,go=rX pub6.new
           if [ -d pub6 ]; then rm -rf pub6.prev; mv pub6 pub6.prev; fi
-          mv pub6.new/pub6 pub6 && rmdir pub6.new && rm -f #{@upload_dir}/master.tgz'
+          mv pub6.new/pub6 pub6
+          rmdir pub6.new
+          rm -f #{@upload_dir}/master.tgz'
         SH
         log "master0: #{BOX_MASTER} at #{@sha}"
       end
@@ -718,9 +728,14 @@ module Deploy
     # Unpacked beside the live release, with the host's state hard-linked in.
     def stage
       remote(<<~SH)
-        doas sh -ec 'cd /home/#{@name} && rm -rf release.new && mkdir release.new
-        nice -n 10 tar -xzf #{@upload_dir}/app.tgz -C release.new && mv release.new/#{File.basename(@app.deploy_root)} release.new/app
-        chown -R #{@name}:$(id -gn #{@name}) release.new && rm -f #{@upload_dir}/app.tgz && cd app
+        doas sh -ec 'cd /home/#{@name}
+        rm -rf release.new
+        mkdir release.new
+        nice -n 10 tar -xzf #{@upload_dir}/app.tgz -C release.new
+        mv release.new/#{File.basename(@app.deploy_root)} release.new/app
+        chown -R #{@name}:$(id -gn #{@name}) release.new
+        rm -f #{@upload_dir}/app.tgz
+        cd app
         for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done'
       SH
     end
@@ -730,7 +745,7 @@ module Deploy
     # launcher stops here, before the live release is touched.
     def runnable!
       out, ok = @runner.call("ssh", *ssh_args, <<~SH)
-        doas su -m #{@name} -c 'cd #{staged_app} && env HOME=/home/#{@name} RAILS_ENV=production #{bundle_env} sh -c "nice -n 10 /usr/local/bin/bundle check && nice -n 10 /usr/local/bin/bundle exec sh -c \"command -v falcon\""' 2>&1
+        doas su -m #{@name} -c 'cd #{staged_app} && export HOME=/home/#{@name} RAILS_ENV=production #{bundle_env} && nice -n 10 /usr/local/bin/bundle check && nice -n 10 /usr/local/bin/bundle exec sh -c "command -v falcon"' 2>&1
       SH
       return log("bundle0: installed gems resolve; falcon found") if ok
 
@@ -762,7 +777,7 @@ module Deploy
 
     def swap_script
       <<~SH
-        doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app
+        doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app &&
         mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new'
       SH
     end
@@ -1831,9 +1846,14 @@ module Deploy
     # Read-only to the service user, as rc.d/master expects.
     def stage
       remote(<<~SH)
-        doas sh -ec 'cd #{HOME} && rm -rf release.new && mkdir release.new
-        nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C release.new && rm -f #{@upload_dir}/master.tgz
-        echo #{@sha} > release.new/REVISION && chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
+        doas sh -ec 'cd #{HOME}
+        rm -rf release.new
+        mkdir release.new
+        nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C release.new
+        rm -f #{@upload_dir}/master.tgz
+        echo #{@sha} > release.new/REVISION
+        chown -R dev:_pub5ci release.new
+        find release.new -type d -exec chmod 755 {} +'
       SH
     end
 

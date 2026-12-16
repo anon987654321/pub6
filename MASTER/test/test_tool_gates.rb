@@ -235,7 +235,7 @@ class TestToolGates < Minitest::Test
 
   def test_auto_approval_never_reaches_outside_root_or_executes_code
     ["cat ../outside", "cat /etc/hosts", "head ~/.ssh/id_ed25519", "grep -r token ~",
-     "rg --pre=./x.sh hello", "git diff --output=../x", "git log --output=x",
+     "rg --pre=./x.sh hello", "rg --hostname-bin=./x.sh hello", "git diff --output=../x", "git log --output=x",
      "rake test", "rubocop -a", "rspec"].each do |command|
       out = @tools.call("run", { "command" => command })
       assert_match(/error:.*operator did not approve/i, out, command)

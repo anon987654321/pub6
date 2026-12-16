@@ -31,9 +31,8 @@ module Deploy
 
         result.checked!
         versions = migration_versions(app_dir)
-        schema_v = schema_version(app_dir)
-        if versions.any? && schema_v && schema_v != versions.last
-          result.fail("#{app.name}: schema version #{schema_v} != latest migration #{versions.last}")
+        if versions.any? && schema_version(app_dir) != versions.last
+          result.fail("#{app.name}: schema version #{schema_version(app_dir) || 'unreadable'} != latest migration #{versions.last}")
         end
 
         duplicate_create_tables(app_dir, result, app.name)
@@ -140,7 +139,8 @@ module Deploy
     end
 
     def duplicate_columns_per_table(schema_body, result, app_name)
-      schema_body.scan(/create_table\s+"(\w+)".*?do\s*\|t\|(.*?)end/m).each do |table, block|
+      # The block closes at an `end` on its own line; "sender_id" also spells one.
+      schema_body.scan(/create_table\s+"(\w+)".*?do\s*\|t\|(.*?)^\s*end\b/m).each do |table, block|
         counts = Hash.new(0)
         block.scan(/t\.(\w+)\s+"(\w+)"/).each do |_type, column|
           counts[column] += 1

@@ -16,7 +16,7 @@ def usage
     Optional:
       MASTER_RELAY_BACKEND_MODEL   override the model name in each request
       MASTER_RELAY_BACKEND_TIMEOUT seconds per backend call (default 600)
-      MASTER_RELAY_BACKEND_ATTEMPTS retries for 429 and 5xx (default 5)
+      MASTER_RELAY_BACKEND_ATTEMPTS tries per request, the first included (default 5)
       MASTER_RELAY_RETRY_BASE      first backoff in seconds (default 2)
       MASTER_RELAY_POLL            idle poll interval in seconds (default 0.5)
       MASTER_RELAY_MAX_TURNS       stop after N answered requests (default 0)

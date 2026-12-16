@@ -187,7 +187,6 @@ module Master
         dir = File.realpath(dir)
         run_home_capture(app, test, dir)
         captures = VIEWPORTS.map { |width, height| read_home_capture(dir, width, height) }
-        persist_rails_capture(app, captures.fetch(0))
         captures.zip(VIEWPORTS).map { |bytes, viewport| review_capture(bytes, "#{app}:home", viewport) }
       end
       raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
@@ -208,27 +207,6 @@ module Master
 
     def rails_scope_digest(scope)
       fingerprint(scope.sort.to_h { |path| [path, inputs(path).fetch(path)] })
-    end
-
-    def persist_rails_capture(app, bytes)
-      name = app.delete_prefix("RAILS/")
-      target = File.join(@root, "RAILS", "#{name}.png")
-      raise ArgumentError, "unsafe Rails capture target" unless name.match?(/\A[a-z][a-z0-9_]*\z/) &&
-        File.realpath(File.dirname(target)) == File.join(@root, "RAILS")
-      raise ArgumentError, "Rails capture target is symlinked" if File.symlink?(target)
-
-      before = File.file?(target) ? Digest::SHA256.file(target).hexdigest : nil
-      temporary = File.join(File.dirname(target), ".#{name}.png.#{Process.pid}.tmp")
-      raise ArgumentError, "Rails capture temporary path exists" if File.exist?(temporary)
-
-      File.binwrite(temporary, bytes)
-      File.rename(temporary, target)
-      after = Digest::SHA256.file(target).hexdigest
-      @ledger.record(tool: "perceptual_capture_artifact", target: "RAILS/#{name}.png", ok: true,
-                     before: before, after: after,
-                     output: "captured 1280x800 Rails home for #{app}")
-    ensure
-      File.unlink(temporary) if temporary && File.exist?(temporary)
     end
 
     def run_home_capture(app, test, dir)

@@ -69,6 +69,7 @@ class TestSsrfGuard < Minitest::Test
     assert http.use_ssl?
     assert_equal 0, http.max_retries
     assert_equal 3, http.read_timeout
+    refute http.ignore_eof, "a short body must be an error"
     assert_raises(SocketError) { Guard.http_for(URI("https://example.com/"), "10.0.0.1") }
     assert_raises(URI::InvalidURIError) { Guard.http_for(URI("https://example.com:8443/"), "93.184.216.34") }
   end
@@ -81,5 +82,57 @@ class TestSsrfGuard < Minitest::Test
       assert_includes error.message, "refused non-public"
     end
     assert_raises(ArgumentError) { Guard.request(URI("https://example.com/"), get, max_bytes: 0) }
+  end
+
+  # The real client on a loopback socket; only the approved address is replaced.
+  def fetch(reply, **options)
+    server = TCPServer.new("127.0.0.1", 0)
+    worker = Thread.new do
+      socket = server.accept
+      nil until socket.gets.to_s.strip.empty?
+      reply.respond_to?(:call) ? reply.call(socket) : socket.write(reply)
+      socket.close
+    rescue IOError, SystemCallError
+      nil # A refused reply closes the client's end first.
+    end
+    http = Guard.http_for(URI("http://example.com/"), "93.184.216.34")
+    http.ipaddr = "127.0.0.1"
+    http.instance_variable_set(:@port, server.addr.fetch(1))
+    Guard.stub(:pinned_address, "93.184.216.34") do
+      Guard.stub(:http_for, ->(*) { http }) do
+        Guard.request(URI("http://example.com/"), Net::HTTP::Get.new("/"), **options)
+      end
+    end
+  ensure
+    refute http&.started?, "the connection stayed open"
+    server&.close
+    worker&.kill
+    worker&.join
+  end
+
+  def test_a_whole_body_within_the_cap_is_returned
+    response = fetch("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbody", max_bytes: 4)
+    assert_equal "200", response.code
+    assert_equal "body", response.body
+  end
+
+  def test_a_body_past_the_cap_is_refused_whether_or_not_it_is_declared
+    ["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nlarge", "HTTP/1.1 200 OK\r\n\r\nlarge"].each do |reply|
+      error = assert_raises(Guard::ResponseTooLarge) { fetch(reply, max_bytes: 4) }
+      assert_includes error.message, "exceeds 4 bytes"
+    end
+  end
+
+  def test_a_body_shorter_than_declared_is_an_error
+    assert_raises(EOFError) { fetch("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nshort") }
+  end
+
+  def test_a_timeout_names_the_phase_it_stopped
+    silent = ->(_socket) { sleep 5 }
+    stalled = ->(socket) { socket.write("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhalf") && sleep(5) }
+    { silent => "request_and_headers", stalled => "response_body" }.each do |reply, phase|
+      error = assert_raises(Timeout::Error) { fetch(reply, timeout: 0.2) }
+      assert_includes error.message, "exceeded 0.2s during #{phase}"
+    end
   end
 end

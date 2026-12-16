@@ -64,8 +64,7 @@
   }
 }
 /* Spacing, easing, the touch target and the focus ring, from shared_chrome,
-   for the pages that load no app stylesheet (errors.css). Its own block, so
-   the family slice master embeds (the first :root) stays the palette. */
+   for the pages that load no app stylesheet (errors.css). */
 :root {
   --space-1: 0.25rem;
   --space-2: 0.5rem;

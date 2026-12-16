@@ -66,7 +66,7 @@ module Contracts
       output, status = run_bounded(argv, chdir: root)
       raise "STUDIO photograph failed: #{output.lines.last.to_s.strip}" unless status.zero?
 
-      JSON.parse(output)
+      structured_result(output) or raise "STUDIO photograph failed: no structured result"
     end
 
     # MASTER sends a structured capture plan to the same STUDIO boundary used
@@ -88,18 +88,25 @@ module Contracts
     def photograph_api(request, timeout: PHOTOGRAPH_TIMEOUT)
       script = photograph_script or raise "STUDIO photograph entrypoint is unavailable"
       output, status = run_bounded([RbConfig.ruby, script, "api", JSON.generate(request)], chdir: root, timeout:)
-      last = output.lines.map(&:strip).reject(&:empty?).last.to_s
-      response = begin
-        JSON.parse(last)
-      rescue JSON::ParserError
-        nil
-      end
-      unless status.zero? && response.is_a?(Hash) && response["ok"]
-        detail = (response["error"] if response.is_a?(Hash)) || last
+      response = structured_result(output)
+      unless status.zero? && response && response["ok"]
+        detail = (response && response["error"]) || output.lines.map(&:strip).reject(&:empty?).last
         raise "STUDIO photograph failed: #{detail.to_s.empty? ? "exit #{status}" : detail}"
       end
 
       response.fetch("result")
+    end
+
+    # STUDIO prints one JSON object on its own line. Native libraries may warn
+    # on the same stream before or after it, and a warning is not a failure.
+    def structured_result(output)
+      output.lines.reverse_each do |line|
+        value = JSON.parse(line)
+        return value if value.is_a?(Hash)
+      rescue JSON::ParserError
+        next
+      end
+      nil
     end
 
     def run_bounded(argv, chdir:, timeout: PHOTOGRAPH_TIMEOUT)

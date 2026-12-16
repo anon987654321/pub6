@@ -315,6 +315,6 @@ Verify: `ruby MASTER/bin/master agent-contracts --check`.
 
 Project tooling belongs in its owning tree. Keep the five project roots, preserve required behavior and the execution backlog, and remove redundant shims. Do not relocate MASTER dependencies into product trees merely to meet a size target.
 
-Read [MASTER/constitution.yml](MASTER/constitution.yml), [MASTER/AGENTS.md](MASTER/AGENTS.md) and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
+Read [constitution.yml](constitution.yml), this file and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
 
 Follow `MAIN_PUBLICATION_AUTHORITY` in MASTER/constitution.yml for publication. Use main only when authorized; PR-only agents use a dedicated PR branch. No unnecessary branches or worktrees. Keep source local unless explicitly authorized. Do not run /fix or heavy validation on vm23. Do not claim readiness until the real /fix MASTER, /fix RAILS and /fix OPENBSD paths have been exercised and verified. See .github/README.md for the recovery baseline and MASTER/TODO.md for the backlog.

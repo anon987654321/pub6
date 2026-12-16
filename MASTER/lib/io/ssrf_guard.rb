@@ -156,6 +156,8 @@ module Master
           raise SocketError, "Net::HTTP cannot pin remote address" unless http.respond_to?(:ipaddr=)
 
           http.ipaddr = ip.to_s
+          # A body shorter than its declared length is an error, not a result.
+          http.ignore_eof = false
           http.use_ssl = uri.scheme == "https"
           http.max_retries = 0
           http.open_timeout = timeout
@@ -176,53 +178,63 @@ module Master
         raise URI::InvalidURIError, "outbound request needs a clean HTTP/HTTPS URL on its standard port" unless valid_http_uri?(uri)
 
         cap = Integer(max_bytes)
-        seconds = Float(timeout)
-        open_t = Float(open_timeout || seconds)
-        read_t = Float(read_timeout || seconds)
-        write_t = Float(write_timeout || seconds)
         raise ArgumentError, "response byte cap must be positive" unless cap.positive?
-        raise ArgumentError, "request timeout must be finite and positive" unless seconds.finite? && seconds.positive?
-        raise ArgumentError, "socket timeouts must be finite and positive" unless [open_t, read_t, write_t].all? { |value| value.finite? && value.positive? }
 
+        total, *socket = time_limits(timeout, open_timeout, read_timeout, write_timeout)
         address = pinned_address(uri) or raise SocketError, "refused non-public or unresolvable destination: #{uri.host}"
-        http = http_for(uri, address, timeout: [open_t, read_t, write_t].max)
-        http.open_timeout = open_t
-        http.read_timeout = read_t
-        http.write_timeout = write_t
-        response = nil
-        body = +"".b
+        http = http_for(uri, address)
+        http.open_timeout, http.read_timeout, http.write_timeout = socket
+        body = nil
         phase = :connect_tls
-        Timeout.timeout(seconds) do
+        response = Timeout.timeout(total) do
           http.start do |connection|
             phase = :request_and_headers
             connection.request(outbound_request) do |incoming|
-              response = incoming
               phase = :response_body
-              declared = incoming["content-length"].to_s
-              if declared.match?(/\A\d+\z/) && declared.to_i > cap
-                raise ResponseTooLarge, "response body exceeds #{cap} bytes"
-              end
-              incoming.read_body do |chunk|
-                raise ResponseTooLarge, "response body exceeds #{cap} bytes" if body.bytesize + chunk.bytesize > cap
-
-                body << chunk
-              end
+              body = read_capped(incoming, cap)
             end
           end
         end
-        raise IOError, "outbound HTTP returned no response" unless response
-
         response.body = body
         response
       rescue Timeout::Error
         raise Timeout::Error, "outbound request exceeded #{timeout}s during #{phase || :request_setup}"
       ensure
-        begin
-          http.finish if http&.started?
-        rescue IOError, SystemCallError
-          nil
-        end
+        close(http)
       end
+
+      # The total deadline, then the open, read and write limits it defaults.
+      def self.time_limits(total, *socket)
+        limits = [total, *socket.map { |limit| limit || total }].map { |limit| Float(limit) }
+        return limits if limits.all? { |limit| limit.finite? && limit.positive? }
+
+        raise ArgumentError, "request and socket timeouts must be finite and positive"
+      end
+
+      # A declared length is refused before reading; an undeclared or false one
+      # is refused by the chunk that would pass the cap.
+      def self.read_capped(incoming, cap)
+        too_large = ResponseTooLarge.new("response body exceeds #{cap} bytes")
+        declared = incoming["content-length"].to_s
+        raise too_large if declared.match?(/\A\d+\z/) && declared.to_i > cap
+
+        body = +"".b
+        incoming.read_body do |chunk|
+          raise too_large if body.bytesize + chunk.bytesize > cap
+
+          body << chunk
+        end
+        body
+      end
+
+      # A socket the peer already dropped has nothing left to close, and its
+      # error must not replace the request's own.
+      def self.close(http)
+        http.finish if http&.started?
+      rescue IOError, SystemCallError
+        nil
+      end
+      private_class_method :time_limits, :read_capped, :close
 
       def self.blocked_ip?(ip)
         ip = ip.native if ip.respond_to?(:ipv4_mapped?) && ip.ipv4_mapped?

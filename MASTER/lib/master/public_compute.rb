@@ -201,7 +201,7 @@ module Master
       @routes << Provider.new(name: "chatgpt", model: model.fetch("slug"), key: token,
         base: "https://api.openai.com/v1", format: :openai, http: method(:chatgpt_chat),
         timeout: Provider.model_timeout(@env, default: 90))
-    rescue Provider::Error, JSON::ParserError, KeyError, TypeError, NoMethodError, Timeout::Error, SystemCallError, IOError, OpenSSL::SSL::SSLError
+    rescue Provider::Error, JSON::ParserError, KeyError, TypeError, NoMethodError, Timeout::Error, SystemCallError, IOError, SocketError, OpenSSL::SSL::SSLError
       Log.out("model", "chatgpt: authorized model catalog unavailable", io: @io)
     end
     private :add_chatgpt_route
@@ -287,7 +287,7 @@ module Master
     def chatgpt_chat(_url, body, headers)
       messages = body.fetch(:messages)
       unless messages.size == 2 && messages[0][:role] == "system" && messages[1][:role] == "user" &&
-             messages.all? { |message| message[:content].is_a?(String) } && body.fetch(:tools).empty?
+             messages.all? { |message| message[:content].is_a?(String) } && !body.key?(:tools)
         raise Provider::Error, "ChatGPT plan route requires one public message and no tools"
       end
 
@@ -340,7 +340,7 @@ module Master
     # official text model, a server-side deadline and only fixed-origin polling.
     def replicate_chat(_url, body, headers)
       messages = body.fetch(:messages)
-      unless messages.size == 2 && messages[0][:role] == "system" && messages[1][:role] == "user" && body.fetch(:tools).empty?
+      unless messages.size == 2 && messages[0][:role] == "system" && messages[1][:role] == "user" && !body.key?(:tools)
         raise Provider::Error, "replicate requires one public message and no tools"
       end
       input = { prompt: messages[1].fetch(:content), system_prompt: messages[0].fetch(:content) }

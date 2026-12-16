@@ -14,6 +14,7 @@ module Deploy
       MASTER/lib/master.rb MASTER/lib/master/web.rb
       MASTER/constitution.yml MASTER/data/law_evidence.yml
       MASTER/data/receipt_schema.yml MASTER/data/review_evidence_classes.yml
+      MASTER/data/council_personas.yml
       RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
       RAILS/master/Gemfile RAILS/master/Gemfile.lock RAILS/master/Rakefile RAILS/master/bin/rails
       RAILS/master/config/boot.rb RAILS/master/config/application.rb

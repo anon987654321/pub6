@@ -39,8 +39,8 @@ module Operator
     end
 
     def allowed_values
-      rules = load_design_rules
-      unless rules
+      rules = MasterDesign.tokens
+      if rules.empty?
         Master::Log.out(
           "rhythm",
           "cannot load MASTER/data/tokens.yml - constitutional measurement unavailable",
@@ -72,8 +72,6 @@ module Operator
         false
       end
     end
-
-    def load_design_rules = Operator::MasterDesign.blocks
 
     # The directory holding shared: RAILS/ in a checkout, /home/<app>/ in the
     # copy-tree deploy, where the app and its copy of shared are siblings too.

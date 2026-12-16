@@ -18,9 +18,11 @@
 #
 # Prints the environment exports the toolchain needs afterwards.
 
+require "digest"
 require "fileutils"
 require "open3"
 require "tmpdir"
+require_relative "../lib/master/production_host"
 
 module Master
   module BootstrapRuby
@@ -28,6 +30,8 @@ module Master
     # Ruby keeps its library under the ABI version, always patch level zero.
     ABI = "#{RUBY_VERSION_PIN[/\A\d+\.\d+/]}.0"
     TARBALL = "https://cache.ruby-lang.org/pub/ruby/#{RUBY_VERSION_PIN[/\A\d+\.\d+/]}/ruby-#{RUBY_VERSION_PIN}.tar.gz"
+    # Published at https://cache.ruby-lang.org/pub/ruby/index.txt; change it with the pin.
+    TARBALL_SHA256 = "5ae28a87a59a3e4ad66bc2931d232dbab953d0aa8f6baf3bc4f8f80977c89cab"
 
     module_function
 
@@ -45,7 +49,9 @@ module Master
 
     def fetch_and_unpack(work)
       tarball = File.join(work, "ruby-#{RUBY_VERSION_PIN}.tar.gz")
-      system("curl", "-sSL", "-o", tarball, TARBALL) || raise("download failed: #{TARBALL}")
+      system("curl", "-fsSL", "-o", tarball, TARBALL) || raise("download failed: #{TARBALL}")
+      raise "checksum mismatch: #{TARBALL}" unless Digest::SHA256.file(tarball).hexdigest == TARBALL_SHA256
+
       system("tar", "xzf", tarball, "-C", work) || raise("unpack failed")
       File.join(work, "ruby-#{RUBY_VERSION_PIN}")
     end
@@ -114,4 +120,7 @@ module Master
   end
 end
 
-Master::BootstrapRuby.run(ARGV[0]) if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  abort "bootstrap0: production host: dependency installation prohibited" if Master::ProductionHost.detected?
+  Master::BootstrapRuby.run(ARGV[0])
+end

@@ -19,7 +19,7 @@ const engine = process.env.MASTER_FACE_ENGINE || "webkit";
 const engines = { webkit, firefox, chromium };
 
 function refuseProduction() {
-  assert.notEqual(hostname().split(".")[0].toLowerCase(), "vm23");
+  assert.ok(!["vm23", "brgen"].includes(hostname().split(".")[0].toLowerCase()), "production host");
   assert.notEqual(process.env.MASTER_PRODUCTION, "1");
   assert.notEqual(process.getuid?.(), 0, "run as an unprivileged user");
 }

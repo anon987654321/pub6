@@ -10,8 +10,6 @@ module DesignTokens
   ROOT = File.expand_path("../..", __dir__)
   SOURCE = File.join(ROOT, "MASTER", "data", "tokens.yml")
   ARTIFACT = File.join(ROOT, "RAILS", "__shared", "design_tokens.yml")
-  FACE_CSS = File.join(ROOT, "MASTER", "web", "public", "face.css")
-  FACE_ORDER = %w[c_text c_accent c_danger c_code].freeze
   DIALECT_PATH = File.join(ROOT, "RAILS", "__shared", "app", "assets", "stylesheets", "_dialect_tokens.scss")
 
   # Explicit yml-key -> css-var maps for the values that have drifted before
@@ -106,19 +104,6 @@ module DesignTokens
     true
   end
 
-  def sync_face_css!(path)
-    body = read_utf8(path)
-    pattern = %r{/\* BEGIN:generated-face-root.*?\*/.*?/\* END:generated-face-root \*/}m
-    unless body.match?(pattern)
-      abort "design_tokens: missing generated-face-root markers in #{path}"
-    end
-    updated = body.sub(pattern, face_root_block)
-    return false if updated == body
-
-    File.write(path, updated)
-    true
-  end
-
   def scss_anchor_drift?(path = DIALECT_PATH)
     return "missing #{path}" unless File.file?(path)
 
@@ -126,10 +111,8 @@ module DesignTokens
     data = load
     drifted = []
     data.fetch("face_root").fetch("anchors").each do |key, value|
-      # These are not all dialect defaults: the face's signal accent is an
-      # intentional projection from visual_identity, not the palette mixin's
-      # separate --c-accent default. The face root is generated directly from
-      # the canonical anchor and cannot leak its identity into app dialects.
+      # The face's accent is the signal from visual_identity, not the palette
+      # mixin's own --c-accent default.
       next if key == "c_accent"
 
       needle = "$#{key.tr('_', '-')}: #{value}"
@@ -142,19 +125,6 @@ module DesignTokens
     return if drifted.empty?
 
     "_dialect_tokens.scss defaults drifted from MASTER tokens anchors: #{drifted.join(', ')}"
-  end
-
-  def face_root_drift?(path)
-    body = read_utf8(path)
-    pattern = %r{/\* BEGIN:generated-face-root.*?\*/(.*?)/\* END:generated-face-root \*/}m
-    match = body.match(pattern)
-    return "missing generated-face-root markers" unless match
-
-    actual = match[1].strip
-    expected = face_root_css
-    return if actual == expected
-
-    "face.css :root drift - run: ruby MASTER/tools/design_tokens.rb generate_face_root_css"
   end
 
   # Every Rails app and mountable engine stylesheet participates in token
@@ -222,7 +192,6 @@ require_relative "design_projections"
 
 # ruby MASTER/tools/design_tokens.rb                         regenerate RAILS/__shared/design_tokens.yml
 # ruby MASTER/tools/design_tokens.rb sync_dialect_tokens     also the vertical accents and dialect maps
-# ruby MASTER/tools/design_tokens.rb generate_face_root_css  rewrite face.css's generated :root block
 # ruby MASTER/tools/design_tokens.rb --type-spec             print the type specification
 # ruby MASTER/tools/design_tokens.rb --check                 check the Rails projections without writing
 if $PROGRAM_NAME == __FILE__
@@ -241,8 +210,6 @@ if $PROGRAM_NAME == __FILE__
   changes =
     case ARGV.first
     when "--type-spec" then puts(DesignTokens.type_spec_markdown) || []
-    when "generate_face_root_css"
-      DesignTokens.sync_face_css!(DesignTokens::FACE_CSS) ? ["face.css :root regenerated"] : []
     when "sync_dialect_tokens"
       [("design_tokens.yml regenerated" if DesignTokens.sync_design_artifact!),
        ("vertical accent block regenerated" if DesignTokens.sync_vertical_accents!),

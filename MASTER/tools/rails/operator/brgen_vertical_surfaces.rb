@@ -53,9 +53,5 @@ module EngineRoots
   # brgen hosts every engine, so anything else gets an empty answer. A tree's
   # flash keys merge its own locales with its engines' locales and nothing
   # else — amber's flash block must not leak into brgen's declared set.
-  def self.engine_locale_dirs(rails_root, app)
-    return [] unless app == "brgen"
-
-    Dir.glob(File.join(rails_root, "brgen/engines/**/config/locales"))
-  end
+  def self.engine_locale_dirs(rails_root, app) = glob(rails_root, app, "config/locales")
 end

@@ -68,7 +68,56 @@ class TestTokenGuard < Minitest::Test
     refute_includes err, secret
   end
 
+  def test_range_mode_refuses_a_credential_removed_later_in_the_same_push
+    commit("config.yml", "token: \"#{KEY}\"\n")
+    commit("config.yml", "token: none\n")
+    assert_range_refused("HEAD~2..HEAD", "config.yml:1")
+  end
+
+  def test_a_line_outside_utf8_does_not_hide_a_credential
+    commit("latin.txt", "caf\xE9\n".b)
+    commit("config.yml", "token: \"#{KEY}\"\n")
+    assert_range_refused("HEAD~2..HEAD", "config.yml:1")
+  end
+
+  def test_an_accented_path_is_scanned_and_named
+    commit("é t.yml", "token: \"#{KEY}\"\n")
+    assert_range_refused("HEAD~1..HEAD", "é t.yml:1")
+  end
+
+  def test_an_external_diff_driver_cannot_empty_the_scan
+    system("git", "-C", @dir, "config", "diff.external", "true", exception: true)
+    commit("config.yml", "token: \"#{KEY}\"\n")
+    assert_range_refused("HEAD~1..HEAD", "config.yml:1")
+  end
+
+  def test_a_credential_added_while_resolving_a_merge_is_refused
+    git = ->(*args) { system("git", "-C", @dir, *args, out: File::NULL, err: File::NULL) }
+    git.call("checkout", "-qb", "side")
+    commit("config.yml", "side: 1\n")
+    git.call("checkout", "-q", "-")
+    commit("config.yml", "main: 1\n")
+    refute git.call("merge", "-q", "side"), "the fixture must conflict"
+    commit("config.yml", "token: \"#{KEY}\"\n")
+    assert_range_refused("HEAD~1..HEAD", "config.yml:1")
+  end
+
   private
+
+  KEY = ("ghp_" + ("a" * 36)).freeze
+
+  def commit(path, content)
+    stage(path, content)
+    system("git", "-C", @dir, "commit", "-qm", "fixture", exception: true)
+  end
+
+  def assert_range_refused(range, location)
+    _out, err, status = guard("--range", range)
+    err = err.dup.force_encoding("UTF-8")
+    assert_equal 1, status.exitstatus, err
+    assert_includes err, location
+    refute_includes err, KEY
+  end
 
   def stage(path, content)
     full = File.join(@dir, path)

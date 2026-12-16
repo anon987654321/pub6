@@ -12,14 +12,7 @@ module Master
   # MASTER_TTS=0 silences it; MASTER_TTS=1 forces it on; MASTER_TTS_ENGINE picks one.
   class Voice
     MASTER = File.expand_path("../../bin/master", __dir__)
-    ENGINES = {
-      "edge-tts" => nil,
-      "termux-tts-speak" => ->(text) { ["termux-tts-speak", text] },
-      "say" => ->(text) { ["say", text] },
-      "espeak-ng" => ->(text) { ["espeak-ng", "-v", "nb", text] },
-      "espeak" => ->(text) { ["espeak", text] },
-      "spd-say" => ->(text) { ["spd-say", "--wait", text] }
-    }.freeze
+    ENGINES = %w[edge-tts termux-tts-speak say espeak-ng espeak spd-say].freeze
     MAX_SPEECH_BYTES = 16_000
 
     attr_reader :engine
@@ -32,13 +25,13 @@ module Master
       mobile = termux?(env)
       return nil if mobile && env["MASTER_TTS"] != "1"
 
-      engines = mobile ? ENGINES.keys.reject { |engine| engine == "edge-tts" } : ENGINES.keys
+      engines = mobile ? ENGINES - ["edge-tts"] : ENGINES
       name = env["MASTER_TTS_ENGINE"] || engines.find { |engine| usable?(engine, env) }
-      if name && ENGINES.key?(name) && usable?(name, env)
+      if name && ENGINES.include?(name) && usable?(name, env)
         return new(name, language: env.fetch("MASTER_TTS_LANG", "en"), native_voice: env["MASTER_SAY_VOICE"])
       end
 
-      log.out("voice", "off: no speech engine found (#{ENGINES.keys.join(', ')})")
+      log.out("voice", "off: no speech engine found (#{ENGINES.join(', ')})")
       nil
     end
 
@@ -212,14 +205,15 @@ module Master
       @pid = nil
     end
 
+    # Prose may open with a dash; -- keeps it from being read as an option.
     def speech_argv(words, language = @language)
       case @engine
       when "espeak-ng", "espeak" then [@engine, "-v", language, "--", words]
       when "edge-tts" then [RbConfig.ruby, MASTER, "voice", "say", language, "--", words]
       when "termux-tts-speak" then [@engine, "-l", language, "--", words]
       when "say"
-        @native_voice.to_s.empty? ? ["say", words] : ["say", "-v", @native_voice, "--", words]
-      else ENGINES.fetch(@engine).call(words)
+        ["say", *(["-v", @native_voice] unless @native_voice.to_s.empty?), "--", words]
+      when "spd-say" then [@engine, "--wait", "--", words]
       end
     end
 

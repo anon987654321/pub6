@@ -133,8 +133,7 @@ module DesignTokens
       }
     }
     /* Spacing, easing, the touch target and the focus ring, from shared_chrome,
-       for the pages that load no app stylesheet (errors.css). Its own block, so
-       the family slice master embeds (the first :root) stays the palette. */
+       for the pages that load no app stylesheet (errors.css). */
     :root {
       --space-1: <%= shared_chrome.fetch("space_extra_extra_small") %>;
       --space-2: <%= shared_chrome.fetch("space_extra_small") %>;
@@ -158,55 +157,6 @@ module DesignTokens
                                          face_layout: tokens.fetch("face_root").fetch("layout"), family: shared.fetch("font"))
   end
 
-  def face_root_css
-    root = load
-    data = root.fetch("face_root")
-    anchors = data.fetch("anchors")
-    visual_identity = root.fetch("visual_identity")
-    # Face-local palette overrides keep the universal identity token and the
-    # other product dialects independent. The rendered face remains monochrome.
-    palette = data.fetch("palette", {})
-    lines = [":root {",
-             "  --brand-signal: #{palette.fetch('signal', visual_identity.fetch('signal'))};",
-             "  --brand-signal-ink: #{palette.fetch('signal_ink', visual_identity.fetch('signal_ink'))};",
-             "  --brand-signal-on-light: #{palette.fetch('signal_on_light', visual_identity.fetch('signal_on_light'))};"]
-    FACE_ORDER.each do |key|
-      lines << "  --#{key.tr('_', '-')}: #{palette.fetch(key, anchors.fetch(key))};"
-    end
-    lines.concat(face_chrome(root, data))
-    lines.concat(face_knobs(data))
-    lines << "}"
-    lines.join("\n")
-  end
-
-  def face_chrome(root, data)
-    lines = []
-    lines << "  --font-mono: #{data.fetch('font_mono')};"
-    lines << "  --font-label: #{data.fetch('font_label')};"
-    lines << "  color-scheme: dark;"
-    %w[top right bottom left].each do |side|
-      lines << "  --safe-#{side}: env(safe-area-inset-#{side}, 0px);"
-    end
-    # Read from the canonical design system; generated projections do not own values.
-    lines << "  --chrome-inset: #{root.fetch(%q{shared_chrome}).fetch(%q{chrome_inset})};"
-    { "t" => "top", "r" => "right", "b" => "bottom", "l" => "left" }.each do |short, side|
-      lines << "  --inset-#{short}: calc(var(--chrome-inset) + var(--safe-#{side}));"
-    end
-    lines << "  --face-bg: #{data.fetch('face_bg')};"
-    lines
-  end
-
-  def face_knobs(data)
-    lines = []
-    data.fetch("derived").each { |k, v| lines << "  --#{k.tr('_', '-')}: #{v};" }
-    data.fetch("layout").each do |k, v|
-      lines << "  /* canvas-only knobs: read via getComputedStyle in face.runtime.js, not consumed by any CSS rule below */" if k == "face-particle-size"
-      lines << "  /* z-scale: canvas(base) < chrome(persistent HUD) < ui < overlay(panels) < modal(blocking) < toast(errors) < skip(a11y skip-link) */" if k == "z-canvas"
-      lines << "  --#{k}: #{v};"
-    end
-    lines
-  end
-
   def vertical_accent_block
     data = load
     accents = data.fetch("vertical_accents")
@@ -221,24 +171,5 @@ module DesignTokens
     lines << "$vertical-accent-ink: #{ink};"
     lines << "/* END:generated-vertical-accents */"
     lines.join("\n")
-  end
-
-  # The dark :root of tokens.css, the family block master embeds ahead of its
-  # own root. Only the dark half: the face is one-theme dark, and the light media
-  # block would turn the chrome ink dark while the canvas stays black. Sliced
-  # from static_tokens_css so the two can never hold different values.
-  def family_tokens_block
-    root = static_tokens_css[/^:root \{\n.*?^\}\n/m] || abort("design_tokens: tokens.css has no :root")
-
-    "/* BEGIN:generated-family-tokens - the :root of RAILS/__shared/public/styles/tokens.css */\n" \
-      "#{root}/* END:generated-family-tokens */"
-  end
-
-  def face_root_block
-    <<~CSS.strip
-      /* BEGIN:generated-face-root - ruby MASTER/tools/design_tokens.rb generate_face_root_css */
-      #{face_root_css}
-      /* END:generated-face-root */
-    CSS
   end
 end

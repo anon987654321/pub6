@@ -45,7 +45,6 @@ module RailsCss
     css = File.read(path, encoding: "UTF-8")
     social = DesignTokens.load.fetch("social")
     markers = [["--text", social.fetch("text")], ["--accent", social.fetch("accent")]]
-    return ["#{app}: no token markers declared"] if markers.empty?
 
     markers.filter_map do |name, value|
       present = css.scan(/#{Regexp.escape(name)}\s*:\s*([^;}]+)[;}]/).flatten.any? do |actual|

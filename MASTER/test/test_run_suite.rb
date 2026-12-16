@@ -64,6 +64,25 @@ module Master
   end
 
   class TestBootstrapRuby < Minitest::Test
+    def test_both_scripts_refuse_a_production_host
+      { "run-suite" => "tests prohibited", "bootstrap-ruby" => "dependency installation prohibited" }.each do |name, reason|
+        script = File.expand_path("../script/#{name}", __dir__)
+        output, status = Open3.capture2e({ "MASTER_PRODUCTION" => "1" }, RbConfig.ruby, script)
+        refute status.success?, name
+        assert_includes output, reason
+      end
+    end
+
+    def test_a_download_that_differs_from_the_published_checksum_is_refused
+      Dir.mktmpdir do |dir|
+        download = ->(*command) { File.write(command.fetch(3), "not ruby") if command.first == "curl" }
+        BootstrapRuby.stub(:system, download) do
+          error = assert_raises(RuntimeError) { BootstrapRuby.fetch_and_unpack(dir) }
+          assert_includes error.message, "checksum mismatch"
+        end
+      end
+    end
+
     def test_restores_the_library_and_gems_under_the_abi_directory
       Dir.mktmpdir do |dir|
         source, home = %w[source home].map { |name| File.join(dir, name).tap { |path| Dir.mkdir(path) } }

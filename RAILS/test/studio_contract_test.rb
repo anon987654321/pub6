@@ -27,6 +27,25 @@ class StudioContractTest < Minitest::Test
     end
   end
 
+  def test_library_warnings_do_not_discard_a_finished_photograph
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "selfie"))
+      File.write(File.join(root, "selfie", "photograph.rb"), <<~RUBY)
+        require "json"
+        warn "VIPS-WARNING **: unable to load vips-heif"
+        $stdout.sync = true
+        puts JSON.generate("ok" => true, "still" => "/tmp/still.jpg", "result" => { "shot" => 1 })
+        warn "late warning"
+      RUBY
+      original = ENV["STUDIO_ROOT"]
+      ENV["STUDIO_ROOT"] = root
+      assert_equal "/tmp/still.jpg", Contracts::Studio.photograph(prompt: "test").fetch("still")
+      assert_equal({ "shot" => 1 }, Contracts::Studio.photograph_plan(shot: {}))
+    ensure
+      ENV["STUDIO_ROOT"] = original
+    end
+  end
+
   def test_photograph_api_reports_a_crash_that_prints_no_json
     Dir.mktmpdir do |root|
       FileUtils.mkdir_p(File.join(root, "selfie"))

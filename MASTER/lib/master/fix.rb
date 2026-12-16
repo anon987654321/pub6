@@ -136,50 +136,90 @@ module Master
       review may close only with the existing verification, perception and council gates.
     TEXT
 
+    # One model route serves the whole invocation. A relay owns its request
+    # numbering, so a later tree reuses the admitted transport, never a fresh one.
+    class Route
+      def initialize(env, provider, explicit)
+        @env, @provider, @explicit = env, provider, explicit
+      end
+
+      def to_h = { env: @env, provider: @provider, explicit_lead: @explicit }
+
+      def free_only?(paths)
+        paths.include?("--free") || Provider.free_policy?(@env) ||
+          (@provider.is_a?(Provider) && Provider.free_gateway_spec?(@provider.label)) ||
+          (!@explicit && !@provider && @env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
+           @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
+      end
+
+      def prepare(journal, io)
+        admit_free(io) if journal.state["free_only"] && !@free
+        return if !@explicit || @provider
+
+        journal.checkpoint("model preflight")
+        @provider = Provider.from_env(@env)
+      end
+
+      private
+
+      # Keep the same authorized host relay across chat, fix and resume.
+      # A replacement transport cannot claim an already used directory.
+      def admit_free(io)
+        @env = Fix.free_repair_environment(@env, io)
+        @provider = nil unless @provider.is_a?(Provider) && @provider.attended_repair?(@env)
+        @explicit = !@env["MASTER_MODEL"].to_s.strip.empty?
+        @free = true
+      end
+    end
+    private_constant :Route
+
     # Trusted interfaces enter the same repair kernel. The mission owns the
     # lease, provider admission and evidence; no terminal instance is needed.
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { false }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
-      free_only = paths.include?("--free") || Provider.free_policy?(env) ||
-                  (provider.is_a?(Provider) && Provider.free_gateway_spec?(provider.label)) ||
-                  (!explicit_lead && !provider && env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
-                   env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
+
+      route = Route.new(env, provider, explicit_lead)
+      free_only = route.free_only?(paths)
       paths = paths.reject { |path| path == "--free" }
       return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
       integration = nil
-      free_prepared = false
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
-        if active.state["free_only"] && !free_prepared
-          env = free_repair_environment(env, io)
-          # Keep the same authorized host relay across chat, fix and resume.
-          # A replacement transport cannot claim an already used directory.
-          provider = nil unless provider.is_a?(Provider) && provider.attended_repair?(env)
-          explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
-          free_prepared = true
-        end
-        # A relay owns its request numbering for the entire invocation, not
-        # one fresh client per tree. Reuse the admitted explicit transport.
-        if explicit_lead && !provider
-          active.checkpoint("model preflight")
-          provider = Provider.from_env(env)
-        end
-        outcome = execute_mission(active, ledger, root: root, env: env, provider: provider,
-                                  explicit_lead: explicit_lead, io: io, confirm: confirm)
-        Log.out("fix", "#{active.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io) if
-          active.state["prior_missions"] || active.state["remaining_groups"]
-        if product_layout?(root) && active.state["prior_missions"] &&
-           active.state.fetch("remaining_groups", []).empty? &&
-           !["interrupted", "model preflight"].include?(active.state.fetch("phase"))
-          active.checkpoint("integration review")
-          integration = integration_review(root, ledger, io)
-          outcome = integration_outcome(outcome, integration)
-        end
-        outcome
+        route.prepare(active, io)
+        outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
+        log_mission(active, outcome, io)
+        next outcome unless closes_sequence?(root, active)
+
+        active.checkpoint("integration review")
+        integration = integration_review(root, ledger, io)
+        integration_outcome(outcome, integration)
       end
+      sequence_result(journal, results, integration)
+    rescue ScopeError => error
+      Verdict.result("REFUSED", error.message)
+    rescue Interrupt
+      Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
+    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
+      Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    def self.log_mission(journal, outcome, io)
+      return unless journal.state["prior_missions"] || journal.state["remaining_groups"]
+
+      Log.out("fix", "#{journal.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io)
+    end
+
+    # Only the last tree of a sequence that ran to its end owes a cross-tree check.
+    def self.closes_sequence?(root, journal)
+      product_layout?(root) && journal.state["prior_missions"] &&
+        journal.state.fetch("remaining_groups", []).empty? &&
+        !["interrupted", "model preflight"].include?(journal.state.fetch("phase"))
+    end
+
+    def self.sequence_result(journal, results, integration)
       report = journal.sequence_report
       remaining = journal.state.fetch("remaining_groups", []).flatten
       return results.fetch(0) if report.one? && remaining.empty?
@@ -193,24 +233,6 @@ module Master
       reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
       reason += "; integration: #{integration.status} #{integration.reason}" if integration
       Verdict.result(status, reason)
-    rescue ScopeError => error
-      Verdict.result("REFUSED", error.message)
-    rescue Interrupt
-      Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
-    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
-      Verdict.result("INCONCLUSIVE", error.message)
-    end
-
-    # Drafts the run receipt from measured data; the operator keeps the
-    # judgment lines. Sections match the landing discipline: what was
-    # repaired, what the control attribution proves, what remains open.
-    def self.receipt_draft(repairs:, inherited: 0, introduced: 0, open: [], suites: {})
-      lines = []
-      lines << "repairs0: #{repairs.size} methods bounded under the review threshold: #{repairs.join(', ')}" unless repairs.empty?
-      lines << "control0: inherited=#{inherited} introduced=#{introduced}; " + (introduced.zero? ? "landing acceptable" : "introduced failures block the landing")
-      lines << "suites0: #{suites.map { |file, summary| "#{file} #{summary}" }.join('; ')}" unless suites.empty?
-      lines << "open0: #{open.join(', ')}" unless open.empty?
-      lines.join("\n")
     end
 
     # Free work uses authorized host relays or explicitly admitted free
@@ -466,7 +488,7 @@ module Master
         RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
       end
     end
-    private_class_method :execute_mission, :select_lead, :run_mission, :admit_mission_model, :run_without_model,
+    private_class_method :log_mission, :closes_sequence?, :sequence_result, :execute_mission, :select_lead, :run_mission, :admit_mission_model, :run_without_model,
                          :indexed_context?, :mission_agent, :mission_capture
 
     # The core paths this checkout actually has; both /fix and /check scope from here.

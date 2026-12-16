@@ -1388,7 +1388,7 @@ class TestRailsRelease < Minitest::Test
     assert_includes scripts.first, 'stat -f %u "$dir"'
     assert_includes scripts.first, 'stat -f %g "$dir"'
     assert_includes scripts.first, 'stat -f %Lp "$dir"'
-    refute_match(/\\b(?:chmod|chown|rm|mv)\\b/, scripts.first)
+    refute_match(/\b(?:chmod|chown|rm|mv)\b/, scripts.first)
   end
 
   def test_dns_directory_reconciliation_is_scoped_to_observed_owner_and_mode
@@ -1925,6 +1925,95 @@ class TestRailsRelease < Minitest::Test
     assert_match(/bundle check .*&& .*command -v falcon/m, check)
   end
 
+  # The generated script, run by a real shell against a private home.
+  def run_remote(script, home, stubs = {})
+    bin = File.join(home, "bin")
+    FileUtils.mkdir_p(bin)
+    { "doas" => 'exec "$@"', "chown" => "exit 0" }.merge(stubs).each do |name, body|
+      File.write(File.join(bin, name), "#!/bin/sh\n#{body}\n", perm: 0o755)
+    end
+    env = { "PATH" => "#{bin}:/usr/bin:/bin" }
+    Open3.capture2e(env, "/bin/sh", "-c", script.gsub("/home/", "#{home}/").gsub("/usr/local/bin/", "#{bin}/"))
+  end
+
+  def remote_subject(app, home)
+    subject = Deploy::RailsRelease.new(root: @root, app:, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    subject.instance_variable_set(:@work, home)
+    subject.instance_variable_set(:@upload_dir, home)
+    subject.instance_variable_set(:@app, Struct.new(:deploy_root).new("RAILS/#{app}"))
+    subject.define_singleton_method(:copy) { |*| nil }
+    subject
+  end
+
+  def test_a_damaged_archive_stops_before_the_live_contracts_move
+    Dir.mktmpdir do |home|
+      FileUtils.mkdir_p("#{home}/dev/pub6")
+      File.write("#{home}/dev/pub6/live", "serving")
+      File.binwrite("#{home}/master.tgz", "not an archive")
+      scripts = []
+      subject = remote_subject("city", home)
+      subject.define_singleton_method(:remote) { |script| scripts << script; "" }
+      subject.send(:transfer)
+      _, status = run_remote(scripts.last, home)
+      refute status.success?, "a failed extract must fail the step"
+      assert_equal "serving", File.read("#{home}/dev/pub6/live")
+      refute_path_exists "#{home}/dev/pub6.prev"
+    end
+  end
+
+  def test_a_damaged_archive_never_stages_a_release
+    [Deploy::RailsRelease, Deploy::MasterWebRelease].each do |kind|
+      Dir.mktmpdir do |home|
+        app = kind == Deploy::MasterWebRelease ? "master" : "city"
+        FileUtils.mkdir_p("#{home}/#{app}/app")
+        %w[app.tgz master.tgz].each { |name| File.binwrite("#{home}/#{name}", "not an archive") }
+        script = nil
+        subject = remote_subject(app, home)
+        staging = kind.instance_method(:stage).bind_call(kind.allocate.tap do |release|
+          subject.instance_variables.each { |name| release.instance_variable_set(name, subject.instance_variable_get(name)) }
+          release.define_singleton_method(:remote) { |text| script = text }
+        end)
+        assert_equal script, staging
+        _, status = run_remote(script, home)
+        refute status.success?, kind.name
+        refute_path_exists "#{home}/#{app}/release.new/REVISION"
+      end
+    end
+  end
+
+  def test_the_runnable_check_fails_when_falcon_is_missing
+    fake = host
+    release(fake)
+    check = fake.scripts.find { |s| s.include?("command -v falcon") }
+    Dir.mktmpdir do |home|
+      FileUtils.mkdir_p("#{home}/city/release.new/app")
+      stubs = { "su" => 'while [ "$1" != -c ]; do shift; done; exec /bin/sh -c "$2"',
+                "bundle" => '[ "$1" = check ] && exit 0; shift; exec "$@"' }
+      refute run_remote(check, home, stubs).last.success?, "no falcon on the path"
+      output, status = run_remote(check, home, stubs.merge("falcon" => "exit 0"))
+      assert status.success?, output
+      assert_includes output, "bin/falcon"
+    end
+  end
+
+  def test_boot_check_never_loads_a_schema_into_an_inherited_database
+    before = ENV["DATABASE_URL"]
+    ENV["DATABASE_URL"] = "sqlite3:/elsewhere"
+    environments = []
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new,
+                                       runner: ->(*, env: {}, **) { environments << env; ["", true] })
+    subject.define_singleton_method(:app_dir) { "/nonexistent" }
+    subject.define_singleton_method(:spawn_boot_server) { |env, _| environments << env; 0 }
+    subject.define_singleton_method(:probe_boot_server) { |*| nil }
+    subject.define_singleton_method(:stop_boot_server) { |*| nil }
+    subject.send(:boot_check)
+    assert_equal 2, environments.size
+    environments.each { |env| assert_equal [true, nil], [env.key?("DATABASE_URL"), env["DATABASE_URL"]] }
+  ensure
+    ENV["DATABASE_URL"] = before
+  end
+
   def test_revision_advance_after_staging_refuses_activation
     fake = host
     subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new,
@@ -2088,7 +2177,7 @@ class TestRailsRelease < Minitest::Test
     fake = master_host
     sha, out = master_release(fake)
     assert_equal "b" * 40, sha
-    assert fake.scripts.any? { |s| s.include?("cd /home/master && rm -rf release.new") }
+    assert fake.scripts.any? { |s| s.include?("cd /home/master\nrm -rf release.new\n") }
     assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.prev && mv app app.prev && mv release.new app'"
     check = fake.scripts.find { |s| s.include?("command -v falcon") }
     assert_includes check, "cd /home/master/release.new/RAILS/master"

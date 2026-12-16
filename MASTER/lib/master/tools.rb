@@ -50,7 +50,7 @@ module Master
       ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s)}x
     SHELL_META = /[;&|><`$\n\r]|-delete\b|-exec\b/
     # Options that run programs or write files despite a read-only command name.
-    AUTO_UNSAFE_OPTION = /\A--(?:pre|pre-glob|output|ext-diff)(?:=|\z)/
+    AUTO_UNSAFE_OPTION = /\A--(?:pre|pre-glob|hostname-bin|output|ext-diff)(?:=|\z)/
     GRACE = ProcessRunner::GRACE
 
     def self.spec(name, description, required = [], **props)
