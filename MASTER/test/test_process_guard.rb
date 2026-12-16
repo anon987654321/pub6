@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require "tmpdir"
-require_relative "../lib/master/process_runner"
+require_relative "helper"
 
 class TestProcessGuard < Minitest::Test
   def with_lease
@@ -14,15 +12,19 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
-  # The release keeps its boot server unreaped while signalling the group, so
-  # a later signal can reach a group whose only member has exited; Darwin
-  # answers that with EPERM. It must read as "nothing left", not a refusal.
-  def test_signal_after_the_group_has_exited_reports_nothing_left
+  def test_signal_after_the_group_leader_is_reaped_reports_nothing_left
     pid = Process.spawn("sh", "-c", "exit 0", pgroup: true)
-    sleep 0.05 until IO.popen(["ps", "-o", "stat=", "-p", pid.to_s], &:read).start_with?("Z")
-    refute Master::ProcessRunner.signal(pid, "KILL")
-  ensure
-    Process.wait(pid) if pid
+    Process.wait(pid)
+    refute Master::ProcessRunner.signal(pid, 0)
+  end
+
+  # Darwin can return EPERM before the exited group leader is reaped.
+  def test_signal_treats_darwins_exited_group_error_as_nothing_left
+    denied = ->(name, group) do
+      assert_equal ["KILL", -123], [name, group]
+      raise Errno::EPERM
+    end
+    Process.stub(:kill, denied) { refute Master::ProcessRunner.signal(123, "KILL") }
   end
 
   def test_exact_bytes_and_exit_status
