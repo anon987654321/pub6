@@ -165,6 +165,41 @@ class TestRelayDaemon < Minitest::Test
     assert_includes error.message, "HTTPS or loopback"
   end
 
+  def test_rejects_loopback_hostname_prefix_and_accepts_ipv6
+    assert_raises(Master::RelayDaemon::Error) do
+      Master::RelayDaemon.new(dir: @dir, backend_url: "http://127.example.com/v1", backend_key: "x", signals: false)
+    end
+    ipv6 = Master::RelayDaemon.new(dir: @dir, backend_url: "http://[::1]/v1", backend_key: "x", signals: false)
+    assert ipv6
+  end
+
+  def test_retry_after_is_bounded
+    backend = StubBackend.new([])
+    relay = daemon(backend)
+    ["99999999", (Time.now + 86_400).httpdate].each do |delay|
+      error = assert_raises(Master::RelayDaemon::Error) { relay.send(:retry_after, "Retry-After" => delay) }
+      assert_includes error.message, "exceeds 60-second budget"
+    end
+    assert_equal 0, relay.send(:retry_after, "Retry-After" => "0")
+    assert_nil relay.send(:retry_after, "Retry-After" => "invalid")
+  ensure
+    backend&.stop
+  end
+
+  def test_reply_published_during_serialization_is_not_replaced
+    backend = StubBackend.new([])
+    relay = daemon(backend)
+    path = File.join(@dir, "reply-0001.json")
+    generate = JSON.method(:generate)
+    JSON.stub(:generate, ->(body) { File.write(path, "winner"); generate.call(body) }) do
+      assert_raises(Master::RelayDaemon::Error) { relay.send(:write_reply, "0001", { "choices" => [] }) }
+    end
+    assert_equal "winner", File.read(path)
+    assert_equal [".session", "reply-0001.json"], Dir.children(@dir).sort
+  ensure
+    backend&.stop
+  end
+
   def test_rejects_empty_backend_key
     error = assert_raises(Master::RelayDaemon::Error) do
       Master::RelayDaemon.new(dir: @dir, backend_url: "https://example.com/v1", backend_key: "", signals: false)
