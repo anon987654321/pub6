@@ -4,6 +4,7 @@ require "base64"
 require "fileutils"
 require "json"
 require "net/http"
+require "openssl"
 require "open3"
 require "rbconfig"
 require "socket"
@@ -1313,12 +1314,17 @@ module Deploy
     # path and blob the check can read at this revision (all but STUDIO, BIZ,
     # MASTER tests and the other apps) plus the Ruby that ran it, so any change
     # it could see runs the check again. MASTER verification keys the whole tree.
+    # Distinguish Ruby installations and their loaded TLS libraries.
     def verification_key(name, path, roots)
       return unless @sha
 
       skip = name == "MASTER" ? [] : ["STUDIO/", "BIZ/", "MASTER/test/", *(roots - [path]).map { |root| "#{root}/" }]
       listing = git("ls-tree", "-r", @sha).lines.reject { |line| skip.any? { |prefix| line.split("\t", 2).last.start_with?(prefix) } }
-      Digest::SHA256.hexdigest([name, RUBY_DESCRIPTION, *listing].join("\n"))
+      Digest::SHA256.hexdigest([name, *verification_runtime, *listing].join("\n"))
+    end
+
+    def verification_runtime
+      [RUBY_DESCRIPTION, RbConfig.ruby, OpenSSL::VERSION, OpenSSL::OPENSSL_LIBRARY_VERSION]
     end
 
     def verify_cache_path = File.join(@state_dir, "verified.json")

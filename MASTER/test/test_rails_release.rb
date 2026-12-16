@@ -899,6 +899,20 @@ class TestRailsRelease < Minitest::Test
     FileUtils.rm_f(File.join(@root, "verified.json"))
   end
 
+  def test_verification_key_binds_loaded_tls_library
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "1" * 40)
+    subject.define_singleton_method(:git) { |*| "100644 blob #{"a" * 40}\tRAILS/city/app.rb\n" }
+    runtime = subject.send(:verification_runtime)
+    assert_includes runtime, OpenSSL::OPENSSL_LIBRARY_VERSION
+    subject.define_singleton_method(:verification_runtime) { runtime }
+    key = -> { subject.send(:verification_key, "MASTER", "MASTER", []) }
+    before = key.call
+    assert_equal before, key.call
+    runtime = runtime[0...-1] + ["different TLS library"]
+    refute_equal before, key.call
+  end
+
   def test_verification_key_ignores_only_what_an_app_check_cannot_read
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "1" * 40)
