@@ -103,10 +103,36 @@ class LogoContractTest < ActionView::TestCase
       assert File.size?(path).to_i.positive?, "empty #{name}"
     end
     svg = File.read(root.join("icon.svg"))
-    assert_includes svg, "#FFB999"
-    assert_includes svg, "#99E6E6"
+    css = Rails.root.join("app/assets/stylesheets/application.scss").read
+    ink = css.scan(/--amber-logo-\w+: (#\h{6});/).flatten.map(&:upcase)
+    assert_equal 4, ink.size
+    assert_equal ink, svg.scan(/stop-color="(#\h{6})"/).flatten, "the icon and the wordmark share one ink"
     assert_includes svg, "Amber"
+    refute_includes svg, "<text", "a font fallback once replaced the Caprasimo letter"
   end
+
+  test "monochrome icons carry a letter on a transparent ground" do
+    %w[icon-mono-192.png icon-mono-512.png].each do |name|
+      header = File.binread(Rails.root.join("public", name), 26)
+      assert_equal 6, header.getbyte(25), "#{name} has no alpha channel, so it masks to a solid square"
+    end
+  end
+
+  test "the cropped wordmark box holds every glyph" do
+    boxes = %w[app/views/layouts/application.html.erb app/views/shared/_footer.html.erb].map do |path|
+      Rails.root.join(path).read[/view_box: "([^"]+)"/, 1]
+    end
+    assert_equal 1, boxes.uniq.size
+    x, y, width, height = boxes.first.split.map(&:to_f)
+    # The ink's bounds, measured in headless Chrome: the a's foot reaches 215.3.
+    assert_operator x, :<=, 64.2
+    assert_operator y, :<=, 107.8
+    assert_operator x + width, :>=, 466.4
+    assert_operator y + height, :>=, 215.4
+    css = Rails.root.join("app/assets/stylesheets/application.scss").read
+    assert_equal 2, css.scan("aspect-ratio: #{width.to_i} / #{height.to_i};").size
+  end
+
   test "logo study plates preserve the canonical white swoosh geometry" do
     source = Rails.root.join("app/views/shared/_logo.html.erb").read
     canonical = source.scan(/<path stroke="#FFFFFF" stroke-width="([\d.]+)" stroke-opacity="1\.0" fill="none" d="([^"]+)"\/>/)

@@ -250,11 +250,8 @@
   }
 
   @keyframes moveGradient {
-    0% { --gradient-x: 0%; --gradient-y: 0%; }
-    25% { --gradient-x: 100%; --gradient-y: 0%; }
-    50% { --gradient-x: 100%; --gradient-y: 100%; }
-    75% { --gradient-x: 0%; --gradient-y: 100%; }
-    100% { --gradient-x: 0%; --gradient-y: 0%; }
+    0%, 100% { --gradient-x: 22%; --gradient-y: 12%; }
+    50% { --gradient-x: 78%; --gradient-y: 30%; }
   }
 
   @keyframes amber-skeleton {
@@ -299,19 +296,19 @@
     height: 100%;
     background: radial-gradient(
       circle at var(--gradient-x) var(--gradient-y),
-      var(--amber-magic-peach) 0%,
-      var(--amber-magic-lilac) 33%,
-      var(--amber-magic-mint) 66%,
-      var(--amber-magic-sky) 100%
+      var(--amber-logo-honey) 0%,
+      var(--amber-logo-amber) 34%,
+      var(--amber-logo-resin) 68%,
+      var(--amber-logo-cognac) 100%
     );
-    animation: moveGradient 20s infinite var(--ease-out, cubic-bezier(0.25, 0.1, 0.25, 1));
+    animation: moveGradient 24s infinite ease-in-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .animated_gradient {
       animation: none;
-      --gradient-x: 50%;
-      --gradient-y: 50%;
+      --gradient-x: 22%;
+      --gradient-y: 12%;
     }
   }
 
@@ -557,7 +554,7 @@
 
   .amber_masthead .amber_instance {
     width: 200px;
-    aspect-ratio: 410 / 108;
+    aspect-ratio: 410 / 115;
   }
 
   .amber_masthead__home {
@@ -644,7 +641,7 @@
   }
 
   .amber_footer_mark .amber_instance {
-    aspect-ratio: 410 / 108;
+    aspect-ratio: 410 / 115;
   }
 
   .amber_footer_legal,
@@ -2648,6 +2645,11 @@
     --amber-magic-mint: #cce6cc;
     --amber-magic-sky: #99e6e6;
     --amber-magic-outline: #ffffff;
+    /* The wordmark's ink, light to deep: the stone the shop is named after. */
+    --amber-logo-honey: #ffcf6b;
+    --amber-logo-amber: #f9a826;
+    --amber-logo-resin: #e07a12;
+    --amber-logo-cognac: #b4500f;
     --amber-danger-soft: #f2c9c9;
     --amber-danger-ink: #52282b;
     --bg: var(--luxury-surface);
