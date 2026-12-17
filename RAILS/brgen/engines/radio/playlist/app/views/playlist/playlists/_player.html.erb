@@ -132,11 +132,12 @@
   <% end %>
 
   <iframe class="playlist_embed_frame" <% if active_embed %>src="<%= active_embed %>"<% end %> title="<%= t("playlist.external_player") %>" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" data-playlist-player-target="embed" <%= "hidden" unless active_embed %>></iframe>
-  <% if active_src %>
-    <%= audio_tag active_src, data: { playlist_player_target: "audio" }, preload: "metadata" %>
-  <% else %>
-    <audio data-playlist-player-target="audio" preload="metadata"></audio>
-  <% end %>
+  <%# The audio element carries no src in the markup: Turbo parses a visited
+      page in an inert document, where a server-rendered src starts a load that
+      Chromium's URL safety check rejects, and the error follows the element
+      into the live page. The controller sets the src once connected, so the
+      load happens in the live document. %>
+  <audio data-playlist-player-target="audio" preload="metadata"></audio>
 
   <%= render "playlist/playlists/player_queue", rows: rows, tracks: tracks, active: active,
         track_comments: local_assigns[:track_comments], comments: local_assigns[:comments] %>

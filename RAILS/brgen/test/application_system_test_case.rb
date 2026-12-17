@@ -22,6 +22,10 @@ module CityHostSystemTest
       options.add_argument("--host-resolver-rules=MAP #{APEX} 127.0.0.1, MAP *.#{APEX} 127.0.0.1, " \
                            "MAP checkout.stripe.com ~NOTFOUND, MAP *.vipps.no ~NOTFOUND, " \
                            "MAP tiles.openfreemap.org ~NOTFOUND")
+      # Chrome 139 gates software WebGL behind this flag; without it the maps
+      # page cannot draw a canvas on a machine with no GPU, and the honest
+      # renderer fallback shows instead of the map.
+      options.add_argument("--enable-unsafe-swiftshader")
       if ENV["CHROME_NO_SANDBOX"] == "1"
         raise ArgumentError, "unsandboxed system tests require network isolation" unless ENV["MASTER_BROWSER_ISOLATED"] == "1"
 
@@ -84,7 +88,9 @@ module CityHostSystemTest
 end
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ]
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
+    options.add_argument("--enable-unsafe-swiftshader")
+  end
 
   # axe-core-capybara ships an RSpec-style matcher (matches?/failure_message),
   # not a Minitest assertion -- bridge it directly rather than pull in RSpec.

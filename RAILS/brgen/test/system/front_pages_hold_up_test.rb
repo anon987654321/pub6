@@ -78,11 +78,14 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
     visit_city("playlist", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", visible: true, wait: 2)
 
-    assert_selector ".radio_outside_note", text: "SoundCloud"
+    # The queue holds only the outside player, so play means the studio machine
+    # (TRYM). Nothing outside is fetched before a press: the outside track is
+    # still named, with its own address, and no player iframe has a source.
+    assert_selector ".radio_source_credit", text: "SoundCloud"
     assert_no_selector ".radio_youtube_container iframe[src]", visible: :all
     find(".radio_tunnel button[data-action*='radio-tunnel#play']").click
-    assert_selector ".radio_youtube_container iframe[src*='soundcloud.com']", visible: :all
-    assert_no_selector ".radio_outside_note", visible: true
+    assert_selector ".radio_studio iframe[src]", visible: :all
+    assert_no_selector ".radio_youtube_container iframe[src]", visible: :all
   end
 
   private
