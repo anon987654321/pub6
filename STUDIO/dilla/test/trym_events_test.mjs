@@ -249,3 +249,16 @@ auditionGate(1.1);assert(calls.at(-1)[0]===0&&calls.at(-1)[1]===3.1,"idle auditi
 st_.playing=true;const before=calls.length;auditionGate(1.1);assert(calls.length===before,"audition does not close running transport");
 return "audition gate: PASS";
 `);console.log(auditionTest(assert));
+
+const scenesTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};take.aud={bpm:138,pocket:30,swing:8,phraseMotion:100};
+const s={song:true,tick:5,queuedScene:3};
+assert(takeQueuedScene(s,take.pat)===null&&s.queuedScene===3,"wait for bar");
+s.tick=15;assert(takeQueuedScene(s,take.pat)===64*16&&s.queuedScene===null,"launch breakdown at next bar");
+assert(sceneStart(take.pat,99)===null,"invalid scene");
+take.seq.keys[2].cutoffLock=1.5;
+const e=compileStep(2,.3,{session:take,tick:2,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true});
+assert(e.some(e=>e.voice==="keys"&&e.articulation.cutoff===1.5),"explicit cutoff lock");
+restoreSession(take);assert(seq_.keys[2].cutoffLock===1.5,"lock survives session restore");
+return "quantized scenes and cutoff locks: PASS";
+`);console.log(scenesTest(assert));
