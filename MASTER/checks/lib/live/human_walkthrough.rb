@@ -99,7 +99,7 @@ module Deploy
       raise "#{app}: required walkthrough file missing: #{relative}" unless File.file?(path)
 
       File.read(path)
-    rescue StandardError => e
+    rescue SystemCallError => e
       raise "#{app}: required walkthrough file unreadable: #{relative}: #{e.class}: #{e.message}"
     end
 
