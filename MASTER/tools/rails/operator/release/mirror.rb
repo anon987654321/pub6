@@ -422,12 +422,21 @@ module Deploy
       end.join("\n")
     end
 
+    # relayd can answer rcctl check and die a second later on a start-up race
+    # (ca: invalid relay hash), so its restart goes through the script that
+    # waits, looks again and retries.
+    def web_restart(service)
+      return "/usr/local/libexec/relayd-kick.ksh" if service == "relayd"
+
+      "/usr/sbin/rcctl restart #{service}"
+    end
+
     def mirror_activation_steps(stage, changed, web_services, dns_paths)
       activation = web_services.map do |service|
-        "touch #{stage}/#{service}.intent\n/usr/sbin/rcctl restart #{service}\n/usr/sbin/rcctl check #{service}"
+        "touch #{stage}/#{service}.intent\n#{web_restart(service)}\n/usr/sbin/rcctl check #{service}"
       end.join("\n")
       restore_services = web_services.map do |service|
-        "if [ -f #{stage}/#{service}.intent ]; then /usr/sbin/rcctl restart #{service} && /usr/sbin/rcctl check #{service} || failed=1; fi"
+        "if [ -f #{stage}/#{service}.intent ]; then #{web_restart(service)} && /usr/sbin/rcctl check #{service} || failed=1; fi"
       end.join("\n")
       if changed.key?(NSD_CONFIG)
         activation, restore_services = mirror_nsd_activation(stage, activation, restore_services)

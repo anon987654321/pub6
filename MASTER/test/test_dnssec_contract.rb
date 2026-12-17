@@ -690,6 +690,10 @@ class DnssecContractTest < Minitest::Test
       preflight, activation, restore = cutover_fixture_scripts(home, stage)
       script = cutover_fixture_command(scenario, home, preflight, activation, restore)
       output, status = Open3.capture2e("/bin/sh", "-e", "-c", script)
+      unless scenario == :foreign
+        refute File.symlink?("#{home}/app/storage")
+        assert_equal "rows", File.read("#{home}/app/storage/live.sqlite3"), "the database follows the live release"
+      end
       [status.exitstatus, File.read("#{home}/app/REVISION"), File.read("#{home}/__shared/marker"),
        File.exist?("#{home}/app.pub6-fixture.old"), output]
     end
@@ -698,7 +702,10 @@ class DnssecContractTest < Minitest::Test
   def cutover_fixture_tree(root)
     home = File.join(root, "amber")
     stage = File.join(root, "transaction")
-    FileUtils.mkdir_p([stage, "#{home}/app", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
+    FileUtils.mkdir_p([stage, "#{home}/app/storage", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
+    # One storage directory: the stage links to it and the swap moves it.
+    File.write("#{home}/app/storage/live.sqlite3", "rows")
+    File.symlink("#{home}/app/storage", "#{home}/release.new/app/storage")
     File.write("#{home}/app/REVISION", "a" * 40)
     File.write("#{home}/release.new/app/REVISION", "b" * 40)
     File.write("#{home}/__shared/marker", "old")

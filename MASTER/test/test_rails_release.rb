@@ -363,6 +363,20 @@ class TestRailsRelease < Minitest::Test
     assert File.directory?(lock)
   end
 
+  # relayd answered rcctl check on 2026-12-17 and died a second later, so every
+  # site was down while the release went on.
+  def test_relayd_restarts_through_the_script_that_looks_again
+    subject = Deploy::FleetRelease.allocate
+    activation, restore = subject.send(:mirror_activation_steps, "/var/tmp/stage", {}, %w[httpd relayd], [])
+
+    [activation, restore].each do |script|
+      assert_includes script, "/usr/local/libexec/relayd-kick.ksh"
+      assert_includes script, "/usr/sbin/rcctl restart httpd"
+      refute_includes script, "rcctl restart relayd"
+    end
+    assert_includes restore, "relayd-kick.ksh && /usr/sbin/rcctl check relayd || failed=1"
+  end
+
   def test_relayd_requires_known_keypair_syntax_and_certificate_files
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     checks = subject.send(:relayd_certificate_checks, "  tls keypair \"amber.nu\"\n")
