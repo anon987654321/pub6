@@ -10,10 +10,17 @@ class TestStudioLoraCraft < Minitest::Test
   # age it now states, and the scenes keep a shadow side without a hard edge or
   # a claim of flawless skin.
   def test_ragnhild_keeps_her_age_and_a_modelled_face
-    descriptor = File.read(File.expand_path("../../selfie/lora/ragnhild/subject.env", __dir__))
+    env_path = File.expand_path("../../selfie/lora/ragnhild/subject.env", __dir__)
+    # The descriptor is operator-private and is not tracked, so a clean clone
+    # can only check it where the owner has it.
+    skip "ragnhild's private subject.env is not in this checkout" unless File.file?(env_path)
+
+    descriptor = File.read(env_path)
     assert_includes descriptor, "in her forties"
     refute_includes descriptor, "smooth fair skin"
+  end
 
+  def test_ragnhild_scenes_keep_a_modelled_face
     scenes = Studio::Lora::Selfie::SUBJECT_SCENES.fetch("ragnhild")
     refute(scenes.any? { |scene| scene.include?("no hard shadow edge") }, "shadowless light reads young")
     refute(scenes.any? { |scene| scene.include?("soft even skin") }, "flawless skin reads young")

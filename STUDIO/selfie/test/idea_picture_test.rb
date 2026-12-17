@@ -627,6 +627,14 @@ class TestIdeaPictureOutput < Minitest::Test
     assert_match(/unknown inference profile/, error.message)
   end
 
+  # The likeness approval gate sits in front of the provider schema check, so
+  # a schema test has to look like an approved subject to reach it.
+  def approve(picture, version: "owner/model:version-123")
+    picture.stub(:subject_env, { "LIKELINESS_REVIEWED_VERSION" => version }) do
+      picture.stub(:verify_lora_approval!, true) { yield }
+    end
+  end
+
   def test_still_schema_preflight_catches_every_field_before_prediction
     Dir.mktmpdir do |dir|
       manifest = File.join(dir, "replicate_training.json")
@@ -638,9 +646,13 @@ class TestIdeaPictureOutput < Minitest::Test
         subject: "probe", client:, directory: dir, model_manifest: manifest
       )
 
-      error = assert_raises(RuntimeError) { picture.write("portrait", film: false) }
-      assert_match(/missing required FLUX inference inputs/, error.message)
-      assert_match(/model/, error.message)
+      # The likeness approval gate runs first, so the schema preflight is only
+      # reachable for an approved subject; this test is about the schema.
+      approve(picture) do
+        error = assert_raises(RuntimeError) { picture.write("portrait", film: false) }
+        assert_match(/missing required FLUX inference inputs/, error.message)
+        assert_match(/model/, error.message)
+      end
       assert_empty Dir.children(dir).grep(/\.jpg\z/)
     end
   end
@@ -660,9 +672,11 @@ class TestIdeaPictureOutput < Minitest::Test
         subject: "probe", client:, directory: dir, model_manifest: manifest
       )
 
-      error = assert_raises(RuntimeError) { picture.write("portrait", film: true) }
-      assert_match(/film model/, error.message)
-      assert_match(/duration/, error.message)
+      approve(picture) do
+        error = assert_raises(RuntimeError) { picture.write("portrait", film: true) }
+        assert_match(/film model/, error.message)
+        assert_match(/duration/, error.message)
+      end
       assert_empty Dir.children(dir).grep(/\.jpg\z/)
     end
   end
