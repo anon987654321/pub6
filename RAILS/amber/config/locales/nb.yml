@@ -112,6 +112,7 @@ nb:
       pause: "Sett bevegelse på pause"
       resume: "Fortsett bevegelse"
       ask: "Spør MASTER"
+      style_consent: "Start meldingen med /style for å dele navn, kategorier og farger på opptil 40 av de nyeste plaggene dine med MASTER."
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"
