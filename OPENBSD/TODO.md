@@ -25,8 +25,9 @@ Migrated open implementation and evidence requirements.
 
 - [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
   an obsolete Rails-root environment key and path; migrate service, deployer
-  and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`
-  lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
+  and design-tool consumers together. Inventory: revision `9054d7d`. The
+  contract test and `MASTER/tools/rails/operator/ci_guard.rb` it named left
+  the tree in the 2026-12-08 minimal cut. Establish
   which MASTER paths the VPS vendors before migration. The three stylesheet
   traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
   Brgen tests use their owning checkout, not old per-app mirrors. Legacy
