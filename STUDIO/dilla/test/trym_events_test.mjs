@@ -262,3 +262,21 @@ assert(e.some(e=>e.voice==="keys"&&e.articulation.cutoff===1.5),"explicit cutoff
 restoreSession(take);assert(seq_.keys[2].cutoffLock===1.5,"lock survives session restore");
 return "quantized scenes and cutoff locks: PASS";
 `);console.log(scenesTest(assert));
+
+const generatorTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+extract("function varyClubTake(","function randomize(")+`
+const take=session();take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air"};
+const a=JSON.parse(JSON.stringify(take.seq)),b=JSON.parse(JSON.stringify(a)),before=JSON.stringify(a);
+varyClubTake(a,take.pat,123,()=>false);varyClubTake(b,take.pat,123,()=>false);
+assert(JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(a)!==before,"deterministic musical variation");
+const locked=JSON.parse(before);varyClubTake(locked,take.pat,123,()=>true);assert(JSON.stringify(locked)===before,"locked lanes untouched");
+return "generation variation and locks: PASS";
+`);console.log(generatorTest(assert));
+const loudnessTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const sampleRate=48000,samples=Float32Array.from({length:sampleRate*2},(_,i)=>.1*Math.sin(2*Math.PI*1000*i/sampleRate));
+const mono=estimateIntegratedLoudness({sampleRate,numberOfChannels:1,getChannelData:()=>samples});
+const stereo=estimateIntegratedLoudness({sampleRate,numberOfChannels:2,getChannelData:()=>samples});
+assert(Math.abs(mono+23)<.4,"1 kHz mono reference");
+assert(Math.abs(stereo-mono-3.0103)<.01,"stereo energy sum");
+assert(estimateIntegratedLoudness({sampleRate,numberOfChannels:1,getChannelData:()=>new Float32Array(sampleRate)})===null,"silence gated");
+return {loudness:"PASS",mono,stereo};
+`);console.log(JSON.stringify(loudnessTest(assert)));
