@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "argv_flag"
+
 def vocab_check
   source = postpro_source
   source_methods = postpro_source_methods(source)
@@ -353,7 +355,9 @@ def introspect_lut_output(name)
     safe_name = name.to_s.gsub(/[^0-9A-Za-z_-]+/, "_")
     out = File.join(Postpro::Constitution::OUTPUT_DIR, "postpro_#{safe_name}.cube")
     out = Postpro::Constitution.available_output_path(out)
-    Postpro::Constitution.verify_output!(input_path: POSTPRO_ENTRY, output_path: out)
+    # A LUT's source is a preset, not a file, so the beside-source rule has no
+    # input to compare against; the render directory is where it belongs.
+    Postpro::Constitution.verify_unused_output!(out)
   else
     Postpro::Constitution.verify_distinct_source!(input_path: POSTPRO_ENTRY, output_path: out)
     Postpro::Constitution.verify_unused_output!(out)

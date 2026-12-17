@@ -97,4 +97,16 @@ class TestPostproCliContract < Minitest::Test
 
     assert_includes vocab, "verify_unused_output!(out)"
   end
+
+  def test_lut_export_without_an_output_path_lands_in_the_render_directory
+    require_relative "../lib/vocab_check"
+
+    original = ARGV.dup
+    ARGV.replace(["--export-lut", "house"])
+    out = introspect_lut_output("house")
+    assert_equal Postpro::Constitution::OUTPUT_DIR, File.dirname(out)
+    assert_match(/\Apostpro_house.*\.cube\z/, File.basename(out))
+  ensure
+    ARGV.replace(original)
+  end
 end
