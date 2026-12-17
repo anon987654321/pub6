@@ -83,6 +83,30 @@ class TestCouncilReport < Minitest::Test
     assert_equal "Recovery missing", critique.fetch("reviews").last.dig("judgment", "votes", "safety", "reason")
   end
 
+  def test_chats_section_publishes_the_recorded_exchange
+    @session.record(tool: "council_patch", target: "a.rb", ok: false,
+      output: JSON.generate(models: { "Architect" => "local:a" },
+                            votes: { "Architect" => { "decision" => "REJECT", "reason" => "fixture" } },
+                            chats: { "Architect" => { "role" => "Architect", "model" => "local:a",
+                                                      "system" => "be honest", "prompt" => "review this diff",
+                                                      "reply" => "{\"decision\":\"REJECT\",\"reason\":\"fixture\"}" } }))
+    @session.record(tool: "council_stage", target: "local:b", ok: false,
+      output: JSON.generate(stage: "persona proposal", chat: { "role" => "Typographer", "model" => "local:b",
+                                                               "system" => "be candid", "prompt" => "review layout",
+                                                               "reply" => "{\"observation\":\"tighten\"}" }))
+    code, result = run_report("all", "chats", "--session")
+    assert_equal 0, code
+    rows = result.fetch("reviews")
+    chat = rows.first.dig("judgment", "chats", "Architect")
+    assert_equal "local:a", chat.fetch("model")
+    assert_equal "be honest", chat.fetch("system")
+    assert_equal "review this diff", chat.fetch("prompt")
+    assert_includes chat.fetch("reply"), "REJECT"
+    stage_chat = rows.last.dig("judgment", "chat")
+    assert_equal "Typographer", stage_chat.fetch("role")
+    assert_equal "tighten", JSON.parse(stage_chat.fetch("reply")).fetch("observation")
+  end
+
   def test_unclosed_stages_are_inspectable_without_claiming_completion
     started = Master::Council.record_stage(@session, target: "lead", stage: "proposals requested")
     proposed = Master::Council.record_stage(@session, target: "lead", stage: "proposals", run: started.id,

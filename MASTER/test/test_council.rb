@@ -54,6 +54,16 @@ class TestCouncil < Minitest::Test
     names.each_with_index do |name, i|
       assert_persona_exchange(roster, name, calls.fetch(i), calls.fetch(i + names.size))
     end
+    # Every persona stage publishes its verbatim chat log with the parsed text.
+    stages = ledger.receipts.select { |receipt| receipt.tool == "council_stage" }[1..]
+    assert_equal calls.size, stages.size
+    stages.zip(calls).each do |receipt, request|
+      chat = JSON.parse(receipt.output).fetch("chat")
+      assert_equal request.fetch(:system), chat.fetch("system")
+      assert_equal request.fetch(:history).first.fetch(:text), chat.fetch("prompt")
+      assert_includes chat.fetch("reply"), "observation"
+      assert chat.fetch("model").start_with?("fixture:")
+    end
   end
 
   # The persona speaks first in its own voice, then answers one real peer
@@ -276,6 +286,9 @@ class TestCouncil < Minitest::Test
       assert_equal "INCONCLUSIVE", evidence.fetch("status")
       assert_equal %w[KEEP REJECT KEEP], evidence.fetch("votes").values.map { |vote| vote.fetch("decision") }
       assert_equal 64, evidence.fetch("source_sha256").size
+      chats = evidence.fetch("chats")
+      assert_equal 3, chats.size
+      assert chats.values.all? { |chat| chat.is_a?(Hash) && chat.key?("reply") && chat.key?("prompt") }
       refute receipt.ok
       assert_nil receipt.before
       refute Master::Council.rejected_patch?(receipt)
@@ -313,6 +326,9 @@ class TestCouncil < Minitest::Test
       assert_equal false, votes.values.first.fetch("observed")
       assert_equal %w[INCONCLUSIVE KEEP REJECT], votes.values.map { |vote| vote.fetch("decision") }
       assert specialists.values.drop(1).all? { |reviewer| reviewer.requests.size == 1 }
+      chats = JSON.parse(receipt.output).fetch("chats")
+      assert_equal specialists.keys.drop(1).sort, chats.keys.sort
+      refute chats.key?(specialists.keys.first)
     end
   end
 
@@ -351,6 +367,7 @@ class TestCouncil < Minitest::Test
       assert_equal "observed_input", vote.fetch("evidence_class_status")
     end
     constitution = Master::Constitution.load
+    assert_published_chats(receipt, specialists)
     specialists.each do |role, reviewer|
       request = reviewer.requests.first
       assert_includes request[:history].first[:text], "+x = 2"
@@ -360,6 +377,20 @@ class TestCouncil < Minitest::Test
       assert_includes request[:system], "\nelaborations:\n"
       assert_includes request[:system], "Return only the requested JSON."
       refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
+    end
+  end
+
+  # The published chat log carries each reviewer's verbatim exchange.
+  def assert_published_chats(receipt, specialists)
+    chats = JSON.parse(receipt.output).fetch("chats")
+    assert_equal specialists.keys.sort, chats.keys.sort
+    specialists.each do |role, reviewer|
+      chat = chats.fetch(role)
+      assert_equal reviewer.label, chat.fetch("model")
+      assert_equal reviewer.requests.first[:system], chat.fetch("system")
+      assert_equal reviewer.requests.first[:history].first[:text], chat.fetch("prompt")
+      assert_includes chat.fetch("prompt"), "+x = 2"
+      assert_includes chat.fetch("reply"), '"decision"'
     end
   end
 
