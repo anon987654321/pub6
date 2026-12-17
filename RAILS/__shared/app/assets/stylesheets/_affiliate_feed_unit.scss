@@ -292,6 +292,48 @@
   }
 }
 
+// Amber’s editorial catalogue: portrait photography, generous gutters and
+// a larger lead image without reordering links or cropping merchant products.
+.affiliate_feed_unit--editorial {
+  padding-inline: 0;
+  background: transparent;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_tile {
+  border-block-end: 1px solid var(--border);
+  padding-block-end: var(--space-3);
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_media {
+  aspect-ratio: 3 / 4;
+  border-radius: 0;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_price {
+  font-size: var(--text-base);
+}
+
+@media (min-width: 768px) {
+  .affiliate_feed_unit--editorial .affiliate_feed_grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .affiliate_feed_unit--editorial .affiliate_feed_tile:nth-child(5n+1) {
+    grid-column: span 2;
+  }
+
+  .affiliate_feed_unit--editorial .affiliate_feed_tile:nth-child(5n+1) .affiliate_feed_media {
+    aspect-ratio: 3 / 2;
+  }
+}
+
 // The in-feed sponsored card follows the reference's horizontal image/copy
 // composition. The collage and catalogue variants above remain independent.
 .affiliate_feed_unit--post {
