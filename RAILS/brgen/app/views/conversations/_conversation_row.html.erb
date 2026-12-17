@@ -8,8 +8,7 @@
 
     Same anatomy as the rail's DM row — avatar, name, preview, then unread or
     time — because they are the same object at two sizes. The rail row is the
-    compact one; this is the same row with room to breathe, and the pin control
-    that the rail has no space for.
+    compact one; this is the same row with room to breathe.
 
     Rendered by InboxBroadcastJob too, once per reader into their own stream,
     so the viewer is a local there; the id is what that job replaces. %>
@@ -37,19 +36,13 @@
           <%= tag.mark unread, aria: { hidden: true } %>
           <%= tag.span t("messages.unread_badge", count: unread), class: "visually_hidden" %>
         <% elsif last %>
-          <time datetime="<%= last.created_at.iso8601 %>"><%= time_ago(last.created_at) %></time>
+          <time datetime="<%= last.created_at.iso8601 %>"><%= time_short(last.created_at) %></time>
         <% end %>
       </span>
     <% end %>
     <% if local_assigns.fetch(:archived, @archive) %>
       <%# destructive: no-confirm-ok — reversible — it moves the thread back to the inbox, nothing else %>
       <%= button_to t("messages.unarchive"), conversation_archive_path(conversation), method: :delete, class: "button button_ghost" %>
-    <% end %>
-    <% if pinned %>
-      <%# destructive: no-confirm-ok — reversible — unpinning changes the order of the list, nothing else %>
-      <%= button_to t("messages.unpin"), conversation_pin_path(conversation), method: :delete, class: "button button_ghost" %>
-    <% else %>
-      <%= button_to t("messages.pin"), conversation_pin_path(conversation), class: "button button_ghost" %>
     <% end %>
   </div>
 </li>

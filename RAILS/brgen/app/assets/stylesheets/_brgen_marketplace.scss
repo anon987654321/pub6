@@ -153,7 +153,7 @@
   justify-content: center;
   width: var(--tap-min);
   border: 0;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   background: var(--store-ink);
   color: var(--store-page);
   cursor: pointer;
@@ -234,9 +234,6 @@ body.vertical_marketplace .search {
     font-size: 16px;
   }
 
-  #navBar .nav_deliver .nav_block_label {
-    color: var(--store-red);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

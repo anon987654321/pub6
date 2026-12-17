@@ -30,7 +30,7 @@
   <%# content_for(:x) with no block is the read form: it already returns nil when unset,
       so content_for?(:x) ? yield(:x) : … was two lookups and the key named twice. %>
   <% page_title = content_for(:title).presence %>
-  <% page_description = content_for(:description).presence || t("pages.default_description", city: city_name) %>
+  <% page_description = content_for(:description).presence || t("pages.descriptions.#{active_vertical || "front"}", city: city_name, default: :"pages.default_description") %>
   <title><%= document_title(city_name) %></title>
   <meta name="description" content="<%= page_description %>">
   <link rel="canonical" href="<%= seo_canonical_url %>">
@@ -219,7 +219,8 @@
   <%# after_engagement: the first screen is the page. On a phone the prompt
       rose over the feed before anything else had painted, so it waits for the
       visitor's first scroll, tap or key, on every surface and vertical. %>
-  <%= render "shared/nearby_chat_widget" %>
+  <%# Inside Messenger the reader is in the chat already, and the tab lay over Send. %>
+  <%= render "shared/nearby_chat_widget" unless active_vertical == :messenger %>
   <%= render "shared/link_converter" %>
   <%# The quiet footer's first column: the city and every surface of it. %>
   <% content_for :site_footer_columns do %>

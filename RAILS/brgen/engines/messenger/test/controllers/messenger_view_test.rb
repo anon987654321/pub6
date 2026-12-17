@@ -190,6 +190,35 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     assert_select "label[for=target_conversation_id]", I18n.t("messages.forward_to")
   end
 
+  # The pane that holds these lists is clipped on a phone unless it says it is
+  # the task, so neither the archive nor the requests could be opened there.
+  test "the archive and the requests take the screen on a phone, and lead back" do
+    sign_in_as(@user)
+
+    [ { arkiv: 1 }, { requests: 1 } ].each do |list|
+      get conversations_path(list)
+      assert_select "header[data-messenger-task] a.messenger_header_back[href=?]", conversations_path
+    end
+
+    get conversations_path
+    assert_select "header[data-messenger-task]", 0
+  end
+
+  test "with nobody to write to, the reader's own link is the main action" do
+    alone = create_user("view_alone")
+    sign_in_as(alone)
+    get conversations_path
+
+    assert_select ".messenger_pane button.button_primary", text: I18n.t("messages.invite_friend", locale: :nb)
+  end
+
+  test "the chat tab stays away from the Messenger composer" do
+    sign_in_as(@user)
+    get conversation_path(@conversation)
+
+    assert_select ".nearby_chat_widget", 0
+  end
+
   private
 
   def file_fixture_png

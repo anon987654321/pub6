@@ -6,89 +6,6 @@
 // module: brgen_messenger
 
 // components: messenger
-// Messenger artifact pane. It is context, not a second application surface.
-// Only artifacts present in the conversation are rendered.
-.messenger_artifact_pane {
-  display: none;
-  min-width: 0;
-  min-height: 0;
-  flex-direction: column;
-  overflow-y: auto;
-  background: var(--surface-elevated);
-}
-.messenger_artifact_header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 64px;
-  padding: var(--space-2) var(--space-3);
-}
-.messenger_artifact_header h2 {
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: var(--leading-tight);
-}
-.messenger_artifact_count {
-  display: grid;
-  place-items: center;
-  min-inline-size: 24px;
-  min-block-size: 24px;
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--hover);
-  color: var(--text-secondary);
-  font-size: var(--text-extra-small);
-  font-weight: var(--weight-bold);
-}
-.messenger_artifact_body {
-  min-width: 0;
-  padding: 0 var(--space-3) var(--space-3);
-}
-/* The chat attachment answers to a box, not its bytes: the bubble keeps
-   its shape while the image loads, and a tall photo crops instead of
-   pushing the log. */
-.messenger_artifact_image {
-  inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--radius-small, 0.25rem);
-}
-
-.messenger_artifact_kind {
-  margin-block: 0 var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-extra-small);
-  font-weight: var(--weight-bold);
-  text-transform: none;
-  letter-spacing: var(--tracking-normal);
-}
-.messenger_artifact_image {
-  inline-size: 100%;
-  block-size: auto;
-  border: 1px solid var(--border);
-}
-.messenger_artifact_audio { inline-size: 100%; }
-.messenger_artifact_body .link_embed { margin: 0; }
-.messenger_artifact_meta {
-  margin-block-start: var(--space-3);
-  color: var(--text-secondary);
-  font-size: var(--text-extra-small);
-}
-.messenger_artifact_empty {
-  max-inline-size: 28rem;
-  padding: var(--space-4) var(--space-3);
-}
-.messenger_artifact_empty strong {
-  display: block;
-  margin-block-end: var(--space-1);
-}
-.messenger_artifact_empty p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-small);
-}
-
 body.vertical_messenger .layout > main#main-content {
   max-width: none;
   padding-inline: 0;
@@ -121,9 +38,8 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
 // and min-width only, per MOBILE_FIRST: this is the default and the wide layout
 // below overrides it. Search and compose mark their frame content explicitly;
 // Turbo replaces that content, not the surrounding window.
-.messenger_window:has(.conversation_log) .messenger_rail { display: none; }
-.messenger_window:has([data-messenger-task]) .messenger_rail,
-.messenger_window:has([data-messenger-task]) .messenger_inbox { display: none; }
+.messenger_window:has(.conversation_log) .messenger_side { display: none; }
+.messenger_window:has([data-messenger-task]) .messenger_side { display: none; }
 // The idle pane is clipped, not removed: its header holds the inbox's only h1,
 // and display: none took the page's name away from assistive technology on a
 // phone. The list inside stays hidden; the rail already shows it.
@@ -236,20 +152,6 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
 // for free.
 .messenger_inbox_room {
   padding-block: var(--space-1);
-}
-
-.messenger_rail_hash {
-  color: var(--text-secondary);
-  font-weight: var(--weight-bold);
-}
-
-// On a phone the rail is the room list, so each row says which room it is:
-// a full-width row holding one letter named nothing.
-.messenger_rail_name {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 // The name cell of a list row, wherever the window draws one: a room in the
@@ -675,21 +577,6 @@ body.vertical_messenger main#main-content .messenger_header_identity h1 {
 
 .messenger_composer_field textarea:focus:not(:focus-visible) { outline: 0; }
 
-// The counter stays. character_counter_controller counts DOWN from maxlength,
-// so it reads 500 on an empty box and 0 at the limit — and the field carries a
-// hard maxlength: 500, which means without it the box simply stops accepting
-// keystrokes with nothing to say why. That is the dead end FEEDBACK_LOOPS names.
-// Hiding it until it matters needs a number CSS cannot read, and reserving its
-// row to avoid a shift would make the compact box permanently a line taller, so
-// it sits quietly in flow instead.
-.messenger_composer_field .char_counter {
-  display: block;
-  padding-inline: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-extra-small);
-  line-height: var(--leading-tight);
-}
-
 .messenger_composer_send {
   flex: none;
   min-block-size: var(--tap-min);
@@ -783,25 +670,12 @@ body.vertical_messenger main#main-content .messenger_header_identity h1 {
   padding-block-start: var(--space-8);
 }
 
-@media (min-width: 1280px) {
-  .messenger_window {
-    // 240px is Discord's rail, kept. The middle takes the rest — a conversation
-    // has no ideal measure the way prose does, because a line of chat is short.
-    grid-template-columns: 56px 300px minmax(0, 1fr);
-    // No block-size here either, for the same reason as above: the window is
-    // 121px down the page, so a viewport-tall box ends 121px past the fold.
-    // The panes cap themselves instead.
-  }
+@media (min-width: 960px) {
+  // The conversations, and the one being read.
+  .messenger_window { grid-template-columns: 320px minmax(0, 1fr); }
 
-  // The shared-files column is reserved only where a room renders one.
-  .messenger_window:has(.messenger_artifact_pane) { grid-template-columns: 56px 300px minmax(0, 1fr) 360px; }
+  .messenger_window:has(.conversation_log, [data-messenger-task]) .messenger_side { display: flex; }
 
-  // There is room for the persistent rail, inbox, thread and artifact pane here,
-  // so mobile's master-detail switch is undone.
-  .messenger_window:has(.conversation_log) .messenger_rail,
-  .messenger_window:has(.conversation_log) .messenger_inbox,
-  .messenger_window:has([data-messenger-task]) .messenger_rail,
-  .messenger_window:has([data-messenger-task]) .messenger_inbox { display: flex; }
   .messenger_window:not(:has(.conversation_log)) .messenger_pane {
     position: static;
     inline-size: auto;
@@ -811,44 +685,18 @@ body.vertical_messenger main#main-content .messenger_header_identity h1 {
     white-space: normal;
   }
   .messenger_window:not(:has(.conversation_log)) .messenger_inbox_pane_content { display: block; }
-  .messenger_artifact_pane { display: flex; }
-  .messenger_inbox {
-    max-block-size: 100dvh;
+
+  .messenger_side {
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-inline-end: 1px solid var(--border);
-  }
-  .messenger_rail {
-    max-block-size: 100dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-inline: 4px;
   }
 
-  // 56px holds the letter; the link's aria-label still names the room.
-  .messenger_rail_name {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
+  // With nobody to write to, the pane says what to do; the column need not.
+  .messenger_window:has(.messenger_pane .messenger_rail_invite) .messenger_side :is(.messenger_rail_invite, .messenger_inbox_empty) { display: none; }
 
-  /* Each pane scrolls to the bottom of the viewport rather than to a viewport's
-     worth of height, and keeps its scroll to itself — overscroll-behavior stops
-     a flick at the end of the log from scrolling the page behind it, which on a
-     chat is the difference between reading history and losing your place. */
-  .messenger_rail,
-  .messenger_pane {
-    max-block-size: 100dvh;
-    overscroll-behavior: contain;
-  }
-
-  // The rail is on screen beside the room, so the way back to the inbox is to
-  // look left. Mobile keeps the control because there the rail is not there.
+  // The list is on screen beside the conversation, so the way back is to look
+  // left. A phone keeps the control because there the list is not there.
   .messenger_header_back { display: none; }
-
-  .messenger_pane .conversation_log { padding-inline: var(--space-3); }
 }
 
 // The inbox row — one conversation in a list, not a room in the window.
@@ -932,6 +780,308 @@ body.vertical_messenger main#main-content .messenger_header_identity h1 {
   text-align: center;
   white-space: nowrap;
 }
+
+// ---- The conversation itself ----
+//
+// The window is exactly the space under the navigation, so the log scrolls and
+// the field stays in reach. .app_shell starts where these tokens say it does.
+body.vertical_messenger main#main-content:has(> .messenger_window) {
+  min-height: 0;
+  padding: 0;
+}
+
+.messenger_window {
+  --messenger-height: calc(100dvh - var(--top-band-block) - var(--nav-swiper-h) - var(--keyboard-inset, 0px));
+}
+
+.messenger_window:has(.conversation_log) {
+  block-size: var(--messenger-height);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .messenger_window { --messenger-height: calc(100dvh - var(--nav-swiper-h) - var(--keyboard-inset, 0px)); }
+}
+
+@media (min-width: 960px) {
+  .messenger_window { block-size: var(--messenger-height); grid-template-rows: minmax(0, 1fr); }
+}
+
+.messenger_side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-3);
+}
+
+.messenger_side .messenger_rail {
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.messenger_side .messenger_inbox_heading {
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+
+.messenger_side .messenger_inbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: transparent;
+}
+
+.messenger_inbox_head { gap: var(--space-2); }
+
+.messenger_inbox_find {
+  flex: none;
+  justify-content: center;
+  inline-size: var(--tap-min);
+  padding: 0;
+}
+
+.messenger_inbox_room .messenger_inbox_name { color: var(--text); }
+
+.messenger_window .messenger_conversation_header,
+.messenger_window .messenger_composer_area { background: transparent; }
+
+.messenger_pick {
+  margin: 0;
+  padding-block-start: 30vh;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.messenger_pane .messenger_rail_invite { justify-content: center; }
+
+// Words first: what people wrote is the brightest thing in the pane, mine to
+// the right and yours to the left, and everything about a line waits until it
+// is asked for.
+.messenger_window #messages.thread_log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-inline-size: none;
+  min-height: 0;
+  margin: 0;
+}
+
+/* Few lines sit at the foot, beside the field, as in any chat. */
+.messenger_window #messages.thread_log > li:first-child { margin-block-start: auto; }
+
+.messenger_window #messages.thread_log > li { display: flex; flex: none; max-inline-size: none; flex-direction: column; align-items: flex-start; }
+.messenger_window #messages.thread_log > li:has(> article[data-from="self"]) { align-items: flex-end; }
+.messenger_window #messages.thread_log > li.day_break { align-items: center; padding-block: var(--space-4); }
+.messenger_window #messages.thread_log > li:has(> article[data-grouped="false"]) { margin-block-start: var(--space-3); }
+.messenger_window #messages.thread_log > li.day_break + li { margin-block-start: 0; }
+
+.messenger_window #messages.thread_log article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  inline-size: auto;
+  max-inline-size: min(34rem, 82%);
+  padding: 0;
+  contain: none;
+  content-visibility: visible;
+}
+.messenger_window #messages.thread_log article[data-from="self"] { align-items: flex-end; }
+.messenger_window #messages.thread_log article[data-from] { align-self: auto; }
+
+.messenger_window #messages.thread_log .msg_body,
+.messenger_window #messages.thread_log [data-optimistic] article > p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 18px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.messenger_window #messages.thread_log article[data-from="self"] .msg_body,
+.messenger_window #messages.thread_log [data-optimistic] article > p {
+  background: color-mix(in srgb, var(--accent) 34%, var(--bg));
+}
+
+.messenger_window #messages.thread_log article img {
+  margin: 0;
+  max-block-size: 22rem;
+  inline-size: auto;
+  border-radius: 18px;
+}
+
+/* Who, when and "read" once, under the last line of a run. */
+.messenger_window #messages.thread_log article > header {
+  display: flex;
+  order: 9;
+  gap: var(--space-1);
+  margin: 2px var(--space-3) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-extra-small);
+}
+.messenger_window #messages.thread_log > li:has(+ li > article[data-grouped="true"]) > article:not([aria-busy], [data-failed]) > header { display: none; }
+.messenger_window #messages.thread_log > li:is(:hover, :focus-within) > article[data-grouped] > header { display: flex; }
+
+/* Two people: the side says who. The name stays for a screen reader. */
+.messenger_window #messages.direct_log .msg_nick,
+.messenger_window #messages.thread_log article[data-from="self"] .msg_nick {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* "Sent" or "read" on my newest line only; the ones above went the same way. */
+.messenger_window #messages.thread_log article[data-from="peer"] .read_receipt,
+.messenger_window #messages.thread_log > li:has(~ li > article[data-from="self"]) .read_receipt { display: none; }
+
+/* Reactions and options: beside the line on hover, focus or tap. */
+.messenger_window #messages.thread_log .msg_reactions {
+  min-block-size: 0;
+  margin: 0;
+}
+.messenger_window #messages.thread_log .msg_reactions:has(.msg_reaction_chip) { margin-block-start: 2px; }
+
+.messenger_window #messages.thread_log .msg_reaction_picker {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+}
+.messenger_window #messages.thread_log article[data-from="self"] .msg_reaction_picker { inset-inline: auto 0; }
+.messenger_window #messages.thread_log .msg_reaction_add { border: 0; background: transparent; }
+
+.messenger_window #messages.thread_log .msg_actions {
+  display: flex;
+  flex-wrap: wrap;
+  order: 8;
+  margin: 0;
+}
+.messenger_window #messages.thread_log .msg_actions summary {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 100%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min);
+  min-block-size: var(--tap-min);
+  margin-block-start: -2px;
+  opacity: 0;
+  list-style: none;
+}
+.messenger_window #messages.thread_log .msg_actions summary::-webkit-details-marker { display: none; }
+.messenger_window #messages.thread_log article[data-from="self"] .msg_actions summary { inset-inline: auto 100%; }
+.messenger_window #messages.thread_log > li:is(:hover, :focus-within, [data-reactions-open="true"]) .msg_actions summary,
+.messenger_window #messages.thread_log .msg_actions[open] summary { opacity: 1; }
+
+.messenger_window #messages.thread_log .msg_actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-normal);
+}
+.messenger_window #messages.thread_log .msg_actions form { display: inline-flex; }
+
+// The field: one line until there is more to say.
+main#main-content .messenger_window .messenger_composer_box {
+  align-items: center;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface-elevated);
+}
+.messenger_window .messenger_composer_area .messenger_composer_field textarea {
+  min-block-size: var(--tap-min);
+  padding-block: 10px;
+  border: 0;
+  background: transparent;
+  field-sizing: content;
+}
+body.vertical_messenger .messenger_window #new_message .messenger_composer_field textarea { resize: none; }
+.messenger_window .messenger_composer_field .char_counter {
+  display: block;
+  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-extra-small);
+}
+.messenger_window .messenger_composer_field .char_counter[hidden] { display: none; }
+/* Clear of the tab bar's handle, which rests on the bottom edge. */
+.messenger_window .messenger_composer_area { padding-block: var(--space-1) max(var(--space-6), env(safe-area-inset-bottom)); }
+.messenger_window .messenger_typing:empty { display: none; }
+
+// What you can do with the conversation: rows, not a pile of pills.
+.messenger_inbox_settings form { display: block; }
+.messenger_window .messenger_details_panel .button {
+  justify-content: flex-start;
+  inline-size: 100%;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+  font-weight: var(--weight-normal);
+  text-align: start;
+}
+.messenger_window .messenger_details_panel .button:hover { background: var(--hover); }
+
+body.vertical_messenger .messenger_details_panel .disappearing_badge { display: none; }
+body.vertical_messenger .messenger_details_panel .disappearing_settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline: var(--space-2);
+  color: var(--text);
+}
+body.vertical_messenger .messenger_details_panel .disappearing_settings select { inline-size: auto; border: 0; background: transparent; }
+
+// Finding someone: a narrow column, and the person is the button. It loads into
+// the pane, or on its own page when the address is opened directly.
+.messenger_pane:has(> [data-messenger-task].page_header) {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--space-3);
+}
+body.vertical_messenger main#main-content .messenger_pane > .page_header[data-messenger-task] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  text-align: start;
+}
+body.vertical_messenger main#main-content .messenger_pane > .page_header[data-messenger-task] h1 {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: var(--leading-tight);
+}
+.person_row:has(> form > .person_pick) { padding: 0; }
+.person_row > form:has(> .person_pick) { flex: 1; }
+.person_pick {
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.person_pick:hover { background: var(--hover); }
 
 @include meta.load-css("tiptap");
 

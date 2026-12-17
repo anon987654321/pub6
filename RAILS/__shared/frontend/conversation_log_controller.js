@@ -92,11 +92,21 @@ export default class extends Controller {
     })
     this.reactionObserver.observe(this.element, { childList: true, subtree: true })
 
+    // Only moving up lets go of the newest line. A line that grew, such as a
+    // picture loading, also leaves the tail behind, and nobody scrolled.
+    this.lastTop = this.#top()
     this.onScroll = () => {
-      this.followingTail = this.#atTail()
+      const top = this.#top()
+      if (this.#atTail()) this.followingTail = true
+      else if (top < this.lastTop) this.followingTail = false
+      this.lastTop = top
       if (this.followingTail) { this.unread = 0; this.#renderPill() }
     }
     this.element.addEventListener("scroll", this.onScroll, { passive: true })
+    // A picture has no height until it loads, so the log grew under a reader at
+    // the newest line and left it out of sight. load does not bubble: captured.
+    this.onMediaLoad = () => { if (this.followingTail) this.toTail() }
+    this.element.addEventListener("load", this.onMediaLoad, { capture: true })
     // Below the wide layout the log is as tall as its lines and something
     // around it scrolls instead, so "scrolled up" is read from any scroll.
     document.addEventListener("scroll", this.onScroll, { passive: true, capture: true })
@@ -149,6 +159,7 @@ export default class extends Controller {
     this.historyObserver?.disconnect()
     this.historyObserver = null
     this.element.removeEventListener("scroll", this.onScroll)
+    this.element.removeEventListener("load", this.onMediaLoad, { capture: true })
     document.removeEventListener("scroll", this.onScroll, { capture: true })
     this.element.removeEventListener("click", this.onLineTap)
     this.element.removeEventListener("keydown", this.onKeydown)
@@ -338,6 +349,10 @@ export default class extends Controller {
     })
   }
 
+  #top() {
+    return (this.#pageScrolls() ? this.#outerScroller() : this.element).scrollTop
+  }
+
   #atTail() {
     if (this.#pageScrolls()) {
       const box = this.element.getBoundingClientRect()
@@ -350,8 +365,10 @@ export default class extends Controller {
 
   // True when the log is not its own scroller: its overflow is visible, or it
   // holds less than its height, so something around it carries the scroll.
+  // Messenger's thread (thread_log) is bounded to the window at every width, so a
+  // short one that does not overflow yet must not send the page scrolling.
   #pageScrolls() {
-    return !this.#scrolls(this.element)
+    return !this.element.matches(".thread_log") && !this.#scrolls(this.element)
   }
 
   // The nearest ancestor that scrolls, or the document.
@@ -375,7 +392,7 @@ export default class extends Controller {
       this.pill.type = "button"
       this.pill.className = "conversation_unread_pill"
       this.pill.addEventListener("click", () => this.toTail())
-      const home = this.pillHomeValue && this.#pageScrolls() ? document.querySelector(this.pillHomeValue) : null
+      const home = this.pillHomeValue ? document.querySelector(this.pillHomeValue) : null
       if (home) home.prepend(this.pill)
       else this.element.insertAdjacentElement("afterend", this.pill)
     }

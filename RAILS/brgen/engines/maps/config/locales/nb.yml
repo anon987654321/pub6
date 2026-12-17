@@ -18,7 +18,7 @@ nb:
       story: "Story"
       courier: "Bud"
     no_points: "Ingen kartpunkter ennå."
-    point_list: "Punktene på kartet"
+    point_list: "Vis som liste"
     address: "Adresse"
     city: "By"
     coordinates: "Koordinater"

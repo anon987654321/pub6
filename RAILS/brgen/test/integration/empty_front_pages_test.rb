@@ -59,11 +59,43 @@ class EmptyFrontPagesTest < ActionDispatch::IntegrationTest
     assert_select ".empty_state_action"
   end
 
-  test "radio prints nothing about its repository" do
-    host! "playlist.brgen.no"
+  test "tv with nothing to show says so once, with one thing to do" do
+    Tv::Video.delete_all
+    Tv::LiveStream.delete_all
+    host! "tv.brgen.no"
     get "/"
 
-    refute_match(/git dig|pub2|do_not_restore|tracks\.yml/, response.body)
+    assert_select "main h1.visually_hidden", text: "TV"
+    assert_select ".empty_state", count: 1
+    assert_select ".empty_state_action", count: 1
+  end
+
+  FRONT_PAGES = { nil => "/", "tv" => "/", "takeaway" => "/", "markedsplass" => "/", "maps" => "/", "playlist" => "/" }.freeze
+
+  test "no public page prints a note meant for us" do
+    each_front_page do |name|
+      refute_match(/git dig|\bpub[2-6]\b|do_not_restore|tracks\.yml|\bTODO\b|\bFIXME\b|translation missing/i, css_select("body").text, name)
+    end
     assert_select ".radio_outside_note[hidden]"
+  end
+
+  test "every site describes itself in its own words" do
+    descriptions = []
+    each_front_page { descriptions << css_select("meta[name=description]").first["content"] }
+
+    assert_equal descriptions.uniq, descriptions
+    descriptions.each { |words| assert_includes words, @city.name }
+  end
+
+  private
+
+  def each_front_page
+    FRONT_PAGES.each do |sub, path|
+      name = [ sub, "brgen.no" ].compact.join(".")
+      host! name
+      get path
+      assert_response :success, name
+      yield name
+    end
   end
 end

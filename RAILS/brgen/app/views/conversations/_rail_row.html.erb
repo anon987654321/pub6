@@ -27,7 +27,7 @@
         <%= tag.span unread, class: "messenger_rail_unread", aria: { hidden: true } %>
         <%= tag.span t("messages.unread_badge", count: unread), class: "visually_hidden" %>
       <% elsif last %>
-        <time datetime="<%= last.created_at.iso8601 %>"><%= time_ago(last.created_at) %></time>
+        <time datetime="<%= last.created_at.iso8601 %>"><%= time_short(last.created_at) %></time>
       <% end %>
     </span>
   <% end %>

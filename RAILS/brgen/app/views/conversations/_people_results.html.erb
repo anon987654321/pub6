@@ -1,5 +1,5 @@
-<%# One row per person, each carrying the button that opens the thread. The
-    button posts to user_conversations_path, which conversations#create already
+<%# One row per person, and the row is the button that opens the thread. It
+    posts to user_conversations_path, which conversations#create already
     answers with find_or_create_direct — so a second click on someone you have
     written to before reopens the existing conversation rather than making a
     duplicate. %>
@@ -7,18 +7,15 @@
   <% if @people.any? %>
     <% @people.each do |person| %>
       <li class="person_row" role="listitem">
-        <%= link_to user_path(person), class: "person_identity" do %>
+        <%= button_to user_conversations_path(person), method: :post, class: "person_identity person_pick",
+                      aria: { label: t("messages.write_to", name: person.display_name) } do %>
           <%= image_tag person.avatar_url, class: "person_avatar", alt: "", width: 40, height: 40 %>
           <span class="person_names">
             <span class="person_name"><%= person.display_name %></span>
-            <% if person.username.present? %>
+            <% if person.username.present? && person.username != person.display_name %>
               <span class="person_handle">@<%= person.username %></span>
             <% end %>
           </span>
-        <% end %>
-        <%= button_to user_conversations_path(person), method: :post, class: "button person_message" do %>
-          <%= icon :messages, size: 18 %>
-          <span><%= t("messages.private_message_action") %></span>
         <% end %>
       </li>
     <% end %>

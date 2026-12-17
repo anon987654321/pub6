@@ -27,14 +27,12 @@
 
 <section class="bol_market_hero" data-design-variant="<%= design_variant %>">
   <div class="bol_market_hero_copy">
-    <p class="bol_market_kicker"><%= city_name %></p>
     <h2><%= promo_deal&.headline.presence || t("marketplace.hero_title", city: city_name) %></h2>
     <p><%= t("marketplace.hero_lede") %></p>
     <% if promo_listing %>
       <strong class="bol_market_hero_price"><%= promo_listing.headline_amount %></strong>
       <%= link_to t("marketplace.promo_cta"), (promo_deal ? deal_path(promo_deal) : listing_path(promo_listing)), class: "bol_primary" %>
-    <% else %>
-      <%= link_to t("marketplace.kind_empty_action.#{@kind}"), new_listing_path(kind: @kind), class: "bol_primary" %>
+    <%# With nothing listed, the empty state below carries the one way to sell. %>
     <% end %>
   </div>
   <% if promo_listing %>

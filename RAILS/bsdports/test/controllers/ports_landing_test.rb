@@ -17,7 +17,9 @@ class PortsLandingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "section.ports_landing h1", text: "bsdports", count: 1
     assert_select "section.ports_landing [role=search] form[action=?]", ports_path
-    assert_select "section.ports_landing a[href=?]", ports_path, text: I18n.t("ports.browse_all")
+    # The menu over the page already leads to the list and the categories.
+    assert_select "nav a[href=?]", ports_path
+    assert_select "section.ports_landing a[href=?], section.ports_landing a[href=?]", ports_path, categories_path, count: 0
     assert_select "li.port_row", count: 0
     assert_select "header.page_header", count: 0
   end

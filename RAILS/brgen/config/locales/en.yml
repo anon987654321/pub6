@@ -873,7 +873,6 @@ en:
     no_shows: No shows yet
     no_episodes: No episodes yet
     no_live_streams: No live streams
-    no_trending: No trending videos
     no_description: No description
     no_description_body: This video has no write-up yet.
     no_comments: No comments yet
@@ -943,6 +942,14 @@ en:
     new_message: New message
     home_title: "%{city}"
     default_description: "Make the internet local again. Find culture, study, nightlife, jobs, housing, buying, selling and dating in %{city}, on web and mobile."
+    descriptions:
+      marketplace: "Buy and sell in %{city}: things, jobs, homes and gigs from people nearby."
+      takeaway: "Menus from kitchens in %{city}. Order straight from the kitchen, no account needed."
+      maps: "A map of %{city} with places, events and what people share."
+      tv: "Videos, channels and live streams from %{city}. Watch without an account."
+      playlist: "Radio from %{city}: local tracks, sets and sounds. Listen without an account."
+      messenger: "Write to people in %{city}, one to one, in a group or in a room for the city."
+      dating: "Meet people nearby in %{city}. Swipe to like or pass."
   hotkeys:
     help: j/k · ↓↑ nav · Enter open · / search · n new · esc clear · ? help
     coach: 'Keyboard: press ? anytime for shortcuts (j/k to move, / to search).'
@@ -1714,7 +1721,7 @@ en:
       one: One person checked in here in the last hour.
       other: "%{count} people checked in here in the last hour."
     hud_aria: Map search and info
-    browse_list: Browse list
+    browse_list: All places
     needs_js: Map needs JavaScript.
     browse_as_list: Browse places as a list
     map: Map

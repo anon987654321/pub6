@@ -17,8 +17,6 @@
                         label: t("ports.search_label"),
                         frame_id: "bsdports-ports" %>
   <p class="ports_landing_links">
-    <%= link_to t("ports.browse_all"), ports_path %>
-    <%= link_to t("ports.categories"), categories_path %>
     <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
   </p>
   <p class="ports_landing_status">

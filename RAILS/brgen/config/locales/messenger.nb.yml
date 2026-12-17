@@ -1,5 +1,9 @@
 nb:
   messages:
+    pick: "Velg en samtale"
+    write_to: "Skriv til %{name}"
+    invite_friend: "Kopier lenken din og send den til en venn"
+    empty_invite_body: "Den som åpner lenken din, havner rett i en samtale med deg."
     preview_photo: "Bilde"
     preview_voice: "Talemelding"
     requests_link: "Meldingsforespørsler (%{count})"

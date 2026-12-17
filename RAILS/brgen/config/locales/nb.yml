@@ -879,7 +879,6 @@ nb:
     no_shows: Ingen serier ennå
     no_episodes: Ingen episoder ennå
     no_live_streams: Ingen livesendinger
-    no_trending: Ingen populære videoer
     no_description: Ingen beskrivelse
     no_description_body: Denne videoen har ingen tekst ennå.
     no_comments: Ingen kommentarer ennå
@@ -949,6 +948,14 @@ nb:
     new_message: Ny melding
     home_title: "%{city}"
     default_description: "Gjør nettet lokalt igjen. Finn kultur, studier, uteliv, jobb, bolig, kjøp, salg og dating i %{city}, på nett og mobil."
+    descriptions:
+      marketplace: "Kjøp og selg i %{city}: ting, jobb, bolig og oppdrag fra folk i nærheten."
+      takeaway: "Menyer fra kjøkken i %{city}. Bestill rett fra kjøkkenet, uten konto."
+      maps: "Kart over %{city} med steder, arrangementer og det folk deler."
+      tv: "Videoer, kanaler og direktesendinger fra %{city}. Se uten konto."
+      playlist: "Radio fra %{city}: lokale spor, sett og lyder. Lytt uten konto."
+      messenger: "Skriv til folk i %{city}, alene, i gruppe eller i et rom for byen."
+      dating: "Møt folk i nærheten i %{city}. Sveip for å like eller gå videre."
   hotkeys:
     help: j/k · ↓↑ nav · Enter åpne · / søk · n ny · esc nullstill · ? hjelp
     coach: 'Tastatur: trykk ? når som helst for snarveier (j/k for å flytte, / for
@@ -1722,7 +1729,7 @@ nb:
       one: Én person sjekket inn her den siste timen.
       other: "%{count} personer sjekket inn her den siste timen."
     hud_aria: Kartsøk og informasjon
-    browse_list: Bla i listen
+    browse_list: Alle steder
     needs_js: Kartet krever JavaScript.
     browse_as_list: Se stedene som liste
     map: Kart

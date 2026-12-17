@@ -25,23 +25,9 @@
   display: none;
 }
 
-.cookie_banner_label,
 .cookie_purpose strong {
   display: block;
   font-weight: var(--weight-bold);
-}
-
-.cookie_banner_label {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-extra-small);
-  letter-spacing: var(--tracking-normal);
-  text-transform: none;
-  color: var(--text-secondary);
-}
-
-.cookie_banner_copy h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-title);
 }
 
 .cookie_banner_copy p {
@@ -50,21 +36,17 @@
   line-height: var(--leading-normal);
 }
 
-.cookie_banner_policy {
-  margin-top: var(--space-2);
-}
-
 /* Underlined like .cookie_settings_trigger: an app that strips link
    decoration left the policy link as plain prose in the consent copy. */
-.cookie_banner_policy a {
+.cookie_banner_copy a {
   text-decoration: underline;
 }
 
-/* Equal columns, so on a phone the third choice wraps into a cell as wide
-   as the other two instead of a full row that outweighed reject. */
+/* Three equal columns at every width: refusing is as near and as large as
+   accepting, and neither wraps to a line of its own. */
 .cookie_banner_actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
 }

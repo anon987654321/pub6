@@ -92,6 +92,7 @@ class MessengerChromeTest < ApplicationSystemTestCase
     open_thread(conversation, width: 390)
     page.execute_script("document.querySelector(\"#messages > li\").scrollIntoView()")
     assert_not page.evaluate_script(at_tail_js), "the reader is scrolled up"
+    assert_operator find(".messenger_conversation_header").evaluate_script("this.getBoundingClientRect().top"), :>=, 0
     # A line arriving over the cable is a new child of the log; append one the
     # same way, so the test does not depend on the cable reaching the browser.
     page.execute_script(<<~JS)
@@ -110,7 +111,8 @@ class MessengerChromeTest < ApplicationSystemTestCase
 
   private
 
-  def at_tail_js = "document.getElementById('messages').getBoundingClientRect().bottom - window.innerHeight < 80"
+  # The log scrolls inside the window at every width, under a header that stays.
+  def at_tail_js = "(l => l.scrollHeight - l.scrollTop - l.clientHeight < 80)(document.getElementById('messages'))"
 
   def thread_with_line_from_friend(text)
     conversation = ActsAsTenant.with_tenant(@city) { Conversation.find_or_create_direct(@reader, @friend) }

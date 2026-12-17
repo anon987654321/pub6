@@ -1,5 +1,9 @@
 en:
   messages:
+    pick: "Choose a conversation"
+    write_to: "Write to %{name}"
+    invite_friend: "Copy your link and send it to a friend"
+    empty_invite_body: "Whoever opens your link lands in a conversation with you."
     preview_photo: "Photo"
     preview_voice: "Voice message"
     requests_link: "Message requests (%{count})"

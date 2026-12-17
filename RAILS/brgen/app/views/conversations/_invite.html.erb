@@ -1,0 +1,17 @@
+<%# The reader's own "message me" link. Most people worth writing to are not here
+    yet, so with nobody to talk to it is the main thing to do; otherwise it waits
+    quietly under the list. %>
+<% prominent = local_assigns.fetch(:prominent, false) %>
+<div class="messenger_rail_invite"
+     data-controller="clipboard"
+     data-clipboard-success-content-value="<%= t("actions.copied") %>">
+  <input type="hidden" data-clipboard-target="source"
+         value="<%= invite_url(token: Current.user.message_invite_token) %>"
+         aria-hidden="true" tabindex="-1">
+  <button type="button" class="<%= prominent ? "button button_primary" : "messenger_rail_invite_copy" %>"
+          data-clipboard-target="button"
+          data-action="click->clipboard#copy">
+    <%= icon :user_plus, size: 16 %>
+    <span><%= t(prominent ? "messages.invite_friend" : "invite.copy_link") %></span>
+  </button>
+</div>

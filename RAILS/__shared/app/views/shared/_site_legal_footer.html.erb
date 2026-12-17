@@ -25,7 +25,6 @@
   </nav>
   <p class="site_footer_build">
     <%= tag.span "v#{app_version}" if app_version %>
-    <span><%= app_revision.first(12) %></span>
     <%= link_to t("legal.changelog"), main_app.changelog_path %>
   </p>
   <%= render "shared/affiliate_disclosure" %>

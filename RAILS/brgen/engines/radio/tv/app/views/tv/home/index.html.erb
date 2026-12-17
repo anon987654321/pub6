@@ -1,17 +1,14 @@
 <% content_for :title, t("tv.home_title") %>
 
-<div class="page_header" data-visitor-orientation>
-  <hgroup>
-    <%= tag.h1 t("tv.home_title") %>
-    <p><%= t("tv.home_blurb") %></p>
-  </hgroup>
-  <div> <%# scan: intentional — an anonymous text block; the flex row is the layout and a name here would have no reader %>
-    <%# The other shape of this page: no choosing, just the next thing. %>
-    <%= link_to t("tv.feed.title"), feed_path, class: "button" %>
-    <%= link_to t("tv.channels_title"), channels_path, class: "button button_ghost" %>
-    <% if authenticated? %><%= link_to t("tv.create_channel"), new_channel_path,
-          class: "button button_ghost" %><% end %>
-  </div>
+<%# The menu above already says TV; the page starts with what it holds. %>
+<%= tag.h1 t("tv.home_title"), class: "visually_hidden" %>
+<div class="tv_home_header" data-visitor-orientation>
+  <p><%= t("tv.home_blurb") %></p>
+  <nav class="tv_home_links" aria-label="<%= t("tv.home_title") %>">
+    <%= link_to t("tv.feed.title"), feed_path %>
+    <%= link_to t("tv.channels_title"), channels_path %>
+    <%= link_to t("tv.create_channel"), new_channel_path if authenticated? %>
+  </nav>
 </div>
 
 <% if @live.any? %>
@@ -29,19 +26,24 @@
   </section>
 <% end %>
 
-<section role="region" aria-label="<%= t("aria.trending_content") %>">
-  <h2><%= t("aria.trending_videos") %></h2>
-  <% if @trending.any? %>
+<% if @trending.any? %>
+  <section role="region" aria-label="<%= t("aria.trending_content") %>">
+    <h2><%= t("aria.trending_videos") %></h2>
     <%= render "tv/home/trending_videos" %>
-  <% else %>
-    <%= render "shared/empty_state",
-          title: t("empty.no_trending"),
-          body: t("tv.feed.empty_body"),
-          action: { label: t("tv.channels_title"), path: channels_path } %>
-  <% end %>
-</section>
+  </section>
+<% end %>
 
-<section role="region" aria-label="<%= t("aria.recent_content") %>">
-  <h2><%= t("tv.recent") %></h2>
-  <%= render partial: "tv/videos/tv_video", collection: @recent, as: :tv_video %>
-</section>
+<% if @recent.any? %>
+  <section role="region" aria-label="<%= t("aria.recent_content") %>">
+    <h2><%= t("tv.recent") %></h2>
+    <%= render partial: "tv/videos/tv_video", collection: @recent, as: :tv_video %>
+  </section>
+<% end %>
+
+<%# One empty page says so once, not once per heading. %>
+<% if [ @live, @trending, @recent ].none?(&:any?) %>
+  <%= render "shared/empty_state",
+        title: t("tv.feed.empty_title"),
+        body: t("tv.feed.empty_body"),
+        action: { label: t("tv.feed.empty_action"), path: channels_path } %>
+<% end %>

@@ -21,11 +21,19 @@ class AmbientChatParityTest < ActionDispatch::IntegrationTest
     tv.brgen.no
     takeaway.brgen.no
     maps.brgen.no
-    messenger.brgen.no
   ].freeze
 
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
+  end
+
+  # Messenger is the chat itself; a second one over its Send button was in the way.
+  test "messenger carries no chat tab of its own" do
+    host! "messenger.brgen.no"
+    get "/"
+
+    assert_response :success
+    assert_select "#nearby-chat-widget-frame", count: 0
   end
 
   test "every brgen vertical renders the real chat frame, not the off-site handoff" do

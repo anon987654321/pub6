@@ -526,13 +526,6 @@ body.vertical_marketplace .bol_market_hero_copy {
   padding: 40px;
 }
 
-body.vertical_marketplace .bol_market_kicker {
-  margin: 0;
-  color: var(--bol-blue-text);
-  font-size: var(--store-text-meta);
-  font-weight: var(--weight-bold);
-}
-
 body.vertical_marketplace .bol_market_hero_copy h2 {
   margin: 0;
   max-width: 16ch;
@@ -543,7 +536,7 @@ body.vertical_marketplace .bol_market_hero_copy h2 {
   letter-spacing: -0.03em;
 }
 
-body.vertical_marketplace .bol_market_hero_copy > p:not(.bol_market_kicker) {
+body.vertical_marketplace .bol_market_hero_copy > p {
   max-width: 52ch;
   margin: 0;
   color: var(--bol-muted);
@@ -559,12 +552,14 @@ body.vertical_marketplace .bol_market_hero_price {
 }
 
 body.vertical_marketplace .bol_market_hero:not(:has(.bol_market_hero_media)),
-body.vertical_marketplace .bol_catalog_layout__bare {
+body.vertical_marketplace .bol_catalog_layout.bol_catalog_layout__bare {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Without a featured listing the hero is its words, no taller. */
+/* Without a featured listing the hero is its words on the page, no box. */
 body.vertical_marketplace .bol_market_hero:not(:has(.bol_market_hero_media)) {
+  background: transparent;
+  border: 0;
   min-height: 0;
   margin-block: 16px;
 }

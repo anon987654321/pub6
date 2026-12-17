@@ -79,9 +79,7 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
     assert_equal id, Conversation.find_by!(slug: "maps").id
   end
 
-  # Channel names are IRC-style ("#brgen"): the rail once printed "#" on every
-  # chip. Each chip shows the letter after the hash and names the room in full.
-  test "the messenger rail shows each room's letter and names it in full" do
+  test "the messenger rail names every room" do
     host! "messenger.brgen.no"
     get "/"
 
@@ -89,8 +87,7 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
     rooms = css_select(".messenger_rail_room")
     assert_equal Conversation::CHANNELS.size, rooms.size
     rooms.each do |room|
-      assert_match(/\A[[:upper:]]\z/, room.at_css(".messenger_rail_hash").text.strip, room["aria-label"])
-      assert room["aria-label"].start_with?("#"), room["aria-label"]
+      assert_match(/\A#\p{L}{2,}/, room.text.strip)
     end
   end
 

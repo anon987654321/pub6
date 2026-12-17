@@ -51,7 +51,7 @@ export default class extends Controller {
   // the server's copy is truncated to sixty characters.
   #quote(article) {
     const name = article?.querySelector(".msg_nick")?.textContent.trim() ?? ""
-    const body = article?.querySelector(":scope > p:not([class])")?.textContent.trim() ?? ""
+    const body = article?.querySelector(":scope > .msg_body, :scope > p:not([class])")?.textContent.trim() ?? ""
     return { name, excerpt: body.length > 60 ? `${body.slice(0, 57)}...` : body }
   }
 

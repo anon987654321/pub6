@@ -58,7 +58,7 @@ class ChromeAuditFlatContractTest < Minitest::Test
 
     refute_match(/@media\s*\(\s*max-width\b/, source)
     assert_match(/\.cookie_banner\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);[^}]*max-height:\s*min\(90dvh,\s*42rem\);[^}]*overflow-y:\s*auto;/m, mobile)
-    assert_match(/\.cookie_banner_actions\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*9rem\),\s*1fr\)\);/m, mobile)
+    assert_match(/\.cookie_banner_actions\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/m, mobile)
     assert_match(/\.cookie_consent_preferences_actions\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*9rem\),\s*1fr\)\);/m, mobile)
     assert_match(/\.cookie_banner_button\s*\{[^}]*min-inline-size:\s*0;[^}]*min-height:\s*var\(--tap-min\);/m, mobile)
     assert_match(/\.cookie_consent_preferences\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/m, mobile)

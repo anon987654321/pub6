@@ -1826,6 +1826,33 @@ body.vertical_tv main {
   margin-inline: auto;
 }
 
+.tv_home_header {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  padding: var(--space-4) var(--space-4) 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Words, like the feed's own views: places to go are not the page's action. */
+.tv_home_links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.tv_home_links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--text);
+  text-underline-offset: 0.35em;
+}
+
+.tv_home_links a:hover { text-decoration: underline; }
+
 .episode_list {
   display: flex;
   flex-direction: column;
@@ -2229,7 +2256,6 @@ body.vertical_maps section:has(> .maplibregl-map)::before {
 }
 
 /* Over tiles a label needs its own ground. */
-body.vertical_maps section:has(> .maplibregl-map) .map_browse_link,
 body.vertical_maps section:has(> .maplibregl-map) .map_point_list {
   background: var(--surface-elevated);
   color: var(--maps-ink);
@@ -2369,8 +2395,11 @@ body.vertical_maps .button_ghost {
 }
 
 body.vertical_maps .map_browse_link {
-  margin-top: 0.5rem;
   display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--maps-ink);
+  text-decoration: underline;
 }
 
 body.vertical_maps .place_list {

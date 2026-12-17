@@ -65,7 +65,7 @@
     </span>
 
     <div class="messenger_composer_field"
-         data-controller="character-counter" data-character-counter-countdown-value="true">
+         data-controller="character-counter" data-character-counter-countdown-value="true" data-character-counter-quiet-value="true">
       <%= f.text_area :content, rows: 1,
             placeholder: t("chat.dm_placeholder"),
             maxlength: Message::MAX_LENGTH,

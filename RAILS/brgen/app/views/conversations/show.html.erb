@@ -109,6 +109,12 @@
                 other side is told nothing. Block is only offered in a direct
                 thread; a group is left by leaving it. %>
             <section class="messenger_details_section messenger_inbox_settings">
+              <% if @participant&.pinned? %>
+                <%# destructive: no-confirm-ok — reversible — unpinning changes the order of the list, nothing else %>
+                <%= button_to t("messages.unpin"), conversation_pin_path(@conversation), method: :delete, class: "button button_ghost" %>
+              <% else %>
+                <%= button_to t("messages.pin"), conversation_pin_path(@conversation), class: "button button_ghost" %>
+              <% end %>
               <% if @participant&.muted? %>
                 <%# destructive: no-confirm-ok — reversible — the thread is muted again with one click %>
                 <%= button_to t("messages.unmute"), conversation_mute_path(@conversation), method: :delete, class: "button button_ghost" %>
@@ -191,7 +197,7 @@
           its ceiling: the extra row show fetched said there is more behind
           the log. The conversation-log controller owns the "load earlier"
           control that URL feeds, so the markup carries no button of its own. %>
-      <%= tag.ul id: "messages", role: "log", class: "conversation_log",
+      <%= tag.ul id: "messages", role: "log", class: class_names("conversation_log thread_log", direct_log: @conversation.direct?),
             data: {
               controller: "conversation-log conversation-catch-up",
               conversation_id: @conversation.id,
@@ -278,6 +284,5 @@
       <% end %>
     </div>
   <% end %>
-  <%= render "shared/messenger_artifacts", messages: @messages %>
 
 </section>

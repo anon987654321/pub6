@@ -32,7 +32,8 @@ class ChangelogContractTest < Minitest::Test
   def test_footer_publishes_build_identity
     footer = File.read(File.join(ROOT, "__shared/app/views/shared/_site_legal_footer.html.erb"))
     assert_includes footer, "app_version"
-    assert_includes footer, "app_revision"
+    # The commit is for us, not for the reader: it stays in the status endpoint.
+    refute_includes footer, "app_revision"
     assert_includes footer, 'legal.changelog'
   end
 end
