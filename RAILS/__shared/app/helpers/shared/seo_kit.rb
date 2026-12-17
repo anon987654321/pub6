@@ -62,7 +62,8 @@ module Shared
     # Gating it on the token would have hidden it for exactly as long as it was
     # needed.
     def tradedoubler_site_id
-      ENV["TRADEDOUBLER_SITE_ID"].presence
+      id = SiteVerification.token_for(request.host, "tradedoubler")
+      id if id&.match?(/\A[0-9]+\z/)
     end
 
     # No default. An invented address on a verification page is worse than none:

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-# Per-domain ownership tokens, parsed once from the environment.
+require "yaml"
+
+# Per-domain ownership tokens, with public publisher IDs shipped in the release.
 #
 # Format, chosen so one variable covers every domain and network:
 #
@@ -9,9 +11,8 @@
 #   domains separated by ";"   host and its pairs separated by ":"
 #   pairs separated by ","     network and token separated by "="
 #
-# Never a file in the repo. A verification token is a shared secret with the
-# network -- committing one lets anyone who can read this tree claim the domain,
-# and this repo is read by several agents.
+# Only numeric public Tradedoubler site IDs belong in the tracked catalogue.
+# All other verification tokens remain operator-managed environment settings.
 #
 # Unparseable entries are dropped rather than raised on. A malformed token would
 # otherwise take the whole site down at boot to protect a marketing integration,
@@ -20,6 +21,7 @@
 class SiteVerification
   NETWORK = /\A[a-z0-9_-]{2,32}\z/
   TOKEN = /\A[A-Za-z0-9_.:-]{4,128}\z/
+  PUBLIC_SITES = File.expand_path("../../config/tradedoubler_sites.yml", __dir__).freeze
 
   class << self
     def token_for(host, network)
@@ -40,7 +42,20 @@ class SiteVerification
     private
 
     def table
-      @table ||= parse(ENV["SITE_VERIFICATION"].to_s)
+      @table ||= public_sites.merge(parse(ENV["SITE_VERIFICATION"].to_s)) do |_host, registered, override|
+        registered.merge(override)
+      end
+    end
+
+    def public_sites
+      YAML.safe_load_file(PUBLIC_SITES, aliases: false).each_with_object({}) do |(host, id), sites|
+        unless host == normalize(host) && host.match?(/\A[a-z0-9]+(?:[.-][a-z0-9]+)+\z/) &&
+               id.is_a?(String) && id.match?(/\A[1-9][0-9]{3,15}\z/)
+          raise ArgumentError, "invalid public Tradedoubler site registration"
+        end
+
+        sites[host] = { "tradedoubler" => id }
+      end
     end
 
     # www and case are stripped so a token set for brgen.no also answers on

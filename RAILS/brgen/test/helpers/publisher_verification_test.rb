@@ -14,14 +14,21 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     host! "brgen.no"
+    SiteVerification.reload!
+  end
+
+  teardown do
+    SiteVerification.reload!
   end
 
   def with_env(vars)
     old = vars.keys.to_h { |k| [ k, ENV[k] ] }
     vars.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+    SiteVerification.reload!
     yield
   ensure
     old.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+    SiteVerification.reload!
   end
 
   test "privacy terms and cookies are public" do
@@ -33,7 +40,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
   end
 
   test "the site id and contact email render on the front page for a signed-out visitor" do
-    with_env("TRADEDOUBLER_SITE_ID" => "24680", "SITE_CONTACT_EMAIL" => "verify@example.test") do
+    with_env("SITE_VERIFICATION" => "brgen.no:tradedoubler=24680", "SITE_CONTACT_EMAIL" => "verify@example.test") do
       get root_path
 
       assert_response :success
@@ -48,7 +55,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
   # The token is issued after approval; this block is what gets you approved.
   # Gating it on the token would hide it for exactly as long as it is needed.
   test "the site id does not depend on TRADEDOUBLER_TOKEN being present" do
-    with_env("TRADEDOUBLER_SITE_ID" => "24680", "TRADEDOUBLER_TOKEN" => nil) do
+    with_env("SITE_VERIFICATION" => "brgen.no:tradedoubler=24680", "TRADEDOUBLER_TOKEN" => nil) do
       get root_path
 
       assert_select ".site_verify_id strong", text: "24680"
@@ -69,8 +76,21 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     SiteVerification.reload!
   end
 
+  test "registered Brgen proof is present without environment configuration" do
+    with_env("SITE_VERIFICATION" => nil, "TRADEDOUBLER_SITE_ID" => nil, "TRADEDOUBLER_TOKEN" => nil) do
+      get root_path
+
+      assert_response :success
+      assert_select 'head meta[name="tradedoubler-site-verification"][content="3515357"]'
+      assert_select ".site_verify_id strong", text: "3515357"
+      assert_includes response.body, "<!-- TradeDoubler site verification 3515357 -->"
+      refute_includes response.body, "3515359"
+    end
+  end
+
   test "an unconfigured site renders no empty labels" do
-    with_env("TRADEDOUBLER_SITE_ID" => nil, "SITE_CONTACT_EMAIL" => nil) do
+    host! "oshlo.no"
+    with_env("SITE_VERIFICATION" => nil, "TRADEDOUBLER_SITE_ID" => nil, "SITE_CONTACT_EMAIL" => nil) do
       get root_path
 
       assert_response :success
