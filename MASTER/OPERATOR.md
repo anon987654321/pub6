@@ -428,8 +428,10 @@ independently, challenge peer observations and agree before acceptance.
 Without them, observations cannot certify a page. Cache reviews only
 against identical owned-input bytes in the current repair. A visible FAIL
 can trigger revision. Each reported defect carries three concrete repair
-alternatives or a recorded proposal gap. The next pass compares them and uses
-the existing rendered-candidate or Rails capture gates before acceptance.
+alternatives or a recorded proposal gap. Three visual reviewers compare the
+alternatives against the same captured image, in bounded groups. Qualified
+remedies enter the next pass; they are not proof of a revised render. The
+existing rendered-candidate or Rails capture gates still govern acceptance.
 An unchanged rejected surface stops. Missing evidence remains INCONCLUSIVE.
 
 For consequential redesign, visual_candidates renders 3–50 complete scoped

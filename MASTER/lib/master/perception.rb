@@ -304,8 +304,11 @@ module Master
     def review_capture(bytes, page, viewport)
       observation = critique(bytes, page, viewport)
       council = screenshot_council(bytes, page, viewport)
-      observation.merge(status: visual_status([observation, council]),
-                        observation_status: observation[:status], council: council)
+      review = observation.merge(status: visual_status([observation, council]),
+                                 observation_status: observation[:status], council: council)
+      alternatives = visual_alternative_review(bytes, viewport, observation, council)
+      review[:alternative_review] = alternatives if alternatives
+      review
     end
 
     def capture_image(dir, page, width, height)
@@ -368,6 +371,75 @@ module Master
       rounds.merge(status: visual_status(rounds.fetch(:final).values), models: members.to_h.transform_values(&:label))
     rescue Provider::Error => e
       { status: "INCONCLUSIVE", reason: e.message }
+    end
+
+    # Vote on remedies against the same captured image, not imagined renders.
+    def visual_alternative_review(bytes, viewport, observation, council)
+      sources = [["lead", @model.label, observation]]
+      %i[first final].each do |phase|
+        council.fetch(phase, {}).each { |role, review| sources << [phase.to_s, role, review] }
+      end
+      candidates, gaps = visual_alternative_candidates(sources)
+      return if candidates.empty? && gaps.empty?
+
+      members = independent_reviewers? ? SCREEN_ROLES.zip(@reviewers).to_h : {}
+      ballots, chats = visual_alternative_ballots(members, bytes, viewport, candidates, gaps)
+      complete = !members.empty? && !candidates.empty? && gaps.empty? &&
+        members.keys.all? { |role| ballots.fetch(role, {}).keys.sort == candidates.keys.sort }
+      { candidates: candidates, ballots: ballots, chats: chats, gaps: gaps, complete: complete,
+        independent: !members.empty?, qualified: complete ? Council.shortlist(candidates, ballots) : [],
+        acceptance: "proposal comparison only; render and verify changed bytes" }
+    end
+
+    def visual_alternative_candidates(sources)
+      candidates, gaps = {}, {}
+      sources.each do |phase, role, review|
+        review.fetch(:critique_proposals, {}).each do |id, defect|
+          key = "#{phase}/#{role}/#{id}"
+          if defect[:proposal_gap]
+            gaps[key] = defect.fetch(:proposal_gap)
+          else
+            defect.fetch(:proposals).each do |idea|
+              candidates["v#{candidates.size + 1}"] = { role: role, phase: phase, parent: key,
+                                                        critique: defect.fetch(:observation), proposal: idea }
+            end
+          end
+        end
+      end
+      [candidates, gaps]
+    end
+
+    def visual_alternative_ballots(members, bytes, viewport, candidates, gaps)
+      ballots, chats = {}, {}
+      gaps["reviewers"] = "three separately configured visual models required" if members.empty?
+      candidates.keys.each_slice(9) do |ids|
+        group = candidates.slice(*ids)
+        results = Council.observe(members, parallel: Council.parallel?(members)) do |role, model|
+          [role, visual_alternative_ballot(role, model, bytes, viewport, group)]
+        end
+        results.each do |role, (votes, chat, gap)|
+          (ballots[role] ||= {}).merge!(votes) if votes
+          (chats[role] ||= []) << chat if chat
+          gaps["#{role}/#{ids.first}"] = gap if gap
+        end
+      end
+      [ballots, chats]
+    end
+
+    def visual_alternative_ballot(role, model, bytes, viewport, candidates)
+      system = Constitution.load.reviewer_prompt(role)
+      prompt = "Compare the proposed remedies against this actual #{viewport.join('x')} screenshot. " \
+               "KEEP only a sound, scoped remedy to the named observation; do not claim a revised render exists. " \
+               "#{Council.ballot_prompt(candidates.keys)}\n#{JSON.generate(candidates)}"
+      reply = model.chat(system: system, history: [{ role: :user, text: prompt, image_png: Base64.strict_encode64(bytes) }], tools: [])
+      chat = Council.chat_log(role, model, system, prompt, reply.fetch(:text))
+      raise Provider::Error, "unexpected visual remedy tool call" unless reply.fetch(:calls).empty?
+
+      votes = Council.parse_votes(reply.fetch(:text), candidates.keys, evidence_class: "image_input_hash",
+                                 evidence: { "sha256" => [Digest::SHA256.hexdigest(bytes)], "dimensions" => [viewport] })
+      [votes, chat, nil]
+    rescue Provider::Error, KeyError, TypeError => error
+      [nil, chat, error.message]
     end
 
     def critique(bytes, page, viewport, photograph: false, model: @model, instruction: nil)

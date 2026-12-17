@@ -40,10 +40,23 @@ class TestPerception < Minitest::Test
     3.times.map do |index|
       vote = say(JSON.generate(status: status, observations: ["visible fixture #{index}"],
                                critique_proposals: { o1: %w[remove correct reuse] }))
-      model = ScriptedProvider.new(*Array.new(4, vote))
+      replies = if status == "FAIL"
+                  first = say(visual_remedy_ballot(1..9))
+                  second = say(visual_remedy_ballot(10..18))
+                  [vote, vote, first, second] * 2
+                else
+                  Array.new(4, vote)
+                end
+      model = ScriptedProvider.new(*replies)
       model.define_singleton_method(:label) { "fixture:#{index}" }
       model
     end
+  end
+
+  def visual_remedy_ballot(range)
+    JSON.generate(range.to_h do |index|
+      ["v#{index}", { decision: index % 3 == 2 ? "KEEP" : "REJECT", reason: "fixture remedy #{index}" }]
+    end)
   end
 
   def perception(reviewers: screen_reviewers)
@@ -284,15 +297,43 @@ class TestPerception < Minitest::Test
         assert_equal %w[remove correct reuse], judgment.dig(:critique_proposals, "o1", :proposals)
       end
     end
+    assert_visual_remedy_reviews(first.fetch(files.first).fetch(:views), reviewers)
     assert_includes @ledger.receipts.last.output, "critique_proposals"
     assert_equal files, view.unresolved(files, first)
     assert_equal first, view.review_pages(files)
     assert_equal 2, @model.requests.size
-    assert reviewers.all? { |model| model.requests.size == 4 }
+    assert reviewers.all? { |model| model.requests.size == 8 }
     assert_equal 1, @ledger.receipts.size
     File.write(File.join(@dir, files.last), "changed")
     view.review_pages(files)
     assert_operator @model.requests.size, :>, 2
+  end
+
+  def assert_visual_remedy_reviews(views, reviewers)
+    views.each_with_index do |capture, index|
+      review = capture.fetch(:alternative_review)
+      assert review.fetch(:complete)
+      assert_equal 18, review.fetch(:candidates).size
+      assert_equal %w[v2 v5 v8 v11 v14 v17], review.fetch(:qualified)
+      assert review.fetch(:ballots).values.all? { |votes| votes.size == 18 }
+      assert_equal "first", review.dig(:candidates, "v1", :phase)
+      assert_equal "final", review.dig(:candidates, "v18", :phase)
+      reviewers.each do |model|
+        requests = model.requests.slice(index * 4 + 2, 2)
+        assert requests.all? { |request| request[:tools].empty? }
+        assert requests.all? { |request| Digest::SHA256.hexdigest(Base64.strict_decode64(request[:history].first[:image_png])) == capture.fetch(:sha256) }
+      end
+    end
+  end
+
+  def test_visual_remedy_gap_preserves_defect_and_prevents_qualification
+    view = perception(reviewers: nil)
+    observation = { status: "FAIL", critique_proposals: { "o1" => { observation: "clipped", proposals: %w[remove correct reuse] } } }
+    review = view.send(:visual_alternative_review, png(3, 4), [3, 4], observation, {})
+    refute review.fetch(:complete)
+    assert_equal 3, review.fetch(:candidates).size
+    assert_empty review.fetch(:qualified)
+    assert review.fetch(:gaps).key?("reviewers")
   end
 
   def test_photograph_is_reviewed_directly_without_certifying_likeness
