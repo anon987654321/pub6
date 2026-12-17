@@ -397,3 +397,13 @@ result.push({name:p.name,bpm:p.bpm,bars,events:Object.values(counts).reduce((a,b
 assert(new Set(CLUB_PRESETS.map(p=>JSON.stringify(p.keys))).size===6,"unique compositions");
 return {authoredTracks:"PASS",result};
 `);console.log(JSON.stringify(authoredTracksTest(assert)));
+
+const restraintTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+
+`const result=[];for(const p of CLUB_PRESETS){
+assert(p.audio.rumble<=20&&p.audio.delay<=30&&p.audio.reverb<=18&&p.audio.mutation<=4&&p.audio.duck<=36,"restrained effects "+p.name);
+assert(p.bass.length<=12&&p.keys.length<=16&&p.keys.every(([,n])=>n.length<=2)&&p.pads.length<=3,"sparse score "+p.name);
+assert(p.drums.h.every(([i])=>!p.drums.o.some(([j])=>j===i)),"no competing hats "+p.name);
+const take=buildClubPreset(p,session());assert(take.seq.p.every(s=>s.g<1),"short pad gates");
+assert(songFrame(0,true,take.pat).lanes.includes("keys")&&!songFrame(0,true,take.pat).lanes.includes("p"),"clear introduction");
+result.push({name:p.name,bass:p.bass.length,keys:p.keys.length,pads:p.pads.length});
+}return {restraint:"PASS",result};`);console.log(JSON.stringify(restraintTest(assert)));
