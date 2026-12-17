@@ -113,6 +113,9 @@ en:
       pause: "Pause motion"
       resume: "Resume motion"
       ask: "Ask MASTER"
+      share_wardrobe: "Share up to 40 recent wardrobe items (names, categories and colours)."
+      invalid_question: "Enter a question and agree to share wardrobe details."
+      sent: "Question sent to MASTER."
       style_consent: "Start your message with /style to share the names, categories and colours of up to 40 recent wardrobe items with MASTER."
     new_in: "New in"
     looks:
