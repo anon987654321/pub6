@@ -281,7 +281,9 @@ Run the dependency-free Chromium smoke test with Node 22 or newer:
     node STUDIO/dilla/test/trym_browser_test.mjs
 
 Set `CHROME_BIN` for a nonstandard Chromium path; set `TRYM_SCREENSHOTS` to
-an output directory to retain the four screenshots. The test checks local
+an output directory to retain the four screenshots. Set `TRYM_SUSTAIN_TEST=1` for a 12-second hosted playback check and
+`TRYM_RENDER_TEST=1` for a four-bar stereo render using native OfflineAudioContext.
+The test checks local
 file and HTTP playback, narrow and wide layouts, trusted pointer/touch Play,
 measured output, quantized scenes, pause, and the audition gate. It does not
 prove physical speaker output or Safari/Firefox behavior.
