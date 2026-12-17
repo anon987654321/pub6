@@ -28,6 +28,29 @@ Treat new mobile and spatial features as proposals until tested.
 Read this tree's CLAUDE.md and each app's AGENTS.md; preserve product voice
 and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 
+## App store discovery
+
+People search for the URL as well as the brand. Run
+`ruby RAILS/bin/store-listings` from the repository root to export proposed
+Apple and Google listing names, short copy, existing native identities and
+domain search acceptance cases. This is a draft, not a submission or a
+claim of availability. City aliases derive from owned domains and the
+city catalogue; they do not create separate city apps.
+
+Start with Brgen and Amber. Keep the PWAs available on the web. Use Android
+Trusted Web Activities with verified Digital Asset Links; on iOS, restore
+the missing native source and prove functionality beyond a web wrapper.
+Review each vertical for genuinely distinct utility before submitting it;
+both stores reject repetitive apps. BSDPorts and MASTER need native
+identities and builds. Localise and verify listing copy before submission.
+
+Before release, verify signing, domain associations, real device journeys,
+privacy disclosures, moderation and account deletion where applicable,
+billing compliance, screenshots and store review. Test the exported search
+queries in both stores after publication; search ranking is not guaranteed.
+Only link to a store listing or show an install badge once its public
+availability is verified. No build or publishing work belongs on vm23.
+
 ## Shared-engine impact review
 
 Treat changes to `__shared` and mountable Brgen engines as cross-product

@@ -1,0 +1,81 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "yaml"
+require_relative "../__shared/lib/shared/mobile_app_registry"
+
+root = File.expand_path("..", __dir__)
+inventory = YAML.safe_load_file(File.join(root, "apps.yml"), aliases: false)
+cities = YAML.safe_load_file(File.join(root, "brgen/config/cities.yml"), aliases: false)
+owned = inventory.fetch("owned_domain_facts").keys
+cities = cities.select { |city| owned.include?(city.fetch("domain")) }
+
+# Draft copy for review, not a claim of store availability or native readiness.
+copy = {
+  brgen: ["Your city, connected", "Local conversation, places, commerce and culture."],
+  radio: ["Local music and radio", "Discover playlists, sets and local radio."],
+  dating: ["Meet people nearby", "Discover people and make connections in your city."],
+  tv: ["Local video and culture", "Explore local channels and live streams."],
+  takeaway: ["Food in your city", "Explore nearby restaurants and takeaway."],
+  marketplace: ["Buy and sell locally", "Discover local shops, listings and offers."],
+  maps: ["Discover your city", "Explore places and neighbourhoods."],
+  messenger: ["Local conversations", "Keep in touch with people in your city."],
+  amber: ["Your personal wardrobe", "Organise your wardrobe, plan outfits and track what you wear."],
+  bsdports: ["BSD package search", "Explore BSD software, dependencies and security advisories."],
+  master: ["A constitutional AI", "An AI assistant governed by written rules."],
+}.freeze
+
+def listing(key:, name:, host:, url:, copy:, queries:, android_package: nil, ios_bundle_id: nil, vertical: false)
+  subtitle, description = copy.fetch(key)
+  title = "#{name} (#{host})"
+  title = host if title.length > 30
+  raise ArgumentError, "store metadata exceeds limits: #{key}" if title.length > 30 || subtitle.length > 30 || description.length > 80
+
+  {
+    key: key,
+    website: url,
+    publication_status: "unverified",
+    submission_gate: if !android_package || !ios_bundle_id
+                       "native_identity_required"
+                     elsif vertical
+                       "distinct_functionality_review"
+                     else
+                       "native_build_and_review"
+                     end,
+    apple: { name: title, subtitle: subtitle, bundle_id: ios_bundle_id },
+    google: { name: title, short_description: description, package: android_package },
+    # Search acceptance cases, not a keyword block to upload to either store.
+    search_queries: ([name, host, url] + queries.flat_map { |query| [query, "https://#{query}/"] }).uniq,
+  }
+end
+
+apps = Shared::MobileAppRegistry.all
+listings = apps.map do |app|
+  queries = case app.key
+            when :brgen
+              cities.map { |city| city.fetch("domain") }
+            when :marketplace
+              cities.map { |city| "#{city.fetch('marketplace_subdomain')}.#{city.fetch('domain')}" }
+            when :radio
+              cities.map { |city| "radio.#{city.fetch('domain')}" } + ["playlist.brgen.no"]
+            else
+              app.vertical ? cities.map { |city| "#{app.host.split('.').first}.#{city.fetch('domain')}" } : []
+            end
+
+  listing(key: app.key, name: app.name, host: app.host, url: app.url, copy: copy,
+          queries: queries, android_package: app.android_package, ios_bundle_id: app.ios_bundle_id,
+          vertical: app.kind == :vertical)
+end
+
+# Public products without native identities remain visible as blocked drafts.
+inventory.fetch("apps").each do |key, app|
+  next unless app["public"] && !app["mobile"]
+
+  host = app.fetch("domain")
+  queries = key == "bsdports" ? owned.select { |domain| domain.start_with?("bsdports.") } : []
+  listings << listing(key: key.to_sym, name: app.fetch("title"), host: host,
+                      url: "https://#{host}/", copy: copy, queries: queries)
+end
+
+puts JSON.pretty_generate(listings)
