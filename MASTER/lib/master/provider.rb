@@ -27,7 +27,8 @@ module Master
       "gemini" => { format: :openai, base: "https://generativelanguage.googleapis.com/v1beta/openai",
                     key: "GEMINI_API_KEY" },
       "ollama" => { format: :openai, base: "http://127.0.0.1:11434/v1", key: nil },
-      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" },
+      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL",
+                     optional_key: "MASTER_GATEWAY_API_KEY" },
       "oxllm" => { format: :openai, base: "http://127.0.0.1:8080/v1", optional_key: "MASTER_LLM_GATEWAY_KEY" },
       "freellmapi" => { format: :openai, base: "http://127.0.0.1:3001/v1", key: "FREELLMAPI_API_KEY" },
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
@@ -70,6 +71,12 @@ module Master
       key = env[preset[:key] || preset[:optional_key]] if preset[:key] || preset[:optional_key]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
       key = nil if key.to_s.empty?
+      if name == "gateway" && key && !loopback?(base)
+        uri = URI(base)
+        unless uri.scheme == "https" && uri.host && !uri.userinfo && !uri.query && !uri.fragment
+          raise Error, "authenticated gateway requires HTTPS or loopback"
+        end
+      end
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,

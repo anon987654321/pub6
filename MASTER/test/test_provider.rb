@@ -31,6 +31,18 @@ class TestProvider < Minitest::Test
     refute Master::Provider.free_policy?("MASTER_MODEL" => "relay:glm")
   end
 
+  def test_gateway_uses_only_its_explicit_key_and_secure_endpoint
+    env = { "MASTER_MODEL" => "gateway:fixture", "MASTER_LLM_GATEWAY_KEY" => "other" }
+    assert_empty Master::Provider.from_env(env).send(:openai_headers)
+    env["MASTER_GATEWAY_API_KEY"] = "fixture"
+    expected = { "Authorization" => "Bearer fixture" }
+    assert_equal expected, Master::Provider.from_env(env).send(:openai_headers)
+    assert_equal expected, Master::Provider.from_env(env.merge("MASTER_GATEWAY_URL" => "https://example.invalid/v1")).send(:openai_headers)
+    assert_raises(Master::Provider::Error) do
+      Master::Provider.from_env(env.merge("MASTER_GATEWAY_URL" => "http://example.invalid/v1"))
+    end
+  end
+
   def test_free_gateway_repository_access_requires_both_explicit_permissions
     env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FIX_FREE_ONLY" => "1" }
     model = Master::Provider.from_env(env)
