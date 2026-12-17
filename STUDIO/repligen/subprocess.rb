@@ -7,6 +7,11 @@ module Studio
   # separate stdout/stderr, and process-group cleanup on timeout or exceptions.
   module Subprocess
     class TimeoutError < StandardError; end
+    class OutputLimitError < StandardError; end
+
+    DEFAULT_STDOUT_LIMIT = 64 * 1024 * 1024
+    DEFAULT_STDERR_LIMIT = 8 * 1024 * 1024
+    READ_CHUNK = 16 * 1024
 
     module_function
 
@@ -38,7 +43,9 @@ module Studio
     # and the clearer env: keyword (used by the suite runner). Open3 only accepts
     # the environment as a leading positional argument; forwarding env: through
     # **options raises "wrong exec option symbol: env" before the child starts.
-    def capture3(*command, timeout:, env: nil, **options)
+    def capture3(*command, timeout:, env: nil, binmode: false,
+                 stdout_limit: DEFAULT_STDOUT_LIMIT, stderr_limit: DEFAULT_STDERR_LIMIT, **options)
+      limits = [stdout_limit, stderr_limit].map { |value| positive_byte_limit(value) }
       limit = Float(timeout)
       raise ArgumentError, "timeout must be finite and positive" unless limit.finite? && limit.positive?
       raise ArgumentError, "command must not be empty" if command.empty?
@@ -57,49 +64,71 @@ module Studio
       deadline = monotonic + limit
       output = error_output = status = nil
       Open3.popen3(*command, pgroup: true, **options) do |stdin, stdout, stderr, waiter|
-        output, error_output, status = collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
+        output, error_output, status = collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit, binmode:, limits:)
       end
       [output, error_output, status]
     end
 
-    def collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
-      readers = []
+    def positive_byte_limit(value)
+      raise ArgumentError, "output limits must be positive integers" unless value.is_a?(Integer) && value.positive?
+
+      value
+    end
+    private_class_method :positive_byte_limit
+
+    def collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit, binmode:, limits:)
       completed = false
       begin
+        [stdin, stdout, stderr].each(&:binmode) if binmode
         stdin.close
-        readers = [Thread.new { stdout.read }, Thread.new { stderr.read }]
-
+        streams = { stdout => ["stdout", limits[0]], stderr => ["stderr", limits[1]] }
+        output, error_output = drain_streams(streams, deadline, command)
         remaining = deadline - monotonic
         unless remaining.positive? && waiter.join(remaining)
           raise TimeoutError, "process timed out after #{limit.round(3)}s: #{command_label(command)}"
         end
 
-        output = read_before_deadline(readers.fetch(0), deadline, "stdout", command)
-        error_output = read_before_deadline(readers.fetch(1), deadline, "stderr", command)
         status = waiter.value
         completed = true
+        [output, error_output, status]
       ensure
         terminate_group(waiter) unless completed
-        # Stop the readers before the pipes close under them: a reader that dies on a
-        # closed stream re-raises its IOError from join and hides the TimeoutError.
-        close_popen_readers(readers)
         close_popen_streams(stdin, stdout, stderr)
       end
-      [output, error_output, status]
     end
     private_class_method :collect_popen_output
 
-    def close_popen_readers(readers)
-      readers.each do |reader|
-        reader.kill if reader.alive?
-        begin
-          reader.join
-        rescue IOError, SystemCallError
-          nil
+    # Read both pipes fairly under the same deadline. Overflow is a failure,
+    # never a truncated success; the caller's ensure terminates the group.
+    def drain_streams(streams, deadline, command)
+      buffers = streams.transform_values { +"".b }
+      pending = streams.keys
+      until pending.empty?
+        remaining = deadline - monotonic
+        ready = IO.select(pending, nil, nil, remaining) if remaining.positive?
+        unless remaining.positive? && ready
+          labels = pending.map { |io| streams.fetch(io).first }.join("/")
+          raise TimeoutError, "process timed out waiting for #{labels}: #{command_label(command)}"
+        end
+
+        ready.first.each do |io|
+          label, cap = streams.fetch(io)
+          buffer = buffers.fetch(io)
+          chunk = io.read_nonblock([READ_CHUNK, cap - buffer.bytesize + 1].min, exception: false)
+          case chunk
+          when nil then pending.delete(io)
+          when :wait_readable then next
+          else
+            if buffer.bytesize + chunk.bytesize > cap
+              raise OutputLimitError, "#{label} exceeded #{cap} bytes: #{command_label(command)}"
+            end
+            buffer << chunk
+          end
         end
       end
+      buffers.map { |io, buffer| buffer.force_encoding(io.external_encoding || Encoding.default_external) }
     end
-    private_class_method :close_popen_readers
+    private_class_method :drain_streams
 
     def close_popen_streams(stdin, stdout, stderr)
       [stdin, stdout, stderr].each do |io|
@@ -109,16 +138,6 @@ module Studio
       end
     end
     private_class_method :close_popen_streams
-
-    def read_before_deadline(reader, deadline, stream, command)
-      remaining = deadline - monotonic
-      unless remaining.positive? && reader.join(remaining)
-        raise TimeoutError, "process timed out waiting for #{stream}: #{command_label(command)}"
-      end
-
-      reader.value
-    end
-    private_class_method :read_before_deadline
 
     def terminate_group(waiter)
       signal_group("TERM", waiter.pid)
