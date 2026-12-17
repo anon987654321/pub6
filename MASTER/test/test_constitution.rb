@@ -263,6 +263,16 @@ class TestConstitution < Minitest::Test
     assert_includes errors, "MASTER/CLAUDE.md"
   end
 
+  def test_glm_card_preserves_operator_recovery_notes
+    constitution = Master::Constitution.load
+    with_note = constitution.agent_contract(
+      "MASTER/GLM.md",
+      existing: "oldprefix\n<!-- MASTER generated: end -->\n\n# Sandbox toolchain rebuilds\n"
+    )
+    assert_includes with_note, "# Sandbox toolchain rebuilds"
+    refute_includes with_note, "oldprefix"
+  end
+
   def test_non_excerpt_source_changes_invalidate_projections
     current = Master::Constitution.load
     newer = Master::Constitution.new(current.text + "\n# source revision changed\n")
