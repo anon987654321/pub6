@@ -109,4 +109,33 @@ class SecurityAdvisoryTest < ActiveSupport::TestCase
     end
     assert SecurityAdvisory.exists?(record.id), "an advisory must survive loss of one affected port"
   end
+
+  # source_url renders as an href on ports/show and arrives from upstream NVD
+  # records, so the import is an untrusted boundary, not a trusted one.
+  test "source_url accepts absolute http(s) only" do
+    assert advisory(source_url: "https://nvd.nist.gov/vuln/detail/CVE-2026-0009").valid?
+    assert advisory(source_url: "http://nvd.nist.gov/vuln/detail/CVE-2026-0009").valid?
+    refute advisory(source_url: "javascript:alert(1)").valid?
+    refute advisory(source_url: "data:text/html,hi").valid?
+    assert advisory(source_url: nil).valid?, "absent falls back to the derived nvd_url"
+  end
+
+  test "absorb normalizes a poisoned source_url to the derived fallback" do
+    record = advisory(identifier: "CVE-2026-0010")
+    record.absorb(title: "poisoned", source_url: "javascript:alert(1)")
+
+    assert_nil record.source_url
+    assert_equal "https://nvd.nist.gov/vuln/detail/CVE-2026-0010", record.nvd_url
+  end
+
+  test "absorb keeps a clean upstream source_url and never overwrites one" do
+    record = advisory(identifier: "CVE-2026-0011")
+    record.absorb(title: "clean", source_url: "https://example.com/advisory")
+
+    assert_equal "https://example.com/advisory", record.source_url
+
+    record.absorb(source_url: "https://other.example/feed")
+
+    assert_equal "https://example.com/advisory", record.source_url
+  end
 end

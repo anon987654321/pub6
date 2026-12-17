@@ -11,6 +11,13 @@ class SecurityAdvisory < ApplicationRecord
 
   validates :title, :severity, presence: true
   validates :identifier, uniqueness: true, allow_blank: true
+  # source_url arrives from imported upstream NVD records and renders as the
+  # href on ports/show. Treat the import as untrusted: only absolute http(s)
+  # URLs may ship; anything else falls back to the derived nvd_url. absorb
+  # normalizes at import so one poisoned record cannot fail the nightly run.
+  HTTP_URL = URI::DEFAULT_PARSER.make_regexp(%w[http https]).freeze
+  validates :source_url, format: { with: HTTP_URL,
+                                   message: "must be an absolute http(s) URL" }, allow_nil: true
 
   scope :recent, -> { order(published_at: :desc, updated_at: :desc) }
   scope :active, -> { where(resolved_at: nil) }
@@ -34,7 +41,8 @@ class SecurityAdvisory < ApplicationRecord
     self.title = attrs[:title] if title.blank?
     self.description = attrs[:description] if description.blank? && attrs[:description]
     self.published_at ||= attrs[:published_at]
-    self.source_url ||= attrs[:source_url]
+    url = attrs[:source_url].to_s
+    self.source_url ||= url if url.match?(HTTP_URL)
     assign_attributes(attrs.slice(:cvss_score, :severity).compact)
   end
 
