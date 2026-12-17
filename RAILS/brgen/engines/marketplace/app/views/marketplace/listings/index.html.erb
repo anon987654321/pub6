@@ -63,6 +63,14 @@
     through the form attribute, so one submission carries the query and every
     filter, and a change here streams the results the way typing does. The
     links below carry the kind, or narrowing the jobs list lands back on goods. %>
+<%# Partner stock is not a local listing: checkout remains with the advertiser. %>
+<% if @kind == "goods" && !@narrowed && params[:location].blank? && params[:lng].blank? %>
+  <%= render "shared/affiliate_feed_unit", deals: affiliate_catalog_for(limit: 24),
+        title: t("affiliate.partner_offers"), surface: "brgen",
+        gallery_id: "marketplace-partner-selection",
+        gallery_title: t("affiliate.city_centre", city: city_name.to_s.downcase) %>
+<% end %>
+
 <div class="bol_catalog_layout">
   <aside class="bol_filter_column">
     <%= fields do |f| %>

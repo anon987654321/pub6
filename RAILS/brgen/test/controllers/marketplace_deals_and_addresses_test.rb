@@ -80,19 +80,36 @@ end
     base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
              placeholder: false, last_seen_at: Time.current, click_url: "https://pdt.tradedoubler.com/click?a(1)" }
     Shared::AffiliateProduct.create!(**base, external_id: "partner-fresh", title: "Partner fresh offer")
+    7.times do |index|
+      Shared::AffiliateProduct.create!(**base, external_id: "partner-grid-#{index}", title: "Partner grid offer #{index}")
+    end
     Shared::AffiliateProduct.create!(**base.merge(placeholder: true), external_id: "partner-example", title: "Partner example offer")
     Shared::AffiliateProduct.create!(**base.merge(last_seen_at: 3.days.ago), external_id: "partner-stale", title: "Partner stale offer")
     Shared::AffiliateProduct.create!(**base.merge(click_url: "https://nottradedoubler.com/click"), external_id: "partner-fake", title: "Partner fake offer")
 
     Shared::AffiliateProduct.create!(**base.merge(click_url: "https://pdt.tradedoubler.com/click?a(999)"), external_id: "partner-wrong-site", title: "Partner wrong site offer")
 
+    Shared::AffiliateProduct.create!(**base, external_id: "wolt-only", title: "Wolt food referral", program_id: "332863")
     get marketplace.deals_path
     assert_response :success
+    assert_select ".affiliate_feed_tile", text: /Wolt food referral/, count: 0
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select "#partner-selection .affiliate_feed_tile", text: /Partner grid offer/, count: 7
     assert_select ".affiliate_gallery_intro .affiliate_gallery_wordmark"
     assert_select ".affiliate_gallery_enter[href='#partner-selection']"
     assert_select "#partner-selection.affiliate_feed_grid[tabindex='0']", count: 1
     assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
+
+    get marketplace.root_path
+    assert_response :success
+    assert_select "#marketplace-partner-selection .affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
+
+    get marketplace.listings_path(kind: "job")
+    assert_select "#marketplace-partner-selection", count: 0
+
+    get marketplace.listings_path(q: "unrelated")
+    assert_select "#marketplace-partner-selection", count: 0
 
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"
     get marketplace.deals_path

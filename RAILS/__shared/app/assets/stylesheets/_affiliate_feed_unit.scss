@@ -292,6 +292,75 @@
   }
 }
 
+// Avedon-inspired editorial: seamless photographic fields, black print edges
+// and asymmetric scale. Preserve merchant colors, proportions and reading order.
+.affiliate_feed_unit--editorial {
+  padding-inline: 0;
+  background: transparent;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_header {
+  margin-block-end: var(--space-5);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--text);
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_header h2 {
+  font-size: var(--text-extra-extra-large);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-3);
+  align-items: start;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_tile {
+  padding-block-end: var(--space-3);
+  border: 0;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_media {
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--cinema-backdrop);
+  border-radius: 0;
+  background: var(--on-media);
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_media img {
+  object-fit: contain;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_tile:nth-child(5n+1) {
+  grid-column: span 2;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_tile:nth-child(5n+1) .affiliate_feed_media {
+  aspect-ratio: 4 / 5;
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_source {
+  margin-block-start: var(--space-2);
+}
+
+.affiliate_feed_unit--editorial .affiliate_feed_price {
+  font-size: var(--text-base);
+}
+
+@media (min-width: 768px) {
+  .affiliate_feed_unit--editorial .affiliate_feed_grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+
+  .affiliate_feed_unit--editorial .affiliate_feed_tile:nth-child(5n+1) .affiliate_feed_media {
+    aspect-ratio: 4 / 3;
+  }
+}
+
 // The in-feed sponsored card follows the reference's horizontal image/copy
 // composition. The collage and catalogue variants above remain independent.
 .affiliate_feed_unit--post {

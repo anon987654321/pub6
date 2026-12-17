@@ -55,6 +55,38 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
     }
   end
 
+  test "Wolt feed requires approved host and content rights and stays out of native menus" do
+    keys = %w[TRADEDOUBLER_SITE_ID TRADEDOUBLER_APPROVED_HOSTS TRADEDOUBLER_WOLT_PRODUCTS_APPROVED]
+    previous = ENV.to_h.slice(*keys)
+    ENV["TRADEDOUBLER_SITE_ID"] = "1"
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "takeaway.brgen.no"
+    ENV.delete("TRADEDOUBLER_WOLT_PRODUCTS_APPROVED")
+    host! "takeaway.brgen.no"
+    base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
+             placeholder: false, last_seen_at: Time.current, click_url: "https://pdt.tradedoubler.com/click?a(1)" }
+    Shared::AffiliateProduct.create!(**base, external_id: "wolt-food", title: "Wolt food referral", program_id: "332863")
+    Shared::AffiliateProduct.create!(**base, external_id: "retail-food", title: "Unrelated retail offer", program_id: "100")
+    Shared::AffiliateProduct.create!(**base.merge(last_seen_at: 3.days.ago), external_id: "wolt-stale", title: "Stale Wolt food", program_id: "332863")
+
+    get takeaway.restaurants_path
+    assert_response :success
+    assert_select ".affiliate_feed_tile", text: /Wolt food referral/, count: 0
+
+    ENV["TRADEDOUBLER_WOLT_PRODUCTS_APPROVED"] = "1"
+    assert_no_difference -> { Takeaway::MenuItem.count } do
+      get takeaway.restaurants_path
+      assert_response :success
+      assert_select ".affiliate_feed_tile", text: /Wolt food referral/
+      assert_select ".affiliate_feed_tile", text: /Unrelated retail offer|Stale Wolt food/, count: 0
+    end
+
+    ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "markedsplass.brgen.no"
+    get takeaway.restaurants_path
+    assert_select ".affiliate_feed_tile", text: /Wolt food referral/, count: 0
+  ensure
+    keys.each { |key| ENV[key] = previous[key] }
+  end
+
   test "a stranger cannot open another diner's order" do
     order = order_for(@diner)
     sign_in_as(member("tr_stranger"))
