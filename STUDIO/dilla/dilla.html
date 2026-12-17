@@ -534,11 +534,13 @@ snare:[k.snare.decay,t.snare.attack,0,k.snare.level,k.snare.pan],
 snareRng:[t.snare.ring_decay,t.snare.ring_attack,n.snareRing,k.snare.level,k.snare.pan],
 clap:[k.perc.decay,t.clap.attack,0,k.perc.level,k.perc.pan],
 hat:[k.hat.decay,t.hat.attack,n.hat,k.hat.level,k.hat.pan],
-open:[k.openhat.decay,t.openhat.attack,n.open,k.openhat.level,k.openhat.pan]
+open:[k.openhat.decay,t.openhat.attack,n.open,k.openhat.level,k.openhat.pan],
+...Object.fromEntries(Object.entries(INDUSTRIAL_VOICES).map(([name,{sound:[duration,attack,level,pan]}])=>[name,[duration,attack,0,level,pan]]))
 };
 return Object.fromEntries(Object.entries(specs).map(([name,[decay,attack,freq,level,pan]])=>{
 const clubTails={kick:.44,hat:.09,open:.32,snare:.18,clap:.18};
-const tail=club&&clubTails[name]?clubTails[name]:Math.max(.018,decay*model.tail),length=tail*1.5+.012,buffer=ctx.createBuffer(1,Math.ceil(sr*length),sr),pcm=buffer.getChannelData(0);
+const industrial=Object.hasOwn(INDUSTRIAL_VOICES,name);
+const tail=industrial?decay:club&&clubTails[name]?clubTails[name]:Math.max(.018,decay*model.tail),length=industrial?tail:tail*1.5+.012,buffer=ctx.createBuffer(1,Math.ceil(sr*length),sr),pcm=buffer.getChannelData(0);
 let phase=0,previous=0,low=0,band=0,seed=0x69d111a;
 const metal=[1,1.483,1.932,2.546,2.63,3.897];
 for(let i=0;i<pcm.length;i++){
@@ -548,7 +550,13 @@ const noise=seed/2147483648-1;
 low+=(noise-low)*.14;
 const high=noise-previous;previous=noise;
 let value=0;
-if(club&&name==="kick"){
+if(industrial){
+const a=2*Math.PI*time;
+if(name==="ghostKick"||name==="lowTom"){const hz=(name==="ghostKick"?47:73)+85*Math.exp(-time/.019);phase+=2*Math.PI*hz/sr;value=Math.tanh(1.9*Math.sin(phase))*.78+.09*Math.sin(phase*2.37);}
+else if(name==="steelRim")value=.55*Math.sin(a*811)+.24*Math.sin(a*1397)+.13*high;
+else if(name==="relayHit")value=Math.tanh(2.8*(.55*Math.sin(a*263+2*Math.sin(a*691))+.27*Math.sin(a*1791)+.18*high));
+else {band+=(noise-band)*Math.min(.65,1-Math.exp(-2*Math.PI*1700/sr));value=Math.tanh(2.2*(.7*(band-low)+.24*Math.sin(a*1193)*Math.exp(-time/.13)));value*=.76+.24*Math.cos(a*19);}
+}else if(club&&name==="kick"){
 // One phase-coherent oscillator: fast pitch drop, a rounded fundamental and a short asymmetric click.
 const hz=50+105*Math.exp(-time/.023)+160*Math.exp(-time/.0035);
 phase+=2*Math.PI*hz/sr;
@@ -572,7 +580,7 @@ const burst=Math.max(...[0,.011,.023].map(offset=>time>=offset?Math.exp(-(time-o
 value=(noise-low)*(.25+.75*burst);
 }else if(name==="snare")value=.75*(noise-low)*model.snare+.25*Math.sin(2*Math.PI*n.snareRing*time*model.pitch);
 else value=high*.65;
-const envelope=club&&name==="kick"?Math.min(1,time/.0012)*Math.exp(-time/.125)*Math.min(1,(length-time)/.008):club&&clubTails[name]?Math.min(1,time/.0008)*Math.exp(-time/(tail*.33))*Math.min(1,(length-time)/.006):Math.min(1,time/Math.max(.0005,attack))*Math.exp(-time*5.5/tail)*Math.min(1,(length-time)/.008);
+const envelope=industrial?Math.min(1,time/attack)*Math.exp(-time/(tail*.24))*Math.max(0,Math.min(1,(length-time)/.006)):club&&name==="kick"?Math.min(1,time/.0012)*Math.exp(-time/.125)*Math.min(1,(length-time)/.008):club&&clubTails[name]?Math.min(1,time/.0008)*Math.exp(-time/(tail*.33))*Math.min(1,(length-time)/.006):Math.min(1,time/Math.max(.0005,attack))*Math.exp(-time*5.5/tail)*Math.min(1,(length-time)/.008);
 const sample=Math.max(-1,Math.min(1,value*envelope));pcm[i]=model.family===2?Math.round(sample*127)/127:sample;
 }
 const out=ctx.createGain(),panner=ctx.createStereoPanner(),active=new Map();
@@ -581,7 +589,7 @@ const voice={
 connect(destination){connect(panner,destination);return voice;},dispose(){out.disconnect();panner.disconnect();},
 triggerAttackRelease(...args){
 const [pitch,duration,time,velocity]=freq?args:[0,...args];
-const at=Math.max(ctx.currentTime,Number(time)||0),variation=club&&name==="kick"?1:1+Math.sin(at*37.13+(Number(velocity)||0)*11)*.006,rate=(freq?Math.max(.25,Math.min(4,Number(pitch)/freq)):1)*variation;
+const at=Math.max(ctx.currentTime,Number(time)||0),variation=industrial||club?1:1+Math.sin(at*37.13+(Number(velocity)||0)*11)*.006,rate=(freq?Math.max(.25,Math.min(4,Number(pitch)/freq)):1)*variation;
 const source=ctx.createBufferSource(),gain=ctx.createGain(),end=at+Math.min(length/rate,Math.max(.008,Number(duration)||.01)+Math.min(.09,tail*.35));
 source.buffer=buffer;source.playbackRate.value=rate;
 gain.gain.setValueAtTime(Math.max(0,Math.min(1,Number(velocity)||0)),at);
@@ -599,7 +607,7 @@ return [name,voice];
 // Bounded polyphonic analogue/electric-piano models. Every note has its
 // own native oscillator and envelope; patch changes never rebuild the mixer.
 function createDrumRouter(ctx,profile,connect,initial){
-const names=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open"],outputs=Object.fromEntries(names.map(name=>[name,ctx.createGain()]));let bank=null,current=null;
+const names=DRUM_VOICES,outputs=Object.fromEntries(names.map(name=>[name,ctx.createGain()]));let bank=null,current=null;
 function select(id){id=validDrumMachine(id);if(id===current)return;if(bank)for(const voice of Object.values(bank)){voice.releaseAll(ctx.currentTime);voice.dispose();}bank=createDrumBank(ctx,profile,connect,id);current=id;for(const name of names)bank[name].connect(outputs[name]);}
 select(initial);return Object.fromEntries(names.map(name=>[name,{connect:dest=>connect(outputs[name],dest),triggerAttackRelease:(...args)=>{if(name==="hat")bank.open.releaseAll(Number(args[2])||ctx.currentTime);bank[name].triggerAttackRelease(...args);},releaseAll:at=>bank[name].releaseAll(at),setMachine:select}]));
 }
@@ -975,20 +983,22 @@ if(inRadio)for(let i=HARMONY_CATALOGUE.length;i--;)if(/unverified|chart_referenc
 const HARMONY_PREFIX="catalogue:";
 // The slow piece TRYM opens on. The bass walks down under common tones, as in a Bach prelude; the chords are Dilla's.
 // pieces:begin — written by `ruby dilla.rb mirror` from data/pieces.json; edit that file, not this block.
-const MIRROR={"voices":{"voyager_bass":{"name":"Voyager · round bass","type":"ladder","layers":[["triangle",1,0.5,0],["sawtooth",1,0.3,-5],["square",0.5,0.24,3]],"drive":1.5,"resonance":1.15,"floor":150,"hold":2.2,"sweep":5,"attack":0.006,"decay":0.2,"sustain":0.72,"release":0.07,"glide":0.045,"sway":2,"swayRate":0.21,"level":0.62},"voyager_lead":{"name":"Voyager · singing lead","type":"ladder","layers":[["sawtooth",1,0.4,-6],["triangle",1,0.34,4],["square",0.5,0.14,0]],"drive":1.3,"resonance":1.5,"floor":500,"hold":1.9,"sweep":2.6,"attack":0.02,"decay":0.5,"sustain":0.7,"release":0.28,"glide":0.07,"sway":7,"swayRate":4.9,"level":0.3},"virus_lead":{"name":"Virus · liquid lead","type":"ladder","layers":[["sawtooth",1,0.26,-17],["sawtooth",1,0.3,0],["sawtooth",1,0.26,16],["square",2,0.08,5]],"drive":1.8,"resonance":3.2,"floor":420,"hold":1.5,"sweep":4.5,"attack":0.01,"decay":0.34,"sustain":0.6,"release":0.3,"glide":0.11,"sway":16,"swayRate":5.6,"level":0.26},"microkorg_pad":{"name":"MicroKorg · warm pad","type":"analog","layers":[["sawtooth",1,0.26,-8],["square",1,0.14,7],["triangle",2,0.08,3]],"attack":0.45,"decay":6,"sustain":0.75,"release":2.2,"resonance":1.1,"brightness":0.16,"sway":4,"swayRate":4.6,"level":0.72},"ob6_pad":{"name":"OB-6 · slow swell","type":"analog","layers":[["sawtooth",1,0.3,-11],["sawtooth",1,0.3,10],["square",0.5,0.12,-3]],"attack":0.5,"decay":7,"sustain":0.82,"release":2.6,"resonance":1.9,"swell":true,"brightness":0.24,"level":0.7}},"pieces":[
+const MIRROR={"voices":{"voyager_bass":{"name":"Voyager · round bass","type":"ladder","layers":[["triangle",1,0.5,0],["sawtooth",1,0.3,-5],["square",0.5,0.24,3]],"drive":1.5,"resonance":1.15,"floor":150,"hold":2.2,"sweep":5,"attack":0.006,"decay":0.2,"sustain":0.72,"release":0.07,"glide":0.045,"sway":2,"swayRate":0.21,"level":0.62},"voyager_lead":{"name":"Voyager · singing lead","type":"ladder","layers":[["sawtooth",1,0.4,-6],["triangle",1,0.34,4],["square",0.5,0.14,0]],"drive":1.3,"resonance":1.5,"floor":500,"hold":1.9,"sweep":2.6,"attack":0.02,"decay":0.5,"sustain":0.7,"release":0.28,"glide":0.07,"sway":7,"swayRate":4.9,"level":0.3},"virus_lead":{"name":"Virus · liquid lead","type":"ladder","layers":[["sawtooth",1,0.26,-17],["sawtooth",1,0.3,0],["sawtooth",1,0.26,16],["square",2,0.08,5]],"drive":1.8,"resonance":3.2,"floor":420,"hold":1.5,"sweep":4.5,"attack":0.01,"decay":0.34,"sustain":0.6,"release":0.3,"glide":0.11,"sway":16,"swayRate":5.6,"level":0.26},"microkorg_pad":{"name":"MicroKorg · warm pad","type":"analog","layers":[["sawtooth",1,0.26,-8],["square",1,0.14,7],["triangle",2,0.08,3]],"attack":0.45,"decay":6,"sustain":0.75,"release":2.2,"resonance":1.1,"brightness":0.16,"sway":4,"swayRate":4.6,"level":0.72},"ob6_pad":{"name":"OB-6 · slow swell","type":"analog","layers":[["sawtooth",1,0.3,-11],["sawtooth",1,0.3,10],["square",0.5,0.12,-3]],"attack":0.5,"decay":7,"sustain":0.82,"release":2.6,"resonance":1.9,"swell":true,"brightness":0.24,"level":0.7}},"industrial":{"ghostKick":{"ruby":"ghost_kick","lane":"k","midi":35,"sound":[0.105,0.001,0.62,0],"cycles":[{"period":16,"hits":[[3,0.3],[11,0.3]]}]},"lowTom":{"ruby":"low_tom","lane":"k","midi":45,"sound":[0.16,0.002,0.63,0],"cycles":[{"period":16,"hits":[[7,0.43],[15,0.43]]},{"period":64,"hits":[[53,0.43]]}]},"steelRim":{"ruby":"steel_rim","lane":"h","midi":37,"sound":[0.095,0.001,0.45,-0.22],"cycles":[{"period":3,"phase":1,"hits":[[0,0.36]]}],"downbeat":0.19},"relayHit":{"ruby":"relay_hit","lane":"c","midi":56,"sound":[0.12,0.001,0.42,0.24],"cycles":[{"period":20,"phase":4,"hits":[[5,0.46]]}]},"noiseBlast":{"ruby":"noise_blast","lane":"s","midi":49,"sound":[0.46,0.008,0.38,0.12],"cycles":[{"period":16,"hits":[[8,0.42]]},{"period":32,"hits":[[31,0.26]]}]}},"pieces":[
 {"id":"bachs-slippers","title":"Bach’s Slippers","harmony":"evening-canon","bpm":66,"swing":52,"drums":"evening_canon","browser_drums":"evening-canon","groove":"dilla_shadow","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"figure":[0,1,2,3,1,2,3,2],"segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["G3","Bb3","D4","F4"],"pads":["Eb3","G3","D4"],"steps":16},{"symbol":"Bb9/D","bass":"D2","keys":["F3","Bb3","C4","F4"],"pads":["D3","F3","C4"],"steps":16},{"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},{"symbol":"Bbm11","bass":"Bb1","keys":["F3","Ab3","Db4","Eb4"],"pads":["Bb2","F3","Db4"],"steps":16},{"symbol":"Abmaj9","bass":"Ab1","keys":["G3","Bb3","C4","Eb4"],"pads":["Ab2","G3","C4"],"steps":16},{"symbol":"Gm11","bass":"G1","keys":["F3","Bb3","C4","D4"],"pads":["G2","F3","C4"],"steps":16},{"symbol":"Fm9","bass":"F1","keys":["Eb3","G3","Ab3","C4"],"pads":["F2","Eb3","Ab3"],"steps":16},{"symbol":"Bb13sus","bass":"Bb1","keys":["Ab3","C4","Eb4","G4"],"pads":["Bb2","Ab3","Eb4"],"steps":16},{"symbol":"Ebmaj9/G","bass":"G1","keys":["G3","Bb3","D4","F4"],"pads":["G2","G3","D4"],"steps":16},{"symbol":"Abmaj7#11","bass":"Ab1","keys":["G3","C4","D4","G4"],"pads":["Ab2","G3","D4"],"steps":16},{"symbol":"Am7b5","bass":"A1","keys":["G3","C4","Eb4","A4"],"pads":["A2","G3","Eb4"],"steps":16},{"symbol":"Bbsus9","bass":"Bb1","keys":["F3","Ab3","C4","Eb4"],"pads":["Bb2","F3","C4"],"steps":16},{"symbol":"G7b9/B","bass":"B1","keys":["F3","Ab3","D4","G4"],"pads":["B2","F3","D4"],"steps":16},{"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},{"symbol":"F13","bass":"F1","keys":["G3","A3","D4","Eb4"],"pads":["F2","G3","D4"],"steps":16},{"symbol":"Bbsus9","bass":"Bb1","keys":["Ab3","C4","Eb4","F4"],"pads":["Bb2","Ab3","Eb4"],"steps":16}],"tune":[[4,"G4",6],[12,"Bb4",4],[16,"D5",10],[28,"C5",4],[32,"Eb5",8],[40,"D5",6],[48,"Db5",12],[68,"C5",6],[76,"Bb4",4],[80,"Bb4",6],[88,"D5",6],[96,"C5",12],[120,"C5",4],[124,"D5",3],[128,"F5",8],[136,"D5",6],[144,"C5",6],[152,"D5",6],[160,"C5",6],[168,"Eb5",6],[176,"F5",8],[184,"Eb5",6],[192,"F5",6],[200,"D5",6],[208,"Eb5",8],[218,"D5",4],[224,"C5",8],[232,"A4",6],[240,"C5",6],[248,"Ab4",6]]},
 {"id":"moon-parking","title":"Moon Parking","harmony":"catalogue:astral_journey","bpm":82,"swing":54,"drums":"dusty_laid_back","browser_drums":"laid-back","groove":"astral_pocket","voices":{"keys":"rhodes_mark1","pads":"ob6_pad","tune":"voyager_lead","bass":"voyager_bass"},"segments":[{"symbol":"Dm9","bass":"D2","keys":["C4","E4","F4","A4"],"pads":["D3","A3","C4","E4","F4"],"steps":32},{"symbol":"G13sus","bass":"G2","keys":["C4","E4","F4","A4"],"pads":["G3","C4","E4","F4","A4"],"steps":32},{"symbol":"Cmaj9","bass":"C2","keys":["D4","E4","G4","B4"],"pads":["C3","G3","B3","D4","E4"],"steps":32},{"symbol":"Fmaj9#11","bass":"F2","keys":["B3","E4","G4","A4"],"pads":["F3","A3","C4","E4","B4"],"steps":32},{"symbol":"Bm7b5","bass":"B1","keys":["B3","D4","F4","A4"],"pads":["B2","F3","A3","D4"],"steps":32},{"symbol":"E7b9","bass":"E2","keys":["B3","D4","F4","Ab4"],"pads":["E3","G#3","D4","F4"],"steps":32},{"symbol":"Am9","bass":"A1","keys":["B3","C4","E4","G4"],"pads":["A3","C4","E4","G4","B4"],"steps":32},{"symbol":"Abmaj7#11","bass":"Ab1","keys":["C4","D4","Eb4","G4"],"pads":["Ab3","C4","Eb4","G4","D5"],"steps":32},{"symbol":"Gm9","bass":"G2","keys":["Bb3","D4","F4","A4"],"pads":["G3","Bb3","D4","F4","A4"],"steps":32},{"symbol":"C13","bass":"C2","keys":["Bb3","D4","E4","A4"],"pads":["C3","E3","Bb3","D4","A4"],"steps":32},{"symbol":"Fmaj9","bass":"F2","keys":["A3","C4","E4","G4"],"pads":["F3","A3","C4","E4","G4"],"steps":32},{"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","C4","Eb4","G4"],"steps":32},{"symbol":"Em7","bass":"E2","keys":["B3","D4","E4","G4"],"pads":["E3","G3","B3","D4"],"steps":32},{"symbol":"A7b13","bass":"A1","keys":["Db4","E4","F4","G4"],"pads":["A3","C#4","G4","F5"],"steps":32},{"symbol":"Dm9/F","bass":"F2","keys":["C4","E4","F4","A4"],"pads":["D3","F3","A3","C4","E4"],"steps":32},{"symbol":"A7sus4","bass":"A1","keys":["B3","D4","E4","G4"],"pads":["A3","D4","E4","G4","B4"],"steps":32}],"tune":[[8,"A4",4],[14,"C5",2],[16,"E5",10],[40,"D5",4],[46,"C5",2],[48,"A4",10],[72,"G4",4],[78,"B4",2],[80,"D5",10],[104,"A4",4],[110,"B4",2],[112,"G4",10],[136,"A4",4],[142,"B4",2],[144,"D5",10],[168,"F5",4],[174,"D5",2],[176,"B4",10],[200,"C5",4],[206,"B4",2],[208,"E5",12],[232,"Eb5",4],[238,"D5",2],[240,"C5",10],[264,"Bb4",4],[270,"D5",2],[272,"F5",10],[296,"E5",4],[302,"D5",2],[304,"A4",10],[328,"C5",4],[334,"E5",2],[336,"G5",10],[360,"G5",4],[366,"Eb5",2],[368,"C5",10],[392,"B4",4],[398,"D5",2],[400,"E5",10],[424,"F5",4],[430,"E5",2],[432,"Db5",10],[456,"D5",4],[462,"E5",2],[464,"F5",10],[488,"E5",4],[494,"D5",2],[496,"B4",8]]},
 {"id":"buttered-stairs","title":"Buttered Stairs","harmony":"catalogue:afterglow","bpm":84,"swing":54,"drums":"dilla_broken_full","browser_drums":"broken","groove":"dilla_shadow","voices":{"keys":"rhodes_dusty","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"segments":[{"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","Eb4","G4","C5"],"steps":32},{"symbol":"Abmaj9/Eb","bass":"Eb2","keys":["Bb3","C4","Eb4","Ab4"],"pads":["Eb3","G3","C4","Bb4"],"steps":32},{"symbol":"Dbmaj9#11","bass":"Db2","keys":["Ab3","C4","F4","G4"],"pads":["Db3","F3","C4","G4","Eb5"],"steps":32},{"symbol":"Cm9","bass":"C2","keys":["Bb3","D4","Eb4","G4"],"pads":["C3","G3","Bb3","D4","Eb5"],"steps":32},{"symbol":"Bbm9","bass":"Bb1","keys":["C4","Db4","F4","Ab4"],"pads":["Bb3","F4","Ab4","C5"],"steps":32},{"symbol":"Eb13","bass":"Eb2","keys":["C4","Db4","F4","G4"],"pads":["Eb3","G3","Db4","C5"],"steps":32},{"symbol":"Abmaj9","bass":"Ab1","keys":["Bb3","C4","Eb4","G4"],"pads":["Ab3","C4","G4","Bb4"],"steps":32},{"symbol":"C7b9b13","bass":"C2","keys":["Bb3","Db4","E4","Ab4"],"pads":["C3","E3","Bb3","Db4","Ab4"],"steps":32}],"tune":[[6,"C5",3],[10,"Eb5",2],[12,"C5",2],[14,"Bb4",2],[16,"G4",10],[38,"C5",3],[42,"Eb5",2],[44,"F5",3],[48,"Eb5",10],[70,"F5",3],[74,"Eb5",2],[76,"C5",2],[78,"Ab4",2],[80,"G4",10],[104,"Bb4",4],[110,"D5",2],[112,"Eb5",8],[134,"Db5",3],[138,"F5",2],[140,"Db5",2],[142,"C5",2],[144,"Ab4",10],[166,"Db5",3],[170,"F5",2],[172,"G5",3],[176,"F5",10],[196,"Eb5",4],[202,"C5",3],[208,"Bb4",10],[230,"Ab4",3],[234,"Bb4",2],[236,"Db5",3],[240,"C5",8]]},
 {"id":"drunk-trolley","title":"Drunk Trolley","harmony":"drunk-trolley","bpm":96,"swing":53,"drums":"flylo_knock","browser_drums":"knock","groove":"los_angeles","voices":{"keys":"wurlitzer_200a","pads":"ob6_pad","tune":"virus_lead","bass":"voyager_bass"},"segments":[{"symbol":"Gbm11","bass":"Gb1","keys":["A3","B3","E4","Ab4"],"pads":["Gb2","A3","Ab4"],"steps":16},{"symbol":"Dmaj9#11","bass":"D2","keys":["A3","Db4","E4","Ab4"],"pads":["D3","A3","Ab4"],"steps":16},{"symbol":"Bbmaj9","bass":"Bb1","keys":["C4","D4","F4","A4"],"pads":["Bb2","A3","F4"],"steps":16},{"symbol":"Gm11","bass":"G1","keys":["Bb3","C4","F4","A4"],"pads":["G2","Bb3","A4"],"steps":16},{"symbol":"Ebmaj9#11","bass":"Eb2","keys":["G3","D4","F4","A4"],"pads":["Eb3","G3","F4"],"steps":16},{"symbol":"Cm9","bass":"C2","keys":["G3","D4","Eb4","Bb4"],"pads":["C3","Bb3","G4"],"steps":16},{"symbol":"Abmaj7#5#9","bass":"Ab1","keys":["G3","C4","E4","B4"],"pads":["Ab2","G3","E4"],"steps":16},{"symbol":"Db7#9","bass":"Db2","keys":["F3","B3","E4","Ab4"],"pads":["Db3","F3","E4"],"steps":16}],"tune":[[3,"E5",2],[6,"Db5",2],[9,"B4",5],[19,"E5",2],[22,"Db5",2],[25,"Ab4",5],[35,"F5",2],[38,"D5",2],[41,"C5",5],[51,"F5",2],[54,"D5",2],[57,"Bb4",5],[67,"D5",2],[70,"F5",2],[73,"A5",5],[83,"G5",2],[86,"Eb5",2],[89,"D5",5],[99,"E5",2],[102,"C5",2],[105,"B4",5],[115,"E5",2],[118,"Db5",2],[121,"B4",5]]},
 {"id":"choir-on-a-moped","title":"Choir on a Moped","harmony":"choir-moped","bpm":80,"swing":53,"drums":"in_space","browser_drums":"in-space","groove":"in_space","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"segments":[{"symbol":"Abmaj9","bass":"Ab1","keys":["C4","Eb4","G4","Bb4"],"pads":["Ab2","C4","G4"],"steps":16},{"symbol":"Cm7","bass":"C2","keys":["Bb3","Eb4","G4","C5"],"pads":["C3","Bb3","G4"],"steps":8},{"symbol":"C7b9b13","bass":"C2","keys":["Bb3","E4","Ab4","Db5"],"pads":["C3","Bb3","Ab4"],"steps":8},{"symbol":"Fm9","bass":"F1","keys":["Ab3","Eb4","G4","C5"],"pads":["F2","Ab3","G4"],"steps":16},{"symbol":"Ebm9","bass":"Eb1","keys":["Gb3","Db4","F4","Bb4"],"pads":["Eb2","Gb3","F4"],"steps":8},{"symbol":"Ab13","bass":"Ab1","keys":["Gb3","C4","F4","Bb4"],"pads":["Ab2","Gb3","F4"],"steps":8},{"symbol":"Dbmaj9","bass":"Db2","keys":["F3","C4","Eb4","Ab4"],"pads":["Db3","F3","Eb4"],"steps":16},{"symbol":"Dbm6","bass":"Db2","keys":["E3","Bb3","Eb4","Ab4"],"pads":["Db3","E3","Eb4"],"steps":16},{"symbol":"Abmaj9/Eb","bass":"Eb1","keys":["G3","C4","Eb4","Bb4"],"pads":["Eb2","G3","Eb4"],"steps":8},{"symbol":"F7b9","bass":"F1","keys":["A3","Eb4","Gb4","C5"],"pads":["F2","A3","Gb4"],"steps":8},{"symbol":"Bbm9","bass":"Bb1","keys":["Ab3","Db4","F4","C5"],"pads":["Bb2","Ab3","F4"],"steps":8},{"symbol":"Eb13","bass":"Eb1","keys":["G3","Db4","F4","C5"],"pads":["Eb2","G3","F4"],"steps":8}],"tune":[[4,"Eb5",3],[8,"F5",2],[10,"Eb5",2],[12,"C5",4],[16,"Bb4",5],[24,"C5",3],[28,"Db5",3],[32,"C5",6],[40,"Ab4",2],[42,"Bb4",2],[44,"C5",4],[48,"Db5",5],[54,"Bb4",2],[56,"C5",7],[68,"Eb5",3],[72,"F5",2],[74,"Ab5",5],[82,"Ab5",3],[86,"E5",2],[88,"Eb5",7],[98,"Eb5",3],[102,"C5",2],[104,"C5",3],[108,"Eb5",3],[112,"Db5",5],[120,"Db5",3],[124,"C5",3]]}
 ],"techno":[
-{"id":"haunted-fridge","title":"Haunted Fridge","browser":{"d":"club-hypnotic","b":"club-pedal","k":"club-stabs","p":"club-air"},"bpm":138,"swing":8,"kit":"kit_basement","rig":"club","voice":"club_stab","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.64],[12,0.72]],"c":[[4,0.24],[12,0.32]],"h":[[1,0.32],[3,0.48],[5,0.28],[7,0.42],[9,0.34],[11,0.48],[13,0.3],[15,0.53]],"o":[[2,0.65],[6,0.57],[10,0.65],[14,0.61]]},"bass":[[2,"F2"],[6,"F2"],[10,"F2"],[14,"Eb2"]],"keys":[[2,["F3","Ab3","C4"]],[10,["F3","Ab3","Eb4"]]],"answers":[[15,"C5"],[23,"Ab4"],[29,"F4"]],"pads":[[0,["F3","C4","Eb4"]]]},
-{"id":"dentist-at-4-am","title":"Dentist at 4 AM","harmony":"dentist","browser":{"d":"hate-grind","b":"dentist","k":"dentist","p":"dentist"},"bpm":154,"swing":2,"kit":"kit_break","rig":"club","voice":"club_acid","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[3,0.5],[4,1],[7,0.6],[8,1],[11,0.5],[12,1],[15,0.7]],"s":[[4,0.9],[7,0.3],[12,0.9],[15,0.4]],"c":[],"h":[[0,0.9],[1,0.8],[2,0.9],[3,0.7],[4,0.9],[5,0.8],[6,0.9],[7,0.7],[8,0.9],[9,0.8],[10,0.9],[11,0.7],[12,0.9],[13,0.8],[14,0.9],[15,0.7]],"o":[]},"figure":[0,1,0,2,0,3,2,1],"pulse":[2,6,10,14],"segments":[{"symbol":"Fm","bass":"F1","keys":["F3","Ab3","C4","Eb4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","C4","Db4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Dbmaj7","bass":"Db2","keys":["F3","Ab3","Db4","C4"],"pads":["Db3","F3","Db4"],"steps":16},{"symbol":"Gbmaj7","bass":"Gb1","keys":["F3","Gb3","Bb3","Db4"],"pads":["Gb2","F3","Db4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Ab3","Eb4","C4"],"pads":["F2","F3","Eb4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","Db4","C4"],"pads":["F2","F3","Db4"],"steps":16},{"symbol":"Bbm7","bass":"Bb1","keys":["F3","Ab3","Bb3","Db4"],"pads":["Bb2","F3","Db4"],"steps":16},{"symbol":"C7b9","bass":"C2","keys":["E3","G3","Bb3","Db4"],"pads":["C3","E3","Db4"],"steps":16}]},
-{"id":"submarine-divorce","title":"Submarine Divorce","browser":{"d":"track:sublevel","b":"track:sublevel","k":"track:sublevel","p":"track:sublevel"},"kit":"kit_basement","rig":"club_dub","steps":64,"tag":"Deep dub · D minor","bpm":132,"swing":14,"seed":202612171,"voice":"club_stab","pad":"juno_106","bars":[8,16,24,8,8,24,8],"audio":{"drive":14,"kickTune":42,"kickDecay":34,"rumble":12,"rumbleTune":25,"rumbleDecay":24,"clubCutoff":48,"resonance":22,"delay":30,"dubFeedback":27,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":65,"bass":67,"keys":78,"pads":16,"master":86},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.48],[7,0.57],[11,0.48],[15,0.62]],"o":[[2,0.53],[10,0.52]]},"bass":[[2,"D2"],[10,"D2"],[14,"A2"],[18,"D2"],[26,"D2"],[34,"Bb2"],[42,"Bb2"],[46,"A2"],[50,"D2"],[58,"D2"],[62,"A2"]],"keys":[[3,["F4","A4"]],[11,["E4","A4"]],[19,["F4","A4"]],[35,["D4","F4"]],[51,["F4","A4"]],[59,["E4","A4"]]],"pads":[[16,["A4","C5"]],[48,["A4","D5"]]],"reply":["A4","F4","E4","D4"],"turn":"A2"},
-{"id":"crying-photocopier","title":"Crying Photocopier","browser":{"d":"track:meridian","b":"track:meridian","k":"track:meridian","p":"track:meridian"},"kit":"kit_break","rig":"club","steps":64,"tag":"Emotive machine soul · G minor","bpm":140,"swing":12,"seed":202612175,"voice":"prophet_5","pad":"tape_strings","bars":[8,16,24,16,8,24,8],"audio":{"drive":13,"kickTune":53,"kickDecay":32,"rumble":9,"rumbleTune":80,"rumbleDecay":24,"clubCutoff":62,"resonance":22,"delay":17,"dubFeedback":15,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":63,"bass":65,"keys":80,"pads":22,"master":87},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.47],[7,0.55],[11,0.5],[15,0.59]],"o":[[2,0.55],[6,0.43],[10,0.51],[14,0.58]]},"bass":[[2,"G2"],[10,"G2"],[18,"Eb2"],[26,"Eb2"],[34,"Bb2"],[42,"Bb2"],[50,"F2"],[58,"F2"]],"keys":[[3,["Bb4","D5"]],[11,["A4"]],[19,["G4","Bb4"]],[27,["F4"]],[35,["A4","D5"]],[43,["C5"]],[51,["A4","C5"]],[59,["G4"]]],"pads":[[16,["Bb4","D5"]],[32,["F4","A4"]],[48,["A4","C5"]]],"reply":["D5","C5","Bb4","G4"],"turn":"D3"},
-{"id":"angry-toaster","title":"Angry Toaster","browser":{"d":"track:black-current","b":"track:black-current","k":"track:black-current","p":"track:black-current"},"kit":"kit_break","rig":"club","steps":64,"tag":"Acid hypnosis · F minor","bpm":146,"swing":5,"seed":202612176,"voice":"club_acid","pad":"juno_106","bars":[8,16,24,8,8,32,8],"audio":{"drive":24,"kickTune":50,"kickDecay":34,"rumble":10,"rumbleTune":50,"rumbleDecay":24,"clubCutoff":54,"resonance":45,"delay":12,"dubFeedback":14,"reverb":10,"width":54,"phraseMotion":30,"mutation":4,"acidAccent":56,"acidSlide":43,"duck":36,"comp":22,"performanceDensity":50},"mix":{"drum":65,"bass":62,"keys":72,"pads":13,"master":82},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.37],[3,0.51],[7,0.57],[11,0.54],[15,0.6]],"o":[[2,0.56],[6,0.49],[10,0.56],[14,0.48]]},"bass":[[2,"F2"],[10,"F2"],[18,"F2"],[26,"F2"],[34,"Db2"],[42,"Db2"],[50,"F2"],[58,"F2"]],"keys":[[1,["F3"]],[5,["Ab3"]],[7,["C4"]],[13,["Eb4"]],[17,["F3"]],[21,["Ab3"]],[23,["C4"]],[29,["G4"]],[33,["Db4"]],[37,["Ab3"]],[39,["C4"]],[45,["Db4"]],[49,["F3"]],[53,["Ab3"]],[55,["C4"]],[61,["Eb4"]]],"pads":[[32,["Ab4","Eb5"]],[48,["C4","F4"]]],"reply":["C4","Eb4","Ab4","F4"],"turn":"C3"}
+{"id":"haunted-fridge","title":"Haunted Fridge","browser":{"d":"club-hypnotic","b":"club-pedal","k":"club-stabs","p":"club-air"},"bpm":138,"swing":0,"kit":"kit_basement","rig":"club","voice":"club_stab","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.64],[12,0.72]],"c":[[4,0.24],[12,0.32]],"h":[[1,0.32],[3,0.48],[5,0.28],[7,0.42],[9,0.34],[11,0.48],[13,0.3],[15,0.53]],"o":[[2,0.65],[6,0.57],[10,0.65],[14,0.61]]},"bass":[[2,"F2"],[6,"F2"],[10,"F2"],[14,"Eb2"]],"keys":[[2,["F3","Ab3","C4"]],[10,["F3","Ab3","Eb4"]]],"answers":[[15,"C5"],[23,"Ab4"],[29,"F4"]],"pads":[[0,["F3","C4","Eb4"]]],"industrial":{"phase":0,"weight":0.85}},
+{"id":"dentist-at-4-am","title":"Dentist at 4 AM","harmony":"dentist","browser":{"d":"hate-grind","b":"dentist","k":"dentist","p":"dentist"},"bpm":154,"swing":0,"kit":"kit_break","rig":"club","voice":"club_acid","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[3,0.5],[4,1],[7,0.6],[8,1],[11,0.5],[12,1],[15,0.7]],"s":[[4,0.9],[7,0.3],[12,0.9],[15,0.4]],"c":[],"h":[[0,0.9],[1,0.8],[2,0.9],[3,0.7],[4,0.9],[5,0.8],[6,0.9],[7,0.7],[8,0.9],[9,0.8],[10,0.9],[11,0.7],[12,0.9],[13,0.8],[14,0.9],[15,0.7]],"o":[]},"figure":[0,1,0,2,0,3,2,1],"pulse":[2,6,10,14],"segments":[{"symbol":"Fm","bass":"F1","keys":["F3","Ab3","C4","Eb4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","C4","Db4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Dbmaj7","bass":"Db2","keys":["F3","Ab3","Db4","C4"],"pads":["Db3","F3","Db4"],"steps":16},{"symbol":"Gbmaj7","bass":"Gb1","keys":["F3","Gb3","Bb3","Db4"],"pads":["Gb2","F3","Db4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Ab3","Eb4","C4"],"pads":["F2","F3","Eb4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","Db4","C4"],"pads":["F2","F3","Db4"],"steps":16},{"symbol":"Bbm7","bass":"Bb1","keys":["F3","Ab3","Bb3","Db4"],"pads":["Bb2","F3","Db4"],"steps":16},{"symbol":"C7b9","bass":"C2","keys":["E3","G3","Bb3","Db4"],"pads":["C3","E3","Db4"],"steps":16}],"industrial":{"phase":1,"weight":1}},
+{"id":"submarine-divorce","title":"Submarine Divorce","browser":{"d":"track:sublevel","b":"track:sublevel","k":"track:sublevel","p":"track:sublevel"},"kit":"kit_basement","rig":"club_dub","steps":64,"tag":"Deep dub · D minor","bpm":132,"swing":0,"seed":202612171,"voice":"club_stab","pad":"juno_106","bars":[8,16,24,8,8,24,8],"audio":{"drive":27,"kickTune":42,"kickDecay":34,"rumble":18,"rumbleTune":25,"rumbleDecay":24,"clubCutoff":34,"resonance":40,"delay":30,"dubFeedback":27,"reverb":18,"width":54,"phraseMotion":30,"mutation":0,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.48],[7,0.57],[11,0.48],[15,0.62]],"o":[[2,0.53],[10,0.52]]},"bass":[[2,"D2"],[10,"D2"],[14,"A2"],[18,"D2"],[26,"D2"],[34,"Bb2"],[42,"Bb2"],[46,"A2"],[50,"D2"],[58,"D2"],[62,"A2"]],"keys":[[3,["F4","A4"]],[11,["E4","A4"]],[19,["F4","A4"]],[35,["D4","F4"]],[51,["F4","A4"]],[59,["E4","A4"]]],"pads":[[16,["A4","C5"]],[48,["A4","D5"]]],"reply":["A4","F4","E4","D4"],"turn":"A2","industrial":{"phase":2,"weight":0.68}},
+{"id":"crying-photocopier","title":"Crying Photocopier","browser":{"d":"track:meridian","b":"track:meridian","k":"track:meridian","p":"track:meridian"},"kit":"kit_break","rig":"club","steps":64,"tag":"Emotive machine soul · G minor","bpm":140,"swing":0,"seed":202612175,"voice":"prophet_5","pad":"tape_strings","bars":[8,16,24,16,8,24,8],"audio":{"drive":38,"kickTune":53,"kickDecay":32,"rumble":20,"rumbleTune":80,"rumbleDecay":24,"clubCutoff":45,"resonance":55,"delay":17,"dubFeedback":15,"reverb":18,"width":54,"phraseMotion":30,"mutation":0,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.47],[7,0.55],[11,0.5],[15,0.59]],"o":[[2,0.55],[6,0.43],[10,0.51],[14,0.58]]},"bass":[[2,"G2"],[10,"G2"],[18,"Eb2"],[26,"Eb2"],[34,"Bb2"],[42,"Bb2"],[50,"F2"],[58,"F2"]],"keys":[[3,["Bb4","D5"]],[11,["A4"]],[19,["G4","Bb4"]],[27,["F4"]],[35,["A4","D5"]],[43,["C5"]],[51,["A4","C5"]],[59,["G4"]]],"pads":[[16,["Bb4","D5"]],[32,["F4","A4"]],[48,["A4","C5"]]],"reply":["D5","C5","Bb4","G4"],"turn":"D3","industrial":{"phase":0,"weight":0.76}},
+{"id":"angry-toaster","title":"Angry Toaster","browser":{"d":"track:black-current","b":"track:black-current","k":"track:black-current","p":"track:black-current"},"kit":"kit_break","rig":"club","steps":64,"tag":"Acid hypnosis · F minor","bpm":146,"swing":0,"seed":202612176,"voice":"club_acid","pad":"juno_106","bars":[8,16,24,8,8,32,8],"audio":{"drive":46,"kickTune":50,"kickDecay":34,"rumble":20,"rumbleTune":50,"rumbleDecay":24,"clubCutoff":39,"resonance":58,"delay":12,"dubFeedback":14,"reverb":10,"width":54,"phraseMotion":30,"mutation":0,"acidAccent":56,"acidSlide":43,"duck":36,"comp":22,"performanceDensity":50},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.37],[3,0.51],[7,0.57],[11,0.54],[15,0.6]],"o":[[2,0.56],[6,0.49],[10,0.56],[14,0.48]]},"bass":[[2,"F2"],[10,"F2"],[18,"F2"],[26,"F2"],[34,"Db2"],[42,"Db2"],[50,"F2"],[58,"F2"]],"keys":[[1,["F3"]],[5,["Ab3"]],[7,["C4"]],[13,["Eb4"]],[17,["F3"]],[21,["Ab3"]],[23,["C4"]],[29,["G4"]],[33,["Db4"]],[37,["Ab3"]],[39,["C4"]],[45,["Db4"]],[49,["F3"]],[53,["Ab3"]],[55,["C4"]],[61,["Eb4"]]],"pads":[[32,["Ab4","Eb5"]],[48,["C4","F4"]]],"reply":["C4","Eb4","Ab4","F4"],"turn":"C3","industrial":{"phase":1,"weight":0.92}}
 ]};
 // pieces:end
+const INDUSTRIAL_VOICES=MIRROR.industrial,INDUSTRIAL_NAMES=Object.keys(INDUSTRIAL_VOICES);
+const DRUM_VOICES=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open",...INDUSTRIAL_NAMES];
 // dilla.rb plays these same notes on these same synth designs; only the sound of the two engines differs.
 const TUNES=Object.fromEntries(MIRROR.pieces.map(piece=>[piece.harmony,new Map(piece.tune.map(([step,note,length])=>[step,{note,length}]))]));
 const PIECE_VOICES=Object.fromEntries(MIRROR.pieces.map(({harmony,voices})=>[harmony,[voices.keys,voices.pads,voices.tune]]));
@@ -1083,18 +1093,16 @@ const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string
 const DESK={console:92,phase:72,sampler:58,motion:60,drumRecording:5,drumSonitex:82,drumVcs:85,tape:78,wobble:40,vinyl:34,crackle:18};
 // Everything is on. The hum filters stay shallow, because 50 Hz is where the kick lives.
 const LAB={labSpace:24,labMorph:18,labChaos:10,labGrain:20,labFreeze:15,labSpatial:20,labNotch:10,labAdaptive:12,labDenoise:15};
-const CLUB_TEXTURE={...DESK,duck:72};
+const CLUB_TEXTURE={...DESK,console:24,phase:8,sampler:12,motion:22,drumSonitex:5,drumVcs:12,tape:8,wobble:2,vinyl:0,crackle:0,duck:72};
 const SOUL_AUDIO={...DESK,...LAB,duck:34,comp:32,width:70,reverb:58,delay:30,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20};
 const SOUL_MIX={drum:78,bass:64,keys:70,pads:70,master:75};
 const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70};
 const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19};
 function setStylePocket(style){
 const priorVoices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice},priorMix={...mix_};
-const industrial=style.d==='hate-pummel'||style.d==='hate-grind';
-aud_.pocket=industrial?12:isTechno(style.d)?30:TUNES[style.k]?88:68;
+aud_.pocket=isTechno(style.d)?0:TUNES[style.k]?88:68;
 if(isTechno(style.d)){
-const tape=aud_.tape;
-Object.assign(aud_,CLUB_AUDIO,{tape});
+Object.assign(aud_,CLUB_AUDIO,{swing:0,pocket:0,labChaos:0,drumSonitex:5,mutation:0,performanceDensity:50});
 Object.assign(pat_,{keysVoice:["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab",padsVoice:"juno_106",drumMachine:"club909"});
 Object.assign(mix_,CLUB_MIX);
 }
@@ -1149,7 +1157,7 @@ return drums&&Object.values(drums).some(pattern=>pattern.some(hit=>hit>0))&&bass
 const bootStyle=PRESETS.find(style=>style.n==="Bach’s Slippers");
 let st_={song:true,started:false,playing:false,idx:-1,timer:null,density:'comfortable',heartbeat:null,paintMode:false,tapTimes:[],history:[],historyIdx:-1,stepCount:16,bank:0,laneLengths:{},theme:'dark',rafId:null,peakL:0,peakR:0,muteState:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0},randomizeFxPending:false};
 const textureDefaults={...CLUB_TEXTURE};
-const CLUB_START={pocket:30,bpm:138,swing:8,drive:38};
+const CLUB_START={pocket:0,bpm:138,swing:0,drive:38};
 let aud_={...textureDefaults,...CLUB_AUDIO,...SOUL_AUDIO,pocket:88,bpm:66,swing:30,drive:12,reverb:78,delay:42,ambience:4,ambienceLevel:8,noteRouting:0,pitchRhythm:0,...LAB,drift:0.05};
 let mix_={...SOUL_MIX};
 const FACTORY_AUDIO={...aud_,...CLUB_AUDIO,...CLUB_START,filter:88,ambience:4,ambienceLevel:12,lfoMorph:38};
@@ -1307,7 +1315,7 @@ let sessionSeed=20261217,fxSeed=null;
 const SESSION_KEY="trym_session_evening";
 function buildClubPreset(p,base){
 const fresh=lane=>Array.from({length:64},()=>({v:lane==="h"?.86:lane==="keys"?.83:.92,t:0,p:100,r:1,g:lane==="p"?.65:lane==="keys"&&p.voice!=="club_acid"?.85:1,cond:1,pitch:0}));
-return {...base,seed:p.seed,fxSeed:null,pat:{d:p.id,b:p.id,k:p.id,p:p.id,drumMachine:"club909",keysVoice:p.voice,padsVoice:p.pad},aud:{...base.aud,bpm:p.bpm,swing:p.swing,pocket:30,...p.audio},mix:{...p.mix},seq:Object.fromEntries(LANES.map(lane=>[lane,fresh(lane)])),drums:{[p.id]:deepClone(DRUM_PATTERNS[p.id])},sample:{...base.sample,pattern:Array(64).fill(null)},mute:Object.fromEntries(LANES.map(lane=>[lane,0])),steps:64,lengths:{},bank:0,song:true,scenePlan:null};
+return {...base,seed:p.seed,fxSeed:null,pat:{d:p.id,b:p.id,k:p.id,p:p.id,drumMachine:"club909",keysVoice:p.voice,padsVoice:p.pad},aud:{...base.aud,...p.audio,bpm:p.bpm,swing:0,pocket:0,labChaos:0,drumSonitex:5},mix:{...p.mix},seq:Object.fromEntries(LANES.map(lane=>[lane,fresh(lane)])),drums:{[p.id]:deepClone(DRUM_PATTERNS[p.id])},sample:{...base.sample,pattern:Array(64).fill(null)},mute:Object.fromEntries(LANES.map(lane=>[lane,0])),steps:64,lengths:{},bank:0,song:true,scenePlan:null};
 }
 function loadClubPreset(p){
 if(!p||st_.exporting||st_.offlineRendering||st_.booting)return;
@@ -2078,7 +2086,9 @@ const padsSat=new Tone.Chebyshev(toneProfile.pads.saturation_order);padsSat.wet.
 const panners=createTRYMPanners();
 // A permanent clean drum feed preserves the transients and fundamental under saturation.
 const drumClean=new Tone.Gain(.6),legacyDrum=new Tone.Gain(1),clubDrum=new Tone.Gain(0);
-for(const name of ["kick","snare","clap","hat","open"])instruments[name].connect(clubDrum);
+for(const name of ["kick","snare","clap","hat","open",...INDUSTRIAL_NAMES])instruments[name].connect(clubDrum);
+// Only the blast feeds the room; the low drums stay dry.
+instruments.noiseBlast.connect(revSend);
 clubDrum.connect(drumG);
 for(const voice of ['kick','kickSub','kickClk','kickBody','snare','snareRng','clap','hat','open'])instruments[voice].connect(drumClean);
 drumClean.connect(legacyDrum);legacyDrum.connect(drumG);
@@ -2120,7 +2130,7 @@ try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamL
 dreamLFO.update(aud);
 function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass");instruments.tune.setPatch(PIECE_VOICES[pat.k]?.[2]||"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);makeup.gain.value=clubMode?1.55:1.5;
 // Measured against dilla.rb's take of the same piece: hip-hop needs its top back and its weight above 70 Hz.
-matte.frequency.value=clubMode?4200:1700;matte.gain.value=clubMode?7:8.5;body.gain.value=clubMode?0:4;warm.frequency.value=clubMode?125:62;warm.gain.value=clubMode?.8:-4;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?4:1);g(padsLift,clubMode?7:1);keysAir.wet.rampTo(clubMode?.45:0,.025);padsAir.wet.rampTo(clubMode?.6:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
+matte.frequency.value=clubMode?4200:1700;matte.gain.value=clubMode?-1.5:8.5;body.gain.value=clubMode?0:4;warm.frequency.value=clubMode?125:62;warm.gain.value=clubMode?.8:-4;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?2.6:1);g(padsLift,clubMode?2.4:1);keysAir.wet.rampTo(clubMode?.25:0,.025);padsAir.wet.rampTo(clubMode?.35:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
 updateClub(aud,patches);
 let analog=null;
 try{{analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);
@@ -2203,6 +2213,16 @@ out[lanes[index%lanes.length]].push(notes[i]);
 }
 return out;
 }
+// The three- and twenty-step cycles continue across bar boundaries.
+function industrialHits(tick,profile){
+const hits=[];
+for(const [voice,spec] of Object.entries(INDUSTRIAL_VOICES))for(const cycle of spec.cycles){
+const position=(tick+profile.phase*(cycle.phase||0))%cycle.period;
+const hit=cycle.hits.find(([step])=>step===position);
+if(hit)hits.push({voice,duration:spec.sound[0],velocity:(tick%4===0?spec.downbeat??hit[1]:hit[1])*profile.weight,lane:spec.lane});
+}
+return hits;
+}
 function triggerNotes(stepIdx,baseTime,synths,opts){
 const take=opts.session,pat=take?.pat||pat_,seq=take?.seq||seq_,aud=take?.aud||aud_;
 const seed=take?.seed??sessionSeed,tick=opts.tick??stepIdx;
@@ -2216,8 +2236,8 @@ const groove={k:[0,8,-5,13,0,-7,10,3,4,-9,12,0,-4,11,2,-6],s:[0,0,0,0,21,0,0,0,0
 const lengths=take?.lengths||st_.laneLengths||{};
 const index=(lane,delta=0)=>lengths[lane]?(tick+delta)%lengths[lane]:(stepIdx+delta)%(opts.stepCount||16);
 const detail=lane=>seq[lane][index(lane)];
-const swing=(lane,i)=>swingOffsetSeconds(i,sixteenth,aud.swing*pocket*({k:.52,s:.15,c:.15,h:1,o:.85,b:.46,keys:.24,p:0}[lane]??1),opts.addSwing);
-const offset=(lane,delta=0)=>((groove[lane][(tick+delta)%groove[lane].length]||0)+seq[lane][index(lane,delta)].t+(randomAt(seed,Math.floor((tick+delta)/16),lane,17)-.5)*4)*pocket;
+const swing=(lane,i)=>club?0:swingOffsetSeconds(i,sixteenth,aud.swing*pocket*({k:.52,s:.15,c:.15,h:1,o:.85,b:.46,keys:.24,p:0}[lane]??1),opts.addSwing);
+const offset=(lane,delta=0)=>club?0:((groove[lane][(tick+delta)%groove[lane].length]||0)+seq[lane][index(lane,delta)].t+(randomAt(seed,Math.floor((tick+delta)/16),lane,17)-.5)*4)*pocket;
 const noteTime=lane=>Math.max(0,baseTime+swing(lane,stepIdx)+microtimingSeconds(offset(lane),sixteenth));
 const chance=lane=>!opts.applyProb||(Math.floor(tick/(lengths[lane]||opts.stepCount||16))%(detail(lane).cond||1)===0&&randomAt(seed,tick,lane)*100<(detail(lane).p??100));
 const accent=lane=>detail(lane).v*(1-pocket*(lane==="h"&&stepIdx%2?.27:stepIdx%4!==0?.12:0))*phrase(lane);
@@ -2241,17 +2261,20 @@ const half=sixteenth*8;
 const harmonyDuration=lane=>{const row=HARMONIES[lane==="keys"?pat.k:pat.p];if(!row)return (lane==="keys"?eighth:half)*gate(lane);let at=tick%row.segments.reduce((sum,chord)=>sum+chord.steps,0);for(const chord of row.segments){if(at<chord.steps)return Math.max(sixteenth,(chord.steps-at)*sixteenth*.97)*gate(lane);at-=chord.steps;}return half;};
 const dp=take?.drums?.[pat.d]||DRUM_PATTERNS[pat.d]||DRUM_PATTERNS.basic;
 const pitch=trymAudioProfile.notes;
-
+const industrial=MIRROR.techno.find(p=>p.browser.d===pat.d)?.industrial;
+if(industrial&&pat.drumMachine==="club909")for(const hit of industrialHits(tick,industrial)){
+if(allowed(hit.lane)&&!detail(hit.lane).off&&detail(hit.lane).hit!==0&&chance(hit.lane))synths[hit.voice].triggerAttackRelease(hit.duration,baseTime,hit.velocity*phrase(hit.lane));
+}
 ['k','s','c','h','o'].forEach(v=>{
 if(!allowed(v)||!keepNote(v))return;
 const fill=frame?.fill&&tick%16>=12&&(!authored||frame.local%16===15);
 const extra=fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
-const reply=club&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
+const reply=club&&density>.5&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
 const ghost=(pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27?.19:0;
 const ornament=club&&v==="h"&&detail(v).hit==null&&((tick%32===31&&mutate(v,67))||(tick%16===10&&density>.5&&randomAt(seed,tick,v,106)<(density-.5)*2))?.26:0;
 const vel=detail(v).hit!=null?drumHit(v,index(v),dp,seq):Math.max(drumHit(v,index(v),dp,seq),extra,ghost,ornament,reply);
 if(vel>0&&chance(v)){
-const drift=opts.applyTranspose?(randomAt(seed,tick,v,11)-0.5)*5:0;
+const drift=opts.applyTranspose&&!club?(randomAt(seed,tick,v,11)-0.5)*5:0;
 const t=noteTime(v);
 const vl=vel*accent(v)*(club&&detail(v).hit==null&&v!=="k"?1+motion*.12*Math.sin(tick*Math.PI/4+LANES.indexOf(v)):1);
 const ratch=opts.applyRatchet?Math.max(1,Math.min(4,Math.round(Number(detail(v).r)||1))):1;
@@ -2283,7 +2306,7 @@ else if(v==='h'){
 synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06))*(club&&detail(v).hit==null?.9+.1*Math.cos(tick*Math.PI/4)**2:1),rt,vl);
 }
 else if(v==='o'){
-synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth)*(club&&detail(v).hit==null?.84+.16*Math.sin(tick*Math.PI/8)**2:1),rt,vl);
+synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(club?sixteenth*(1.15+.85*(Math.floor(tick/16)%8)/7):eighth),rt,vl);
 }
 }
 }
@@ -2301,7 +2324,7 @@ if(nt&&pat.b==="concrete-bass"&&!bassDetail.note&&!bassDetail.off&&tick%64===62)
 if(authored&&pat.b===authored.id&&unedited("b")&&frame?.name==="Second drop"&&frame.local%4===3&&tick%16===14)nt=authored.turn;
 if(expressive&&bassChord&&!bassDetail.off&&!bassDetail.note){const pos=tick%16;if(pos===4||pos===12&&nt===bassChord.bass)nt=null;else if(pos===7||pos===14)nt=midiNote(noteMidi(bassChord.bass)+(pos===7?7:12));}
 if(nt&&allowed("b")&&chance("b")){
-const drift=opts.applyTranspose?(randomAt(seed,tick,"b",11)-0.5)*2:0;
+const drift=opts.applyTranspose&&!club?(randomAt(seed,tick,"b",11)-0.5)*2:0;
 const freq=noteHz(transpose("b",nt))*2**(drift/1200);
 const bassGate=club?sixteenth*.72:eighth;
 synths.bass.triggerAttackRelease(freq,bassGate*gate("b"),noteTime("b"),accent("b"));
@@ -2368,8 +2391,8 @@ synths[voice].triggerAttackRelease(...args);
 }
 }
 }
-const NOISE_VOICES=new Set(["kickClk","snare","clap"]);
-const VOICES=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open","bass","bassSub","keys","pads","tune"];
+const NOISE_VOICES=new Set(["kickClk","snare","clap",...INDUSTRIAL_NAMES]);
+const VOICES=[...DRUM_VOICES,"bass","bassSub","keys","pads","tune"];
 function compileStep(index,time,opts){
 const events=[];
 const sink=Object.fromEntries(VOICES.map(voice=>[voice,{triggerAttackRelease(...args){
@@ -2405,22 +2428,7 @@ st_.tick=(st_.tick??-1)+1;
 const scheduledTime=Number.isFinite(time)?time:audioTime();
 const sixteenth=60/aud_.bpm/4;
 if(st_.song&&st_.tick>=songBars(pat_)*16){st_.songEndAt=scheduledTime+2.4;return;}
-playStep(st_.idx,scheduledTime,{
-kick:kickN,
-kickSub:kickSub,
-kickClk:kickClk,
-kickBody:kickBody,
-snare:snareN,
-snareRng:snareRng,
-clap:clapN,
-hat:hatN,
-open:openN,
-bass:bassN,
-bassSub:bassSub,
-keys:keysN,
-pads:padsN,
-tune:tuneN
-},{
+playStep(st_.idx,scheduledTime,liveGraph.instruments,{
 muteMap:st_.muteState,tick:st_.tick,sampleGraph:liveGraph,onError:reportVoiceFailure,onNote:voice=>{st_.playedVoices[voice]=(st_.playedVoices[voice]||0)+1;},
 applyProb:true,
 applyRatchet:true,
@@ -2624,34 +2632,56 @@ if(!locked("bass")&&pat.b==="club-pedal")for(let i=0;i<64;i++)if(i%16===14&&rand
 if(!locked("keys")&&pat.k==="club-stabs")for(let i=0;i<64;i++)if(i%16===10&&randomAt(seed,i,"keys",120)<.45)seq.keys[i].note=["F3","Bb3","Eb4"];
 }
 function randomize(){
-st_.compareTake=session();$id("compare-take").disabled=false;
-pushHistory();
-sessionSeed=newSeed();
-const isLocked=instrumentLocked;
-const authored=clubPreset(pat_.d);
-if(authored){
-varyClubTake(seq_,pat_,sessionSeed,isLocked);
-for(const lane of ["b","keys","p"]){if(isLocked({b:"bass",keys:"keys",p:"pads"}[lane]))continue;for(let i=0;i<64;i++){const x=seq_[lane][i];if(x.off||x.note)continue;x.v=.76+randomAt(sessionSeed,i,lane,121)*.23;x.t=(randomAt(sessionSeed,i,lane,122)-.5)*14;}}
-syncUIFromState();saveSession();log("variation: "+authored.name,"k");return;
+if(st_.exporting||st_.offlineRendering||st_.booting)return;
+const before=session(),locked=instrumentLocked,anyLocked=["drum","bass","keys","pads"].some(locked);
+st_.compareTake=before;$id("compare-take").disabled=false;pushHistory();
+const seed=newSeed(),compatible=PRESETS.filter(s=>styleRespectsLocks(s,pat_,locked));
+const alternatives=compatible.filter(s=>s.d!==pat_.d||s.b!==pat_.b||s.k!==pat_.k||s.p!==pat_.p);
+const candidates=alternatives.length?alternatives:compatible;
+const style=candidates[Math.floor(randomAt(seed,0,"k",31)*candidates.length)];
+if(!style)return;
+const p=clubPreset(style.preset);
+if(!p&&!anyLocked){st_.stepCount=16;st_.bank=0;st_.laneLengths={};}
+if(p){
+const next=buildClubPreset(p,{...before,aud:FACTORY_AUDIO});
+for(const [instrument,key] of [["drum","d"],["bass","b"],["keys","k"],["pads","p"]]){
+if(!locked(instrument))continue;
+next.pat[key]=before.pat[key];next.mix[instrument]=before.mix[instrument];
+if(instrument==="drum"){next.pat.drumMachine=before.pat.drumMachine;next.drums=before.drums;}
+if(instrument==="keys")next.pat.keysVoice=before.pat.keysVoice;
+if(instrument==="pads")next.pat.padsVoice=before.pat.padsVoice;
+for(const lane of LANES.filter(l=>instrument==="drum"?DRUM_LANES.includes(l):l===({bass:"b",keys:"keys",pads:"p"}[instrument]))){
+next.seq[lane]=before.seq[lane];next.mute[lane]=before.mute[lane];
+if(before.lengths[lane])next.lengths[lane]=before.lengths[lane];
 }
-const compatible=PRESETS.filter(s=>!s.preset&&styleRespectsLocks(s,pat_,isLocked)&&isTechno(s.d)===isTechno(pat_.d));
-const style=compatible[Math.floor(randomAt(sessionSeed,0,'k',31)*compatible.length)]||{n:"Current patterns",d:pat_.d,b:pat_.b,k:pat_.k,p:pat_.p,bpm:[aud_.bpm,aud_.bpm],sw:[aud_.swing,aud_.swing],dr:[aud_.drive,aud_.drive],tm:[aud_.tape,aud_.tape]};
-if(!isLocked('drum'))pat_.d=style.d;
-if(!isLocked('bass'))pat_.b=style.b;
-if(!isLocked('keys'))pat_.k=style.k;
-if(!isLocked('pads'))pat_.p=style.p;
-aud_.bpm=style.bpm[0]+randomAt(sessionSeed,0,'k',37)*(style.bpm[1]-style.bpm[0]);
-aud_.swing=style.sw[0]+randomAt(sessionSeed,1,'k',37)*(style.sw[1]-style.sw[0]);
-aud_.drive=style.dr[0]+randomAt(sessionSeed,2,'k',37)*(style.dr[1]-style.dr[0]);
-aud_.tape=style.tm[0]+randomAt(sessionSeed,3,'k',37)*(style.tm[1]-style.tm[0]);
-LANES.forEach(t=>{if(isLocked(DRUM_LANES.includes(t)?'drum':{b:'bass',keys:'keys',p:'pads'}[t]))return;seq_[t]=seq_[t].map((_,i)=>({v:.85+randomAt(sessionSeed,i,t,5)*.15,t:(randomAt(sessionSeed,i,t,7)-.5)*30,p:100,r:1,g:1,cond:1,pitch:0}));});
+}
+if(anyLocked){next.steps=before.steps;next.bank=before.bank;next.fxSeed=before.fxSeed;}
+restoreSession(next);
+}else{
+for(const [lane,key] of [["drum","d"],["bass","b"],["keys","k"],["pads","p"]])if(!locked(lane))pat_[key]=style[key];
 setStylePocket(style);
-if(isTechno(pat_.d))varyClubTake(seq_,pat_,sessionSeed,isLocked);
-if(pat_.k==="concrete-motif"&&!isLocked("keys"))for(let i=0;i<64;i+=16){const chord=[["Ab3","F4"],["Ab3","Eb4"],["C4","G4"]][Math.floor(randomAt(sessionSeed,i,"keys",58)*3)];seq_.keys[i+5].note=chord;}
-if(pat_.b==="concrete-bass"&&!isLocked("bass"))for(let i=0;i<64;i+=16)seq_.b[i+14].note=["Eb2","C3","F2"][Math.floor(randomAt(sessionSeed,i,"b",59)*3)];
-syncUIFromState();saveSession();
-log(`random: ${style.n}`,"k");
-if(!isTechno(pat_.d))randomizeFX();else if(fxSeed!==null){fxSeed=null;if(laneRoutes)refreshLaneFX();saveSession();}
+aud_.bpm=style.bpm[0]+randomAt(seed,0,"k",37)*(style.bpm[1]-style.bpm[0]);
+aud_.swing=isTechno(pat_.d)?0:style.sw[0]+randomAt(seed,1,"k",37)*(style.sw[1]-style.sw[0]);
+aud_.drive=style.dr[0]+randomAt(seed,2,"k",37)*(style.dr[1]-style.dr[0]);
+aud_.tape=isTechno(pat_.d)?8:style.tm[0]+randomAt(seed,3,"k",37)*(style.tm[1]-style.tm[0]);
+}
+sessionSeed=seed;
+const club=isTechno(pat_.d),key=["bass","keys","pads"].some(locked)?0:Math.floor(randomAt(seed,0,"keys",79)*7)-3;
+aud_.bpm=clamp(aud_.bpm+Math.round((randomAt(seed,0,"k",38)-.5)*8),60,170,aud_.bpm);
+for(const lane of LANES){
+const instrument=DRUM_LANES.includes(lane)?"drum":{b:"bass",keys:"keys",p:"pads"}[lane];
+if(locked(instrument))continue;
+seq_[lane]=seq_[lane].map((step,i)=>({v:.76+randomAt(seed,i,lane,5)*.23,t:club?0:(randomAt(seed,i,lane,7)-.5)*20,p:100,r:1,g:step.g??1,cond:1,pitch:DRUM_LANES.includes(lane)?0:key}));
+}
+if(club)varyClubTake(seq_,pat_,seed,locked);
+for(const lane of ["drum","bass","keys","pads"])if(!locked(lane))mix_[lane]=clamp(mix_[lane]+Math.round((randomAt(seed,0,lane,63)-.5)*14),0,100,mix_[lane]);
+if(!anyLocked){
+for(const param of ["delay","reverb","drive"])aud_[param]=clamp(aud_[param]+Math.round((randomAt(seed,0,param,64)-.5)*12),0,100,aud_[param]);
+fxSeed=club?null:seed;if(laneRoutes)refreshLaneFX();else st_.randomizeFxPending=!club;
+}
+st_.song=true;st_.scenePlan=null;st_.queuedScene=null;st_.songEndAt=null;
+if(!anyLocked){st_.tick=-1;st_.idx=-1;st_.visualIdx=-1;st_.visualQueue=[];}
+syncUIFromState();saveSession();log("random: "+style.n,"k");
 }
 
 function createRandomFX(seed,bpm){
@@ -3121,7 +3151,7 @@ const a=document.createElement("a");a.href=url;a.download=name;a.click();setTime
 function midiBytes(take,bars=take.song?songBars(take.pat):8){
 const timeline=sceneTimeline(take,bars);bars=timeline.length/16;
 const ppq=480,beat=60/take.aud.bpm,sixteenth=beat/4,lead=.05;
-const events=[],drums={kick:36,snare:38,clap:39,hat:42,open:46},channels={bass:0,keys:1,pads:2};
+const events=[],drums={kick:36,snare:38,clap:39,hat:42,open:46,...Object.fromEntries(Object.entries(INDUSTRIAL_VOICES).map(([voice,spec])=>[voice,spec.midi]))},channels={bass:0,keys:1,pads:2};
 const add=(time,priority,bytes)=>events.push({tick:Math.max(0,Math.round((time-lead)/beat*ppq)),priority,bytes});
 for(let i=0;i<bars*16;i++){
 const sourceTick=timeline[i],index=sourceTick%take.steps,time=lead+i*sixteenth;
@@ -3758,7 +3788,7 @@ cancelAnimationFrame(st_.rafId);
 st_.rafId=null;
 releaseOwner();
 pauseClock();if(st_.started)outputGate.gain.rampTo(0,.005);
-[kickN,kickSub,kickClk,kickBody,snareN,snareRng,clapN,hatN,openN,bassN,bassSub,keysN,padsN,tuneN].forEach(s=>{
+Object.values(liveGraph?.instruments||{}).forEach(s=>{
 s?.releaseAll?.(Tone.now());
 });
 st_.idx=-1;st_.visualIdx=-1;st_.tick=-1;st_.barCount=0;st_.sceneCapture=false;showSongPosition();saveSession();

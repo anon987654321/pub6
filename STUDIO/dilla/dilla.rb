@@ -101,6 +101,10 @@ module Dilla
     @mirror_data ||= load_json("pieces.json")
   end
 
+  def industrial_voices
+    @industrial_voices ||= mirror_data.fetch("industrial").values.to_h { |spec| [spec.fetch("ruby").to_sym, spec] }.freeze
+  end
+
   def voices
     @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"), mirror_data.fetch("club_voices"))
   end
@@ -124,7 +128,7 @@ module Dilla
       piece.merge("source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16, "bars" => steps / 16,
                   "score_bars" => piece["bars"], "drum_grid" => drums, "groove" => "on_grid",
                   "voices" => { "keys" => piece.fetch("voice"), "pads" => piece.fetch("pad"), "bass" => "club_bass" },
-                  "feel" => { "swing" => 50.0 + piece.fetch("swing") * 0.08 })
+                  "feel" => { "swing" => 50.0 })
     end
   end
 
@@ -137,9 +141,9 @@ module Dilla
 
   # Writes data/pieces.json into dilla.html, which must work as one file with nothing beside it.
   def mirrored_page(page)
-    data = mirror_data.slice("voices", "pieces", "techno")
+    data = mirror_data.slice("voices", "industrial", "pieces", "techno")
     lists = %w[pieces techno].map { |name| "\"#{name}\":[\n#{data.fetch(name).map { |piece| JSON.generate(piece) }.join(",\n")}\n]" }
-    block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},#{lists.join(',')}};\n"
+    block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},\"industrial\":#{JSON.generate(data.fetch('industrial'))},#{lists.join(',')}};\n"
     page.sub(%r{(// pieces:begin[^\n]*\n).*?(?=// pieces:end)}m) { "#{Regexp.last_match(1)}#{block}" }
   end
 
@@ -1261,6 +1265,8 @@ module Dilla
     end
 
     def build_drums(bar_count, loop_bars)
+      return techno_drums(bar_count) if @progress["source"] == "techno"
+
       events = []
       bust_bars = @drums.fetch("bust_bars", 4)
       fills = catalogue_fetch_busts
@@ -1283,6 +1289,15 @@ module Dilla
       end
       events.sort_by!(&:time)
       events
+    end
+
+    def techno_drums(bar_count)
+      events = bar_count.times.flat_map do |bar|
+        @drums.flat_map do |lane, hits|
+          hits.map { |step, vel| Event.new((bar * 16 + step) * @groove.sixteenth_s, 0.0, lane.to_sym, nil, vel, nil) }
+        end
+      end
+      events.concat(Dilla.industrial_events(@groove, bar_count, @progress.fetch("industrial"))).sort_by(&:time)
     end
 
     def append_bust_fill(events, fills, bar)
@@ -3256,7 +3271,7 @@ module Dilla
 
     def note_rows(lane, channel, event, bpm)
       notes = if lane == :drum
-                [[DRUM_NOTES.fetch(event.lane, 37), 0.06]]
+                [[DRUM_NOTES.fetch(event.lane) { Dilla.industrial_voices.dig(event.lane, "midi") || 37 }, 0.06]]
               elsif event.midi.is_a?(Array)
                 event.midi.map { |note| [note, event.dur] }
               elsif event.midi
@@ -3505,7 +3520,8 @@ module Dilla
     performer = performers.find { |p| p["id"] == plan[:performer_id] } || rng.pick(performers)
     profile = catalogue.fetch("groove_profiles").fetch(plan[:profile]).dup
     profile["spread_ms"] = (profile["spread_ms"].to_f * plan[:groove_scale]).round(2)
-    groove = Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0), profile: profile, performer: performer)
+    swing = plan[:progression]["source"] == "techno" ? 50.0 : plan[:swing] + performer.fetch("swing_bias", 0.0)
+    groove = Groove.new(bpm: plan[:bpm], swing:, profile:, performer:)
     kit = catalogue.fetch("kits").fetch(plan[:kit])
     voice = voices.fetch(plan[:voice])
     rigs = catalogue.fetch("rigs")
@@ -3537,6 +3553,7 @@ module Dilla
 
   # drums & sub
   def render_drum_events!(mixer, events, drum_kit, kit)
+    blasts = nil
     events.fetch(:drum).each do |ev|
       samples = case ev.lane
                 when :kick then drum_kit.kick(ev.vel)
@@ -3546,11 +3563,18 @@ module Dilla
                 when :ride then drum_kit.ride(ev.vel)
                 when :perc then drum_kit.perc(ev.vel)
                 when :soulclap then drum_kit.soulclap(ev.vel)
+                when *industrial_voices.keys then industrial_voice(ev)
                 else next
                 end
       pan = pan_for_lane(ev.lane, kit)
-      mixer.bus(:drums).add_mono!((ev.time * SAMPLE_RATE).round, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+      offset = (ev.time * SAMPLE_RATE).round
+      mixer.bus(:drums).add_mono!(offset, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+      if ev.lane == :noise_blast
+        blasts ||= Stereo.new(mixer.bus(:drums).l.length)
+        blasts.add_mono!(offset, samples, 0.7, 0.7)
+      end
     end
+    plate_into!(blasts, mixer.bus(:drums), 0.65) if blasts
     events.fetch(:drum).each do |ev|
       next unless ev.lane == :kick
 
@@ -3701,6 +3725,8 @@ module Dilla
 
   def pan_for_lane(lane, kit)
     key = { kick: "kick", snare: "snare", ghost: "snare", hats: "hat", open_hat: "openhat", ride: "ride", perc: "perc" }[lane]
+    return industrial_voices.fetch(lane).fetch("sound").last if industrial_voices.key?(lane)
+
     kit.dig(key, "pan").to_f
   end
 
@@ -3726,8 +3752,6 @@ module Dilla
         i += 1
       end
     end
-    tmp = Mixer.new(n.to_f / SAMPLE_RATE, catalogue.fetch("rigs").fetch("dilla_night"), Rng.new(1))
-    tmp.instance_variable_set(:@buses, { melody: send, drums: mixer.bus(:drums) })
     # Reuse the plate on the send directly into the drums bus.
     plate_into!(send, mixer.bus(:drums), level)
   end
@@ -5031,6 +5055,50 @@ module Dilla
     write_techno_outputs(opts, out_base, mix, mixer, duration, n_bars, rng)
   end
 
+  # Both engines read the same periodic score, including phase and dynamics.
+  def industrial_events(groove, bars, profile)
+    (bars * 16).times.flat_map do |tick|
+      industrial_voices.flat_map do |lane, spec|
+        spec.fetch("cycles").filter_map do |cycle|
+          position = (tick + profile.fetch("phase") * cycle.fetch("phase", 0)) % cycle.fetch("period")
+          hit = cycle.fetch("hits").find { |step, _| step == position }
+          next unless hit
+
+          velocity = tick % 4 == 0 ? spec.fetch("downbeat", hit.last) : hit.last
+          Event.new(tick * groove.sixteenth_s, spec.fetch("sound").first, lane, nil, velocity * profile.fetch("weight"), nil)
+        end
+      end
+    end
+  end
+
+  def industrial_voice(event)
+    length, attack, level, = industrial_voices.fetch(event.lane).fetch("sound")
+    phase = low = band = previous = 0.0
+    Array.new((length * SAMPLE_RATE).round) do |i|
+      t = i.to_f / SAMPLE_RATE
+      a = 2 * Math::PI * t
+      noise = NOISE[i % NOISE.length]
+      low += (noise - low) * 0.14
+      high = noise - previous
+      previous = noise
+      value = case event.lane
+              when :ghost_kick, :low_tom
+                hz = (event.lane == :ghost_kick ? 47 : 73) + 85 * Math.exp(-t / 0.019)
+                phase += 2 * Math::PI * hz / SAMPLE_RATE
+                Math.tanh(1.9 * Math.sin(phase)) * 0.78 + 0.09 * Math.sin(phase * 2.37)
+              when :steel_rim
+                0.55 * Math.sin(a * 811) + 0.24 * Math.sin(a * 1397) + 0.13 * high
+              when :relay_hit
+                Math.tanh(2.8 * (0.55 * Math.sin(a * 263 + 2 * Math.sin(a * 691)) + 0.27 * Math.sin(a * 1791) + 0.18 * high))
+              when :noise_blast
+                band += (noise - band) * [0.65, 1 - Math.exp(-2 * Math::PI * 1700 / SAMPLE_RATE)].min
+                Math.tanh(2.2 * (0.7 * (band - low) + 0.24 * Math.sin(a * 1193) * Math.exp(-t / 0.13))) * (0.76 + 0.24 * Math.cos(a * 19))
+              end
+      envelope = [1.0, t / attack].min * Math.exp(-t / (length * 0.24)) * ((length - t) / 0.006).clamp(0.0, 1.0)
+      value * envelope * event.vel * level
+    end
+  end
+
   def techno_events(groove, n_bars)
     events = []
     n_bars.times do |bar|
@@ -5041,33 +5109,26 @@ module Dilla
       [[4, 0.9], [12, 0.95]].each { |s, v| events << Event.new(bar * groove.bar_s + s * groove.sixteenth_s, 0.0, :snare, nil, v, nil) }
       events << Event.new(bar * groove.bar_s, 0.5, :bass, 33 + (bar.even? ? 3 : 10), 0.8, nil)
     end
-    events
+    events.concat(industrial_events(groove, n_bars, mirror_data.fetch("techno").first.fetch("industrial"))).sort_by(&:time)
   end
 
   def render_techno_events!(mixer, events, drum_kit, kit)
-    events.each do |ev|
-      samples = case ev.lane
-                when :kick then drum_kit.kick(ev.vel)
-                when :snare then drum_kit.snare(ev.vel)
-                when :open_hat then drum_kit.hat(ev.vel, open: true)
-                when :bass then Instruments.new(kit, voices.fetch("tape_strings"), theory).bass(ev.midi, ev.vel, ev.dur)
-                else next
-                end
-      mixer.bus(ev.lane == :bass ? :bass : :drums).add_mono!((ev.time * SAMPLE_RATE).round, samples, 0.95, 0.95)
-    end
-    kick_events = events.select { |e| e.lane == :kick }
-    kick_events.each do |ev|
-      mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, drum_kit.sub(ev.vel), 0.9, 0.9)
+    bass, drums = events.partition { |event| event.lane == :bass }
+    render_drum_events!(mixer, { drum: drums }, drum_kit, kit)
+    instrument = Instruments.new(kit, voices.fetch("tape_strings"), theory)
+    bass.each do |event|
+      samples = instrument.bass(event.midi, event.vel, event.dur)
+      mixer.bus(:bass).add_mono!((event.time * SAMPLE_RATE).round, samples, 0.95, 0.95)
     end
   end
 
   def techno_master_chain!(mixer, rng)
-    mixer.render_vinyl(0.3)
+    mixer.render_vinyl(0.03)
     mix = mixer.mixdown
     Master.dc_block!(mix)
-    Master.tilt!(mix, 0.6)
+    Master.tilt!(mix, -0.8)
     Master.warmth!(mix, 0.12)
-    Master.saturate!(mix, 1.04, knee: 0.70)
+    Master.saturate!(mix, 1.12, knee: 0.70)
     Sonitex.apply!(mix, "subtle", 1, rng)
     Master.normalize!(mix)
     Master.fades!(mix)

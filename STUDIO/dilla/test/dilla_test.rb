@@ -1075,6 +1075,21 @@ class TestDillaReferenceProfile < Minitest::Test
 end
 
 class TestDillaIndustrialTechno < Minitest::Test
+  def test_industrial_counter_rhythms_are_fixed_and_have_distinct_voices
+    groove = Dilla::Groove.new(bpm: 140, swing: 66, profile: {}, performer: {})
+    profile = { "phase" => 0, "weight" => 1.0 }
+    events = Dilla.industrial_events(groove, 20, profile)
+    assert_equal events, Dilla.industrial_events(groove, 20, profile)
+    assert_equal Dilla.industrial_voices.keys.sort, events.map(&:lane).uniq.sort
+    events.each { |e| assert_in_delta (e.time / groove.sixteenth_s).round, e.time / groove.sixteenth_s, 1e-8 }
+    Dilla.industrial_voices.each_key do |lane|
+      samples = Dilla.industrial_voice(events.find { |event| event.lane == lane })
+      assert samples.all?(&:finite?)
+      assert_operator samples.map(&:abs).max, :>, 0.001
+      assert_operator samples.map(&:abs).max, :<, 1.0
+    end
+  end
+
   def test_concrete_opens_with_motif_and_bass_and_repeats_from_seed
     events = Dilla.concrete_events(bpm: 138, bars: 128, seed: 42)
     assert_equal events, Dilla.concrete_events(bpm: 138, bars: 128, seed: 42)
