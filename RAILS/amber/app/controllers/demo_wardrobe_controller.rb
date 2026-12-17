@@ -28,6 +28,8 @@ class DemoWardrobeController < ApplicationController
   def require_demo!
     return if Amber::DemoWardrobe.available?
 
-    redirect_to root_path, alert: t("flash.demo_wardrobe_unavailable")
+    # Back to the wardrobe index, not root: a stale demo link keeps the
+    # visitor in the task they were doing, with the state named in the alert.
+    redirect_to demo_wardrobe_path, alert: t("flash.demo_wardrobe_unavailable")
   end
 end
