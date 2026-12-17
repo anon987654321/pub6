@@ -29,7 +29,7 @@ class PostsIndexMarkupTest < ActionDispatch::IntegrationTest
   test "the heading class names a role, not a look" do
     get posts_path
 
-    assert_select "h1.primary-title", text: I18n.t("pages.all_posts")
+    assert_select "h1.primary_title", text: I18n.t("pages.all_posts")
   end
 
   test "the communities aside reads the cached popular list" do

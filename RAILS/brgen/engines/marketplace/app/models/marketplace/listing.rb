@@ -73,9 +73,9 @@ class Marketplace::Listing < ApplicationRecord
   STATUSES = %w[active sold reserved removed].freeze
 
   DELIVERY_PROMISES = {
-    same_day_bergen: 0,
-    next_day_bergen: 1,
-    next_day_west: 2,
+    same_day: 0,
+    next_day: 1,
+    next_day_region: 2,
     one_to_two_days: 3,
     three_to_five_days: 4,
     pickup_only: 5,
@@ -342,10 +342,12 @@ class Marketplace::Listing < ApplicationRecord
   def condition_label = condition.present? ? I18n.t("marketplace.conditions.#{condition}", default: condition.to_s.tr("_", " ")) : nil
   def sold? = status == "sold"
 
-  def delivery_badge
-    key = DELIVERY_PROMISES.key(delivery_promise)
-    key ? I18n.t("marketplace.delivery_promise.#{key}") : nil
+  def self.delivery_label(promise)
+    key = DELIVERY_PROMISES.key(promise)
+    I18n.t("marketplace.delivery_promise.#{key}", city: Current.city_name) if key
   end
+
+  def delivery_badge = self.class.delivery_label(delivery_promise)
 
   def record_event!(type, user: nil, metadata: {})
     events.create!(

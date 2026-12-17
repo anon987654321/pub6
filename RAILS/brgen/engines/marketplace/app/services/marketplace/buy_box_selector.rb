@@ -35,7 +35,7 @@ module Marketplace
         end
         if listing.delivery_promise.to_i > winner.delivery_promise.to_i
           reasons << I18n.t("marketplace.buy_box_reason.delivery",
-                            current: delivery_label(listing), winner: delivery_label(winner), default: "Delivery is slower (%{current} versus %{winner}).")
+                            current: listing.delivery_badge, winner: winner.delivery_badge, default: "Delivery is slower (%{current} versus %{winner}).")
         end
         if current.performance < winning.performance
           reasons << I18n.t("marketplace.buy_box_reason.performance",
@@ -43,13 +43,6 @@ module Marketplace
         end
         reasons << I18n.t("marketplace.buy_box_reason.combined", default: "The selected offer scores better across price, delivery, stock, fulfilment, and seller performance.") if reasons.empty?
         reasons
-      end
-
-      private
-
-      def delivery_label(listing)
-        key = Marketplace::Listing::DELIVERY_PROMISES.key(listing.delivery_promise)
-        I18n.t("marketplace.delivery_promise.#{key}", default: listing.delivery_promise.to_s)
       end
     end
 

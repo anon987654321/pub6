@@ -28,7 +28,7 @@ class MarketplaceMaturityTest < ActiveSupport::TestCase
       price_cents: 20_000,
       status: "active",
       currency: "NOK",
-      delivery_promise: Marketplace::Listing::DELIVERY_PROMISES[:next_day_bergen],
+      delivery_promise: Marketplace::Listing::DELIVERY_PROMISES[:next_day],
       fulfilment_method: Marketplace::Listing::FULFILMENT_METHODS[:local_hub]
     )
   end
@@ -46,7 +46,7 @@ class MarketplaceMaturityTest < ActiveSupport::TestCase
 
     score = Marketplace::RankingService.new(@listing).score
     assert_operator score, :>, 0.0
-    assert_equal "I morgen i Bergen", @listing.delivery_badge
+    Current.set(city: "Oslo") { assert_equal "I morgen i Oslo", @listing.delivery_badge }
   end
 
   test "ranking recalculation persists a bounded score" do
@@ -66,6 +66,16 @@ class MarketplaceMaturityTest < ActiveSupport::TestCase
 
     assert_operator score, :>=, 0.2
     assert_operator score, :<=, 1.0
+  end
+
+  test "an unreviewed listing neither raises nor sinks its seller's score" do
+    fresh = Marketplace::SellerScoreCalculator.new(@seller).score
+    @listing.update_columns(rating: 5, reviews_count: 1)
+    praised = Marketplace::SellerScoreCalculator.new(@seller).score
+    assert_operator praised, :>, fresh
+
+    @listing.dup.tap { |twin| twin.assign_attributes(title: "Uvurdert", slug: nil, rating: 0, reviews_count: 0) }.save!
+    assert_equal praised, Marketplace::SellerScoreCalculator.new(@seller).score
   end
 
   test "request-time relevance outranks an unrelated global quality prior" do

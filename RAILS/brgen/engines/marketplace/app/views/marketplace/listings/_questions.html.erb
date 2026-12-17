@@ -18,8 +18,9 @@
             <p class="listing_answer"><%= question.answer %></p>
           <% elsif question.answerable_by?(Current.user) %>
             <%= form_with model: question, url: listing_question_path(listing, question), method: :patch, class: "listing_answer_form" do |f| %>
-              <%= f.label :answer, t("marketplace.answer") %>
-              <%= f.text_area :answer, rows: 2, required: true %>
+              <% answer_id = dom_id(question, :answer) %>
+              <%= f.label :answer, t("marketplace.answer"), for: answer_id %>
+              <%= f.text_area :answer, id: answer_id, rows: 2, required: true %>
               <%= f.submit t("marketplace.post_answer"), class: "button" %>
             <% end %>
           <% else %>

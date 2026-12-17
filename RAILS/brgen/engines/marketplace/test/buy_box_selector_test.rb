@@ -35,7 +35,7 @@ class Marketplace::BuyBoxSelectorTest < ActiveSupport::TestCase
 
     assert_equal faster.id, result.winner.id
     assert_equal [ faster.id, slower.id ], result.offers.map(&:id)
-    assert_includes result.reasons_for(slower).join(" "), I18n.t("marketplace.buy_box_reason.delivery", current: I18n.t("marketplace.delivery_promise.pickup_only"), winner: I18n.t("marketplace.delivery_promise.same_day_bergen"))
+    assert_includes result.reasons_for(slower).join(" "), I18n.t("marketplace.buy_box_reason.delivery", current: I18n.t("marketplace.delivery_promise.pickup_only"), winner: Marketplace::Listing.delivery_label(0))
     assert_equal "EAN 0123", slower.reload.buy_box_key
   end
 

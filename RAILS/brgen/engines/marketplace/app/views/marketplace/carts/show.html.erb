@@ -86,7 +86,7 @@
         <% if dintero_ready %>
           <%= button_to t("marketplace.pay_dintero"), checkout_path,
                 method: :post, params: { provider: "dintero" },
-                class: "button button_primary cart-pay-dintero",
+                class: "button button_primary cart_pay_dintero",
                 form: { data: { turbo: false, controller: "form-submit", action: "submit->form-submit#lock" } } %>
         <% end %>
         <% if vipps_ready %>

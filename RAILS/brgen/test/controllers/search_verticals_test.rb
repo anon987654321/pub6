@@ -78,7 +78,7 @@ class SearchVerticalsTest < ActionDispatch::IntegrationTest
 
     get global_search_path(q: @word)
 
-    assert_select "li p.search-result-snippet", text: /fikk se en #{@word} ved hytta/
-    assert_select "li p.search-result-snippet mark", text: @word
+    assert_select "li p.search_result_snippet", text: /fikk se en #{@word} ved hytta/
+    assert_select "li p.search_result_snippet mark", text: @word
   end
 end

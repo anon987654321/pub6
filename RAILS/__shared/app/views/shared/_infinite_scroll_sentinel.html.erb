@@ -21,5 +21,5 @@
 <%# The list has paged and reached its last page: say so, rather than end
     without a word. A one-page list needs no such line. %>
 <% elsif pagy.try(:page).to_i > 1 %>
-  <%= tag.p t("status.end_of_list"), class: "infinite-scroll-end" %>
+  <%= tag.p t("status.end_of_list"), class: "infinite_scroll_end" %>
 <% end %>

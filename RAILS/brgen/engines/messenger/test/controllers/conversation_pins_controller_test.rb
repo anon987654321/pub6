@@ -99,8 +99,8 @@ class ConversationPinsControllerTest < ActionDispatch::IntegrationTest
 
     pinned_row = "##{ActionView::RecordIdentifier.dom_id(@old, :rail)}"
     muted_row = "##{ActionView::RecordIdentifier.dom_id(@new, :rail)}"
-    assert_select "#{pinned_row} .messenger-rail-flag", text: I18n.t("messages.pinned")
-    assert_select "#{muted_row} .messenger-rail-flag", text: I18n.t("messages.muted")
-    assert_select "#{muted_row} .messenger-rail-flag", count: 1
+    assert_select "#{pinned_row} .messenger_rail_flag", text: I18n.t("messages.pinned")
+    assert_select "#{muted_row} .messenger_rail_flag", text: I18n.t("messages.muted")
+    assert_select "#{muted_row} .messenger_rail_flag", count: 1
   end
 end

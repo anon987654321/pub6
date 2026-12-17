@@ -7,12 +7,6 @@
 <% account_label = authenticated? ? (Current.user.username.presence || t("storefront.account")) : t("nav.sign_in") %>
 
 <% if variant == :bol %>
-  <div class="storefront_utility storefront_utility__bol" aria-label="<%= t("marketplace.utility.label") %>">
-    <span><%= t("marketplace.utility.delivery") %></span>
-    <span><%= t("marketplace.utility.fast_delivery") %></span>
-    <span><%= t("marketplace.utility.returns") %></span>
-  </div>
-
   <div id="<%= nav_bar_id %>" class="storefront_nav__bol">
     <div class="storefront_bol_header">
       <%# The operator's animated logo (smiley, then the cart counting to 9+)

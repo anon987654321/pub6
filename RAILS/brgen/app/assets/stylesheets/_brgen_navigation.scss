@@ -174,7 +174,7 @@ label.compose_action:hover { color: var(--text); }
    Visibility and display are both wrong here: the links keep their place in the
    tab order, and nav_autohide reveals on focusin so a keyboard reader never
    lands on something they cannot see. */
-.nav_swiper--hidden {
+.nav_swiper_hidden {
   transform: translateY(calc(-100% - var(--safe-top)));
   opacity: 0;
 }

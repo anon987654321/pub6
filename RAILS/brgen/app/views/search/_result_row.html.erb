@@ -7,6 +7,6 @@
 <%= tag.li do %>
   <%= href ? link_to(label, href) : label %>
   <% if record.is_a?(Post) && (snippet = search_snippet(record.content, @query)) %>
-    <%= tag.p snippet, class: "search-result-snippet" %>
+    <%= tag.p snippet, class: "search_result_snippet" %>
   <% end %>
 <% end %>

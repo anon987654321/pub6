@@ -49,10 +49,10 @@ class InfiniteScrollSentinelTest < ActionView::TestCase
     html = sentinel(Page.new(nil, 3))
 
     assert_nil html.at_css(".infinite_scroll_sentinel")
-    assert_equal I18n.t("status.end_of_list"), html.at_css("p.infinite-scroll-end")&.text&.strip
+    assert_equal I18n.t("status.end_of_list"), html.at_css("p.infinite_scroll_end")&.text&.strip
   end
 
   test "a list that fits on one page carries no end line" do
-    assert_nil sentinel(Page.new(nil, 1)).at_css(".infinite-scroll-end")
+    assert_nil sentinel(Page.new(nil, 1)).at_css(".infinite_scroll_end")
   end
 end

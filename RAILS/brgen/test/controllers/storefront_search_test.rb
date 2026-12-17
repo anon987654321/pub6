@@ -87,7 +87,7 @@ class StorefrontSearchTest < ActionDispatch::IntegrationTest
     assert_equal "100", category_params["min_price"]
     assert_equal "1000", category_params["max_price"]
 
-    clear = css_select("nav.listing_active_filters a.listing-clear-filters").first
+    clear = css_select("nav.listing_active_filters a.listing_clear_filters").first
     assert clear, "the result row needs one clear-filters action"
     clear_params = Rack::Utils.parse_nested_query(URI.parse(clear["href"]).query)
     assert_equal({ "q" => "Racersykkel", "kind" => "goods", "sort" => "recent" }, clear_params)

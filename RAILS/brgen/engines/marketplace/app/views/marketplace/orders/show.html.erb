@@ -47,8 +47,7 @@
 <% end %>
 <% end %>
 
-<%# A buyer whose payment has not started, or failed, is offered the way to
-    pay: the cart, where every payable order carries the pay buttons. %>
+<%# A buyer whose payment has not started, or failed, can pay here. %>
 <% if @order.buyer == Current.user && @order.startable? %>
   <%= render "pay", order: @order %>
 <% end %>
@@ -65,9 +64,8 @@
         <% if sent_back.resolution_note.present? %>
           <p class="order_return_note"><%= sent_back.resolution_note %></p>
         <% end %>
-        <%# The money is a separate fact from the decision, and nothing in the
-            tree moves it yet — saying "refunded" here would be a claim the app
-            cannot back. %>
+        <%# Goods received and money returned are separate facts: the refund
+            can still be waiting on the payment provider. %>
         <% if sent_back.status == "received" && !sent_back.refunded? %>
           <p class="order_return_note"><%= t("marketplace.return_refund_pending") %></p>
         <% end %>

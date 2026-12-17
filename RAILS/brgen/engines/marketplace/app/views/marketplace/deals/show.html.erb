@@ -6,7 +6,7 @@
     <%= tag.h1 @deal.headline %>
     <%= tag.p @deal.badge if @deal.badge.present? %>
     <%= tag.p t("marketplace.deals.ends_in", time: distance_of_time_in_words(Time.current, @deal.ends_at)),
-              class: "deal_meta deal-meta--countdown" if @deal.ends_in %>
+              class: "deal_meta deal_meta_countdown" if @deal.ends_in %>
   <% end %>
 
   <%# What the deal is worth, shown on the deal itself: the discount, the
@@ -24,7 +24,7 @@
                 class: "deal_badge deal_badge__sale" %>
     <% end %>
     <% if (was = @listing.omnibus_anchor_display) %>
-      <%= tag.p t("marketplace.persuasion.was_price", price: was), class: "deal_meta deal-meta--was" %>
+      <%= tag.p t("marketplace.persuasion.was_price", price: was), class: "deal_meta deal_meta_was" %>
     <% end %>
     <%= tag.p @listing.description if @listing.description.present? %>
     <% if @listing.buyable? && authenticated? && Current.user != @listing.user %>

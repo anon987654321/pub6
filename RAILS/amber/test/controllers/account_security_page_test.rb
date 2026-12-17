@@ -14,7 +14,7 @@ class AccountSecurityPageTest < ActionDispatch::IntegrationTest
     get account_path
     assert_select "form[action=?]", email_account_path
     assert_select "form[action=?]", password_account_path
-    assert_select ".account-sessions li", 2
+    assert_select ".account_sessions li", 2
 
     delete other_sessions_account_path
     assert_equal 1, user.sessions.count

@@ -47,7 +47,10 @@ module Marketplace
     end
 
     def review_quality
-      (listings.average(:rating).to_f / 5.0).clamp(0.0, 1.0)
+      # An unreviewed listing stores 0, which is no opinion, not the worst one.
+      rating = listings.rated.average(:rating) or return 0.8
+
+      (rating.to_f / 5.0).clamp(0.0, 1.0)
     end
 
     def low_return_rate

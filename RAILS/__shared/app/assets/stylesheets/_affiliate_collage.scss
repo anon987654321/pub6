@@ -48,8 +48,8 @@
   letter-spacing: var(--tracking-normal);
 }
 
-.affiliate_feed_cta--2 { text-align: center; }
-.affiliate_feed_cta--3 { text-align: end; }
+.affiliate_feed_cta_2 { text-align: center; }
+.affiliate_feed_cta_3 { text-align: end; }
 
 .affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
   animation: affiliate-drift 600ms var(--ease-out) var(--drift-delay, 0ms) both;

@@ -143,7 +143,7 @@ class DatingLikesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".like_card img.photo_thumb[alt=?]", @them.dating_profile.name
-    assert_select ".like_card .like-age", text: ", 30"
+    assert_select ".like_card .like_age", text: ", 30"
     assert_select ".like_card details.swipe_overflow form[action=?]", main_app.block_user_path(@them)
     assert_select ".like_card details.swipe_overflow form[action*='report']"
   end

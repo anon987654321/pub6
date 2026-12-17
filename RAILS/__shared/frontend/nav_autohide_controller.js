@@ -55,7 +55,7 @@ export default class extends Controller {
   }
 
   connect() {
-    this.hiddenClassName = this.hasHiddenClass ? this.hiddenClass : "nav_swiper--hidden"
+    this.hiddenClassName = this.hasHiddenClass ? this.hiddenClass : "nav_swiper_hidden"
     this.onReveal = this.reveal.bind(this)
     this.onLeave = this.scheduleHide.bind(this)
 

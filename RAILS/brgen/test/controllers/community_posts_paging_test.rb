@@ -53,6 +53,6 @@ class CommunityPostsPagingTest < ActionDispatch::IntegrationTest
 
     assert_select "ul#community-posts > li", 1
     assert_select "ul#community-posts", text: /Tur \d/
-    assert_select ".infinite-scroll-end", 1
+    assert_select ".infinite_scroll_end", 1
   end
 end

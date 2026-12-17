@@ -123,7 +123,7 @@ class TvRefinementsTest < ActionDispatch::IntegrationTest
 
     sign_in_as(@owner)
     get tv.live_stream_path(stream)
-    assert_select ".live-stream-key", text: stream.stream_key
+    assert_select ".live_stream_key", text: stream.stream_key
     assert_select "form[action=?] input[name=_method][value=patch]", tv.go_live_live_stream_path(stream)
 
     patch tv.go_live_live_stream_path(stream)

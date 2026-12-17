@@ -21,8 +21,8 @@
       <% end %>
     </span>
     <span class="messenger_room_meta">
-      <%= tag.small t("messages.pinned"), class: "messenger-rail-flag" if pinned %>
-      <%= tag.small t("messages.muted"), class: "messenger-rail-flag" if muted %>
+      <%= tag.small t("messages.pinned"), class: "messenger_rail_flag" if pinned %>
+      <%= tag.small t("messages.muted"), class: "messenger_rail_flag" if muted %>
       <% if unread.positive? %>
         <%= tag.span unread, class: "messenger_rail_unread", aria: { hidden: true } %>
         <%= tag.span t("messages.unread_badge", count: unread), class: "visually_hidden" %>

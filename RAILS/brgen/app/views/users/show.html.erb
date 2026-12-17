@@ -5,7 +5,7 @@
 <header class="profile_header">
   <%= image_tag @user.avatar_url, alt: "", width: 64, height: 64, class: "avatar" %>
   <%= tag.h1 @user.display_name %>
-  <%= tag.p @user.bio, class: "profile-bio" if @user.bio.present? %>
+  <%= tag.p @user.bio, class: "profile_bio" if @user.bio.present? %>
   <p class="meta_facts">
     <%= link_to t("profile.followers", count: @followers_count), main_app.user_followers_path(@user) %>
     <%= link_to t("profile.following", count: @following_count), main_app.user_following_path(@user) %>

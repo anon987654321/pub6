@@ -176,7 +176,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success, "marketplace food 500'd: #{@response.body[0, 300]}"
     assert_includes response.body, "Smoke Food"
     assert_select "img.restaurant_cover_image[alt=?]", "Smoke Food"
-    assert_select "h3.menu-category-heading", text: "Middag"
+    assert_select "h3.menu_category_heading", text: "Middag"
 
     host! "takeaway.brgen.no"
     get "/"

@@ -176,6 +176,12 @@ production:
     queue: default
     schedule: every 15 minutes
 
+  # A refund the provider refused or timed out on when the parcel came back.
+  refund_marketplace_returns:
+    class: Marketplace::RefundReturnsJob
+    queue: default
+    schedule: every hour at minute 50
+
   # A parcel the seller marked delivered and the buyer never answered counts as
   # received after Marketplace::Order::RECEIPT_WINDOW; that creates the payout.
   confirm_marketplace_receipts:

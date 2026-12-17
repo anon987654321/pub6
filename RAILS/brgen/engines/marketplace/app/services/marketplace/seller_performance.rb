@@ -16,7 +16,7 @@ class Marketplace::SellerPerformance
   def summary(now: Time.current)
     listing_ids = listings.select(:id)
     counts = event_counts(listing_ids, now)
-    review_scope = Marketplace::Review.where(listing_id: listing_ids)
+    review_scope = Marketplace::Review.kept.where(listing_id: listing_ids)
     purchases = counts.fetch(EVENT_NAMES[:purchases], 0)
     shipped = counts.fetch(EVENT_NAMES[:shipped], 0)
     delivered = counts.fetch(EVENT_NAMES[:delivered], 0)

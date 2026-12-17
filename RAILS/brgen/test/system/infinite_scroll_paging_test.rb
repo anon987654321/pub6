@@ -43,6 +43,6 @@ class InfiniteScrollPagingTest < ApplicationSystemTestCase
 
     assert_selector "#community-posts > li", count: 27, wait: 10
     assert_no_selector "#community-posts-sentinel"
-    assert_selector ".infinite-scroll-end", text: I18n.t("status.end_of_list")
+    assert_selector ".infinite_scroll_end", text: I18n.t("status.end_of_list")
   end
 end

@@ -66,7 +66,7 @@
     <% active_filter_chips.each do |label, remaining_params| %>
       <%= link_to label, listings_path(remaining_params), class: "deal_cat active" %>
     <% end %>
-    <%= link_to t("marketplace.clear_filters"), listings_path(filter_params.except(*removable_filter_keys)), class: "deal_cat listing-clear-filters" %>
+    <%= link_to t("marketplace.clear_filters"), listings_path(filter_params.except(*removable_filter_keys)), class: "deal_cat listing_clear_filters" %>
   </nav>
 <% end %>
 

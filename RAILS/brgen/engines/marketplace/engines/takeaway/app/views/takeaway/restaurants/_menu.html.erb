@@ -36,7 +36,7 @@
     <% menu_sections.each_with_index do |(section_name, items), index| %>
       <% section_id = "menu-category-#{index}" %>
       <section class="takeaway_menu_section" aria-labelledby="<%= section_id %>">
-        <%= tag.h3 section_name, id: section_id, class: "store_heading menu-category-heading" %>
+        <%= tag.h3 section_name, id: section_id, class: "store_heading menu_category_heading" %>
         <div class="deal_grid" role="list">
           <% items.each do |item| %>
             <article class="deal_card" role="listitem">

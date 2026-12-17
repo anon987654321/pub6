@@ -6,7 +6,7 @@
   <nav class="oauth_links" aria-label="<%= t("auth.options") %>">
     <% if active.include?("bankid") %>
       <%= button_to t("auth.with_bankid"), "/auth/bankid", method: :post,
-            class: "button button_primary oauth_button oauth-bankid", data: { turbo: false } %>
+            class: "button button_primary oauth_button oauth_bankid", data: { turbo: false } %>
     <% end %>
     <% if active.include?("vipps") %>
       <%# The official wordmark, unmodified (images/vipps/README.md), beside the

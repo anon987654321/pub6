@@ -490,22 +490,6 @@ body.vertical_marketplace #navBar.storefront_nav__bol {
   box-shadow: none;
 }
 
-body.vertical_marketplace .storefront_utility__bol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 32px;
-  padding: 0 var(--bol-gutter);
-  padding-block-start: var(--safe-top);
-  padding-inline-start: calc(var(--bol-gutter) + var(--safe-left));
-  padding-inline-end: calc(var(--bol-gutter) + var(--safe-right));
-  border: 0;
-  background: unset;
-  color: var(--bol-muted);
-  font-size: 12px;
-  line-height: var(--leading-none);
-}
-
 body.vertical_marketplace .storefront_bol_brand {
   z-index: 2;
   inset-block-start: 0;
@@ -939,13 +923,6 @@ body.vertical_marketplace .deal_grid.top_offers_rail {
 }
 
 @media (max-width: 767px) {
-  body.vertical_marketplace .storefront_utility__bol {
-    justify-content: flex-start;
-    gap: 20px;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-
   body.vertical_marketplace #navBar.storefront_nav__bol #topHalf {
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 58px;
@@ -1140,9 +1117,6 @@ body.vertical_marketplace .deal_grid.top_offers_rail {
 // ---- brgen_shared_marketplace_header ----
 /* Final bol header geometry for the dedicated variant markup. */
 body.vertical_marketplace {
-  // The utility strip is the first painted storefront row in standalone iOS.
-  // Count the safe-area inset in its height so the menu offset below follows it.
-  --bol-utility-block: calc(36px + var(--safe-top));
   --bol-mainnav-block: 48px;
   --bol-brand-row-block: 48px;
   --bol-search-control-block: 44px;
@@ -1154,16 +1128,14 @@ body.vertical_marketplace {
     var(--bol-compact-header-padding)
   );
   --bol-compact-mega-top: calc(
-    var(--bol-utility-block) + var(--bol-compact-header-block) +
+    var(--safe-top) + var(--bol-compact-header-block) +
     var(--bol-mainnav-block)
   );
 }
 
-body.vertical_marketplace .storefront_utility__bol {
-  min-height: var(--bol-utility-block);
-}
-
+// The first painted storefront row in standalone iOS, so it clears the notch.
 body.vertical_marketplace #navBar.storefront_nav__bol {
+  padding-block-start: var(--safe-top);
   background: var(--bol-blue);
 }
 
@@ -2295,11 +2267,6 @@ body.vertical_marketplace {
 body.vertical_marketplace #navBar.storefront_nav__bol {
   background: var(--store-page);
   color: var(--bol-ink);
-  border-block-end: 1px solid var(--bol-rule);
-}
-
-body.vertical_marketplace .storefront_utility__bol {
-  min-height: var(--bol-utility-block);
   border-block-end: 1px solid var(--bol-rule);
 }
 

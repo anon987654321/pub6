@@ -122,7 +122,7 @@
         <%# The pen's three lines frame the collage without obscuring the links. %>
         <div class="affiliate_feed_campaign" aria-hidden="true">
         <% %w[buy_now be_happy feel_good].each_with_index do |line, slot| %>
-          <%= tag.span t("affiliate.cta.#{line}"), class: "affiliate_feed_cta affiliate_feed_cta--#{slot + 1}",
+          <%= tag.span t("affiliate.cta.#{line}"), class: "affiliate_feed_cta affiliate_feed_cta_#{slot + 1}",
                        aria: { hidden: true } %>
         <% end %>
         </div>

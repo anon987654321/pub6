@@ -82,7 +82,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
     sign_in_as(admin)
 
     get dating.verifications_path
-    assert_select "form.verification-reject input[name=note]"
+    assert_select "form.verification_reject input[name=note]"
 
     patch dating.verification_path(verification), params: { decision: "reject", note: "Ansiktet er ikke synlig" }
     assert_equal "Ansiktet er ikke synlig", verification.reload.review_note

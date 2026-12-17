@@ -42,12 +42,12 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
 
     get notifications_path
 
-    actor_link = "article##{ActionView::RecordIdentifier.dom_id(named)} a.notification-actor[href=?]"
+    actor_link = "article##{ActionView::RecordIdentifier.dom_id(named)} a.notification_actor[href=?]"
     assert_select actor_link, user_path(@actor) do
       assert_select "img[src=?][alt='']", @actor.avatar_url
       assert_select "span", text: "Avsender Navn"
     end
-    assert_select "article##{ActionView::RecordIdentifier.dom_id(anonymous)} a.notification-actor", 0
+    assert_select "article##{ActionView::RecordIdentifier.dom_id(anonymous)} a.notification_actor", 0
   end
 
   test "the All view lists every kind newest first, beside the grouped default" do

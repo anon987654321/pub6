@@ -27,6 +27,12 @@ class Marketplace::Return < ApplicationRecord
   validate :one_open_return_per_order, on: :create
 
   scope :open_returns, -> { where(status: %w[requested approved]) }
+  # The goods are back and no provider has taken the refund. Old enough that the
+  # request which received the parcel is not still sending it.
+  scope :refund_owed, lambda {
+    joins(:order).where(status: "received", refunded_at: nil, refund_reference: nil, resolved_at: ..10.minutes.ago)
+                 .where(marketplace_orders: { payment_status: "paid", payment_provider: %w[dintero stripe vipps] })
+  }
 
   def open? = status.in?(%w[requested approved])
   def refunded? = refunded_at.present?
@@ -68,6 +74,16 @@ class Marketplace::Return < ApplicationRecord
                                       source: self, kind: "order")
   end
 
+  # Asked again after a refusal or a timeout. Each provider's key is the
+  # order's or the return's, so a refund that did land is not sent twice.
+  def retry_refund!
+    refund_after_receive!
+    return unless refunded?
+
+    deliver_notification(order_buyer, title: -> { I18n.t("marketplace.return_received_title") },
+                                      body: -> { I18n.t("marketplace.return_refunded_body") }, source: self, kind: "order")
+  end
+
   private
 
   def resolve!(status, by:, note:)
@@ -90,6 +106,9 @@ class Marketplace::Return < ApplicationRecord
     case order.payment_provider
     when "dintero"
       Marketplace::Payments::DinteroCheckout.refund!(order: order)
+      # Taken, not yet confirmed: the webhook sets refunded_at and the real
+      # reference, and may have done so already.
+      self.class.where(id:, refunded_at: nil).update_all(refund_reference: "submitted", updated_at: Time.current)
     when "stripe"
       id = Marketplace::Payments::StripeRefund.submit!(order: order)
       update!(refunded_at: Time.current, refund_reference: id)

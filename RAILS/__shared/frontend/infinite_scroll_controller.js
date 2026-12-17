@@ -71,7 +71,7 @@ export default class extends Controller {
     const focused = this.element.contains(document.activeElement)
     const fresh = [...rows.children].filter((row) => !this.shown(row))
     list.append(...fresh)
-    const next = page.getElementById(this.element.id) || page.querySelector(".infinite-scroll-end")
+    const next = page.getElementById(this.element.id) || page.querySelector(".infinite_scroll_end")
     next ? this.element.replaceWith(next) : this.element.remove()
     // The link the reader pressed is gone; carry on from the first new row.
     if (focused) fresh[0]?.querySelector("a[href], button")?.focus()

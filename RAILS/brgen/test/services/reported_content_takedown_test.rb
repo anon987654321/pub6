@@ -93,6 +93,7 @@ class ReportedContentTakedownTest < ActionDispatch::IntegrationTest
     review = listing.reviews.create!(user: @reader, rating: 1, body: "Svindel")
     assert_equal [ 1, 1 ], Marketplace::Listing.where(id: listing.id).pick(:rating, :reviews_count).map(&:to_i)
     decide(report(review), "resolved")
+    assert_equal 0, Marketplace::SellerPerformance.new(@seller).summary[:review_count]
     assert_equal [ 0, 0 ], Marketplace::Listing.where(id: listing.id).pick(:rating, :reviews_count).map(&:to_i)
   end
 

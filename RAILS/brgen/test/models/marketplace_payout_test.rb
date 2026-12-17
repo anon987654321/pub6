@@ -161,4 +161,43 @@ class MarketplacePayoutTest < ActiveSupport::TestCase
   ensure
     ENV.delete("STRIPE_SECRET_KEY")
   end
+
+  test "a refund that failed is sent by the sweep, once, and the buyer is told" do
+    order = paid_order
+    order.mark_delivered!
+    sent_back = order.returns.create!(reason: "Feil farge")
+    timeout = ->(**) { raise Net::ReadTimeout }
+    Marketplace::Payments::StripeRefund.stub(:submit!, timeout) { sent_back.receive!(by: @seller) }
+    assert_not_predicate sent_back.reload, :refunded?
+
+    calls = 0
+    answer = ->(**) { calls += 1; "re_late" }
+    told = -> { Notification.where(user: @buyer, body: I18n.t("marketplace.return_refunded_body", locale: @buyer.reading_locale)).count }
+    Marketplace::Payments::StripeRefund.stub(:submit!, answer) do
+      Marketplace::RefundReturnsJob.perform_now
+      assert_equal 0, calls, "the request that received the parcel may still be sending it"
+
+      travel 11.minutes do
+        assert_difference(told, 1) { 2.times { Marketplace::RefundReturnsJob.perform_now } }
+      end
+    end
+    assert_equal 1, calls
+    assert_equal "re_late", sent_back.reload.refund_reference
+    assert_equal "refunded", order.reload.payment_status
+  end
+
+  test "a refund Dintero has taken waits for its webhook instead of being sent again" do
+    order = paid_order
+    order.update!(payment_provider: "dintero")
+    order.mark_delivered!
+    sent_back = order.returns.create!(reason: "Feil farge")
+    calls = 0
+    Marketplace::Payments::DinteroCheckout.stub(:refund!, ->(**) { calls += 1 }) do
+      sent_back.receive!(by: @seller)
+      travel(11.minutes) { Marketplace::RefundReturnsJob.perform_now }
+    end
+
+    assert_equal 1, calls
+    assert_not_predicate sent_back.reload, :refunded?
+  end
 end

@@ -18,7 +18,7 @@
     </dl>
 
     <% if order.seller == viewer && order.shippable? %>
-      <%= form_with url: ship_order_path(order), method: :post, class: "order-ship-form" do |f| %>
+      <%= form_with url: ship_order_path(order), method: :post, class: "order_ship_form" do |f| %>
         <div class="field">
           <%= f.label :carrier, t("marketplace.order_carrier") %>
           <%= f.text_field :carrier, value: order.carrier, maxlength: 60, autocomplete: "off" %>

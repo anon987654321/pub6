@@ -53,13 +53,17 @@
             <%= f.file_field :photos,
                   multiple: true,
                   accept: "image/*",
-                  capture: "environment",
                   direct_upload: true,
                   class: "media_input_hidden",
                   aria: { label: t("marketplace.add_photos") },
                   data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
+            <%# Opens a phone's rear camera. No name: media-picker adds each
+                photo to the gallery input, which uploads. %>
+            <input type="file" id="listing_photo_camera" accept="image/*" capture="environment" hidden
+                   aria-label="<%= t("marketplace.take_photo") %>"
+                   data-media-picker-target="camera" data-action="change->media-picker#capture">
             <button type="button" class="listing_photo_camera media_button"
-                    data-action="click->media-picker#trigger">
+                    data-action="click->media-picker#takePhoto">
               <%= icon :camera, size: 28 %>
               <span><%= t("marketplace.take_photo") %></span>
               <small><%= t("marketplace.photo_camera_hint") %></small>
@@ -89,7 +93,6 @@
             <%= f.label :video, t("marketplace.optional_video") %>
             <%= f.file_field :video,
                   accept: "video/mp4,video/webm,video/quicktime",
-                  capture: "environment",
                   direct_upload: true,
                   class: "media_input_hidden",
                   data: { action: "change->listing-form#previewVideo" } %>
@@ -213,7 +216,7 @@
           <div class="field">
             <%= f.label :delivery_promise, t("marketplace.delivery_estimate") %>
             <%= f.select :delivery_promise,
-                  Marketplace::Listing::DELIVERY_PROMISES.map { |key, value| [t("marketplace.delivery_promise.#{key}"), value] },
+                  Marketplace::Listing::DELIVERY_PROMISES.values.map { |value| [Marketplace::Listing.delivery_label(value), value] },
                   {}, required: true %>
           </div>
           <div class="field">
