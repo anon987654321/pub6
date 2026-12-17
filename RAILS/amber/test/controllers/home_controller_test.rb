@@ -37,6 +37,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: I18n.t("home.looks.title")
     assert_select ".amber_mannequin[data-controller=mannequin][hidden]", 1 do
       assert_select "canvas[aria-hidden=true]", 1
+      assert_select ".amber_mannequin_carousel[data-controller=carousel] .swiper-slide", 4
+      assert_select "a[href=?]", root_path(master: 1)
       assert_select "button[data-action=\"mannequin#toggle\"][hidden]", 1
     end
     assert_select ".amber_look", 4
@@ -108,7 +110,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "ul.cpw_list > li.cpw_row", text: /Gala dress/
-    assert_select ".amber_mannequin", 0
+    assert_select ".amber_mannequin", 1
+    assert_select ".amber_mannequin_carousel .swiper-slide", 4
   end
 
   def test_signed_in_dashboard_offers_a_look_for_today
