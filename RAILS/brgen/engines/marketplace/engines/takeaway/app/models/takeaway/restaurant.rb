@@ -67,7 +67,12 @@ class Takeaway::Restaurant < ApplicationRecord
             allow_nil: true
 
   scope :active, -> { where(active: true) }
-  scope :publicly_visible, -> { active.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
+  # A kitchen goes with its owner's account and with a shop moderators removed.
+  scope :publicly_visible, lambda {
+    removed_stores = Marketplace::Store.unscoped.where.not(removed_at: nil).select(:id)
+    active.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil })
+          .and(where(marketplace_store_id: nil).or(where.not(marketplace_store_id: removed_stores)))
+  }
   scope :popular, -> { order(rating: :desc, updated_at: :desc, id: :desc) }
   scope :near, ->(lat, lng, radius_km = 5) { nearby(lat, lng, radius_km) }
 
@@ -111,14 +116,15 @@ class Takeaway::Restaurant < ApplicationRecord
   # An order for later is still allowed while the kitchen is shut — that is
   # most of what scheduling is for — but only for a time the kitchen is open.
   # With no hours recorded the kitchen has said nothing about when it cooks, so
-  # `active` alone decides: most restaurants have no hours yet, and refusing
+  # being listed alone decides: most restaurants have no hours yet, and refusing
   # their orders would empty the vertical.
   def accepting_orders?(scheduled_for: nil)
-    return active? unless hours_known?
+    return false unless self.class.publicly_visible.exists?(id:)
+    return true unless hours_known?
     return open_now? if scheduled_for.blank?
 
     moment = Time.zone.parse(scheduled_for.to_s)
-    active? && moment.present? && Takeaway::OpeningHour.open_at?(id, moment)
+    moment.present? && Takeaway::OpeningHour.open_at?(id, moment)
   rescue ArgumentError
     false
   end

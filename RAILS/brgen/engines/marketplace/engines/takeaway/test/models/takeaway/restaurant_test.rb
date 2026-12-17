@@ -64,4 +64,23 @@ class Takeaway::RestaurantTest < ActiveSupport::TestCase
     assert_not restaurant.valid?
     assert_includes restaurant.errors[:cover], I18n.t("takeaway.cover_image_too_large")
   end
+
+  test "a kitchen whose shop was removed, or whose owner is leaving, is not listed and takes no orders" do
+    ActsAsTenant.with_tenant(@city) do
+      owner = User.strict_loading(false).create!(email_address: "removed_kitchen@brgen.no", password: "password123", city: @city)
+      store = Marketplace::Store.create!(owner:, name: "Removed kitchen shop", vertical: "restaurants", city: @city, active: true)
+      kitchen = Takeaway::Restaurant.create!(user: owner, marketplace_store: store, name: "Removed kitchen", address: "Torget 2",
+                                             cuisine_type: "Norwegian", city: @city, active: true)
+      assert kitchen.accepting_orders?
+      assert_includes Takeaway::Restaurant.publicly_visible, kitchen
+
+      store.update_columns(removed_at: Time.current)
+      refute kitchen.accepting_orders?
+      refute_includes Takeaway::Restaurant.publicly_visible, kitchen
+
+      store.update_columns(removed_at: nil)
+      owner.update_columns(deletion_scheduled_at: 30.days.from_now)
+      refute kitchen.accepting_orders?
+    end
+  end
 end
