@@ -83,6 +83,36 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
     refute_includes captured.last, "Unrelated private dress"
   end
 
+  test "MASTER may recommend only admitted wardrobe IDs" do
+    owner = User.strict_loading(false).create!(email_address: "stylist-selection@example.test", password: "password")
+    other = User.strict_loading(false).create!(email_address: "stylist-other-selection@example.test", password: "password")
+    coat = owner.items.create!(title: "Blue coat", category: "Outerwear")
+    dress = other.items.create!(title: "Private dress", category: "Dresses")
+    master = User.master_bot
+
+    fake = Object.new
+    fake.define_singleton_method(:reply) { |**| "Wear the coat.\nAMBER_ITEMS: #{coat.id}" }
+    Shared::MasterMessenger.stub(:new, fake) do
+      message = owner.sent_messages.create!(recipient: master, body: "/style What should I wear?")
+      assert_difference -> { owner.recommendations.count }, 1 do
+        MasterMessageReplyJob.new.perform(message.id)
+      end
+    end
+    recommendation = Amber::HomeLooks.stylist_recommendation(owner)
+    assert_equal [coat.id], recommendation.metadata.fetch("item_ids")
+    assert_equal ["Blue coat"], Amber::HomeLooks.stylist_garments(owner, recommendation).map(&:title)
+    assert_empty Amber::HomeLooks.stylist_garments(other, recommendation)
+    assert_equal "Wear the coat.", master.sent_messages.where(recipient: owner).order(:id).last.body
+
+    fake.define_singleton_method(:reply) { |**| "Try this.\nAMBER_ITEMS: #{dress.id}" }
+    Shared::MasterMessenger.stub(:new, fake) do
+      message = owner.sent_messages.create!(recipient: master, body: "/style Another option?")
+      assert_no_difference -> { owner.recommendations.count } do
+        MasterMessageReplyJob.new.perform(message.id)
+      end
+    end
+  end
+
   test "does nothing for messages that are not addressed to MASTER" do
     user = User.strict_loading(false).create!(
       email_address: "ordinary-job-user@example.test", password: "password"
