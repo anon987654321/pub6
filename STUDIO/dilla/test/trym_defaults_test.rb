@@ -9,7 +9,7 @@ require "json"
 # number while the machine plays another), a boot style can name a pattern key
 # the tables do not carry (silence rather than a wrong note), and the master
 # chain can drift into randomized saturation that reads as unusable. Boot
-# selects a random playable style, so the panel contract is now sync-driven:
+# selects a fixed playable style, so the panel contract is now sync-driven:
 # every control is written from engine state at boot and mapped back on input.
 #
 # This reads the source as text and asserts they agree. It never runs
@@ -107,7 +107,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "kick:Tone.mtof(24+Number(kit.kick.tune))"
     assert_includes js, 'const httpPage=location.protocol==="http:"||location.protocol==="https:";'
     assert_match(/const trymAudioProfileReady=!httpPage\|\|location\.origin==="null"\s*\?Promise\.resolve\(\)/, js)
-    assert_includes js, 'if((!httpPage||location.origin==="null")&&!fileClockConfigured)'
+    assert_includes js, 'if((!httpPage||location.origin==="null")&&!fileClockConfigured||st_.audioReset)'
     assert_includes js, 'Tone.setContext(new Tone.Context({context:native,clockSource:"timeout",lookAhead:.15,updateInterval:.025}));'
   end
 
@@ -566,8 +566,10 @@ end
 class TestTrymPlaybackRecovery < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   JS = File.join(ROOT, "dilla", "trym", "trym.html")
+  HTML = JS
   CSS = JS
 
+  def html = File.read(HTML)
   def js = File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")
   def css = File.read(CSS)
 
@@ -593,7 +595,7 @@ class TestTrymPlaybackRecovery < Minitest::Test
   end
 
   def test_reverb_failure_stays_bypassed_after_later_fx_updates
-    assert_includes js, "graph.ready.then(ok=>{reverbReady=ok;applyFX();}).catch("
+    assert_includes js, "graph.ready.then(ok=>{if(liveGraph!==graph||Tone.getContext().rawContext!==context)return;reverbReady=ok;applyFX();}).catch("
     assert_includes js, "if(fxRev)fxRev.wet.value=reverbReady?1:0;"
     assert_includes js, "if(!reverbReady&&revSend)revSend.gain.value=0;"
   end
