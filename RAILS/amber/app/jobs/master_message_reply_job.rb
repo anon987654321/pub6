@@ -18,7 +18,10 @@ class MasterMessageReplyJob < ApplicationJob
       session_key: "amber:#{[ sender_id, master_id ].sort.join("-")}", channel: "amber-messenger",
       **stylist_options(candidates)
     )
-    return if reply.blank?
+    if reply.blank?
+      publish_stylist(message.sender, I18n.t("home.mannequin.unavailable"), nil) if candidates && latest_style_request?(message)
+      return
+    end
 
     master = message.recipient
     return master.sent_messages.create!(recipient: message.sender, body: reply) if candidates.nil?
@@ -28,8 +31,7 @@ class MasterMessageReplyJob < ApplicationJob
 
     master.sent_messages.create!(recipient: message.sender, body: answer)
     # A later question wins even if this provider response arrives out of order.
-    return unless Message.between(message.sender, master).where(sender_id: sender_id)
-      .where("LOWER(body) LIKE ?", "/style %").maximum(:id) == message.id
+    return unless latest_style_request?(message)
 
     recommendation = if ids.any?
       message.sender.recommendations.create!(
@@ -42,9 +44,14 @@ class MasterMessageReplyJob < ApplicationJob
 
   private
 
+  def latest_style_request?(message)
+    Message.between(message.sender, message.recipient).where(sender_id: message.sender_id)
+      .where("LOWER(body) LIKE ?", "/style %").maximum(:id) == message.id
+  end
+
   # Only an explicit style request from a real account admits wardrobe metadata.
   def stylist_candidates(message)
-    return if message.sender.guest? || !message.body.match?(/\A\/style\s+\S/i)
+    return if message.sender.guest? || !message.body.match?(/\A\/style +\S/i)
 
     message.sender.items.in_rotation.recent.limit(40).pluck(:id, :title, :category, :color)
   end
