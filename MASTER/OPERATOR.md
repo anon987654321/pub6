@@ -455,8 +455,13 @@ Set `MASTER_COUNCIL_MODELS=ollama:first,ollama:second,ollama:third` to route
 specialists to three distinct installed model names on the local daemon.
 Without it, /fix discovers three local Ollama tags with distinct reported
 weight digests, preferring weights other than the lead. If fewer than three
-are available, one model may supply advisory roles; consequential acceptance
-still requires separate reviewers. Discovery metadata does not prove model
+are available, as over a relay, the personas still debate the final diff on the
+lead model. Its REJECT sends the patch back for revision; its KEEP is not
+independent, so consequential acceptance still requires separate reviewers.
+The exchange prints one `council0:` line per utterance, each naming a problem
+and its solution, and an interactive terminal also speaks it with a local voice
+(MASTER_TTS=0 silences it). A small change outside the rules below prints
+`council0: not convened` with the reason. Discovery metadata does not prove model
 independence, local execution or rendered and listening evidence.
 MASTER_DISCOVER_LOCAL_MODELS=0 disables automatic lead and council discovery.
 An explicit /fix also probes installed local leads when none is configured;
