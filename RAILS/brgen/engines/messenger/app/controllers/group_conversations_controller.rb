@@ -40,15 +40,9 @@ class GroupConversationsController < ApplicationController
   # one of four names should not throw away the other three, and the group page
   # shows who actually joined.
   def resolve_usernames(raw)
-    names = raw.to_s.split(",").map { |name| name.strip.downcase }.reject(&:empty?).first(Conversation::MAX_GROUP_PARTICIPANTS)
-    return [] if names.empty?
-
-    User.messageable.where(username: names).reject { |user| blocked_either_way?(user) }
-  end
-
-  def blocked_either_way?(other)
-    return false unless Current.user.respond_to?(:blocking?)
-
-    Current.user.blocking?(other) || (other.respond_to?(:blocking?) && other.blocking?(Current.user))
+    names = raw.to_s.split(",").map { |name| name.strip.downcase }.reject(&:empty?)
+    # The creator takes one of the group's places.
+    names = names.first(Conversation::MAX_GROUP_PARTICIPANTS - 1)
+    User.messageable.unblocked_with(Current.user).where(username: names).where.not(id: Current.user.id).to_a
   end
 end

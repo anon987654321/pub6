@@ -13,10 +13,12 @@ class StoryRepliesController < ApplicationController
     # and a reply box that still works after the sweep is a promise broken
     # quietly.
     story = Story.alive.find(params[:story_id])
-    author = User.messageable.find(story.user_id)
+    return redirect_to(stories_path, alert: t("flash.story_reply_self")) if story.user_id == Current.user.id
 
-    return redirect_to(stories_path, alert: t("flash.story_reply_self")) if author.id == Current.user.id
-    return redirect_to(stories_path, alert: t("flash.user_not_found")) if blocked_either_way?(author)
+    author = User.messageable.find(story.user_id)
+    unless User.unblocked_with(Current.user).exists?(author.id)
+      return redirect_to(stories_path, alert: t("flash.user_not_found"))
+    end
 
     # A stranger's first words are a message request, as from a profile or the
     # nearby list: a public story is not an open door into someone's inbox.
@@ -32,13 +34,5 @@ class StoryRepliesController < ApplicationController
     else
       redirect_to story_path(story), alert: t("flash.story_reply_failed")
     end
-  end
-
-  private
-
-  def blocked_either_way?(other)
-    return false unless Current.user.respond_to?(:blocking?)
-
-    Current.user.blocking?(other) || (other.respond_to?(:blocking?) && other.blocking?(Current.user))
   end
 end

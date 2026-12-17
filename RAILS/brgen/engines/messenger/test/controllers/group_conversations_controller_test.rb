@@ -52,6 +52,19 @@ class GroupConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, group.participants.count
   end
 
+  test "the creator counts towards the limit, and is not company for themselves" do
+    names = Array.new(Conversation::MAX_GROUP_PARTICIPANTS) { |index| create_user("grp_full#{index}").username }
+    sign_in_as(@founder)
+
+    post groups_path, params: { name: "Full", usernames: names.join(",") }
+    assert_equal Conversation::MAX_GROUP_PARTICIPANTS, Conversation.order(:id).last.participants.count
+
+    @friend.block!(@founder)
+    [ @founder, @friend ].each do |alone|
+      assert_no_difference(-> { Conversation.count }) { post groups_path, params: { usernames: alone.username } }
+    end
+  end
+
   test "a group with nobody in it is refused" do
     sign_in_as(@founder)
 

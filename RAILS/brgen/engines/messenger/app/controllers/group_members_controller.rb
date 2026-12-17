@@ -21,7 +21,7 @@ class GroupMembersController < ApplicationController
 
   def create
     user = member_to_add
-    if user.blank? || blocked_either_way?(user)
+    if user.blank?
       redirect_to conversation_path(@group), alert: t("flash.user_not_found")
       return
     end
@@ -67,14 +67,9 @@ class GroupMembersController < ApplicationController
 
   # The picker posts an id; a typed username still works without it.
   def member_to_add
-    return User.messageable.find_by(id: params[:user_id]) if params[:user_id].present?
+    people = User.messageable.unblocked_with(Current.user)
+    return people.find_by(id: params[:user_id]) if params[:user_id].present?
 
-    User.messageable.find_by(username: params[:username].to_s.strip.downcase)
-  end
-
-  def blocked_either_way?(other)
-    return false unless Current.user.respond_to?(:blocking?)
-
-    Current.user.blocking?(other) || (other.respond_to?(:blocking?) && other.blocking?(Current.user))
+    people.find_by(username: params[:username].to_s.strip.downcase)
   end
 end

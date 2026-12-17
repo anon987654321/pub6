@@ -101,8 +101,8 @@ class Conversation < ApplicationRecord
 
   # as_request: the thread opens as a message request for b unless b already
   # knows a (see .known_to?). Only the people picker and a profile's message
-  # button ask for it; a dating match, an order, a story reply, an invite link
-  # and a nearby chat each carry their own reason to talk.
+  # button, and a story reply, ask for it; a dating match, an order, an invite
+  # link and a nearby chat each carry their own reason to talk.
   def self.find_or_create_direct(a, b, as_request: false)
     tenant = ActsAsTenant.current_tenant
     if tenant.nil? && Current.domain.present?
@@ -204,10 +204,6 @@ class Conversation < ApplicationRecord
   def view_once? = disappearing_duration == 0
   def ephemeral? = disappearing_messages? || view_once?
 
-  # A view-once message goes the next time the thread is opened after every
-  # person it was sent to has read it. Expiry is the same unsend the timer uses,
-  # so search, forwarding and the preview all stop seeing it. Bots never read,
-  # so they are not waited for.
   # One extra row answers whether an older page exists without a COUNT.
   def history_page(before: 0)
     scope = messages.for_thread_render
@@ -216,6 +212,10 @@ class Conversation < ApplicationRecord
     [ page.first(Message::HISTORY_PAGE).reverse, page.size > Message::HISTORY_PAGE ]
   end
 
+  # A view-once message goes the next time the thread is opened after every
+  # person it was sent to has read it. Expiry is the same unsend the timer uses,
+  # so search, forwarding and the preview all stop seeing it. Bots never read,
+  # so they are not waited for.
   def expire_read_messages!
     return unless view_once?
 
