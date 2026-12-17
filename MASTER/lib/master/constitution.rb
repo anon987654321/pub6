@@ -359,7 +359,7 @@ module Master
     def agent_contract(path, existing: "")
       header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
       # Preserve repository-specific recovery notes in the MASTER card.
-      suffix = if path == "MASTER/AGENTS.md"
+      suffix = if %w[MASTER/AGENTS.md MASTER/GLM.md].include?(path)
                  existing.include?(ENTRY_END) ? existing.split(ENTRY_END, 2).last.delete_prefix("\n") : "\n#{existing}"
                else
                  ""
