@@ -14,6 +14,7 @@ class HomeController < ApplicationController
       return
     end
 
+    @stylist_recommendation = Amber::HomeLooks.stylist_recommendation(Current.user)
     items = Current.user.items
     @items_count = items.count
     @joy_count = items.joy.count
