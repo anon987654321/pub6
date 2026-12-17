@@ -254,6 +254,9 @@ module Studio
         validate_model_directory_name(env, report)
         validate_descriptor_text(env, report)
         validate_training_destination(env, report)
+        if report["subject"] == "merethe" && [env["REPLICATE_DESTINATION"], env["REPLICATE_MODEL"]].any? { |value| value.to_s.split(":").first.to_s.end_with?("/wenche-flux") }
+          block(report, "model_provenance", "Resolve ambiguous legacy model destination before training or generation")
+        end
 
         model = env["MODEL"].to_s
         validate_local_manifest(report, directory, model) if model.match?(/\A[a-zA-Z0-9_.-]{1,96}\z/)

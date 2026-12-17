@@ -25,6 +25,28 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     assert_match(/consent is missing/, error.message)
   end
 
+  def test_training_requires_independent_holdouts_before_packaging
+    require_relative "../quality"
+    Dir.mktmpdir do |root|
+      validator = Object.new
+      validator.define_singleton_method(:validate_subject) { |_name| { "training_ready" => true } }
+      runner = Studio::Lora::Training::Runner.new(client: Object.new, validator:, root:)
+      error = assert_raises(Studio::Lora::Training::Error) { runner.send(:preflight_subject!, "johann") }
+      assert_match(/evaluation preflight blocked/, error.message)
+    end
+  end
+
+  def test_cli_selects_multiple_explicit_subjects
+    runner = Object.new
+    runner.define_singleton_method(:run) do |subjects:, **|
+      raise "unexpected subjects" unless subjects == %w[johann ragnhild]
+      { "status" => "TRAINED_NEEDS_LIKENESS_REVIEW" }
+    end
+    Studio::Lora::Training::Runner.stub(:new, runner) do
+      assert_equal 0, Studio::Lora::Training.run_cli(%w[--subject johann --subject ragnhild --approve-spend-usd 5])
+    end
+  end
+
   def test_unknown_and_duplicate_subjects_are_refused
     runner = Studio::Lora::Training::Runner.new(client: Object.new, validator: Object.new, root: Dir.pwd)
 
@@ -54,8 +76,10 @@ class TestStudioLoraTrainingRunner < Minitest::Test
       dataset = write_canonical_training_fixture(root)
       runner, fake_picture = build_canonical_plan_runner(root, dataset)
 
-      package = Studio::Visual::IdeaPicture.stub(:new, ->(**_arguments) { fake_picture }) do
-        runner.send(:prepare_subject!, "johann")
+      package = runner.stub(:require_training_review!, true) do
+        Studio::Visual::IdeaPicture.stub(:new, ->(**_arguments) { fake_picture }) do
+          runner.send(:prepare_subject!, "johann")
+        end
       end
 
       standard = Studio::Lora::Training::STANDARD.fetch("replicate")

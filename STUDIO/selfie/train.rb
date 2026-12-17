@@ -180,7 +180,7 @@ module Studio
                                      measured_seconds: measured_seconds, spend_state: spend_state,
                                      maximum_seconds: maximum_seconds),
             "results" => results,
-            "next_step" => "Compare each candidate model against that subject's approved source photographs. Set LIKELINESS_REVIEWED_VERSION only after human approval."
+            "next_step" => "Compare candidates against independent holdouts; approve the exact model version and review receipt SHA-256 only after full-size human review."
           }
         end
 
@@ -379,10 +379,21 @@ module Studio
 
         def preflight_subject!(subject)
           report = @validator.validate_subject(subject)
-          return if report["training_ready"] == true
+          unless report["training_ready"] == true
+            blockers = Array(report["blockers"]).map { |item| item["detail"] || item["id"] }
+            raise Error, "#{subject} training preflight blocked: #{blockers.join("; ")}"
+          end
+          require_training_review!(subject)
+        end
 
-          blockers = Array(report["blockers"]).map { |item| item["detail"] || item["id"] }
-          raise Error, "#{subject} training preflight blocked: #{blockers.join("; ")}"
+        def require_training_review!(subject)
+          require_relative "quality"
+          Studio::Lora::Quality.evaluation_files(subject:, root: @root)
+          consent = Studio::Lora::Consent.validate(subject:, subject_directory: File.join(@root, subject),
+                                                   action: :likeness_review, required_sources: ["evaluation_photographs"])
+          raise Error, "#{subject} likeness-review consent is missing or invalid" unless consent["valid"] == true
+        rescue Studio::Lora::Quality::Error => error
+          raise Error, "#{subject} evaluation preflight blocked: #{error.message}"
         end
 
         def subject_training_configuration(subject)
@@ -749,7 +760,7 @@ module Studio
         OptionParser.new do |parser|
           parser.banner = "Usage: ruby STUDIO/selfie/train.rb [--all | --subject NAME] --approve-spend-usd USD [--timeout SECONDS]"
           parser.on("--all", "preflight and train the declared batch sequentially") { options[:all] = true }
-          parser.on("--subject NAME", "train one subject after its full private preflight") { |value| options[:subjects] << value }
+          parser.on("--subject NAME", "select a subject (repeat for a batch)") { |value| options[:subjects] << value }
           parser.on("--approve-spend-usd USD", "required total spend ceiling for this batch") { |value| options[:approve_spend_usd] = value }
           parser.on("--timeout SECONDS", Integer, "maximum wait per training, further limited by the approved budget") { |value| options[:timeout] = value }
         end.parse!(argv)
