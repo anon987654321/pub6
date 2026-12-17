@@ -2628,6 +2628,8 @@
     }
   },
   "rigs": {
+    "club": {"name":"Club - concrete room, hard pump","extends":"basement","delay":{"time_div":0.75,"feedback":0.3,"lowpass":2600,"throw_chords":0.1,"throw_melody":0.14},"reverb":{"size":0.36,"level_drums":0.05,"level_chords":0.14,"level_melody":0.12},"sidechain":{"amount":0.6,"release_ms":140},"master":{"width":1.6,"reference_lufs":-11.5}},
+    "club_dub": {"name":"Club - dub chamber","extends":"basement","delay":{"time_div":0.75,"feedback":0.5,"lowpass":2000,"throw_chords":0.32,"throw_melody":0.3},"reverb":{"size":0.6,"level_drums":0.07,"level_chords":0.26,"level_melody":0.24},"sidechain":{"amount":0.55,"release_ms":150},"master":{"width":1.7,"reference_lufs":-12.0}},
     "dilla_night": {
       "name": "Dilla Night - vinyl bed, dub throws, plate",
       "vinyl": {

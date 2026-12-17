@@ -48,7 +48,7 @@ assert(profile.name===(expected?"catalogue":"embedded"),"incorrect profile");
 console.log("profile origin checks: "+origins.length);
 
  // Strict graph mock: reject undefined instrument and connection endpoints.
-const graphRanges=[["const PARAMS=","window.trymConsoleSink="],["const TRYM_AUDIO_FALLBACK=","function resolveTRYMAudioProfile"],["const DRUM_MACHINES=","const DRUM_PATTERNS="],["const MIRROR=","// Written for TRYM:"],["const PATCH_CATALOGUE=","const TECHNO_PRESETS="],["function createDefaultFX(","const DENSITIES="],["function createRecordingStage(","function applyFX("]];
+const graphRanges=[["const PARAMS=","window.trymConsoleSink="],["const TRYM_AUDIO_FALLBACK=","function resolveTRYMAudioProfile"],["const DRUM_MACHINES=","const DRUM_PATTERNS="],["const MIRROR=","// dilla.rb's approach note."],["const PATCH_CATALOGUE=","const TECHNO_PRESETS="],["function createDefaultFX(","const DENSITIES="],["function createRecordingStage(","function applyFX("]];
 const graphFixture=`
 let httpPage=true;const location={origin:"https://example.test"};
 const edges=[];

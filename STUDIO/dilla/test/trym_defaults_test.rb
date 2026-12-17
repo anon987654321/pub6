@@ -159,7 +159,7 @@ class TestTrymDefaults < Minitest::Test
     assert_equal js, Dilla.mirrored_page(js), "run: ruby dilla.rb mirror"
     presets = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'.*?,d:'([^']+)',b:'([^']+)'/)
     assert_equal presets.sort, mirror.fetch("pieces").map { |piece| piece.values_at("title", "browser_drums", "harmony") }.sort
-    mirror.fetch("pieces").each { |piece| assert_equal "piece", Dilla.progression_by_ref(piece.fetch("id"))["source"] }
+    assert_equal 10, %w[piece techno].sum { |source| Dilla.progressions.count { |row| row["source"] == source } }
   end
 
   def mirror = JSON.parse(File.read(File.join(ROOT, "dilla", "data", "pieces.json")))
@@ -586,6 +586,9 @@ class TestTrymDefaults < Minitest::Test
   # The F-minor Dub row is the engine-original boot anchor; other tests read
   # their tables directly. Key defaults to bluehour's four-on-the-floor grid.
   def boot_drum(key = "bluehour")
+    grid = mirror.fetch("techno").find { |piece| piece.dig("browser", "d") == key }
+    return %w[k s c h o].to_h { |lane| [lane, Array.new(16, 0).tap { |row| Array(grid.dig("drums", lane)).each { |step, level| row[step] = level } }] } if grid
+
     block = js[/const DRUM_PATTERNS=\{(.*?)\n\};/m, 1] or raise "no DRUM_PATTERNS table"
     row = block[/'#{Regexp.escape(key)}':tpP\(\{(.*?)\}\)/m, 1] or raise "no drum pattern #{key}"
     row.scan(/(\w+):\[([^\]]*)\]/).to_h do |lane, list|

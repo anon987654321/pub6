@@ -102,7 +102,7 @@ module Dilla
   end
 
   def voices
-    @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"))
+    @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"), mirror_data.fetch("club_voices"))
   end
 
   def piece_progressions
@@ -115,18 +115,38 @@ module Dilla
     end
   end
 
+  TECHNO_LANES = { "k" => "kick", "s" => "snare", "c" => "soulclap", "h" => "hats", "o" => "open_hat" }.freeze
+
+  def techno_progressions
+    mirror_data.fetch("techno").map do |piece|
+      steps = piece["segments"] ? piece["segments"].sum { |segment| segment.fetch("steps") } : [piece.fetch("steps"), 32].max
+      drums = piece.fetch("drums").to_h { |lane, hits| [TECHNO_LANES.fetch(lane), hits] }
+      piece.merge("source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16, "bars" => steps / 16,
+                  "score_bars" => piece["bars"], "drum_grid" => drums, "groove" => "on_grid",
+                  "voices" => { "keys" => piece.fetch("voice"), "pads" => piece.fetch("pad"), "bass" => "club_bass" },
+                  "feel" => { "swing" => 50.0 + piece.fetch("swing") * 0.08 })
+    end
+  end
+
+  # A one-pedal track has no chord names; its key names the single harmony.
+  def techno_symbols(piece)
+    return piece["segments"].map { |segment| segment.fetch("symbol") } if piece["segments"]
+
+    ["#{piece.fetch('bass').first.last.delete('0-9')}m7"]
+  end
+
   # Writes data/pieces.json into dilla.html, which must work as one file with nothing beside it.
   def mirrored_page(page)
-    data = mirror_data.slice("voices", "pieces")
-    lines = data.fetch("pieces").map { |piece| JSON.generate(piece) }
-    block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},\"pieces\":[\n#{lines.join(",\n")}\n]};\n"
+    data = mirror_data.slice("voices", "pieces", "techno")
+    lists = %w[pieces techno].map { |name| "\"#{name}\":[\n#{data.fetch(name).map { |piece| JSON.generate(piece) }.join(",\n")}\n]" }
+    block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},#{lists.join(',')}};\n"
     page.sub(%r{(// pieces:begin[^\n]*\n).*?(?=// pieces:end)}m) { "#{Regexp.last_match(1)}#{block}" }
   end
 
   def mirror_page
     path = File.join(ENGINE_ROOT, "dilla.html")
     atomic_write(path, mirrored_page(File.read(path)))
-    puts "dilla: #{mirror_data.fetch('pieces').length} pieces -> #{path}"
+    puts "dilla: #{mirror_data.values_at('pieces', 'techno').sum(&:length)} pieces -> #{path}"
   end
 
   def showcase_data
@@ -145,7 +165,7 @@ module Dilla
       base = catalogue.fetch("progressions").map { |p| p.merge("source" => "engine") }
       rec = recovered.fetch("progressions").reject { |p| verified_ids.include?(p["id"]) }
                     .map { |p| p.merge("source" => "recovered") }
-      verified.concat(charts).concat(studies).concat(base).concat(rec).concat(piece_progressions)
+      verified.concat(charts).concat(studies).concat(base).concat(rec).concat(piece_progressions).concat(techno_progressions)
     end
   end
 
@@ -1304,6 +1324,7 @@ module Dilla
     # ahead of the kick-anchored grid — exactly where the straight grid
     # sits once the kick is nudged late.
     def build_melodic(plan, loop_bars, bar_count)
+      return techno_note_events(bar_count) if @progress["source"] == "techno"
       return piece_events(bar_count) if @progress["source"] == "piece"
 
       voicer = Voicer.new(Dilla.theory)
@@ -1348,6 +1369,56 @@ module Dilla
       end
       piece_tune(out[:melody], bar_count * 16)
       out.transform_values { |events| glide_marks(events) }
+    end
+
+    # Club notes sit on the grid: short stabs, a pedal between the kicks, and
+    # an acid line that slides into the sixth step of each half bar.
+    def techno_note_events(bar_count)
+      out = { chord: [], bass: [], melody: [] }
+      grid = techno_grid
+      previous = nil
+      (bar_count * 16).times do |tick|
+        time = tick * @groove.sixteenth_s
+        note = grid[:bass][tick % grid[:bass].length]
+        out[:bass] << Event.new(time, @groove.sixteenth_s * 1.4, :bass, note_midi(note), 0.8, { "voice" => "club_bass" }) if note
+        notes = grid[:keys][tick % grid[:keys].length]
+        if notes
+          keys = notes.map { |name| note_midi(name) }
+          slide = @progress["voice"] == "club_acid" && tick % 8 == 5 && previous ? { "glide_from" => previous } : {}
+          accent = [1, 13].include?(tick % 16) ? 0.78 : 0.62
+          out[:melody] << Event.new(time, @groove.sixteenth_s * (@progress["voice"] == "club_acid" ? 1.8 : 1.3), :melody, keys.last, accent, slide) if keys.length == 1
+          out[:chord] << Event.new(time, @groove.sixteenth_s * 1.3, :chord, keys, accent, {}) if keys.length > 1
+          previous = keys.last
+        end
+        pads = grid[:pads][tick % grid[:pads].length]
+        out[:chord] << Event.new(time, @groove.sixteenth_s * pads[1] * 0.97, :chord, pads[0].map { |name| note_midi(name) }, 0.26, { "voice" => @progress.fetch("pad") }) if pads
+      end
+      out
+    end
+
+    def techno_grid
+      return segment_grid if @progress["segments"]
+
+      steps = @progress.fetch("steps")
+      spread = ->(pairs) { Array.new(steps).tap { |row| pairs.each { |step, value| row[step] = value } } }
+      keys = spread.call(@progress.fetch("keys"))
+      keys *= 2 if @progress["answers"]
+      Array(@progress["answers"]).each { |step, note| keys[step] ||= [note] }
+      starts = @progress.fetch("pads").map(&:first)
+      pads = spread.call(@progress.fetch("pads").each_with_index.map { |(step, notes), index| [step, [notes, (starts[index + 1] || steps) - step]] })
+      { bass: spread.call(@progress.fetch("bass")), keys:, pads: }
+    end
+
+    def segment_grid
+      grid = { bass: [], keys: [], pads: [] }
+      @progress.fetch("segments").each do |segment|
+        segment.fetch("steps").times do |step|
+          grid[:bass] << (segment.fetch("bass") if @progress.fetch("pulse").include?(step))
+          grid[:keys] << ([segment.fetch("keys").fetch(@progress.fetch("figure").fetch(step / 2))] if step.even?)
+          grid[:pads] << ([segment.fetch("pads"), segment.fetch("steps")] if step.zero?)
+        end
+      end
+      grid
     end
 
     def piece_chords(events, segment, tick, steps)
@@ -1958,7 +2029,8 @@ module Dilla
         phase = layer[3]
         layer[3] = (phase + step) % 1.0
         value = case layer[0]
-                when "triangle" then 4.0 * (phase - 0.5).abs - 1.0
+                when "sine" then Math.sin(2.0 * Math::PI * phase)
+               when "triangle" then 4.0 * (phase - 0.5).abs - 1.0
                 when "square" then (phase < 0.5 ? 1.0 : -1.0) + edge(phase, step) - edge((phase + 0.5) % 1.0, step)
                 else 2.0 * phase - 1.0 - edge(phase, step)
                 end
@@ -1988,7 +2060,7 @@ module Dilla
         return rest * (1.0 - 0.4 * [(seconds - 0.9) / 2.3, 1.0].min)
       end
       rest = [@voice.fetch("floor").to_f, target * @voice.fetch("hold").to_f].max
-      top = [9000.0, rest + target * @voice.fetch("sweep").to_f * (0.5 + vel * 0.5)].min
+      top = [9000.0, rest + @voice.fetch("lift", 0).to_f + target * @voice.fetch("sweep").to_f * (0.5 + vel * 0.5)].min
       opening = @voice.fetch("attack").to_f * 1.5
       return rest + (top - rest) * seconds / opening if seconds < opening
 
@@ -3286,7 +3358,7 @@ module Dilla
     groove_profile, swing = resolve_plan_groove(opts, style, prog)
     performer = resolve_plan_performer(opts)
     {
-      progression: prog, drums: picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
+      progression: prog, drums: prog["drum_grid"] ? prog["id"] : picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
       bpm: bpm, bars: bars, profile: groove_profile, swing: swing, performer_id: performer,
       arrangement: arrangement, form: form,
       vcs: (opts.vcs || 0.54).to_f.clamp(0.0, 1.0),
@@ -3297,6 +3369,7 @@ module Dilla
 
   # A mirrored piece names its own drums, pocket and keys, and plays no sampled record.
   def piece_style(style, prog)
+    return style.reject { |key, _| key == "sample_loop" }.merge(prog.slice("kit", "rig"), "groove_profile" => "on_grid", "sonitex" => "subtle", "voice" => prog.fetch("voice")) if prog["source"] == "techno"
     return style unless prog["source"] == "piece"
 
     style.reject { |key, _| key == "sample_loop" }
@@ -3413,7 +3486,7 @@ module Dilla
     rigs = catalogue.fetch("rigs")
     rig = rigs.fetch(plan[:rig])
     rig = rigs.fetch(rig.fetch("extends")).merge(rig) if rig.key?("extends")
-    drums_cfg = catalogue.fetch("drum_patterns").fetch(plan[:drums])
+    drums_cfg = plan[:progression]["drum_grid"] || catalogue.fetch("drum_patterns").fetch(plan[:drums])
     [plan, performer, groove, kit, voice, rig, drums_cfg]
   end
 
