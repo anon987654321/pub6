@@ -1304,4 +1304,8 @@ At base `8a14f414`, `rake test` in MASTER ran 1,104 tests and 10,502 assertions 
 
 After extracting browser status handling from the command dispatcher, `ruby MASTER/test/test_web.rb` passed 50 tests and 680 assertions with no failures, errors or skips. `ruby MASTER/bin/master check MASTER` exited 0 with zero findings across 194 measured files and 34 intentional fixtures.
 
+After integrating PR #110 at `16db87e5`, the focused exact-byte release migration test passed 1 test and 67 assertions. The previous maintenance-script mismatch no longer reproduces in that test. Current native release acceptance remains open.
+
+The web contract now checks the shared 3,800-point field specified by constitution v1.6.10 for both rendering paths. `ruby MASTER/test/test_web.rb` passed 50 tests and 683 assertions with no failures, errors or skips. This checks the served source contract. Rendered acceptance remains open.
+
 Receipts live in commit messages and Git history (`git log -- MASTER`).

@@ -27,6 +27,8 @@ At base `8a14f414`, `BUNDLE_FROZEN=true bundle check` exited 0 in Brgen, Amber, 
 
 `ruby RAILS/test/run_all.rb` exited 0 with 131 contract files, 656 runs and zero red files. MASTER Rails `bin/ci` passed both steps, including 6 integration tests and 49 assertions. Amber and Brgen CI found formatting offenses in three files. After correction, focused RuboCop exited 0 across all three. The other full app CI lanes and live acceptance remain open.
 
+The local BSDPorts `bin/ci` run started at `8a14f414` exited 0 with all 15 steps passing, including 285 app tests and 2 system tests. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
+
 - `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
 - `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
 
