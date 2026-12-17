@@ -1992,6 +1992,75 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  # A second path to one SQLite file has a second journal. On 2026-12-17 a
+  # rollback replayed a stale one and damaged the live database.
+  def with_staged_release
+    Dir.mktmpdir do |dir|
+      home = File.realpath(dir)
+      FileUtils.mkdir_p(%W[#{home}/city/app/storage #{home}/city/__shared #{home}/src/city/storage #{home}/src/__shared])
+      File.write("#{home}/city/app/REVISION", "b" * 40)
+      File.write("#{home}/city/app/storage/production.sqlite3", "rows")
+      File.write("#{home}/city/app/storage/production.sqlite3-wal", "unfinished")
+      File.write("#{home}/src/city/REVISION", "a" * 40)
+      File.write("#{home}/src/city/storage/.keep", "")
+      system("tar", "-czf", "#{home}/app.tgz", "-C", "#{home}/src", "city", "__shared", exception: true)
+      subject = remote_subject("city", home)
+      script = nil
+      subject.define_singleton_method(:remote) { |text| script = text }
+      subject.send(:stage)
+      script = script.gsub("#{home}/app.tgz", "/upload/app.tgz").gsub("/upload/", "#{home}/")
+      output, status = run_remote(script, home)
+      assert status.success?, output
+      yield home, subject
+    end
+  end
+
+  def assert_one_storage(home)
+    real = Dir["#{home}/city/**/storage"].reject { |path| File.symlink?(path) }
+    assert_equal ["#{home}/city/app/storage"], real
+    assert_equal 1, File.stat("#{home}/city/app/storage/production.sqlite3").nlink
+    assert_equal "unfinished", File.read("#{home}/city/app/storage/production.sqlite3-wal")
+  end
+
+  def test_storage_is_one_directory_through_stage_swap_and_restore
+    with_staged_release do |home, subject|
+      assert_equal "rows", File.read("#{home}/city/release.new/app/storage/production.sqlite3")
+      assert_one_storage(home)
+      { swap_script: "a" * 40, restore_script: "b" * 40 }.each do |step, revision|
+        output, status = run_remote(subject.send(step), home)
+        assert status.success?, output
+        assert_equal revision, File.read("#{home}/city/app/REVISION")
+        assert_one_storage(home)
+      end
+    end
+  end
+
+  def test_fleet_cutover_moves_the_one_storage_directory_and_back
+    with_staged_release do |home, _|
+      fleet = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+      fleet.instance_variable_set(:@sha, "a" * 40)
+      stage = "#{home}/stage"
+      FileUtils.mkdir_p(stage)
+      shims = { "rcctl" => "exit 0" }
+      marker = "#{stage}/city.intent"
+      preflight = fleet.send(:cutover_preflight, "city", "b" * 40, ["city"], "/home/city", stage, "T1")
+      activate, undo = fleet.send(:cutover_activation, "city", ["city"], "/home/city", stage, "T1")
+      restore = fleet.send(:cutover_restore_snippet, "city", "/home/city", marker, "b" * 40, ["city"], undo)
+      dir_id = "dir_id() { ls -di \"$1\" | { read -r id _; echo \"$id\"; }; }\n"
+      run = lambda do |steps|
+        script = "set -e\nfailed=0\n#{dir_id}#{Array(steps).join("\n")}\ntest \"$failed\" = 0\n"
+        output, status = run_remote(script.gsub("/usr/sbin/rcctl", "rcctl"), home, shims)
+        assert status.success?, output
+      end
+      run.call(preflight + activate)
+      assert_equal "a" * 40, File.read("#{home}/city/app/REVISION")
+      assert_one_storage(home)
+      run.call(restore)
+      assert_equal "b" * 40, File.read("#{home}/city/app/REVISION")
+      assert_one_storage(home)
+    end
+  end
+
   def test_the_runnable_check_fails_when_falcon_is_missing
     fake = host
     release(fake)

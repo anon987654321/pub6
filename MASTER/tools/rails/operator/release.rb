@@ -40,7 +40,10 @@ module Deploy
     MigrationUnconfirmed = Class.new(Failure)
 
     # Host state a release never replaces: hard-linked into the new release.
-    PRESERVE = %w[.bundle .ruby-version log storage vendor tmp/cache public/assets].freeze
+    # Never storage: SQLite keeps its journal beside the path it opened, so a
+    # second hard-linked path has a second journal, and a stale one replayed
+    # over the shared file damaged Brgen's database on 2026-12-17.
+    PRESERVE = %w[.bundle .ruby-version log vendor tmp/cache public/assets].freeze
     # Shared with renew-certs and the mirror apply: one change at a time.
     LOCK = "/var/run/pub6-apply.lock"
     # The apps load MASTER contracts at boot from here (Shared::Contracts).
@@ -727,6 +730,8 @@ module Deploy
     end
 
     # Unpacked beside the live release, with the host's state hard-linked in.
+    # Storage is one directory: the staged release reaches the live one through
+    # a symlink, and the swap moves the directory itself.
     def stage
       remote(<<~SH)
         doas sh -ec 'cd /home/#{@name}
@@ -737,7 +742,9 @@ module Deploy
         chown -R #{@name}:$(id -gn #{@name}) release.new
         rm -f #{@upload_dir}/app.tgz
         cd app
-        for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done'
+        for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done
+        rm -rf ../release.new/app/storage
+        ln -s /home/#{@name}/app/storage ../release.new/app/storage'
       SH
     end
 
@@ -779,12 +786,13 @@ module Deploy
     def swap_script
       <<~SH
         doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app &&
+        rm app/storage && mv app.prev/storage app/storage &&
         mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new'
       SH
     end
 
     def restore_script
-      "doas sh -ec 'cd /home/#{@name} && rm -rf app.failed __shared.failed && mv app app.failed && mv app.prev app && mv __shared __shared.failed && mv __shared.prev __shared'"
+      "doas sh -ec 'cd /home/#{@name} && rm -rf app.failed __shared.failed && mv app app.failed && mv app.prev app && mv app.failed/storage app/storage && mv __shared __shared.failed && mv __shared.prev __shared'"
     end
 
     def health_claim = "answers /up, / and its stylesheet"

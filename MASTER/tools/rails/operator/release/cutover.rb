@@ -130,7 +130,8 @@ module Deploy
         activate << "test \"$(dir_id '#{paths[:staged]}')\" = \"$(cat '#{paths[:new_id]}')\""
         activate << "mv '#{paths[:live]}' '#{paths[:backup]}'"
         activate << "mv '#{paths[:staged]}' '#{paths[:live]}'"
-        undo.unshift(cutover_undo_snippet(paths))
+        activate.concat(cutover_storage_steps(paths)) if part == "app"
+        undo.unshift(cutover_undo_snippet(paths, storage: part == "app"))
       end
       services.each { |service| activate << "/usr/sbin/rcctl start '#{service}'" << "/usr/sbin/rcctl check '#{service}'" }
       [activate, undo]
@@ -148,8 +149,21 @@ module Deploy
       }
     end
 
-    def cutover_undo_snippet(paths)
-      <<~SH
+    # The services are stopped. The one storage directory follows the live
+    # release, journals included; the staged symlink named its old place.
+    def cutover_storage_steps(paths)
+      ["test -L '#{paths[:live]}/storage'", "rm '#{paths[:live]}/storage'",
+       "mv '#{paths[:backup]}/storage' '#{paths[:live]}/storage'"]
+    end
+
+    def cutover_undo_snippet(paths, storage: false)
+      home = <<~SH if storage
+        if [ -d '#{paths[:failed]}/storage' ] && [ ! -L '#{paths[:failed]}/storage' ] && [ ! -e '#{paths[:live]}/storage' ]; then
+          mv '#{paths[:failed]}/storage' '#{paths[:live]}/storage' || return 1
+        fi
+        test -d '#{paths[:live]}/storage' && test ! -L '#{paths[:live]}/storage' || return 1
+      SH
+      <<~SH + home.to_s
         if [ -d '#{paths[:backup]}' ]; then
           test "$(dir_id '#{paths[:backup]}')" = "$(cat '#{paths[:old_id]}')" || return 1
           if [ -e '#{paths[:live]}' ] || [ -L '#{paths[:live]}' ]; then
