@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 class MessagesController < ApplicationController
-  before_action :require_verified_email, only: :create
+  before_action :require_verified_email, only: %i[create stylist]
   before_action :require_user_session
+  before_action :require_real_user, only: :stylist
+  rate_limit to: 5, within: 5.minutes, only: :stylist,
+    by: -> { Current.user&.id || request.remote_ip }
 
   # One row per person, latest message first, until a row is opened: then the
   # messages with that person alone (?with=id), the composer addressed to them.
@@ -48,6 +51,20 @@ class MessagesController < ApplicationController
     end
   end
 
+  def stylist
+    question = params[:question].to_s.strip
+    unless params[:wardrobe_consent] == "1" && question.present? && question.length <= 1993
+      return stylist_status(t("home.mannequin.invalid_question"), status: :unprocessable_entity)
+    end
+
+    bot = User.master_bot
+    unless Current.user.received_messages.where(sender: bot).exists?
+      bot.sent_messages.create!(recipient: Current.user, body: t("messages.master_joined"))
+    end
+    Current.user.sent_messages.create!(recipient: bot, body: "/style #{question}")
+    stylist_status(t("home.mannequin.sent"))
+  end
+
   def invite_master
     master = User.master_bot
     unless Current.user.received_messages.where(sender: master).exists?
@@ -58,6 +75,15 @@ class MessagesController < ApplicationController
   end
 
   private
+
+  def stylist_status(text, status: :ok)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.update("amber-stylist-status", ERB::Util.html_escape(text)), status:
+      end
+      format.html { redirect_to root_path, notice: text, status: :see_other }
+    end
+  end
 
   def from_widget? = params[:origin] == "widget"
 
