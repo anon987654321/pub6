@@ -80,6 +80,30 @@ module Master
         signature << lines[last]
       end
       next unless signature.match?(/\A\s*def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#[^\n]*)?\s*\z/m)
+      # An endless definition owns no end-matched body: "def f(x) = g(x)"
+      # closes its argument list before the expression, so a body expression
+      # carrying balanced parens can complete the signature above, and
+      # measuring from here would absorb the following methods until their
+      # next end at this indent. Skip only when the argument parens balance,
+      # a bare " = " assignment follows and the expression itself balances;
+      # the scan stays string-blind like the signature match, so a default
+      # argument whose quoted text mimics the shape still measures.
+      depth = 0
+      endless = false
+      signature.chars.each_with_index do |char, index|
+        if char == "("
+          depth += 1
+        elsif char == ")"
+          depth -= 1
+          if depth.zero?
+            rest = signature[(index + 1)..].to_s
+            expression = rest.sub(/\A\s*=[^=]/m, "")
+            endless = expression != rest && expression.count("(") == expression.count(")")
+            break
+          end
+        end
+      end
+      next if endless
 
       closing = /\A#{indent}end\b/
       length = lines.drop(last + 1).take_while { |body| !closing.match?(body) }

@@ -163,6 +163,12 @@ class TestLaws < Minitest::Test
     assert_empty law.check("short.rb", "#{signature}#{"    x = 1\n" * 25}  end\n")
     endless = "  def pair(first,\n           second) = [first, second]\n"
     assert_empty law.check("endless.rb", "#{endless}#{"  attr_reader :x\n" * 40}end\n")
+    # A single-line endless definition whose expression carries its own
+    # balanced parens must not swallow the following methods either.
+    oneline = "  def label(type) = I18n.t(type, scope: \"takeaway.cuisines\", default: type.to_s)\n"
+    assert_empty law.check("endless_oneline.rb", "#{oneline}#{"  attr_reader :x\n" * 40}end\n")
+    guarded = "def f(x = \"a) = b\")\n#{"  y = 1\n" * 26}end\n"
+    assert_equal [1], law.check("default_arg.rb", guarded).map(&:line)
   end
 
   def test_migrations_are_history_not_load
