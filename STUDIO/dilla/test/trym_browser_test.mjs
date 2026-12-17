@@ -77,8 +77,9 @@ if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector
 await click("#play",touch);
 try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
 catch(e){throw Error(e.message+"; "+await status());}
-const evidence=await client.eval("({state:Tone.getContext().rawContext.state,time:audioTime(),voices:st_.playedVoices,output:peakDb(analyser)})");
+const evidence=await client.eval("({state:Tone.getContext().rawContext.state,clock:Tone.getContext().clockSource,time:audioTime(),voices:st_.playedVoices,output:peakDb(analyser)})");
 assert.equal(evidence.state,"running");
+assert.equal(evidence.clock,"timeout","same audio clock for both origins");
 assert(evidence.time>0);
 if(process.env.TRYM_SCREENSHOTS){
 await mkdir(process.env.TRYM_SCREENSHOTS,{recursive:true});
@@ -99,6 +100,7 @@ console.log(JSON.stringify({status:"PASS",origin:name,width,evidence}));
 }finally{
 client?.ws.close();
 if(child&&child.exitCode===null){child.kill();await Promise.race([new Promise(resolve=>child.once("exit",resolve)),sleep(2000)]);}
+server.closeAllConnections();
 await new Promise(resolve=>server.close(resolve));
 await rm(profile,{recursive:true,force:true});
 }
