@@ -35,6 +35,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".amber_corner a[href=?]", new_session_path
     # Through the key, so it follows the locale amber resolves to (nb by default).
     assert_select "h1", text: I18n.t("home.looks.title")
+    assert_select ".amber_mannequin[data-controller=mannequin][hidden]", 1 do
+      assert_select "canvas[aria-hidden=true]", 1
+      assert_select "button[data-action=\"mannequin#toggle\"][hidden]", 1
+    end
     assert_select ".amber_look", 4
     # Every look is named: an outfit's own name, else the name for its place.
     css_select(".amber_look_title").each { |title| assert_predicate title.text.strip, :present? }
@@ -104,6 +108,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "ul.cpw_list > li.cpw_row", text: /Gala dress/
+    assert_select ".amber_mannequin", 0
   end
 
   def test_signed_in_dashboard_offers_a_look_for_today
