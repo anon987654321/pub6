@@ -76,7 +76,7 @@ const mix={drum:80,bass:70,keys:60,pads:50,master:75};
 const g=createAudioGraph(aud,mix,null),offline=createAudioGraph(aud,mix,null,{offline:true,duration:8});
 httpPage=false;const local=createAudioGraph(aud,mix,null);const localOffline=createAudioGraph(aud,mix,null,{offline:true,duration:8});
 const club=createAudioGraph({...aud,bpm:138,rumble:34,clubCutoff:58,resonance:45},mix,null,{patches:{d:"club-concrete",keysVoice:"concrete_voice",padsVoice:"juno_106",drumMachine:"club909"}});
-const expected=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open","bass","bassSub","keys","pads","tune"];
+const expected=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open","ghostKick","lowTom","steelRim","relayHit","noiseBlast","bass","bassSub","keys","pads","tune"];
 for(const graph of [g,offline,local,localOffline,club]){
 assert(typeof graph.analog?.update==="function","the analog stage runs however the page was opened");
 assert(!("monitorGate" in graph),"no duplicate transport gate");
@@ -462,3 +462,19 @@ const take=buildClubPreset(p,session());assert(take.seq.p.every(s=>s.g<1),"short
 assert(songFrame(0,true,take.pat).lanes.includes("keys")&&!songFrame(0,true,take.pat).lanes.includes("p"),"clear introduction");
 result.push({name:p.name,bass:p.bass.length,keys:p.keys.length,pads:p.pads.length});
 }return {restraint:"PASS",result};`);console.log(JSON.stringify(restraintTest(assert)));
+
+const industrialTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+for(const piece of MIRROR.techno){
+const take=session();take.song=false;take.pat={...piece.browser,keysVoice:piece.voice,drumMachine:"club909"};
+take.aud={bpm:piece.bpm,swing:100,pocket:100,performanceDensity:50};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(s=>({...s,r:1,t:25}));
+const voices=new Set();
+for(let tick=0;tick<320;tick++){
+const at=.05+tick*.1;
+const events=compileStep(tick%16,at,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,sixteenth:.1});
+for(const e of events){assert(Math.abs(e.time-at)<1e-9,"techno event off grid: "+e.voice);voices.add(e.voice);}
+}
+for(const name of ["ghostKick","lowTom","steelRim","relayHit","noiseBlast"])assert(voices.has(name),"missing "+name);
+}
+return "industrial grid: five tracks, five independent voices";
+`);console.log(industrialTest(assert));

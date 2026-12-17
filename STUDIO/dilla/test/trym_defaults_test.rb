@@ -65,7 +65,7 @@ class TestTrymDefaults < Minitest::Test
     ["Haunted Fridge", "Dentist at 4 AM"].each { |name| assert_includes style_names, name }
     kick = boot_drum("club-hypnotic").fetch("k")
     assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
-    assert_includes js, "pocket:30,bpm:138,swing:8,drive:38"
+    assert_includes js, "pocket:0,bpm:138,swing:0,drive:38"
     assert_includes js, 'drumMachine:"club909"'
     sections = js[/const CLUB_SECTIONS=\[(.*?)\n\];/m, 1]
     assert_equal 128, sections.scan(/bars:(\d+)/).flatten.sum(&:to_i)
