@@ -127,6 +127,16 @@ complete_one_shot = one_shot_flags.all? do |flag|
   value && !value.start_with?("--")
 end
 dedicated_mode = (%w[--watch --stock-sheet --rescue --export-lut --video --quality] & ARGV).any?
+# --count names a take per variation, which only the subject modes write.
+# Accepting it beside --input/--output would grade once and drop the rest.
+count_flag = argv_flag("--count") || argv_flag("-n")
+if complete_one_shot && !dedicated_mode && count_flag
+  PostproBootstrap.dmesg(
+    "ERROR --count #{count_flag} needs a subject path, where each variation gets its own take; " \
+    "one-shot --input/--output writes exactly one grade"
+  )
+  exit 2
+end
 if one_shot_requested && !complete_one_shot && !dedicated_mode
   message = [
     "ERROR one-shot mode requires --input FILE, --output FILE and --preset NAME",
