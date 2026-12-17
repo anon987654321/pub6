@@ -182,6 +182,11 @@ production:
     queue: default
     schedule: every hour at minute 50
 
+  refund_cancelled_takeaway_orders:
+    class: TakeawayRefundSweepJob
+    queue: default
+    schedule: every hour at minute 55
+
   # A parcel the seller marked delivered and the buyer never answered counts as
   # received after Marketplace::Order::RECEIPT_WINDOW; that creates the payout.
   confirm_marketplace_receipts:

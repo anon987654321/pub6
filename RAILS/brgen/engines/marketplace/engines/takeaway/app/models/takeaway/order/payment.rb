@@ -14,6 +14,7 @@ class Takeaway::Order
 
     included do
       validates :payment_status, inclusion: { in: PAYMENT_STATUSES }
+      scope :refund_owed, -> { where(status: "cancelled", payment_status: "paid", payment_provider: "vipps") }
     end
 
     # The reference prefix VippsCheckout writes: brgen-takeaway-<id>-<hex>. A
@@ -105,7 +106,8 @@ class Takeaway::Order
 
     # A paid order that is cancelled gives the money back. The reservation is
     # released (or the capture refunded) through Vipps; if that fails the order
-    # stays paid, so nobody is told a refund happened that did not.
+    # stays paid, so nobody is told a refund happened that did not, and
+    # TakeawayRefundSweepJob tries again.
     def refund_cancelled_payment!
       return unless paid? && payment_provider == "vipps"
 

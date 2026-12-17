@@ -160,4 +160,17 @@ class TakeawayVippsPaymentTest < ActionDispatch::IntegrationTest
 
     assert_equal "pending", @order.reload.status
   end
+
+  test "a refund Vipps refused when the kitchen cancelled is sent by the sweep, once" do
+    @order.update!(payment_status: "paid", payment_provider: "vipps", payment_reference: "brgen-takeaway-#{@order.id}-ab12cd34")
+    refuse = ->(**) { raise Marketplace::Payments::ProviderError, "timeout" }
+    Marketplace::Payments::VippsRefund.stub(:submit!, refuse) { @order.cancel! }
+    assert_equal "paid", @order.reload.payment_status
+
+    sent = 0
+    Marketplace::Payments::VippsRefund.stub(:submit!, ->(**) { sent += 1 }) { 2.times { TakeawayRefundSweepJob.perform_now } }
+
+    assert_equal 1, sent
+    assert_equal "refunded", @order.reload.payment_status
+  end
 end
