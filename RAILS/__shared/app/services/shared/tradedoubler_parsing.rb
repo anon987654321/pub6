@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "bigdecimal"
+
 module Shared
   # Turning a TradeDoubler response into a Deal.
   #
@@ -33,13 +35,14 @@ module Shared
       offer = primary_offer(product)
       dig = field_reader(product, offer)
       price_raw, currency = price_and_currency(offer, dig)
+      program = product["program"].is_a?(Hash) ? product["program"] : {}
       {
         external_id: dig.call("productId", "id", "productID", "sourceProductId", "asin").to_s.presence,
         title: dig.call("name", "productName", "title").to_s.presence,
         description: dig.call("description", "productDescription", "shortDescription").to_s.truncate(500),
-        merchant: product.dig("program", "name").presence ||
+        merchant: program["name"].presence ||
                   dig.call("programName", "merchantName", "advertiser").to_s.presence,
-        program_id: (product.dig("program", "id") || dig.call("programId")).to_s.presence,
+        program_id: (program["id"] || dig.call("programId")).to_s.presence,
         price_cents: to_cents(price_raw),
         currency: currency.to_s.presence,
         image_url: image_url(product, dig).to_s.presence,
@@ -55,7 +58,11 @@ module Shared
     def field_reader(product, offer)
       fields = product["fields"].is_a?(Hash) ? product["fields"] : {}
       lambda do |*keys|
-        keys.filter_map { |key| product[key] || fields[key] || (offer.is_a?(Hash) ? offer[key] : nil) }.first
+        keys.each do |key|
+          source = [product, fields, offer].find { |row| row.is_a?(Hash) && row.key?(key) && !row[key].nil? }
+          return source[key] if source
+        end
+        nil
       end
     end
 
@@ -95,9 +102,10 @@ module Shared
     # Absent availability is treated as in stock, because most feeds omit the
     # field entirely for stocked items.
     def in_stock?(dig)
-      case dig.call("availability", "inStock").to_s.downcase
-      when "out of stock", "outofstock", "false", "0", "n", "no" then false
-      else ![ false, "false", "0", 0 ].include?(dig.call("inStock"))
+      availability = dig.call("availability")
+      availability = availability["inStock"] if availability.is_a?(Hash)
+      [availability, dig.call("inStock")].none? do |value|
+        %w[outofstock false 0 n no].include?(value.to_s.downcase.gsub(/[\s_-]+/, ""))
       end
     end
 
@@ -128,12 +136,23 @@ module Shared
 
     def to_cents(value)
       return nil if value.blank?
-      return (value * 100).round if value.is_a?(Numeric)
+      numeric = value.to_s.strip
+      # Admit currency labels and unambiguous grouping, not arbitrary junk.
+      numeric = numeric.sub(/\A(?:[A-Z]{3}|kr|[€£$])\s*/i, "")
+                       .sub(/\s*(?:[A-Z]{3}|kr|[€£$])\z/i, "")
+      numeric = numeric.gsub(/[\u00a0\u202f]/, " ")
+      if numeric.match?(/\A\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?\z/)
+        numeric = numeric.delete(" ")
+      elsif numeric.match?(/\A\d{1,3}(?:,\d{3})+\.\d{1,2}\z/)
+        numeric = numeric.delete(",")
+      elsif numeric.match?(/\A\d{1,3}(?:\.\d{3})+,\d{1,2}\z/)
+        numeric = numeric.delete(".")
+      end
+      return nil unless numeric.match?(/\A\d+(?:[.,]\d{1,2})?\z/)
 
-      numeric = value.to_s.gsub(/[^0-9.,-]/, "").tr(",", ".")
-      return nil if numeric.blank?
-
-      (numeric.to_f * 100).round
+      (BigDecimal(numeric.tr(",", ".")) * 100).round
+    rescue ArgumentError
+      nil
     end
 
     def to_deal(product)

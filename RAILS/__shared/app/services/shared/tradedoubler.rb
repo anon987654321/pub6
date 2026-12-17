@@ -326,12 +326,12 @@ module Shared
 
       def import_unlimited!(fid, category:)
         updated = feed_last_updated(fid)
-        cache_key_lu = "td_unlimited_lu_#{fid}"
+        cache_key_lu = ["td_unlimited_lu", publisher_site_id, market, fid, category.to_s]
         return 0 if updated.present? && Rails.cache.read(cache_key_lu) == updated
 
         rows = fetch_unlimited(fid:)
         written = upsert_rows(rows, category:)
-        Rails.cache.write(cache_key_lu, updated, expires_in: 48.hours) if updated.present?
+        Rails.cache.write(cache_key_lu, updated, expires_in: 48.hours) if updated.present? && written.positive?
         written
       end
 

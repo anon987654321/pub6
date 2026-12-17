@@ -143,6 +143,12 @@ class TradedoublerTest < ActiveSupport::TestCase
     assert_equal 24_990, Shared::Tradedoubler.to_cents("NOK 249.90")
     assert_nil Shared::Tradedoubler.to_cents(nil)
     assert_nil Shared::Tradedoubler.to_cents("")
+    assert_equal 123_456, Shared::Tradedoubler.to_cents("NOK 1 234,56")
+    assert_equal 123_456, Shared::Tradedoubler.to_cents("1,234.56")
+    assert_equal 123_456, Shared::Tradedoubler.to_cents("1.234,56")
+    %w[1.2.3 1,2,3 -10 1e3 1abc2 NaN].each do |invalid|
+      assert_nil Shared::Tradedoubler.to_cents(invalid), invalid
+    end
   end
 
   test "missing availability is treated as in stock" do
@@ -299,6 +305,28 @@ class TradedoublerTest < ActiveSupport::TestCase
   ensure
     ENV.delete("TRADEDOUBLER_TOKEN")
     ENV.delete("TRADEDOUBLER_FEED_IDS")
+  end
+
+  test "an empty unlimited import does not mark the feed current" do
+    client = Shared::Tradedoubler
+    cache = ActiveSupport::Cache::MemoryStore.new
+    attempts = 0
+    fetch = lambda do |fid:|
+      assert_equal 42, fid
+      attempts += 1
+      attempts == 1 ? [] : client.parse("products" => [product_row("recovered")])
+    end
+    Rails.stub(:cache, cache) do
+      client.stub(:feed_last_updated, "fixture-revision") do
+        client.stub(:fetch_unlimited, fetch) do
+          assert_equal 0, client.send(:import_unlimited!, 42, category: "fashion")
+          assert_equal 1, client.send(:import_unlimited!, 42, category: "fashion")
+          assert_equal 0, client.send(:import_unlimited!, 42, category: "fashion")
+          assert_equal 1, client.send(:import_unlimited!, 42, category: "electronics")
+        end
+      end
+    end
+    assert_equal 3, attempts
   end
 
   test "not configured without a token, and deals falls back to stored rows" do

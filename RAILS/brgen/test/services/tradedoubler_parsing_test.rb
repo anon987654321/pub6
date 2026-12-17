@@ -81,37 +81,24 @@ class TradedoublerParsingTest < ActiveSupport::TestCase
     assert parse("products" => [ { "name" => "Belte", "productUrl" => "http://x/b" } ]).first[:in_stock]
   end
 
-# A scalar availability is read; a nested one is not, and this pins the
-# difference rather than the wish.
-#
-# `dig` takes alternative KEYS, not a path — dig.call("availability",
-# "inStock") means "availability, or failing that inStock", so a feed sending
-# availability: { inStock: false } hands in_stock? a Hash. `.to_s.downcase` on
-# it matches none of the out-of-stock strings and the fallback then finds no
-# top-level inStock either, so the row reads as stocked.
-#
-# Whether TradeDoubler ever sends that shape is unmeasured — the nested
-# payload above is constructed, not captured — so this records the behaviour
-# instead of changing it. If a real feed turns up with a nested availability,
-# this test is where the evidence goes and in_stock? is what changes.
-test "a scalar out-of-stock string is respected" do
-  rows = parse(
-    "products" => [ { "name" => "Lue", "productUrl" => "http://x/l",
-                      "availability" => "out of stock" } ]
-  )
+  test "explicit scalar and nested out-of-stock values take precedence" do
+    [
+      { "availability" => "out of stock" },
+      { "availability" => "OUT_OF_STOCK" },
+      { "inStock" => false },
+      { "fields" => { "inStock" => false } },
+      { "offers" => [ { "availability" => { "inStock" => false } } ] },
+      { "availability" => "in stock", "inStock" => false },
+    ].each do |stock|
+      row = parse("products" => [ { "name" => "Lue", "productUrl" => "http://x/l" }.merge(stock) ]).first
+      assert_not row[:in_stock], stock.inspect
+    end
+  end
 
-  assert_not rows.first[:in_stock]
-end
-
-test "a nested availability hash is not read, and reads as in stock" do
-  rows = parse(
-    "products" => [ { "name" => "Lue", "productUrl" => "http://x/l",
-                      "offers" => [ { "availability" => { "inStock" => false } } ] } ]
-  )
-
-  assert rows.first[:in_stock],
-         "documented limitation: in_stock? compares a Hash against out-of-stock strings"
-end
+  test "an unexpected program shape does not discard a valid product" do
+    row = parse("products" => [ { "program" => "legacy", "programName" => "Shop", "name" => "Lue" } ]).first
+    assert_equal "Shop", row[:merchant]
+  end
 
   # Deal is Tradedoubler's constant and the parsing module is extended into
   # Tradedoubler rather than nested inside it, so a bare `Deal` resolves to
