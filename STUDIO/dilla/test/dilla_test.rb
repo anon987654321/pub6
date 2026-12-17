@@ -1042,6 +1042,17 @@ class TestDillaReferenceProfile < Minitest::Test
 end
 
 class TestDillaIndustrialTechno < Minitest::Test
+  def test_concrete_opens_with_motif_and_bass_and_repeats_from_seed
+    events = Dilla.concrete_events(bpm: 138, bars: 128, seed: 42)
+    assert_equal events, Dilla.concrete_events(bpm: 138, bars: 128, seed: 42)
+    refute_equal events, Dilla.concrete_events(bpm: 138, bars: 128, seed: 43)
+    assert_operator events.find { |event| event.lane == :melody }.time, :<, 1
+    assert_operator events.find { |event| event.lane == :bass }.time, :<, 1
+    assert events.none? { |event| event.lane == :kick && event.time >= 48 * 240.0 / 138 && event.time < 64 * 240.0 / 138 }
+    assert Dilla.concrete_kick.all?(&:finite?)
+    assert_operator Dilla.concrete_kick.map(&:abs).max, :<, 1.0
+  end
+
   def test_renders_a_four_on_the_floor_take
     Dir.mktmpdir do |dir|
       base = File.join(dir, "techno")

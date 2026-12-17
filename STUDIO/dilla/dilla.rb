@@ -166,6 +166,9 @@ module Dilla
       opts.mode = :reference
       args.shift
       opts.source = args.shift or abort "dilla reference: provide a YouTube URL or local audio file"
+    when "concrete"
+      opts.mode = :concrete
+      args.shift
     when "industrial-techno"
       opts.mode = :industrial_techno
       args.shift
@@ -321,6 +324,7 @@ module Dilla
             [--no-stems] [--max-duration S]
             optional yt-dlp download + bounded Ruby spectral analysis of the mix;
             no Python, Demucs, NumPy, SciPy or native gem is required.
+        ruby dilla.rb concrete --out PATH [--bpm X] [--bars N] [--seed N]
         ruby dilla.rb industrial-techno --out PATH [--bpm X] [--bars N]
         ruby dilla.rb output-path dilla-render-directory [ISO8601]
         ruby dilla.rb output-path reference-root
@@ -360,6 +364,7 @@ module Dilla
       puts JSON.pretty_generate(reproduce_render(opts.source, out: opts.out, overwrite: opts.overwrite))
     when :list then print_list
     when :reference then reference(opts)
+    when :concrete then render_concrete(opts)
     when :industrial_techno then render_industrial_techno(opts)
     when :demo_each then demo_each(opts)
     when :random then render_random(opts)
@@ -4551,6 +4556,124 @@ module Dilla
   end
 
   # industrial techno
+
+  # Concrete shares TRYM's composition principles, not its Web Audio implementation.
+  CONCRETE_HAT = [0, 0.25, 0, 0.44, 0, 0.19, 0.11, 0.37, 0, 0.29, 0, 0.46, 0, 0.24, 0].freeze
+  CONCRETE_MOTIF = { 1 => [53, 60], 5 => [56, 63], 10 => [55, 60], 13 => [51, 58] }.freeze
+
+  def concrete_events(bpm:, bars:, seed:)
+    rng = Random.new(Integer(seed))
+    step_s = 60.0 / bpm / 4
+    events = []
+    bars.times do |bar|
+      # A short render auditions the full palette; a long render develops a song.
+      position = bar * 128 / bars
+      breakdown = bars >= 16 && position.between?(48, 63)
+      outro = bars >= 16 && position >= 112
+      full = position >= 16 && !breakdown && !outro
+      phrase = bar % 8
+      16.times do |step|
+        tick = bar * 16 + step
+        at = tick * step_s
+        add = ->(lane, midi, vel, dur = 0.0, offset = 0.0) do
+          events << Event.new([at + offset, 0.0].max, dur, lane, midi, vel, nil)
+        end
+        add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
+        hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
+        add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.004) if hat.positive?
+        add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
+        add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.006) if (full || position.between?(4, 15)) && [4, 12].include?(step)
+        bass = { 2 => 41, 6 => 41, 8 => 44, 10 => 41, 14 => (phrase == 7 ? 48 : 39) }[step]
+        add.call(:bass, bass, 0.7, step_s * 0.72) if bass && !breakdown
+        motif = CONCRETE_MOTIF[step]
+        motif = [56, 65] if step == 5 && phrase >= 4
+        motif = [55, 63] if step == 13 && phrase % 4 == 3
+        motif = [60, 67] if step == 15 && phrase == 7
+        if motif && !outro && (!breakdown || [1, 13].include?(step))
+          motif.each { |note| add.call(:melody, note, 0.45, step_s * (breakdown ? 2.2 : 0.65)) }
+        end
+        if step.zero? && (full || breakdown)
+          (phrase >= 4 ? [68, 72, 79] : [65, 72, 75]).each { |note| add.call(:chords, note, 0.20, step_s * 12) }
+        end
+      end
+    end
+    events.sort_by(&:time)
+  end
+
+  def concrete_kick
+    phase = 0.0
+    Array.new((SAMPLE_RATE * 0.44).round) do |i|
+      t = i.to_f / SAMPLE_RATE
+      hz = 50 + 105 * Math.exp(-t / 0.023) + 160 * Math.exp(-t / 0.0035)
+      phase += 2 * Math::PI * hz / SAMPLE_RATE
+      Math.tanh(1.8 * Math.sin(phase)) * 0.76 * [1.0, t / 0.0012].min * Math.exp(-t / 0.125)
+    end
+  end
+
+  def concrete_tone(event)
+    hz = 440.0 * 2.0**((event.midi - 69) / 12.0)
+    release = event.lane == :chords ? 0.65 : 0.10
+    length = ((event.dur + release) * SAMPLE_RATE).round
+    Array.new(length) do |i|
+      t = i.to_f / SAMPLE_RATE
+      phase = 2 * Math::PI * hz * t
+      attack = event.lane == :chords ? 0.12 : 0.003
+      envelope = [t / attack, 1.0].min * Math.exp(-[t - event.dur, 0.0].max / (release / 4))
+      tone = case event.lane
+             when :bass then 0.82 * Math.sin(phase) + 0.12 * Math.sin(phase * 3)
+             when :melody then Math.sin(phase + 0.78 * Math.exp(-t / 0.09) * Math.sin(phase * 2.01))
+             else 0.7 * Math.sin(phase) + 0.2 * Math.sin(phase * 2.003)
+             end
+      tone * envelope * event.vel
+    end
+  end
+
+  def render_concrete(opts)
+    bpm = (opts.bpm || 138).to_f.clamp(60.0, 170.0)
+    bars = (opts.bars || 16).to_i.clamp(1, 128)
+    rng = Rng.new(opts.seed || 42)
+    duration = bars * 240.0 / bpm + 2.5
+    kit = catalogue.fetch("kits").fetch("kit_break")
+    mixer = Mixer.new(duration, catalogue.fetch("rigs").fetch("basement"), rng, bpm: bpm)
+    drum = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
+    events = concrete_events(bpm: bpm, bars: bars, seed: rng.seed)
+    kick = concrete_kick
+    { drums: 0.85, sub: 0.24, bass: 0.48, melody: 0.42, chords: 0.26 }.each { |bus, gain| mixer.set_gain(bus, gain) }
+    events.each do |ev|
+      lane = ev.lane
+      bus = %i[bass melody chords].include?(lane) ? lane : :drums
+      samples = case lane
+                when :kick then kick
+                when :hat, :open_hat then drum.hat(ev.vel, open: lane == :open_hat)
+                when :snare then drum.snare(ev.vel)
+                else concrete_tone(ev)
+                end
+      offset = (ev.time * SAMPLE_RATE).round
+      mixer.bus(bus).add_mono!(offset, samples, lane == :hat ? 0.76 : 1.0, lane == :hat ? 1.0 : 1.0)
+      # Rumble is derived from the kick tail rather than another oscillator.
+      if lane == :kick
+        tail = kick.drop((0.08 * SAMPLE_RATE).round)
+        mixer.bus(:sub).add_mono!(offset + (60.0 / bpm * 0.32 * SAMPLE_RATE).round, tail, 0.7, 0.7)
+      elsif lane == :melody
+        delay = (45.0 / bpm * SAMPLE_RATE).round
+        mixer.bus(:melody).add_mono!(offset + delay, samples, 0.15, 0.30)
+        mixer.bus(:melody).add_mono!(offset + delay * 2, samples, 0.13, 0.07)
+      end
+    end
+    duck = mixer.sidechain_curve!(events, 0.62, 140)
+    %i[sub bass].each { |bus| mixer.duck!(bus, duck) }
+    mix = mixer.mixdown
+    Master.dc_block!(mix)
+    Master.normalize!(mix)
+    Master.fades!(mix)
+    base = File.expand_path(opts.out || File.join(ENGINE_ROOT, "concrete")).sub(/\.(wav|mp3)\z/, "")
+    refuse_existing_outputs!(["#{base}.wav", "#{base}.quality.json"], overwrite: opts.overwrite)
+    FileUtils.mkdir_p(File.dirname(base))
+    Wav.write_16bit("#{base}.wav", mix)
+    shares = %i[drums sub bass melody chords].to_h { |bus| [bus.to_s, mixer.rms(bus)] }
+    write_quality(base, mix, Master.lufs_estimate(mix), shares, duration, { sonitex: nil, swing: 50.0 })
+    puts "dilla concrete: #{bpm} BPM, #{bars} bars, seed #{rng.seed} -> #{base}.wav"
+  end
 
   def render_industrial_techno(opts)
     opts.bpm = (opts.bpm || 132).to_f.clamp(60.0, 240.0)
