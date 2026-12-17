@@ -1,0 +1,104 @@
+// Real Chromium/Web Audio smoke test. No packages; Node >= 22 and Chromium.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { access, mkdtemp, readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const candidates=[process.env.CHROME_BIN,"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/usr/bin/chromium","/usr/bin/google-chrome"].filter(Boolean);
+let chrome;
+for(const candidate of candidates){try{await access(candidate);chrome=candidate;break;}catch{}}
+if(!chrome)throw Error("Set CHROME_BIN to a Chromium executable");
+const profile=await mkdtemp(join(tmpdir(),"trym-browser-"));
+const assets=new Map([
+["/trym/trym.html","text/html"],["/data/dilla.json","application/json"],
+["/trym/sw.js","text/javascript"],["/trym/manifest.webmanifest","application/manifest+json"],
+["/trym/icon.svg","image/svg+xml"],["/trym/icon-maskable.svg","image/svg+xml"]
+]);
+const server=createServer(async(req,res)=>{
+const path=new URL(req.url,"http://127.0.0.1").pathname;
+if(!assets.has(path)){res.writeHead(404).end();return;}
+try{res.writeHead(200,{"content-type":assets.get(path)});res.end(await readFile(join(root,path.slice(1))));}
+catch{res.end();}
+});
+let child,client;
+const waitFor=async(fn,label,timeout=15000)=>{
+const deadline=Date.now()+timeout;let error;
+while(Date.now()<deadline){try{const value=await fn();if(value)return value;}catch(e){error=e;}await sleep(150);}
+throw Error(label+(error?": "+error.message:""));
+};
+class CDP{
+constructor(url){this.ws=new WebSocket(url);this.pending=new Map();this.id=0;
+this.ready=new Promise((resolve,reject)=>{this.ws.addEventListener("open",resolve,{once:true});this.ws.addEventListener("error",reject,{once:true});});
+this.ws.addEventListener("message",event=>{const msg=JSON.parse(event.data),job=this.pending.get(msg.id);if(!job)return;clearTimeout(job.timer);this.pending.delete(msg.id);if(msg.error)job.reject(Error(msg.error.message));else job.resolve(msg.result);});
+this.ws.addEventListener("close",()=>{for(const job of this.pending.values()){clearTimeout(job.timer);job.reject(Error("CDP closed"));}this.pending.clear();});
+}
+async call(method,params={}){await this.ready;const id=++this.id;return new Promise((resolve,reject)=>{
+const timer=setTimeout(()=>{this.pending.delete(id);reject(Error(method+" timed out"));},10000);
+this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params}));});}
+async eval(expression){const result=await this.call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
+if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
+return result.result.value;}
+}
+async function click(selector,touch){
+const p=await client.eval("(()=>{const e=document.querySelector("+JSON.stringify(selector)+");if(!e||e.disabled)throw Error('Unavailable control');e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+if(touch){
+await client.call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[p]});
+await client.call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+}else{
+await client.call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...p});
+await client.call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...p});
+}
+}
+const status=()=>client.eval("document.querySelector('#status')?.textContent");
+try{
+await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+const port=server.address().port;
+child=spawn(chrome,["--headless=new","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--autoplay-policy=user-gesture-required","--disable-background-timer-throttling","--disable-renderer-backgrounding","about:blank"],{stdio:"ignore"});
+let launchError;child.once("error",e=>{launchError=e;});
+const debug=await waitFor(async()=>{if(launchError)throw launchError;return (await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];},"Chromium debugger");
+const pages=await waitFor(async()=>{const response=await fetch("http://127.0.0.1:"+debug+"/json/list");return (await response.json()).find(p=>p.type==="page");},"page target");
+client=new CDP(pages.webSocketDebuggerUrl);
+await client.call("Page.enable");
+for(const [name,url] of [["file",pathToFileURL(join(root,"trym/trym.html")).href],["http","http://127.0.0.1:"+port+"/trym/trym.html"]]){
+for(const width of [390,1280]){
+const touch=width===390;
+await client.call("Emulation.setDeviceMetricsOverride",{width,height:touch?844:900,deviceScaleFactor:1,mobile:touch});
+await client.call("Emulation.setTouchEmulationEnabled",{enabled:touch});
+await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:touch?"reduce":"no-preference"}]});
+await client.call("Page.navigate",{url});
+await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
+assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
+if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
+await click("#play",touch);
+try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
+catch(e){throw Error(e.message+"; "+await status());}
+const evidence=await client.eval("({state:Tone.getContext().rawContext.state,time:audioTime(),voices:st_.playedVoices,output:peakDb(analyser)})");
+assert.equal(evidence.state,"running");
+assert(evidence.time>0);
+if(process.env.TRYM_SCREENSHOTS){
+await mkdir(process.env.TRYM_SCREENSHOTS,{recursive:true});
+const image=await client.call("Page.captureScreenshot",{format:"png"});
+await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.from(image.data,"base64"));
+}
+await client.eval("document.querySelector('#scene-select').value='3'");
+await click("#scene-launch",touch);
+await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=1024"),"quantized breakdown");
+await click("#play",touch);
+assert.equal(await client.eval("st_.playing"),false,"pause");
+await click("#drum-pads button",touch);
+await sleep(1700);
+assert(await client.eval("outputGate.gain.getValueAtTime(audioTime())<.001"),"audition gate returns to silence");
+console.log(JSON.stringify({status:"PASS",origin:name,width,evidence}));
+}
+}
+}finally{
+client?.ws.close();
+if(child&&child.exitCode===null){child.kill();await Promise.race([new Promise(resolve=>child.once("exit",resolve)),sleep(2000)]);}
+await new Promise(resolve=>server.close(resolve));
+await rm(profile,{recursive:true,force:true});
+}
