@@ -716,3 +716,21 @@ The catalogue's `craft_research` retains the historical reference-study provenan
 `ruby dilla.rb compare TAKE.wav OTHER.wav` (or API `compare_takes`) verifies adjacent WAV/quality/session receipt hashes, reports the arrangement and metrics, and suggests playback gains from the available LUFS estimates. It does not change playback or pick a winner. Sample peaks now inspect both stereo channels at every sample before PCM quantization; they are not oversampled true peaks. Older receipts lack that basis and must not be treated as directly comparable peak measurements.
 
 After listening, `ruby dilla.rb review TAKE.wav --decision approve --sha256 HASH` or `reject` records the explicit operator decision in the existing provenance, preserving history and the WAV bytes. The automated API render action refuses this review command. Technical audit remains separate.
+
+### Original track presets
+
+Select **Track presets**, Load, then Play. Six original four-bar scores expand
+into 96–104-bar arrangements: Sublevel (132 BPM, D minor), Glass Transit
+(142 BPM, A minor), Iron Bloom (150 BPM, E Phrygian), Tidal Lock (136 BPM,
+C minor), Meridian (140 BPM, G minor) and Black Current (146 BPM, F minor).
+Each includes percussion, bass, keys, pads, mix, patches, effects and a fixed
+seed. Loading replaces the active take; Undo or Compare A/B restores it.
+Unlock instruments first. Generate varies the selected composition rather
+than switching genres. No external recordings required.
+
+### Restrained preset revision
+
+All named styles load repeatable settings rather than random ranges or stale
+unlocked steps and effects. The six original tracks retain their melodic identity
+with fewer notes, shorter gates, less rumble, reduced delay and reverb, and a
+lighter kick-to-harmony balance. Generate remains available for variation.

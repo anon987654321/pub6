@@ -388,7 +388,7 @@ return "factory song reset and locks: PASS";
 const factoryCatalogue=extract("const STYLES=","const TECHNO_DRUMS=");
 const factoryCatalogueTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+sources.slice(2).join("\n")+`
 let presets=0,events=0;
-for(const style of [...STYLES,...Object.entries(M).map(([n,s])=>({n,...s}))]){
+for(const style of [...STYLES.filter(s=>!s.preset),...Object.entries(M).map(([n,s])=>({n,...s}))]){
 const take=session();take.song=true;take.pat={d:style.d,b:style.b,k:style.k,p:style.p,keysVoice:["club-acid","acid"].includes(style.k)?"club_acid":"club_stab",drumMachine:isTechno(style.d)?"club909":"mpc60"};
 take.aud={bpm:style.bpm[0],pocket:30,swing:style.sw[0],phraseMotion:58,mutation:32,performanceDensity:62};
 for(const [key,table] of Object.entries(PATTERN_TABLES))assert(Object.hasOwn(table,take.pat[key]),style.n+" missing "+key);
@@ -407,3 +407,39 @@ presets++;
 }
 return {factoryCatalogue:"PASS",presets,events};
 `);console.log(JSON.stringify(factoryCatalogueTest(assert)));
+
+const authoredTracksTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const result=[];
+assert(CLUB_PRESETS.length===6,"six original tracks");
+for(const p of CLUB_PRESETS){
+const base=session();base.aud={bpm:96,pocket:68,swing:35,performanceDensity:50};const take=buildClubPreset(p,base),bars=songBars(take.pat),sec=60/p.bpm/4;
+assert(take.steps===64&&take.seed===p.seed&&bars===p.bars.reduce((a,b)=>a+b,0)&&bars<=128,"complete track");
+assert(JSON.stringify(take)===JSON.stringify(buildClubPreset(p,base)),"deterministic load");
+assert(take.sample.pattern.every(x=>x===null)&&Object.values(take.mute).every(x=>!x),"clean session");
+assert(KEYS_PATS[p.id].length===64&&PAD_PATS[p.id].length===64&&BASS_PATS[p.id].split(",").length===64,"four-bar score");
+const events=i=>compileStep(i%64,.05+i*sec,{session:take,tick:i,stepCount:64,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:sec});
+const counts={},melody=new Set();let firstKeys=null,firstBass=null;
+for(let i=0;i<bars*16;i++){
+const es=events(i);assert(JSON.stringify(es)===JSON.stringify(events(i)),"reproducible score");
+for(const e of es){assert(Number.isFinite(e.time)&&e.time>=0,"valid event time");counts[e.voice]=(counts[e.voice]||0)+1;if(e.voice==="keys"){melody.add(e.args[0].join(" "));firstKeys??=i;}if(e.voice==="bass")firstBass??=i;}
+}
+for(const voice of ["kick","hat","snare","clap","open","bass","keys","pads"])assert(counts[voice]>0,"audible lane "+p.name+" "+voice);
+assert(firstKeys<16&&firstBass<16&&melody.size>=4,"immediate melodic identity");
+assert(songFrame(bars*16,true,take.pat).name==="End","arrangement ends");
+assert(validScenePlan({drum:p.id,jumps:[{at:0,tick:0}]},take.pat),"capture compatible");
+assert(midiBytes(take).length>22,"MIDI score");
+result.push({name:p.name,bpm:p.bpm,bars,events:Object.values(counts).reduce((a,b)=>a+b,0),voicings:melody.size,firstKeys,firstBass});
+}
+assert(new Set(CLUB_PRESETS.map(p=>JSON.stringify(p.keys))).size===6,"unique compositions");
+return {authoredTracks:"PASS",result};
+`);console.log(JSON.stringify(authoredTracksTest(assert)));
+
+const restraintTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+
+`const result=[];for(const p of CLUB_PRESETS){
+assert(p.audio.rumble<=20&&p.audio.delay<=30&&p.audio.reverb<=18&&p.audio.mutation<=4&&p.audio.duck<=36,"restrained effects "+p.name);
+assert(p.bass.length<=12&&p.keys.length<=16&&p.keys.every(([,n])=>n.length<=2)&&p.pads.length<=3,"sparse score "+p.name);
+assert(p.drums.h.every(([i])=>!p.drums.o.some(([j])=>j===i)),"no competing hats "+p.name);
+const take=buildClubPreset(p,session());assert(take.seq.p.every(s=>s.g<1),"short pad gates");
+assert(songFrame(0,true,take.pat).lanes.includes("keys")&&!songFrame(0,true,take.pat).lanes.includes("p"),"clear introduction");
+result.push({name:p.name,bass:p.bass.length,keys:p.keys.length,pads:p.pads.length});
+}return {restraint:"PASS",result};`);console.log(JSON.stringify(restraintTest(assert)));
