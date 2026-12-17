@@ -892,9 +892,7 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "content verified at 111111111111"
     listing = listing.sub("a" * 40, "b" * 40)
     release.call("3" * 40).send(:verify_apps!, apps)
-    # The change is inside RAILS/city: MASTER and city run again, the master app
-    # (which never reads RAILS/city) keeps its pass.
-    assert_equal first + 2, runner.calls.size, "changed content reused an old pass"
+    assert_equal first * 2, runner.calls.size, "changed content reused an old pass"
   ensure
     FileUtils.rm_f(File.join(@root, "verified.json"))
   end
@@ -906,27 +904,25 @@ class TestRailsRelease < Minitest::Test
     runtime = subject.send(:verification_runtime)
     assert_includes runtime, OpenSSL::OPENSSL_LIBRARY_VERSION
     subject.define_singleton_method(:verification_runtime) { runtime }
-    key = -> { subject.send(:verification_key, "MASTER", "MASTER", []) }
+    key = -> { subject.send(:verification_key, "MASTER") }
     before = key.call
     assert_equal before, key.call
     runtime = runtime[0...-1] + ["different TLS library"]
     refute_equal before, key.call
   end
 
-  def test_verification_key_ignores_only_what_an_app_check_cannot_read
+  def test_verification_key_covers_cross_application_and_tree_inputs
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "1" * 40)
-    tree = { "RAILS/brgen/a.rb" => "a", "RAILS/amber/b.rb" => "b", "RAILS/__shared/c.rb" => "c",
-             "STUDIO/d.rb" => "d", "MASTER/test/e.rb" => "e", "MASTER/tools/f.rb" => "f" }
-    subject.define_singleton_method(:git) { |*| tree.map { |path, oid| "100644 blob #{oid}\t#{path}" }.join("\n") }
-    key = -> { subject.send(:verification_key, "brgen", "RAILS/brgen", %w[RAILS/brgen RAILS/amber]) }
-    master = -> { subject.send(:verification_key, "MASTER", "MASTER", %w[RAILS/brgen RAILS/amber]) }
+    tree = { "RAILS/brgen/app/views/a.html.erb" => "a", "RAILS/amber/app/assets/stylesheets/b.scss" => "b",
+             "RAILS/__shared/c.rb" => "c", "STUDIO/d.rb" => "d", "MASTER/test/e.rb" => "e",
+             "MASTER/tools/f.rb" => "f", "BIZ/g.html" => "g" }
+    subject.define_singleton_method(:git) { |*| tree.map { |path, oid| "100644 blob #{oid}\t#{path}\n" }.join }
+    key = -> { subject.send(:verification_key, "brgen") }
     before = key.call
-    master_before = master.call
-    tree.merge!("RAILS/amber/b.rb" => "b2", "STUDIO/d.rb" => "d2", "MASTER/test/e.rb" => "e2")
     assert_equal before, key.call
-    refute_equal master_before, master.call
-    %w[RAILS/brgen/a.rb RAILS/__shared/c.rb MASTER/tools/f.rb].each do |path|
+    refute_equal before, subject.send(:verification_key, "MASTER")
+    tree.keys.each do |path|
       tree[path] += "x"
       refute_equal before, key.call, "#{path} must invalidate the brgen pass"
       before = key.call
