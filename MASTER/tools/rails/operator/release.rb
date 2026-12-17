@@ -1292,10 +1292,9 @@ module Deploy
       checks = []
       checks << ["MASTER", ["-S", "rake", "verify"], "MASTER"] if apps.any? { |app| app.deploy_group == "master" }
       checks.concat(apps.map { |app| [app.name, ["bin/ci"], app.deploy_root] })
-      roots = apps.map(&:deploy_root)
       failures = checks.filter_map do |name, args, path|
         assert_revision!
-        key = verification_key(name, path, roots)
+        key = verification_key(name)
         if key && (proven = verified_content[key])
           log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
           next
@@ -1310,17 +1309,13 @@ module Deploy
       raise Failure, failures.join("\n") unless failures.empty?
     end
 
-    # A PASS belongs to the content that produced it. The key is every tracked
-    # path and blob the check can read at this revision (all but STUDIO, BIZ,
-    # MASTER tests and the other apps) plus the Ruby that ran it, so any change
-    # it could see runs the check again. MASTER verification keys the whole tree.
-    # Distinguish Ruby installations and their loaded TLS libraries.
-    def verification_key(name, path, roots)
+    # Shared checks read across applications. Reuse a PASS only for the
+    # same tracked tree, check and runtime; do not guess its dependency closure.
+    def verification_key(name)
       return unless @sha
 
-      skip = name == "MASTER" ? [] : ["STUDIO/", "BIZ/", "MASTER/test/", *(roots - [path]).map { |root| "#{root}/" }]
-      listing = git("ls-tree", "-r", @sha).lines.reject { |line| skip.any? { |prefix| line.split("\t", 2).last.start_with?(prefix) } }
-      Digest::SHA256.hexdigest([name, *verification_runtime, *listing].join("\n"))
+      listing = git("ls-tree", "-r", @sha)
+      Digest::SHA256.hexdigest([name, *verification_runtime, listing].join("\n"))
     end
 
     def verification_runtime
