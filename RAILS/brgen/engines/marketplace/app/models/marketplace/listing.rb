@@ -58,7 +58,6 @@ class Marketplace::Listing < ApplicationRecord
   include Shared::PhotoSet
   has_many_attached :photos
   has_one_attached :video
-  has_one_attached :photo
   attr_accessor :source
   process_media_variants :photos, variants: {
     thumb: { resize_to_limit: [ 360, 360 ], format: :webp },

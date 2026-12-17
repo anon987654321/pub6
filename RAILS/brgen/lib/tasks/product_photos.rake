@@ -31,8 +31,18 @@ namespace :photos do
 
     if defined?(Marketplace::Listing)
       Marketplace::Listing.limit(limit).find_each do |listing|
-        label = listing.try(:title).presence || listing.try(:name).presence || "marketplace listing"
-        generated += 1 if attach.call(listing.photo, label)
+        begin
+          next if listing.photos.attached?
+
+          label = listing.try(:title).presence || listing.try(:name).presence || "marketplace listing"
+          path = Shared::ProductImage.for(label)
+          next unless path
+
+          listing.photos.attach(io: File.open(path), filename: File.basename(path), content_type: "image/jpeg")
+          generated += 1
+        rescue StandardError => e
+          warn "  skipped listing #{listing.id}: #{e.class}: #{e.message}"
+        end
       end
     end
 
