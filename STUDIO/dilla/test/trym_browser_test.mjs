@@ -73,6 +73,12 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
+assert(await client.eval("document.querySelector('#track-preset').options.length===7"),"six authored tracks visible");
+await client.eval("document.querySelector('#track-preset').value='track:glass-transit'");
+await click("#track-load",touch);
+assert(await client.eval("pat_.d==='track:glass-transit'&&aud_.bpm===142&&st_.stepCount===64"),"complete authored track load");
+await client.eval("document.querySelector('#club-preset').click()");
+assert(await client.eval("pat_.d==='club-hypnotic'&&st_.stepCount===16"),"Concrete restored");
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
 const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,number:getComputedStyle(document.querySelector('.step-number')).display}})()");
 assert(layout.play>=92,"prominent play control");
