@@ -61,6 +61,28 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
     refute_includes seen, later.id
   end
 
+  test "wardrobe context requires an explicit style request and belongs to the sender" do
+    owner = User.strict_loading(false).create!(email_address: "stylist-owner@example.test", password: "password")
+    other = User.strict_loading(false).create!(email_address: "stylist-other@example.test", password: "password")
+    owner.items.create!(title: "Owned blue coat", category: "Outerwear")
+    other.items.create!(title: "Unrelated private dress", category: "Dresses")
+    master = User.master_bot
+    captured = []
+    fake = Object.new
+    fake.define_singleton_method(:reply) { |**options| captured << options[:context]; "Answer" }
+
+    Shared::MasterMessenger.stub(:new, fake) do
+      ordinary = owner.sent_messages.create!(recipient: master, body: "Hello")
+      MasterMessageReplyJob.new.perform(ordinary.id)
+      style = owner.sent_messages.create!(recipient: master, body: "/style What should I wear?")
+      MasterMessageReplyJob.new.perform(style.id)
+    end
+
+    assert_nil captured.first
+    assert_includes captured.last, "Owned blue coat"
+    refute_includes captured.last, "Unrelated private dress"
+  end
+
   test "does nothing for messages that are not addressed to MASTER" do
     user = User.strict_loading(false).create!(
       email_address: "ordinary-job-user@example.test", password: "password"
