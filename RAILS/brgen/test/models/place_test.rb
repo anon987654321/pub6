@@ -77,6 +77,28 @@ class PlaceTest < ActiveSupport::TestCase
     assert_empty PlaceDirectory.for_city(@city, verified_only: true)
   end
 
+  test "store and restaurant venue assignments share city-directory validation" do
+    owner = User.strict_loading(false).create!(email_address: "directory-owner@brgen.no",
+                                              password: "password123", username: "directory_owner", city: @city)
+    local = place(latitude: 60.39, longitude: 5.32).tap(&:save!)
+    rejected = Place.create!(city: @city, name: "Rejected", kind: "venue",
+                             latitude: 60.4, longitude: 5.3, verification_state: "rejected")
+    remote = Place.create!(city: City.find_by!(domain: "oshlo.no"), name: "Remote", kind: "venue",
+                           latitude: 59.9, longitude: 10.7)
+    store = Marketplace::Store.create!(owner:, name: "Directory Shop", place: local)
+    restaurant = Takeaway::Restaurant.create!(user: owner, name: "Directory Kitchen", address: "Marken 4",
+                                              cuisine_type: "Norwegian", place: local)
+
+    [ store, restaurant ].each do |record|
+      [ remote, rejected ].each do |invalid_place|
+        refute record.update(place: invalid_place)
+        assert record.errors.of_kind?(:place, :invalid)
+        assert_equal local.id, record.reload.place_id
+      end
+      assert record.update(place: nil)
+    end
+  end
+
   test "an out-of-range latitude or longitude is refused" do
     assert_not place(latitude: 90.5, longitude: 5.32).valid?
     assert_not place(latitude: -91, longitude: 5.32).valid?

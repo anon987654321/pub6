@@ -7,9 +7,13 @@
 class PlaceDirectory
   class << self
     def for_city(city, verified_only: false, kinds: nil)
-      return Place.none unless city&.id
+      for_city_id(city&.id, verified_only:, kinds:)
+    end
 
-      scope = Place.where(city_id: city.id).not_rejected
+    def for_city_id(city_id, verified_only: false, kinds: nil)
+      return Place.none unless city_id
+
+      scope = Place.where(city_id:).not_rejected
       scope = scope.verified if verified_only
       selected_kinds = Array(kinds).compact_blank
       scope = scope.where(kind: selected_kinds) if selected_kinds.any?

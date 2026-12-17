@@ -3,6 +3,7 @@
 module Marketplace
   class Store < ApplicationRecord
     include CityTenantable
+    include CityDirectoryPlace
 
     # Engine-ized Shared
     include Shared::Notifiable
@@ -18,7 +19,6 @@ module Marketplace
     ].freeze
 
     belongs_to :owner, class_name: "User"
-    belongs_to :place, optional: true
     has_many :listings, class_name: "Marketplace::Listing", dependent: :nullify
     has_one :takeaway_restaurant, class_name: "Takeaway::Restaurant", foreign_key: :marketplace_store_id,
             dependent: :nullify, inverse_of: :marketplace_store

@@ -73,6 +73,21 @@ class EventTest < ActiveSupport::TestCase
     assert_nil freeform.place_id
   end
 
+  test "venue assignment rejects places outside the city directory" do
+    remote_city = City.find_by!(domain: "oshlo.no")
+    remote = Place.create!(city: remote_city, name: "Other city", kind: "venue", latitude: 59.9, longitude: 10.7)
+    rejected = Place.create!(city: @city, name: "Rejected", kind: "venue", latitude: 60.4, longitude: 5.3,
+                             verification_state: "rejected")
+    party = event(title: "Fest")
+
+    [ remote, rejected ].each do |place|
+      refute party.update(place_id: place.id)
+      assert party.errors.of_kind?(:place, :invalid)
+      assert_nil party.venue_name
+      assert_nil party.reload.place_id
+    end
+  end
+
   test "an rsvp moves the counts, including when it changes its mind" do
     party = event(title: "Fest")
 

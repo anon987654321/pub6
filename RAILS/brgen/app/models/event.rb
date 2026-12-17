@@ -10,6 +10,7 @@
 # could post one before the venue was settled.
 class Event < ApplicationRecord
   include CityTenantable
+  include CityDirectoryPlace
   include Shared::Sluggable # /events/konsert-pa-landmark; unique per city
   include Shared::GeoLocatable
   include Shared::MediaProcessable
@@ -20,7 +21,6 @@ class Event < ApplicationRecord
   STATUSES = %w[draft published cancelled].freeze
 
   belongs_to :user
-  belongs_to :place, optional: true
   belongs_to :neighborhood, optional: true
 
   has_many :rsvps, class_name: "EventRsvp", dependent: :destroy
@@ -150,8 +150,8 @@ class Event < ApplicationRecord
   # A new Place replaces what the last one filled in; a value the organiser
   # changed in the same save stands.
   def inherit_place_location
-    linked = association(:place).loaded? ? place : Place.find_by(id: place_id)
-    return if linked.nil?
+    linked = directory_place
+    return unless linked
 
     moved = persisted? && will_save_change_to_place_id?
     { latitude: linked.latitude, longitude: linked.longitude,
