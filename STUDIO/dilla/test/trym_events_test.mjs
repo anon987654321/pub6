@@ -384,3 +384,26 @@ resetFactorySong(state,seq,()=>false);
 assert(state.stepCount===16&&state.muteState.b===0&&!seq.b[0].off,"unlocked factory preset is complete");
 return "factory song reset and locks: PASS";
 `);console.log(factorySongTest(assert));
+
+const factoryCatalogue=extract("const STYLES=","const TECHNO_DRUMS=");
+const factoryCatalogueTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+sources.slice(2).join("\n")+`
+let presets=0,events=0;
+for(const style of [...STYLES,...Object.entries(M).map(([n,s])=>({n,...s}))]){
+const take=session();take.song=true;take.pat={d:style.d,b:style.b,k:style.k,p:style.p,keysVoice:["club-acid","acid"].includes(style.k)?"club_acid":"club_stab",drumMachine:isTechno(style.d)?"club909":"mpc60"};
+take.aud={bpm:style.bpm[0],pocket:30,swing:style.sw[0],phraseMotion:58,mutation:32,performanceDensity:62};
+for(const [key,table] of Object.entries(PATTERN_TABLES))assert(Object.hasOwn(table,take.pat[key]),style.n+" missing "+key);
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(s=>({...s,r:1,t:0}));
+const counts={},voices=new Set();
+for(let tick=0;tick<songBars(take.pat)*16;tick++){
+const frame=songFrame(tick,true,take.pat);
+const notes=compileStep(tick%16,.05+tick*.2,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true});
+counts[frame.name]=(counts[frame.name]||0)+notes.length;
+for(const event of notes)voices.add(event.voice);
+events+=notes.length;
+}
+assert(Object.keys(counts).length===7&&Object.values(counts).every(n=>n>0),style.n+" empty section");
+for(const voice of ["bass","keys","pads"])assert(voices.has(voice),style.n+" missing "+voice);
+presets++;
+}
+return {factoryCatalogue:"PASS",presets,events};
+`);console.log(JSON.stringify(factoryCatalogueTest(assert)));
