@@ -81,6 +81,62 @@ class TestStudioApparatus < Minitest::Test
     assert_equal kept, resumed.output_path("motion_draw")
   end
 
+  def test_resume_refuses_unreceipted_and_modified_media
+    path = File.join(@dir, "probe_motion_draw.mp4")
+    File.binwrite(path, "partial")
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 1, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+    assert_equal "partial", File.binread(path)
+    File.unlink(path)
+
+    resumed.motion_draw(@clip)
+    File.open(path, "ab") { |file| file.write("changed") }
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+  end
+
+  def test_resume_refuses_changed_sources_and_parameters
+    original = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                             seconds: 1, shear: 4)
+    path = original.motion_draw(@clip)
+    bytes = File.binread(path)
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 2, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 1, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clips[1]) }
+    assert_equal bytes, File.binread(path)
+  end
+
+  def test_sidecar_symlink_and_existing_explicit_output_are_never_replaced
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                        seconds: 1, shear: 4)
+    path = File.join(@dir, "custom.mp4")
+    target = File.join(@dir, "target.json")
+    File.symlink(target, "#{path}.json")
+    assert_raises(RuntimeError) { rig.motion_draw(@clip, out: path) }
+    refute File.exist?(target)
+    refute File.exist?(path)
+    File.unlink("#{path}.json")
+    File.binwrite(path, "owned")
+    assert_raises(RuntimeError) { rig.motion_draw(@clip, out: path) }
+    assert_equal "owned", File.binread(path)
+  end
+
+  def test_publication_race_does_not_replace_existing_media
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    staged = File.join(@dir, "staged.mp4")
+    final = File.join(@dir, "final.mp4")
+    File.binwrite(staged, "candidate")
+    File.binwrite("#{staged}.json", "{}")
+    File.binwrite(final, "winner")
+    assert_raises(RuntimeError) { rig.send(:link_piece, staged, final) }
+    assert_equal "winner", File.binread(final)
+    refute File.exist?("#{final}.json")
+  end
+
   def test_resume_still_refuses_a_dangling_link_at_the_output
     rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
                                         seconds: 1, shear: 4, resume: true)
