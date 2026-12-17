@@ -39,11 +39,11 @@ Verified off-host at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1; no live accep
 Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
 - [ ] `search_quality` — Search relevance, explanations and quality corpus
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
-- [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
+- [x] `amber_similarity_right_sized` — The [Amber wardrobe similarity contract](amber/README.md#architecture) passed 7 tests and 26 assertions. Item-page integration and real-catalogue acceptance remain open under their existing entries.
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
 - [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
-- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed. Historical capability lead: cold-start feed as follows union city popular.
+- [x] `brgen_cold_start_feed` — The [Brgen Following fallback](brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
 - [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces

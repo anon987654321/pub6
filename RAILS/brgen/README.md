@@ -148,6 +148,13 @@ Channels, videos, episodes, subscriptions and timed notes. Rank recorded watch t
 
 ## Architecture
 
+Signed-in readers with no follows get their own timeline plus ranked public posts
+from their city in Following. The page labels the fallback, and readers with
+follows keep their usual timeline. The feed keeps block, removal, city and
+private-community restrictions. From the Brgen root, run
+`bin/rails test test/lib/home_feed_test.rb test/controllers/home_controller_test.rb`
+to verify ranking, visibility and the fallback label.
+
 One Rails process, many websites. Rails 8.2, SQLite, Falcon on port 38182, Hotwire, Solid Queue/Cache and relayd. The Host selects city (`acts_as_tenant`) and vertical. Shared users and sessions; isolated city content. Norwegian and English translations, with complete-language fallback. About pages mirror the marked English copy through Rails I18n.
 
 Engines: Dating, Maps, Marketplace (nested Takeaway), Messenger and Radio (Playlist and TV). Host owns shared models, migrations and payment entry points; Messenger routes are host-drawn. Include `Shared::VerticalEngine`, require the engine and mount at top level with the `constraints:` keyword. Use unprefixed helpers inside isolated engines, namespaced helpers from the host, `main_app` for shared attachments and `::Playlist::Playlist` within Playlist. Test routes, attachment rendering and broadcasts.
