@@ -44,6 +44,19 @@ delivered. Audio review is separate; the visual council does not judge WAVs.
 
 ## Editorial portrait directions
 
+`--direction underground` compiles eight independent electronic-music editorial
+sittings (concrete, flash, carbon, transit, Nordic, industrial, afterhours,
+anti-fashion), each at three framings. Use a native capture and one existing
+laboratory grade. Keep clothing and setting out of the subject descriptor and
+training captions. Preserve actual likeness, age and skin texture.
+
+```sh
+ruby STUDIO/selfie/photograph.rb --selfie-series --subject johann --direction underground --count 4 --chain native
+```
+
+This command makes paid predictions only after the existing consent and model
+preflight; it is not a readiness check.
+
 Choose `--direction presence`, `gesture`, `intimacy` or `counterpoint`
 with `photograph.rb --selfie-series`. These explore subject presence,
 transitional gestures, quiet expression and material contrast.

@@ -14,6 +14,10 @@ snares early / kicks late / hats forward, jazz voicings that voice-lead,
 over the top. The recovered chord transcriptions (Fantastic Vol 2, Donuts,
 The Shining) play as first-class progressions beside the engine's own.
 
+TRYM3000 uses carbon, concrete and restrained olive, with a paper light theme.
+Controls are tactile, labels legible and playback states explicit. The visual
+language does not change the groove, mix or synth engine.
+
 ## Render
 
 ```sh

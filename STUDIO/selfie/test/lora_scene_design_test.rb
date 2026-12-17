@@ -16,6 +16,17 @@ class TestStudioLoraSceneDesign < Minitest::Test
     recipes.each { |recipe| assert_includes recipe.fetch("scene"), "visible pores" }
   end
 
+  def test_underground_direction_has_24_distinct_compiled_sittings
+    recipes = (1..24).map { |number| Studio::Lora::Selfie.directional_recipe(number, direction: "underground") }
+    assert_equal 24, recipes.map { |recipe| recipe.fetch("scene") }.uniq.length
+    assert_equal 8, recipes.first(8).map { |recipe| recipe.fetch("shot").fetch("scene") }.uniq.length
+    recipes.each do |recipe|
+      assert_includes recipe.fetch("scene"), "visible pores"
+      assert_includes Studio::Lora::Craft::LABORATORY, recipe.fetch("preset")
+      assert_equal "underground", recipe.fetch("direction")
+    end
+  end
+
   def test_every_shipped_sitting_declares_all_required_axes
     report = Quality.audit_scene_design
     assert_equal "PASS", report.fetch("state")

@@ -6,6 +6,11 @@ Light, tone, texture and grain shape both digital pictures and film.
 Choose a look; compare it with the original. A grade develops a picture,
 not every mistake made before the shutter.
 
+For underground editorial portraits, prefer silver_presence, silver_depth,
+chromatic_restraint, contact_print or reportage according to the capture.
+Preserve the face, shadows, fabric and native texture. Compare full-size
+originals; avoid stacking grain, face restoration and arbitrary LUTs.
+
 The [recovery record](#postpro-archaeological-recovery-record) indexes earlier
 source and decisions, distinguishing restored effects from retired mechanisms.
 

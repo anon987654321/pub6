@@ -6,8 +6,8 @@
   "start_url": "./trym.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FBF6F8",
-  "theme_color": "#FBF6F8",
+  "background_color": "#111211",
+  "theme_color": "#111211",
   "icons": [
     {
       "src": "./icon.svg",

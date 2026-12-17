@@ -576,6 +576,17 @@ class TestTrymPlaybackRecovery < Minitest::Test
     assert_includes js, "if(!reverbReady&&revSend)revSend.gain.value=0;"
   end
 
+  def test_editorial_palette_and_install_metadata_agree
+    assert_includes css, "--bg:#111211"
+    assert_includes css, "--txt:#E5E3DB"
+    assert_includes css, "--acc:#C3CCB5"
+    assert_includes css, "--bg:#EAE8E1"
+    assert_includes html, '<meta name="theme-color" content="#111211">'
+    manifest = JSON.parse(File.read(File.join(File.dirname(HTML), "manifest.webmanifest")))
+    assert_equal "#111211", manifest.fetch("theme_color")
+    assert_equal "#111211", manifest.fetch("background_color")
+  end
+
   def test_touch_controls_have_readable_sizes_and_a_clear_focus_state
     assert_includes css, 'button,select{'
     assert_includes css, '.machine_header'

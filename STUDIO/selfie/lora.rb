@@ -793,7 +793,30 @@ module Studio
         ["portrait under a railway arch, distant daylight and a deliberate silhouette, head-and-shoulders framing, 85mm, eyes toward the light, quiet expression", "silver_gelatin"]
       ].freeze
 
+      # Eight independent editorial sittings. Wardrobe, environment and grade
+      # are capture decisions, never subject identity or training captions.
+      UNDERGROUND_SCENES = [
+        "Concrete: weathered concrete underpass, charcoal cotton, spare geometry",
+        "Flash: empty studio, ordinary black knitwear, direct eye contact",
+        "Carbon: dark rehearsal room, worn black leather, sculptural side light",
+        "Transit: quiet railway platform, technical nylon, receding architecture",
+        "Nordic: grey waterfront, wind moving a wool coat, distant horizon",
+        "Industrial: worn steel doorway, olive workwear, clean vertical lines",
+        "Afterhours: empty venue after soundcheck, tobacco tones, practical tungsten lamps",
+        "Anti-fashion: bare interior, plain cotton shirt, quiet documentary intimacy"
+      ].freeze
+      UNDERGROUND_FRAMING = ["head and shoulders", "chest-up environmental framing", "waist-up portrait"].freeze
       DIRECTIONS = {
+        "underground" => [
+          ["overcast", "resting", "50mm", "silver_presence"],
+          ["direct_flash", "unguarded", "35mm", "contact_print"],
+          ["split", "breath_held", "85mm", "silver_depth"],
+          ["practical", "after_gesture", "35mm", "chromatic_restraint"],
+          ["overcast", "mid_word", "50mm", "chromatic_restraint"],
+          ["hard", "resting", "50mm", "silver_gelatin"],
+          ["practical", "unguarded", "85mm", "cinematic"],
+          ["window", "half_smile", "50mm", "reportage"]
+        ],
         "presence" => [
           ["overcast", "resting", "85mm", "silver_presence"],
           ["soft", "after_gesture", "85mm", "chromatic_restraint"],
@@ -1033,6 +1056,7 @@ module Studio
         light, moment, lens, preset = treatments.fetch(index % treatments.size)
         context = CONTEXTS.fetch(index / treatments.size)
         scene = case direction
+                when "underground" then "independent electronic music editorial, #{UNDERGROUND_SCENES.fetch(index % treatments.size)}, natural age, genuine expression, relaxed asymmetrical posture, restrained fabric and skin texture"
                 when "presence" then "a portrait against a plain neutral backdrop at #{context}, uninterrupted subject silhouette"
                 when "gesture" then "a portrait at #{context}, weight shifting, clothing following the movement"
                 when "intimacy" then "a quiet portrait at #{context}, hands and face at rest, spare surroundings"
@@ -1041,7 +1065,7 @@ module Studio
                 end
         shot = {
           "scene" => scene,
-          "framing" => index.even? ? "head and shoulders" : "chest-up environmental framing",
+          "framing" => direction == "underground" ? UNDERGROUND_FRAMING.fetch(index / treatments.size) : (index.even? ? "head and shoulders" : "chest-up environmental framing"),
           "distance" => direction == "snapshot" ? "selfie" : "3m",
           "lens" => lens, "lighting" => light, "moment" => moment,
           "gaze" => index.even? ? "eyes on the lens" : "eyes just past the lens",

@@ -1,9 +1,9 @@
 :root {
-  --bg: #0c0c0c;
-  --brd: #252525;
-  --txt: #d0d0d0;
-  --mut: #6a6a6a;
-  --acc: #c8902e;
+  --bg: #111211;
+  --brd: #363A34;
+  --txt: #E5E3DB;
+  --mut: #A5A79D;
+  --acc: #C3CCB5;
   --maxw: 1100px;
 }
 
@@ -26,7 +26,7 @@ code { color: var(--txt); }
   left: -999px;
   top: 0;
   background: var(--acc);
-  color: #160a00;
+  color: #111211;
   padding: 8px 12px;
   z-index: 10;
 }
@@ -34,8 +34,8 @@ code { color: var(--txt); }
 
 header { max-width: var(--maxw); margin: 0 auto clamp(16px, 4vw, 32px); }
 h1 {
-  font: 700 clamp(28px, 7vw, 72px)/1 "Arial Black", Impact, sans-serif;
-  letter-spacing: 0.04em;
+  font: 700 clamp(28px, 7vw, 72px)/1 Helvetica,"Helvetica Neue",Arial,sans-serif;
+  letter-spacing: -.055em;
   text-transform: uppercase;
   margin: 0;
 }
@@ -58,7 +58,7 @@ main { max-width: var(--maxw); margin: 0 auto; }
   place-items: center;
   background: #111;
   border: 1px solid var(--brd);
-  border-radius: 6px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .swiper-slide img,
@@ -90,7 +90,7 @@ main { max-width: var(--maxw); margin: 0 auto; }
 
 .empty, .soundtrack {
   border: 1px solid var(--brd);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: clamp(16px, 3vw, 28px);
   margin: 0 0 24px;
 }
@@ -114,7 +114,7 @@ main { max-width: var(--maxw); margin: 0 auto; }
   cursor: pointer;
   min-height: 44px;
 }
-.soundtrack button[aria-pressed="true"] { background: var(--acc); color: #160a00; }
+.soundtrack button[aria-pressed="true"] { background: var(--acc); color: #111211; }
 
 footer {
   max-width: var(--maxw);
@@ -128,3 +128,12 @@ footer {
   .swiper-wrapper { transition: none !important; }
   .swiper-slide img, .swiper-slide video { transition: none !important; }
 }
+
+/* Editorial gallery: the photograph remains the only expressive surface. */
+html,body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif}
+.gallery_caption,.gallery_status,.gallery_footer,.counter,footer{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.gallery_item{background:var(--bg)}
+.gallery_media{object-fit:contain;background:#111211}
+body.gallery_fill .gallery_media{object-fit:cover}
+body.gallery_fill .is_film .gallery_media{object-fit:contain}
+button[aria-pressed="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
