@@ -774,6 +774,7 @@ const DRUM_PATTERNS={
 'bluehour':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],c:[0,0,0,0,.32,0,0,0,0,0,0,0,.36,0,0,0],h:[.5,0,.34,0,.5,0,.34,.24,.5,0,.34,0,.5,0,.34,.24],o:[0,0,.44,0,0,0,.44,0,0,0,.44,0,0,0,.44,.32]})
 };
 const BASS_PATS={
+'descseq':'C3,,B2,,A2,,G2,,F2,,E2,,D2,,G2,',
 'club-pedal':',,F2,,,,F2,,,,F2,,,,Eb2,',
 'ethiobass':'C2,,Eb2,,G2,,Ab2,,G2,,Eb2,,C2,,,',
 'ethiovamp':'C2,,,,,,,Eb2,,,,,G1,,,',
@@ -986,7 +987,7 @@ const STYLES=[
 {n:'Neo-Soul',m:['Groovy','Relaxed'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'choir',bpm:[85,100],sw:[25,40],dr:[25,45],tm:[15,30]},
 {n:'Dusty',m:['Relaxed','Mysterious'],d:'dusty1',b:'dustybass1',k:'dustykeys1',p:'dubwash',bpm:[85,95],sw:[25,40],dr:[30,50],tm:[15,30]},
 {n:'Wonky',m:['Complex','Mysterious'],d:'wonky1',b:'wonkybass1',k:'drunk',p:'ambientwash',bpm:[90,105],sw:[20,35],dr:[25,45],tm:[10,25]},
-{n:'Basic',m:['Simple','Groovy'],d:'basic',b:'basic',k:'basic',p:'none',bpm:[90,120],sw:[10,30],dr:[15,35],tm:[5,15]}
+{n:'Basic',m:['Simple','Groovy'],d:'basic',b:'basic',k:'basic',p:'choir',bpm:[90,120],sw:[10,30],dr:[15,35],tm:[5,15]}
 ];
 
 const M={
@@ -1025,7 +1026,7 @@ aud_.pocket=industrial?12:isTechno(style.d)?30:style.k==="catalogue:afterglow"||
 if(isTechno(style.d)){
 const tape=aud_.tape;
 Object.assign(aud_,CLUB_AUDIO,{tape});
-Object.assign(pat_,{keysVoice:style.k==="club-acid"?"club_acid":"club_stab",padsVoice:"juno_106",drumMachine:"club909"});
+Object.assign(pat_,{keysVoice:["club-acid","acid"].includes(style.k)?"club_acid":"club_stab",padsVoice:"juno_106",drumMachine:"club909"});
 Object.assign(mix_,CLUB_MIX);
 if(style.n==="Dub Chamber")Object.assign(aud_,{delay:58,dubFeedback:58,reverb:38,filter:62});
 }
