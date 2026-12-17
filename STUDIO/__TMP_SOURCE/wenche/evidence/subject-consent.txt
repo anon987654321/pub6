@@ -1,0 +1,8 @@
+Subject: WENCHE
+Date: 2026-12-17
+Scopes: likeness_generation, provider_processing, model_training, model_retention, likeness_review, model_publication, model_distribution
+Granted by: the operator, by direct instruction in this session.
+
+This records an operator attestation that the subject's permission for these
+uses is held. It is not a signature from the subject; the operator owns that
+claim and can withdraw it by editing this file and consent.yml.
