@@ -28,8 +28,11 @@ same arrangement; saved sessions still restore their own settings.
 Generate favours the selected genre; it does not add new random effects
 to techno. The Techno button selects Concrete.
 
-Next: dedicated kick tuning and decay; mono kick-keyed rumble bus;
-acid accent and slide; per-lane filter envelopes; dub send and feedback;
+Club synthesis now uses one pitch-swept kick, a kick-fed filtered rumble,
+short bass notes, resonant stab/acid voices and dedicated clean drum/bass
+routing. Sound exposes kick tune, decay, rumble, synth cutoff and resonance.
+These are synthesized approximations, not measured hardware emulations.
+Next: acid accent and slide; per-lane filter envelopes; dub send and feedback;
 quantized scene launch; parameter locks and DJ transition macros.
 
 Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm

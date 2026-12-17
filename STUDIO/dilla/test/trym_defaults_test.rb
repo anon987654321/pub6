@@ -69,10 +69,19 @@ class TestTrymDefaults < Minitest::Test
     kick = boot_drum("club-hypnotic").fetch("k")
     assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
     assert_includes js, "pocket:30,bpm:138,swing:8,drive:38"
-    assert_includes js, "drumMachine:'tr909'"
+    assert_includes js, "drumMachine:'club909'"
     sections = js[/const CLUB_SECTIONS=\[(.*?)\n\];/m, 1]
     assert_equal 128, sections.scan(/bars:(\d+)/).flatten.sum(&:to_i)
     assert_includes js, "songBars(take.pat)"
+  end
+
+  def test_club_synthesis_uses_one_kick_and_shared_native_rumble
+    assert_includes js, 'if(club&&pat.drumMachine==="club909")'
+    assert_includes js, 'function createClubRumble'
+    assert_includes js, 'if(!club)synths.bassSub.triggerAttackRelease'
+    assert_includes js, 'opts.sampleGraph?.rumble?.hit(event.time,settings)'
+    assert_includes js, 'liveGraph?.updateClub?.(aud_,pat_)'
+    %w[kick-tune kick-decay rumble club-cutoff resonance].each { |id| assert_includes html, "id=\"#{id}\"" }
   end
 
   def test_industrial_techno_remains_a_first_class_style
