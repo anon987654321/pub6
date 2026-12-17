@@ -125,6 +125,12 @@ export default class extends Controller {
     if (this.motion) this.showRecommendation()
   }
 
+  recommendationTargetDisconnected() {
+    if (!this.motion || !this.element.isConnected || this.hasRecommendationTarget) return
+    this.carouselTarget.hidden = false
+    this.swiper?.update()
+  }
+
   showRecommendation() {
     this.paused = true
     this.carouselTarget.hidden = true
