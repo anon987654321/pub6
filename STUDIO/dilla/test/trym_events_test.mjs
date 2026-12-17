@@ -338,3 +338,22 @@ assert(anti.stereoCorrelation<-.999&&anti.monoFoldDb<=-100,"opposite phase refer
 assert(Math.abs(mono.approxMonoBandShares.reduce((a,b)=>a+b,0)-1)<1e-9,"band shares");
 return "stereo and spectral reference: PASS";
 `);console.log(stereoTest(assert));
+
+const capturedScenesTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air"};const s={tick:15,scenePlan:{drum:take.pat.d,jumps:[{at:0,tick:0}]}};
+assert(recordSceneJump(s,take.pat,64*16),"capture jump");
+take.scenePlan=s.scenePlan;
+const ticks=sceneTimeline(take);assert(ticks[15]===15&&ticks[16]===1024&&ticks.at(-1)===2047&&ticks.length===1040,"arrangement mapping");
+assert(!recordSceneJump(s,take.pat,0),"refuse oversized repeat");
+assert(validScenePlan({drum:take.pat.d,jumps:[{at:0,tick:1}]},take.pat)===null,"reject unaligned import");
+assert(validScenePlan({drum:"basic",jumps:[{at:0,tick:0}]},take.pat)===null,"reject incompatible import");
+restoreSession(take);assert(JSON.stringify(session().scenePlan)===JSON.stringify(take.scenePlan),"capture survives session round trip");
+const bytes=midiBytes(take);assert(bytes.length>22&&new DataView(bytes.buffer).getUint32(18)===bytes.length-22,"captured arrangement MIDI");
+return "scene capture and export timeline: PASS";
+`);console.log(capturedScenesTest(assert));
+const lockTest=new Function("assert",extract("function styleRespectsLocks(","function applyMood(")+`
+const pat={d:"a",b:"b",k:"c",p:"d"},other={...pat,k:"new"};
+assert(!styleRespectsLocks(other,pat,lane=>lane==="keys"),"locked key pattern");
+assert(styleRespectsLocks(other,pat,lane=>lane==="bass"),"unlocked key pattern");
+return "style lock compatibility: PASS";
+`);console.log(lockTest(assert));
