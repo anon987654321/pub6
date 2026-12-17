@@ -215,3 +215,37 @@ return "cancelled startup: PASS";
 })();
 `);
 console.log(await cancellationCheck(assert));
+
+const refinementTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};
+take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24,performanceDensity:50};
+take.seed=20261217;for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const events=(tick)=>compileStep(tick%16,.1+tick*.11,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,applyTranspose:true});
+const first=Array.from({length:16},(_,i)=>events(i)).flat();
+assert(first.some(e=>e.voice==="bass")&&first.some(e=>e.voice==="keys"),"Concrete motif enters in first bar");
+assert(!first.some(e=>e.voice==="pads"),"opening retains space");
+assert(Array.from({length:16},(_,i)=>events(64+i)).flat().some(e=>e.voice==="pads"),"pads enter in fifth bar");
+assert(songBars(take.pat)===128,"extended arrangement retained");
+const phrase=Array.from({length:64},(_,i)=>events(i)).flat();
+assert(phrase.some(e=>e.voice==="bass"&&Math.abs(e.args[0]-130.8128)<.1),"four-bar bass turnaround");
+take.aud.performanceDensity=0;take.seq.h[1].hit=.8;
+assert(events(1).some(e=>e.voice==="hat"),"explicit hit survives density");
+assert(events(0).some(e=>e.voice==="kick"),"density preserves kick");
+assert(!events(3).some(e=>e.voice==="hat"),"minimum density thins generated hats");
+return "Concrete opening, phrase, density and explicit overrides: PASS";
+`);console.log(refinementTest(assert));
+
+const meterTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const samples=Float32Array.from([0,.5,-.5,NaN,1]);
+const result=renderMetrics({numberOfChannels:1,getChannelData:()=>samples});
+assert(result.peakDb===0&&result.clipped===1&&result.invalid===1,"peak and invalid accounting");
+assert(result.estimatedIntersampleDb>=result.peakDb&&result.crestDb>=0,"intersample and crest bounds");
+return "render metrics: PASS";
+`);console.log(meterTest(assert));
+
+const auditionTest=new Function("assert",extract("function auditionGate(","async function testAudio(")+`
+const calls=[],st_={playing:false},audioTime=()=>2,outputGate={gain:{cancelScheduledValues:(...a)=>calls.push(a),setValueAtTime:(...a)=>calls.push(a),linearRampToValueAtTime:(...a)=>calls.push(a)}};
+auditionGate(1.1);assert(calls.at(-1)[0]===0&&calls.at(-1)[1]===3.1,"idle audition closes");
+st_.playing=true;const before=calls.length;auditionGate(1.1);assert(calls.length===before,"audition does not close running transport");
+return "audition gate: PASS";
+`);console.log(auditionTest(assert));
