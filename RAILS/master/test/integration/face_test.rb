@@ -100,4 +100,20 @@ class FaceTest < ActionDispatch::IntegrationTest
     get "/missing"
     assert_response :not_found
   end
+
+  # The face's clock, reduced-motion and visibility policy live in index.html
+  # while particles.js owns rendering; the two files are served separately and
+  # couple through globals. Pin the exact seam so a rename cannot break the
+  # face silently: every particles.js symbol index.html calls must be defined
+  # by particles.js.
+  test "the index and particles.js agree on the globals seam" do
+    index = File.read(Rails.root.join("index.html"))
+    particles = File.read(Rails.root.join("particles.js"))
+
+    %w[particleRenderer idleMaskPhase].each do |symbol|
+      assert_includes index, symbol, "index.html no longer calls #{symbol}"
+      assert_match(/\b(?:function\s+#{Regexp.escape(symbol)}\b|(?:const|let|var)\s+#{Regexp.escape(symbol)}\b)/, particles,
+                   "particles.js no longer defines #{symbol}")
+    end
+  end
 end
