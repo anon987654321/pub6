@@ -751,8 +751,7 @@
     outline-offset: 3px;
   }
 
-  .dep_graph_note,
-  .dep_tree_note {
+  .dep_graph_note {
     margin-block: var(--space-2);
     color: var(--text-secondary);
     font-size: var(--text-small);
