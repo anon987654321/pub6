@@ -1015,9 +1015,9 @@ const M={
 
 const TECHNO_DRUMS=["club-hypnotic","hate-pummel","hate-grind"];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern);
-const CLUB_TEXTURE={console:12,phase:0,sampler:0,motion:0,duck:72,drumRecording:1,drumSonitex:0,drumVcs:0,tape:0,wobble:0,vinyl:0,crackle:0};
-const CLUB_MIX={drum:82,bass:51,keys:54,pads:25,master:72};
-const CLUB_AUDIO={...CLUB_TEXTURE,comp:16,width:50,reverb:18,delay:28,filter:78,ambience:0,ambienceLevel:12,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:24,phraseMotion:38,performanceDensity:50,lfoMorph:38,lfoDepth:28,lfoRate:19};
+const CLUB_TEXTURE={console:24,phase:8,sampler:12,motion:22,duck:72,drumRecording:1,drumSonitex:12,drumVcs:18,tape:14,wobble:4,vinyl:0,crackle:0};
+const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70};
+const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19};
 function setStylePocket(style){
 const priorVoices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice},priorMix={...mix_};
 const industrial=style.d==='hate-pummel'||style.d==='hate-grind';
@@ -1047,7 +1047,7 @@ pushHistory();
 pat_.d=m.d;pat_.b=m.b;pat_.k=m.k;pat_.p=m.p;
 if(m.bpm)aud_.bpm=m.bpm[0]+Math.random()*(m.bpm[1]-m.bpm[0]);
 if(m.sw!==undefined)aud_.swing=m.sw[0]+Math.random()*(m.sw[1]-m.sw[0]);
-setStylePocket(m);if(m.d==='hate-pummel'||m.d==='hate-grind'){aud_.drive=m.d==='hate-grind'?88:75;aud_.tape=30;aud_.reverb=18;}
+setStylePocket(m);st_.song=true;st_.sceneCapture=false;st_.scenePlan=null;st_.queuedScene=null;st_.songEndAt=null;if(m.d==='hate-pummel'||m.d==='hate-grind'){aud_.drive=m.d==='hate-grind'?88:75;aud_.tape=30;aud_.reverb=18;}
 syncUIFromState();saveSession();
 log('mood applied','k');
 }
@@ -1169,8 +1169,11 @@ for(const section of (isTechno(pat.d)?CLUB_SECTIONS:SONG_SECTIONS)){
 if(bar<offset+section.bars){
 const local=bar-offset,fill=section.name!=="Outro"&&section.name!=="Breakdown"&&(local===section.bars-1||local%8===7);
 let lanes=section.lanes;
-if(pat.d==="club-hypnotic"&&pat.k==="club-stabs"&&section.name==="Intro"){
-lanes=local<4?["k","h","b","keys"]:local<8?["k","h","o","b","keys","p"]:LANES;
+if(isTechno(pat.d)){
+if(section.name==="Intro")lanes=local<4?["k","h","b","keys"]:local<8?["k","h","o","b","keys","p"]:local<12?["k","c","h","o","b","keys","p"]:LANES;
+if(section.name==="Build")lanes=local<8?["k","h","o","b","keys","p"]:LANES;
+if(section.name==="Rebuild")lanes=local<4?["k","h","b","keys","p"]:LANES;
+if(section.name==="Outro")lanes=local<4?["k","h","o","b","keys","p"]:local<8?["k","h","o","b","p"]:local<12?["k","h","b"]:["k","h"];
 }
 return {...section,lanes,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
 }
@@ -3111,7 +3114,7 @@ aud_.bpm=s.bpm[0]+Math.random()*(s.bpm[1]-s.bpm[0]);
 aud_.swing=s.sw[0]+Math.random()*(s.sw[1]-s.sw[0]);
 aud_.drive=s.dr[0]+Math.random()*(s.dr[1]-s.dr[0]);
 aud_.tape=s.tm[0]+Math.random()*(s.tm[1]-s.tm[0]);
-setStylePocket(s);syncUIFromState();saveSession();
+setStylePocket(s);st_.song=true;st_.sceneCapture=false;st_.scenePlan=null;st_.queuedScene=null;st_.songEndAt=null;syncUIFromState();saveSession();
 log(`style: ${s.n}`,"k");
 });
 styles_c.appendChild(chip);
