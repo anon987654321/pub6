@@ -1,4 +1,5 @@
 <% content_for :title, t("maps.map") %>
+<% content_for :head, stylesheet_link_tag("maplibre-gl") %>
 <%# The page is a full-bleed map, so its heading cannot be visible without
     sitting on top of the map. Hidden rather than absent: this was the one brgen
     surface with no heading at any level, which leaves it with no entry in the
@@ -17,6 +18,7 @@
                             "data-map-center-lng-value": @map_center_lng) %>
          data-map-zoom-value="<%= @map_center_lat.present? && @map_center_lng.present? ? 12 : 1.5 %>"
          data-map-style-url-value="https://tiles.openfreemap.org/styles/positron"
+         data-map-dark-style-url-value="https://tiles.openfreemap.org/styles/dark"
          data-map-open-label-value="<%= t("maps.popup_open") %>"
          data-map-point-label-value="<%= t("maps.point_untitled") %>"
          data-map-kind-label-value="<%= t("maps.point_kind") %>"
@@ -43,6 +45,7 @@
     </details>
     <div id="place-popup" class="map_place_popup" data-map-target="popup" hidden role="status" aria-live="polite"></div>
   </div>
+  <div data-map-target="credit" hidden><%= render "maps/places/openstreetmap_credit" %></div>
   <noscript>
     <p class="empty_state"><%= t("maps.needs_js") %> <%= link_to t("maps.browse_as_list"), places_path, class: "button" %>.</p>
   </noscript>

@@ -49,5 +49,10 @@ pin "css-doodle", to: "css-doodle.js", preload: false
 # marketplace logo's timelines and the parallax ad. It was imported from
 # esm.sh at runtime, a third-party host on the page's critical path.
 pin "animejs", to: "animejs.js", preload: false
+# MapLibre GL JS 5.24.2 (BSD-3-Clause, maplibre.org), its one-file build vendored
+# from npm with its licence beside it. It sets window.maplibregl and exports
+# nothing. Not preloaded: map_controller imports it on the map page alone.
+pin "maplibre-gl", to: "maplibre-gl.js", preload: false
+
 # No tiptap pin here. It is pinned once in shared/config/importmap_baseline.rb,
 # vendored to shared/vendor/javascript/tiptap.js rather than fetched from a CDN.

@@ -18,9 +18,10 @@ module CityHostSystemTest
     base.driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ],
                               options: { name: :headless_chrome_city_hosts } do |options|
       # A payment provider's host resolves to nothing, so a hand-off never
-      # leaves the machine.
+      # leaves the machine, and neither does a request for map tiles.
       options.add_argument("--host-resolver-rules=MAP #{APEX} 127.0.0.1, MAP *.#{APEX} 127.0.0.1, " \
-                           "MAP checkout.stripe.com ~NOTFOUND, MAP *.vipps.no ~NOTFOUND")
+                           "MAP checkout.stripe.com ~NOTFOUND, MAP *.vipps.no ~NOTFOUND, " \
+                           "MAP tiles.openfreemap.org ~NOTFOUND")
       if ENV["CHROME_NO_SANDBOX"] == "1"
         raise ArgumentError, "unsandboxed system tests require network isolation" unless ENV["MASTER_BROWSER_ISOLATED"] == "1"
 

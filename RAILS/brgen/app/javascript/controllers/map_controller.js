@@ -1,19 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 import { ViewPoints, renderPointList } from "controllers/map_points"
 
-const DEFAULT_STYLE = "https://tiles.openfreemap.org/styles/positron"
 const POINT_SOURCE = "brgen-map-points"
 const CLUSTER_LAYER = "brgen-map-point-clusters"
 const CLUSTER_COUNT_LAYER = "brgen-map-point-cluster-count"
 const POINT_LAYER = "brgen-map-unclustered-points"
 
 export default class extends Controller {
-  static targets = ["canvas", "search", "popup", "list", "listCount"]
+  static targets = ["canvas", "search", "popup", "list", "listCount", "credit"]
   static values = {
     centerLat: Number,
     centerLng: Number,
     zoom: Number,
+    // The tile style per theme, so a dark page never opens on a white map.
     styleUrl: String,
+    darkStyleUrl: String,
     points: Array,
     // Where the points for a new view come from (Maps::HomeController#index
     // as JSON, filtered by sw_lat/sw_lng/ne_lat/ne_lng).
@@ -31,6 +32,7 @@ export default class extends Controller {
     this.filteredPoints = this.points
     this.map = null
     this.mapLoaded = false
+    this.listOnly = false
     this._boundSearch = this.filterPoints.bind(this)
     this._list(this.filteredPoints)
     this._watchViewPoints()
@@ -92,28 +94,51 @@ export default class extends Controller {
   }
 
   _styleUrl() {
-    return this.hasStyleUrlValue && this.styleUrlValue ? this.styleUrlValue : DEFAULT_STYLE
+    const dark = document.documentElement.dataset.theme === "dark"
+    return dark && this.darkStyleUrlValue ? this.darkStyleUrlValue : this.styleUrlValue
   }
 
-  _boot() {
+  // The theme toggle rewrites data-theme; the tiles and the point colours follow.
+  _followTheme() {
+    this.themeObserver = new MutationObserver(() => {
+      const style = this._styleUrl()
+      if (!this.map || style === this.styleInUse) return
+
+      this.styleInUse = style
+      this.mapLoaded = false
+      this.map.setStyle(style, { diff: false })
+    })
+    this.themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] })
+  }
+
+  async _boot() {
     const canvas = this._rootCanvas()
     if (this.hasSearchTarget) {
       this.searchTarget.addEventListener("input", this._boundSearch)
     }
-    if (!canvas || !window.maplibregl) return this._fallback()
+    if (!canvas) return
 
     try {
-      window.maplibregl.accessToken = ""
+      await import("maplibre-gl")
+      // The reader can leave the page, or leave and return, while the library
+      // is on its way.
+      if (!this.element.isConnected || this.map) return
+
+      this.styleInUse = this._styleUrl()
       this.map = new window.maplibregl.Map({
         container: canvas,
-        style: this._styleUrl(),
+        style: this.styleInUse,
         center: this._center(),
         zoom: this.hasZoomValue ? this.zoomValue : (this._hasCenter() ? 12.2 : 1.5),
         pitch: 55,
         bearing: -14,
-        antialias: true
+        canvasContextAttributes: { antialias: true },
+        attributionControl: false
       })
 
+      // The tile and place licences ask for a credit in view: never folded into
+      // a button, and on the side the chat tab does not cover.
+      this.map.addControl(new window.maplibregl.AttributionControl({ compact: false }), "bottom-left")
       this.map.addControl(new window.maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right")
       this.map.addControl(new window.maplibregl.GeolocateControl({
         // City-scale pins do not need GNSS precision; high accuracy holds the
@@ -124,18 +149,34 @@ export default class extends Controller {
         showUserHeading: true
       }), "bottom-right")
 
-      this.map.on("load", () => {
+      // Fires for the first style and again after a theme change, which drops
+      // every source and layer the old style held.
+      this.map.on("style.load", () => {
+        this.styleLoadedOnce = true
         this.mapLoaded = true
         this._render(this.filteredPoints)
-        this.map.on("moveend", () => this.viewPoints?.schedule(this.map.getBounds()))
       })
+      this.map.on("moveend", () => this.viewPoints?.schedule(this.map.getBounds()))
+      // Without a style there is no map to look at; a lost tile later is only
+      // a gap in one.
+      this.map.on("error", ({ error }) => {
+        if (!this.styleLoadedOnce) this._giveUp(error)
+      })
+      this._listenToPoints()
+      this._followTheme()
 
     } catch (error) {
-      console.error("Brgen map renderer unavailable; showing the place list.", error)
-      if (this.map) this.map.remove()
-      this.map = null
-      this._fallback()
+      if (this.element.isConnected) this._giveUp(error)
     }
+  }
+
+  _giveUp(error) {
+    console.error("Brgen map renderer unavailable; showing the place list.", error)
+    this.themeObserver?.disconnect()
+    const map = this.map
+    this.map = null
+    map?.remove()
+    this._fallback()
   }
 
   _destroy() {
@@ -143,6 +184,7 @@ export default class extends Controller {
       this.searchTarget.removeEventListener("input", this._boundSearch)
     }
 
+    this.themeObserver?.disconnect()
     if (this.map) {
       this.map.remove()
       this.map = null
@@ -193,6 +235,8 @@ export default class extends Controller {
       filter: ["has", "point_count"],
       layout: {
         "text-field": ["get", "point_count_abbreviated"],
+        // The style's own face: MapLibre's default is not served with these tiles.
+        "text-font": ["Noto Sans Bold"],
         "text-size": 12
       },
       paint: {
@@ -221,6 +265,10 @@ export default class extends Controller {
       }
     })
 
+  }
+
+  // Bound once: a listener names its layer, and a new style brings the layer back.
+  _listenToPoints() {
     this.map.on("click", CLUSTER_LAYER, event => this._expandCluster(event))
     this.map.on("click", POINT_LAYER, event => this._openPoint(event))
     this.map.on("mouseenter", CLUSTER_LAYER, () => this._setPointer(true))
@@ -342,7 +390,7 @@ export default class extends Controller {
 
     if (this.mapLoaded) {
       this._render(this.filteredPoints)
-    } else if (!this.map) {
+    } else if (this.listOnly) {
       this._fallback(this.filteredPoints)
     }
   }
@@ -356,7 +404,10 @@ export default class extends Controller {
     const canvas = this._rootCanvas()
     if (!canvas) return
 
+    this.listOnly = true
     canvas.classList.add("map_fallback")
+    // The map credits its own data; the list that stands in for it says so itself.
+    if (this.hasCreditTarget) this.creditTarget.hidden = false
     const fragment = document.createDocumentFragment()
 
     points.forEach(point => {

@@ -93,7 +93,6 @@ These require the named environment, evidence or operator decision; do not manuf
 - [ ] `journeys_in_all_three_apps` — browser
 - [ ] `amber_dashboard_geometry` — browser
 - [ ] `human_accessibility_participant_review` — rights
-- [ ] `maplibre_runtime_and_vendor_decision` — rights
 - [ ] `rails_stale_capture_source_reconciliation` — browser
 - [ ] `seo_canonical_host_browser_crawl` — browser
 - [ ] `visual_identity_acceptance` — browser

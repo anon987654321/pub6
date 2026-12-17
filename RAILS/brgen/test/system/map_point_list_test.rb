@@ -50,13 +50,38 @@ class MapPointListTest < ApplicationSystemTestCase
     assert_selector ".map_point_list li a", text: "Fløyen"
   end
 
-  # No MapLibre bundle loads, so the canvas is the list fallback. Fixed and
-  # full-height, it squeezed each card below its own text and ran under the
+  # A style with no sources, so the map draws without reaching the tile host.
+  STYLE = "data:application/json,#{ERB::Util.url_encode({ version: 8, sources: {}, layers: [],
+                                                          glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf" }.to_json)}".freeze
+
+  # No page ever loaded MapLibre, so every reader got the list in place of a map.
+  test "the map draws the points and keeps the list for when it cannot" do
+    visit_city("maps", "/")
+    execute_script(<<~JS, STYLE)
+      const section = document.querySelector("[data-controller~=map]")
+      const fresh = section.cloneNode(true)
+      for (const name of ["styleUrl", "darkStyleUrl"]) fresh.dataset[`map${name[0].toUpperCase()}${name.slice(1)}Value`] = arguments[0]
+      fresh.querySelector("#map").replaceChildren()
+      fresh.querySelector("#map").classList.remove("map_fallback")
+      section.replaceWith(fresh)
+    JS
+
+    assert_selector "#map.maplibregl-map canvas.maplibregl-canvas", visible: :all
+    assert_no_selector ".map_fallback"
+    assert_selector ".map_hud", visible: :all
+    layers = "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-controller~=map]'), 'map')" \
+             ".map?.getLayer('brgen-map-unclustered-points')?.id"
+    assert_equal "brgen-map-unclustered-points", page.document.synchronize { evaluate_script(layers) || raise(Capybara::ElementNotFound) }
+  end
+
+  # The tile host is unreachable in the suite, so the page falls back to the
+  # list. Fixed and full-height, it squeezed each card below its own text and ran under the
   # search; in the page flow every card holds its text and starts below the HUD.
   test "the list fallback sits below the HUD and every card holds its text" do
     visit_city("maps", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", wait: 3)
     assert_selector ".map_fallback a", text: "Bryggen"
+    assert_selector "[data-map-target=credit]", text: "OpenStreetMap"
 
     hud_bottom = evaluate_script("document.querySelector('.map_hud').getBoundingClientRect().bottom")
     first_top = evaluate_script("document.querySelector('.map_fallback a').getBoundingClientRect().top")

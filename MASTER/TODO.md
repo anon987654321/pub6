@@ -699,7 +699,7 @@ row carries its named gate and no row is left unclassified:
   `city_registry_matches_dns_and_tls`): need registrar, provider or credential
   access outside this sandbox; no paid operation was run.
 - rights and material gates (`human_accessibility_participant_review`,
-  `maplibre_runtime_and_vendor_decision`, `search_focus_shadow`,
+  `search_focus_shadow`,
   `messaging_channel_choice`, `session_browser_post_policy`,
   `nmap_licence_boundary`, `assessment_business_hypothesis`,
   `runtime_wishlist_reconciliation`, `account_wide_transcript_coverage`,

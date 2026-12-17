@@ -2211,9 +2211,79 @@ body.vertical_maps .map_hud > * {
   pointer-events: auto;
 }
 
-/* No MapLibre bundle loads (marketplace_cart_contract_test pins that), so the
-   canvas is always map_controller's list fallback. As a fixed, full-height
-   flex column it squeezed every card to its 44px floor, spilled the names over
+/* The nav paints only its own column and the brand and search float beside it,
+   so over a map the bar had open ends. One band runs behind all three. */
+body.vertical_maps section:has(> .maplibregl-map)::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  block-size: calc(var(--top-band-block) + var(--nav-swiper-h));
+  background: var(--maps-bg);
+  z-index: var(--z-app);
+}
+
+@media (min-width: 768px) {
+  body.vertical_maps section:has(> .maplibregl-map)::before {
+    block-size: var(--nav-swiper-h);
+  }
+}
+
+/* Over tiles a label needs its own ground. */
+body.vertical_maps section:has(> .maplibregl-map) .map_browse_link,
+body.vertical_maps section:has(> .maplibregl-map) .map_point_list {
+  background: var(--surface-elevated);
+  color: var(--maps-ink);
+}
+
+body.vertical_maps section:has(> .maplibregl-map) .map_point_list {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  max-block-size: 50dvh;
+  overflow-y: auto;
+}
+
+/* Clear of the chat tab and the drawer handle on the bottom edge. */
+body.vertical_maps .maplibregl-ctrl-bottom-left,
+body.vertical_maps .maplibregl-ctrl-bottom-right {
+  inset-block-end: calc(var(--tap-min) + var(--space-2) + env(safe-area-inset-bottom));
+}
+
+body.vertical_maps .maplibregl-ctrl-group,
+body.vertical_maps .maplibregl-ctrl-attrib,
+body.vertical_maps .maplibregl-popup-content {
+  background: var(--surface-elevated);
+  color: var(--maps-ink);
+}
+
+body.vertical_maps .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+body.vertical_maps .maplibregl-ctrl-group button + button {
+  border-color: var(--maps-border);
+}
+
+/* The control glyphs are dark images, so the dark theme turns them over. */
+:root[data-theme="dark"] body.vertical_maps .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+body.vertical_maps .maplibregl-popup-content {
+  padding: var(--space-3) var(--tap-min) var(--space-3) var(--space-4);
+  border-radius: var(--radius-small);
+}
+
+body.vertical_maps .maplibregl-popup-close-button {
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+}
+
+body.vertical_maps .maplibregl-popup-tip {
+  display: none;
+}
+
+/* When the tile host or WebGL is out, the canvas is map_controller's list
+   fallback. As a fixed, full-height flex column it squeezed every card to its 44px floor, spilled the names over
    the next card and ran under the fixed search. The list joins the page flow
    below the HUD instead, and the page scrolls. */
 body.vertical_maps main:has(.map_fallback) {

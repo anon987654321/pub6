@@ -46,12 +46,12 @@ class MarketplaceCartContractTest < Minitest::Test
     maps = brgen_read("app/views/maps/home/index.html.erb")
     amber = File.read(File.join(ROOT, "amber/app/views/layouts/application.html.erb"))
 
-    # The map controller has an explicit list fallback and does not load the
-    # restored public MapLibre bundle at runtime. Reference assets may still live
-    # in public/ for archived media and operator inspection.
+    # MapLibre is served first party, through the importmap; a CDN copy or a
+    # script tag on the page is neither pinned nor integrity checked.
     refute_includes dating, "cdn.jsdelivr.net/npm/css-doodle"
     refute_includes maps, "/vendor/maplibre-gl.js"
     refute_includes maps, "cdn.jsdelivr.net/npm/maplibre"
+    assert_includes brgen_read("config/importmap.rb"), 'pin "maplibre-gl", to: "maplibre-gl.js", preload: false'
     refute_includes amber, "fonts.googleapis.com"
     assert File.file?(File.join(ROOT, "amber/public/fonts/caprasimo-latin-400-normal.woff2"))
   end
