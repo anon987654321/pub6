@@ -42,6 +42,42 @@ the mirror or overwrite host-only signed zones, private keys, `/etc/*.env`
 or the live root crontab. Merge cron changes; tracked files do not prove
 installed parity.
 
+## Tradedoubler ownership
+
+Edit the existing host-only environment files with `doas vi`; preserve all
+other settings. Ownership verification does not require a Products API token.
+
+`/etc/brgen.env` (root:brgen, 0640):
+
+```sh
+SITE_VERIFICATION="brgen.no:tradedoubler=BRGEN_SITE_ID"
+```
+
+`/etc/amber.env` (root:amber, 0640):
+
+```sh
+SITE_VERIFICATION="amber.nu:tradedoubler=AMBER_SITE_ID"
+```
+
+Replace each placeholder with the numeric site ID issued for that exact domain.
+If `SITE_VERIFICATION` already exists, merge its semicolon-separated host
+entries and comma-separated network entries rather than replacing them.
+Do not add unapproved hosts or enable affiliate tracking merely to prove
+ownership. Never commit or mirror the live environment files.
+
+Restart the affected services serially under the normal release/host lock.
+From the development machine, check both public homepages without a session:
+
+```zsh
+curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!--Tradedoubler site verification '
+curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!--Tradedoubler site verification '
+```
+
+Confirm the returned comments contain the corresponding site IDs, then submit
+ownership verification in Tradedoubler. A matching comment is not advertiser
+approval. Keep Products, Vouchers and Conversions tokens in their respective
+private environment files; import catalogues off-host.
+
 ## Host files
 
 - `mirror/etc/` — pf, relayd, httpd, acme-client, doas, sshd, login.conf,

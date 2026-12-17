@@ -47,6 +47,7 @@ class TrackedSecretsTest < Minitest::Test
     %r{(?:\A|/)config/master\.key\z},
     %r{(?:\A|/)config/credentials/[^/]+\.key\z},
     %r{(?:\A|/)credentials(?:\.[a-z_]+)?\.yml\.enc\z},
+    %r{\AOPENBSD/mirror/etc/[^/]+\.env\z},
   ].freeze
 
   def tracked
@@ -85,6 +86,13 @@ class TrackedSecretsTest < Minitest::Test
       expected.each do |key|
         assert_includes filters, ":#{key}", "#{path} must redact #{key}"
       end
+    end
+  end
+
+  def test_gitignore_covers_host_environment_files
+    assert_includes File.read(File.join(ROOT, ".gitignore")), "/OPENBSD/mirror/etc/*.env"
+    %w[brgen amber bsdports master].each do |app|
+      assert FORBIDDEN.any? { |pattern| "OPENBSD/mirror/etc/#{app}.env".match?(pattern) }
     end
   end
 
