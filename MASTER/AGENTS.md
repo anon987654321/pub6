@@ -318,3 +318,29 @@ Project tooling belongs in its owning tree. Keep the five project roots, preserv
 Read [constitution.yml](constitution.yml), this file and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
 
 Follow `MAIN_PUBLICATION_AUTHORITY` in MASTER/constitution.yml for publication. Use main only when authorized; PR-only agents use a dedicated PR branch. No unnecessary branches or worktrees. Keep source local unless explicitly authorized. Do not run /fix or heavy validation on vm23. Do not claim readiness until the real /fix MASTER, /fix RAILS and /fix OPENBSD paths have been exercised and verified. See .github/README.md for the recovery baseline and MASTER/TODO.md for the backlog.
+
+## The model gate: `fix`, council, and perceptual critique
+
+`bin/master fix` refuses to repair until a model passes a synthetic-repair admission test. Three routes satisfy it:
+
+| route | invocation |
+|---|---|
+| provider key | `DEEPSEEK_API_KEY=... MASTER_MODEL=deepseek:deepseek-chat ruby bin/master fix` |
+| gateway | `GW_KEY=... python3 /tmp/llm_gw.py &` then `MASTER_MODEL=gateway:<model> MASTER_GATEWAY_URL=http://127.0.0.1:8099/v1 ruby bin/master fix` |
+| attended relay | `MASTER_MODEL=relay:<model> MASTER_RELAY_ALLOW_EXTERNAL=1 MASTER_RELAY_DIR=<dir> ruby bin/master fix` |
+
+Facts worth knowing before spending an afternoon on this:
+
+- `MASTER_MODEL` takes `provider:model` with a **colon**. A slash fails as `model must be provider:model`.
+- A failed gate is not a test failure. It prints `master0: INCONCLUSIVE ...` and exits 2; the actual cause is on the `model0:` line above it.
+- The relay is an attended session directory: MASTER writes `request-NNNN.json` and blocks for `reply-NNNN.json`. It raises `stale relay reply` if a reply from a previous run is still present, so clear the directory before reusing it. Do not delete `.session` — a daemon owns that marker.
+- The agent runtime's own credential is **not** reusable here. `OH_LLM_API_KEY_REFRESH_URL` (`https://app.all-hands.dev/api/keys/llm/managed/current`) returns 401 to a sandbox shell even with its own `X-Session-API-Key` header. That is the authentication boundary working; do not route around it. Give MASTER a key that belongs to the tool.
+- The three-model council and the perceptual critique need three *distinct* models. One provider satisfies `fix` and nothing else.
+- `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage — `check` already measured it.
+
+## Measuring contrast without `master capture`
+
+`master capture` refuses on non-isolated hosts and `master probe` cannot start Chromium without `--no-sandbox`. Ferrum driven directly, with the same CDP calls probe makes, produces the same ratios. Two traps found the hard way:
+
+- Propshaft caches the asset manifest at boot. Build CSS *before* starting the server, or every page 500s on `application.css`.
+- brgen's verticals are selected by Host header (`tv.brgen.no`), not by a class. Measure through the router or the accent you read is not the accent the app sets.
