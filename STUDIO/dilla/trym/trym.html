@@ -1744,7 +1744,7 @@ const input=ctx.createGain(),delay=ctx.createDelay(.5),hp=ctx.createBiquadFilter
 hp.type="highpass";hp.frequency.value=30;hp.Q.value=.7;lp.type="lowpass";lp.frequency.value=105;lp.Q.value=.7;
 shape.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh(2.3*(i/1024-1))*.48);shape.oversample="2x";
 feedback.gain.value=.32;level.gain.value=0;duck.gain.value=1;delay.delayTime.value=.12;
-input.channelCount=1;input.channelCountMode="explicit";Tone.connect(kick,input);input.connect(delay);delay.connect(hp);hp.connect(lp);lp.connect(shape);shape.connect(feedback);feedback.connect(delay);shape.connect(duck);duck.connect(level);Tone.connect(level,destination);
+input.channelCount=1;input.channelCountMode="explicit";kick.connect(input);input.connect(delay);delay.connect(hp);hp.connect(lp);lp.connect(shape);shape.connect(feedback);feedback.connect(delay);shape.connect(duck);duck.connect(level);Tone.connect(level,destination);
 return {update(settings,club){const at=ctx.currentTime;level.gain.setTargetAtTime(club?(settings.rumble??34)/100*.58:0,at,.025);delay.delayTime.setTargetAtTime(60/settings.bpm*.32,at,.06);},hit(at,settings){const p=duck.gain,beat=60/settings.bpm;p.cancelScheduledValues(at);p.setValueAtTime(.03,at);p.linearRampToValueAtTime(.03,at+beat*.22);p.linearRampToValueAtTime(1,at+beat*.52);}};
 }
 function createAudioGraph(aud,mix,seed,{offline=false,duration=0,patches={}}={}){
