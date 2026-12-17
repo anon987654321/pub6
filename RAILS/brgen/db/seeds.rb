@@ -594,3 +594,12 @@ if (bergen = City.find_by(domain: 'brgen.no')) && !ENV['SKIP_BERGEN_DEMO']
   track_count = playlist&.tracks&.count.to_i
   puts "Bergen demo: #{Post.where(city: bergen).count} posts, #{Dating::Profile.joins(:user).where(users: { city_id: bergen.id }).count} dating profiles, #{track_count} Radio Bergen tracks"
 end
+
+# Product photography costs money per uncached prompt, so it is opt-in: a token
+# alone is not consent. photos:products is idempotent and cache-first, so a
+# second seed is free.
+if ENV["REPLICATE_API_TOKEN"].to_s.strip.present? && ENV["SEED_PHOTOS"].to_s == "1"
+  Rails.application.load_tasks unless Rake::Task.task_defined?("photos:products")
+  Rake::Task["photos:products"].invoke
+  Rake::Task["photos:products"].reenable
+end
