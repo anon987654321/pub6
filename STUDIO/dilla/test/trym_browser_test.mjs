@@ -74,6 +74,11 @@ await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
+const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,number:getComputedStyle(document.querySelector('.step-number')).display}})()");
+assert(layout.play>=92,"prominent play control");
+if(!touch)assert(layout.sequencer<layout.nav,"desktop sequencer starts in viewport");
+if(touch)assert.equal(layout.number,"block","mobile step labels");
+await click("#scene-capture",touch);
 await click("#play",touch);
 try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
 catch(e){throw Error(e.message+"; "+await status());}
@@ -89,6 +94,7 @@ await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.
 await client.eval("document.querySelector('#scene-select').value='3'");
 await click("#scene-launch",touch);
 await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=1024"),"quantized breakdown");
+assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===1024)"),"captured live scene jump");
 await click("#play",touch);
 assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
