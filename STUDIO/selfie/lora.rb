@@ -179,6 +179,8 @@ module Studio
       def recovery_command(arguments)
         require_relative "migrate_local"
         Studio::Lora::LocalMigration.run(arguments)
+      rescue Studio::Lora::LocalMigration::Error => e
+        abort "lora: #{e.message}"
       end
 
       def film_render(request)
