@@ -88,7 +88,7 @@ module Deploy
     SCRIPT_PREIMAGES = {
       "/etc/daily.local" => %w[
         f93eff514ebc798d41c580feac18201c7bd89814f74577a897d00200ce157cdf
-        d462dd8dfb03d28c68f21932d19dd9848a8e0db87e9d5988f1f8ca132199768e
+        b2e34aeb3aa4d83cec6256d768effc8bee6f8e29ced35c9a50d74d951a34859c
       ].freeze,
       "/etc/weekly.local" => %w[
         98959240e564e0380d15d14a25d180f3a5bd29c6d88b0a66c5a848899275dd07
