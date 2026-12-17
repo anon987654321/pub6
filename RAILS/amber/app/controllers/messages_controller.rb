@@ -53,7 +53,8 @@ class MessagesController < ApplicationController
     unless Current.user.received_messages.where(sender: master).exists?
       master.sent_messages.create!(recipient: Current.user, body: t("messages.master_joined"))
     end
-    redirect_to messages_path, notice: t("flash.master_invited")
+    destination = params[:stylist] == "1" ? messages_path(with: master.id) : messages_path
+    redirect_to destination, notice: t("flash.master_invited")
   end
 
   private
