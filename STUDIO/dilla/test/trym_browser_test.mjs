@@ -37,10 +37,10 @@ this.ready=new Promise((resolve,reject)=>{this.ws.addEventListener("open",resolv
 this.ws.addEventListener("message",event=>{const msg=JSON.parse(event.data),job=this.pending.get(msg.id);if(!job)return;clearTimeout(job.timer);this.pending.delete(msg.id);if(msg.error)job.reject(Error(msg.error.message));else job.resolve(msg.result);});
 this.ws.addEventListener("close",()=>{for(const job of this.pending.values()){clearTimeout(job.timer);job.reject(Error("CDP closed"));}this.pending.clear();});
 }
-async call(method,params={}){await this.ready;const id=++this.id;return new Promise((resolve,reject)=>{
-const timer=setTimeout(()=>{this.pending.delete(id);reject(Error(method+" timed out"));},10000);
+async call(method,params={},timeout=10000){await this.ready;const id=++this.id;return new Promise((resolve,reject)=>{
+const timer=setTimeout(()=>{this.pending.delete(id);reject(Error(method+" timed out"));},timeout);
 this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params}));});}
-async eval(expression){const result=await this.call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
+async eval(expression,timeout=10000){const result=await this.call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true},timeout);
 if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
 return result.result.value;}
 }
@@ -83,6 +83,12 @@ await click("#play",touch);
 try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
 catch(e){throw Error(e.message+"; "+await status());}
 const evidence=await client.eval("({state:Tone.getContext().rawContext.state,clock:Tone.getContext().clockSource,time:audioTime(),voices:st_.playedVoices,output:peakDb(analyser)})");
+if(name==="http"&&width===1280&&process.env.TRYM_SUSTAIN_TEST){
+await sleep(12000);
+const sustained=await client.eval("({playing:st_.playing,tick:st_.tick,voices:st_.playedVoices,errors:st_.audioErrors,signal:st_.signalSeen})");
+assert(sustained.playing&&sustained.tick>=64&&sustained.signal&&Object.keys(sustained.errors).length===0,"sustained playback");
+console.log(JSON.stringify({sustained}));
+}
 assert.equal(evidence.state,"running");
 assert.equal(evidence.clock,"timeout","same audio clock for both origins");
 assert(evidence.time>0);
@@ -100,6 +106,19 @@ assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
 await sleep(1700);
 assert(await client.eval("outputGate.gain.getValueAtTime(audioTime())<.001"),"audition gate returns to silence");
+if(name==="http"&&width===1280&&process.env.TRYM_RENDER_TEST){
+const result=await client.eval(`(async()=>{
+const take=session(),ctx=Tone.getContext(),sec=60/take.aud.bpm/4,lead=.05,len=64*sec;
+take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);
+const buf=await renderNativeOffline(async()=>{
+const graph=createAudioGraph(take.aud,take.mix,take.fxSeed,{offline:true,duration:len+lead,patches:take.pat});await graph.ready;
+for(let i=0;i<64;i++)playStep(i%take.steps,lead+i*sec,graph.instruments,{session:take,tick:i,stepCount:take.steps,muteMap:take.mute,sampleGraph:graph,applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:sec});
+},len+lead+1,2,44100);
+return {restored:Tone.getContext()===ctx,seconds:buf.get().duration,metrics:renderMetrics(buf.get())};
+})()`,60000);
+assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&result.metrics.clipped===0,"rendered PCM and live context restoration");
+console.log(JSON.stringify({render:result}));
+}
 console.log(JSON.stringify({status:"PASS",origin:name,width,evidence}));
 }
 }
