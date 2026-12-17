@@ -131,7 +131,7 @@ button,select{border:0;border-radius:6px;background:var(--panel);min-height:44px
 .transport_primary{border-top:1px solid var(--brd);padding:12px 0;gap:6px}#play,#stop{min-width:44px}#panic{margin-inline-start:auto}#pos-display{color:var(--acc)}
 .song_heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #harmony-timeline{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-block:4px}#harmony-timeline:empty{display:none}#harmony-timeline span{flex:var(--bars) 0 64px;min-width:64px;padding:6px 8px;border:1px solid currentColor;border-radius:4px;white-space:nowrap;font-size:12px;opacity:.65}#harmony-timeline span[aria-current=true]{background:var(--acc);color:var(--ink);opacity:1}#harmony-timeline small{display:block;font-size:10px;opacity:.75}.song_heading label{flex:1;min-width:0}.song_heading select{display:block;width:100%;font-size:16px;font-weight:700;background:transparent;padding-inline:0}.tempo_row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--brd);padding:10px 0}.ctrl_bpm{flex:1}.ctrl_bpm input{width:100%;max-width:110px}
-#viz{height:28px;background:transparent;margin:8px 0}#status{overflow-wrap:anywhere}.studio_module{padding:16px 0;border-bottom:1px solid var(--brd)}.module_heading{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}.module_heading label{flex:1;min-width:120px}.module_heading select{display:block;width:100%;background:transparent;font-weight:700;padding-inline:0}.module_heading h2,h2{font-size:14px;font-weight:700}
+#viz{height:28px;background:transparent;margin:8px 0}#status{overflow-wrap:anywhere}#quick-audio-test{margin-bottom:12px}.studio_module{padding:16px 0;border-bottom:1px solid var(--brd)}.module_heading{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}.module_heading label{flex:1;min-width:120px}.module_heading select{display:block;width:100%;background:transparent;font-weight:700;padding-inline:0}.module_heading h2,h2{font-size:14px;font-weight:700}
 .knob_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:10px;padding:12px 0 0}.knob_grid label,.fader_grid label{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--txt);font-weight:500;text-align:center;font-size:11px}.knob_grid output,.fader_grid output{font-size:11px;order:3}.dial{position:relative;display:block;width:52px;height:52px;border-radius:50%;background:var(--panel);order:-1;touch-action:none}.dial::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--brd)}.dial::after{content:"";position:absolute;width:3px;height:16px;left:calc(50% - 1.5px);top:5px;background:var(--acc);border-radius:2px;transform-origin:50% 21px;transform:rotate(var(--angle,-135deg));pointer-events:none}.dial input{position:absolute;inset:0;width:100%;height:100%;opacity:0;touch-action:none;cursor:ns-resize}.dial:focus-within{outline:2px solid var(--acc);outline-offset:3px}
 .mix_fx{display:grid;grid-template-columns:1fr;gap:16px}.fader_grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:12px}.fader_grid input[type=range]{writing-mode:vertical-lr;direction:rtl;appearance:auto;width:32px;height:92px;order:-1;accent-color:var(--acc)}
 .performance_pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:12px}.performance_pads button{min-height:48px;background:var(--panel);color:var(--txt);padding:4px}.performance_pads button:active{background:var(--acc);color:var(--ink)}.step{border:0;border-radius:4px;background:var(--pad)}.steps_grid{gap:4px}.track,.track-ruler{grid-template-columns:36px 28px minmax(0,1fr);gap:4px}.track-btn{min-width:36px;min-height:44px}.step:nth-child(4n+1){margin-inline-start:0}
@@ -187,6 +187,8 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 .track-name{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
 .step:nth-child(4n+1):not(:first-child){border-inline-start:2px solid var(--mut)}
 #performance-macros{grid-template-columns:repeat(4,minmax(0,1fr))}
+.scene_controls{margin-top:12px}.patch-favorite{min-width:44px;padding:4px}
+.step[data-cutoff-lock]{box-shadow:inset 0 -3px var(--acc)}
 @media(max-width:700px){.track-btn{min-width:44px}.track,.track-ruler{grid-template-columns:44px 32px minmax(0,1fr)}}
 @media(max-width:480px){.steps_grid{grid-template-columns:repeat(4,minmax(0,1fr))}.track-ruler .steps_grid{display:none}.transport_primary{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--brd)}}
 @media(prefers-reduced-motion:reduce){#viz{visibility:hidden}}
@@ -206,10 +208,10 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 <button id="install-app" type="button" hidden>Install</button><button id="studio-menu" type="button" aria-label="Session settings">···</button></header>
 
 <div class="transport transport_primary" role="group" aria-label="Playback"><button id="play" data-kind="primary" aria-label="Play sequencer" aria-pressed="false" title="Play or pause (Space)">▶ Play</button><button id="stop" type="button" aria-label="Stop" title="Stop (S)">■ Stop</button><button id="record" data-kind="danger" title="Record">Record</button><button id="panic" data-kind="danger" title="Panic (Esc)">Panic</button><span id="pos-display" aria-hidden="true">●</span></div><div class="song_heading"><label>Harmony<select id="harmony-pat"><option value="">Independent patterns</option></select></label><div id="song-position" aria-live="off"></div></div><div id="harmony-timeline" aria-label="Chord progression"></div><canvas id="viz" width="400" height="28" title="Waveform" aria-label="Audio waveform visualizer" role="img"></canvas><div class="tempo_row"><label class="ctrl_bpm">BPM <input id="bpm" type="range" min="60" max="170" value="138"> <output id="bpm-o">138</output></label><output id="root-display" aria-label="Current chord"></output><button id="random" title="Randomize (R)">Generate</button></div><div class="level_meter_row"><span class="hardware_label">Output</span><div class="vu_meter" id="vu" aria-label="VU Meter"></div><span class="meter_scale">−12 · −6 · 0 dB</span></div>
-<p id="status" role="status" aria-live="polite">Ready</p>
+<p id="status" role="status" aria-live="polite">Ready</p><button id="quick-audio-test" type="button" hidden>Test audio output</button>
 
 <main id="main-content" tabindex="-1">
-<section id="studio" class="machine_panel" aria-label="Studio"><section class="studio_module"><h2>Performance</h2><div class="knob_grid" id="performance-macros"><label>Tension <output id="macro-tension-o">50</output><input id="macro-tension" type="range" min="0" max="100" value="50"></label><label>Movement <output id="macro-movement-o">50</output><input id="macro-movement" type="range" min="0" max="100" value="50"></label><label>Space <output id="macro-space-o">50</output><input id="macro-space" type="range" min="0" max="100" value="50"></label><label>Density <output id="macro-density-o">50</output><input id="macro-density" type="range" min="0" max="100" value="50"></label></div></section><section class="studio_module"><div class="module_heading"><label>Keys<select id="keys-voice"></select></label><label>Pads<select id="pads-voice"></select></label></div><div class="knob_grid"><label for="filter">Filter <output id="filter-o">62</output><input id="filter" type="range" min="0" max="100" value="62" title="Filter"></label><label>Drive <output id="drive-o">72</output><input id="drive" type="range" min="0" max="100" value="72"></label><label>Space <output id="reverb-o">34</output><input id="reverb" type="range" min="0" max="100" value="34"></label><label>Groove <output id="pocket-o">68</output><input id="pocket" type="range" min="0" max="100" value="68"></label></div></section><section class="studio_module"><div class="module_heading"><label>Drums<select id="drum-machine"></select></label><label for="drum-recording">Recording character</label><select id="drum-recording"></select></div><div id="drum-pads" class="performance_pads" aria-label="Play percussion"></div><div class="knob_grid"><label for="swing">Swing <output id="swing-o">8</output><input id="swing" type="range" min="0" max="90" value="8" title="Swing"></label><label>Dust <output id="vinyl-o">12</output><input id="vinyl" type="range" min="0" max="100" value="12"></label></div></section><section class="studio_module mix_fx"><div><h2>Mixer</h2><div class="fader_grid"><label for="drum-vol">Drums <output id="drum-vol-o">80</output><input id="drum-vol" type="range" min="0" max="100" value="80"></label><label for="bass-vol">Bass <output id="bass-vol-o">70</output><input id="bass-vol" type="range" min="0" max="100" value="70"></label><label for="keys-vol">Keys <output id="keys-vol-o">60</output><input id="keys-vol" type="range" min="0" max="100" value="60"></label><label for="pads-vol">Pads <output id="pads-vol-o">50</output><input id="pads-vol" type="range" min="0" max="100" value="50"></label><label for="master-vol">Master <output id="master-vol-o">75</output><input id="master-vol" type="range" min="0" max="100" value="75"></label></div></div><div><h2>FX</h2><div class="knob_grid"><label for="tape">Tape wear <output id="tape-o">44</output><input id="tape" type="range" min="0" max="100" value="44" title="Tape saturation, compression and bandwidth"></label><label for="comp">Comp <output id="comp-o">78</output><input id="comp" type="range" min="0" max="100" value="78" title="Comp"></label><label for="wobble">Wow / flutter <output id="wobble-o">8</output><input id="wobble" type="range" min="0" max="100" value="8" title="Tape speed drift and flutter"></label></div></div></section><section class="studio_module"><div class="module_heading"><h2>Step sequencer</h2><button id="steps" type="button" aria-label="Change step count" title="Cycle 8, 16, 32, 64 steps">16 steps</button><button id="bank" type="button" disabled>Bank A</button></div><div class="tracks" id="tracks"></div><div class="transport_actions"><button id="tap" title="Tap tempo">Tap</button><button id="undobtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redobtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button></div></section><output id="harmony-info" aria-live="polite"></output></section>
+<section id="studio" class="machine_panel" aria-label="Studio"><section class="studio_module"><h2>Performance</h2><div class="knob_grid" id="performance-macros"><label>Tension <output id="macro-tension-o">50</output><input id="macro-tension" type="range" min="0" max="100" value="50"></label><label>Movement <output id="macro-movement-o">50</output><input id="macro-movement" type="range" min="0" max="100" value="50"></label><label>Space <output id="macro-space-o">50</output><input id="macro-space" type="range" min="0" max="100" value="50"></label><label>Density <output id="macro-density-o">50</output><input id="macro-density" type="range" min="0" max="100" value="50"></label></div><div class="module_heading scene_controls"><label>Scene<select id="scene-select"></select></label><button id="scene-launch" type="button" title="Launch at next bar">Launch</button></div></section><section class="studio_module"><div class="module_heading"><label>Keys<select id="keys-voice"></select></label><button id="keys-favorite" class="patch-favorite" type="button" aria-label="Favorite keys patch" aria-pressed="false">☆</button><label>Pads<select id="pads-voice"></select></label><button id="pads-favorite" class="patch-favorite" type="button" aria-label="Favorite pads patch" aria-pressed="false">☆</button></div><div class="knob_grid"><label for="filter">Filter <output id="filter-o">62</output><input id="filter" type="range" min="0" max="100" value="62" title="Filter"></label><label>Drive <output id="drive-o">72</output><input id="drive" type="range" min="0" max="100" value="72"></label><label>Space <output id="reverb-o">34</output><input id="reverb" type="range" min="0" max="100" value="34"></label><label>Groove <output id="pocket-o">68</output><input id="pocket" type="range" min="0" max="100" value="68"></label></div></section><section class="studio_module"><div class="module_heading"><label>Drums<select id="drum-machine"></select></label><label for="drum-recording">Recording character</label><select id="drum-recording"></select></div><div id="drum-pads" class="performance_pads" aria-label="Play percussion"></div><div class="knob_grid"><label for="swing">Swing <output id="swing-o">8</output><input id="swing" type="range" min="0" max="90" value="8" title="Swing"></label><label>Dust <output id="vinyl-o">12</output><input id="vinyl" type="range" min="0" max="100" value="12"></label></div></section><section class="studio_module mix_fx"><div><h2>Mixer</h2><div class="fader_grid"><label for="drum-vol">Drums <output id="drum-vol-o">80</output><input id="drum-vol" type="range" min="0" max="100" value="80"></label><label for="bass-vol">Bass <output id="bass-vol-o">70</output><input id="bass-vol" type="range" min="0" max="100" value="70"></label><label for="keys-vol">Keys <output id="keys-vol-o">60</output><input id="keys-vol" type="range" min="0" max="100" value="60"></label><label for="pads-vol">Pads <output id="pads-vol-o">50</output><input id="pads-vol" type="range" min="0" max="100" value="50"></label><label for="master-vol">Master <output id="master-vol-o">75</output><input id="master-vol" type="range" min="0" max="100" value="75"></label></div></div><div><h2>FX</h2><div class="knob_grid"><label for="tape">Tape wear <output id="tape-o">44</output><input id="tape" type="range" min="0" max="100" value="44" title="Tape saturation, compression and bandwidth"></label><label for="comp">Comp <output id="comp-o">78</output><input id="comp" type="range" min="0" max="100" value="78" title="Comp"></label><label for="wobble">Wow / flutter <output id="wobble-o">8</output><input id="wobble" type="range" min="0" max="100" value="8" title="Tape speed drift and flutter"></label></div></div></section><section class="studio_module"><div class="module_heading"><h2>Step sequencer</h2><button id="steps" type="button" aria-label="Change step count" title="Cycle 8, 16, 32, 64 steps">16 steps</button><button id="bank" type="button" disabled>Bank A</button></div><div class="tracks" id="tracks"></div><div class="transport_actions"><button id="tap" title="Tap tempo">Tap</button><button id="undobtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redobtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button></div></section><output id="harmony-info" aria-live="polite"></output></section>
 <details id="fx-panel" data-view="fx"><summary>Sound</summary>
 <fieldset><legend>Club synthesis</legend><label for="kick-tune">Kick tune <output id="kick-tune-o">50</output></label><input id="kick-tune" type="range" min="0" max="100" value="50"><label for="kick-decay">Kick decay <output id="kick-decay-o">62</output></label><input id="kick-decay" type="range" min="0" max="100" value="62"><label for="rumble">Rumble <output id="rumble-o">34</output></label><input id="rumble" type="range" min="0" max="100" value="34"><label for="club-cutoff">Synth cutoff <output id="club-cutoff-o">58</output></label><input id="club-cutoff" type="range" min="0" max="100" value="58"><label for="resonance">Resonance <output id="resonance-o">45</output></label><input id="resonance" type="range" min="0" max="100" value="45"><label for="acid-accent">Acid accent <output id="acid-accent-o">64</output></label><input id="acid-accent" type="range" min="0" max="100" value="64"><label for="acid-slide">Acid glide <output id="acid-slide-o">48</output></label><input id="acid-slide" type="range" min="0" max="100" value="48"><label for="mutation">Mutation <output id="mutation-o">24</output></label><input id="mutation" type="range" min="0" max="100" value="24"><label for="phrase-motion">Phrase motion <output id="phrase-motion-o">38</output></label><input id="phrase-motion" type="range" min="0" max="100" value="38"></fieldset>
 <div class="edit_grid">
@@ -524,7 +526,7 @@ else value=high*.65;
 const envelope=club&&name==="kick"?Math.min(1,time/.0012)*Math.exp(-time/.125)*Math.min(1,(length-time)/.008):club&&clubTails[name]?Math.min(1,time/.0008)*Math.exp(-time/(tail*.33))*Math.min(1,(length-time)/.006):Math.min(1,time/Math.max(.0005,attack))*Math.exp(-time*5.5/tail)*Math.min(1,(length-time)/.008);
 const sample=Math.max(-1,Math.min(1,value*envelope));pcm[i]=model.family===2?Math.round(sample*127)/127:sample;
 }
-const out=ctx.createGain(),panner=ctx.createStereoPanner(),active=new Set();
+const out=ctx.createGain(),panner=ctx.createStereoPanner(),active=new Map();
 out.gain.value=club?({kick:.94,snare:.54,clap:.42,hat:.36,open:.4}[name]??Math.max(.001,Number(level)||1)):Math.max(.001,Number(level)||1);panner.pan.value=Math.max(-1,Math.min(1,Number(pan)||0));out.connect(panner);
 const voice={
 connect(destination){connect(panner,destination);return voice;},dispose(){out.disconnect();panner.disconnect();},
@@ -535,11 +537,11 @@ const source=ctx.createBufferSource(),gain=ctx.createGain(),end=at+Math.min(leng
 source.buffer=buffer;source.playbackRate.value=rate;
 gain.gain.setValueAtTime(Math.max(0,Math.min(1,Number(velocity)||0)),at);
 gain.gain.setValueAtTime(Math.max(0,Math.min(1,Number(velocity)||0)),Math.max(at,end-.006));gain.gain.linearRampToValueAtTime(0,end);
-source.connect(gain);gain.connect(out);active.add(source);
+source.connect(gain);gain.connect(out);active.set(source,end);
 source.onended=()=>{active.delete(source);source.disconnect();gain.disconnect();};
 source.start(at);source.stop(end);
 },
-releaseAll(time){for(const source of active){try{source.stop(Math.max(ctx.currentTime,time));}catch(error){}}}
+releaseAll(time){const at=Math.max(ctx.currentTime,time);for(const [source,end] of active){if(at>=end)continue;try{source.stop(at);active.set(source,at);}catch(error){}}}
 };
 return [name,voice];
 }));
@@ -1112,6 +1114,12 @@ const CLUB_SECTIONS=[
 ];
 const CLUB_BARS=CLUB_SECTIONS.reduce((sum,section)=>sum+section.bars,0);
 const songBars=pat=>isTechno(pat.d)?CLUB_BARS:SONG_BARS;
+const songSections=pat=>isTechno(pat.d)?CLUB_SECTIONS:SONG_SECTIONS;
+function sceneStart(pat,index){const sections=songSections(pat);return Number.isInteger(index)&&index>=0&&index<sections.length?sections.slice(0,index).reduce((n,s)=>n+s.bars*16,0):null;}
+function takeQueuedScene(state,pat){
+if(!state.song||state.queuedScene==null||((state.tick??-1)+1)%16!==0)return null;
+const tick=sceneStart(pat,state.queuedScene);state.queuedScene=null;return tick;
+}
 function songFrame(tick,enabled,pat=pat_){
 if(!enabled)return null;
 const bar=Math.floor(Math.max(0,tick)/16);let offset=0;
@@ -1162,7 +1170,7 @@ for(const lane of LANES)for(let i=0;i<64;i++){
 const x=data.seq?.[lane]?.[i];if(!x)continue;
 const valid=n=>typeof n==="string"&&/^[A-G][#b]?[0-8]$/.test(n);
 const note=lane==="b"&&valid(x.note)?x.note:["keys","p"].includes(lane)&&Array.isArray(x.note)&&x.note.length>0&&x.note.length<=6&&x.note.every(valid)?x.note.slice():undefined;
-seq_[lane][i]={v:clamp(x.v,0,1,1),t:clamp(x.t,-25,25,0),p:clamp(x.p,0,100,100),r:[1,2,4].includes(x.r)?x.r:1,g:clamp(x.g,.05,2,1),cond:[1,2,3,4].includes(x.cond)?x.cond:1,pitch:Math.round(clamp(x.pitch,-24,24,0)),off:!!x.off,...(Number.isFinite(x.hit)?{hit:clamp(x.hit,0,1,0)}:{}),...(note?{note}:{})};
+seq_[lane][i]={v:clamp(x.v,0,1,1),t:clamp(x.t,-25,25,0),p:clamp(x.p,0,100,100),r:[1,2,4].includes(x.r)?x.r:1,g:clamp(x.g,.05,2,1),cond:[1,2,3,4].includes(x.cond)?x.cond:1,pitch:Math.round(clamp(x.pitch,-24,24,0)),off:!!x.off,...(Number.isFinite(x.hit)?{hit:clamp(x.hit,0,1,0)}:{}),...(note?{note}:{}),...(lane==="keys"&&Number.isFinite(x.cutoffLock)?{cutoffLock:clamp(x.cutoffLock,.5,2,1)}:{})};
 }
 if(data.sample){const x=data.sample;sampleSettings={name:typeof x.name==='string'?x.name.slice(0,200):'',duration:clamp(x.duration,0,180,0),slices:Array.isArray(x.slices)?x.slices.filter(v=>Number.isFinite(v)&&v>=0&&v<x.duration).slice(0,16).sort((a,b)=>a-b):[],pattern:Array.from({length:64},(_,i)=>Number.isInteger(x.pattern?.[i])&&x.pattern[i]>=0&&x.pattern[i]<16?x.pattern[i]:null),pitch:clamp(x.pitch,-24,24,0),reverse:!!x.reverse,copies:Math.round(clamp(x.copies??0,0,3,0)),gate:clamp(x.gate,5,100,100),offset:clamp(x.offset,0,90,0)};if(sampleAudio&&(sampleAudio.name!==sampleSettings.name||Math.abs(sampleAudio.buffer.duration-sampleSettings.duration)>.001))sampleAudio=null;}
 if(data.mute)for(const lane of LANES)st_.muteState[lane]=data.mute[lane]?1:0;
@@ -1238,13 +1246,16 @@ if(match){const chip=[...$id('styles').querySelectorAll('.style-chip')].find(c=>
 
 function showSongPosition(tick=-1){
 const frame=songFrame(tick,st_.song);
+const scene=$id("scene-select"),sections=songSections(pat_),key=sections.map(s=>s.name+":"+s.bars).join("|");
+if(scene.dataset.sections!==key){scene.replaceChildren(...sections.map((s,i)=>new Option(s.name+" · "+s.bars+" bars",String(i))));scene.dataset.sections=key;st_.queuedScene=null;}
+scene.disabled=!st_.song;$id("scene-launch").disabled=!st_.song;
 $id("song-position").textContent=frame?frame.name+" · "+Math.min(frame.bar+1,songBars(pat_))+"/"+songBars(pat_)+" bars":"Loop";
 $id("song-mode").textContent=st_.song?"Song":"Loop";
 $id("song-mode").setAttribute("aria-pressed",String(!!st_.song));
 }
 const CLUB_CONTROLS=[["kick-tune","kickTune"],["kick-decay","kickDecay"],["rumble","rumble"],["club-cutoff","clubCutoff"],["resonance","resonance"],["acid-accent","acidAccent"],["acid-slide","acidSlide"],["mutation","mutation"],["phrase-motion","phraseMotion"]];
 const PERFORMANCE_MACROS={
-tension:{read:"clubCutoff",apply:v=>({clubCutoff:v,resonance:Math.round(12+v*.7)})},
+tension:{read:"clubCutoff",apply:v=>({clubCutoff:v,filter:Math.round(30+v*.7),resonance:Math.round(12+v*.7)})},
 movement:{read:"phraseMotion",apply:v=>({phraseMotion:v,mutation:Math.round(v*.65),lfoDepth:Math.round(v*.7)})},
 space:{read:"reverb",apply:v=>({reverb:v,delay:Math.round(v*.78)})},
 density:{read:"performanceDensity",apply:v=>({performanceDensity:v})}
@@ -1287,7 +1298,7 @@ $id('bass-pat').value=pat_.b;
 $id('keys-pat').value=pat_.k;
 $id('pads-pat').value=pat_.p;
 $id('keys-voice').value=validPatch(pat_.keysVoice);$id('pads-voice').value=validPatch(pat_.padsVoice);
-keysN?.setPatch(pat_.keysVoice);padsN?.setPatch(pat_.padsVoice);$id("drum-machine").value=validDrumMachine(pat_.drumMachine);kickN?.setMachine(pat_.drumMachine);
+updatePatchFavorites();keysN?.setPatch(pat_.keysVoice);padsN?.setPatch(pat_.padsVoice);$id("drum-machine").value=validDrumMachine(pat_.drumMachine);kickN?.setMachine(pat_.drumMachine);
 updateRootDisplay();
 applyFX();
 highlightActiveChip();
@@ -2003,7 +2014,7 @@ const offset=(lane,delta=0)=>((groove[lane][(tick+delta)%groove[lane].length]||0
 const noteTime=lane=>Math.max(0,baseTime+swing(lane,stepIdx)+microtimingSeconds(offset(lane),sixteenth));
 const chance=lane=>!opts.applyProb||(Math.floor(tick/(lengths[lane]||opts.stepCount||16))%(detail(lane).cond||1)===0&&randomAt(seed,tick,lane)*100<(detail(lane).p??100));
 const accent=lane=>detail(lane).v*(1-pocket*(lane==="h"&&stepIdx%2?.27:stepIdx%4!==0?.12:0))*phrase(lane);
-const density=club?Math.max(0,Math.min(1,(aud.performanceDensity??50)/100)):.5;
+const density=Math.max(0,Math.min(1,(aud.performanceDensity??50)/100));
 const keepNote=lane=>density>=.5||detail(lane).note||detail(lane).hit!=null||lane==="k"||lane==="b"||randomAt(seed,tick,lane,105)>=1-density*2;
 const gate=lane=>detail(lane).g??1;
 const motion=club?(aud.phraseMotion??38)/100:0,mutation=club?(aud.mutation??24)/100:0;
@@ -2086,7 +2097,7 @@ const routing=Math.round(aud.noteRouting??0),bag=Math.round(aud.pitchRhythm??0);
 if(club&&pat.k==="club-stabs"&&Array.isArray(ch)&&!detail("keys").note&&motion>.25&&tick%64===58)ch=["Ab3","C4","F4"];
 const keysAllowed=allowed("keys")&&chance("keys")&&keepNote("keys"),padsAllowed=allowed("p")&&chance("p")&&keepNote("p");
 if(!routing&&!bag){
-if(ch&&keysAllowed){const notes=[ch].flat().map(n=>transpose("keys",n));if(club){const acid=pat.keysVoice==="club_acid",accented=(tick%8===1||tick%16===13),slide=acid&&tick%8===5&&randomAt(seed,tick,"keys",82)<(aud.acidSlide??48)/100;const art={cutoff:cutoffMotion,accent:accented?(aud.acidAccent??64)/100:0,slide};synths.keys.triggerAttackRelease(notes,acid?sixteenth*1.8*gate("keys"):sixteenth*.65*gate("keys"),noteTime("keys"),accent("keys"),art);}else synths.keys.triggerAttackRelease(notes,harmonyDuration("keys"),noteTime("keys"),accent("keys"));}
+if(ch&&keysAllowed){const notes=[ch].flat().map(n=>transpose("keys",n));if(club){const acid=pat.keysVoice==="club_acid",accented=(tick%8===1||tick%16===13),slide=acid&&tick%8===5&&randomAt(seed,tick,"keys",82)<(aud.acidSlide??48)/100;const art={cutoff:detail("keys").cutoffLock??cutoffMotion,accent:accented?(aud.acidAccent??64)/100:0,slide};synths.keys.triggerAttackRelease(notes,acid?sixteenth*1.8*gate("keys"):sixteenth*.65*gate("keys"),noteTime("keys"),accent("keys"),art);}else synths.keys.triggerAttackRelease(notes,harmonyDuration("keys"),noteTime("keys"),accent("keys"));}
 else if(keysAllowed&&expressive&&!detail("keys").off){const chord=harmonyAt(HARMONIES[pat.k],tick),pos=tick%32;if(chord&&(pos===11||pos===23||pos===28)){const motif=pos===11?chord.keys.slice(1):pos===23?[chord.keys.at(-1)]:[chord.keys.at(-2),chord.keys.at(-1)];synths.keys.triggerAttackRelease(motif.map(n=>transpose("keys",n)),sixteenth*(pos===28?3:5),noteTime("keys"),accent("keys")*(pos===23?.28:.45));}}
 if(Array.isArray(pad)&&padsAllowed)synths.pads.triggerAttackRelease(pad.map(n=>transpose("p",n)),harmonyDuration("p")+sixteenth*.3,noteTime("p"),accent("p")*.95);
 }else{
@@ -2126,6 +2137,8 @@ if(opts.sampleGraph){try{playSample(index,time,opts);}catch(error){if(!opts.onEr
 
 function scheduleLoop(time){
 if(!st_.playing||st_.songEndAt)return;
+const scene=takeQueuedScene(st_,pat_);
+if(scene!==null){st_.tick=scene-1;st_.idx=(scene%st_.stepCount)-1;log("scene0: "+songFrame(scene,true,pat_).name,"k");}
 st_.idx=((st_.idx??-1)+1)%st_.stepCount;
 st_.tick=(st_.tick??-1)+1;
 const scheduledTime=Number.isFinite(time)?time:audioTime();
@@ -2160,7 +2173,7 @@ const audioTime=()=>Tone.getContext().rawContext.currentTime;
 const CLOCK_INTERVAL=20,CLOCK_HORIZON=.14,CLOCK_LEAD=.10;
 function pauseClock(){
 st_.playRequest=(st_.playRequest||0)+1;
-st_.playing=false;clearTimeout(st_.timer);st_.timer=null;
+st_.playing=false;st_.queuedScene=null;clearTimeout(st_.timer);st_.timer=null;
 clearInterval(st_.heartbeat);st_.heartbeat=null;releaseOwner();
 if(st_.rafId){cancelAnimationFrame(st_.rafId);st_.rafId=null;}
 st_.peakL=st_.peakR=0;
@@ -2229,6 +2242,7 @@ step.style.setProperty('--timing',String(detail?.t||0));step.title=lane.toUpperC
 step.setAttribute("aria-label",lane.toUpperCase()+" step "+(index+1));
 if(detail&&detail.p<100)step.dataset.prob=String(Math.round(detail.p));else delete step.dataset.prob;
 if(detail&&detail.r>1)step.dataset.ratchet=String(detail.r);else delete step.dataset.ratchet;
+if(Number.isFinite(detail?.cutoffLock))step.dataset.cutoffLock=String(detail.cutoffLock);else delete step.dataset.cutoffLock;
 });
 document.querySelectorAll('.track-ruler .steps_grid span').forEach((el,i)=>el.textContent=String(i+1+st_.bank*16).padStart(2,'0'));
 document.querySelectorAll('.track[data-track]').forEach(row=>{
@@ -2273,7 +2287,7 @@ const rmsR=Math.sqrt(right.reduce((sum,x)=>sum+x*x,0)/right.length);
 st_.peakR=Math.max(st_.peakR*PARAMS.VU_DECAY,rmsR);
 if(Math.max(rms,rmsR)>.0003)st_.signalSeen=true;
 if(!st_.signalSeen&&!st_.signalWarned&&audioTime()-st_.signalStart>3&&mix_.master>0&&Object.entries(st_.playedVoices||{}).some(([voice,count])=>count>0&&mix_[voice==="bass"||voice==="bassSub"?"bass":voice==="keys"?"keys":voice==="pads"?"pads":"drum"]>0)){
-st_.signalWarned=true;st("no output signal detected — try Audio test in Session");logAudioState();
+st_.signalWarned=true;st("no output signal detected — test audio output");$id("status").dataset.state="audio";$id("quick-audio-test").hidden=false;logAudioState();
 }
 if(vizContext&&vizCanvas){
 const width=vizCanvas.width,height=vizCanvas.height;
@@ -2447,7 +2461,7 @@ const v=samples[i];if(!Number.isFinite(v)){invalid++;continue;}
 const magnitude=Math.abs(v);peak=Math.max(peak,magnitude);energy+=v*v;count++;if(magnitude>=1)clipped++;
 if(i<1||i+2>=samples.length)continue;
 const a=samples[i-1],b=samples[i+1],z=samples[i+2];if(!Number.isFinite(a+b+z))continue;
-for(const x of [.25,.5,.75]){
+for(let q=1;q<=3;q++){const x=q*.25;
 const value=v+.5*x*(b-a+x*(2*a-5*v+4*b-z+x*(3*(v-b)+z-a)));
 interpolated=Math.max(interpolated,Math.abs(value));
 }
@@ -2803,14 +2817,15 @@ catch(error){log("MIDI export: "+error.message,"e");}
 // The original range inputs remain authoritative for keyboard, touch and engine updates.
 const dialRefreshers=[];
 function refreshDials(){for(const update of dialRefreshers)update();}
-function buildStudio(){
-const main=$id("main-content"),nav=document.querySelector(".studio_nav");
 function showView(name){
+const main=$id("main-content"),nav=document.querySelector(".studio_nav");
 $id("studio").hidden=name!=="studio";
 for(const panel of main.querySelectorAll(":scope > details[data-view]")){panel.hidden=panel.dataset.view!==name;if(!panel.hidden)panel.open=true;}
 for(const button of nav.querySelectorAll("button"))button.setAttribute("aria-current",button.dataset.studioView===name?"page":"false");
 window.scrollTo(0,0);
 }
+function buildStudio(){
+const nav=document.querySelector(".studio_nav");
 nav.addEventListener("click",e=>{const button=e.target.closest("[data-studio-view]");if(button)showView(button.dataset.studioView);});
 $id("studio-menu").addEventListener("click",()=>showView("song"));
 for(const input of document.querySelectorAll(".knob_grid input[type=range]")){
@@ -2832,8 +2847,33 @@ const at=audioTime()+.015,pitch=trymAudioProfile.notes[voice],synth=liveGraph.in
 }
 showView("studio");
 }
+let patchFavorites=new Set();
+function updatePatchFavorites(){
+for(const [id,key] of [["keys","keysVoice"],["pads","padsVoice"]]){
+const button=$id(id+"-favorite"),active=patchFavorites.has(pat_[key]);button.textContent=active?"★":"☆";button.disabled=pat_[key]==="original";button.setAttribute("aria-pressed",String(active));
+}
+}
+function populatePatchChoices(select,current){
+select.replaceChildren(new Option(patchName("original"),"original"));
+const groups=new Map();
+for(const [id,patch] of Object.entries(PATCH_CATALOGUE)){
+const group=patchFavorites.has(id)?"Favorites":({rhodes:"Electric piano",wurlitzer:"Electric piano",pad:"Pads & textures",juno:"Analog polyphonic",prophet:"Analog polyphonic",minimoog:"Analog mono",fm:"FM",organ:"Organ",musicbox:"Plucked & struck"}[patch.type]||patch.type.replaceAll("_"," "));
+if(!groups.has(group))groups.set(group,[]);groups.get(group).push(id);
+}
+for(const [name,ids] of [...groups].sort(([a],[b])=>a==="Favorites"?-1:b==="Favorites"?1:a.localeCompare(b))){
+const group=document.createElement("optgroup");group.label=name;for(const id of ids)group.append(new Option(patchName(id),id));select.append(group);
+}
+select.value=current;
+}
 function buildUI(){
 buildSampler();
+try{const saved=JSON.parse(readStorage("trym_patch_favorites")||"[]");if(Array.isArray(saved))patchFavorites=new Set(saved.filter(id=>Object.hasOwn(PATCH_CATALOGUE,id)));}catch(error){log("favorites: "+error.message,"w");}
+$id("scene-launch").addEventListener("click",()=>{
+const index=Number($id("scene-select").value),tick=sceneStart(pat_,index);
+if(!st_.song||tick===null)return;
+if(st_.playing){st_.queuedScene=index;st("playing — "+songSections(pat_)[index].name+" queued");}
+else{st_.tick=tick-1;st_.idx=(tick%st_.stepCount)-1;st_.songEndAt=null;showSongPosition(tick);}
+});
 for(const [id,macro] of Object.entries(PERFORMANCE_MACROS)){
 const input=$id("macro-"+id);let saved=false;
 input.addEventListener("input",()=>{if(!saved){pushHistory();saved=true;}Object.assign(aud_,macro.apply(Number(input.value)));syncUIFromState();});
@@ -2844,9 +2884,13 @@ const drumSelect=$id("drum-machine");for(const [id,model] of Object.entries(DRUM
 const sel_d=$id('drum-pat'),sel_b=$id('bass-pat'),sel_k=$id('keys-pat'),sel_p=$id('pads-pat');
 for(const [id,key] of [["keys-voice","keysVoice"],["pads-voice","padsVoice"]]){
 const select=$id(id);
-for(const value of ["original",...Object.keys(PATCH_CATALOGUE)]){
-const option=document.createElement("option");option.value=value;option.textContent=patchName(value);select.appendChild(option);
-}
+populatePatchChoices(select,pat_[key]);
+$id(id.replace("-voice","-favorite")).addEventListener("click",()=>{
+const value=pat_[key];if(value==="original")return;
+if(patchFavorites.has(value))patchFavorites.delete(value);else patchFavorites.add(value);
+writeStorage("trym_patch_favorites",JSON.stringify([...patchFavorites]));
+populatePatchChoices($id("keys-voice"),pat_.keysVoice);populatePatchChoices($id("pads-voice"),pat_.padsVoice);updatePatchFavorites();
+});
 select.addEventListener("change",()=>{pushHistory();pat_[key]=validPatch(select.value);syncUIFromState();saveSession();log("voice: "+patchName(pat_[key]),"k");});
 }
 const harmonySelect=$id('harmony-pat');
@@ -3012,6 +3056,7 @@ showCtxMenu(x,y,[
 ...[-15,-8,0,8,15].map(t=>({label:"Timing "+(t>0?"+":"")+t+" ms",action:edit("t",t)})),
 ...[.25,.5,1,2].map(g=>({label:"Gate "+Math.round(g*100)+"%",action:edit("g",g)})),
 ...[1,2,3,4].map(cond=>({label:"Every "+cond+" loop(s)",action:edit("cond",cond)})),
+...(trackKey==="keys"?[{label:"Cutoff · follow phrase",action:()=>{pushHistory();delete seq_[trackKey][stepIndex()].cutoffLock;refreshStepGrid();saveSession();}},...[.5,1,1.5,2].map(v=>({label:"Cutoff · "+Math.round(v*100)+"%",action:edit("cutoffLock",v)}))]:[]),
 ...[-12,-2,0,2,12].map(pitch=>({label:"Pitch "+(pitch>0?"+":"")+pitch+" st",action:edit("pitch",pitch)}))
 ]);
 };
@@ -3251,7 +3296,7 @@ await (activationPromise||Tone.start());
 if(request!==st_.playRequest)return;
 claimOwner();if(!st_.heartbeat)st_.heartbeat=setInterval(keepOwner,1800);
 st_.playing=true;
-st_.signalSeen=false;st_.signalWarned=false;st_.signalStart=audioTime();
+st_.signalSeen=false;st_.signalWarned=false;st_.signalStart=audioTime();$id("quick-audio-test").hidden=true;
 outputGate.gain.cancelScheduledValues(audioTime());outputGate.gain.setValueAtTime(1,audioTime());
 $id('play').setAttribute('aria-pressed','true');
 if(!st_.rafId)st_.rafId=requestAnimationFrame(updateVisuals);
@@ -3274,7 +3319,7 @@ function reportAudioStartupFailure(error) {
   playButton.disabled = false;
   playButton.textContent = "↻ Retry audio";
   playButton.setAttribute("aria-pressed", "false");
-  st(`audio startup failed — ${detail}`);
+  st(`audio startup failed — ${detail}`);$id("quick-audio-test").hidden=false;
   log(`audio startup failed: ${detail}`, "e");
 }
 
@@ -3311,7 +3356,7 @@ pushHistory();const active=Object.keys(textureDefaults).some(key=>aud_[key]>0);
 Object.assign(aud_,active?Object.fromEntries(Object.keys(textureDefaults).map(key=>[key,0])):textureDefaults);
 syncUIFromState();saveSession();
 });
-$id('song-mode').addEventListener('click',()=>{pushHistory();st_.song=!st_.song;st_.songEndAt=null;st_.tick=-1;st_.idx=-1;showSongPosition();saveSession();});
+$id('song-mode').addEventListener('click',()=>{pushHistory();st_.song=!st_.song;st_.queuedScene=null;st_.songEndAt=null;st_.tick=-1;st_.idx=-1;showSongPosition();saveSession();});
 $id('stop').addEventListener('click',()=>{
 st_.playing=false;
 clearInterval(st_.heartbeat);st_.heartbeat=null;releaseOwner();
@@ -3364,7 +3409,7 @@ liveGraph.instruments.hat.triggerAttackRelease(trymAudioProfile.notes.hat,.05,ba
 setTimeout(()=>logAudioState(),480);
 }catch(error){reportAudioStartupFailure(error);}
 }
-$id('audio-test').addEventListener('click',testAudio);
+$id('audio-test').addEventListener('click',testAudio);$id('quick-audio-test').addEventListener('click',testAudio);
 $id('copy-log').addEventListener('click',async()=>{
 const content=trace.innerText;
 try{await navigator.clipboard.writeText(content);log("log copied","k");}
