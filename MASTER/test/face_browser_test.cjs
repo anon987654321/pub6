@@ -75,6 +75,10 @@ async function checkLayouts(browser) {
       await page.locator("#token").fill(token);
       await page.locator("#connect").click();
       await page.waitForFunction(() => ready);
+      // The aperture is an exponential smoother, so a request that just ended
+      // leaves a residue for a frame or two. Assert that it closes, not that
+      // it was never open.
+      await page.waitForFunction(() => signal < .001);
       const state = await page.evaluate(() => ({
         mode: renderer.mode(), frame, frameTimer, signal, mask, maskTimer,
         canvases: document.querySelectorAll("canvas").length,
@@ -87,7 +91,7 @@ async function checkLayouts(browser) {
       assert.equal(state.overflow, false);
       assert.equal(state.heightOverflow, false);
       assert.equal(state.separated, true);
-      assert.equal(state.signal, 0);
+      assert.ok(state.signal < .001, "the aperture closes when the request ends");
       assert.equal(state.mask, 0);
       assert.equal(state.maskTimer, 0);
       assert.ok(["webgl", "canvas2d"].includes(state.mode));

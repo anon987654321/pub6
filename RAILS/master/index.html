@@ -263,6 +263,7 @@ function draw(now, still = false) {
   spoken = still || spoken < .001 ? 0 : spoken * Math.exp(-dt * 6);
   const voice = Math.min(level + spoken, .25);
   // The alternate is decorative idle motion, not a processing signal.
+  if (still || calm()) clearMaskTimer();
   if (still || !canMorph()) maskStarted = null;
   if (maskStarted !== null) {
     const elapsed = (now - maskStarted) / 1000;
