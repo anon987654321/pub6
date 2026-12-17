@@ -821,6 +821,11 @@ const DRUM_PATTERNS={
 'ambient-click':tpP({k:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],s:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],c:[.2,0,0,0,0,0,0,0,0,0,0,0,0,0,.15,0],h:[0,0,.15,0,0,0,0,0,.1,0,0,0,0,0,0,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
 'basic':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0,.3,0,.3,0,.3,0,.3,0,.3,0,.3,0,.3,0,.3],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
 'evening-canon':tpP({k:[.62,0,0,0,0,0,0,.2,0,0,.4,0,0,0,0,0],s:[0,0,0,0,0,0,0,0,0,0,0,0,.34,0,0,0],c:[0,0,0,0,.16,0,0,0,0,0,0,0,0,0,0,.1],h:[0,0,.16,0,.1,0,.2,.07,0,0,.16,0,.1,0,.2,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,.12,0]}),
+// Drums and timing measured by dilla.rb; test_drums_and_grooves_match_dilla holds them to data/dilla.json.
+'laid-back':tpP({k:[0.9,0,0,0,0,0,0,0,0,0,0.8,0,0,0,0,0],s:[0,0,0,0,0.9,0,0,0,0,0.14,0,0,0.92,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0.65,0,0,0,0,0,0.38,0,0.6,0,0,0,0,0,0.4,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0.3,0,0,0]}),
+'broken':tpP({k:[0.95,0,0,0,0,0,0.78,0,0,0,0,0.85,0,0,0.42,0],s:[0,0,0,0,0.95,0,0,0.24,0,0.18,0,0,1,0,0,0.24],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0.72,0,0.4,0.34,0.6,0,0.44,0.36,0.7,0,0.42,0.3,0.58,0,0.46,0.36],o:[0,0,0,0,0,0,0.36,0,0,0,0,0.3,0,0,0,0]}),
+'knock':tpP({k:[1,0,0,0.75,0,0,0,0,0,0,0.95,0,0,0.7,0,0],s:[0,0,0,0,0.9,0.3,0,0.35,0,0,0,0.42,0.78,0,0.6,0.3],c:[0,0,0,0,0.3,0,0,0,0,0,0,0,0.22,0,0.16,0],h:[0.9,0,0.72,0,0.76,0,0.7,0,0.9,0,0.6,0,0.8,0,0.6,0],o:[0,0,0,0,0,0,0.5,0,0,0,0,0,0,0,0,0]}),
+'in-space':tpP({k:[0.92,0,0,0.5,0,1,0,0,0,0.68,0,0.6,0,0.46,0,0],s:[0,0,0,0,1,0,0,0.22,0,0,0,0,0.95,0,0,0.18],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0.5,0,0.34,0,0.46,0,0.32,0.3,0.5,0,0.34,0,0.46,0,0.32,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
 'dusty1':tpP({k:[1,0,0,.3,0,0,.5,0,0,1,0,0,.4,0,0,0],s:[0,0,0,0,.8,0,0,.2,0,0,0,0,.9,0,0,.3],c:[0,0,.2,0,0,0,.3,0,0,0,0,0,.2,0,0,0],h:[.4,.2,.3,.2,.4,.2,.3,.2,.4,.2,.3,.2,.4,.2,.3,.2],o:[0,0,0,0,0,0,0,.2,0,0,0,0,0,0,0,.3]}),
 'wonky1':tpP({k:[1,0,0,0,0,0,.6,0,1,0,0,.4,0,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,.3,0,.8,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[.5,.3,.4,.2,.5,.3,.4,.2,.5,.3,.4,.2,.5,.3,.4,.2],o:[0,0,0,0,0,0,0,.3,0,0,0,0,0,0,0,.2]}),
 // TRYM3000's own dusty kick/snare grammar. It shares a loose MPC pocket and dub vocabulary,
@@ -990,12 +995,19 @@ const EVENING_CANON={id:"evening_canon",title:"Bach’s Slippers",status:"engine
 {symbol:"F13",bass:"F1",keys:["G3","A3","D4","Eb4"],pads:["F2","G3","D4"],steps:16},
 {symbol:"Bb9sus",bass:"Bb1",keys:["Ab3","C4","Eb4","F4"],pads:["Bb2","Ab3","Eb4"],steps:16}
 ]};
+// dilla.rb's approach note.
+function semitoneBelow(note){
+const names=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"],[,letter,sign,octave]=/^([A-G])([b#]?)(-?\d+)$/.exec(note);
+const midi=names.indexOf(letter)+(sign==="#"?1:sign==="b"?-1:0)+12*(Number(octave)+1)-1;
+return names[midi%12]+(Math.floor(midi/12)-1);
+}
 const HARMONIES=Object.fromEntries([...HARMONY_CATALOGUE.map(row=>[HARMONY_PREFIX+row.id,row]),["evening-canon",EVENING_CANON]]);
 for(const [id,row] of Object.entries(HARMONIES)){
 const bass=[],keys=[],pads=[];
-for(const chord of row.segments){
+for(const [n,chord] of row.segments.entries()){
+const next=row.segments[(n+1)%row.segments.length].bass,lean=!row.figure&&chord.steps>=16&&next!==chord.bass?semitoneBelow(next):chord.bass;
 for(let i=0;i<chord.steps;i++){
-bass.push((row.figure?i===0||i===10:i%4===0)?chord.bass:"");
+bass.push((row.figure?i===0||i===10:i%4===0)?(i===chord.steps-4?lean:chord.bass):"");
 keys.push(row.figure?(i%2===0?[chord.keys[row.figure[i/2]]]:0):i===0?chord.keys:0);
 pads.push(i===0?chord.pads:0);
 }
@@ -1003,6 +1015,12 @@ pads.push(i===0?chord.pads:0);
 BASS_PATS[id]=bass.join(",");KEYS_PATS[id]=keys;PAD_PATS[id]=pads;
 }
 // Original four-bar scores, arrangements, sound and mix.
+const DILLA_GROOVES={
+'laid-back':{k:[2,2,2,2,2,2,12,2,2,2,14,2,2,13,2,2],s:[23,23,23,23,23,23,23,23,23,23,23,23,30,23,23,23],c:[15,15,15,15,15,15,15,15,15,15,15,15,22,15,15,15],h:[-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10],o:[-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10]},
+'broken':{k:[18,18,18,18,18,18,16,18,18,18,23,18,18,11,18,18],s:[-4,-4,-4,-4,-11,-4,-4,-4,-4,-4,-4,-4,-8,-4,-4,-4],c:[-12,-12,-12,-12,-19,-12,-12,-12,-12,-12,-12,-12,-16,-12,-12,-12],h:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8],o:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8]},
+'knock':{k:[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],s:[44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44],c:[36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36],h:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],o:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]},
+'in-space':{k:[12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12],s:[-2,-2,16,-2,-2,-2,-2,-2,-2,-2,16,-2,-2,-2,-2,-2],c:[-10,-10,8,-10,-10,-10,-10,-10,-10,-10,8,-10,-10,-10,-10,-10],h:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0],o:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0]}
+};
 const TRACK_SCORES=[
 {"id":"track:sublevel","name":"Submarine Divorce","tag":"Deep dub · D minor","bpm":132,"swing":14,"seed":202612171,"voice":"club_stab","pad":"juno_106","bars":[8,16,24,8,8,24,8],"audio":{"drive":14,"kickTune":42,"kickDecay":34,"rumble":12,"rumbleTune":25,"rumbleDecay":24,"clubCutoff":48,"resonance":22,"delay":30,"dubFeedback":27,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":65,"bass":67,"keys":78,"pads":16,"master":86},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.48],[7,0.57],[11,0.48],[15,0.62]],"o":[[2,0.53],[10,0.52]]},"bass":[[2,"D2"],[10,"D2"],[14,"A2"],[18,"D2"],[26,"D2"],[34,"Bb2"],[42,"Bb2"],[46,"A2"],[50,"D2"],[58,"D2"],[62,"A2"]],"keys":[[3,["F4","A4"]],[11,["E4","A4"]],[19,["F4","A4"]],[35,["D4","F4"]],[51,["F4","A4"]],[59,["E4","A4"]]],"pads":[[16,["A4","C5"]],[48,["A4","D5"]]],"reply":["A4","F4","E4","D4"],"turn":"A2"},
 {"id":"track:meridian","name":"Crying Photocopier","tag":"Emotive machine soul · G minor","bpm":140,"swing":12,"seed":202612175,"voice":"prophet_5","pad":"tape_strings","bars":[8,16,24,16,8,24,8],"audio":{"drive":13,"kickTune":53,"kickDecay":32,"rumble":9,"rumbleTune":80,"rumbleDecay":24,"clubCutoff":62,"resonance":22,"delay":17,"dubFeedback":15,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":63,"bass":65,"keys":80,"pads":22,"master":87},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.47],[7,0.55],[11,0.5],[15,0.59]],"o":[[2,0.55],[6,0.43],[10,0.51],[14,0.58]]},"bass":[[2,"G2"],[10,"G2"],[18,"Eb2"],[26,"Eb2"],[34,"Bb2"],[42,"Bb2"],[50,"F2"],[58,"F2"]],"keys":[[3,["Bb4","D5"]],[11,["A4"]],[19,["G4","Bb4"]],[27,["F4"]],[35,["A4","D5"]],[43,["C5"]],[51,["A4","C5"]],[59,["G4"]]],"pads":[[16,["Bb4","D5"]],[32,["F4","A4"]],[48,["A4","C5"]]],"reply":["D5","C5","Bb4","G4"],"turn":"D3"},
@@ -1056,10 +1074,10 @@ const TECHNO_PRESETS=[
 ];
 const HIPHOP_PRESETS=[
 {n:'Bach’s Slippers',m:['Calm','Spiritual'],d:'evening-canon',b:'evening-canon',k:'evening-canon',p:'evening-canon',bpm:[66,66],sw:[30,30],dr:[12,12],tm:[78,78]},
-{n:'Moon Parking',m:['Lush','Spiritual'],d:'dusty1',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
-{n:'Buttered Stairs',m:['Lush','Groovy','Spiritual'],d:'dusty1',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25],tm:[35,45]},
-{n:'Drunk Trolley',m:['Complex','Mysterious'],d:'wonky1',b:'wonkybass1',k:'drunk',p:'ambientwash',bpm:[90,105],sw:[20,35],dr:[25,45],tm:[10,25]},
-{n:'Choir on a Moped',m:['Spiritual','Lush'],d:'dusty1',b:'dustybass1',k:'gospel',p:'gospelwash',bpm:[72,88],sw:[20,35],dr:[18,28],tm:[35,45]}
+{n:'Moon Parking',m:['Lush','Spiritual'],d:'laid-back',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
+{n:'Buttered Stairs',m:['Lush','Groovy','Spiritual'],d:'broken',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25],tm:[35,45]},
+{n:'Drunk Trolley',m:['Complex','Mysterious'],d:'knock',b:'wonkybass1',k:'drunk',p:'ambientwash',bpm:[90,105],sw:[20,35],dr:[25,45],tm:[10,25]},
+{n:'Choir on a Moped',m:['Spiritual','Lush'],d:'in-space',b:'dustybass1',k:'gospel',p:'gospelwash',bpm:[72,88],sw:[20,35],dr:[18,28],tm:[35,45]}
 ];
 const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];
 
@@ -2193,7 +2211,7 @@ const phrase=lane=>!frame?1:frame.level*(frame.name==='Outro'?Math.max(.14,1-fra
 const sixteenth=opts.sixteenth||60/aud.bpm/4;
 const chaos=(aud.labChaos??0)/100;
 const pocket=(aud.pocket??68)/100;
-const groove={k:[0,8,-5,13,0,-7,10,3,4,-9,12,0,-4,11,2,-6],s:[0,0,0,0,21,0,0,0,0,0,0,0,28,0,0,0],c:[0,0,0,0,16,0,0,0,0,0,0,0,23,0,0,0],h:[-8,9,-12,14,-6,7,-10,17,-9,5,-12,13,-4,10,-7,18],o:[-5,7,-8,10],b:[9,-4,6,-8],keys:[-10,4,0,8],p:[-12,0,0,0]};
+const groove={k:[0,8,-5,13,0,-7,10,3,4,-9,12,0,-4,11,2,-6],s:[0,0,0,0,21,0,0,0,0,0,0,0,28,0,0,0],c:[0,0,0,0,16,0,0,0,0,0,0,0,23,0,0,0],h:[-8,9,-12,14,-6,7,-10,17,-9,5,-12,13,-4,10,-7,18],o:[-5,7,-8,10],b:[9,-4,6,-8],keys:[-10,4,0,8],p:[-12,0,0,0],...DILLA_GROOVES[pat.d]};
 const lengths=take?.lengths||st_.laneLengths||{};
 const index=(lane,delta=0)=>lengths[lane]?(tick+delta)%lengths[lane]:(stepIdx+delta)%(opts.stepCount||16);
 const detail=lane=>seq[lane][index(lane)];

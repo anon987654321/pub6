@@ -137,6 +137,19 @@ class TestTrymDefaults < Minitest::Test
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 
+  def test_drums_and_grooves_match_dilla
+    { "laid-back" => %w[dusty_laid_back astral_pocket], "broken" => %w[dilla_broken_full dilla_shadow],
+      "knock" => %w[flylo_knock los_angeles], "in-space" => %w[in_space in_space] }.each do |id, (drums, groove)|
+      kick = Array.new(16, 0)
+      dilla_data.dig("drum_patterns", drums, "kick").each { |step, level| kick[step] = level }
+      assert_equal kick, boot_drum(id).fetch("k"), id
+      profile = dilla_data.dig("groove_profiles", groove)
+      late = js[/const DILLA_GROOVES=\{.*?'#{id}':\{k:.*?,s:\[(-?\d+)/m, 1].to_i
+      assert_equal profile.dig("nudge", "snare") + profile.fetch("drag_ms"), late, id
+    end
+    assert_equal 4, js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/,d:'(laid-back|broken|knock|in-space)'/).uniq.size
+  end
+
   # Hip-hop pieces once inherited whatever techno had left behind, and the tape,
   # console and phase stages were switched off for the written tracks.
   def test_every_preset_plays_through_the_full_desk
