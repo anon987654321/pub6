@@ -23,6 +23,12 @@
 
   @include meta.load-css("shell");
 
+  // The document scrolls, not the shell. Its shared overscroll containment
+  // otherwise stops wheel and touch gestures from reaching the viewport.
+  body[data-layout="document"] .app_shell {
+    overscroll-behavior-y: auto;
+  }
+
   @include meta.load-css("site_legal");
 
   @include meta.load-css("shell_widgets");
