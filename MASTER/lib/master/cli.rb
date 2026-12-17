@@ -1132,7 +1132,9 @@ module Master
       end
 
       require_relative "voice_speech"
-      text = @input.read(Voice::MAX_SPEECH_BYTES + 1).to_s
+      text = @input.read(Voice::MAX_SPEECH_BYTES + 1).to_s.dup.force_encoding(Encoding::UTF_8)
+      return Result.new(status: "REFUSED", reason: "speech input must be UTF-8 text", reply: "") unless text.valid_encoding?
+
       path = File.expand_path(args.first)
       bytes = Voice::Speech.render_file(path, text: text, language: args.fetch(1, "en"), env: @env)
       Result.new(status: "PASS", reason: "rendered #{bytes} speech WAV bytes at #{path}; audible quality unverified", reply: "")

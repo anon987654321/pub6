@@ -119,4 +119,42 @@ class TestVoiceSpeech < Minitest::Test
       Speech.render_file("/no-output.wav", text: "hello", env: {"MASTER_PRODUCTION" => "1"})
     end
   end
+
+  # Norwegian is the default product language and stdin carries bytes, not a
+  # declared encoding. The house voice must shape æøå instead of raising on a
+  # binary-tagged string.
+  def test_norwegian_stdin_is_shaped_as_utf8_text
+    Dir.mktmpdir do |dir|
+      args_file = File.join(dir, "espeak-args")
+      wav = %q{"RIFF" + [0, 0, 0, 0].pack("C*") + "WAVE" + ("\0" * 80)}
+      File.write(File.join(dir, "espeak"), <<~RUBY)
+        #!/usr/bin/env ruby
+        File.write(#{args_file.dump}, ARGV.join("\\n"))
+        File.binwrite(ARGV[ARGV.index("-w") + 1], #{wav})
+      RUBY
+      File.write(File.join(dir, "ffmpeg"), <<~RUBY)
+        #!/usr/bin/env ruby
+        File.binwrite(ARGV.last, #{wav})
+      RUBY
+      %w[espeak ffmpeg].each { |name| File.chmod(0o700, File.join(dir, name)) }
+      output = File.join(dir, "speech.wav")
+      cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: dir,
+                            input: StringIO.new("Prøven er grønn og blå.".b),
+                            env: { "PATH" => dir })
+      result = cli.send(:render_speech, [output, "nb"])
+      assert_equal "PASS", result.status, result.reason
+      assert_includes File.read(args_file), "Prøven"
+    end
+  end
+
+  def test_invalid_utf8_stdin_is_refused_before_synthesis
+    Dir.mktmpdir do |dir|
+      output = File.join(dir, "speech.wav")
+      cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: dir,
+                            input: StringIO.new("\xC3\x28".b), env: { "PATH" => dir })
+      result = cli.send(:render_speech, [output, "nb"])
+      assert_equal "REFUSED", result.status
+      refute File.exist?(output)
+    end
+  end
 end
