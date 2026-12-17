@@ -34,13 +34,17 @@ module Master
     end
 
     # The repair engine supplies observations and lazy review instruments.
-    # Do not spend on perception or council while a cheaper gate is unresolved.
-    def repair(changed:, verified:, remaining:, outcomes:, stop_reason:, architecture:, unadmitted:, evidence:, perception:, council:)
+    # Per-pass critique reviews writes inside the loop; the closing gates
+    # still spend on perception or council only after the cheap deterministic
+    # floors, and recorded critique objections stay visible on those floors.
+    def repair(changed:, verified:, remaining:, outcomes:, stop_reason:, architecture:, unadmitted:, evidence:, perception:, council:, critique: nil)
+      objection = critique&.call
+      suffix = objection ? "; pass critique raised: #{objection}" : ""
       worst = outcomes.map(&:status).find { |status| %w[REFUSED FAIL].include?(status) }
-      return result(worst, "the model reported #{worst}") if worst
-      return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
+      return result(worst, "the model reported #{worst}#{suffix}") if worst
+      return result("FAIL", "#{remaining.findings.size} findings remain#{suffix}") if remaining.findings.any?
       return result("INCONCLUSIVE", stop_reason) if stop_reason
-      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run", cause: :verification_failed) unless verified
+      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run#{suffix}", cause: :verification_failed) unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{unadmitted.join(', ')}") if unadmitted.any?
 

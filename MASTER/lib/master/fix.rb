@@ -87,6 +87,8 @@ module Master
       - Call council for consequential semantic or perceptual redesign. Compare deletion, correction
         and reuse. Select the simplest qualified candidate; submit promising synthesis with parent IDs
         to the same council. If none qualifies, refine and reconvene. Never invent approval.
+      - Every pass with writes closes with automated semantic, perceptual and council critique of the
+        pass diff, not only the final verdict; recorded objections return as review data for the next pass.
       - For consequential visual redesign, use visual_candidates when available before edits.
         Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations:
         deletion, direct correction and reuse, with more only when warranted.
@@ -512,6 +514,7 @@ module Master
       @provided_constitution = constitution
       @log = log
       @max_passes = Integer(max_passes)
+      @critique_paths = Set.new
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
     end
 
@@ -643,6 +646,7 @@ module Master
     def run_pass(files, current, previous, pass)
       @journal&.start_pass(pass + 1)
       @architecture = previous.fetch(:architecture)
+      first = @ledger.receipts.size
       outcomes = repair_pass(files, current, pass)
       @journal&.checkpoint("rescan", pass: pass + 1)
       current = scan(files)
@@ -659,6 +663,7 @@ module Master
       else
         @recovered_pass = false
       end
+      critique_pass(first, measured)
       record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
       @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
       [outcomes, current, measured]
@@ -809,9 +814,9 @@ module Master
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
       chunks = repair_scopes(files - current.skipped.keys).flat_map { |chunk| context_parts(chunk) }
       pending = @journal&.state&.fetch("pending_chunk", nil)
-      # Resume the interrupted owner first, then review every other owner again.
-      # Changed dependencies can invalidate earlier approvals.
-      affected = current.findings.map(&:path).to_set
+      # Resume the interrupted owner first. Critique objections and detector
+      # findings are both affected work; neither outranks the other.
+      affected = (current.findings.map(&:path) + @critique_paths.to_a).to_set
       chunks.sort_by!.with_index do |chunk, index|
         [pending && (chunk & pending).any? ? 0 : 1, chunk.any? { |path| affected.include?(path) } ? 0 : 1, index]
       end
@@ -1123,6 +1128,65 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
     end
 
+    # Every pass with writes closes with the three critiques while revision
+    # budget remains, not only at the final verdict. Mechanical findings stay
+    # seeds and a floor; the semantic, perceptual and council reviews own
+    # acceptance.
+    def critique_pass(first, measured)
+      writes = @ledger.since(first).latest_writes
+      return if writes.empty?
+
+      council_critique(first, writes, measured)
+      perceptual_critique(writes, measured)
+    end
+
+    # Semantic and council critique: independent ballots over the actual pass
+    # diff, plus the advisory persona roster. Only a recorded rejection turns
+    # into revision feedback; an unavailable review stays a receipt.
+    def council_critique(first, writes, measured)
+      unless @council
+        Council.record_stage(@ledger, target: "per-pass critique", stage: "council critique unavailable",
+                             reason: "independent reviewer seats not configured")
+        return
+      end
+      objection = Council.review_patch(root: File.realpath(@root), writes: writes, paths: writes.map(&:target),
+                                       specialists: @council, ledger: @ledger, constitution: @constitution,
+                                       io: @council_io, full_roster: @full_roster, required: true)
+      receipt = @ledger.since(first).receipts.reverse.find { |event| event.tool == "council_patch" }
+      accepted = objection.nil? && receipt&.ok
+      @pass_critique_digest = receipt&.before if accepted
+      @pass_critique_accepted = accepted
+      # The latest patch carries no outstanding objection once its critique accepted.
+      @council_feedback = nil if accepted
+      return if objection.nil?
+
+      @log.out("council", "pass critique: #{objection}")
+      return unless receipt && Council.rejected_patch?(receipt)
+
+      @critique_paths.merge(writes.map(&:target))
+      @council_feedback = { state: measured, reason: objection, votes: receipt.output }
+    end
+
+    # Perceptual critique over the surfaces this pass touched. A visible
+    # defect reuses the closing gate's rejection plumbing; the closing review
+    # still re-observes fresh bytes.
+    def perceptual_critique(writes, measured)
+      targets = Perception.targets(writes.map(&:target))
+      return if targets.empty?
+
+      unless @perception
+        @log.out("view", "perceptual critique unavailable for #{targets.join(', ')}; closing gate still applies")
+        return
+      end
+      reviews = @perception.review_pages(targets)
+      rejections = reviews.select { |_, review| review[:status] == "FAIL" }.keys
+      return if rejections.empty?
+
+      @visual_rejections = rejections
+      @visual_feedback = measured
+      @log.out("view", "visible defects in #{rejections.join(', ')}; revising within pass budget")
+    end
+
     # WAVs are not text and cannot enter the repair agent's ordinary source
     # inventory. Measure a bounded set independently before semantic review.
     def observe_audio(files)
@@ -1254,11 +1318,21 @@ module Master
       Verdict.repair(changed: changed, verified: verified, remaining: remaining, outcomes: outcomes,
                      stop_reason: stop_reason, architecture: architecture, unadmitted: @unadmitted,
                      evidence: evidence, perception: -> { unresolved_surfaces(remaining.files) },
-                     council: -> { review_patch(changed, evidence, architecture) })
+                     council: -> { review_patch(changed, evidence, architecture) },
+                     critique: -> { pass_critique_summary })
+    end
+
+    # Recorded per-pass critique objections stay visible on the verdict even
+    # when a mechanical floor fails first; they never soften a FAIL.
+    def pass_critique_summary
+      return @council_feedback.fetch(:reason) if @council_feedback
+      return "visible defects in #{@visual_rejections.join(', ')}" if @visual_feedback && @visual_rejections&.any?
     end
 
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
+      return nil if final_patch_already_reviewed?(changed, evidence)
+
       first = @ledger.receipts.size
       gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                            paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution, io: @council_io,
@@ -1279,6 +1353,20 @@ module Master
       reason = Voice.play_council(Council.transcript(JSON.parse(receipt.output)), profiles: Council::VOICE_PROFILES,
                                   env: @speak_council, cwd: @root)
       @log.out("council", "not spoken: #{reason}") if reason
+    end
+
+    # The final bytes were already critiqued when their write pass closed.
+    # Reviewing the identical digest again would poll for a different vote.
+    def final_patch_already_reviewed?(changed, evidence)
+      return false unless @pass_critique_accepted && @pass_critique_digest && changed.any? && evidence.latest_writes.any?
+
+      patch = Council.current_patch(File.realpath(@root), evidence.latest_writes, paths: changed)
+      return false unless Digest::SHA256.hexdigest(patch) == @pass_critique_digest
+
+      @log.out("council", "final patch accepted by per-pass critique")
+      true
+    rescue Provider::Error, SystemCallError
+      false
     end
 
     def candidate_application_gap

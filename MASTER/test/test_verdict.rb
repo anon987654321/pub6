@@ -125,6 +125,19 @@ class TestVerdict < Minitest::Test
     assert_equal %i[perception council], calls
   end
 
+  def test_recorded_critique_stays_visible_when_mechanical_floors_fail
+    remaining = Struct.new(:findings, :skipped).new([1], {})
+    inputs = { changed: ["a.rb"], verified: true, remaining: remaining, outcomes: [],
+               stop_reason: nil, architecture: {}, unadmitted: [], evidence: ledger,
+               perception: -> { flunk "perception invoked before the findings floor" },
+               council: -> { flunk "council invoked before the findings floor" },
+               critique: -> { "council patch not accepted: Architect: REJECT — hides parse errors" } }
+    verdict = Master::Verdict.repair(**inputs)
+    assert_equal "FAIL", verdict.status
+    assert_equal "1 findings remain; pass critique raised: council patch not accepted: " \
+                 "Architect: REJECT — hides parse errors", verdict.reason
+  end
+
   def test_non_pass_statuses_pass_through
     %w[FAIL INCONCLUSIVE REFUSED].each do |status|
       result = Master::Verdict.judge("status: #{status}", ledger, scope: "lib")

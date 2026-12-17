@@ -1571,4 +1571,83 @@ class TestFix < Minitest::Test
     assert_match(/\Afix0: a\.rb \+2 -1 \S/, landed.first)
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
+
+  def test_pass_critique_rejection_becomes_next_pass_revision_feedback
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [["a.rb", "d1"]] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    votes = JSON.generate(paths: ["a.rb"], votes: { "Architect" => { "decision" => "REJECT", "reason" => "hides parse errors" } })
+    objection = "council patch not accepted: Architect: REJECT — hides parse errors"
+    review = lambda do |**kwargs|
+      assert kwargs.fetch(:required), "per-pass critique never skips the vote"
+      assert_equal seats, kwargs.fetch(:specialists)
+      @ledger.record(tool: "council_patch", target: "a.rb", before: Digest::SHA256.hexdigest("patch"),
+                     ok: false, output: votes)
+      objection
+    end
+    Master::Council.stub(:review_patch, review) do
+      repair.send(:critique_pass, first, measured)
+    end
+    feedback = repair.instance_variable_get(:@council_feedback)
+    assert_equal measured, feedback.fetch(:state)
+    assert_equal votes, feedback.fetch(:votes)
+    assert_includes repair.instance_variable_get(:@critique_paths), "a.rb"
+    assert_equal objection, repair.send(:pass_critique_summary)
+  end
+
+  def test_pass_critique_acceptance_records_no_revision_demand
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    Master::Council.stub(:review_patch, ->(**_) { nil }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    assert_nil repair.instance_variable_get(:@council_feedback)
+    assert_nil repair.send(:pass_critique_summary)
+  end
+
+  def test_pass_critique_without_seats_records_a_visible_gap_not_an_objection
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    Master::Council.stub(:review_patch, ->(**_) { flunk "review_patch invoked without seats" }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    stage = @ledger.receipts.reverse.find { |receipt| receipt.tool == "council_stage" }
+    assert stage, "absent reviewers stay a recorded gap"
+    assert_match(/council critique unavailable/, stage.output)
+    assert_nil repair.instance_variable_get(:@council_feedback)
+    assert_nil repair.send(:pass_critique_summary)
+  end
+
+  def test_pass_perceptual_critique_feeds_visible_defect_feedback
+    perception = Object.new
+    def perception.review_pages(targets)
+      { "RAILS/master/index.html" => { status: "FAIL", reason: "clipped heading" } }
+    end
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, perception: perception)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "RAILS/master/index.html", ok: true, before: "a", after: "b")
+    repair.send(:critique_pass, first, measured)
+    assert_equal measured, repair.instance_variable_get(:@visual_feedback)
+    assert_equal ["RAILS/master/index.html"], repair.instance_variable_get(:@visual_rejections)
+    assert_match(/visible defects in RAILS\/master\/index\.html/, repair.send(:pass_critique_summary))
+  end
+
+  def test_pass_perceptual_critique_without_reviewer_stays_a_logged_gap
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "RAILS/amber/app/views/home/index.html.erb", ok: true, before: "a", after: "b")
+    repair.send(:critique_pass, first, measured)
+    assert_nil repair.instance_variable_get(:@visual_feedback)
+    refute @ledger.receipts.any? { |receipt| receipt.tool == "perceptual_review" }
+    assert(@log.lines.any? { |line| line.include?("perceptual critique unavailable") }, @log.lines.join("\n"))
+  end
 end

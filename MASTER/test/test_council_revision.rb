@@ -50,7 +50,10 @@ class TestCouncilRevision < Minitest::Test
   end
 
   def test_rejected_patch_is_revised_verified_and_reviewed_again
-    provider = ScriptedProvider.new(*edit_steps("1", "2"), *review_steps, *edit_steps("2", "3"), *review_steps)
+    # Per-pass critique rejects the first diff at pass end; the next pass
+    # revises, the accepted digest is recorded, and closing never re-polls
+    # an identical patch.
+    provider = ScriptedProvider.new(*edit_steps("1", "2"), *edit_steps("2", "3"), *review_steps)
     council = reviewers
     outcome = repair(provider, council)
     assert_equal "PASS", outcome.status, outcome.reason
@@ -58,7 +61,9 @@ class TestCouncilRevision < Minitest::Test
     votes = @ledger.receipts.select { |receipt| receipt.tool == "council_patch" }
     assert_equal [false, true], votes.map(&:ok)
     refute_equal votes.first.before, votes.last.before
-    assert_equal 2, @ledger.receipts.count { |receipt| receipt.target == ".: rake test" && receipt.ok }
+    # One closing verification: the rejected intermediate patch is never
+    # re-verified, only the accepted final bytes are.
+    assert_equal 1, @ledger.receipts.count { |receipt| receipt.target == ".: rake test" && receipt.ok }
     assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("fixture: use value 3") } }
   end
 
