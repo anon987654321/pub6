@@ -86,13 +86,14 @@ Strict loading is on in every environment. Reading a lazy association off a reco
 fetched by id raises in test and in production, so check that before you report a
 server error. Money is stored as integer minor units.
 
-The checks are rows in `MASTER/checks/checks.yml`, run by `MASTER/checks/runner.rb`,
-which can list them. Most run in process. The source checks read text; the
-rendered checks drive Chrome over the DevTools Protocol with a small stdlib
-session and measure what the browser laid out. Without Chrome the rendered checks
-degrade to warnings, so a green run is not by itself evidence that anything was
-measured. A check can only see what it globs, so the page inventory reads the
-shared engine's views as well as each app's and names them explicitly.
+Source checks run through MASTER's detectors: `ruby MASTER/bin/master check
+RAILS`. The contract suite runs `RAILS/test/*_test.rb`, one process per file,
+with `ruby RAILS/test/run_all.rb`; its known-failures ledger registers every
+file that may legitimately stay red. Shared JavaScript contracts run with
+`node --test RAILS/test/*.test.mjs`. The browser-backed contracts drive Chrome
+over the DevTools Protocol and measure what the browser laid out; without
+Chrome they skip or degrade to warnings, so a green run is not by itself
+evidence that anything was measured.
 
 Media work goes through the restored contract in `MASTER/contracts/studio.rb`.
 It delegates to STUDIO's entrypoints using MASTER's bounded process runner.
