@@ -1,4 +1,4 @@
-const CACHE="trym-release-5";
+const CACHE="trym-release-6";
 const ASSETS=["./trym.html","./manifest.webmanifest","./icon.svg","./icon-maskable.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const key of await caches.keys())if((key.startsWith("trym-")||key.startsWith("rg69-"))&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
