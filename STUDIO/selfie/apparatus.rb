@@ -3,6 +3,7 @@
 require "digest"
 require "fileutils"
 require "json"
+require "securerandom"
 require "time"
 require "tmpdir"
 require "vips"
@@ -494,7 +495,7 @@ module Studio
         return false unless @resume && regular_file?(path) && regular_file?(receipt)
 
         data = JSON.parse(File.read(receipt))
-        return false unless data.is_a?(Hash) && data["publication_version"] == 1
+        return false unless data.is_a?(Hash) && data["publication_version"] == 2
         return false unless data["output"] == path.to_s && data["subject"] == @subject
         return false unless data["identity"].is_a?(Hash) && (!identity || data["identity"] == identity)
 
@@ -504,6 +505,7 @@ module Studio
       end
 
       def publish_piece(kind, out, sources:, parameters: {})
+        stage = "admission"
         identity = piece_identity(kind, sources, parameters)
         return out if kept?(out, identity:)
 
@@ -511,16 +513,47 @@ module Studio
           raise "refusing to overwrite #{out}: missing, mismatched or invalid receipt"
         end
 
+        stage = "staging"
         Dir.mktmpdir(".apparatus-", File.dirname(out)) do |tmp|
           staged = File.join(tmp, File.basename(out))
+          stage = "render"
           yield staged
+          stage = "validation"
           validate_media!(staged)
           raise "apparatus inputs changed during rendering" unless identity == piece_identity(kind, sources, parameters)
 
+          stage = "seal"
           seal_piece(staged, out, identity)
+          stage = "publication"
           link_piece(staged, out)
         end
         out
+      rescue StandardError => error
+        record_failure(kind, out, stage, error)
+        raise
+      end
+
+      # Keep failure receipts independent of successful media receipts. Publish
+      # exclusively from a private staging directory; never mask the original
+      # error if the destination is unwritable. Do not store raw child output.
+      def record_failure(kind, out, stage, error)
+        directory = File.dirname(out)
+        name = ".#{File.basename(out)}.failure-#{SecureRandom.uuid}.json"
+        data = {
+          "kind" => kind, "status" => "FAIL", "stage" => stage,
+          "error_class" => error.class.name, "created_at" => Time.now.utc.iso8601
+        }
+        Dir.mktmpdir(".apparatus-receipt-", directory) do |tmp|
+          receipt = File.join(tmp, name)
+          File.open(receipt, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+            file.write(JSON.pretty_generate(data))
+            file.flush
+            file.fsync
+          end
+          File.link(receipt, File.join(directory, name))
+        end
+      rescue StandardError => receipt_error
+        warn "apparatus: failure receipt unavailable (#{receipt_error.class})"
       end
 
       def validate_media!(path)
@@ -536,6 +569,22 @@ module Studio
         unless streams.any? { |stream| stream.values_at("width", "height") == [WIDTH, HEIGHT] }
           raise "apparatus media has no delivery-size visual stream"
         end
+
+        decode_media!(path)
+      end
+
+      # A container header is not proof that its frames decode. Read every
+      # selected visual and audio packet; require a completed, nonempty decode.
+      def decode_media!(path)
+        progress, stderr, status = Studio::Subprocess.capture3(
+          "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-err_detect", "explode",
+          "-i", path, "-map", "0:v:0", "-map", "0:a?", "-progress", "pipe:1",
+          "-nostats", "-f", "null", "-", timeout: 300
+        )
+        frames = progress.scan(/^frame=\s*(\d+)\s*$/).last&.first.to_i
+        unless status.success? && frames.positive? && progress.lines.any? { |line| line.strip == "progress=end" }
+          raise "apparatus media decode failed: #{stderr.lines.last.to_s.strip}"
+        end
       end
 
       def seal_piece(staged, out, identity)
@@ -543,7 +592,8 @@ module Studio
         raise "apparatus produced no receipt" unless regular_file?(receipt)
 
         data = JSON.parse(File.read(receipt))
-        data.merge!("publication_version" => 1, "output" => out.to_s, "identity" => identity,
+        data.merge!("publication_version" => 2, "validation" => "full_decode",
+                    "output" => out.to_s, "identity" => identity,
                     "output_sha256" => Digest::SHA256.file(staged).hexdigest)
         File.write(receipt, JSON.pretty_generate(data))
         File.chmod(0o600, staged)
@@ -561,7 +611,7 @@ module Studio
       end
 
       private :house_lut_path, :path_present?, :regular_file?, :file_identity, :piece_identity,
-              :kept?, :publish_piece, :validate_media!, :seal_piece, :link_piece
+              :kept?, :publish_piece, :record_failure, :validate_media!, :decode_media!, :seal_piece, :link_piece
 
       # The sidecar is the provenance: what was done, to what, with which
       # numbers, so a piece reproduces from its own record.

@@ -137,6 +137,41 @@ class TestStudioApparatus < Minitest::Test
     refute File.exist?("#{final}.json")
   end
 
+  def test_failed_render_keeps_private_receipt_and_preserves_original_error
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    path = File.join(@dir, "failed.mp4")
+    2.times do
+      error = assert_raises(Studio::Subprocess::TimeoutError) do
+        rig.send(:publish_piece, "motion_draw", path, sources: [@clip]) do |staged|
+          File.binwrite(staged, "partial")
+          raise Studio::Subprocess::TimeoutError, "private diagnostic"
+        end
+      end
+      assert_equal "private diagnostic", error.message
+    end
+
+    receipts = Dir.glob(File.join(@dir, ".failed.mp4.failure-*.json"))
+    assert_equal 2, receipts.size
+    receipts.each do |receipt|
+      data = JSON.parse(File.read(receipt))
+      assert_equal "FAIL", data.fetch("status")
+      assert_equal "render", data.fetch("stage")
+      assert_equal "Studio::Subprocess::TimeoutError", data.fetch("error_class")
+      assert_equal 0o600, File.stat(receipt).mode & 0o777
+      refute_includes File.read(receipt), "private diagnostic"
+    end
+    refute File.exist?(path)
+    refute File.exist?("#{path}.json")
+  end
+
+  def test_decode_rejects_bad_media_and_accepts_valid_clip
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    rig.send(:decode_media!, @clip)
+    bad = File.join(@dir, "broken.mp4")
+    File.binwrite(bad, "invalid container")
+    assert_raises(RuntimeError) { rig.send(:decode_media!, bad) }
+  end
+
   def test_resume_still_refuses_a_dangling_link_at_the_output
     rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
                                         seconds: 1, shear: 4, resume: true)
@@ -160,6 +195,7 @@ class TestStudioApparatus < Minitest::Test
 
     assert_equal 0o600, File.stat(path).mode & 0o777
     assert_equal 0o600, File.stat("#{path}.json").mode & 0o777
+    assert_equal "full_decode", JSON.parse(File.read("#{path}.json")).fetch("validation")
   end
 
 
