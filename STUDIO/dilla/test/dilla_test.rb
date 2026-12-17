@@ -1270,8 +1270,9 @@ class TestTRYMBrowserContract < Minitest::Test
     refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, @javascript)
     assert_match(/const bootStyleCandidates=STYLES\.filter/, @javascript)
     assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
-    assert_includes @javascript, "keysVoice:'rhodes_mark1',padsVoice:'juno_106',drumMachine:'mpc60'"
-    assert_includes @javascript, "let mix_={drum:58,bass:58,keys:85,pads:96,master:75}"
+    assert_includes @javascript, "keysVoice:'club_stab',padsVoice:'juno_106',drumMachine:'club909'"
+    assert_includes @javascript, "let mix_={...CLUB_MIX}"
+    assert_includes @javascript, "const CLUB_MIX={drum:82,bass:51,keys:54,pads:25,master:72}"
     assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
   end
 
@@ -1287,7 +1288,7 @@ class TestTRYMBrowserContract < Minitest::Test
   end
 
   def test_trym_keeps_accessible_controls_and_bounds_visual_work
-    assert_includes @html, 'href="#main-content"'
+    assert_includes @html, '<a class="skip_link" href="#sequencer">Skip to sequencer</a>'
     assert_includes @html, 'id="main-content"'
     assert_includes @html, "prefers-reduced-motion"
     assert_includes @html, ":focus-visible"

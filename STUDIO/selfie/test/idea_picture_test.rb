@@ -627,18 +627,35 @@ class TestIdeaPictureOutput < Minitest::Test
     assert_match(/unknown inference profile/, error.message)
   end
 
+  # Both schema-preflight tests exercise what happens after likeness approval,
+  # so the subject ships an env whose reviewed version matches the manifest.
+  def write_approved_probe_subject(dir)
+    subjects = File.join(dir, "subjects")
+    subject = File.join(subjects, "probe")
+    FileUtils.mkdir_p(subject)
+    manifest = File.join(subject, "replicate_training.json")
+    version = "owner/model:version-123"
+    File.write(manifest, JSON.generate("version" => version))
+    env_path = File.join(subject, "subject.env")
+    File.write(env_path, "MODEL=probe\nTRIGGER=probe\nLIKELINESS_REVIEWED_VERSION=#{version}\n")
+    File.chmod(0o600, env_path)
+    [subjects, manifest]
+  end
+
   def test_still_schema_preflight_catches_every_field_before_prediction
     Dir.mktmpdir do |dir|
-      manifest = File.join(dir, "replicate_training.json")
-      File.write(manifest, JSON.generate("version" => "owner/model:version-123"))
+      subjects, manifest = write_approved_probe_subject(dir)
       client = Object.new
       client.define_singleton_method(:input_names) { |_model| %w[prompt] }
       client.define_singleton_method(:predict) { |*| flunk "prediction must not start with an incomplete input schema" }
       picture = Studio::Visual::IdeaPicture.new(
-        subject: "probe", client:, directory: dir, model_manifest: manifest
+        subject: "probe", client:, directory: dir, subjects_root: subjects, model_manifest: manifest
       )
 
-      error = assert_raises(RuntimeError) { picture.write("portrait", film: false) }
+      error = nil
+      picture.stub(:verify_lora_approval!, true) do
+        error = assert_raises(RuntimeError) { picture.write("portrait", film: false) }
+      end
       assert_match(/missing required FLUX inference inputs/, error.message)
       assert_match(/model/, error.message)
       assert_empty Dir.children(dir).grep(/\.jpg\z/)
@@ -647,8 +664,7 @@ class TestIdeaPictureOutput < Minitest::Test
 
   def test_film_schema_preflight_happens_before_still_generation_or_upload
     Dir.mktmpdir do |dir|
-      manifest = File.join(dir, "replicate_training.json")
-      File.write(manifest, JSON.generate("version" => "owner/model:version-123"))
+      subjects, manifest = write_approved_probe_subject(dir)
       still_fields = %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
       client = Object.new
       client.define_singleton_method(:input_names) do |model|
@@ -657,10 +673,13 @@ class TestIdeaPictureOutput < Minitest::Test
       client.define_singleton_method(:predict) { |*| flunk "still prediction must not start before film schema review" }
       client.define_singleton_method(:upload_file) { |*| flunk "still upload must not start before film schema review" }
       picture = Studio::Visual::IdeaPicture.new(
-        subject: "probe", client:, directory: dir, model_manifest: manifest
+        subject: "probe", client:, directory: dir, subjects_root: subjects, model_manifest: manifest
       )
 
-      error = assert_raises(RuntimeError) { picture.write("portrait", film: true) }
+      error = nil
+      picture.stub(:verify_lora_approval!, true) do
+        error = assert_raises(RuntimeError) { picture.write("portrait", film: true) }
+      end
       assert_match(/film model/, error.message)
       assert_match(/duration/, error.message)
       assert_empty Dir.children(dir).grep(/\.jpg\z/)
