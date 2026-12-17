@@ -39,6 +39,8 @@ listings = registry.store_apps.map do |app|
     key: app.key,
     website: app.url,
     locale: locale,
+    privacy_policy_url: "https://#{app.host}/privacy",
+    account_deletion_url: "https://#{app.host}/account/delete",
     publication_status: "unverified",
     submission_gate: "native_build_and_review",
     apple: { name: title, subtitle: subtitle, description: full_description, keywords: keywords, bundle_id: app.ios_bundle_id },

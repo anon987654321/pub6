@@ -79,6 +79,10 @@ writes per-app associated-domain entitlements; APNs stays primary-origin
 only until cross-city account ownership is proved. Use the Play app-signing fingerprint for published builds;
 verify the exact origin before uploading a signed bundle.
 
+The listing export includes public privacy and account-deletion URLs. The
+latter explains the existing authenticated deletion flow and grace period;
+verify both URLs on the live domains before entering them in either console.
+
 Before release, verify signing, domain associations, real device journeys,
 privacy disclosures, moderation and account deletion where applicable,
 billing compliance, screenshots and store review. Test the exported search

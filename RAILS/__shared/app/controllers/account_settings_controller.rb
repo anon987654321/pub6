@@ -7,8 +7,8 @@ class AccountSettingsController < ::ApplicationController
   include Shared::AccountSecurityActions
 
   # Keeping an account is done by link: a departing account cannot sign in.
-  allow_unauthenticated_access only: %i[keep cancel_deletion]
-  before_action :require_user_session, except: %i[keep cancel_deletion]
+  allow_unauthenticated_access only: %i[keep cancel_deletion deletion]
+  before_action :require_user_session, except: %i[keep cancel_deletion deletion]
   before_action :set_departing_user, only: %i[keep cancel_deletion]
 
   def show
@@ -19,6 +19,10 @@ class AccountSettingsController < ::ApplicationController
   def export
     csv = Shared::AccountExporter.new(Current.user).to_csv
     send_data csv, filename: "account-export-#{Current.user.id}.csv", type: "text/csv"
+  end
+
+  # Public entry point; deletion itself still requires an authenticated session and DELETE.
+  def deletion
   end
 
   def destroy

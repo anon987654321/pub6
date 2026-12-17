@@ -18,6 +18,13 @@ en:
     feedback: "Give feedback"
     updated_on_html: Last updated %{date}
     related_pages: Other legal pages
+    deletion_page:
+      heading: Delete your account
+      intro: Request deletion of your %{app} account and its associated personal data.
+      steps: Sign in, open account settings and select Delete account. Confirm the request. You will be signed out.
+      timing: Account access ends when you request deletion. Scheduled erasure follows a 30-day grace period. Some records may be retained where required by law; see our privacy policy.
+      account: Open account settings
+      help: If you cannot sign in, contact us for help with your deletion request.
     cookies_page:
       heading: Cookies on %{host}
       intro_html: We keep cookie use to a minimum. Strictly necessary storage keeps the service working. Optional analytics and partner advertising technology stay off until you choose.

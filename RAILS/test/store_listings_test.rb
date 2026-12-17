@@ -19,6 +19,8 @@ class StoreListingsTest < Minitest::Test
     @listings.each_value do |row|
       host = row.fetch("website").delete_prefix("https://").delete_suffix("/")
       assert_equal "unverified", row.fetch("publication_status")
+      assert_equal "https://#{host}/privacy", row.fetch("privacy_policy_url")
+      assert_equal "https://#{host}/account/delete", row.fetch("account_deletion_url")
       assert_includes row.fetch("search_queries"), host
       assert_includes row.fetch("search_queries"), row.fetch("website")
       %w[apple google].each do |store|

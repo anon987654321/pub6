@@ -5,6 +5,14 @@ require "test_helper"
 # The account page is brgen's and amber's shared view; brgen adds rows through
 # an app partial amber does not have, and the page renders without it.
 class AccountPageTest < ActionDispatch::IntegrationTest
+  test "public account deletion guidance is available without signing in" do
+    get account_deletion_path
+    assert_response :success
+    assert_select "a[href=?]", account_path
+    assert_select "a[href=?]", privacy_path
+    assert_select "form[action=?]", account_path, count: 0
+  end
+
   test "the account page renders its own rows without an app partial" do
     user = User.strict_loading(false).create!(email_address: "konto-amber@example.com", password: "password")
     post session_path, params: { email_address: user.email_address, password: "password" }
