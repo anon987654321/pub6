@@ -30,7 +30,7 @@
     .library { position: fixed; top: 8px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 44px; color: #ddd; }
     .library a { display: grid; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
     .library a:focus-visible { outline: 1px solid currentColor; }
-    /* Off-screen Whyp player container */
+    /* Off-screen player container */
     #player { position: fixed; top: -1000px; left: -1000px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
@@ -114,10 +114,10 @@
     // Visual constants
     const WIRE_ALPHA = 200; // subtle transparency
     const FOV = 250, SPEED = 0.75, BASE_RADIUS = 75, SEGMENTS = 64, Z_STEP = 4;
-    // ------------------ Audio: Whyp embed IFrame ------------------
+    // ------------------ Audio: YouTube and whyp.it embeds ------------------
     // The codepen crate, front-loaded: Dilla opens and the unreleased Players
-    // cut (the whyp upload from the "j dilla experience" pen, the only signed
-    // stream in the list) comes second instead of buried mid-set. The orbit —
+    // cut (the whyp upload from the "j dilla experience" pen) comes second
+    // instead of buried mid-set. The orbit —
     // FlyLo, Slum Village, Pete Rock, Jneiro — follows, then the operator's
     // own whyp.it uploads as "how".
     const TRACKS = [
@@ -151,72 +151,43 @@
       const el = document.getElementById("ui");
       return { text: (t) => { if (el) el.textContent = t; } };
     })();
-    let currentState = -1;
-    let currentDuration = 180; // Default 3 minutes in seconds
-    window.addEventListener('message', (event) => {
-      if (event.origin !== 'https://whyp.it') return;
-      let data;
-      try {
-        data = JSON.parse(event.data);
-      } catch {
-        return;
-      }
-      // Assume similar to YouTube for state, but Whyp may not send messages; if not, use timeouts or synthetic
-      // For now, keep as is, assuming no messages, use synthetic timing
-    });
     class AudioEngine {
       constructor() {
         this.player = document.getElementById("player");
         this.started = false;
         this.muted = false;
         this.track = 0;
-        this.startMs = 0;
-        this.durationMs = 180000;
         this._advanceTimer = null;
-      }
-      sendMessage(message) {
-        if (!this.player || !this.player.contentWindow) return;
-        this.player.contentWindow.postMessage(JSON.stringify(message), '*');
-      }
-      sendCommand(func, args = []) {
-        this.sendMessage({ event: 'command', func, args });
       }
       start() {
         this.started = true;
-        this.loadAndPlay(TRACKS[this.track].id, TRACKS[this.track].token);
+        this.load();
       }
-      loadAndPlay(id, token) {
-        if (!this.player) return;
-        const qs = token ? `&token=${token}` : ""; // only signed tracks carry a token
-        this.player.src = `https://whyp.it/tracks/embed?id=${id}${qs}`;
-        currentState = -1; // Reset state
-        currentDuration = 180; // Reset duration, adjust if known
-        this.player.onload = () => {
-          // Assume autoplay might work, but click to start
-          // No specific API, so synthetic control
-          this.afterStart();
-          setTimeout(() => {
-            if (currentState !== 1) { // Not playing
-              this.muted = true;
-              UI.text(this.trackLabel() + " • lyd av (trykk M) • " + modeLabel());
-            }
-          }, 600);
-        };
-      }
-      afterStart() {
-        this.startMs = performance.now();
+      // Only whyp.it uploads carry a token; every other id is YouTube's.
+      load() {
+        const { id, token } = TRACKS[this.track];
+        const url = token
+          ? `https://whyp.it/embeds/track/${id}?token=${token}`
+          : `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&enablejsapi=1&mute=${this.muted ? 1 : 0}`;
+        this.player.src = token && this.muted ? "about:blank" : url;
+        // Neither embed reports its length here, so each track gets three minutes.
         clearTimeout(this._advanceTimer);
-        this._advanceTimer = setTimeout(() => this.next(), currentDuration * 1000); // Use default or adjust
-        UI.text(this.trackLabel() + " • " + modeLabel());
+        this._advanceTimer = setTimeout(() => this.next(), 180000);
+        this.showStatus();
       }
       next() {
         this.track = (this.track + 1) % TRACKS.length;
-        this.loadAndPlay(TRACKS[this.track].id, TRACKS[this.track].token);
+        this.load();
       }
+      // whyp.it has no mute command, so its frame is emptied and reloaded.
       toggleMute() {
         this.muted = !this.muted;
-        UI.text(this.trackLabel() + (this.muted ? " • lyd av" : "") + " • " + modeLabel());
+        if (TRACKS[this.track].token) return this.load();
+        this.player.contentWindow.postMessage(
+          JSON.stringify({ event: "command", func: this.muted ? "mute" : "unMute", args: [] }), "https://www.youtube.com");
+        this.showStatus();
       }
+      showStatus() { UI.text(this.trackLabel() + (this.muted ? " • lyd av" : "") + " • " + modeLabel()); }
       trackLabel() { const t = TRACKS[this.track]; return `${t.artist} — ${t.title}`; }
       // Cross-origin embeds expose no measured FFT. Do not invent audio bands.
       data() {
@@ -477,17 +448,18 @@
     addEventListener("keydown", (e) => {
       if (e.code === "Space") { e.preventDefault(); if (audio.started) audio.next(); return; }
       if (e.key?.toLowerCase() === "m") { e.preventDefault(); if (audio.started) audio.toggleMute(); return; }
-      if (e.code === "ArrowRight") { e.preventDefault(); currentMode = (currentMode + 1) % Modes.length; UI.text(audio.trackLabel() + " • " + modeLabel()); return; }
-      if (e.code === "ArrowLeft") { e.preventDefault(); currentMode = (currentMode - 1 + Modes.length) % Modes.length; UI.text(audio.trackLabel() + " • " + modeLabel()); return; }
+      if (e.code === "ArrowRight") { e.preventDefault(); currentMode = (currentMode + 1) % Modes.length; audio.showStatus(); return; }
+      if (e.code === "ArrowLeft") { e.preventDefault(); currentMode = (currentMode - 1 + Modes.length) % Modes.length; audio.showStatus(); return; }
     });
     function startApp() {
       if (!audio.started) {
         audio.start();
-        UI.text(audio.trackLabel() + " • " + modeLabel());
         overlay.hidden = true;
+        if (stillUntilStarted) requestAnimationFrame(animate);
       }
     }
     // Main loop
+    const stillUntilStarted = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let lastTs = performance.now();
     function animate(ts) {
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -504,7 +476,7 @@
       }
       projectAndAdvance(a, m.ring, m.diagEvery, m.twist, dt, mouseDx, mouseDy);
       ctx.putImageData(imageData, 0, 0);
-      requestAnimationFrame(animate);
+      if (audio.started || !stillUntilStarted) requestAnimationFrame(animate);
     }
     // Boot
     function boot() { resize(); initField(); UI.text("Klar · klikk for å starte • " + modeLabel()); requestAnimationFrame(animate); }
