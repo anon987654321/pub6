@@ -115,6 +115,8 @@ nb:
       share_wardrobe: "Del opptil 40 av de nyeste plaggene (navn, kategorier og farger)."
       invalid_question: "Skriv et spørsmål og godta deling av garderobedetaljer."
       sent: "Spørsmålet er sendt til MASTER."
+      todays_look: "Dagens antrekk"
+      unavailable: "MASTER kunne ikke svare. Prøv igjen."
       style_consent: "Start meldingen med /style for å dele navn, kategorier og farger på opptil 40 av de nyeste plaggene dine med MASTER."
     new_in: "Nytt"
     looks:
