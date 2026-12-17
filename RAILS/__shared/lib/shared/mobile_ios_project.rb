@@ -8,7 +8,7 @@ module Shared
     module_function
 
     def spec
-      apps = MobileAppRegistry.all
+      apps = MobileAppRegistry.store_apps
       {
         "name" => "Pub5Mobile",
         "options" => {

@@ -10,7 +10,7 @@ case ARGV
 when ["ios"]
   puts YAML.dump(Shared::MobileIosProject.spec)
 when ["android"]
-  puts JSON.pretty_generate(registry.all.map do |app|
+  puts JSON.pretty_generate(registry.store_apps.map do |app|
     {
       key: app.key,
       name: app.name,

@@ -107,8 +107,10 @@ apps:
     deploy_script: RAILS/brgen/brgen.sh
     deploy_root: RAILS/brgen
     public: true
+    # Only Brgen is admitted to stores; retain older vertical identities for compatibility.
     mobile:
       brgen:
+        store: true
         android:
           package: no.brgen.brgen
           certificate_env: BRGEN_ANDROID_CERT_SHA256
@@ -394,6 +396,7 @@ apps:
     public: true
     mobile:
       amber:
+        store: true
         android:
           package: fashion.amber.app
           certificate_env: AMBER_ANDROID_CERT_SHA256

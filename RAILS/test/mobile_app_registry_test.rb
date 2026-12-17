@@ -8,7 +8,7 @@ require_relative "../__shared/lib/shared/mobile_ios_project"
 class MobileAppRegistryTest < Minitest::Test
   REGISTRY = Shared::MobileAppRegistry
 
-  def test_registry_contains_core_verticals_and_amber
+  def test_registry_preserves_legacy_vertical_identities
     keys = REGISTRY.all.map(&:key)
 
     assert_includes keys, :brgen
@@ -37,16 +37,20 @@ class MobileAppRegistryTest < Minitest::Test
     assert_equal :amber, REGISTRY.for_host("amber.nu.").key
   end
 
-  def test_registry_covers_every_brgen_store_product_and_amber
+  def test_registry_covers_existing_native_identities
     assert_equal %i[brgen radio dating tv takeaway marketplace maps messenger amber],
                  REGISTRY.all.map(&:key)
+  end
+
+  def test_only_brgen_and_amber_are_admitted_to_stores
+    assert_equal %i[brgen amber], REGISTRY.store_apps.map(&:key)
   end
 
   def test_ios_project_spec_is_generated_from_the_registry
     spec = Shared::MobileIosProject.spec
 
-    assert_equal REGISTRY.all.map { |app| app.key.to_s.split("_").map(&:capitalize).join },
-                 spec.fetch("configs").keys
+    assert_equal %w[Brgen Amber], spec.fetch("configs").keys
+    assert_equal %w[Brgen Amber], spec.fetch("schemes").keys
     native = File.expand_path("../../MASTER/tools/rails/native", __dir__)
     assert_equal [{ "path" => File.join(native, "Pub5MobileApp.swift") }],
                  spec.fetch("targets").fetch("Pub5Mobile").fetch("sources")
@@ -59,7 +63,7 @@ class MobileAppRegistryTest < Minitest::Test
       settings.fetch("CODE_SIGN_ENTITLEMENTS"),
     ].each { |path| assert File.file?(path), "missing native project input: #{path}" }
 
-    REGISTRY.all.each do |app|
+    REGISTRY.store_apps.each do |app|
       config = spec.fetch("targets").fetch("Pub5Mobile").fetch("settings").fetch("configs").fetch(
         app.key.to_s.split("_").map(&:capitalize).join
       )
