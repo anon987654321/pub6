@@ -5,7 +5,7 @@ require "digest"
 require "fileutils"
 require "json"
 require "net/http"
-require "open3"
+require_relative "../../../repligen/subprocess"
 require "tempfile"
 require "yaml"
 require "tmpdir"
@@ -367,7 +367,9 @@ module Studio
 
     def zip_dataset!(dataset_root: DATASET_ROOT, zip_path: ZIP_PATH)
       zip_executable = ENV.fetch("ZIP", "zip")
-      stdout, stderr, status = Open3.capture3(zip_executable, "-q", "-X", "-r", zip_path, ".", chdir: dataset_root)
+      stdout, stderr, status = Studio::Subprocess.capture3(
+        zip_executable, "-q", "-X", "-r", zip_path, ".", timeout: 300, chdir: dataset_root
+      )
       raise Error, "zip command unavailable or failed: #{[stdout, stderr].join(" ").strip}" unless status.success?
       raise Error, "training ZIP is missing or empty" unless File.file?(zip_path) && File.size(zip_path).positive?
 
