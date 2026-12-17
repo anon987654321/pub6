@@ -1954,7 +1954,7 @@
 
   .amber_mannequin_carousel {
     overflow: hidden;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
 
   .amber_mannequin_carousel .swiper-wrapper,
@@ -2229,8 +2229,11 @@
     display: flex;
     gap: var(--space-2);
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
+    // Native scroll chaining lets vertical gestures reach the document.
+    overscroll-behavior: auto;
+    touch-action: auto;
     scrollbar-width: thin;
   }
 

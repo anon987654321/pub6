@@ -9,7 +9,8 @@
     <section class="amber_look" aria-labelledby="amber-look-<%= index %>">
       <h2 class="amber_look_title" id="amber-look-<%= index %>"><%= name %></h2>
       <div class="amber_look_stage" data-controller="look-track">
-        <div data-controller="carousel">
+        <div class="swiper-no-mousewheel" data-controller="carousel"
+             data-carousel-options-value='{"touchStartPreventDefault":false}'>
         <div class="amber_look_track swiper-wrapper"
              id="amber-look-track-<%= index %>"
              tabindex="0"

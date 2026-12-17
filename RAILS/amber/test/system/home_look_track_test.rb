@@ -55,6 +55,30 @@ class HomeLookTrackTest < ApplicationSystemTestCase
     assert wait_until { previous.disabled? }, "previous is disabled back at the start"
   end
 
+  test "vertical wheel gestures over the home carousels scroll the document both ways" do
+    visit root_path
+    find("button.welcome_onboarding_close").click if has_css?("button.welcome_onboarding_close", visible: true, wait: 1)
+    unfold_looks
+
+    [ ".amber_mannequin_carousel", "#amber-look-track-0" ].each do |selector|
+      surface = find(selector)
+      execute_script("arguments[0].scrollIntoView({ block: 'center', behavior: 'instant' })", surface)
+      start = document_scroll
+      wheel_over(surface, 0, 120)
+      assert wait_until { document_scroll > start + 20 }, "#{selector} traps downward scrolling"
+      down = document_scroll
+      wheel_over(surface, 0, -120)
+      assert wait_until { document_scroll < down - 20 }, "#{selector} traps upward scrolling"
+    end
+
+    track = find("#amber-look-track-0")
+    execute_script("arguments[0].scrollIntoView({ block: 'center', behavior: 'instant' })", track)
+    start = document_scroll
+    wheel_over(track, track.native.rect.width, 0)
+    assert_track_at track, 1
+    assert_in_delta start, document_scroll, 2, "horizontal wheel scroll moves the page"
+  end
+
   # At 1440 "Bymorgen" broke inside the word as Bym / orge / n. A look title
   # wraps only between words, in Norwegian and English, at each tile width.
   BROKEN_WORDS = "[...document.querySelectorAll('.amber_look_title')].flatMap((title) => {" \
@@ -94,6 +118,19 @@ class HomeLookTrackTest < ApplicationSystemTestCase
   private
 
   def browser = page.driver.browser
+
+  def document_scroll = evaluate_script("document.scrollingElement.scrollTop").to_f
+
+  # Real Chromium wheel input exercises the browser default action, unlike
+  # dispatching an untrusted JavaScript WheelEvent.
+  def wheel_over(element, dx, dy)
+    x, y = evaluate_script(<<~JS, element)
+      const rect = arguments[0].getBoundingClientRect();
+      return [Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
+              Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2)];
+    JS
+    browser.execute_cdp("Input.dispatchMouseEvent", type: "mouseWheel", x:, y:, deltaX: dx, deltaY: dy)
+  end
 
   # The four looks wait in a fold under the mannequin.
   def unfold_looks
