@@ -16,7 +16,9 @@ class TestStudioLoraCraft < Minitest::Test
     descriptor = File.read(descriptor_path)
     assert_includes descriptor, "in her forties"
     refute_includes descriptor, "smooth fair skin"
+  end
 
+  def test_ragnhild_scenes_keep_a_modelled_face
     scenes = Studio::Lora::Selfie::SUBJECT_SCENES.fetch("ragnhild")
     refute(scenes.any? { |scene| scene.include?("no hard shadow edge") }, "shadowless light reads young")
     refute(scenes.any? { |scene| scene.include?("soft even skin") }, "flawless skin reads young")

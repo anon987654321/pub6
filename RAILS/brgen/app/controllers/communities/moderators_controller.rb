@@ -4,6 +4,7 @@
 # could change roles, one could demote the person who made the community, and
 # there is nothing above them to appeal to.
 class Communities::ModeratorsController < ApplicationController
+  include CommunityScoped
   before_action :require_user_session
   before_action :set_community
   before_action :require_owner!
@@ -68,10 +69,6 @@ class Communities::ModeratorsController < ApplicationController
   end
 
   private
-
-  def set_community
-    @community = Community.find(params[:community_id])
-  end
 
   def require_owner!
     return if @community.owner?(Current.user)
