@@ -1,0 +1,1110 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "node/4773740642",
+      "name": "1100 Wilshire",
+      "kind": "attraction",
+      "address": "Wilshire Boulevard 1100",
+      "latitude": 34.052236,
+      "longitude": -118.263664
+    },
+    {
+      "id": "node/543990271",
+      "name": "7+FIG Art Space",
+      "kind": "gallery",
+      "latitude": 34.04898,
+      "longitude": -118.260493
+    },
+    {
+      "id": "way/428152638",
+      "name": "African American Firefighter Museum",
+      "kind": "museum",
+      "address": "South Central Avenue 1401",
+      "latitude": 34.028465,
+      "longitude": -118.247264
+    },
+    {
+      "id": "way/24907835",
+      "name": "Ahmanson Theatre",
+      "kind": "venue",
+      "latitude": 34.058243,
+      "longitude": -118.247344
+    },
+    {
+      "id": "node/6903438183",
+      "name": "Alamo Drafthouse Cinema",
+      "kind": "cinema",
+      "address": "West 7th Street 700",
+      "latitude": 34.048131,
+      "longitude": -118.258813
+    },
+    {
+      "id": "way/486287633",
+      "name": "Aliso Triangle",
+      "kind": "park",
+      "latitude": 34.052347,
+      "longitude": -118.222704
+    },
+    {
+      "id": "way/259864118",
+      "name": "Alpine Park",
+      "kind": "park",
+      "address": "Yale Street 817",
+      "latitude": 34.063885,
+      "longitude": -118.240929
+    },
+    {
+      "id": "way/154906676",
+      "name": "Alumni Park",
+      "kind": "park",
+      "latitude": 34.02057,
+      "longitude": -118.284522
+    },
+    {
+      "id": "node/8406712222",
+      "name": "América Tropical Interpretative Center",
+      "kind": "museum",
+      "latitude": 34.057632,
+      "longitude": -118.238162
+    },
+    {
+      "id": "way/322957598",
+      "name": "Angels Flight",
+      "kind": "attraction",
+      "latitude": 34.051389,
+      "longitude": -118.250272
+    },
+    {
+      "id": "way/39563249",
+      "name": "Angels Knoll Park",
+      "kind": "park",
+      "latitude": 34.051059,
+      "longitude": -118.250589
+    },
+    {
+      "id": "node/368169653",
+      "name": "Anthony Quinn Library",
+      "kind": "library",
+      "address": "East Cesar E Chavez Avenue 3965",
+      "latitude": 34.04079,
+      "longitude": -118.180021
+    },
+    {
+      "id": "way/1307785379",
+      "name": "Aratani Theater",
+      "kind": "venue",
+      "address": "S San Pedro Street 224",
+      "latitude": 34.047856,
+      "longitude": -118.241061
+    },
+    {
+      "id": "way/894410874",
+      "name": "Armstrong Native Garden",
+      "kind": "park",
+      "latitude": 34.100317,
+      "longitude": -118.261211
+    },
+    {
+      "id": "node/543990045",
+      "name": "Arty",
+      "kind": "gallery",
+      "latitude": 34.044341,
+      "longitude": -118.250673
+    },
+    {
+      "id": "way/154906798",
+      "name": "Associates Park",
+      "kind": "park",
+      "latitude": 34.021186,
+      "longitude": -118.285945
+    },
+    {
+      "id": "way/203437133",
+      "name": "Avalon San Pedro Park",
+      "kind": "park",
+      "latitude": 34.010442,
+      "longitude": -118.265603
+    },
+    {
+      "id": "way/905248737",
+      "name": "Avila Adobe",
+      "kind": "museum",
+      "address": "Olvera Street 10",
+      "latitude": 34.057228,
+      "longitude": -118.237813
+    },
+    {
+      "id": "node/13564986252",
+      "name": "Band of Vices",
+      "kind": "gallery",
+      "address": "South Santa Fe Avenue 1700",
+      "latitude": 34.024248,
+      "longitude": -118.229658
+    },
+    {
+      "id": "way/201733907",
+      "name": "Bellevue Recreation Center",
+      "kind": "park",
+      "address": "Lucille Avenue 826",
+      "latitude": 34.084929,
+      "longitude": -118.281856
+    },
+    {
+      "id": "node/368169471",
+      "name": "Benjamin Franklin Branch Los Angeles Public Library",
+      "kind": "library",
+      "latitude": 34.044179,
+      "longitude": -118.212295
+    },
+    {
+      "id": "node/8596747660",
+      "name": "Beverly Mart",
+      "kind": "market",
+      "address": "Beverly Boulevard 4013",
+      "latitude": 34.07649,
+      "longitude": -118.29619
+    },
+    {
+      "id": "way/206420459",
+      "name": "Biddy Mason Memorial Park",
+      "kind": "park",
+      "latitude": 34.049879,
+      "longitude": -118.2485
+    },
+    {
+      "id": "way/174264681",
+      "name": "Bimini Slough Ecology Park",
+      "kind": "park",
+      "latitude": 34.070398,
+      "longitude": -118.290142
+    },
+    {
+      "id": "way/406923884",
+      "name": "Bing Theater",
+      "kind": "venue",
+      "latitude": 34.022449,
+      "longitude": -118.286046
+    },
+    {
+      "id": "way/215350123",
+      "name": "Bishop Canyon Fields",
+      "kind": "sports",
+      "latitude": 34.085356,
+      "longitude": -118.238038
+    },
+    {
+      "id": "way/319307755",
+      "name": "Blue Ribbon Garden",
+      "kind": "park",
+      "latitude": 34.055558,
+      "longitude": -118.250249
+    },
+    {
+      "id": "node/368171417",
+      "name": "Bob Baker Marionette Theater",
+      "kind": "venue",
+      "latitude": 34.061986,
+      "longitude": -118.259048
+    },
+    {
+      "id": "way/426219740",
+      "name": "Bootleg Theater",
+      "kind": "venue",
+      "address": "Beverly Boulevard 2220",
+      "latitude": 34.067183,
+      "longitude": -118.272197
+    },
+    {
+      "id": "way/40059840",
+      "name": "Bowtie/G1 Parcel",
+      "kind": "park",
+      "latitude": 34.107136,
+      "longitude": -118.243758
+    },
+    {
+      "id": "way/117751118",
+      "name": "Boyle Heights Recreation Center",
+      "kind": "park",
+      "latitude": 34.030912,
+      "longitude": -118.215248
+    },
+    {
+      "id": "way/117751121",
+      "name": "Boyle Heights Sports Center Park",
+      "kind": "park",
+      "latitude": 34.032418,
+      "longitude": -118.214346
+    },
+    {
+      "id": "way/407373012",
+      "name": "California African American Museum",
+      "kind": "museum",
+      "address": "State Drive 600",
+      "latitude": 34.015944,
+      "longitude": -118.283623
+    },
+    {
+      "id": "way/319143487",
+      "name": "California Friendly® Demonstration Garden",
+      "kind": "park",
+      "latitude": 34.057549,
+      "longitude": -118.249228
+    },
+    {
+      "id": "node/6761019986",
+      "name": "California Market Center",
+      "kind": "market",
+      "latitude": 34.040619,
+      "longitude": -118.25544
+    },
+    {
+      "id": "way/469789460",
+      "name": "California Plaza Park",
+      "kind": "park",
+      "latitude": 34.052421,
+      "longitude": -118.25104
+    },
+    {
+      "id": "way/407373715",
+      "name": "California Science Center",
+      "kind": "museum",
+      "address": "Exposition Park Drive 700",
+      "latitude": 34.015971,
+      "longitude": -118.286473
+    },
+    {
+      "id": "way/407373313",
+      "name": "California Science Center IMAC",
+      "kind": "cinema",
+      "latitude": 34.015346,
+      "longitude": -118.28585
+    },
+    {
+      "id": "node/4089614983",
+      "name": "Carson Center",
+      "kind": "venue",
+      "latitude": 34.022991,
+      "longitude": -118.28562
+    },
+    {
+      "id": "way/469718737",
+      "name": "Central Avenue Jazz Park",
+      "kind": "park",
+      "address": "Central Avenue 4222",
+      "latitude": 34.006822,
+      "longitude": -118.256132
+    },
+    {
+      "id": "way/174196291",
+      "name": "Central Recreation Center",
+      "kind": "park",
+      "latitude": 34.020782,
+      "longitude": -118.251016
+    },
+    {
+      "id": "way/429324519",
+      "name": "Chinatown Branch Library",
+      "kind": "library",
+      "address": "North Hill Street 639",
+      "latitude": 34.060639,
+      "longitude": -118.241067
+    },
+    {
+      "id": "node/2406454289",
+      "name": "Chinese American Museum",
+      "kind": "museum",
+      "address": "North Los Angeles Street 425",
+      "latitude": 34.055714,
+      "longitude": -118.239212
+    },
+    {
+      "id": "node/5745696621",
+      "name": "City Hall Observation Deck",
+      "kind": "viewpoint",
+      "latitude": 34.05388,
+      "longitude": -118.242673
+    },
+    {
+      "id": "way/46257162",
+      "name": "City Terrace Park",
+      "kind": "park",
+      "latitude": 34.049386,
+      "longitude": -118.178515
+    },
+    {
+      "id": "node/543990111",
+      "name": "Compact Space",
+      "kind": "gallery",
+      "latitude": 34.044987,
+      "longitude": -118.248791
+    },
+    {
+      "id": "way/205716305",
+      "name": "Confluence Park",
+      "kind": "park",
+      "latitude": 34.081975,
+      "longitude": -118.225617
+    },
+    {
+      "id": "node/368169472",
+      "name": "Cypress Park Branch Los Angeles Public Library",
+      "kind": "library",
+      "latitude": 34.094517,
+      "longitude": -118.227409
+    },
+    {
+      "id": "way/205715628",
+      "name": "Cypress Park Recreation Center",
+      "kind": "park",
+      "latitude": 34.08915,
+      "longitude": -118.225585
+    },
+    {
+      "id": "way/425993512",
+      "name": "Dorothy Chandler Pavilion",
+      "kind": "venue",
+      "address": "North Grand Avenue 135",
+      "latitude": 34.056604,
+      "longitude": -118.248927
+    },
+    {
+      "id": "way/429187551",
+      "name": "Downey Recreation Center",
+      "kind": "sports",
+      "address": "North Spring Street 1172",
+      "latitude": 34.070842,
+      "longitude": -118.223223
+    },
+    {
+      "id": "node/2021108454",
+      "name": "Downtown Independent",
+      "kind": "cinema",
+      "latitude": 34.050177,
+      "longitude": -118.245538
+    },
+    {
+      "id": "node/6443546197",
+      "name": "Dynasty Typewriter At The Hayworth",
+      "kind": "venue",
+      "address": "Wilshire Boulevard 2511",
+      "latitude": 34.060463,
+      "longitude": -118.28065
+    },
+    {
+      "id": "node/9115038106",
+      "name": "East West Players",
+      "kind": "venue",
+      "address": "Judge John Aiso Street 120",
+      "latitude": 34.050759,
+      "longitude": -118.240152
+    },
+    {
+      "id": "way/161705352",
+      "name": "Echo Park",
+      "kind": "park",
+      "latitude": 34.07305,
+      "longitude": -118.260246
+    },
+    {
+      "id": "node/4213558285",
+      "name": "El Pueblo de Los Angeles Historical Monument",
+      "kind": "attraction",
+      "address": "Olvera Street",
+      "latitude": 34.056851,
+      "longitude": -118.238556
+    },
+    {
+      "id": "way/172998391",
+      "name": "Ela Park",
+      "kind": "park",
+      "latitude": 34.076906,
+      "longitude": -118.207566
+    },
+    {
+      "id": "relation/7229448",
+      "name": "Ernest E. Debs Regional Park",
+      "kind": "park",
+      "address": "Monterey Road 4235",
+      "latitude": 34.094657,
+      "longitude": -118.194661
+    },
+    {
+      "id": "way/173008307",
+      "name": "Everett Park",
+      "kind": "park",
+      "latitude": 34.069973,
+      "longitude": -118.248695
+    },
+    {
+      "id": "way/203433130",
+      "name": "Evergreen Recreation Center",
+      "kind": "sports",
+      "address": "East 2nd Street 2844",
+      "latitude": 34.038456,
+      "longitude": -118.20471
+    },
+    {
+      "id": "way/443668564",
+      "name": "Exposition Park",
+      "kind": "park",
+      "latitude": 34.014511,
+      "longitude": -118.287175
+    },
+    {
+      "id": "way/172470301",
+      "name": "Exposition Park Rose Garden",
+      "kind": "park",
+      "latitude": 34.017142,
+      "longitude": -118.286114
+    },
+    {
+      "id": "node/368169845",
+      "name": "Felipe De Neve Branch Los Angeles Public Library",
+      "kind": "library",
+      "latitude": 34.063239,
+      "longitude": -118.284028
+    },
+    {
+      "id": "node/4253186546",
+      "name": "Gallery at REDCAT",
+      "kind": "museum",
+      "latitude": 34.055045,
+      "longitude": -118.250457
+    },
+    {
+      "id": "node/2164029959",
+      "name": "Globe Theatre",
+      "kind": "venue",
+      "latitude": 34.044048,
+      "longitude": -118.254133
+    },
+    {
+      "id": "node/470897671",
+      "name": "Grammy Museum",
+      "kind": "museum",
+      "address": "West Olympic Boulevard 800",
+      "latitude": 34.044698,
+      "longitude": -118.264605
+    },
+    {
+      "id": "way/904226187",
+      "name": "Grand Central Market",
+      "kind": "market",
+      "address": "South Broadway 317",
+      "latitude": 34.050862,
+      "longitude": -118.248997
+    },
+    {
+      "id": "way/442694854",
+      "name": "Grand Hope Park",
+      "kind": "park",
+      "latitude": 34.044198,
+      "longitude": -118.260616
+    },
+    {
+      "id": "node/2164389823",
+      "name": "Grauman's Million Dollar Theatre",
+      "kind": "venue",
+      "latitude": 34.051078,
+      "longitude": -118.248673
+    },
+    {
+      "id": "way/205695450",
+      "name": "Greayer's Oak Park",
+      "kind": "park",
+      "latitude": 34.090609,
+      "longitude": -118.212183
+    },
+    {
+      "id": "way/223355278",
+      "name": "Hale House",
+      "kind": "museum",
+      "latitude": 34.088231,
+      "longitude": -118.207947
+    },
+    {
+      "id": "way/58821945",
+      "name": "Hazard Park",
+      "kind": "park",
+      "latitude": 34.059086,
+      "longitude": -118.202064
+    },
+    {
+      "id": "way/172304995",
+      "name": "Henry Alvarez Memorial Park",
+      "kind": "park",
+      "latitude": 34.058867,
+      "longitude": -118.195206
+    },
+    {
+      "id": "way/223355271",
+      "name": "Heritage Square",
+      "kind": "museum",
+      "latitude": 34.087946,
+      "longitude": -118.208567
+    },
+    {
+      "id": "way/77392980",
+      "name": "Hollenbeck Park",
+      "kind": "park",
+      "latitude": 34.040231,
+      "longitude": -118.217671
+    },
+    {
+      "id": "way/154906721",
+      "name": "Hutton Park",
+      "kind": "park",
+      "latitude": 34.021619,
+      "longitude": -118.285164
+    },
+    {
+      "id": "way/419964835",
+      "name": "Innes House",
+      "kind": "attraction",
+      "address": "Carroll Avenue 1329",
+      "latitude": 34.069512,
+      "longitude": -118.254014
+    },
+    {
+      "id": "way/206922639",
+      "name": "Institute of Contemporary Art, Los Angeles",
+      "kind": "museum",
+      "address": "East 7th Street 1717",
+      "latitude": 34.035111,
+      "longitude": -118.235654
+    },
+    {
+      "id": "relation/6363655",
+      "name": "Japanese American National Museum",
+      "kind": "museum",
+      "address": "North Central Avenue 100",
+      "latitude": 34.049631,
+      "longitude": -118.238611
+    },
+    {
+      "id": "node/150968103",
+      "name": "Koreatown",
+      "kind": "attraction",
+      "latitude": 34.061794,
+      "longitude": -118.305447
+    },
+    {
+      "id": "relation/19236363",
+      "name": "LA County Library",
+      "kind": "library",
+      "latitude": 34.021079,
+      "longitude": -118.257124
+    },
+    {
+      "id": "node/4297597656",
+      "name": "LA Plaza De Culturas Y Artes",
+      "kind": "museum",
+      "latitude": 34.056421,
+      "longitude": -118.239796
+    },
+    {
+      "id": "way/161508108",
+      "name": "Lafayette Recreation Center",
+      "kind": "park",
+      "latitude": 34.062027,
+      "longitude": -118.284019
+    },
+    {
+      "id": "way/406923908",
+      "name": "Leavey Library",
+      "kind": "library",
+      "address": "McCarthy Way 650",
+      "latitude": 34.021773,
+      "longitude": -118.282881
+    },
+    {
+      "id": "node/368169776",
+      "name": "Lincoln Heights Branch Los Angeles Public Library",
+      "kind": "library",
+      "address": "Workman Street 2530",
+      "latitude": 34.076199,
+      "longitude": -118.214034
+    },
+    {
+      "id": "way/442411556",
+      "name": "Lincoln Heights Recreation Center",
+      "kind": "park",
+      "latitude": 34.072189,
+      "longitude": -118.215121
+    },
+    {
+      "id": "way/25808864",
+      "name": "Lincoln Park",
+      "kind": "park",
+      "latitude": 34.066654,
+      "longitude": -118.201571
+    },
+    {
+      "id": "node/358851172",
+      "name": "Lincoln Park Recreation Center",
+      "kind": "sports",
+      "address": "Valley Boulevard 3501",
+      "latitude": 34.065882,
+      "longitude": -118.19918
+    },
+    {
+      "id": "relation/6366080",
+      "name": "Little Tokyo Library",
+      "kind": "library",
+      "address": "South Los Angeles Street 203",
+      "latitude": 34.050099,
+      "longitude": -118.243842
+    },
+    {
+      "id": "way/56015484",
+      "name": "Loren Miller Park",
+      "kind": "park",
+      "latitude": 34.030332,
+      "longitude": -118.30345
+    },
+    {
+      "id": "way/40187723",
+      "name": "Los Angeles State Historic Park",
+      "kind": "park",
+      "address": "North Spring Street 1245",
+      "latitude": 34.068495,
+      "longitude": -118.230776
+    },
+    {
+      "id": "way/427942889",
+      "name": "Los Angeles Theatre",
+      "kind": "venue",
+      "address": "South Broadway 615",
+      "latitude": 34.046565,
+      "longitude": -118.252854
+    },
+    {
+      "id": "way/202894807",
+      "name": "Lou Costello Jr. Recreation Center",
+      "kind": "sports",
+      "address": "East Olympic Boulevard 3141",
+      "latitude": 34.021038,
+      "longitude": -118.211077
+    },
+    {
+      "id": "relation/21400392",
+      "name": "Lucas Museum of Narrative Art",
+      "kind": "museum",
+      "address": "Lucas Plaza 1",
+      "latitude": 34.015767,
+      "longitude": -118.290757
+    },
+    {
+      "id": "way/429157311",
+      "name": "Lummis Home",
+      "kind": "museum",
+      "latitude": 34.093173,
+      "longitude": -118.206907
+    },
+    {
+      "id": "way/461761627",
+      "name": "Lummis Park",
+      "kind": "park",
+      "latitude": 34.092998,
+      "longitude": -118.207143
+    },
+    {
+      "id": "way/160998254",
+      "name": "MacArthur Park",
+      "kind": "park",
+      "latitude": 34.058839999999996,
+      "longitude": -118.27769
+    },
+    {
+      "id": "way/244066879",
+      "name": "Madison West Park",
+      "kind": "park",
+      "latitude": 34.079607,
+      "longitude": -118.288606
+    },
+    {
+      "id": "way/206464423",
+      "name": "Maguire Gardens",
+      "kind": "park",
+      "latitude": 34.050926,
+      "longitude": -118.256054
+    },
+    {
+      "id": "node/368169810",
+      "name": "Malabar Branch Los Angeles Public Library",
+      "kind": "library",
+      "latitude": 34.050748,
+      "longitude": -118.197835
+    },
+    {
+      "id": "relation/14297700",
+      "name": "Mariachi Plaza",
+      "kind": "attraction",
+      "latitude": 34.047505,
+      "longitude": -118.219189
+    },
+    {
+      "id": "way/60515918",
+      "name": "Marion Park",
+      "kind": "park",
+      "latitude": 34.067804,
+      "longitude": -118.251852
+    },
+    {
+      "id": "way/24907830",
+      "name": "Mark Taper Forum",
+      "kind": "venue",
+      "address": "North Grand Avenue 135",
+      "latitude": 34.057803,
+      "longitude": -118.247777
+    },
+    {
+      "id": "node/368171360",
+      "name": "Merced Theatre",
+      "kind": "venue",
+      "latitude": 34.056015,
+      "longitude": -118.23965
+    },
+    {
+      "id": "way/206463626",
+      "name": "Museum of Contemporary Art",
+      "kind": "museum",
+      "address": "South Grand Avenue 250",
+      "latitude": 34.05329,
+      "longitude": -118.25053
+    },
+    {
+      "id": "way/407373025",
+      "name": "Natural History Museum of Los Angeles County",
+      "kind": "museum",
+      "address": "Exposition Boulevard 900",
+      "latitude": 34.017084,
+      "longitude": -118.288823
+    },
+    {
+      "id": "way/419961190",
+      "name": "Neutra Studio and Residences (VDL Research House)",
+      "kind": "museum",
+      "address": "Silver Lake Boulevard 2300",
+      "latitude": 34.098441,
+      "longitude": -118.260397
+    },
+    {
+      "id": "way/426605183",
+      "name": "ONE National Gay & Lesbian Archives at the USC Libraries",
+      "kind": "library",
+      "address": "West Adams Boulevard 909",
+      "latitude": 34.031039,
+      "longitude": -118.281557
+    },
+    {
+      "id": "way/426617569",
+      "name": "Olympic Auditorium",
+      "kind": "venue",
+      "latitude": 34.034137,
+      "longitude": -118.268052
+    },
+    {
+      "id": "node/2163993805",
+      "name": "Orpheum Theatre",
+      "kind": "venue",
+      "latitude": 34.042718,
+      "longitude": -118.255389
+    },
+    {
+      "id": "way/205715170",
+      "name": "Oso Park",
+      "kind": "park",
+      "latitude": 34.085411,
+      "longitude": -118.229413
+    },
+    {
+      "id": "way/428021733",
+      "name": "Peacock Theater",
+      "kind": "venue",
+      "address": "Chick Hearn Court 777",
+      "latitude": 34.044491,
+      "longitude": -118.267057
+    },
+    {
+      "id": "way/174251096",
+      "name": "Pecan Playground",
+      "kind": "park",
+      "latitude": 34.046316,
+      "longitude": -118.222394
+    },
+    {
+      "id": "way/223355280",
+      "name": "Perry Mansion",
+      "kind": "museum",
+      "latitude": 34.088407,
+      "longitude": -118.207787
+    },
+    {
+      "id": "way/80579943",
+      "name": "Pershing Square",
+      "kind": "park",
+      "latitude": 34.048408,
+      "longitude": -118.253025
+    },
+    {
+      "id": "way/426712588",
+      "name": "Pico-Union Branch LA Public Library",
+      "kind": "library",
+      "address": "South Alvarado Street 1030",
+      "latitude": 34.051023,
+      "longitude": -118.279855
+    },
+    {
+      "id": "way/401904735",
+      "name": "Pio Pico - Koreatown Branch Library",
+      "kind": "library",
+      "latitude": 34.060048,
+      "longitude": -118.307028
+    },
+    {
+      "id": "relation/7482816",
+      "name": "Plaza de Los Ángeles",
+      "kind": "park",
+      "latitude": 34.056555,
+      "longitude": -118.238761
+    },
+    {
+      "id": "way/173100635",
+      "name": "Prospect Park",
+      "kind": "park",
+      "latitude": 34.053595,
+      "longitude": -118.217571
+    },
+    {
+      "id": "way/202895457",
+      "name": "Ramon Garcia Recreation Center",
+      "kind": "park",
+      "latitude": 34.027085,
+      "longitude": -118.206174
+    },
+    {
+      "id": "way/189093068",
+      "name": "Ramona Gardens Park",
+      "kind": "park",
+      "latitude": 34.05633,
+      "longitude": -118.196623
+    },
+    {
+      "id": "way/428021737",
+      "name": "Regal L.A. Live",
+      "kind": "cinema",
+      "address": "West Olympic Boulevard 1000",
+      "latitude": 34.045741,
+      "longitude": -118.268063
+    },
+    {
+      "id": "way/40059839",
+      "name": "Rio de Los Angeles State Park",
+      "kind": "park",
+      "latitude": 34.098511,
+      "longitude": -118.236059
+    },
+    {
+      "id": "way/205716287",
+      "name": "River Garden Park",
+      "kind": "park",
+      "latitude": 34.085946,
+      "longitude": -118.225274
+    },
+    {
+      "id": "way/30806773",
+      "name": "Ross Snyder Recreation Center",
+      "kind": "park",
+      "address": "East 41st Street 1501",
+      "latitude": 34.009712,
+      "longitude": -118.247647
+    },
+    {
+      "id": "way/407372905",
+      "name": "SKETCH Foundation Gallery Air and Space Exhibits",
+      "kind": "museum",
+      "latitude": 34.016621,
+      "longitude": -118.284011
+    },
+    {
+      "id": "way/76659637",
+      "name": "Seoul International Park",
+      "kind": "park",
+      "latitude": 34.053708,
+      "longitude": -118.301167
+    },
+    {
+      "id": "way/201874470",
+      "name": "Shatto Recreation Center",
+      "kind": "park",
+      "latitude": 34.067584,
+      "longitude": -118.289552
+    },
+    {
+      "id": "way/407613039",
+      "name": "Shrine Auditorium",
+      "kind": "venue",
+      "address": "West Jefferson Boulevard 665",
+      "latitude": 34.023446,
+      "longitude": -118.281321
+    },
+    {
+      "id": "way/419961079",
+      "name": "Silver Lake Public Library",
+      "kind": "library",
+      "address": "Glendale Boulevard 2411",
+      "latitude": 34.10035,
+      "longitude": -118.259599
+    },
+    {
+      "id": "way/240887684",
+      "name": "Silver Lake Recreation Center",
+      "kind": "park",
+      "latitude": 34.092628,
+      "longitude": -118.266292
+    },
+    {
+      "id": "way/1076906219",
+      "name": "South Park Commons",
+      "kind": "park",
+      "latitude": 34.040926,
+      "longitude": -118.26209
+    },
+    {
+      "id": "way/356677928",
+      "name": "Spring Street Park",
+      "kind": "park",
+      "latitude": 34.047881,
+      "longitude": -118.248745
+    },
+    {
+      "id": "way/172589832",
+      "name": "State Street Playground",
+      "kind": "park",
+      "latitude": 34.05282,
+      "longitude": -118.212567
+    },
+    {
+      "id": "way/205715168",
+      "name": "Steelhead Park",
+      "kind": "park",
+      "latitude": 34.086816,
+      "longitude": -118.228979
+    },
+    {
+      "id": "way/426374675",
+      "name": "Teragram Ballroom",
+      "kind": "venue",
+      "address": "West 7th Street 1234",
+      "latitude": 34.051722,
+      "longitude": -118.267118
+    },
+    {
+      "id": "way/244106621",
+      "name": "Terrace Park",
+      "kind": "park",
+      "latitude": 34.04493,
+      "longitude": -118.281142
+    },
+    {
+      "id": "way/428128241",
+      "name": "The Belasco",
+      "kind": "venue",
+      "latitude": 34.040259,
+      "longitude": -118.259264
+    },
+    {
+      "id": "way/427532197",
+      "name": "The Broad Museum",
+      "kind": "museum",
+      "address": "South Grand Avenue 221",
+      "latitude": 34.054458,
+      "longitude": -118.250595
+    },
+    {
+      "id": "way/427817500",
+      "name": "The Geffen Contemporary",
+      "kind": "museum",
+      "address": "Central Avenue 152",
+      "latitude": 34.050424,
+      "longitude": -118.23857
+    },
+    {
+      "id": "node/12697378566",
+      "name": "The Institute for Art and Olfaction",
+      "kind": "museum",
+      "address": "Chung King Road 932",
+      "latitude": 34.065615,
+      "longitude": -118.238585
+    },
+    {
+      "id": "node/470895313",
+      "name": "The Novo",
+      "kind": "venue",
+      "latitude": 34.044549,
+      "longitude": -118.265473
+    },
+    {
+      "id": "way/428015111",
+      "name": "The Regent",
+      "kind": "venue",
+      "address": "South Main Street 448",
+      "latitude": 34.046985,
+      "longitude": -118.247811
+    },
+    {
+      "id": "node/5567228128",
+      "name": "Thien Hau Temple",
+      "kind": "attraction",
+      "address": "Yale Street 756",
+      "latitude": 34.062601,
+      "longitude": -118.240768
+    },
+    {
+      "id": "way/203436072",
+      "name": "Trinity Park",
+      "kind": "park",
+      "latitude": 34.024198,
+      "longitude": -118.26302
+    },
+    {
+      "id": "node/4399693647",
+      "name": "USC Fisher Museum of Art",
+      "kind": "museum",
+      "latitude": 34.018609,
+      "longitude": -118.287348
+    },
+    {
+      "id": "node/368169838",
+      "name": "Vernon Branch Los Angeles Public Library",
+      "kind": "library",
+      "latitude": 34.002514,
+      "longitude": -118.256184
+    },
+    {
+      "id": "way/173105829",
+      "name": "Vista Hermosa Park",
+      "kind": "park",
+      "latitude": 34.061699,
+      "longitude": -118.2569
+    },
+    {
+      "id": "way/202918569",
+      "name": "Wabash Recreation Center",
+      "kind": "park",
+      "latitude": 34.051027,
+      "longitude": -118.197903
+    },
+    {
+      "id": "relation/6333150",
+      "name": "Walt Disney Concert Hall",
+      "kind": "venue",
+      "latitude": 34.055427,
+      "longitude": -118.249963
+    }
+  ]
+}

@@ -24,7 +24,7 @@
             data-action="click->cookie-consent#open"><%= t("legal.cookie_settings") %></button>
   </nav>
   <p class="site_footer_build">
-    <span>v<%= app_version %></span>
+    <%= tag.span "v#{app_version}" if app_version %>
     <span><%= app_revision.first(12) %></span>
     <%= link_to t("legal.changelog"), main_app.changelog_path %>
   </p>

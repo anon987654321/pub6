@@ -1,0 +1,1132 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "node/2851851846",
+      "name": "&Gallery",
+      "kind": "gallery",
+      "address": "Dundas Street 3",
+      "latitude": 55.956261,
+      "longitude": -3.198369
+    },
+    {
+      "id": "node/11665348379",
+      "name": "A Home for Photography",
+      "kind": "gallery",
+      "address": "William Street 6",
+      "latitude": 55.949535,
+      "longitude": -3.21167
+    },
+    {
+      "id": "node/10106526105",
+      "name": "A-Team",
+      "kind": "gallery",
+      "latitude": 55.980515,
+      "longitude": -3.178417
+    },
+    {
+      "id": "way/29455006",
+      "name": "Abercorn Park",
+      "kind": "park",
+      "latitude": 55.951164,
+      "longitude": -3.106008
+    },
+    {
+      "id": "way/29421975",
+      "name": "Abercorn Sports Club",
+      "kind": "sports",
+      "latitude": 55.951556,
+      "longitude": -3.145216
+    },
+    {
+      "id": "node/5026096772",
+      "name": "Advocates Library",
+      "kind": "library",
+      "address": "Parliament Square 11",
+      "latitude": 55.948872,
+      "longitude": -3.191555
+    },
+    {
+      "id": "node/1241883633",
+      "name": "Agnes-Moon Art",
+      "kind": "gallery",
+      "latitude": 55.981377,
+      "longitude": -3.177345
+    },
+    {
+      "id": "way/5021886",
+      "name": "Ainslie Park",
+      "kind": "sports",
+      "latitude": 55.9716,
+      "longitude": -3.231632
+    },
+    {
+      "id": "way/49137416",
+      "name": "Ainslie Park Leisure Centre",
+      "kind": "sports",
+      "address": "Pilton Drive 92",
+      "latitude": 55.971794,
+      "longitude": -3.230609
+    },
+    {
+      "id": "way/307612547",
+      "name": "Albion Road Artists' Studios",
+      "kind": "venue",
+      "latitude": 55.960832,
+      "longitude": -3.164171
+    },
+    {
+      "id": "way/1364140190",
+      "name": "Alien Bloc",
+      "kind": "sports",
+      "address": "Dunedin Street 23",
+      "latitude": 55.964694,
+      "longitude": -3.19293
+    },
+    {
+      "id": "way/59218539",
+      "name": "Alien Rock",
+      "kind": "sports",
+      "address": "Pier Place 8",
+      "latitude": 55.98056,
+      "longitude": -3.196344
+    },
+    {
+      "id": "node/1488010883",
+      "name": "Alpine Garden",
+      "kind": "attraction",
+      "latitude": 55.967003,
+      "longitude": -3.209339
+    },
+    {
+      "id": "node/5025640452",
+      "name": "Anatomical Museum",
+      "kind": "museum",
+      "latitude": 55.944852,
+      "longitude": -3.190105
+    },
+    {
+      "id": "node/9212564110",
+      "name": "Animal Antics",
+      "kind": "attraction",
+      "latitude": 55.945199,
+      "longitude": -3.26753
+    },
+    {
+      "id": "node/11908069349",
+      "name": "Anne and Robert Potter",
+      "kind": "attraction",
+      "latitude": 55.946922,
+      "longitude": -3.192621
+    },
+    {
+      "id": "way/232555799",
+      "name": "Archivists' Garden",
+      "kind": "park",
+      "latitude": 55.954202,
+      "longitude": -3.1895539999999998
+    },
+    {
+      "id": "way/714452591",
+      "name": "Argyle Battery",
+      "kind": "attraction",
+      "latitude": 55.949053,
+      "longitude": -3.200399
+    },
+    {
+      "id": "node/5545343503",
+      "name": "Artiscience Library",
+      "kind": "library",
+      "address": "Summerhall",
+      "latitude": 55.939691,
+      "longitude": -3.181869
+    },
+    {
+      "id": "node/316447975",
+      "name": "Artspace",
+      "kind": "venue",
+      "latitude": 55.935442,
+      "longitude": -3.131511
+    },
+    {
+      "id": "node/3397042340",
+      "name": "Ashtanga Yoga",
+      "kind": "sports",
+      "address": "Montgomery Street Lane 3A",
+      "latitude": 55.958715,
+      "longitude": -3.182683
+    },
+    {
+      "id": "node/814725344",
+      "name": "Asiatic Lion",
+      "kind": "attraction",
+      "latitude": 55.946367,
+      "longitude": -3.269127
+    },
+    {
+      "id": "node/816537716",
+      "name": "Asiatic short-clawed Otter",
+      "kind": "attraction",
+      "latitude": 55.944772,
+      "longitude": -3.270114
+    },
+    {
+      "id": "way/88210696",
+      "name": "Assembly Rooms",
+      "kind": "venue",
+      "address": "George Street 54",
+      "latitude": 55.952851,
+      "longitude": -3.198619
+    },
+    {
+      "id": "way/30952181",
+      "name": "Atholl Crescent Gardens",
+      "kind": "park",
+      "latitude": 55.948326,
+      "longitude": -3.21204
+    },
+    {
+      "id": "node/5043027301",
+      "name": "Azalea Lawn",
+      "kind": "attraction",
+      "latitude": 55.965867,
+      "longitude": -3.208096
+    },
+    {
+      "id": "node/3829704286",
+      "name": "Azara's Agouti",
+      "kind": "attraction",
+      "latitude": 55.945252,
+      "longitude": -3.269318
+    },
+    {
+      "id": "way/513180277",
+      "name": "Balgreen Community Garden",
+      "kind": "park",
+      "latitude": 55.938702,
+      "longitude": -3.24594
+    },
+    {
+      "id": "way/42125191",
+      "name": "Balgreen Library",
+      "kind": "library",
+      "address": "Balgreen Road 173",
+      "latitude": 55.937259,
+      "longitude": -3.248423
+    },
+    {
+      "id": "way/177859712",
+      "name": "Balgreen Park",
+      "kind": "park",
+      "latitude": 55.9417,
+      "longitude": -3.257001
+    },
+    {
+      "id": "way/1223887352",
+      "name": "Bankfield Brae Park",
+      "kind": "park",
+      "address": "Campion Road",
+      "latitude": 55.927557,
+      "longitude": -3.126299
+    },
+    {
+      "id": "way/358668763",
+      "name": "Barnton Park Lawn Tennis Club",
+      "kind": "sports",
+      "latitude": 55.967708,
+      "longitude": -3.278958
+    },
+    {
+      "id": "way/171405722",
+      "name": "Baronscourt Park",
+      "kind": "park",
+      "latitude": 55.953395,
+      "longitude": -3.142018
+    },
+    {
+      "id": "way/17688596",
+      "name": "Bauks View",
+      "kind": "park",
+      "latitude": 55.94605,
+      "longitude": -3.179976
+    },
+    {
+      "id": "way/42580755",
+      "name": "Bedlam Theatre",
+      "kind": "venue",
+      "address": "Bristo Place 11B",
+      "latitude": 55.946237000000004,
+      "longitude": -3.190643
+    },
+    {
+      "id": "way/79622302",
+      "name": "Bellevue Crescent Gardens",
+      "kind": "park",
+      "latitude": 55.960848,
+      "longitude": -3.193707
+    },
+    {
+      "id": "way/1420399440",
+      "name": "Bellfield Community Garden",
+      "kind": "park",
+      "latitude": 55.952357,
+      "longitude": -3.10809
+    },
+    {
+      "id": "way/4348244",
+      "name": "Bruntsfield Links",
+      "kind": "park",
+      "latitude": 55.939191,
+      "longitude": -3.201047
+    },
+    {
+      "id": "way/1519743672",
+      "name": "Calton Hill",
+      "kind": "park",
+      "latitude": 55.955265,
+      "longitude": -3.182498
+    },
+    {
+      "id": "node/268408103",
+      "name": "Camera Obscura & World of Illusions",
+      "kind": "attraction",
+      "address": "Castlehill 549",
+      "latitude": 55.949029,
+      "longitude": -3.195604
+    },
+    {
+      "id": "way/42121790",
+      "name": "Central Library",
+      "kind": "library",
+      "address": "George IV Bridge 7-9",
+      "latitude": 55.948293,
+      "longitude": -3.192524
+    },
+    {
+      "id": "way/130755064",
+      "name": "Church Hill Theatre",
+      "kind": "venue",
+      "address": "Morningside Road 33",
+      "latitude": 55.93263,
+      "longitude": -3.209356
+    },
+    {
+      "id": "way/62061248",
+      "name": "Church of St John the Evangelist",
+      "kind": "attraction",
+      "address": "Princes Street",
+      "latitude": 55.950044,
+      "longitude": -3.206481
+    },
+    {
+      "id": "way/70836441",
+      "name": "City Art Centre",
+      "kind": "gallery",
+      "address": "Market Street 2",
+      "latitude": 55.951019,
+      "longitude": -3.189191
+    },
+    {
+      "id": "way/326060905",
+      "name": "City Dome",
+      "kind": "gallery",
+      "latitude": 55.955179,
+      "longitude": -3.1831
+    },
+    {
+      "id": "node/12552254532",
+      "name": "Cockburn Geological Museum",
+      "kind": "museum",
+      "latitude": 55.923959,
+      "longitude": -3.174618
+    },
+    {
+      "id": "node/10117511077",
+      "name": "Collective - City Observatory",
+      "kind": "venue",
+      "address": "Calton Hill 38",
+      "latitude": 55.955,
+      "longitude": -3.183526
+    },
+    {
+      "id": "way/30886822",
+      "name": "Corstorphine Hill Tower",
+      "kind": "attraction",
+      "latitude": 55.950991,
+      "longitude": -3.272356
+    },
+    {
+      "id": "way/333902323",
+      "name": "Craiglockhart Castle",
+      "kind": "attraction",
+      "latitude": 55.919306,
+      "longitude": -3.238325
+    },
+    {
+      "id": "way/61161239",
+      "name": "Craigmillar Castle",
+      "kind": "attraction",
+      "latitude": 55.925707,
+      "longitude": -3.14062
+    },
+    {
+      "id": "way/129089917",
+      "name": "Dominion Cinema",
+      "kind": "cinema",
+      "address": "Newbattle Terrace 18",
+      "latitude": 55.930653,
+      "longitude": -3.208739
+    },
+    {
+      "id": "way/320974678",
+      "name": "Dugald Stewart Monument",
+      "kind": "attraction",
+      "latitude": 55.954517,
+      "longitude": -3.184433
+    },
+    {
+      "id": "way/8043028",
+      "name": "Dunbar's Close Garden",
+      "kind": "park",
+      "latitude": 55.952155,
+      "longitude": -3.178943
+    },
+    {
+      "id": "way/25946269",
+      "name": "Dynamic Earth",
+      "kind": "museum",
+      "latitude": 55.95053,
+      "longitude": -3.174412
+    },
+    {
+      "id": "way/4301292",
+      "name": "Edinburgh Castle",
+      "kind": "attraction",
+      "address": "Castlehill",
+      "latitude": 55.948677,
+      "longitude": -3.200435
+    },
+    {
+      "id": "way/320954869",
+      "name": "Edinburgh Playhouse",
+      "kind": "venue",
+      "latitude": 55.956727,
+      "longitude": -3.184934
+    },
+    {
+      "id": "way/214288343",
+      "name": "Edinburgh Sculpture Workshop",
+      "kind": "venue",
+      "latitude": 55.978583,
+      "longitude": -3.190562
+    },
+    {
+      "id": "way/4308724",
+      "name": "Edinburgh University Library",
+      "kind": "library",
+      "address": "George Square 30",
+      "latitude": 55.942661,
+      "longitude": -3.18899
+    },
+    {
+      "id": "way/26564861",
+      "name": "Festival Theatre",
+      "kind": "venue",
+      "address": "Nicolson Street 13 / 29",
+      "latitude": 55.946568,
+      "longitude": -3.186478
+    },
+    {
+      "id": "node/33179122",
+      "name": "Filmhouse",
+      "kind": "cinema",
+      "address": "Lothian Road 88",
+      "latitude": 55.946456,
+      "longitude": -3.20616
+    },
+    {
+      "id": "way/23143574",
+      "name": "Fountainbridge Library",
+      "kind": "library",
+      "address": "Dundee Street 137",
+      "latitude": 55.940085,
+      "longitude": -3.218356
+    },
+    {
+      "id": "way/70826506",
+      "name": "Fruitmarket",
+      "kind": "gallery",
+      "address": "Market Street 45",
+      "latitude": 55.951257,
+      "longitude": -3.189699
+    },
+    {
+      "id": "way/41299992",
+      "name": "Gatehouse",
+      "kind": "attraction",
+      "latitude": 55.948524,
+      "longitude": -3.198673
+    },
+    {
+      "id": "way/43365583",
+      "name": "General Assembly Hall",
+      "kind": "venue",
+      "latitude": 55.949201,
+      "longitude": -3.1949
+    },
+    {
+      "id": "way/4075023",
+      "name": "George Square Gardens",
+      "kind": "park",
+      "latitude": 55.943641,
+      "longitude": -3.188814
+    },
+    {
+      "id": "node/2853530751",
+      "name": "Georgian House",
+      "kind": "attraction",
+      "address": "Charlotte Square 7",
+      "latitude": 55.952488,
+      "longitude": -3.208215
+    },
+    {
+      "id": "node/4618730691",
+      "name": "Gladstone's Land",
+      "kind": "attraction",
+      "address": "Lawnmarket 477B",
+      "latitude": 55.949429,
+      "longitude": -3.193685
+    },
+    {
+      "id": "way/5325197",
+      "name": "Gordon Aikman Lecture Theatre",
+      "kind": "venue",
+      "address": "George Square 32",
+      "latitude": 55.942864,
+      "longitude": -3.188119
+    },
+    {
+      "id": "way/287130390",
+      "name": "Greyfriars Kirk",
+      "kind": "attraction",
+      "address": "Greyfriars Place",
+      "latitude": 55.946636,
+      "longitude": -3.19228
+    },
+    {
+      "id": "way/99889822",
+      "name": "HMY Britannia",
+      "kind": "museum",
+      "address": "Ocean Drive 100",
+      "latitude": 55.982154,
+      "longitude": -3.177309
+    },
+    {
+      "id": "way/41893742",
+      "name": "Holyrood Abbey",
+      "kind": "attraction",
+      "latitude": 55.953144,
+      "longitude": -3.171626
+    },
+    {
+      "id": "way/41558984",
+      "name": "Holyrood Distillery",
+      "kind": "attraction",
+      "address": "St Leonard's Lane 19",
+      "latitude": 55.943017,
+      "longitude": -3.177508
+    },
+    {
+      "id": "way/41663265",
+      "name": "Holyrood Park",
+      "kind": "park",
+      "address": "Queens Drive",
+      "latitude": 55.945642,
+      "longitude": -3.161243
+    },
+    {
+      "id": "way/293890858",
+      "name": "John Knox House",
+      "kind": "attraction",
+      "address": "High Street 45",
+      "latitude": 55.950636,
+      "longitude": -3.185081
+    },
+    {
+      "id": "way/28669087",
+      "name": "King's Theatre",
+      "kind": "venue",
+      "address": "Leven Street 2",
+      "latitude": 55.941953,
+      "longitude": -3.202795
+    },
+    {
+      "id": "relation/1669488",
+      "name": "Lauriston Castle",
+      "kind": "attraction",
+      "latitude": 55.971202,
+      "longitude": -3.278438
+    },
+    {
+      "id": "relation/8423665",
+      "name": "Leith Links",
+      "kind": "park",
+      "latitude": 55.971117,
+      "longitude": -3.160749
+    },
+    {
+      "id": "node/4235737794",
+      "name": "Leith Public Library",
+      "kind": "library",
+      "address": "Ferry Road 28-30",
+      "latitude": 55.975482,
+      "longitude": -3.180047
+    },
+    {
+      "id": "node/4235737795",
+      "name": "Leith Theatre",
+      "kind": "venue",
+      "address": "Ferry Road 28-30",
+      "latitude": 55.975724,
+      "longitude": -3.180472
+    },
+    {
+      "id": "way/30475890",
+      "name": "Liberton Tower",
+      "kind": "attraction",
+      "latitude": 55.914571,
+      "longitude": -3.177382
+    },
+    {
+      "id": "way/26626296",
+      "name": "Lochend Park",
+      "kind": "park",
+      "latitude": 55.960666,
+      "longitude": -3.15993
+    },
+    {
+      "id": "way/22415647",
+      "name": "London Road Gardens",
+      "kind": "park",
+      "latitude": 55.957117,
+      "longitude": -3.177967
+    },
+    {
+      "id": "way/42145852",
+      "name": "McDonald Road Library",
+      "kind": "library",
+      "address": "McDonald Road 2-4",
+      "latitude": 55.961346,
+      "longitude": -3.181397
+    },
+    {
+      "id": "way/4519027",
+      "name": "Meadowbank Sports Centre",
+      "kind": "sports",
+      "address": "London Road",
+      "latitude": 55.956716,
+      "longitude": -3.157558
+    },
+    {
+      "id": "way/324049962",
+      "name": "Merchiston Tower",
+      "kind": "attraction",
+      "latitude": 55.93333,
+      "longitude": -3.213896
+    },
+    {
+      "id": "way/22938944",
+      "name": "Modern Two",
+      "kind": "gallery",
+      "address": "Belford Road 73",
+      "latitude": 55.951848,
+      "longitude": -3.224208
+    },
+    {
+      "id": "node/505014478",
+      "name": "Mons Meg",
+      "kind": "attraction",
+      "latitude": 55.948788,
+      "longitude": -3.200157
+    },
+    {
+      "id": "way/42124234",
+      "name": "Morningside Library",
+      "kind": "library",
+      "address": "Morningside Road 184",
+      "latitude": 55.928886,
+      "longitude": -3.209957
+    },
+    {
+      "id": "node/2955931322",
+      "name": "Museum of Childhood",
+      "kind": "museum",
+      "address": "High Street 42",
+      "latitude": 55.95033,
+      "longitude": -3.185507
+    },
+    {
+      "id": "way/259067386",
+      "name": "Museum of Edinburgh",
+      "kind": "museum",
+      "address": "Canongate 142-146",
+      "latitude": 55.951207,
+      "longitude": -3.179433
+    },
+    {
+      "id": "node/9422760984",
+      "name": "Museum of Scottish Fire Heritage",
+      "kind": "museum",
+      "address": "Dryden Terrace 1A",
+      "latitude": 55.963784,
+      "longitude": -3.183836
+    },
+    {
+      "id": "node/4618730716",
+      "name": "Museum on the Mound",
+      "kind": "museum",
+      "address": "The Mound",
+      "latitude": 55.950188,
+      "longitude": -3.193248
+    },
+    {
+      "id": "way/5182746",
+      "name": "National Gallery",
+      "kind": "gallery",
+      "latitude": 55.950881,
+      "longitude": -3.195617
+    },
+    {
+      "id": "way/42121791",
+      "name": "National Library of Scotland",
+      "kind": "library",
+      "address": "Cowgate",
+      "latitude": 55.948582,
+      "longitude": -3.191681
+    },
+    {
+      "id": "way/22412844",
+      "name": "National Monument of Scotland",
+      "kind": "attraction",
+      "latitude": 55.954749,
+      "longitude": -3.18177
+    },
+    {
+      "id": "way/1593033376",
+      "name": "National Museum of Scotland",
+      "kind": "museum",
+      "address": "Chambers Street",
+      "latitude": 55.947058,
+      "longitude": -3.189543
+    },
+    {
+      "id": "way/41299975",
+      "name": "National War Museum",
+      "kind": "museum",
+      "latitude": 55.948791,
+      "longitude": -3.201686
+    },
+    {
+      "id": "way/465938528",
+      "name": "Nelson Monument",
+      "kind": "attraction",
+      "latitude": 55.954357,
+      "longitude": -3.182579
+    },
+    {
+      "id": "way/81243762",
+      "name": "New Town Church",
+      "kind": "attraction",
+      "address": "George Street 15-17",
+      "latitude": 55.954076,
+      "longitude": -3.195875
+    },
+    {
+      "id": "way/220228444",
+      "name": "Noreen and Kenneth Murray Library",
+      "kind": "library",
+      "latitude": 55.922916,
+      "longitude": -3.174965
+    },
+    {
+      "id": "relation/33710",
+      "name": "Old College",
+      "kind": "attraction",
+      "address": "South Bridge",
+      "latitude": 55.947425,
+      "longitude": -3.187256
+    },
+    {
+      "id": "way/98616658",
+      "name": "Old Stockbridge Market Entrance",
+      "kind": "attraction",
+      "latitude": 55.95796,
+      "longitude": -3.2072
+    },
+    {
+      "id": "relation/16769442",
+      "name": "Palace of Holyroodhouse",
+      "kind": "attraction",
+      "address": "Canongate",
+      "latitude": 55.952703,
+      "longitude": -3.172066
+    },
+    {
+      "id": "node/2260378821",
+      "name": "Playfair Library",
+      "kind": "library",
+      "address": "South Bridge",
+      "latitude": 55.947205,
+      "longitude": -3.186909
+    },
+    {
+      "id": "node/4598371942",
+      "name": "Pleasance Theatre",
+      "kind": "venue",
+      "latitude": 55.947801,
+      "longitude": -3.181607
+    },
+    {
+      "id": "way/239888879",
+      "name": "Political Martyrs' Monument",
+      "kind": "attraction",
+      "latitude": 55.953369,
+      "longitude": -3.185792
+    },
+    {
+      "id": "way/373007360",
+      "name": "Portobello Library",
+      "kind": "library",
+      "address": "Rosefield Avenue 14",
+      "latitude": 55.953373,
+      "longitude": -3.116762
+    },
+    {
+      "id": "node/1145319664",
+      "name": "Prince Of Wales Fountain",
+      "kind": "attraction",
+      "latitude": 55.954186,
+      "longitude": -3.10872
+    },
+    {
+      "id": "way/57709519",
+      "name": "RBGE Inverleith House",
+      "kind": "gallery",
+      "latitude": 55.965004,
+      "longitude": -3.210154
+    },
+    {
+      "id": "way/5325196",
+      "name": "Reid Concert Hall",
+      "kind": "venue",
+      "address": "Bristo Square",
+      "latitude": 55.944885,
+      "longitude": -3.189307
+    },
+    {
+      "id": "way/62066717",
+      "name": "Ross Fountain",
+      "kind": "attraction",
+      "latitude": 55.950061,
+      "longitude": -3.203037
+    },
+    {
+      "id": "way/511339902",
+      "name": "Ross Theatre",
+      "kind": "venue",
+      "latitude": 55.950694,
+      "longitude": -3.200123
+    },
+    {
+      "id": "way/5209575",
+      "name": "Royal Botanic Garden Edinburgh",
+      "kind": "park",
+      "latitude": 55.965317,
+      "longitude": -3.208452
+    },
+    {
+      "id": "way/4943952",
+      "name": "Royal Commonwealth Pool",
+      "kind": "sports",
+      "address": "Dalkeith Road 21",
+      "latitude": 55.939033,
+      "longitude": -3.1728
+    },
+    {
+      "id": "way/62064478",
+      "name": "Royal Lyceum Theatre",
+      "kind": "venue",
+      "address": "Grindlay Street 30b",
+      "latitude": 55.947018,
+      "longitude": -3.204315
+    },
+    {
+      "id": "way/55751608",
+      "name": "Royal Observatory, Edinburgh",
+      "kind": "attraction",
+      "address": "Blackford Hill",
+      "latitude": 55.922898000000004,
+      "longitude": -3.188072
+    },
+    {
+      "id": "way/5182745",
+      "name": "Royal Scottish Academy",
+      "kind": "gallery",
+      "address": "The Mound",
+      "latitude": 55.951688,
+      "longitude": -3.196287
+    },
+    {
+      "id": "way/39044819",
+      "name": "Scott Monument",
+      "kind": "attraction",
+      "address": "East Princes Street Gardens",
+      "latitude": 55.952361,
+      "longitude": -3.193257
+    },
+    {
+      "id": "relation/18609422",
+      "name": "Scottish National Gallery of Modern Art",
+      "kind": "gallery",
+      "latitude": 55.951199,
+      "longitude": -3.226089
+    },
+    {
+      "id": "way/73090302",
+      "name": "Scottish National Portrait Gallery",
+      "kind": "gallery",
+      "address": "Queen Street 1",
+      "latitude": 55.955481,
+      "longitude": -3.193603
+    },
+    {
+      "id": "way/41908995",
+      "name": "Scottish Poetry Library",
+      "kind": "library",
+      "address": "Crichton's Close 5",
+      "latitude": 55.951446,
+      "longitude": -3.178099
+    },
+    {
+      "id": "way/78693281",
+      "name": "St Andrew Square Garden",
+      "kind": "park",
+      "latitude": 55.954211,
+      "longitude": -3.193155
+    },
+    {
+      "id": "way/93234798",
+      "name": "St Bernard's Well",
+      "kind": "attraction",
+      "latitude": 55.955277,
+      "longitude": -3.21148
+    },
+    {
+      "id": "way/42261848",
+      "name": "St Cecilia's Hall",
+      "kind": "museum",
+      "latitude": 55.948989,
+      "longitude": -3.186397
+    },
+    {
+      "id": "way/42407060",
+      "name": "St Giles' Cathedral",
+      "kind": "attraction",
+      "address": "Royal Mile",
+      "latitude": 55.94948,
+      "longitude": -3.190874
+    },
+    {
+      "id": "way/225470834",
+      "name": "St Mary's Episcopal Cathedral",
+      "kind": "attraction",
+      "address": "Palmerston Place 23",
+      "latitude": 55.948612,
+      "longitude": -3.216285
+    },
+    {
+      "id": "way/465223757",
+      "name": "St Stephen's Church",
+      "kind": "attraction",
+      "address": "St Stephen Street 105",
+      "latitude": 55.958573,
+      "longitude": -3.203501
+    },
+    {
+      "id": "way/301380003",
+      "name": "Symposium Hall",
+      "kind": "venue",
+      "latitude": 55.946708,
+      "longitude": -3.183838
+    },
+    {
+      "id": "node/291214494",
+      "name": "Talbot Rice Gallery",
+      "kind": "museum",
+      "address": "South Bridge",
+      "latitude": 55.947067,
+      "longitude": -3.187772
+    },
+    {
+      "id": "node/2973367148",
+      "name": "The Edinburgh Dungeon",
+      "kind": "attraction",
+      "address": "Market Street 31",
+      "latitude": 55.951078,
+      "longitude": -3.190878
+    },
+    {
+      "id": "way/42997989",
+      "name": "The Hub",
+      "kind": "venue",
+      "address": "Castlehill 348-350",
+      "latitude": 55.948782,
+      "longitude": -3.195091
+    },
+    {
+      "id": "way/41893740",
+      "name": "The King's Gallery",
+      "kind": "museum",
+      "latitude": 55.952586,
+      "longitude": -3.173884
+    },
+    {
+      "id": "way/233760765",
+      "name": "The Meadows",
+      "kind": "park",
+      "latitude": 55.942351,
+      "longitude": -3.191727
+    },
+    {
+      "id": "way/287051326",
+      "name": "The Out of the Blue Drill Hall",
+      "kind": "venue",
+      "address": "Dalmeny Street 36",
+      "latitude": 55.964449,
+      "longitude": -3.174358
+    },
+    {
+      "id": "way/62061368",
+      "name": "The Parish Church of St Cuthbert",
+      "kind": "attraction",
+      "address": "Lothian Road 5",
+      "latitude": 55.949626,
+      "longitude": -3.205121
+    },
+    {
+      "id": "way/70954995",
+      "name": "The People's Story Museum",
+      "kind": "museum",
+      "address": "Canongate 163",
+      "latitude": 55.951482,
+      "longitude": -3.179935
+    },
+    {
+      "id": "way/474682456",
+      "name": "The Queen's Hall",
+      "kind": "venue",
+      "address": "Clerk Street 87-89",
+      "latitude": 55.941195,
+      "longitude": -3.181848
+    },
+    {
+      "id": "node/6715804556",
+      "name": "The Royal Scots Dragoon Guards Museum",
+      "kind": "museum",
+      "latitude": 55.94809,
+      "longitude": -3.200902
+    },
+    {
+      "id": "way/446654897",
+      "name": "The Royal Scots Regimental Museum",
+      "kind": "museum",
+      "latitude": 55.948242,
+      "longitude": -3.200394
+    },
+    {
+      "id": "node/2914760336",
+      "name": "The Scotch Whisky Experience",
+      "kind": "attraction",
+      "address": "Castlehill 354",
+      "latitude": 55.948743,
+      "longitude": -3.195875
+    },
+    {
+      "id": "relation/4599",
+      "name": "The Scottish Parliament",
+      "kind": "attraction",
+      "latitude": 55.951885,
+      "longitude": -3.175231
+    },
+    {
+      "id": "way/373988571",
+      "name": "The Studio",
+      "kind": "venue",
+      "address": "Potterrow 22",
+      "latitude": 55.946382,
+      "longitude": -3.187175
+    },
+    {
+      "id": "node/564723450",
+      "name": "Traverse Theatre",
+      "kind": "venue",
+      "address": "Cambridge Street 10",
+      "latitude": 55.947651,
+      "longitude": -3.204784
+    },
+    {
+      "id": "way/70955023",
+      "name": "Trinity Apse",
+      "kind": "museum",
+      "latitude": 55.95096,
+      "longitude": -3.185677
+    },
+    {
+      "id": "way/90710096",
+      "name": "Trinity House",
+      "kind": "museum",
+      "address": "Kirkgate 99",
+      "latitude": 55.972191,
+      "longitude": -3.171342
+    },
+    {
+      "id": "way/230567157",
+      "name": "Usher Hall",
+      "kind": "venue",
+      "address": "Lothian Road",
+      "latitude": 55.947254,
+      "longitude": -3.204882
+    },
+    {
+      "id": "node/4462104374",
+      "name": "Wentworth Elm",
+      "kind": "attraction",
+      "latitude": 55.952111,
+      "longitude": -3.170649
+    },
+    {
+      "id": "node/538531426",
+      "name": "West Bow Well",
+      "kind": "attraction",
+      "latitude": 55.947988,
+      "longitude": -3.194474
+    },
+    {
+      "id": "relation/963806",
+      "name": "West Princes Street Gardens",
+      "kind": "park",
+      "latitude": 55.949687,
+      "longitude": -3.200653
+    },
+    {
+      "id": "node/4618730690",
+      "name": "Writers' Museum",
+      "kind": "museum",
+      "address": "Lady Stair's Close",
+      "latitude": 55.949691,
+      "longitude": -3.193742
+    }
+  ]
+}

@@ -1,0 +1,1134 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "way/4693850",
+      "name": "Adolph-von-Holzhausen-Park",
+      "kind": "park",
+      "latitude": 50.126259,
+      "longitude": 8.678228
+    },
+    {
+      "id": "node/604247",
+      "name": "Adorno Ampel",
+      "kind": "attraction",
+      "latitude": 50.118196,
+      "longitude": 8.653432
+    },
+    {
+      "id": "way/35428742",
+      "name": "Affentorhäuser",
+      "kind": "attraction",
+      "address": "Affentorplatz 1",
+      "latitude": 50.104736,
+      "longitude": 8.690025
+    },
+    {
+      "id": "way/27769415",
+      "name": "Alte Nikolaikirche",
+      "kind": "attraction",
+      "latitude": 50.109975,
+      "longitude": 8.682364
+    },
+    {
+      "id": "way/384153099",
+      "name": "Alte Oper",
+      "kind": "venue",
+      "address": "Opernplatz 1",
+      "latitude": 50.116033,
+      "longitude": 8.671988
+    },
+    {
+      "id": "way/174931826",
+      "name": "Alte Stadtbibliothek",
+      "kind": "attraction",
+      "address": "Schöne Aussicht 2",
+      "latitude": 50.109455,
+      "longitude": 8.693091
+    },
+    {
+      "id": "way/4948364",
+      "name": "Alter Friedhof Bockenheim",
+      "kind": "park",
+      "latitude": 50.11841,
+      "longitude": 8.638767
+    },
+    {
+      "id": "node/12245796003",
+      "name": "Archäologisches Museum",
+      "kind": "museum",
+      "address": "Karmelitergasse 1",
+      "latitude": 50.109067,
+      "longitude": 8.678173
+    },
+    {
+      "id": "way/140908429",
+      "name": "Bertha-Pappenheim-Haus",
+      "kind": "museum",
+      "address": "Zeppelinstraße 10",
+      "latitude": 50.057383,
+      "longitude": 8.685075
+    },
+    {
+      "id": "way/4723745",
+      "name": "Bethmannpark",
+      "kind": "park",
+      "latitude": 50.119009,
+      "longitude": 8.690904
+    },
+    {
+      "id": "node/2671107504",
+      "name": "Bibelhaus Erlebnis Museum",
+      "kind": "museum",
+      "address": "Metzlerstraße 19",
+      "latitude": 50.105363,
+      "longitude": 8.681649
+    },
+    {
+      "id": "node/6113413213",
+      "name": "Bildungsstätte Anne Frank",
+      "kind": "museum",
+      "address": "Hansaallee 150",
+      "latitude": 50.136445,
+      "longitude": 8.668717
+    },
+    {
+      "id": "way/4800201",
+      "name": "Bockenheimer Anlage",
+      "kind": "park",
+      "latitude": 50.117,
+      "longitude": 8.675496
+    },
+    {
+      "id": "way/13984368",
+      "name": "Bockenheimer Depot",
+      "kind": "venue",
+      "address": "Carlo-Schmid-Platz 1",
+      "latitude": 50.120789,
+      "longitude": 8.65186
+    },
+    {
+      "id": "node/280785562",
+      "name": "Bockenheimer Warte",
+      "kind": "attraction",
+      "latitude": 50.120105,
+      "longitude": 8.650886
+    },
+    {
+      "id": "way/4817060",
+      "name": "Brentanobad",
+      "kind": "sports",
+      "address": "Rödelheimer Parkweg",
+      "latitude": 50.126576,
+      "longitude": 8.619216
+    },
+    {
+      "id": "way/4823037",
+      "name": "Brentanopark",
+      "kind": "park",
+      "latitude": 50.123818,
+      "longitude": 8.61507
+    },
+    {
+      "id": "node/4817716964",
+      "name": "Brunnen am Weißen Stein",
+      "kind": "attraction",
+      "latitude": 50.15694,
+      "longitude": 8.656653
+    },
+    {
+      "id": "way/15951155",
+      "name": "Börse",
+      "kind": "attraction",
+      "latitude": 50.115296,
+      "longitude": 8.677753
+    },
+    {
+      "id": "way/41722904",
+      "name": "Büsing Palais",
+      "kind": "attraction",
+      "address": "Herrnstraße 82",
+      "latitude": 50.107754,
+      "longitude": 8.760128
+    },
+    {
+      "id": "way/7921336",
+      "name": "Büsingpark",
+      "kind": "park",
+      "latitude": 50.107323,
+      "longitude": 8.759309
+    },
+    {
+      "id": "node/3481216519",
+      "name": "CINÉMA Kino",
+      "kind": "cinema",
+      "address": "Roßmarkt 7",
+      "latitude": 50.112639,
+      "longitude": 8.678489
+    },
+    {
+      "id": "node/335954073",
+      "name": "Capitol",
+      "kind": "venue",
+      "latitude": 50.109352,
+      "longitude": 8.756328
+    },
+    {
+      "id": "node/1851762708",
+      "name": "Caricatura",
+      "kind": "museum",
+      "address": "Weckmarkt 17",
+      "latitude": 50.110127,
+      "longitude": 8.685261
+    },
+    {
+      "id": "node/56419112",
+      "name": "Cinestar Metropolis",
+      "kind": "cinema",
+      "address": "Eschenheimer Anlage 40",
+      "latitude": 50.118315,
+      "longitude": 8.679293
+    },
+    {
+      "id": "node/16084570",
+      "name": "Deutsche Nationalbibliothek",
+      "kind": "library",
+      "address": "Adickesallee 1",
+      "latitude": 50.131206,
+      "longitude": 8.683286
+    },
+    {
+      "id": "node/385171326",
+      "name": "Deutsches Architekturmuseum",
+      "kind": "museum",
+      "address": "Schaumainkai 43",
+      "latitude": 50.104975,
+      "longitude": 8.677314
+    },
+    {
+      "id": "node/385171325",
+      "name": "Deutsches Filminstitut Filmmuseum",
+      "kind": "museum",
+      "address": "Schaumainkai 41",
+      "latitude": 50.105064,
+      "longitude": 8.677686
+    },
+    {
+      "id": "way/41723485",
+      "name": "Deutsches Ledermuseum",
+      "kind": "museum",
+      "address": "Frankfurter Straße 86",
+      "latitude": 50.103361,
+      "longitude": 8.754946
+    },
+    {
+      "id": "node/3891320264",
+      "name": "Deutsches Museum für Kochkunst und Tafelkultur",
+      "kind": "museum",
+      "address": "Holzgraben 4",
+      "latitude": 50.114142,
+      "longitude": 8.68301
+    },
+    {
+      "id": "way/898239357",
+      "name": "Deutsches Romantik-Museum",
+      "kind": "museum",
+      "address": "Großer Hirschgraben 17-21",
+      "latitude": 50.111016,
+      "longitude": 8.677486
+    },
+    {
+      "id": "way/71324413",
+      "name": "Deutschordenskirche",
+      "kind": "attraction",
+      "address": "Brückenstraße 7",
+      "latitude": 50.106532,
+      "longitude": 8.688104
+    },
+    {
+      "id": "node/928995105",
+      "name": "Die Komödie",
+      "kind": "venue",
+      "latitude": 50.108786,
+      "longitude": 8.675193
+    },
+    {
+      "id": "node/416827888",
+      "name": "Die KäS",
+      "kind": "venue",
+      "latitude": 50.119448,
+      "longitude": 8.700019
+    },
+    {
+      "id": "node/582860943",
+      "name": "Die Schmiere",
+      "kind": "venue",
+      "address": "Seckbächer Gasse 4",
+      "latitude": 50.109177,
+      "longitude": 8.677385
+    },
+    {
+      "id": "node/5966422225",
+      "name": "Digital Retro Park / Commons Cafe",
+      "kind": "museum",
+      "address": "Frankfurter Straße 13-15",
+      "latitude": 50.105067,
+      "longitude": 8.763105
+    },
+    {
+      "id": "node/7448608926",
+      "name": "Dommuseum",
+      "kind": "museum",
+      "address": "Domplatz 1",
+      "latitude": 50.110841,
+      "longitude": 8.685044
+    },
+    {
+      "id": "way/5105378",
+      "name": "Dreieichpark",
+      "kind": "park",
+      "latitude": 50.100462,
+      "longitude": 8.748158
+    },
+    {
+      "id": "way/156298612",
+      "name": "Dreikönigskirche",
+      "kind": "attraction",
+      "latitude": 50.107228,
+      "longitude": 8.685041
+    },
+    {
+      "id": "node/5673390196",
+      "name": "Eintracht Frankfurt Museum",
+      "kind": "museum",
+      "address": "Mörfelder Landstraße 362",
+      "latitude": 50.068947,
+      "longitude": 8.646748
+    },
+    {
+      "id": "node/264151436",
+      "name": "Eldorado",
+      "kind": "cinema",
+      "address": "Schäfergasse 29",
+      "latitude": 50.116964,
+      "longitude": 8.685304
+    },
+    {
+      "id": "way/69557425",
+      "name": "Elli-Lucht-Park",
+      "kind": "park",
+      "latitude": 50.089801,
+      "longitude": 8.647344
+    },
+    {
+      "id": "node/2948748794",
+      "name": "English Theatre Frankfurt",
+      "kind": "venue",
+      "address": "Gallusanlage 7",
+      "latitude": 50.109505,
+      "longitude": 8.671221
+    },
+    {
+      "id": "node/886032168",
+      "name": "Ensemble Modern",
+      "kind": "venue",
+      "latitude": 50.113256,
+      "longitude": 8.720316
+    },
+    {
+      "id": "way/102008879",
+      "name": "Ernst-May-Haus",
+      "kind": "museum",
+      "address": "Im Burgfeld 136",
+      "latitude": 50.151577,
+      "longitude": 8.630975
+    },
+    {
+      "id": "way/53671623",
+      "name": "Eschenheimer Turm",
+      "kind": "attraction",
+      "latitude": 50.116946,
+      "longitude": 8.6797
+    },
+    {
+      "id": "node/1605537983",
+      "name": "ExperiMINTa",
+      "kind": "museum",
+      "latitude": 50.115424,
+      "longitude": 8.647827
+    },
+    {
+      "id": "way/53178879",
+      "name": "Feldbahnmuseum Frankfurt",
+      "kind": "museum",
+      "address": "Am Römerhof 15f",
+      "latitude": 50.106909,
+      "longitude": 8.611941
+    },
+    {
+      "id": "node/5308338523",
+      "name": "Fotografie Forum Frankfurt",
+      "kind": "museum",
+      "latitude": 50.111228,
+      "longitude": 8.682549
+    },
+    {
+      "id": "node/1851804853",
+      "name": "Frankfurter Kunstverein",
+      "kind": "museum",
+      "latitude": 50.110781,
+      "longitude": 8.682992
+    },
+    {
+      "id": "node/12309202470",
+      "name": "Frankfurter Wertpapierbörse",
+      "kind": "market",
+      "address": "Börsenplatz 4",
+      "latitude": 50.115266,
+      "longitude": 8.677307
+    },
+    {
+      "id": "way/4891081",
+      "name": "Freibad Hausen",
+      "kind": "sports",
+      "address": "Ludwig-Landmann-Straße 341",
+      "latitude": 50.1313,
+      "longitude": 8.621881
+    },
+    {
+      "id": "way/4799881",
+      "name": "Friedberger Anlage",
+      "kind": "park",
+      "latitude": 50.114561,
+      "longitude": 8.694704
+    },
+    {
+      "id": "way/89571101",
+      "name": "Friedberger Warte",
+      "kind": "attraction",
+      "latitude": 50.140733,
+      "longitude": 8.699072
+    },
+    {
+      "id": "relation/17770584",
+      "name": "Friedrich-Ebert-Anlage",
+      "kind": "park",
+      "latitude": 50.111952,
+      "longitude": 8.655627
+    },
+    {
+      "id": "way/86342171",
+      "name": "Galluswarte",
+      "kind": "attraction",
+      "latitude": 50.103064,
+      "longitude": 8.644394
+    },
+    {
+      "id": "way/5782472",
+      "name": "Garten des himmlischen Friedens",
+      "kind": "park",
+      "latitude": 50.118713,
+      "longitude": 8.690835
+    },
+    {
+      "id": "way/312451733",
+      "name": "Geldmuseum",
+      "kind": "museum",
+      "address": "Wilhelm-Epstein-Straße 14",
+      "latitude": 50.135775,
+      "longitude": 8.66182
+    },
+    {
+      "id": "way/53798956",
+      "name": "Gerechtigkeitsbrunnen",
+      "kind": "attraction",
+      "latitude": 50.110424,
+      "longitude": 8.682143
+    },
+    {
+      "id": "way/174637354",
+      "name": "Glockenturm der Alten Nikolaikirche",
+      "kind": "attraction",
+      "latitude": 50.110041,
+      "longitude": 8.682474
+    },
+    {
+      "id": "way/174501393",
+      "name": "Goethe-Haus",
+      "kind": "attraction",
+      "address": "Großer Hirschgraben 23-25",
+      "latitude": 50.111212,
+      "longitude": 8.677559
+    },
+    {
+      "id": "way/43837374",
+      "name": "Goetheturm",
+      "kind": "attraction",
+      "latitude": 50.088993,
+      "longitude": 8.711373
+    },
+    {
+      "id": "way/4751997",
+      "name": "Grüneburgpark",
+      "kind": "park",
+      "latitude": 50.12719,
+      "longitude": 8.660877
+    },
+    {
+      "id": "way/40692841",
+      "name": "Gustavsburgplatz",
+      "kind": "park",
+      "latitude": 50.101166,
+      "longitude": 8.629813
+    },
+    {
+      "id": "way/164182183",
+      "name": "Günthersburgpark",
+      "kind": "park",
+      "latitude": 50.130395,
+      "longitude": 8.703215
+    },
+    {
+      "id": "way/131722213",
+      "name": "Hafenpark",
+      "kind": "park",
+      "latitude": 50.108142,
+      "longitude": 8.707741
+    },
+    {
+      "id": "node/292417543",
+      "name": "Harmonie",
+      "kind": "cinema",
+      "address": "Dreieichstraße 54",
+      "latitude": 50.103497,
+      "longitude": 8.690886
+    },
+    {
+      "id": "way/27769650",
+      "name": "Hauptwache",
+      "kind": "attraction",
+      "address": "An der Hauptwache 15",
+      "latitude": 50.113492,
+      "longitude": 8.678734
+    },
+    {
+      "id": "way/174500420",
+      "name": "Haus Wertheym",
+      "kind": "attraction",
+      "address": "Fahrtor 1",
+      "latitude": 50.109461,
+      "longitude": 8.681922
+    },
+    {
+      "id": "node/3881552074",
+      "name": "Haus der Stadtgeschichte",
+      "kind": "museum",
+      "address": "Herrnstraße 61",
+      "latitude": 50.108305,
+      "longitude": 8.761578
+    },
+    {
+      "id": "way/114711252",
+      "name": "Heimatmuseum Seckbach",
+      "kind": "museum",
+      "address": "Wilhelmshöher Straße 126",
+      "latitude": 50.143381,
+      "longitude": 8.726324
+    },
+    {
+      "id": "node/5420844046",
+      "name": "Historische Eisenbahn Frankfurt",
+      "kind": "museum",
+      "address": "Intzestraße 39",
+      "latitude": 50.115461,
+      "longitude": 8.729886
+    },
+    {
+      "id": "node/2547104680",
+      "name": "Historisches Museum Frankfurt",
+      "kind": "museum",
+      "address": "Fahrtor 2",
+      "latitude": 50.109603,
+      "longitude": 8.682443
+    },
+    {
+      "id": "way/968095863",
+      "name": "Holbeinsteg",
+      "kind": "attraction",
+      "latitude": 50.104114,
+      "longitude": 8.671725
+    },
+    {
+      "id": "way/11651042",
+      "name": "Holzhausenschlösschen",
+      "kind": "attraction",
+      "address": "Justinianstraße 5",
+      "latitude": 50.12618,
+      "longitude": 8.67917
+    },
+    {
+      "id": "way/4938195",
+      "name": "Huthpark",
+      "kind": "park",
+      "latitude": 50.144084,
+      "longitude": 8.714712
+    },
+    {
+      "id": "node/6882184609",
+      "name": "Ikonen-Museum",
+      "kind": "museum",
+      "latitude": 50.106755,
+      "longitude": 8.688
+    },
+    {
+      "id": "way/336881629",
+      "name": "Isenburger Schloss",
+      "kind": "attraction",
+      "address": "Schloßstraße 66",
+      "latitude": 50.107888,
+      "longitude": 8.764801
+    },
+    {
+      "id": "way/265793228",
+      "name": "Jüdisches Museum Frankfurt",
+      "kind": "museum",
+      "address": "Bertha-Pappenheim-Platz 1",
+      "latitude": 50.107218,
+      "longitude": 8.674242
+    },
+    {
+      "id": "node/10587495568",
+      "name": "Kai Middendorff Galerie",
+      "kind": "gallery",
+      "address": "Niddastraße 84",
+      "latitude": 50.108391,
+      "longitude": 8.659419
+    },
+    {
+      "id": "way/11018815",
+      "name": "Kaiserdom St. Bartholomäus",
+      "kind": "attraction",
+      "address": "Domplatz 1",
+      "latitude": 50.110674,
+      "longitude": 8.68535
+    },
+    {
+      "id": "node/34378270",
+      "name": "Kaiserpfalz franconofurd",
+      "kind": "attraction",
+      "latitude": 50.110556,
+      "longitude": 8.684301
+    },
+    {
+      "id": "relation/1126033",
+      "name": "Karmeliterkloster",
+      "kind": "attraction",
+      "address": "Karmelitergasse 1",
+      "latitude": 50.109132,
+      "longitude": 8.678134
+    },
+    {
+      "id": "way/28426081",
+      "name": "Katharinenkirche",
+      "kind": "attraction",
+      "address": "Zeil 131",
+      "latitude": 50.113192,
+      "longitude": 8.679411
+    },
+    {
+      "id": "node/4730094869",
+      "name": "Kellertheater Frankfurt",
+      "kind": "venue",
+      "latitude": 50.109624,
+      "longitude": 8.689493
+    },
+    {
+      "id": "node/1745261273",
+      "name": "Kino des DFF",
+      "kind": "cinema",
+      "address": "Schaumainkai 41",
+      "latitude": 50.105123,
+      "longitude": 8.677707
+    },
+    {
+      "id": "way/53567953",
+      "name": "Kirche St. Leonhard",
+      "kind": "attraction",
+      "address": "Am Leonhardstor 25",
+      "latitude": 50.108908,
+      "longitude": 8.680159
+    },
+    {
+      "id": "way/449377753",
+      "name": "Kleinmarkthalle",
+      "kind": "market",
+      "address": "Hasengasse 5-7",
+      "latitude": 50.112738,
+      "longitude": 8.683087
+    },
+    {
+      "id": "node/513608137",
+      "name": "Klingspor Museum",
+      "kind": "museum",
+      "address": "Herrnstraße 80",
+      "latitude": 50.107786,
+      "longitude": 8.761161
+    },
+    {
+      "id": "way/68970488",
+      "name": "Kuhhirtenturm (Elefant)",
+      "kind": "attraction",
+      "latitude": 50.106693,
+      "longitude": 8.689714
+    },
+    {
+      "id": "way/147949892",
+      "name": "Kulturhaus Frankfurt die katakombe",
+      "kind": "venue",
+      "address": "Pfingstweidstraße 2",
+      "latitude": 50.11563,
+      "longitude": 8.695965
+    },
+    {
+      "id": "node/534311521",
+      "name": "Kulturprojekt 21 e.V.",
+      "kind": "venue",
+      "address": "Bachmannstraße 2-4",
+      "latitude": 50.131444,
+      "longitude": 8.626189
+    },
+    {
+      "id": "node/5241032056",
+      "name": "Landungsbrücken Frankfurt",
+      "kind": "venue",
+      "address": "Gutleutstraße 294",
+      "latitude": 50.098081,
+      "longitude": 8.646572
+    },
+    {
+      "id": "way/42254763",
+      "name": "Leinwandhaus",
+      "kind": "attraction",
+      "address": "Weckmarkt 17",
+      "latitude": 50.110095,
+      "longitude": 8.685242
+    },
+    {
+      "id": "way/36730042",
+      "name": "Licht- und Luftbad Niederrad",
+      "kind": "park",
+      "latitude": 50.093382,
+      "longitude": 8.645437
+    },
+    {
+      "id": "way/292558811",
+      "name": "Liebfrauenbrunnen",
+      "kind": "attraction",
+      "latitude": 50.112676,
+      "longitude": 8.681436
+    },
+    {
+      "id": "way/49842069",
+      "name": "Liebfrauenkirche",
+      "kind": "attraction",
+      "latitude": 50.11305,
+      "longitude": 8.681439
+    },
+    {
+      "id": "node/144349808",
+      "name": "Liebieghaus Skulpturensammlung",
+      "kind": "museum",
+      "address": "Schaumainkai 71",
+      "latitude": 50.101665,
+      "longitude": 8.671748
+    },
+    {
+      "id": "node/4937644421",
+      "name": "Literaturhaus",
+      "kind": "library",
+      "address": "Schöne Aussicht 2",
+      "latitude": 50.10939,
+      "longitude": 8.6931
+    },
+    {
+      "id": "way/8076022",
+      "name": "Lohrberg",
+      "kind": "park",
+      "latitude": 50.150632,
+      "longitude": 8.72869
+    },
+    {
+      "id": "way/1128065306",
+      "name": "Main Bad Bornheim",
+      "kind": "sports",
+      "address": "Am Bornheimer Hang 2",
+      "latitude": 50.125274,
+      "longitude": 8.720679
+    },
+    {
+      "id": "way/759406434",
+      "name": "Mal Seh'n",
+      "kind": "cinema",
+      "address": "Adlerflychtstraße 6 H",
+      "latitude": 50.124035,
+      "longitude": 8.685652
+    },
+    {
+      "id": "way/4749533",
+      "name": "Miquelanlage",
+      "kind": "park",
+      "latitude": 50.133859,
+      "longitude": 8.659536
+    },
+    {
+      "id": "node/484793424",
+      "name": "Mousonturm",
+      "kind": "venue",
+      "address": "Waldschmidtstraße 4",
+      "latitude": 50.119215,
+      "longitude": 8.698835
+    },
+    {
+      "id": "node/144343388",
+      "name": "Museum Angewandte Kunst",
+      "kind": "museum",
+      "address": "Schaumainkai 17",
+      "latitude": 50.106266,
+      "longitude": 8.680947
+    },
+    {
+      "id": "node/7427950218",
+      "name": "Museum Giersch der Goethe-Universität",
+      "kind": "museum",
+      "address": "Schaumainkai 83",
+      "latitude": 50.101376,
+      "longitude": 8.67023
+    },
+    {
+      "id": "node/1853549297",
+      "name": "Museum Judengasse",
+      "kind": "museum",
+      "address": "Battonnstraße 47",
+      "latitude": 50.112336,
+      "longitude": 8.688558
+    },
+    {
+      "id": "way/35216115",
+      "name": "Museum MMK",
+      "kind": "museum",
+      "address": "Domstraße 10",
+      "latitude": 50.111985,
+      "longitude": 8.685018
+    },
+    {
+      "id": "node/4292738515",
+      "name": "Museum für Kommunikation",
+      "kind": "museum",
+      "latitude": 50.104377,
+      "longitude": 8.675871
+    },
+    {
+      "id": "way/96311770",
+      "name": "Mühlbergpark",
+      "kind": "park",
+      "latitude": 50.100288,
+      "longitude": 8.699394
+    },
+    {
+      "id": "way/55456112",
+      "name": "Nebbiensches Gartenhaus",
+      "kind": "museum",
+      "latitude": 50.117519,
+      "longitude": 8.676439
+    },
+    {
+      "id": "way/5184368",
+      "name": "Neuer Rebstockpark",
+      "kind": "park",
+      "latitude": 50.111129,
+      "longitude": 8.623995
+    },
+    {
+      "id": "way/165636449",
+      "name": "Nizza",
+      "kind": "park",
+      "latitude": 50.106962,
+      "longitude": 8.674911
+    },
+    {
+      "id": "way/4799843",
+      "name": "Obermainanlage",
+      "kind": "park",
+      "latitude": 50.111321,
+      "longitude": 8.69431
+    },
+    {
+      "id": "node/1685691369",
+      "name": "Oper Frankfurt",
+      "kind": "venue",
+      "latitude": 50.108329,
+      "longitude": 8.673694
+    },
+    {
+      "id": "node/155485401",
+      "name": "Orfeos Erben",
+      "kind": "cinema",
+      "latitude": 50.11609,
+      "longitude": 8.644867
+    },
+    {
+      "id": "way/4886946",
+      "name": "Ostpark",
+      "kind": "park",
+      "latitude": 50.119845,
+      "longitude": 8.723027
+    },
+    {
+      "id": "relation/1688621",
+      "name": "Palais Thurn und Taxis",
+      "kind": "attraction",
+      "address": "Thurn-und-Taxis-Platz 1",
+      "latitude": 50.115173,
+      "longitude": 8.679944
+    },
+    {
+      "id": "way/4793541",
+      "name": "Palmengarten",
+      "kind": "park",
+      "latitude": 50.123677,
+      "longitude": 8.655782
+    },
+    {
+      "id": "way/101163499",
+      "name": "Papageno-Theater",
+      "kind": "venue",
+      "address": "Palmengartenstraße 11a",
+      "latitude": 50.121451,
+      "longitude": 8.655011
+    },
+    {
+      "id": "way/149357436",
+      "name": "Paul-Hindemith-Anlage",
+      "kind": "park",
+      "latitude": 50.125869,
+      "longitude": 8.681793
+    },
+    {
+      "id": "way/11526375",
+      "name": "Paulskirche",
+      "kind": "attraction",
+      "address": "Paulsplatz 11",
+      "latitude": 50.111175,
+      "longitude": 8.680712
+    },
+    {
+      "id": "way/39383376",
+      "name": "Portikus",
+      "kind": "museum",
+      "address": "Alte Brücke 2",
+      "latitude": 50.108015,
+      "longitude": 8.687315
+    },
+    {
+      "id": "node/12482354501",
+      "name": "Pupille",
+      "kind": "cinema",
+      "latitude": 50.118519,
+      "longitude": 8.650913
+    },
+    {
+      "id": "way/854437147",
+      "name": "Rennbahnpark",
+      "kind": "park",
+      "latitude": 50.08648,
+      "longitude": 8.653129
+    },
+    {
+      "id": "way/148834018",
+      "name": "Rententurm",
+      "kind": "attraction",
+      "latitude": 50.10922,
+      "longitude": 8.682288
+    },
+    {
+      "id": "way/4783983",
+      "name": "Rothschildpark",
+      "kind": "park",
+      "latitude": 50.117442,
+      "longitude": 8.669689
+    },
+    {
+      "id": "node/34223060",
+      "name": "Römer",
+      "kind": "attraction",
+      "latitude": 50.110468,
+      "longitude": 8.681659
+    },
+    {
+      "id": "way/174500421",
+      "name": "Saalhof",
+      "kind": "attraction",
+      "latitude": 50.109542,
+      "longitude": 8.682947
+    },
+    {
+      "id": "way/174500422",
+      "name": "Saalhofkapelle",
+      "kind": "attraction",
+      "latitude": 50.109424,
+      "longitude": 8.683005
+    },
+    {
+      "id": "node/9340874741",
+      "name": "Schauspiel Frankfurt",
+      "kind": "venue",
+      "latitude": 50.108562,
+      "longitude": 8.674478
+    },
+    {
+      "id": "way/689507214",
+      "name": "Schirn Kunsthalle",
+      "kind": "museum",
+      "address": "Saalgasse 20",
+      "latitude": 50.110263,
+      "longitude": 8.683836
+    },
+    {
+      "id": "way/8662962",
+      "name": "Seehofpark",
+      "kind": "park",
+      "latitude": 50.096197,
+      "longitude": 8.704686
+    },
+    {
+      "id": "way/30119021",
+      "name": "Senckenberg Naturmuseum",
+      "kind": "museum",
+      "address": "Senckenberganlage 25",
+      "latitude": 50.117542,
+      "longitude": 8.65129
+    },
+    {
+      "id": "way/4756592",
+      "name": "Sinaipark",
+      "kind": "park",
+      "latitude": 50.145387,
+      "longitude": 8.672534
+    },
+    {
+      "id": "way/4934078",
+      "name": "Solmspark",
+      "kind": "park",
+      "latitude": 50.121858,
+      "longitude": 8.612228
+    },
+    {
+      "id": "way/41412377",
+      "name": "Sommerhoffpark",
+      "kind": "park",
+      "latitude": 50.096726,
+      "longitude": 8.648593
+    },
+    {
+      "id": "relation/531452",
+      "name": "Sportcampus Ginnheim Institut für Sportwissenschaften",
+      "kind": "sports",
+      "address": "Ginnheimer Landstraße 39",
+      "latitude": 50.131447,
+      "longitude": 8.642665
+    },
+    {
+      "id": "way/1413062002",
+      "name": "Stadionbad",
+      "kind": "sports",
+      "latitude": 50.07068,
+      "longitude": 8.650863
+    },
+    {
+      "id": "node/2861549881",
+      "name": "Stadtbibliothek Offenbach",
+      "kind": "library",
+      "address": "Herrnstraße 84",
+      "latitude": 50.108044,
+      "longitude": 8.76105
+    },
+    {
+      "id": "node/302803336",
+      "name": "Stalburg Theater",
+      "kind": "venue",
+      "address": "Glauburgstraße 80",
+      "latitude": 50.1266,
+      "longitude": 8.683722
+    },
+    {
+      "id": "way/174825000",
+      "name": "Staufenmauer",
+      "kind": "attraction",
+      "latitude": 50.113538,
+      "longitude": 8.68675
+    },
+    {
+      "id": "way/72471247",
+      "name": "Steinernes Haus",
+      "kind": "attraction",
+      "address": "Markt 44",
+      "latitude": 50.110772,
+      "longitude": 8.682792
+    },
+    {
+      "id": "node/715551908",
+      "name": "Struwwelpeter-Museum",
+      "kind": "museum",
+      "address": "Hinter dem Lämmchen 2-4",
+      "latitude": 50.111005,
+      "longitude": 8.683741
+    },
+    {
+      "id": "node/144346893",
+      "name": "Städel Museum",
+      "kind": "museum",
+      "address": "Schaumainkai 63",
+      "latitude": 50.103295,
+      "longitude": 8.673858
+    },
+    {
+      "id": "relation/1129917",
+      "name": "Städtische Bühnen Frankfurt",
+      "kind": "venue",
+      "latitude": 50.108319,
+      "longitude": 8.674204
+    },
+    {
+      "id": "node/294761133",
+      "name": "Städtische Zentralbibliothek",
+      "kind": "library",
+      "address": "Hasengasse 4",
+      "latitude": 50.11315,
+      "longitude": 8.68433
+    },
+    {
+      "id": "way/270071382",
+      "name": "TGS Vorwärts Frankfurt",
+      "kind": "sports",
+      "latitude": 50.118737,
+      "longitude": 8.61234
+    },
+    {
+      "id": "way/172794275",
+      "name": "Talberg Museum",
+      "kind": "museum",
+      "address": "Ludwigstraße 151",
+      "latitude": 50.108993,
+      "longitude": 8.750921
+    },
+    {
+      "id": "relation/6551446",
+      "name": "Taunusanlage",
+      "kind": "park",
+      "latitude": 50.112921,
+      "longitude": 8.670461
+    }
+  ]
+}

@@ -29,6 +29,12 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  test "the privacy page names the company that controls the data" do
+    get "/privacy"
+    assert_includes css_select("article.legal_prose").text.squish, "PubHealthcare, org.nr 924 920 300, Kanalveien 10, 5068 Bergen"
+  end
+
   # /offline is what the service worker serves with no connection. It answered
   # 500 in all three apps, because `render partial: "shared/offline_page",
   # layout: "application"` asks for a partial layout none of them has. The

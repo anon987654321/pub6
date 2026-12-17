@@ -44,7 +44,8 @@ en:
       event: "%b %-d at %H:%M"
   legal:
     site_id_label: TradeDoubler Site ID
-    company_owner: Brgen is owned by PubHealthcare.
+    company_owner: Brgen is owned by PubHealthcare, Norwegian company number 924 920 300.
+    controller: PubHealthcare, Norwegian company number 924 920 300, Kanalveien 10, 5068 Bergen, Norway
     company_address: Kanalveien 10, 5068 Bergen, Norway
   app:
     name: Brgen

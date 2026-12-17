@@ -18,37 +18,15 @@ namespace :brgen do
     end
   end
 
-  desc "Read-only audit of historical synthetic seed accounts and linked content"
-  task demo_audit: :environment do
-    handles = Brgen::BergenDemoSeeder::USERS.map(&:last)
-    candidates = User.where(username: handles)
-                     .or(User.where("LOWER(email_address) LIKE ?", "seed%@%"))
-    user_ids = candidates.distinct.pluck(:id)
-
-    puts "candidate synthetic identities: #{user_ids.size}"
-    puts "candidate usernames: #{candidates.order(:username).distinct.pluck(:username).join(', ')}"
-    puts "posts: #{Post.where(user_id: user_ids).count}"
-    puts "comments: #{Comment.where(user_id: user_ids).count}"
-
-    if defined?(Dating::Profile) && Dating::Profile.table_exists?
-      puts "dating profiles: #{Dating::Profile.where(user_id: user_ids).count}"
+  desc "Count seeded residents and posts in this database; APPLY=1 takes them down"
+  task synthetic_content: :environment do
+    ActsAsTenant.without_tenant do
+      synthetic = Brgen::SyntheticContent.new
+      apply = ENV["APPLY"] == "1"
+      found = apply ? synthetic.remove! : synthetic.counts
+      puts "#{apply ? "removed" : "found"}: #{found.map { |kind, count| "#{kind}=#{count}" }.join(" ")}"
+      puts "Dry run. APPLY=1 hides the accounts for 30 days before erasure and takes their posts down." unless apply
     end
-
-    if defined?(Marketplace::Listing) && Marketplace::Listing.table_exists?
-      listings = Marketplace::Listing.where(user_id: user_ids)
-      puts "listings: #{listings.count}"
-      if listings.column_names.include?("views_count")
-        puts "listings with nonzero view counts: #{listings.where.not(views_count: 0).count}"
-      end
-    end
-
-    if defined?(Playlist::Playlist) && Playlist::Playlist.table_exists?
-      playlists = Playlist::Playlist.where(user_id: user_ids)
-      puts "playlists: #{playlists.count}"
-      puts "playlists with historical 428 play count: #{playlists.where(plays_count: 428).count}"
-    end
-
-    puts "READ ONLY: matches are candidates, not proof. No records were changed."
   end
 
   namespace :demo_media do

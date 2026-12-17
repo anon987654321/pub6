@@ -8,6 +8,7 @@
 
     <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "maps-places-list",
                                                     sentinel_id: "maps-places-sentinel" %>
+    <%= render "maps/places/openstreetmap_credit" if @places.any? { |place| place.source == Brgen::CityPlaces::SOURCE } %>
   <% end %>
 <% else %>
   <%= render "shared/empty_state",

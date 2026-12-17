@@ -2,9 +2,8 @@
 
 module Shared
   module BuildInfoHelper
-    def app_version
-      ENV["APP_VERSION"].presence || "development"
-    end
+    # Nil when the release carries no version number; the revision names it.
+    def app_version = ENV["APP_VERSION"].presence
 
     def app_revision
       if Rails.application.respond_to?(:revision)

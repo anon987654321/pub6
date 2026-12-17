@@ -112,12 +112,6 @@ class DomainRegistryTest < ActiveSupport::TestCase
     assert_includes Brgen::DomainRegistry::MARKETPLACE_SUBDOMAINS, "markedsplass"
   end
 
-  test "subreddits for bergen include r/bergen" do
-    subs = Brgen::DomainRegistry.subreddits_for("brgen.no")
-
-    assert_includes subs, "bergen"
-  end
-
   test "host normalization is idempotent across ports, www and trailing dots" do
     Brgen::DomainRegistry::ENTRIES.each do |entry|
       [

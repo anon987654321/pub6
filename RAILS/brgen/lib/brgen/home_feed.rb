@@ -74,8 +74,6 @@ module Brgen
           following_with_city_popular(user)
         elsif following?(feed:) && authenticated
           ranked ? user.timeline_posts.hot : user.timeline_posts.fresh
-        elsif !authenticated && Brgen::DemoFeed.available?
-          ranked ? Brgen::DemoFeed.hot : Brgen::DemoFeed.fresh
         else
           ranked ? Post.hot : Post.fresh
         end

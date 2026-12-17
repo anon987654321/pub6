@@ -594,25 +594,3 @@ if (bergen = City.find_by(domain: 'brgen.no')) && !ENV['SKIP_BERGEN_DEMO']
   track_count = playlist&.tracks&.count.to_i
   puts "Bergen demo: #{Post.where(city: bergen).count} posts, #{Dating::Profile.joins(:user).where(users: { city_id: bergen.id }).count} dating profiles, #{track_count} Radio Bergen tracks"
 end
-
-# Optional web-augmented fictive seeds using Ferrum + vision LLM (see lib/tasks/{reddit,x}.rake)
-# Requires OPENROUTER_API_KEY. Per-city: rake scrape:reddit_seed[brgen.no] or scrape:reddit_seed[lsangeles.com]
-# then fictivize/anonymize into Posts, Takeaway, Marketplace etc. for more "real" seed data.
-# Usage: SEED_FROM_WEB=1 OPENROUTER_API_KEY=... bin/rails db:seed
-# Or run standalone: rake scrape:reddit_seed scrape:x_seed
-if ENV['SEED_FROM_WEB'] && ENV['OPENROUTER_API_KEY']
-  puts "\nAugmenting with web-scraped fictive data via Ferrum (reddit + x)..."
-  begin
-    Rake::Task['scrape:reddit_seed'].invoke
-  rescue StandardError => e
-    puts "  reddit_seed skipped: #{e.message}"
-  end
-  begin
-    Rake::Task['scrape:x_seed'].invoke
-  rescue StandardError => e
-    puts "  x_seed skipped: #{e.message}"
-  end
-  # Optional additional for maps/messages if not covered in rakes
-  puts '  (Maps and messages can be augmented via local posts or additional rakes.)'
-  puts 'Web-augmented seeding complete.'
-end

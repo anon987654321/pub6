@@ -113,13 +113,3 @@ end
 
 ApplicationRecord.strict_loading_by_default = was_strict
 ActiveJob::Base.queue_adapter = seed_job_adapter
-
-if ENV["SEED_FROM_WEB"] && ENV["OPENROUTER_API_KEY"]
-  puts "\nAugmenting Amber with web-scraped fashion data via Ferrum..."
-  begin
-    Rake::Task["scrape:fashion_seed"].invoke
-  rescue StandardError => e
-    puts "  fashion_seed skipped: #{e.message}"
-  end
-  puts "  (Creates Items, Outfits, Posts from Reddit fashion subs like femalefashionadvice.)"
-end

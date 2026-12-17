@@ -1,0 +1,791 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "node/3952113225",
+      "name": "Anna af Sand",
+      "kind": "attraction",
+      "latitude": 58.971956,
+      "longitude": 5.7454
+    },
+    {
+      "id": "node/14088177256",
+      "name": "Apex Golf Hinna Park",
+      "kind": "sports",
+      "latitude": 58.919245,
+      "longitude": 5.733945
+    },
+    {
+      "id": "node/14082250974",
+      "name": "Apex Golf Smedvigkvartalet",
+      "kind": "sports",
+      "latitude": 58.973189,
+      "longitude": 5.722413
+    },
+    {
+      "id": "way/91521852",
+      "name": "Arkeologisk museum",
+      "kind": "museum",
+      "latitude": 58.963297,
+      "longitude": 5.730116
+    },
+    {
+      "id": "way/547774648",
+      "name": "BGE Contemporary Art Projects AS",
+      "kind": "venue",
+      "latitude": 58.965547,
+      "longitude": 5.728756
+    },
+    {
+      "id": "node/10217053461",
+      "name": "Besøkssenter våtmark Jæren",
+      "kind": "museum",
+      "latitude": 58.956066,
+      "longitude": 5.70198
+    },
+    {
+      "id": "relation/7653924",
+      "name": "Bjergstedparken",
+      "kind": "park",
+      "latitude": 58.977059,
+      "longitude": 5.719312
+    },
+    {
+      "id": "way/34061638",
+      "name": "Blidensolskogen",
+      "kind": "park",
+      "latitude": 58.948996,
+      "longitude": 5.683225
+    },
+    {
+      "id": "way/55334591",
+      "name": "Breidablikk",
+      "kind": "museum",
+      "latitude": 58.965618,
+      "longitude": 5.722194
+    },
+    {
+      "id": "relation/8814224",
+      "name": "Byparken",
+      "kind": "park",
+      "latitude": 58.968961,
+      "longitude": 5.734045
+    },
+    {
+      "id": "node/6632754347",
+      "name": "Engøyholmen Kystkultursenter",
+      "kind": "museum",
+      "latitude": 58.981509,
+      "longitude": 5.742921
+    },
+    {
+      "id": "node/14244275803",
+      "name": "Fargegaten",
+      "kind": "attraction",
+      "latitude": 58.972714,
+      "longitude": 5.733113
+    },
+    {
+      "id": "way/685997597",
+      "name": "Feeding the Birds",
+      "kind": "park",
+      "latitude": 58.965221,
+      "longitude": 5.748336
+    },
+    {
+      "id": "node/11049463227",
+      "name": "Galleri B Lassa",
+      "kind": "gallery",
+      "latitude": 58.943063,
+      "longitude": 5.671394
+    },
+    {
+      "id": "node/13799127575",
+      "name": "Gamle Stavanger",
+      "kind": "attraction",
+      "latitude": 58.972142,
+      "longitude": 5.725714
+    },
+    {
+      "id": "node/386674270",
+      "name": "Geografisk hage",
+      "kind": "park",
+      "latitude": 58.93961,
+      "longitude": 5.703075
+    },
+    {
+      "id": "way/32661893",
+      "name": "Gramstadhaugen",
+      "kind": "park",
+      "latitude": 58.971955,
+      "longitude": 5.708755
+    },
+    {
+      "id": "way/32892860",
+      "name": "Hertervigs plass",
+      "kind": "park",
+      "latitude": 58.972286,
+      "longitude": 5.722079
+    },
+    {
+      "id": "node/772067693",
+      "name": "Hetlandshallen",
+      "kind": "sports",
+      "latitude": 58.936548,
+      "longitude": 5.734267
+    },
+    {
+      "id": "node/11710891440",
+      "name": "Hjertelaget idrettshall",
+      "kind": "sports",
+      "latitude": 58.953362,
+      "longitude": 5.735747
+    },
+    {
+      "id": "node/4947498637",
+      "name": "Hundvåg fort",
+      "kind": "attraction",
+      "latitude": 58.997654,
+      "longitude": 5.716796
+    },
+    {
+      "id": "way/709617061",
+      "name": "Hundvåghallen",
+      "kind": "sports",
+      "latitude": 58.995294,
+      "longitude": 5.737665
+    },
+    {
+      "id": "node/6988119651",
+      "name": "Hvalskjelett",
+      "kind": "attraction",
+      "latitude": 58.964727,
+      "longitude": 5.732513
+    },
+    {
+      "id": "node/11169437432",
+      "name": "InterPadel Byfjordparken Stavanger Express",
+      "kind": "sports",
+      "latitude": 58.982248,
+      "longitude": 5.711358
+    },
+    {
+      "id": "node/6632754351",
+      "name": "Jernaldergarden på Ullandhaug",
+      "kind": "museum",
+      "latitude": 58.941466,
+      "longitude": 5.693924
+    },
+    {
+      "id": "way/31899797",
+      "name": "Johan Gjøsteins plass",
+      "kind": "park",
+      "latitude": 58.968561,
+      "longitude": 5.723424
+    },
+    {
+      "id": "node/14143229460",
+      "name": "JuShinKan Aikido",
+      "kind": "sports",
+      "latitude": 58.949835,
+      "longitude": 5.742252
+    },
+    {
+      "id": "node/11710891446",
+      "name": "Kannik skole idrettshall",
+      "kind": "sports",
+      "latitude": 58.964365,
+      "longitude": 5.723651
+    },
+    {
+      "id": "node/6126859453",
+      "name": "Karismahallen",
+      "kind": "sports",
+      "latitude": 58.960607,
+      "longitude": 5.691268
+    },
+    {
+      "id": "relation/8814226",
+      "name": "Kjellandshagen",
+      "kind": "park",
+      "latitude": 58.969042,
+      "longitude": 5.731659
+    },
+    {
+      "id": "node/1513177338",
+      "name": "Klampen",
+      "kind": "viewpoint",
+      "latitude": 58.990116,
+      "longitude": 5.750485
+    },
+    {
+      "id": "way/32655261",
+      "name": "Konserthuset i Stavanger",
+      "kind": "venue",
+      "latitude": 58.976946,
+      "longitude": 5.719871
+    },
+    {
+      "id": "way/46623354",
+      "name": "Kunsthall Stavanger",
+      "kind": "venue",
+      "latitude": 58.962837,
+      "longitude": 5.722285
+    },
+    {
+      "id": "way/202801155",
+      "name": "Kyviksmarka",
+      "kind": "park",
+      "latitude": 58.968613,
+      "longitude": 5.742688
+    },
+    {
+      "id": "way/58047185",
+      "name": "Ledaal",
+      "kind": "museum",
+      "latitude": 58.967142,
+      "longitude": 5.719975
+    },
+    {
+      "id": "relation/13877931",
+      "name": "Ledaalsparken",
+      "kind": "park",
+      "latitude": 58.966765,
+      "longitude": 5.721166
+    },
+    {
+      "id": "way/74170086",
+      "name": "Leirvigtunet park",
+      "kind": "park",
+      "latitude": 58.968987,
+      "longitude": 5.755547
+    },
+    {
+      "id": "way/31713477",
+      "name": "Lendeparken",
+      "kind": "park",
+      "latitude": 58.970475,
+      "longitude": 5.727901
+    },
+    {
+      "id": "node/4223855089",
+      "name": "Liapynten",
+      "kind": "viewpoint",
+      "latitude": 58.933718,
+      "longitude": 5.682021
+    },
+    {
+      "id": "way/168196990",
+      "name": "Lundsneset amfiteater",
+      "kind": "venue",
+      "latitude": 59.011083,
+      "longitude": 5.752986
+    },
+    {
+      "id": "node/11710891431",
+      "name": "Madla idrettspark-ISS",
+      "kind": "sports",
+      "latitude": 58.948998,
+      "longitude": 5.65318
+    },
+    {
+      "id": "node/6632754348",
+      "name": "Misjonsmuseet",
+      "kind": "museum",
+      "latitude": 58.97195,
+      "longitude": 5.71251
+    },
+    {
+      "id": "relation/8435094",
+      "name": "Mosvannet",
+      "kind": "park",
+      "latitude": 58.955831,
+      "longitude": 5.707907
+    },
+    {
+      "id": "way/209370610",
+      "name": "Munkehagen",
+      "kind": "park",
+      "latitude": 58.965129,
+      "longitude": 5.720449
+    },
+    {
+      "id": "way/88610016",
+      "name": "Musikkpaviljongen",
+      "kind": "attraction",
+      "latitude": 58.968945,
+      "longitude": 5.7343
+    },
+    {
+      "id": "relation/11108953",
+      "name": "Møllebukta",
+      "kind": "park",
+      "latitude": 58.942129,
+      "longitude": 5.669785
+    },
+    {
+      "id": "node/451154492",
+      "name": "Norsk Barnemuseum",
+      "kind": "museum",
+      "latitude": 58.964871,
+      "longitude": 5.732971
+    },
+    {
+      "id": "node/373656245",
+      "name": "Norsk Hermetikkmuseum",
+      "kind": "museum",
+      "latitude": 58.972401,
+      "longitude": 5.725168
+    },
+    {
+      "id": "way/31722952",
+      "name": "Norsk Oljemuseum",
+      "kind": "museum",
+      "latitude": 58.973554,
+      "longitude": 5.734823
+    },
+    {
+      "id": "node/6632754354",
+      "name": "Norsk grafisk museum",
+      "kind": "museum",
+      "latitude": 58.972236,
+      "longitude": 5.724697
+    },
+    {
+      "id": "relation/7401359",
+      "name": "Nye Gamlingen",
+      "kind": "sports",
+      "latitude": 58.951736,
+      "longitude": 5.714611
+    },
+    {
+      "id": "way/31764558",
+      "name": "ODEON Stavanger",
+      "kind": "cinema",
+      "latitude": 58.971244,
+      "longitude": 5.733041
+    },
+    {
+      "id": "way/879055828",
+      "name": "Olavkjellå",
+      "kind": "park",
+      "latitude": 58.968311,
+      "longitude": 5.729158
+    },
+    {
+      "id": "node/14256233810",
+      "name": "Padelon",
+      "kind": "sports",
+      "latitude": 58.968661,
+      "longitude": 5.753558
+    },
+    {
+      "id": "node/6319996746",
+      "name": "Parken",
+      "kind": "park",
+      "latitude": 58.936613,
+      "longitude": 5.70586
+    },
+    {
+      "id": "relation/16781874",
+      "name": "Parkveien",
+      "kind": "park",
+      "latitude": 58.968926,
+      "longitude": 5.73263
+    },
+    {
+      "id": "way/1228036993",
+      "name": "Pumptrack",
+      "kind": "sports",
+      "latitude": 59.004409,
+      "longitude": 5.717064
+    },
+    {
+      "id": "node/553643720",
+      "name": "Reidar Berge-museet",
+      "kind": "museum",
+      "latitude": 58.971181,
+      "longitude": 5.738453
+    },
+    {
+      "id": "way/32284945",
+      "name": "Rektor Steens plass",
+      "kind": "park",
+      "latitude": 58.961686,
+      "longitude": 5.730879
+    },
+    {
+      "id": "way/87307631",
+      "name": "Rogaland Teater",
+      "kind": "venue",
+      "latitude": 58.965363,
+      "longitude": 5.732826
+    },
+    {
+      "id": "node/449399627",
+      "name": "Rogaland kunstsenter",
+      "kind": "venue",
+      "latitude": 58.969951,
+      "longitude": 5.739264
+    },
+    {
+      "id": "way/105810306",
+      "name": "Rogaland rideklubb",
+      "kind": "sports",
+      "latitude": 58.923698,
+      "longitude": 5.70373
+    },
+    {
+      "id": "way/31712919",
+      "name": "Rudlå",
+      "kind": "park",
+      "latitude": 58.971393,
+      "longitude": 5.720017
+    },
+    {
+      "id": "way/83597727",
+      "name": "SiS sportssenter",
+      "kind": "sports",
+      "latitude": 58.937071,
+      "longitude": 5.691888
+    },
+    {
+      "id": "way/32930182",
+      "name": "Speidermarka",
+      "kind": "park",
+      "latitude": 58.967355,
+      "longitude": 5.655791
+    },
+    {
+      "id": "way/31651563",
+      "name": "St. Svithuns plass",
+      "kind": "park",
+      "latitude": 58.963494,
+      "longitude": 5.724226
+    },
+    {
+      "id": "node/6307250509",
+      "name": "Staudehagen",
+      "kind": "park",
+      "latitude": 58.940321,
+      "longitude": 5.702092
+    },
+    {
+      "id": "way/468654393",
+      "name": "Stavanger Botanisk Hage",
+      "kind": "park",
+      "latitude": 58.939986,
+      "longitude": 5.702986
+    },
+    {
+      "id": "node/1526183625",
+      "name": "Stavanger Idrettsklinikk",
+      "kind": "sports",
+      "latitude": 58.949928,
+      "longitude": 5.742259
+    },
+    {
+      "id": "way/91521853",
+      "name": "Stavanger Museum",
+      "kind": "museum",
+      "latitude": 58.964656,
+      "longitude": 5.732975
+    },
+    {
+      "id": "node/2819530780",
+      "name": "Stavanger Roklub",
+      "kind": "sports",
+      "latitude": 58.966349,
+      "longitude": 5.656034
+    },
+    {
+      "id": "node/571732525",
+      "name": "Stavanger bibliotek og kulturhus, Madla bibliotekfilial",
+      "kind": "library",
+      "latitude": 58.952373,
+      "longitude": 5.680039
+    },
+    {
+      "id": "way/88626961",
+      "name": "Stavanger botaniske hage",
+      "kind": "park",
+      "latitude": 58.937947,
+      "longitude": 5.704288
+    },
+    {
+      "id": "way/35548422",
+      "name": "Stavanger idrettshall",
+      "kind": "sports",
+      "latitude": 58.95428,
+      "longitude": 5.700542
+    },
+    {
+      "id": "way/87989792",
+      "name": "Stavanger kunstmuseum",
+      "kind": "museum",
+      "latitude": 58.954819,
+      "longitude": 5.703364
+    },
+    {
+      "id": "way/87895640",
+      "name": "Stavanger maritime museum",
+      "kind": "museum",
+      "latitude": 58.970542,
+      "longitude": 5.728709
+    },
+    {
+      "id": "node/11733347078",
+      "name": "Stavanger rideklubb",
+      "kind": "sports",
+      "latitude": 58.954312,
+      "longitude": 5.668497
+    },
+    {
+      "id": "way/35548927",
+      "name": "Stavanger tennishall",
+      "kind": "sports",
+      "latitude": 58.953852,
+      "longitude": 5.697868
+    },
+    {
+      "id": "way/85904154",
+      "name": "Stavanger turnhall",
+      "kind": "sports",
+      "latitude": 58.955243,
+      "longitude": 5.691981
+    },
+    {
+      "id": "way/91620495",
+      "name": "Stavangeren",
+      "kind": "venue",
+      "latitude": 58.967597,
+      "longitude": 5.736553
+    },
+    {
+      "id": "node/912039991",
+      "name": "Storhaug",
+      "kind": "sports",
+      "latitude": 58.959348,
+      "longitude": 5.757243
+    },
+    {
+      "id": "way/32774946",
+      "name": "Storhaug idrettshall",
+      "kind": "sports",
+      "latitude": 58.959125,
+      "longitude": 5.757198
+    },
+    {
+      "id": "node/12105768701",
+      "name": "Storhaug rideklubb",
+      "kind": "sports",
+      "latitude": 58.956267,
+      "longitude": 5.754823
+    },
+    {
+      "id": "way/31755485",
+      "name": "Storhaugmarka",
+      "kind": "park",
+      "latitude": 58.962981,
+      "longitude": 5.749026
+    },
+    {
+      "id": "node/5654732860",
+      "name": "Svanebroen",
+      "kind": "attraction",
+      "latitude": 58.968381,
+      "longitude": 5.6676
+    },
+    {
+      "id": "way/42047830",
+      "name": "Sven Oftedals plass",
+      "kind": "park",
+      "latitude": 58.966286,
+      "longitude": 5.737897
+    },
+    {
+      "id": "node/361685563",
+      "name": "Sverd i fjell",
+      "kind": "attraction",
+      "latitude": 58.941369,
+      "longitude": 5.671899
+    },
+    {
+      "id": "way/31764610",
+      "name": "Sølvberget (Bibliotek og Kulturhus)",
+      "kind": "venue",
+      "latitude": 58.971431,
+      "longitude": 5.73335
+    },
+    {
+      "id": "node/354927694",
+      "name": "Sølvberget Bibliotek",
+      "kind": "library",
+      "latitude": 58.971496,
+      "longitude": 5.733819
+    },
+    {
+      "id": "way/41955099",
+      "name": "Sølvbergtorget",
+      "kind": "park",
+      "latitude": 58.971298,
+      "longitude": 5.734389
+    },
+    {
+      "id": "node/11728280450",
+      "name": "Sørmarka Arena curlinghall",
+      "kind": "sports",
+      "latitude": 58.939081,
+      "longitude": 5.721359
+    },
+    {
+      "id": "node/11710891374",
+      "name": "Tasta svømmehall",
+      "kind": "sports",
+      "latitude": 58.979068,
+      "longitude": 5.703119
+    },
+    {
+      "id": "way/54216557",
+      "name": "Tastahallen",
+      "kind": "sports",
+      "latitude": 58.978985,
+      "longitude": 5.702722
+    },
+    {
+      "id": "node/947391912",
+      "name": "Tastarustå",
+      "kind": "sports",
+      "latitude": 58.985518,
+      "longitude": 5.692621
+    },
+    {
+      "id": "way/87325836",
+      "name": "Tastarustå idrettshall",
+      "kind": "sports",
+      "latitude": 58.985402,
+      "longitude": 5.692201
+    },
+    {
+      "id": "node/9422052016",
+      "name": "Tastavarden fjellhall",
+      "kind": "sports",
+      "latitude": 58.987712,
+      "longitude": 5.675593
+    },
+    {
+      "id": "way/106974081",
+      "name": "Tivolifjellet",
+      "kind": "park",
+      "latitude": 58.967488,
+      "longitude": 5.730615
+    },
+    {
+      "id": "way/89084046",
+      "name": "Toppform treningssenter",
+      "kind": "sports",
+      "latitude": 58.989816,
+      "longitude": 5.686694
+    },
+    {
+      "id": "node/1540727265",
+      "name": "Trimeriet",
+      "kind": "sports",
+      "latitude": 58.945938,
+      "longitude": 5.744542
+    },
+    {
+      "id": "way/32481678",
+      "name": "Trollskogen",
+      "kind": "park",
+      "latitude": 59.000729,
+      "longitude": 5.712492
+    },
+    {
+      "id": "way/154235474",
+      "name": "Ullandhaugtårnet",
+      "kind": "viewpoint",
+      "latitude": 58.940431,
+      "longitude": 5.706648
+    },
+    {
+      "id": "node/2094150216",
+      "name": "Underground Gallery",
+      "kind": "gallery",
+      "latitude": 58.972056,
+      "longitude": 5.734307
+    },
+    {
+      "id": "node/459432534",
+      "name": "Universitetsbibliotek",
+      "kind": "library",
+      "latitude": 58.938242,
+      "longitude": 5.694913
+    },
+    {
+      "id": "node/6307250510",
+      "name": "Urtehagen",
+      "kind": "park",
+      "latitude": 58.940018,
+      "longitude": 5.702021
+    },
+    {
+      "id": "way/31764434",
+      "name": "Valberget",
+      "kind": "park",
+      "latitude": 58.972074,
+      "longitude": 5.731088
+    },
+    {
+      "id": "node/354927391",
+      "name": "Valbergtårnet",
+      "kind": "viewpoint",
+      "latitude": 58.971941,
+      "longitude": 5.731286
+    },
+    {
+      "id": "way/41441779",
+      "name": "Vestlandske Skolemuseum",
+      "kind": "museum",
+      "latitude": 58.943852,
+      "longitude": 5.745389
+    },
+    {
+      "id": "way/36163262",
+      "name": "Vikinghallen",
+      "kind": "sports",
+      "latitude": 58.956375,
+      "longitude": 5.697424
+    },
+    {
+      "id": "node/265995037",
+      "name": "Vålandspibå",
+      "kind": "viewpoint",
+      "latitude": 58.957249,
+      "longitude": 5.728597
+    },
+    {
+      "id": "way/32897992",
+      "name": "Vår Energi Arena Sørmarka",
+      "kind": "sports",
+      "latitude": 58.939403,
+      "longitude": 5.721781
+    },
+    {
+      "id": "way/31561101",
+      "name": "Vår Frue plass",
+      "kind": "park",
+      "latitude": 58.967873,
+      "longitude": 5.740501
+    },
+    {
+      "id": "way/94373346",
+      "name": "Ynglingehallen",
+      "kind": "sports",
+      "latitude": 58.957925,
+      "longitude": 5.696459
+    }
+  ]
+}

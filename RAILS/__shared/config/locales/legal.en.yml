@@ -13,6 +13,8 @@
 # "", so the sentences read exactly as they did.
 en:
   legal:
+    # An app that names its company overrides this.
+    controller: the operator of this site
     feedback: "Give feedback"
     updated_on_html: Last updated %{date}
     related_pages: Other legal pages
@@ -76,8 +78,7 @@ en:
     privacy_page:
       heading: Privacy at %{host}
       intro_html: This policy explains what we collect, why, and the rights you have.
-        The controller is the operator of this site. There is no registered company
-        number on file for the service. Questions go to %{contact}.
+        The controller is %{controller}. Questions go to %{contact}.
       collect_heading: What we collect
       account_item_html: "<strong>Account</strong>: your email and chosen display
         name at sign-up. Passwords are stored only as a salted hash."

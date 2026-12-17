@@ -1,0 +1,1138 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "relation/1879842",
+      "name": "10 Downing Street",
+      "kind": "attraction",
+      "address": "Downing Street 10",
+      "latitude": 51.503499,
+      "longitude": -0.127554
+    },
+    {
+      "id": "node/5568763423",
+      "name": "221B Baker Street",
+      "kind": "attraction",
+      "address": "Baker Street",
+      "latitude": 51.523388,
+      "longitude": -0.158237
+    },
+    {
+      "id": "node/13849155689",
+      "name": "ARTE DELUX",
+      "kind": "gallery",
+      "address": "Laurence Pountney Hill",
+      "latitude": 51.510875,
+      "longitude": -0.088776
+    },
+    {
+      "id": "node/6970472925",
+      "name": "Abbey Road Crossing",
+      "kind": "attraction",
+      "latitude": 51.532057,
+      "longitude": -0.177329
+    },
+    {
+      "id": "way/396544249",
+      "name": "Abbey Road Studios",
+      "kind": "attraction",
+      "address": "Abbey Road 3",
+      "latitude": 51.531997,
+      "longitude": -0.178218
+    },
+    {
+      "id": "way/110085233",
+      "name": "Abdus Salam Library",
+      "kind": "library",
+      "latitude": 51.498232,
+      "longitude": -0.178201
+    },
+    {
+      "id": "way/1415630048",
+      "name": "Ada Salter Garden",
+      "kind": "park",
+      "latitude": 51.494718,
+      "longitude": -0.055892
+    },
+    {
+      "id": "way/248170299",
+      "name": "Addington Square",
+      "kind": "park",
+      "latitude": 51.481037,
+      "longitude": -0.092261
+    },
+    {
+      "id": "way/313005904",
+      "name": "Adelphi Theatre",
+      "kind": "venue",
+      "address": "Strand 409-412",
+      "latitude": 51.510239,
+      "longitude": -0.123192
+    },
+    {
+      "id": "way/148386208",
+      "name": "Aldwych Theatre",
+      "kind": "venue",
+      "address": "Aldwych",
+      "latitude": 51.513071,
+      "longitude": -0.118817
+    },
+    {
+      "id": "way/27922125",
+      "name": "All Souls Church",
+      "kind": "attraction",
+      "address": "Langham Place",
+      "latitude": 51.518153,
+      "longitude": -0.143026
+    },
+    {
+      "id": "node/299597608",
+      "name": "Almeida Theatre",
+      "kind": "venue",
+      "latitude": 51.53944,
+      "longitude": -0.103076
+    },
+    {
+      "id": "way/840740386",
+      "name": "Altab Ali Park",
+      "kind": "park",
+      "latitude": 51.516187,
+      "longitude": -0.068505
+    },
+    {
+      "id": "way/149173451",
+      "name": "Ambassadors",
+      "kind": "venue",
+      "address": "West Street",
+      "latitude": 51.513041,
+      "longitude": -0.127839
+    },
+    {
+      "id": "node/12546753235",
+      "name": "Anaesthesia Heritage Centre",
+      "kind": "museum",
+      "address": "Portland Place 21",
+      "latitude": 51.519431,
+      "longitude": -0.145066
+    },
+    {
+      "id": "way/149173453",
+      "name": "Apollo Theatre",
+      "kind": "venue",
+      "address": "Shaftesbury Avenue 31",
+      "latitude": 51.511566,
+      "longitude": -0.133441
+    },
+    {
+      "id": "way/219800264",
+      "name": "Apollo Victoria Theatre",
+      "kind": "venue",
+      "address": "Wilton Road 17",
+      "latitude": 51.495583,
+      "longitude": -0.142563
+    },
+    {
+      "id": "way/120316250",
+      "name": "Apsley House",
+      "kind": "museum",
+      "address": "Piccadilly 149",
+      "latitude": 51.503488,
+      "longitude": -0.151712
+    },
+    {
+      "id": "way/93465391",
+      "name": "Arbour Square Gardens",
+      "kind": "park",
+      "latitude": 51.51428,
+      "longitude": -0.047868
+    },
+    {
+      "id": "way/4260009",
+      "name": "Archbishop's Park",
+      "kind": "park",
+      "address": "Carlisle Lane",
+      "latitude": 51.496792,
+      "longitude": -0.116895
+    },
+    {
+      "id": "way/397640221",
+      "name": "Arcola Theatre",
+      "kind": "venue",
+      "address": "Ashwin Street 24",
+      "latitude": 51.546946,
+      "longitude": -0.074908
+    },
+    {
+      "id": "way/4256144",
+      "name": "Argyle Square Gardens",
+      "kind": "park",
+      "latitude": 51.529045,
+      "longitude": -0.122248
+    },
+    {
+      "id": "node/336347265",
+      "name": "Arsenal Museum",
+      "kind": "museum",
+      "latitude": 51.556674,
+      "longitude": -0.108143
+    },
+    {
+      "id": "way/175158246",
+      "name": "Arts Theatre",
+      "kind": "venue",
+      "address": "Great Newport Street 6-7",
+      "latitude": 51.512099,
+      "longitude": -0.12755
+    },
+    {
+      "id": "way/27815140",
+      "name": "Arundel Square",
+      "kind": "park",
+      "latitude": 51.544914,
+      "longitude": -0.110159
+    },
+    {
+      "id": "node/4562409395",
+      "name": "Asia House",
+      "kind": "venue",
+      "latitude": 51.519624,
+      "longitude": -0.146183
+    },
+    {
+      "id": "way/19748095",
+      "name": "Avondale Park",
+      "kind": "park",
+      "latitude": 51.510568,
+      "longitude": -0.212759
+    },
+    {
+      "id": "way/123444154",
+      "name": "BFI IMAX",
+      "kind": "cinema",
+      "address": "Charlie Chaplin Walk 1",
+      "latitude": 51.504821,
+      "longitude": -0.113629
+    },
+    {
+      "id": "node/13566385967",
+      "name": "BFI Reuben Library",
+      "kind": "library",
+      "address": "Belvedere Road",
+      "latitude": 51.506425,
+      "longitude": -0.114945
+    },
+    {
+      "id": "way/150702283",
+      "name": "BFI Southbank",
+      "kind": "cinema",
+      "address": "Charlie Chaplin Walk 1",
+      "latitude": 51.50673,
+      "longitude": -0.115212
+    },
+    {
+      "id": "way/5022282",
+      "name": "BT Tower",
+      "kind": "attraction",
+      "address": "Cleveland Street",
+      "latitude": 51.521442,
+      "longitude": -0.138804
+    },
+    {
+      "id": "way/392722404",
+      "name": "Baden-Powell House",
+      "kind": "attraction",
+      "address": "Queen's Gate 65-67",
+      "latitude": 51.49551,
+      "longitude": -0.179669
+    },
+    {
+      "id": "relation/553472",
+      "name": "Bank of England",
+      "kind": "attraction",
+      "address": "Threadneedle Street 8AH",
+      "latitude": 51.514114,
+      "longitude": -0.088557
+    },
+    {
+      "id": "node/4513341393",
+      "name": "Bank of England Museum",
+      "kind": "museum",
+      "latitude": 51.514197,
+      "longitude": -0.08768
+    },
+    {
+      "id": "way/77755310",
+      "name": "Bankside Gallery",
+      "kind": "venue",
+      "address": "Hopton Street 48",
+      "latitude": 51.508191,
+      "longitude": -0.101143
+    },
+    {
+      "id": "way/140470549",
+      "name": "Banqueting House",
+      "kind": "attraction",
+      "latitude": 51.504577,
+      "longitude": -0.125916
+    },
+    {
+      "id": "way/34038687",
+      "name": "Barbican Arts Centre",
+      "kind": "venue",
+      "address": "Silk Street",
+      "latitude": 51.519867,
+      "longitude": -0.093841
+    },
+    {
+      "id": "node/2306299784",
+      "name": "Barbican Cinemas 2 & 3",
+      "kind": "cinema",
+      "address": "Silk Street",
+      "latitude": 51.521022,
+      "longitude": -0.092857
+    },
+    {
+      "id": "node/2018778545",
+      "name": "Barbican Library",
+      "kind": "library",
+      "latitude": 51.519927,
+      "longitude": -0.094169
+    },
+    {
+      "id": "way/27929742",
+      "name": "Barnsbury Square",
+      "kind": "park",
+      "latitude": 51.541848,
+      "longitude": -0.11067
+    },
+    {
+      "id": "way/28671469",
+      "name": "Battersea Arts Centre",
+      "kind": "venue",
+      "latitude": 51.464962,
+      "longitude": -0.16079
+    },
+    {
+      "id": "way/93750150",
+      "name": "Battersea Library",
+      "kind": "library",
+      "address": "Lavender Hill 265",
+      "latitude": 51.463897,
+      "longitude": -0.163954
+    },
+    {
+      "id": "way/840130236",
+      "name": "Battersea Park",
+      "kind": "park",
+      "latitude": 51.479218,
+      "longitude": -0.157411
+    },
+    {
+      "id": "way/60693939",
+      "name": "Battersea Park Children's Zoo",
+      "kind": "attraction",
+      "latitude": 51.481192,
+      "longitude": -0.156611
+    },
+    {
+      "id": "way/431085581",
+      "name": "Battersea Park Library",
+      "kind": "library",
+      "latitude": 51.474385,
+      "longitude": -0.154525
+    },
+    {
+      "id": "way/192338447",
+      "name": "Beaconsfield",
+      "kind": "venue",
+      "address": "Newport Street 22",
+      "latitude": 51.492094,
+      "longitude": -0.118679
+    },
+    {
+      "id": "way/85469779",
+      "name": "Belsize Park Community Library",
+      "kind": "library",
+      "address": "Antrim Road",
+      "latitude": 51.5479,
+      "longitude": -0.162278
+    },
+    {
+      "id": "way/792327533",
+      "name": "Ben Uri",
+      "kind": "gallery",
+      "address": "Boundary Road 108",
+      "latitude": 51.537525,
+      "longitude": -0.185327
+    },
+    {
+      "id": "way/104081033",
+      "name": "Benjamin Franklin House",
+      "kind": "museum",
+      "address": "Craven Street 36",
+      "latitude": 51.507651,
+      "longitude": -0.124892
+    },
+    {
+      "id": "way/4253887",
+      "name": "Berkeley Square",
+      "kind": "park",
+      "latitude": 51.509641,
+      "longitude": -0.145812
+    },
+    {
+      "id": "node/901200839",
+      "name": "Bermondsey Farmers' Market",
+      "kind": "market",
+      "latitude": 51.497451,
+      "longitude": -0.081057
+    },
+    {
+      "id": "way/26163279",
+      "name": "Bermondsey Spa Gardens",
+      "kind": "park",
+      "latitude": 51.494864,
+      "longitude": -0.074826
+    },
+    {
+      "id": "way/573803959",
+      "name": "Berwick Street Market",
+      "kind": "market",
+      "address": "Berwick Street",
+      "latitude": 51.513257,
+      "longitude": -0.134614
+    },
+    {
+      "id": "way/28102740",
+      "name": "Bessborough Gardens",
+      "kind": "park",
+      "latitude": 51.488682,
+      "longitude": -0.130734
+    },
+    {
+      "id": "way/106611882",
+      "name": "Bethnal Green Library",
+      "kind": "library",
+      "address": "Cambridge Heath Road",
+      "latitude": 51.526487,
+      "longitude": -0.053774
+    },
+    {
+      "id": "node/1802652184",
+      "name": "Big Ben",
+      "kind": "attraction",
+      "address": "Bridge Street",
+      "latitude": 51.500704,
+      "longitude": -0.124572
+    },
+    {
+      "id": "way/30197903",
+      "name": "Bingfield Park",
+      "kind": "park",
+      "latitude": 51.539637,
+      "longitude": -0.121024
+    },
+    {
+      "id": "way/895323525",
+      "name": "Black Cultural Archive",
+      "kind": "museum",
+      "latitude": 51.460511,
+      "longitude": -0.114665
+    },
+    {
+      "id": "way/165847989",
+      "name": "Blewcoat School",
+      "kind": "attraction",
+      "address": "Caxton Street",
+      "latitude": 51.498391,
+      "longitude": -0.136027
+    },
+    {
+      "id": "way/4393572",
+      "name": "Bloomsbury Square Gardens",
+      "kind": "park",
+      "latitude": 51.518919,
+      "longitude": -0.122824
+    },
+    {
+      "id": "way/383553353",
+      "name": "Bloomsbury Theatre",
+      "kind": "venue",
+      "address": "Gordon Street 15",
+      "latitude": 51.525067,
+      "longitude": -0.132797
+    },
+    {
+      "id": "way/614265535",
+      "name": "Blue Anchor Library",
+      "kind": "library",
+      "address": "Southwark Park Road",
+      "latitude": 51.492872,
+      "longitude": -0.063812
+    },
+    {
+      "id": "way/70923813",
+      "name": "Blue Elephant Theatre",
+      "kind": "venue",
+      "latitude": 51.480049,
+      "longitude": -0.098342
+    },
+    {
+      "id": "way/24282400",
+      "name": "Borough Market",
+      "kind": "market",
+      "latitude": 51.505588,
+      "longitude": -0.09031
+    },
+    {
+      "id": "node/10681094108",
+      "name": "Boston Music Room",
+      "kind": "venue",
+      "address": "Junction Road 178",
+      "latitude": 51.557333,
+      "longitude": -0.138378
+    },
+    {
+      "id": "way/1181318831",
+      "name": "Boundary Gardens",
+      "kind": "park",
+      "address": "Arnold Circus",
+      "latitude": 51.526044,
+      "longitude": -0.074901
+    },
+    {
+      "id": "way/38763432",
+      "name": "Brandon Library",
+      "kind": "library",
+      "latitude": 51.482368,
+      "longitude": -0.102943
+    },
+    {
+      "id": "node/3932310842",
+      "name": "Brick Lane",
+      "kind": "attraction",
+      "address": "Brick Lane",
+      "latitude": 51.517458,
+      "longitude": -0.070657
+    },
+    {
+      "id": "node/5039356626",
+      "name": "Brick Lane Market",
+      "kind": "market",
+      "latitude": 51.524274,
+      "longitude": -0.071561
+    },
+    {
+      "id": "way/107643531",
+      "name": "Bridewell Theatre",
+      "kind": "venue",
+      "address": "Bride Lane 14",
+      "latitude": 51.513416,
+      "longitude": -0.105025
+    },
+    {
+      "id": "node/5210995811",
+      "name": "Bridge Theatre",
+      "kind": "venue",
+      "address": "Potters Fields Park 3",
+      "latitude": 51.504096,
+      "longitude": -0.077319
+    },
+    {
+      "id": "way/27469296",
+      "name": "Brimmington Park",
+      "kind": "park",
+      "latitude": 51.478091,
+      "longitude": -0.056558
+    },
+    {
+      "id": "way/4680891",
+      "name": "British Library",
+      "kind": "library",
+      "address": "Euston Road 96",
+      "latitude": 51.530002,
+      "longitude": -0.127709
+    },
+    {
+      "id": "way/174793673",
+      "name": "British Library of Political and Economic Science",
+      "kind": "library",
+      "address": "Portugal Street 10",
+      "latitude": 51.514662,
+      "longitude": -0.115695
+    },
+    {
+      "id": "relation/177044",
+      "name": "British Museum",
+      "kind": "museum",
+      "address": "Great Russell Street",
+      "latitude": 51.519312,
+      "longitude": -0.126877
+    },
+    {
+      "id": "node/5323721988",
+      "name": "British Optical Association Museum",
+      "kind": "museum",
+      "latitude": 51.507892,
+      "longitude": -0.125392
+    },
+    {
+      "id": "node/12551995914",
+      "name": "British Red Cross Museum",
+      "kind": "museum",
+      "address": "Moorfields 44",
+      "latitude": 51.519238,
+      "longitude": -0.088524
+    },
+    {
+      "id": "node/703286426",
+      "name": "Brixton Library",
+      "kind": "library",
+      "address": "Brixton Oval",
+      "latitude": 51.460946,
+      "longitude": -0.114848
+    },
+    {
+      "id": "way/550708698",
+      "name": "Brixton Market",
+      "kind": "market",
+      "latitude": 51.462044,
+      "longitude": -0.112997
+    },
+    {
+      "id": "way/25338194",
+      "name": "Brixton Recreation Centre",
+      "kind": "sports",
+      "address": "Brixton Station Road 27",
+      "latitude": 51.463628,
+      "longitude": -0.113277
+    },
+    {
+      "id": "way/1426032700",
+      "name": "Broadway Market",
+      "kind": "market",
+      "latitude": 51.536861,
+      "longitude": -0.061517
+    },
+    {
+      "id": "relation/3118071",
+      "name": "Brockwell Park",
+      "kind": "park",
+      "address": "Norwood Road",
+      "latitude": 51.450541,
+      "longitude": -0.106865
+    },
+    {
+      "id": "node/300425890",
+      "name": "Brompton Library",
+      "kind": "library",
+      "address": "Old Brompton Road 208",
+      "latitude": 51.490037,
+      "longitude": -0.188297
+    },
+    {
+      "id": "way/998729298",
+      "name": "Brunel Museum",
+      "kind": "museum",
+      "address": "Railway Avenue",
+      "latitude": 51.501642,
+      "longitude": -0.052863
+    },
+    {
+      "id": "way/55736532",
+      "name": "Brunswick Square Gardens",
+      "kind": "park",
+      "latitude": 51.524468,
+      "longitude": -0.12172
+    },
+    {
+      "id": "relation/5208404",
+      "name": "Buckingham Palace",
+      "kind": "attraction",
+      "address": "Buckingham Gate",
+      "latitude": 51.500834,
+      "longitude": -0.142658
+    },
+    {
+      "id": "relation/18347320",
+      "name": "Burgess Park",
+      "kind": "park",
+      "latitude": 51.483653,
+      "longitude": -0.084185
+    },
+    {
+      "id": "way/652441797",
+      "name": "Burlington Arcade",
+      "kind": "attraction",
+      "latitude": 51.509005,
+      "longitude": -0.1402
+    },
+    {
+      "id": "relation/3848545",
+      "name": "Burlington House",
+      "kind": "attraction",
+      "latitude": 51.509001,
+      "longitude": -0.139409
+    },
+    {
+      "id": "way/95437784",
+      "name": "Cadogan Hall",
+      "kind": "venue",
+      "address": "Sloane Terrace 5",
+      "latitude": 51.493797,
+      "longitude": -0.157241
+    },
+    {
+      "id": "way/17999028",
+      "name": "Caledonian Park",
+      "kind": "park",
+      "latitude": 51.546889,
+      "longitude": -0.123344
+    },
+    {
+      "id": "way/9384065",
+      "name": "Camberwell Green",
+      "kind": "park",
+      "latitude": 51.474902,
+      "longitude": -0.092561
+    },
+    {
+      "id": "way/67888633",
+      "name": "Camberwell Leisure Centre",
+      "kind": "sports",
+      "address": "Artichoke Place",
+      "latitude": 51.474771,
+      "longitude": -0.090737
+    },
+    {
+      "id": "way/621224358",
+      "name": "Camberwell Library",
+      "kind": "library",
+      "address": "Camberwell Green 48",
+      "latitude": 51.475753,
+      "longitude": -0.091963
+    },
+    {
+      "id": "way/34831970",
+      "name": "Cambridge Gardens",
+      "kind": "park",
+      "latitude": 51.534123,
+      "longitude": -0.193563
+    },
+    {
+      "id": "way/149173456",
+      "name": "Cambridge Theatre",
+      "kind": "venue",
+      "address": "Earlham Street",
+      "latitude": 51.513631,
+      "longitude": -0.126544
+    },
+    {
+      "id": "way/79812484",
+      "name": "Camden Gardens",
+      "kind": "park",
+      "latitude": 51.542117,
+      "longitude": -0.141451
+    },
+    {
+      "id": "way/104240016",
+      "name": "Camden Lock Market",
+      "kind": "attraction",
+      "address": "Camden Lock Place",
+      "latitude": 51.541264,
+      "longitude": -0.146086
+    },
+    {
+      "id": "node/3608653828",
+      "name": "Camden Market",
+      "kind": "market",
+      "address": "Camden Lock Place 56-56",
+      "latitude": 51.542378,
+      "longitude": -0.147195
+    },
+    {
+      "id": "node/2345394803",
+      "name": "Camden Town Library",
+      "kind": "library",
+      "address": "Eversholt Street 218",
+      "latitude": 51.534345,
+      "longitude": -0.137742
+    },
+    {
+      "id": "way/554358276",
+      "name": "Camera Museum",
+      "kind": "museum",
+      "address": "Museum Street 44",
+      "latitude": 51.517693,
+      "longitude": -0.125213
+    },
+    {
+      "id": "way/157137089",
+      "name": "Canada Water Library",
+      "kind": "library",
+      "address": "Surrey Quays Road 21",
+      "latitude": 51.49767,
+      "longitude": -0.049106
+    },
+    {
+      "id": "node/6833741799",
+      "name": "Canal Cafe Theatre",
+      "kind": "venue",
+      "address": "Westbourne Terrace Road 13",
+      "latitude": 51.521049,
+      "longitude": -0.18429
+    },
+    {
+      "id": "way/349937184",
+      "name": "Carlton House Terrace",
+      "kind": "attraction",
+      "latitude": 51.506402,
+      "longitude": -0.131829
+    },
+    {
+      "id": "way/905365405",
+      "name": "Carlyle's House",
+      "kind": "museum",
+      "address": "Cheyne Row 24",
+      "latitude": 51.484114,
+      "longitude": -0.169792
+    },
+    {
+      "id": "node/5657364621",
+      "name": "Carnaby Street",
+      "kind": "attraction",
+      "latitude": 51.513122,
+      "longitude": -0.138766
+    },
+    {
+      "id": "way/26964088",
+      "name": "Carnegie Library",
+      "kind": "library",
+      "address": "Herne Hill Road 192",
+      "latitude": 51.460672,
+      "longitude": -0.096545
+    },
+    {
+      "id": "way/803099035",
+      "name": "Cartwright Gardens",
+      "kind": "park",
+      "latitude": 51.526859,
+      "longitude": -0.126728
+    },
+    {
+      "id": "way/148004650",
+      "name": "Cavendish Square",
+      "kind": "park",
+      "latitude": 51.516508,
+      "longitude": -0.145032
+    },
+    {
+      "id": "way/123444087",
+      "name": "Caxton Hall",
+      "kind": "attraction",
+      "address": "Caxton Street 10",
+      "latitude": 51.498693,
+      "longitude": -0.134969
+    },
+    {
+      "id": "way/4361223",
+      "name": "Cecil Court",
+      "kind": "attraction",
+      "latitude": 51.510727,
+      "longitude": -0.127657
+    },
+    {
+      "id": "way/27426199",
+      "name": "Cecil Sharp House",
+      "kind": "venue",
+      "address": "Regent's Park Road 2",
+      "latitude": 51.53816,
+      "longitude": -0.149322
+    },
+    {
+      "id": "way/857150993",
+      "name": "Chalton Street Market",
+      "kind": "market",
+      "latitude": 51.529279,
+      "longitude": -0.129704
+    },
+    {
+      "id": "way/239435039",
+      "name": "Chapel Market",
+      "kind": "market",
+      "latitude": 51.533504,
+      "longitude": -0.10871
+    },
+    {
+      "id": "way/96237024",
+      "name": "Charing Cross Library",
+      "kind": "library",
+      "address": "Charing Cross Road 6",
+      "latitude": 51.510248,
+      "longitude": -0.127878
+    },
+    {
+      "id": "node/345886715",
+      "name": "Charing Cross Theatre",
+      "kind": "venue",
+      "address": "Villiers Street",
+      "latitude": 51.507663,
+      "longitude": -0.124366
+    },
+    {
+      "id": "node/334631276",
+      "name": "Charles Dickens Museum",
+      "kind": "museum",
+      "address": "Doughty Street 48-49",
+      "latitude": 51.523594,
+      "longitude": -0.116323
+    },
+    {
+      "id": "way/26980313",
+      "name": "Charles Square",
+      "kind": "park",
+      "latitude": 51.527107,
+      "longitude": -0.084583
+    },
+    {
+      "id": "way/712230339",
+      "name": "Charterhouse Square",
+      "kind": "park",
+      "latitude": 51.520696,
+      "longitude": -0.099459
+    },
+    {
+      "id": "way/24010915",
+      "name": "Chelsea Harbour",
+      "kind": "attraction",
+      "latitude": 51.475325,
+      "longitude": -0.181041
+    },
+    {
+      "id": "node/1210268273",
+      "name": "Chelsea Library",
+      "kind": "library",
+      "latitude": 51.48735,
+      "longitude": -0.168506
+    },
+    {
+      "id": "node/8436843662",
+      "name": "Chelsea Theatre",
+      "kind": "venue",
+      "latitude": 51.481627,
+      "longitude": -0.17986
+    },
+    {
+      "id": "node/4189248446",
+      "name": "Chinatown Gate",
+      "kind": "attraction",
+      "latitude": 51.510993,
+      "longitude": -0.131818
+    },
+    {
+      "id": "way/4258095",
+      "name": "Christchurch Gardens",
+      "kind": "park",
+      "latitude": 51.498113,
+      "longitude": -0.134475
+    },
+    {
+      "id": "way/360942512",
+      "name": "Church Street Library",
+      "kind": "library",
+      "address": "Church Street 67",
+      "latitude": 51.52303,
+      "longitude": -0.170126
+    },
+    {
+      "id": "way/197206542",
+      "name": "Churchill War Rooms",
+      "kind": "museum",
+      "address": "King Charles Street",
+      "latitude": 51.502209,
+      "longitude": -0.129251
+    },
+    {
+      "id": "node/26573168",
+      "name": "Cineworld Leicester Square",
+      "kind": "cinema",
+      "address": "Leicester Square 5-6",
+      "latitude": 51.510934,
+      "longitude": -0.130409
+    },
+    {
+      "id": "node/7930695624",
+      "name": "Ciné Lumière",
+      "kind": "cinema",
+      "address": "Queensbury Place 17",
+      "latitude": 51.494528,
+      "longitude": -0.177148
+    },
+    {
+      "id": "relation/1290065",
+      "name": "Clapham Common",
+      "kind": "park",
+      "address": "Windmill Drive",
+      "latitude": 51.458103,
+      "longitude": -0.150297
+    },
+    {
+      "id": "node/4405969089",
+      "name": "Clapham Library",
+      "kind": "library",
+      "address": "Clapham High Street 91",
+      "latitude": 51.462995,
+      "longitude": -0.13298
+    },
+    {
+      "id": "node/248932670",
+      "name": "Clapham Picturehouse",
+      "kind": "cinema",
+      "address": "Venn Street 76",
+      "latitude": 51.462501,
+      "longitude": -0.138152
+    },
+    {
+      "id": "way/30574368",
+      "name": "Claremont Square",
+      "kind": "park",
+      "latitude": 51.531234,
+      "longitude": -0.110365
+    },
+    {
+      "id": "way/54478457",
+      "name": "Clarence House",
+      "kind": "attraction",
+      "latitude": 51.503983,
+      "longitude": -0.138436
+    },
+    {
+      "id": "way/24398443",
+      "name": "Cleaver Square",
+      "kind": "park",
+      "address": "Cleaver Square",
+      "latitude": 51.487709,
+      "longitude": -0.108632
+    },
+    {
+      "id": "way/297331784",
+      "name": "Cleopatra's Needle",
+      "kind": "attraction",
+      "latitude": 51.508515,
+      "longitude": -0.120316
+    },
+    {
+      "id": "way/82770797",
+      "name": "Clink Prison Museum",
+      "kind": "museum",
+      "address": "Clink Street 1",
+      "latitude": 51.506972,
+      "longitude": -0.091898
+    },
+    {
+      "id": "node/4145029892",
+      "name": "Close-Up Film Centre",
+      "kind": "cinema",
+      "address": "Sclater Street 97-99",
+      "latitude": 51.523612,
+      "longitude": -0.072
+    },
+    {
+      "id": "relation/9346125",
+      "name": "College Garden",
+      "kind": "park",
+      "latitude": 51.497995,
+      "longitude": -0.127001
+    },
+    {
+      "id": "way/4259627",
+      "name": "College Green",
+      "kind": "park",
+      "latitude": 51.498102,
+      "longitude": -0.126139
+    },
+    {
+      "id": "way/350349593",
+      "name": "Columbia Road Flower Market",
+      "kind": "market",
+      "latitude": 51.529354,
+      "longitude": -0.069428
+    },
+    {
+      "id": "node/2145826681",
+      "name": "Comedy Store",
+      "kind": "venue",
+      "address": "Oxendon Street 7",
+      "latitude": 51.510121,
+      "longitude": -0.132257
+    },
+    {
+      "id": "way/55737057",
+      "name": "Coram's Fields",
+      "kind": "park",
+      "latitude": 51.524401,
+      "longitude": -0.119992
+    },
+    {
+      "id": "way/633369346",
+      "name": "Covent Garden Market",
+      "kind": "attraction",
+      "latitude": 51.511978,
+      "longitude": -0.122741
+    },
+    {
+      "id": "way/37798918",
+      "name": "Cremorne Gardens",
+      "kind": "park",
+      "latitude": 51.479657,
+      "longitude": -0.178352
+    },
+    {
+      "id": "way/149173459",
+      "name": "Criterion",
+      "kind": "venue",
+      "address": "Piccadilly Circus 224",
+      "latitude": 51.509617,
+      "longitude": -0.133988
+    },
+    {
+      "id": "way/42784759",
+      "name": "Crossbones Graveyard",
+      "kind": "park",
+      "latitude": 51.503951,
+      "longitude": -0.093163
+    },
+    {
+      "id": "node/3453930443",
+      "name": "Crown Jewels",
+      "kind": "attraction",
+      "latitude": 51.508586,
+      "longitude": -0.075842
+    },
+    {
+      "id": "way/32137072",
+      "name": "Culpeper Community Garden",
+      "kind": "park",
+      "latitude": 51.534861,
+      "longitude": -0.109668
+    },
+    {
+      "id": "node/4617424209",
+      "name": "Curzon Aldgate",
+      "kind": "cinema",
+      "address": "Canter Way 4",
+      "latitude": 51.51382,
+      "longitude": -0.068922
+    },
+    {
+      "id": "way/291651296",
+      "name": "Curzon Bloomsbury",
+      "kind": "cinema",
+      "address": "The Brunswick",
+      "latitude": 51.524063,
+      "longitude": -0.123147
+    }
+  ]
+}

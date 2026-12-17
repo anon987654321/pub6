@@ -13,6 +13,8 @@
 # "", so the sentences read exactly as they did.
 nb:
   legal:
+    # An app that names its company overrides this.
+    controller: den som driver dette nettstedet
     feedback: "Gi tilbakemelding"
     updated_on_html: Sist oppdatert %{date}
     related_pages: Andre juridiske sider
@@ -78,9 +80,8 @@ nb:
     privacy_page:
       heading: Personvern hos %{host}
       intro_html: Denne erklæringen forklarer hvilke opplysninger vi samler inn, hvorfor,
-        og hvilke rettigheter du har. Behandlingsansvarlig er den som driver dette
-        nettstedet. Vi oppgir ikke et organisasjonsnummer her fordi det ikke er registrert
-        et eget selskap for tjenesten. Spørsmål går til %{contact}.
+        og hvilke rettigheter du har. Behandlingsansvarlig er %{controller}. Spørsmål
+        går til %{contact}.
       collect_heading: Hva vi samler inn
       account_item_html: "<strong>Konto</strong>: e-postadresse og valgt visningsnavn
         når du registrerer deg. Passord lagres kun som saltet hash."

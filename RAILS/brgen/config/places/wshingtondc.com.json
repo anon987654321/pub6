@@ -1,0 +1,1119 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "way/39117016",
+      "name": "AMC",
+      "kind": "cinema",
+      "address": "Clarendon Boulevard 2150",
+      "latitude": 38.890144,
+      "longitude": -77.08519
+    },
+    {
+      "id": "node/584504777",
+      "name": "AMC Loews Georgetown 14",
+      "kind": "cinema",
+      "address": "K Street, Northwest 3111",
+      "latitude": 38.902743,
+      "longitude": -77.061711
+    },
+    {
+      "id": "node/7317222871",
+      "name": "Aaron and Cecile Goldman Theater",
+      "kind": "venue",
+      "latitude": 38.910881,
+      "longitude": -77.035772
+    },
+    {
+      "id": "way/791075150",
+      "name": "Alethia Tanner Park",
+      "kind": "park",
+      "latitude": 38.911185,
+      "longitude": -77.001676
+    },
+    {
+      "id": "node/358960302",
+      "name": "All Hallows Guild Traveling Carousel",
+      "kind": "attraction",
+      "latitude": 38.930389,
+      "longitude": -77.070256
+    },
+    {
+      "id": "node/358959871",
+      "name": "Almas Temple",
+      "kind": "attraction",
+      "address": "K Street Northwest 1315",
+      "latitude": 38.902775,
+      "longitude": -77.03132
+    },
+    {
+      "id": "node/457296753",
+      "name": "American University Museum at the Katzen",
+      "kind": "museum",
+      "latitude": 38.93878,
+      "longitude": -77.086366
+    },
+    {
+      "id": "way/385163018",
+      "name": "American Veterans Disabled for Life Memorial",
+      "kind": "attraction",
+      "latitude": 38.886355,
+      "longitude": -77.013011
+    },
+    {
+      "id": "way/48207531",
+      "name": "Anacostia Fitness Center",
+      "kind": "park",
+      "latitude": 38.873088,
+      "longitude": -76.98211
+    },
+    {
+      "id": "way/41965166",
+      "name": "Anacostia Park Section D",
+      "kind": "park",
+      "address": "Anacostia Drive 1900",
+      "latitude": 38.8733,
+      "longitude": -76.982716
+    },
+    {
+      "id": "way/41965329",
+      "name": "Anacostia Park, Section C",
+      "kind": "park",
+      "latitude": 38.867428,
+      "longitude": -76.99631
+    },
+    {
+      "id": "way/66646611",
+      "name": "Anderson House",
+      "kind": "museum",
+      "address": "Massachusetts Avenue Northwest 2118",
+      "latitude": 38.910735,
+      "longitude": -77.047704
+    },
+    {
+      "id": "node/367142896",
+      "name": "Andrew W Mellon Auditorium",
+      "kind": "venue",
+      "latitude": 38.892443,
+      "longitude": -77.03003
+    },
+    {
+      "id": "way/296967696",
+      "name": "Angelika Pop-up at Union Market",
+      "kind": "cinema",
+      "address": "Penn Street Northeast 550",
+      "latitude": 38.91016,
+      "longitude": -76.996101
+    },
+    {
+      "id": "way/238899866",
+      "name": "Arena Stage (Mead Center for American Theater)",
+      "kind": "venue",
+      "address": "6th Street Southwest 1101",
+      "latitude": 38.877311,
+      "longitude": -77.020675
+    },
+    {
+      "id": "way/224181665",
+      "name": "Arlington Historical Museum",
+      "kind": "museum",
+      "address": "South Arlington Ridge Road 1805",
+      "latitude": 38.85873,
+      "longitude": -77.067525
+    },
+    {
+      "id": "relation/13655531",
+      "name": "Arlington House, The Robert E. Lee Memorial",
+      "kind": "park",
+      "latitude": 38.882009,
+      "longitude": -77.07367
+    },
+    {
+      "id": "way/27314162",
+      "name": "Arlington Ridge Park",
+      "kind": "park",
+      "address": "North Meade Street",
+      "latitude": 38.88954,
+      "longitude": -77.069121
+    },
+    {
+      "id": "way/65780890",
+      "name": "Art Museum of the Americas",
+      "kind": "museum",
+      "address": "18th Street Northwest 201",
+      "latitude": 38.892853,
+      "longitude": -77.041485
+    },
+    {
+      "id": "node/367142911",
+      "name": "Atlas Performing Arts Center",
+      "kind": "venue",
+      "address": "H Street Northeast 1333",
+      "latitude": 38.900019,
+      "longitude": -76.98722
+    },
+    {
+      "id": "way/44508201",
+      "name": "Aurora Hills Branch Library",
+      "kind": "library",
+      "address": "18th Street South 735",
+      "latitude": 38.857475,
+      "longitude": -77.058995
+    },
+    {
+      "id": "relation/12300330",
+      "name": "Bartholdi Park",
+      "kind": "park",
+      "latitude": 38.886895,
+      "longitude": -77.01288
+    },
+    {
+      "id": "node/564589871",
+      "name": "Battle of the Bulge Memorial",
+      "kind": "attraction",
+      "latitude": 38.874957,
+      "longitude": -77.075579
+    },
+    {
+      "id": "way/801299564",
+      "name": "Belmont-Paul Women's Equality National Monument",
+      "kind": "park",
+      "address": "Constitution Avenue Northeast 144",
+      "latitude": 38.892331,
+      "longitude": -77.003863
+    },
+    {
+      "id": "way/33899314",
+      "name": "Bender Arena",
+      "kind": "sports",
+      "latitude": 38.937714,
+      "longitude": -77.089843
+    },
+    {
+      "id": "relation/7927839",
+      "name": "Benjamin Banneker Park",
+      "kind": "park",
+      "latitude": 38.881353,
+      "longitude": -77.025763
+    },
+    {
+      "id": "way/84952210",
+      "name": "BloomBars",
+      "kind": "venue",
+      "address": "11th Street Northwest 3222",
+      "latitude": 38.930205,
+      "longitude": -77.028102
+    },
+    {
+      "id": "way/48207313",
+      "name": "Book Hill Park",
+      "kind": "park",
+      "latitude": 38.91295,
+      "longitude": -77.06588
+    },
+    {
+      "id": "way/48207346",
+      "name": "Brentwood Park",
+      "kind": "park",
+      "latitude": 38.908323,
+      "longitude": -76.995863
+    },
+    {
+      "id": "way/1028703076",
+      "name": "Brightwood Recreation Center",
+      "kind": "park",
+      "latitude": 38.955275,
+      "longitude": -77.037793
+    },
+    {
+      "id": "way/41964883",
+      "name": "Bryce Park",
+      "kind": "park",
+      "latitude": 38.928006,
+      "longitude": -77.072562
+    },
+    {
+      "id": "way/1551354718",
+      "name": "Butt-Millet Memorial Fountain",
+      "kind": "attraction",
+      "latitude": 38.895276,
+      "longitude": -77.037449
+    },
+    {
+      "id": "way/41965102",
+      "name": "Buzzard Point Park",
+      "kind": "park",
+      "latitude": 38.864812,
+      "longitude": -77.011067
+    },
+    {
+      "id": "relation/3078134",
+      "name": "Canal Park",
+      "kind": "park",
+      "latitude": 38.877905,
+      "longitude": -77.003231
+    },
+    {
+      "id": "way/1388793917",
+      "name": "Capital Jewish Museum",
+      "kind": "museum",
+      "address": "3rd Street Northwest 575",
+      "latitude": 38.897038,
+      "longitude": -77.014826
+    },
+    {
+      "id": "way/978274685",
+      "name": "Cardinal Stadium",
+      "kind": "sports",
+      "latitude": 38.943342,
+      "longitude": -77.000861
+    },
+    {
+      "id": "way/83425694",
+      "name": "Carter Barron Amphitheatre",
+      "kind": "venue",
+      "latitude": 38.950176,
+      "longitude": -77.041895
+    },
+    {
+      "id": "way/1577111469",
+      "name": "Carter G. Woodson Home National Historic Site",
+      "kind": "museum",
+      "latitude": 38.91086,
+      "longitude": -77.024324
+    },
+    {
+      "id": "way/66409288",
+      "name": "Charles E. Smith Center",
+      "kind": "sports",
+      "address": "22nd Street Northwest 600",
+      "latitude": 38.897841,
+      "longitude": -77.049353
+    },
+    {
+      "id": "relation/21014435",
+      "name": "Civil War Nurses Memorial",
+      "kind": "park",
+      "address": "M Street Northwest 1745",
+      "latitude": 38.905781,
+      "longitude": -77.040437
+    },
+    {
+      "id": "way/574905502",
+      "name": "Civil War Unknowns Monument",
+      "kind": "attraction",
+      "latitude": 38.880418,
+      "longitude": -77.073156
+    },
+    {
+      "id": "way/254967228",
+      "name": "Cleveland Park Library",
+      "kind": "library",
+      "address": "Connecticut Avenue Northwest 3310",
+      "latitude": 38.933797,
+      "longitude": -77.057852
+    },
+    {
+      "id": "way/68134231",
+      "name": "Columbia Heights Community Center",
+      "kind": "sports",
+      "latitude": 38.925147,
+      "longitude": -77.035061
+    },
+    {
+      "id": "relation/21050367",
+      "name": "Constitution Gardens",
+      "kind": "park",
+      "latitude": 38.89091,
+      "longitude": -77.044375
+    },
+    {
+      "id": "way/149919470",
+      "name": "Crispus Attucks Park",
+      "kind": "park",
+      "latitude": 38.917568,
+      "longitude": -77.010634
+    },
+    {
+      "id": "way/65780645",
+      "name": "DAR Constitution Hall",
+      "kind": "venue",
+      "address": "D Street Northwest 1776",
+      "latitude": 38.893936,
+      "longitude": -77.040587
+    },
+    {
+      "id": "node/4806102794",
+      "name": "DAR Museum",
+      "kind": "museum",
+      "address": "D Street Northwest 1776",
+      "latitude": 38.893947,
+      "longitude": -77.039968
+    },
+    {
+      "id": "way/65780838",
+      "name": "Dacor Bacon House Museum",
+      "kind": "museum",
+      "address": "F Street Northwest 1801",
+      "latitude": 38.897591,
+      "longitude": -77.041969
+    },
+    {
+      "id": "way/297568610",
+      "name": "Dance Place",
+      "kind": "venue",
+      "address": "8th Street Northeast 3225",
+      "latitude": 38.930348,
+      "longitude": -76.994587
+    },
+    {
+      "id": "way/45270308",
+      "name": "Dark Star Park",
+      "kind": "park",
+      "address": "North Fort Myer Drive 1655",
+      "latitude": 38.893108,
+      "longitude": -77.071511
+    },
+    {
+      "id": "way/1341584665",
+      "name": "Decatur House",
+      "kind": "museum",
+      "address": "H Street Northwest 1610",
+      "latitude": 38.900015,
+      "longitude": -77.038389
+    },
+    {
+      "id": "relation/19731681",
+      "name": "Dumbarton House",
+      "kind": "museum",
+      "address": "Q Street Northwest 2715",
+      "latitude": 38.910853,
+      "longitude": -77.055767
+    },
+    {
+      "id": "way/66691700",
+      "name": "Dumbarton Oaks",
+      "kind": "museum",
+      "latitude": 38.914063,
+      "longitude": -77.063577
+    },
+    {
+      "id": "relation/19793573",
+      "name": "Dumbarton Oaks Park",
+      "kind": "park",
+      "latitude": 38.917191,
+      "longitude": -77.06438
+    },
+    {
+      "id": "way/847351296",
+      "name": "Dwight D. Eisenhower Memorial",
+      "kind": "park",
+      "latitude": 38.887136,
+      "longitude": -77.018795
+    },
+    {
+      "id": "way/60056534",
+      "name": "East Potomac Park",
+      "kind": "park",
+      "latitude": 38.869501,
+      "longitude": -77.02911
+    },
+    {
+      "id": "way/66418590",
+      "name": "East Wing National Gallery of Art",
+      "kind": "museum",
+      "latitude": 38.891304,
+      "longitude": -77.016542
+    },
+    {
+      "id": "way/67460471",
+      "name": "Eastern Market",
+      "kind": "market",
+      "address": "7th Street Southeast 225",
+      "latitude": 38.886581,
+      "longitude": -76.996484
+    },
+    {
+      "id": "way/48207361",
+      "name": "Edgewood Recreation Center",
+      "kind": "park",
+      "latitude": 38.924668,
+      "longitude": -77.002433
+    },
+    {
+      "id": "way/41965280",
+      "name": "Edward J. Kelly Park",
+      "kind": "park",
+      "latitude": 38.894652,
+      "longitude": -77.045901
+    },
+    {
+      "id": "relation/6151578",
+      "name": "Edward R Murrow Park",
+      "kind": "park",
+      "address": "Pennsylvania Avenue Northwest",
+      "latitude": 38.89989,
+      "longitude": -77.042582
+    },
+    {
+      "id": "way/893887248",
+      "name": "Emancipation Hall",
+      "kind": "attraction",
+      "latitude": 38.889817,
+      "longitude": -77.007928
+    },
+    {
+      "id": "relation/7393970",
+      "name": "Enid A. Haupt Garden",
+      "kind": "park",
+      "latitude": 38.888262,
+      "longitude": -77.02598
+    },
+    {
+      "id": "way/41965301",
+      "name": "Farragut Square",
+      "kind": "park",
+      "latitude": 38.901942,
+      "longitude": -77.038969
+    },
+    {
+      "id": "way/41965294",
+      "name": "Folger Park",
+      "kind": "park",
+      "latitude": 38.884672,
+      "longitude": -77.002788
+    },
+    {
+      "id": "way/67460587",
+      "name": "Folger Shakespeare Library",
+      "kind": "library",
+      "address": "East Capitol Street Southeast 201",
+      "latitude": 38.88939,
+      "longitude": -77.002794
+    },
+    {
+      "id": "way/152132898",
+      "name": "Ford's Theatre",
+      "kind": "venue",
+      "latitude": 38.896632,
+      "longitude": -77.025645
+    },
+    {
+      "id": "way/41964940",
+      "name": "Fort Bunker Hill Park",
+      "kind": "park",
+      "latitude": 38.935399,
+      "longitude": -76.987587
+    },
+    {
+      "id": "way/1316385598",
+      "name": "Fort Reno Park",
+      "kind": "park",
+      "address": "Chesapeake Street Northwest 4000",
+      "latitude": 38.952698,
+      "longitude": -77.076237
+    },
+    {
+      "id": "way/41965017",
+      "name": "Fort Totten Park",
+      "kind": "park",
+      "latitude": 38.948869,
+      "longitude": -77.005179
+    },
+    {
+      "id": "way/226022474",
+      "name": "Founders Library",
+      "kind": "library",
+      "address": "Howard PI Northwest 500",
+      "latitude": 38.922271,
+      "longitude": -77.019345
+    },
+    {
+      "id": "node/8442175265",
+      "name": "Fountain Garden",
+      "kind": "park",
+      "latitude": 38.888185,
+      "longitude": -77.0255
+    },
+    {
+      "id": "way/235071651",
+      "name": "Francis Scott Key Memorial",
+      "kind": "park",
+      "latitude": 38.904745,
+      "longitude": -77.068266
+    },
+    {
+      "id": "way/41964909",
+      "name": "Franklin Square",
+      "kind": "park",
+      "latitude": 38.901934,
+      "longitude": -77.030791
+    },
+    {
+      "id": "relation/20127863",
+      "name": "Freedom Park",
+      "kind": "park",
+      "latitude": 38.895035,
+      "longitude": -77.070194
+    },
+    {
+      "id": "relation/8060882",
+      "name": "Freedom Plaza",
+      "kind": "park",
+      "address": "Pennsylvania Ave NW 1455",
+      "latitude": 38.895848,
+      "longitude": -77.030779
+    },
+    {
+      "id": "relation/20655019",
+      "name": "Garfield Park",
+      "kind": "park",
+      "latitude": 38.881569,
+      "longitude": -77.004126
+    },
+    {
+      "id": "way/66692910",
+      "name": "Georgetown Library",
+      "kind": "library",
+      "address": "R Street Northwest 3260",
+      "latitude": 38.913399,
+      "longitude": -77.06602
+    },
+    {
+      "id": "way/55292813",
+      "name": "Georgetown Waterfront Park",
+      "kind": "park",
+      "latitude": 38.902753,
+      "longitude": -77.065129
+    },
+    {
+      "id": "way/174192690",
+      "name": "German-American Friendship Garden",
+      "kind": "park",
+      "latitude": 38.891798,
+      "longitude": -77.036546
+    },
+    {
+      "id": "way/158971117",
+      "name": "Grace Murray Hopper Park",
+      "kind": "park",
+      "latitude": 38.861735,
+      "longitude": -77.063763
+    },
+    {
+      "id": "way/219709757",
+      "name": "Gravelly Point Park",
+      "kind": "park",
+      "latitude": 38.867653,
+      "longitude": -77.040157
+    },
+    {
+      "id": "node/5358008619",
+      "name": "Greenberg Theatre",
+      "kind": "venue",
+      "latitude": 38.943474,
+      "longitude": -77.077855
+    },
+    {
+      "id": "way/41965138",
+      "name": "Hancock Park",
+      "kind": "park",
+      "latitude": 38.886062,
+      "longitude": -77.02299
+    },
+    {
+      "id": "way/48207362",
+      "name": "Harrison Recreation Center",
+      "kind": "park",
+      "address": "V Street Northwest 1330",
+      "latitude": 38.917819,
+      "longitude": -77.030542
+    },
+    {
+      "id": "way/48207384",
+      "name": "Harry Thomas Senior Recreation Center",
+      "kind": "park",
+      "latitude": 38.914455,
+      "longitude": -77.007194
+    },
+    {
+      "id": "way/299649660",
+      "name": "Hearst Recreation Center",
+      "kind": "park",
+      "address": "37th Street Northwest 3701",
+      "latitude": 38.939381,
+      "longitude": -77.071595
+    },
+    {
+      "id": "node/358958523",
+      "name": "Henry Wadsworth Longfellow Statue",
+      "kind": "park",
+      "latitude": 38.905857,
+      "longitude": -77.041515
+    },
+    {
+      "id": "way/91804743",
+      "name": "Hillwood Estate, Museum & Gardens",
+      "kind": "museum",
+      "address": "Linnean Avenue Northwest 4155",
+      "latitude": 38.943657,
+      "longitude": -77.052605
+    },
+    {
+      "id": "node/358959626",
+      "name": "Hine Recreation Center",
+      "kind": "park",
+      "address": "Constitution Ave NE 1830",
+      "latitude": 38.893094,
+      "longitude": -76.97807
+    },
+    {
+      "id": "relation/3374667",
+      "name": "Hirshhorn Museum",
+      "kind": "museum",
+      "latitude": 38.888177,
+      "longitude": -77.022955
+    },
+    {
+      "id": "way/297205432",
+      "name": "Hirshhorn Sculpture Garden",
+      "kind": "park",
+      "latitude": 38.889024,
+      "longitude": -77.022932
+    },
+    {
+      "id": "way/67231795",
+      "name": "Howard Theatre",
+      "kind": "venue",
+      "address": "T Street Northwest 620",
+      "latitude": 38.915314,
+      "longitude": -77.021094
+    },
+    {
+      "id": "node/367143103",
+      "name": "Howard University Museum",
+      "kind": "museum",
+      "latitude": 38.922334,
+      "longitude": -77.019421
+    },
+    {
+      "id": "node/4015360177",
+      "name": "Interior Museum",
+      "kind": "museum",
+      "address": "C Street Northwest 1849",
+      "latitude": 38.894059,
+      "longitude": -77.042798
+    },
+    {
+      "id": "way/685765699",
+      "name": "International Spy Museum",
+      "kind": "museum",
+      "address": "L'Enfant Plaza Southwest 700",
+      "latitude": 38.88391,
+      "longitude": -77.025538
+    },
+    {
+      "id": "way/66409257",
+      "name": "Jacob Burns Law Library",
+      "kind": "library",
+      "address": "20th Street Northwest 716",
+      "latitude": 38.898863,
+      "longitude": -77.045247
+    },
+    {
+      "id": "way/41964784",
+      "name": "James Monroe Park",
+      "kind": "park",
+      "latitude": 38.901086,
+      "longitude": -77.045429
+    },
+    {
+      "id": "way/490455745",
+      "name": "James Tanner Amphitheater",
+      "kind": "venue",
+      "address": "Sherman Drive 310",
+      "latitude": 38.880256,
+      "longitude": -77.073865
+    },
+    {
+      "id": "way/26629459",
+      "name": "Japanese American Memorial",
+      "kind": "park",
+      "latitude": 38.89445,
+      "longitude": -77.010332
+    },
+    {
+      "id": "way/248460669",
+      "name": "Jefferson Memorial",
+      "kind": "attraction",
+      "address": "West Basin Drive Southwest 16",
+      "latitude": 38.881416,
+      "longitude": -77.036551
+    },
+    {
+      "id": "way/66418634",
+      "name": "John F. Kennedy Center for the Performing Arts",
+      "kind": "venue",
+      "address": "F Street Northwest 2700",
+      "latitude": 38.895901,
+      "longitude": -77.055758
+    },
+    {
+      "id": "way/187378187",
+      "name": "John Marshall Place Park",
+      "kind": "park",
+      "latitude": 38.892845,
+      "longitude": -77.017509
+    },
+    {
+      "id": "way/41965212",
+      "name": "Judiciary Square",
+      "kind": "park",
+      "latitude": 38.896733,
+      "longitude": -77.017551
+    },
+    {
+      "id": "way/48207363",
+      "name": "K.C. Lewis Recreation Center",
+      "kind": "park",
+      "latitude": 38.920031,
+      "longitude": -77.015982
+    },
+    {
+      "id": "way/255331569",
+      "name": "Kalorama Park",
+      "kind": "park",
+      "address": "Kalorama Road Northwest 1865",
+      "latitude": 38.920331,
+      "longitude": -77.044796
+    },
+    {
+      "id": "relation/12338395",
+      "name": "Kathrine Dulin Folger Rose Garden",
+      "kind": "park",
+      "latitude": 38.888734,
+      "longitude": -77.024803
+    },
+    {
+      "id": "way/66878371",
+      "name": "Katzen Arts Center",
+      "kind": "venue",
+      "address": "Nebraska Avenue Northwest 3500",
+      "latitude": 38.939213,
+      "longitude": -77.08695
+    },
+    {
+      "id": "way/48207481",
+      "name": "Keene Field",
+      "kind": "park",
+      "address": "Gallatin Street Northeast 198",
+      "latitude": 38.954063,
+      "longitude": -77.006683
+    },
+    {
+      "id": "way/910589493",
+      "name": "Korean War Veterans Memorial",
+      "kind": "park",
+      "latitude": 38.887899,
+      "longitude": -77.047677
+    },
+    {
+      "id": "way/91622933",
+      "name": "Kreeger Museum",
+      "kind": "museum",
+      "address": "Foxhall Road Northwest 2401",
+      "latitude": 38.921842,
+      "longitude": -77.088778
+    },
+    {
+      "id": "way/66834704",
+      "name": "L. Ron Hubbard House",
+      "kind": "museum",
+      "address": "19th Street Northwest 1812",
+      "latitude": 38.914588,
+      "longitude": -77.043733
+    },
+    {
+      "id": "relation/20393219",
+      "name": "Lady Bird Johnson Park",
+      "kind": "park",
+      "address": "George Washington Memorial Parkway",
+      "latitude": 38.882335,
+      "longitude": -77.055298
+    },
+    {
+      "id": "relation/21322658",
+      "name": "Lafayette Square",
+      "kind": "park",
+      "latitude": 38.899512,
+      "longitude": -77.036538
+    },
+    {
+      "id": "node/3929045175",
+      "name": "Landmark Theatres Atlantic Plumbing Cinema",
+      "kind": "cinema",
+      "address": "V Street Northwest 807",
+      "latitude": 38.917996,
+      "longitude": -77.023216
+    },
+    {
+      "id": "node/358960015",
+      "name": "Langston Playground",
+      "kind": "park",
+      "latitude": 38.902789,
+      "longitude": -76.969709
+    },
+    {
+      "id": "node/851398804",
+      "name": "Laogai Museum",
+      "kind": "museum",
+      "address": "18th Street Northwest 1901",
+      "latitude": 38.915805,
+      "longitude": -77.041482
+    },
+    {
+      "id": "way/66418868",
+      "name": "Library of Congress, James Madison Memorial Building",
+      "kind": "library",
+      "address": "Independence Avenue Southeast 101",
+      "latitude": 38.886738,
+      "longitude": -77.004691
+    },
+    {
+      "id": "way/66418878",
+      "name": "Library of Congress, John Adams Building",
+      "kind": "library",
+      "address": "2nd Street Southeast 120",
+      "latitude": 38.888491,
+      "longitude": -77.002798
+    },
+    {
+      "id": "relation/1029374",
+      "name": "Library of Congress, Thomas Jefferson Building",
+      "kind": "library",
+      "address": "1st Street Southeast 10",
+      "latitude": 38.888683,
+      "longitude": -77.004646
+    },
+    {
+      "id": "way/398769543",
+      "name": "Lincoln Memorial",
+      "kind": "attraction",
+      "latitude": 38.889272,
+      "longitude": -77.050172
+    },
+    {
+      "id": "way/41965236",
+      "name": "Lincoln Park",
+      "kind": "park",
+      "latitude": 38.889794,
+      "longitude": -76.989917
+    },
+    {
+      "id": "way/67133481",
+      "name": "Lincoln Theatre",
+      "kind": "venue",
+      "address": "U Street Northwest 1215",
+      "latitude": 38.917397,
+      "longitude": -77.028986
+    },
+    {
+      "id": "way/66409268",
+      "name": "Lisner Auditorium",
+      "kind": "venue",
+      "address": "H Street Northwest 2100",
+      "latitude": 38.899295,
+      "longitude": -77.047093
+    },
+    {
+      "id": "way/866834879",
+      "name": "Lock 0",
+      "kind": "attraction",
+      "latitude": 38.899888,
+      "longitude": -77.057807
+    },
+    {
+      "id": "way/783477240",
+      "name": "Lockheed Martin IMAX Theater",
+      "kind": "cinema",
+      "address": "Jefferson Drive Southwest 655",
+      "latitude": 38.888356,
+      "longitude": -77.019491
+    },
+    {
+      "id": "way/66418723",
+      "name": "Lockkeeper's House",
+      "kind": "attraction",
+      "latitude": 38.891829,
+      "longitude": -77.03988
+    },
+    {
+      "id": "way/41964672",
+      "name": "Logan Circle",
+      "kind": "park",
+      "latitude": 38.909654,
+      "longitude": -77.029625
+    },
+    {
+      "id": "way/149913992",
+      "name": "Long Bridge Park",
+      "kind": "park",
+      "address": "Long Bridge Drive 475",
+      "latitude": 38.866654,
+      "longitude": -77.045899
+    },
+    {
+      "id": "way/48207603",
+      "name": "Loomis Park",
+      "kind": "park",
+      "latitude": 38.920769,
+      "longitude": -76.976378
+    },
+    {
+      "id": "node/358959698",
+      "name": "Ludlow/Taylor Recreation Center",
+      "kind": "park",
+      "latitude": 38.899001,
+      "longitude": -76.995809
+    },
+    {
+      "id": "node/358958559",
+      "name": "Lyndon Baines Johnson Memorial Grove on the Potomac",
+      "kind": "park",
+      "latitude": 38.87789,
+      "longitude": -77.051088
+    },
+    {
+      "id": "way/48207321",
+      "name": "Macomb Recreation Center",
+      "kind": "park",
+      "latitude": 38.933903,
+      "longitude": -77.067392
+    },
+    {
+      "id": "relation/19317855",
+      "name": "Mamie Johnson Plaza",
+      "kind": "park",
+      "latitude": 38.908946,
+      "longitude": -77.005027
+    },
+    {
+      "id": "way/41965067",
+      "name": "Marion Park",
+      "kind": "park",
+      "latitude": 38.882964,
+      "longitude": -76.999525
+    },
+    {
+      "id": "way/48041501",
+      "name": "Martin Luther King Jr. Memorial Library",
+      "kind": "library",
+      "address": "G Street Northwest 901",
+      "latitude": 38.898691,
+      "longitude": -77.024766
+    },
+    {
+      "id": "way/398822975",
+      "name": "Martin Luther King, Jr. Memorial",
+      "kind": "park",
+      "latitude": 38.885877,
+      "longitude": -77.043891
+    },
+    {
+      "id": "way/501285507",
+      "name": "Mary Livingston Ripley Garden",
+      "kind": "park",
+      "latitude": 38.888185,
+      "longitude": -77.02374
+    },
+    {
+      "id": "node/515303981",
+      "name": "McClellan Gate",
+      "kind": "attraction",
+      "latitude": 38.878799,
+      "longitude": -77.067151
+    },
+    {
+      "id": "way/67521460",
+      "name": "McDonough Arena",
+      "kind": "sports",
+      "latitude": 38.90763,
+      "longitude": -77.077429
+    },
+    {
+      "id": "way/41964961",
+      "name": "McPherson Square",
+      "kind": "park",
+      "latitude": 38.901927,
+      "longitude": -77.034102
+    },
+    {
+      "id": "way/41965077",
+      "name": "Meridian Hill/Malcolm X Park",
+      "kind": "park",
+      "latitude": 38.921233,
+      "longitude": -77.03559
+    },
+    {
+      "id": "node/14197315338",
+      "name": "Milken Center for Advancing the American Dream",
+      "kind": "museum",
+      "address": "Pennsylvania Avenue Northwest 1503",
+      "latitude": 38.899104,
+      "longitude": -77.033904
+    },
+    {
+      "id": "way/48207335",
+      "name": "Mitchell Park",
+      "kind": "park",
+      "latitude": 38.914478,
+      "longitude": -77.049799
+    },
+    {
+      "id": "way/41964965",
+      "name": "Montrose Park",
+      "kind": "park",
+      "latitude": 38.914287,
+      "longitude": -77.060497
+    },
+    {
+      "id": "node/8442175266",
+      "name": "Moongate Garden",
+      "kind": "park",
+      "latitude": 38.888242,
+      "longitude": -77.026445
+    },
+    {
+      "id": "node/11455863277",
+      "name": "Moorland Spingarn Research Center",
+      "kind": "library",
+      "latitude": 38.922315,
+      "longitude": -77.019519
+    },
+    {
+      "id": "way/68304890",
+      "name": "Mount Pleasant Library",
+      "kind": "library",
+      "address": "16th Street Northwest 3160",
+      "latitude": 38.930495,
+      "longitude": -77.037231
+    },
+    {
+      "id": "relation/4639110",
+      "name": "Mount Vernon Square",
+      "kind": "park",
+      "latitude": 38.902545,
+      "longitude": -77.022946
+    },
+    {
+      "id": "way/295732304",
+      "name": "Municipal Fish Market at The Wharf",
+      "kind": "market",
+      "address": "Maine Avenue Southwest 1100",
+      "latitude": 38.881061,
+      "longitude": -77.028007
+    }
+  ]
+}

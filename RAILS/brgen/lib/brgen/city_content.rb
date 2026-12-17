@@ -4,32 +4,6 @@ require "faker"
 
 module Brgen
   module CityContent
-    SUBREDDITS_BY_DOMAIN = {
-      "brgen.no" => %w[bergen norge],
-      "longyearbyn.no" => %w[longyearbyen norge],
-      "oshlo.no" => %w[oslo norge],
-      "stvanger.no" => %w[stavanger norge],
-      "trmso.no" => %w[tromso norge],
-      "trndheim.no" => %w[trondheim norge],
-      "reykjavk.is" => %w[reykjavik iceland],
-      "kbenhvn.dk" => %w[copenhagen denmark],
-      "gtebrg.se" => %w[gothenburg sweden],
-      "mlmoe.se" => %w[malmo sweden],
-      "stholm.se" => %w[stockholm sweden],
-      "hlsinki.fi" => %w[helsinki finland],
-      "lndon.uk" => %w[london unitedkingdom],
-      "amstrdam.nl" => %w[amsterdam thenetherlands],
-      "rottrdam.nl" => %w[rotterdam thenetherlands],
-      "lsangeles.com" => %w[LosAngeles california],
-      "newyrk.us" => %w[nyc AskNYC],
-      "prtland.com" => %w[portland oregon],
-      "chcago.us" => %w[chicago illinois],
-      "frankfrt.de" => %w[frankfurt germany],
-      "mrseille.fr" => %w[marseille france],
-      "mlan.it" => %w[milan italy],
-      "lisbon.pt" => %w[lisbon portugal],
-    }.freeze
-
     COMMUNITY_SLUGS = {
       "NO" => %w[bergen norge kultur mat musikk],
       "US" => %w[local news food music culture],
@@ -247,10 +221,6 @@ module Brgen
     # than seeding a Bergen post under a Trondheim domain.
     def posts_for(domain)
       POSTS_BY_DOMAIN[domain.to_s]
-    end
-
-    def subreddits_for(domain)
-      SUBREDDITS_BY_DOMAIN.fetch(domain) { [ domain.to_s.split(".").first ] }
     end
 
     def community_slugs_for(country_code, domain: nil)

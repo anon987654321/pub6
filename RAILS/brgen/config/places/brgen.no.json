@@ -1,0 +1,1057 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "way/331306326",
+      "name": "AdO arena",
+      "kind": "sports",
+      "latitude": 60.385217,
+      "longitude": 5.338366
+    },
+    {
+      "id": "relation/6637426",
+      "name": "Akvariet i Bergen",
+      "kind": "attraction",
+      "latitude": 60.399716,
+      "longitude": 5.30411
+    },
+    {
+      "id": "node/4171679089",
+      "name": "Annie and Nilles Wonder Emporium",
+      "kind": "gallery",
+      "latitude": 60.39723,
+      "longitude": 5.324048
+    },
+    {
+      "id": "node/2524113482",
+      "name": "Askøy folkebibliotek",
+      "kind": "library",
+      "latitude": 60.409218,
+      "longitude": 5.227191
+    },
+    {
+      "id": "node/3984881865",
+      "name": "Atelier 205",
+      "kind": "venue",
+      "latitude": 60.397621,
+      "longitude": 5.311518
+    },
+    {
+      "id": "way/1422302451",
+      "name": "Bakhagen",
+      "kind": "park",
+      "latitude": 60.41869,
+      "longitude": 5.316196
+    },
+    {
+      "id": "relation/5843637",
+      "name": "Beffen",
+      "kind": "attraction",
+      "latitude": 60.397679,
+      "longitude": 5.317763
+    },
+    {
+      "id": "way/1180645505",
+      "name": "Bellonaparken",
+      "kind": "park",
+      "latitude": 60.38789,
+      "longitude": 5.269141
+    },
+    {
+      "id": "node/11054354570",
+      "name": "Bergen Contemporary",
+      "kind": "gallery",
+      "latitude": 60.377018,
+      "longitude": 5.332805
+    },
+    {
+      "id": "node/6683027895",
+      "name": "Bergen Kunsthall Project",
+      "kind": "museum",
+      "latitude": 60.389712,
+      "longitude": 5.326523
+    },
+    {
+      "id": "node/282881187",
+      "name": "Bergen Lepramuseum",
+      "kind": "museum",
+      "latitude": 60.391436,
+      "longitude": 5.332622
+    },
+    {
+      "id": "node/14140464376",
+      "name": "Bergen Offentlige Bibliotek - Laksevåg bibliotek",
+      "kind": "library",
+      "latitude": 60.386739,
+      "longitude": 5.298908
+    },
+    {
+      "id": "node/14140464378",
+      "name": "Bergen Offentlige Bibliotek - Ny-Krohnborg fellesbibliotek",
+      "kind": "library",
+      "latitude": 60.374934,
+      "longitude": 5.334643
+    },
+    {
+      "id": "node/14140464377",
+      "name": "Bergen Offentlige Bibliotek, Barnas BibLab",
+      "kind": "library",
+      "latitude": 60.356665,
+      "longitude": 5.359121
+    },
+    {
+      "id": "node/6250387441",
+      "name": "Bergen Offentlige bibliotek, Hovedutlånet",
+      "kind": "library",
+      "latitude": 60.389927,
+      "longitude": 5.331856
+    },
+    {
+      "id": "node/3963345606",
+      "name": "Bergen Segway",
+      "kind": "attraction",
+      "latitude": 60.401701,
+      "longitude": 5.316798
+    },
+    {
+      "id": "way/492577848",
+      "name": "Bergen Sjøfartsmuseum",
+      "kind": "museum",
+      "latitude": 60.38697,
+      "longitude": 5.319029
+    },
+    {
+      "id": "node/12831870279",
+      "name": "Bergen Skytterlag",
+      "kind": "sports",
+      "latitude": 60.368339,
+      "longitude": 5.30763
+    },
+    {
+      "id": "way/243463108",
+      "name": "Bergen Tennisarena",
+      "kind": "sports",
+      "latitude": 60.353276,
+      "longitude": 5.360802
+    },
+    {
+      "id": "node/2611971242",
+      "name": "Bergen klatreklubb - Bryggeriet",
+      "kind": "sports",
+      "latitude": 60.385916,
+      "longitude": 5.350133
+    },
+    {
+      "id": "node/6250385356",
+      "name": "Bergen offentlige bibliotek - Fjernlånet",
+      "kind": "library",
+      "latitude": 60.3898,
+      "longitude": 5.331703
+    },
+    {
+      "id": "node/299612776",
+      "name": "Bergen offentlige bibliotek, Landås filial",
+      "kind": "library",
+      "latitude": 60.361469,
+      "longitude": 5.368215
+    },
+    {
+      "id": "node/171527683",
+      "name": "Bergen offentlige bibliotek, Loddefjord filial",
+      "kind": "library",
+      "latitude": 60.363003,
+      "longitude": 5.23518
+    },
+    {
+      "id": "node/6250387423",
+      "name": "Bergen offentlige bibliotek, Musikkavdelingen",
+      "kind": "library",
+      "latitude": 60.389859,
+      "longitude": 5.332031
+    },
+    {
+      "id": "node/3930886464",
+      "name": "Bergen skolemuseum",
+      "kind": "museum",
+      "latitude": 60.394333,
+      "longitude": 5.330618
+    },
+    {
+      "id": "way/364189559",
+      "name": "Bergenhus Festningsmuseum",
+      "kind": "museum",
+      "latitude": 60.399764,
+      "longitude": 5.32148
+    },
+    {
+      "id": "way/487821106",
+      "name": "Bergenhus festning",
+      "kind": "attraction",
+      "latitude": 60.40016,
+      "longitude": 5.317588
+    },
+    {
+      "id": "node/3962157782",
+      "name": "Bergens Tekniske Museum",
+      "kind": "museum",
+      "latitude": 60.383841,
+      "longitude": 5.320933
+    },
+    {
+      "id": "node/2048372541",
+      "name": "Bibliotek for Samfunnsvitenskap",
+      "kind": "library",
+      "latitude": 60.388224,
+      "longitude": 5.325308
+    },
+    {
+      "id": "way/186894043",
+      "name": "Bibliotek for humaniora",
+      "kind": "library",
+      "latitude": 60.387831,
+      "longitude": 5.31951
+    },
+    {
+      "id": "way/1450090870",
+      "name": "Bibliotek for realfag",
+      "kind": "library",
+      "latitude": 60.38462,
+      "longitude": 5.329142
+    },
+    {
+      "id": "node/4624167048",
+      "name": "Blekk Illustration",
+      "kind": "gallery",
+      "latitude": 60.395751,
+      "longitude": 5.32927
+    },
+    {
+      "id": "node/4815887943",
+      "name": "Blåman luftvernbatteri",
+      "kind": "attraction",
+      "latitude": 60.405876,
+      "longitude": 5.364237
+    },
+    {
+      "id": "node/6637134350",
+      "name": "Brannmuseet",
+      "kind": "museum",
+      "latitude": 60.392524,
+      "longitude": 5.32702
+    },
+    {
+      "id": "node/32669193",
+      "name": "Bryggen",
+      "kind": "attraction",
+      "latitude": 60.397435,
+      "longitude": 5.323536
+    },
+    {
+      "id": "way/331274533",
+      "name": "Bryggens museum",
+      "kind": "museum",
+      "latitude": 60.398375,
+      "longitude": 5.322812
+    },
+    {
+      "id": "node/3962157783",
+      "name": "Buekorpsmuseet",
+      "kind": "museum",
+      "latitude": 60.394743,
+      "longitude": 5.319768
+    },
+    {
+      "id": "way/1017790777",
+      "name": "Bueskytterbanen",
+      "kind": "park",
+      "latitude": 60.342695,
+      "longitude": 5.325555
+    },
+    {
+      "id": "relation/18234561",
+      "name": "Byparken",
+      "kind": "park",
+      "latitude": 60.390734,
+      "longitude": 5.327741
+    },
+    {
+      "id": "way/110149857",
+      "name": "Bøkeparken",
+      "kind": "park",
+      "latitude": 60.36318,
+      "longitude": 5.358791
+    },
+    {
+      "id": "node/4346370277",
+      "name": "Carlos Apse Billedkunstner",
+      "kind": "gallery",
+      "latitude": 60.397633,
+      "longitude": 5.32477
+    },
+    {
+      "id": "node/3942161673",
+      "name": "Carte Blanche",
+      "kind": "venue",
+      "latitude": 60.394752,
+      "longitude": 5.31114
+    },
+    {
+      "id": "relation/7162572",
+      "name": "Christieparken",
+      "kind": "park",
+      "latitude": 60.367248,
+      "longitude": 5.361958
+    },
+    {
+      "id": "way/406597632",
+      "name": "Cornerteateret",
+      "kind": "venue",
+      "latitude": 60.38267,
+      "longitude": 5.325569
+    },
+    {
+      "id": "node/4844673229",
+      "name": "DMG GALLERY",
+      "kind": "gallery",
+      "latitude": 60.397497,
+      "longitude": 5.324481
+    },
+    {
+      "id": "way/1042405323",
+      "name": "Damsgård",
+      "kind": "park",
+      "latitude": 60.383839,
+      "longitude": 5.301895
+    },
+    {
+      "id": "relation/8902128",
+      "name": "Damsgård hovedgård",
+      "kind": "museum",
+      "latitude": 60.383222,
+      "longitude": 5.302106
+    },
+    {
+      "id": "way/757835641",
+      "name": "Damsgårdlunden",
+      "kind": "park",
+      "latitude": 60.382742,
+      "longitude": 5.302328
+    },
+    {
+      "id": "node/4346370278",
+      "name": "David's Art Shop Bryggen",
+      "kind": "gallery",
+      "latitude": 60.397373,
+      "longitude": 5.324666
+    },
+    {
+      "id": "way/417611105",
+      "name": "De kulturhistoriske samlinger (Universitetsmuseet – Kulturhistorie)",
+      "kind": "museum",
+      "latitude": 60.386863,
+      "longitude": 5.320175
+    },
+    {
+      "id": "way/419311417",
+      "name": "De naturhistoriske samlinger (Universitetsmuseet – Naturhistorie)",
+      "kind": "museum",
+      "latitude": 60.387654,
+      "longitude": 5.321555
+    },
+    {
+      "id": "way/105006243",
+      "name": "Den Nationale Scene",
+      "kind": "venue",
+      "latitude": 60.392592,
+      "longitude": 5.319626
+    },
+    {
+      "id": "way/57986441",
+      "name": "Dongen",
+      "kind": "park",
+      "latitude": 60.375292,
+      "longitude": 5.336388
+    },
+    {
+      "id": "node/3966051493",
+      "name": "Entrée",
+      "kind": "gallery",
+      "latitude": 60.392774,
+      "longitude": 5.322092
+    },
+    {
+      "id": "node/3963345608",
+      "name": "Escape Bryggen",
+      "kind": "attraction",
+      "latitude": 60.397332,
+      "longitude": 5.323116
+    },
+    {
+      "id": "way/86124791",
+      "name": "Fantofthallen",
+      "kind": "sports",
+      "latitude": 60.346588,
+      "longitude": 5.353563
+    },
+    {
+      "id": "node/25647522",
+      "name": "Fisketorget",
+      "kind": "market",
+      "latitude": 60.394631,
+      "longitude": 5.32371
+    },
+    {
+      "id": "node/4066943861",
+      "name": "Fjellsiden karateklubb",
+      "kind": "sports",
+      "latitude": 60.388582,
+      "longitude": 5.341923
+    },
+    {
+      "id": "node/4185028477",
+      "name": "Fjordsightseeing",
+      "kind": "attraction",
+      "latitude": 60.395272,
+      "longitude": 5.324352
+    },
+    {
+      "id": "relation/5559352",
+      "name": "Fløibanen",
+      "kind": "attraction",
+      "latitude": 60.395691,
+      "longitude": 5.335623
+    },
+    {
+      "id": "way/165297871",
+      "name": "Fløibanen, nedre stasjon",
+      "kind": "attraction",
+      "latitude": 60.39641,
+      "longitude": 5.328564
+    },
+    {
+      "id": "node/264999117",
+      "name": "Fløyen",
+      "kind": "viewpoint",
+      "latitude": 60.394562,
+      "longitude": 5.342848
+    },
+    {
+      "id": "node/4843738046",
+      "name": "Fonnafly Bergen",
+      "kind": "attraction",
+      "latitude": 60.409039,
+      "longitude": 5.317777
+    },
+    {
+      "id": "way/1565181106",
+      "name": "Framtidshagen",
+      "kind": "park",
+      "latitude": 60.406328,
+      "longitude": 5.332239
+    },
+    {
+      "id": "relation/7163640",
+      "name": "Fredens bolig",
+      "kind": "park",
+      "latitude": 60.400847,
+      "longitude": 5.327553
+    },
+    {
+      "id": "way/243640229",
+      "name": "Frederiksberg fort",
+      "kind": "attraction",
+      "latitude": 60.396555,
+      "longitude": 5.308845
+    },
+    {
+      "id": "way/475677621",
+      "name": "Fredriksberg park",
+      "kind": "park",
+      "latitude": 60.396297,
+      "longitude": 5.31018
+    },
+    {
+      "id": "way/468468455",
+      "name": "Frydenbølien",
+      "kind": "park",
+      "latitude": 60.382531,
+      "longitude": 5.3103
+    },
+    {
+      "id": "way/973291813",
+      "name": "Frøya Arena",
+      "kind": "sports",
+      "latitude": 60.372626,
+      "longitude": 5.301185
+    },
+    {
+      "id": "way/973291807",
+      "name": "Frøyahallen",
+      "kind": "sports",
+      "latitude": 60.372818,
+      "longitude": 5.301849
+    },
+    {
+      "id": "node/656574086",
+      "name": "Fyllingsdalen Teater",
+      "kind": "venue",
+      "latitude": 60.352953,
+      "longitude": 5.289565
+    },
+    {
+      "id": "node/4235821508",
+      "name": "Fyllingsdalen bibliotek",
+      "kind": "library",
+      "latitude": 60.348332,
+      "longitude": 5.29152
+    },
+    {
+      "id": "way/743762380",
+      "name": "Fyllingsdalen idrettshall",
+      "kind": "sports",
+      "latitude": 60.348081,
+      "longitude": 5.285391
+    },
+    {
+      "id": "way/277625959",
+      "name": "Fysakhallen",
+      "kind": "sports",
+      "latitude": 60.348722,
+      "longitude": 5.361505
+    },
+    {
+      "id": "node/3934152264",
+      "name": "Galleri 3,14",
+      "kind": "gallery",
+      "latitude": 60.39414,
+      "longitude": 5.326535
+    },
+    {
+      "id": "node/4112338192",
+      "name": "Galleri Allmenningen",
+      "kind": "gallery",
+      "latitude": 60.396265,
+      "longitude": 5.327721
+    },
+    {
+      "id": "node/6055511948",
+      "name": "Galleri Fisk",
+      "kind": "gallery",
+      "latitude": 60.392637,
+      "longitude": 5.331751
+    },
+    {
+      "id": "node/9051987440",
+      "name": "Galleri Fjalar",
+      "kind": "gallery",
+      "latitude": 60.397353,
+      "longitude": 5.322902
+    },
+    {
+      "id": "node/3975050095",
+      "name": "Galleri Geo",
+      "kind": "gallery",
+      "latitude": 60.39303,
+      "longitude": 5.320136
+    },
+    {
+      "id": "node/4346370280",
+      "name": "Galleri Hetland",
+      "kind": "gallery",
+      "latitude": 60.397536,
+      "longitude": 5.324845
+    },
+    {
+      "id": "node/4038771544",
+      "name": "Galleri Katrine Lund",
+      "kind": "gallery",
+      "latitude": 60.397571,
+      "longitude": 5.323779
+    },
+    {
+      "id": "node/6080130833",
+      "name": "Galleri Knot",
+      "kind": "gallery",
+      "latitude": 60.395066,
+      "longitude": 5.316369
+    },
+    {
+      "id": "node/13922499314",
+      "name": "Galleri Kronborg",
+      "kind": "gallery",
+      "latitude": 60.409542,
+      "longitude": 5.368354
+    },
+    {
+      "id": "node/4161981541",
+      "name": "Galleri Skjelbred",
+      "kind": "gallery",
+      "latitude": 60.396294,
+      "longitude": 5.327828
+    },
+    {
+      "id": "node/3988480596",
+      "name": "Galleri Steinkjelleren",
+      "kind": "gallery",
+      "latitude": 60.398639,
+      "longitude": 5.326463
+    },
+    {
+      "id": "node/4162000024",
+      "name": "Galleri VOX",
+      "kind": "gallery",
+      "latitude": 60.399001,
+      "longitude": 5.308904
+    },
+    {
+      "id": "node/272396591",
+      "name": "Gamle Bergen",
+      "kind": "museum",
+      "latitude": 60.417943,
+      "longitude": 5.311142
+    },
+    {
+      "id": "node/260842854",
+      "name": "Gamlehaugen",
+      "kind": "museum",
+      "latitude": 60.34291,
+      "longitude": 5.336747
+    },
+    {
+      "id": "way/1309825611",
+      "name": "Gartnerhage",
+      "kind": "park",
+      "latitude": 60.367206,
+      "longitude": 5.337632
+    },
+    {
+      "id": "node/6080369611",
+      "name": "Gategalleriet",
+      "kind": "gallery",
+      "latitude": 60.398842,
+      "longitude": 5.326386
+    },
+    {
+      "id": "node/12174967083",
+      "name": "Gestapomuseet",
+      "kind": "museum",
+      "latitude": 60.392821,
+      "longitude": 5.320932
+    },
+    {
+      "id": "way/242864941",
+      "name": "Gimlehallen",
+      "kind": "sports",
+      "latitude": 60.35332,
+      "longitude": 5.359693
+    },
+    {
+      "id": "node/11749920030",
+      "name": "Gneis Buldring Bergen",
+      "kind": "sports",
+      "latitude": 60.384154,
+      "longitude": 5.311416
+    },
+    {
+      "id": "node/8911452274",
+      "name": "Granbakketårnet",
+      "kind": "viewpoint",
+      "latitude": 60.393781,
+      "longitude": 5.353562
+    },
+    {
+      "id": "node/260999646",
+      "name": "Grøntua",
+      "kind": "viewpoint",
+      "latitude": 60.376491,
+      "longitude": 5.220749
+    },
+    {
+      "id": "node/4171679091",
+      "name": "Gunvor Handmade illustrations",
+      "kind": "gallery",
+      "latitude": 60.397195,
+      "longitude": 5.32399
+    },
+    {
+      "id": "node/10831504107",
+      "name": "Gyldenpris Kunsthall",
+      "kind": "gallery",
+      "latitude": 60.380307,
+      "longitude": 5.319185
+    },
+    {
+      "id": "node/6505338685",
+      "name": "Hanseatisk museum",
+      "kind": "museum",
+      "latitude": 60.39594,
+      "longitude": 5.32593
+    },
+    {
+      "id": "way/26425723",
+      "name": "Haukelandshallen",
+      "kind": "sports",
+      "latitude": 60.370036,
+      "longitude": 5.354513
+    },
+    {
+      "id": "node/3976734367",
+      "name": "Hellen fort",
+      "kind": "attraction",
+      "latitude": 60.432532,
+      "longitude": 5.288687
+    },
+    {
+      "id": "node/5137372089",
+      "name": "Hjertholm",
+      "kind": "gallery",
+      "latitude": 60.393125,
+      "longitude": 5.325508
+    },
+    {
+      "id": "node/11707852707",
+      "name": "Holen skole idrettshall",
+      "kind": "sports",
+      "latitude": 60.38921,
+      "longitude": 5.283748
+    },
+    {
+      "id": "node/2626779714",
+      "name": "Hordaland kunstsenter",
+      "kind": "venue",
+      "latitude": 60.395228,
+      "longitude": 5.315124
+    },
+    {
+      "id": "way/26249100",
+      "name": "Håkonshallen",
+      "kind": "museum",
+      "latitude": 60.399674,
+      "longitude": 5.317478
+    },
+    {
+      "id": "node/11602222821",
+      "name": "Håsteinarparken",
+      "kind": "park",
+      "latitude": 60.385225,
+      "longitude": 5.302339
+    },
+    {
+      "id": "node/11728280452",
+      "name": "Iskanten curlingbane",
+      "kind": "sports",
+      "latitude": 60.363436,
+      "longitude": 5.235373
+    },
+    {
+      "id": "node/14226207430",
+      "name": "Isotop",
+      "kind": "gallery",
+      "latitude": 60.387703,
+      "longitude": 5.296911
+    },
+    {
+      "id": "node/5184317543",
+      "name": "Jesus Lever-steinen",
+      "kind": "attraction",
+      "latitude": 60.374596,
+      "longitude": 5.326368
+    },
+    {
+      "id": "node/3640947502",
+      "name": "Kanoner",
+      "kind": "attraction",
+      "latitude": 60.400838,
+      "longitude": 5.315897
+    },
+    {
+      "id": "node/4976867442",
+      "name": "Kanonkule",
+      "kind": "attraction",
+      "latitude": 60.393935,
+      "longitude": 5.330357
+    },
+    {
+      "id": "node/12581640855",
+      "name": "Klatrekontoret",
+      "kind": "sports",
+      "latitude": 60.380081,
+      "longitude": 5.323203
+    },
+    {
+      "id": "way/475677624",
+      "name": "Koengen",
+      "kind": "park",
+      "latitude": 60.400339,
+      "longitude": 5.31964
+    },
+    {
+      "id": "node/1619986118",
+      "name": "Kolstien",
+      "kind": "viewpoint",
+      "latitude": 60.356706,
+      "longitude": 5.37171
+    },
+    {
+      "id": "node/4800647252",
+      "name": "Kommandantens hage",
+      "kind": "park",
+      "latitude": 60.400052,
+      "longitude": 5.318595
+    },
+    {
+      "id": "way/124237390",
+      "name": "Konsertpaleet",
+      "kind": "cinema",
+      "latitude": 60.391271,
+      "longitude": 5.318576
+    },
+    {
+      "id": "node/3938248119",
+      "name": "Kronstad bibliotek",
+      "kind": "library",
+      "latitude": 60.369074,
+      "longitude": 5.351037
+    },
+    {
+      "id": "way/579438244",
+      "name": "Kunstgarasjen",
+      "kind": "gallery",
+      "latitude": 60.379003,
+      "longitude": 5.34058
+    },
+    {
+      "id": "node/6774208536",
+      "name": "Kunsthuset Wrap",
+      "kind": "gallery",
+      "latitude": 60.37814,
+      "longitude": 5.353176
+    },
+    {
+      "id": "node/4038771545",
+      "name": "Kvams Flisespikkeri",
+      "kind": "gallery",
+      "latitude": 60.397499,
+      "longitude": 5.323663
+    },
+    {
+      "id": "node/4819600838",
+      "name": "Kvarven kystfort",
+      "kind": "attraction",
+      "latitude": 60.396797,
+      "longitude": 5.241153
+    },
+    {
+      "id": "node/4822343680",
+      "name": "Kvarven lyskasterbatteri",
+      "kind": "attraction",
+      "latitude": 60.390339,
+      "longitude": 5.241686
+    },
+    {
+      "id": "way/489603440",
+      "name": "Laksevåg Kulturhistoriske Forening",
+      "kind": "museum",
+      "latitude": 60.384876,
+      "longitude": 5.302033
+    },
+    {
+      "id": "way/332370888",
+      "name": "Laksevåg idrettshall",
+      "kind": "sports",
+      "latitude": 60.382703,
+      "longitude": 5.271952
+    },
+    {
+      "id": "node/9595583302",
+      "name": "Laksevågparken",
+      "kind": "park",
+      "latitude": 60.386203,
+      "longitude": 5.301044
+    },
+    {
+      "id": "way/27033069",
+      "name": "Landåshallen",
+      "kind": "sports",
+      "latitude": 60.363653,
+      "longitude": 5.36879
+    },
+    {
+      "id": "way/34855889",
+      "name": "Langhaugen",
+      "kind": "park",
+      "latitude": 60.364657,
+      "longitude": 5.363999
+    },
+    {
+      "id": "way/359319461",
+      "name": "Lehmkuhlhallen",
+      "kind": "sports",
+      "latitude": 60.422746,
+      "longitude": 5.304736
+    },
+    {
+      "id": "node/11694509556",
+      "name": "Lesesalen",
+      "kind": "library",
+      "latitude": 60.381268,
+      "longitude": 5.331517
+    },
+    {
+      "id": "node/3964625313",
+      "name": "Lille Atelier",
+      "kind": "gallery",
+      "latitude": 60.395514,
+      "longitude": 5.329556
+    },
+    {
+      "id": "way/467500087",
+      "name": "Lysverket",
+      "kind": "gallery",
+      "latitude": 60.389235,
+      "longitude": 5.328991
+    },
+    {
+      "id": "way/159494778",
+      "name": "Magnus Barfot kinosenter",
+      "kind": "cinema",
+      "latitude": 60.391022,
+      "longitude": 5.319528
+    },
+    {
+      "id": "relation/6207243",
+      "name": "Muséhagen",
+      "kind": "park",
+      "latitude": 60.38731,
+      "longitude": 5.321411
+    },
+    {
+      "id": "way/1007389193",
+      "name": "Nordnesparken",
+      "kind": "park",
+      "latitude": 60.398892,
+      "longitude": 5.304326
+    },
+    {
+      "id": "node/3930803587",
+      "name": "Norges Fiskerimuseum",
+      "kind": "museum",
+      "latitude": 60.407944,
+      "longitude": 5.322068
+    },
+    {
+      "id": "relation/8081915",
+      "name": "Nygårdsparken",
+      "kind": "park",
+      "latitude": 60.383952,
+      "longitude": 5.328009
+    },
+    {
+      "id": "node/10920087747",
+      "name": "Ortun svømmehall",
+      "kind": "sports",
+      "latitude": 60.344903,
+      "longitude": 5.287232
+    },
+    {
+      "id": "way/133607324",
+      "name": "Rasmus Meyers samlinger",
+      "kind": "gallery",
+      "latitude": 60.38948,
+      "longitude": 5.327547
+    },
+    {
+      "id": "way/487618640",
+      "name": "Rosenkrantztårnet",
+      "kind": "museum",
+      "latitude": 60.399029,
+      "longitude": 5.31833
+    },
+    {
+      "id": "relation/8902130",
+      "name": "Schøtstuene",
+      "kind": "museum",
+      "latitude": 60.39839,
+      "longitude": 5.323681
+    },
+    {
+      "id": "way/26225650",
+      "name": "Skansemyren idrettsplass",
+      "kind": "sports",
+      "latitude": 60.392329,
+      "longitude": 5.341966
+    },
+    {
+      "id": "node/5411776746",
+      "name": "Sofus Madsen Skulpturmuseum",
+      "kind": "museum",
+      "latitude": 60.364644,
+      "longitude": 5.371039
+    },
+    {
+      "id": "node/4121613993",
+      "name": "Statsraad Lehmkuhl",
+      "kind": "attraction",
+      "latitude": 60.398157,
+      "longitude": 5.319808
+    },
+    {
+      "id": "way/133607326",
+      "name": "Stenersen",
+      "kind": "gallery",
+      "latitude": 60.389941,
+      "longitude": 5.32547
+    },
+    {
+      "id": "relation/7703476",
+      "name": "Stoltzekleiven",
+      "kind": "attraction",
+      "latitude": 60.411718,
+      "longitude": 5.331443
+    },
+    {
+      "id": "relation/7167551",
+      "name": "Sverresborg",
+      "kind": "park",
+      "latitude": 60.400987,
+      "longitude": 5.320972
+    },
+    {
+      "id": "node/4843738045",
+      "name": "Thetamuseet",
+      "kind": "museum",
+      "latitude": 60.397619,
+      "longitude": 5.324131
+    },
+    {
+      "id": "way/431495717",
+      "name": "Treet",
+      "kind": "attraction",
+      "latitude": 60.38281,
+      "longitude": 5.316627
+    },
+    {
+      "id": "way/124697181",
+      "name": "Turnhallen",
+      "kind": "sports",
+      "latitude": 60.354021,
+      "longitude": 5.360748
+    },
+    {
+      "id": "way/194707083",
+      "name": "VilVite",
+      "kind": "museum",
+      "latitude": 60.381375,
+      "longitude": 5.329121
+    },
+    {
+      "id": "node/29285374",
+      "name": "Visningsrommet USF",
+      "kind": "venue",
+      "latitude": 60.395865,
+      "longitude": 5.308517
+    }
+  ]
+}

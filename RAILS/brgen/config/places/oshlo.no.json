@@ -1,0 +1,1057 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "node/2785549850",
+      "name": "22. juli-senteret",
+      "kind": "museum",
+      "latitude": 59.915254,
+      "longitude": 10.744647
+    },
+    {
+      "id": "relation/13931023",
+      "name": "Akershus slott",
+      "kind": "attraction",
+      "latitude": 59.90666,
+      "longitude": 10.736113
+    },
+    {
+      "id": "way/29500226",
+      "name": "Amaldus Nielsens plass",
+      "kind": "park",
+      "latitude": 59.924238,
+      "longitude": 10.713725
+    },
+    {
+      "id": "way/88740233",
+      "name": "Ankerhagen",
+      "kind": "park",
+      "latitude": 59.913045,
+      "longitude": 10.721026
+    },
+    {
+      "id": "node/2789321759",
+      "name": "Arbeidermuseet",
+      "kind": "museum",
+      "latitude": 59.930892,
+      "longitude": 10.75576
+    },
+    {
+      "id": "way/114727816",
+      "name": "Arvid Storsveens plass",
+      "kind": "park",
+      "latitude": 59.939519,
+      "longitude": 10.72747
+    },
+    {
+      "id": "node/1931359713",
+      "name": "Astrup Fearnley Museet",
+      "kind": "museum",
+      "latitude": 59.906925,
+      "longitude": 10.721938
+    },
+    {
+      "id": "relation/15937521",
+      "name": "Ballsletta",
+      "kind": "park",
+      "latitude": 59.891527,
+      "longitude": 10.773209
+    },
+    {
+      "id": "way/3236549",
+      "name": "Birkelunden",
+      "kind": "park",
+      "latitude": 59.92635,
+      "longitude": 10.760125
+    },
+    {
+      "id": "way/81574141",
+      "name": "Bjerkedalen park",
+      "kind": "park",
+      "latitude": 59.938773,
+      "longitude": 10.821154
+    },
+    {
+      "id": "way/67522794",
+      "name": "Bjølsenhallen",
+      "kind": "sports",
+      "latitude": 59.943218,
+      "longitude": 10.762162
+    },
+    {
+      "id": "way/147978315",
+      "name": "Bjølsenparken",
+      "kind": "park",
+      "latitude": 59.940759,
+      "longitude": 10.756004
+    },
+    {
+      "id": "way/4045303",
+      "name": "Botanisk hage",
+      "kind": "museum",
+      "latitude": 59.918366,
+      "longitude": 10.769751
+    },
+    {
+      "id": "relation/7951543",
+      "name": "Botsparken",
+      "kind": "park",
+      "latitude": 59.909593,
+      "longitude": 10.771116
+    },
+    {
+      "id": "node/6593517792",
+      "name": "Brannmuseet i Oslo",
+      "kind": "museum",
+      "latitude": 59.911658,
+      "longitude": 10.767002
+    },
+    {
+      "id": "node/330082033",
+      "name": "Bymuseet",
+      "kind": "museum",
+      "latitude": 59.923918,
+      "longitude": 10.703014
+    },
+    {
+      "id": "way/435976947",
+      "name": "Børshagen",
+      "kind": "park",
+      "latitude": 59.909195,
+      "longitude": 10.748137
+    },
+    {
+      "id": "way/278925456",
+      "name": "Bülow Hanssens plass",
+      "kind": "park",
+      "latitude": 59.926984,
+      "longitude": 10.775787
+    },
+    {
+      "id": "node/34693408",
+      "name": "Chat Noir",
+      "kind": "venue",
+      "latitude": 59.913728,
+      "longitude": 10.732298
+    },
+    {
+      "id": "way/115958003",
+      "name": "Colosseum kino",
+      "kind": "cinema",
+      "latitude": 59.929591,
+      "longitude": 10.710438
+    },
+    {
+      "id": "way/549930097",
+      "name": "Damplassen",
+      "kind": "park",
+      "latitude": 59.943504,
+      "longitude": 10.733766
+    },
+    {
+      "id": "way/621094378",
+      "name": "Deichman Bjørvika",
+      "kind": "library",
+      "latitude": 59.908691,
+      "longitude": 10.752585
+    },
+    {
+      "id": "node/2387753970",
+      "name": "Det Andre Teatret",
+      "kind": "venue",
+      "latitude": 59.938677,
+      "longitude": 10.765609
+    },
+    {
+      "id": "node/34693409",
+      "name": "Det Norske Teatret",
+      "kind": "venue",
+      "latitude": 59.915219,
+      "longitude": 10.738625
+    },
+    {
+      "id": "node/30310859",
+      "name": "Det internasjonale barnekunstmuseet",
+      "kind": "museum",
+      "latitude": 59.935755,
+      "longitude": 10.711526
+    },
+    {
+      "id": "relation/12267199",
+      "name": "Det kongelige slott",
+      "kind": "attraction",
+      "latitude": 59.917193,
+      "longitude": 10.727236
+    },
+    {
+      "id": "node/1022397184",
+      "name": "Dramatikkens hus",
+      "kind": "venue",
+      "latitude": 59.911256,
+      "longitude": 10.762057
+    },
+    {
+      "id": "way/128825356",
+      "name": "Dronning Astrids park",
+      "kind": "park",
+      "latitude": 59.925718,
+      "longitude": 10.723531
+    },
+    {
+      "id": "way/132766114",
+      "name": "Dronning Sonjas kunststall",
+      "kind": "museum",
+      "latitude": 59.916167,
+      "longitude": 10.723447
+    },
+    {
+      "id": "node/1371627381",
+      "name": "Dronningparken",
+      "kind": "park",
+      "latitude": 59.916138,
+      "longitude": 10.725358
+    },
+    {
+      "id": "way/841080897",
+      "name": "Eidsvolls plass",
+      "kind": "park",
+      "latitude": 59.913329,
+      "longitude": 10.738998
+    },
+    {
+      "id": "relation/15881472",
+      "name": "Ekeberghallen",
+      "kind": "sports",
+      "latitude": 59.891596,
+      "longitude": 10.777321
+    },
+    {
+      "id": "way/547688836",
+      "name": "Elgsletta",
+      "kind": "park",
+      "latitude": 59.915901,
+      "longitude": 10.761247
+    },
+    {
+      "id": "way/1551792576",
+      "name": "Emanuel Vigelands museum",
+      "kind": "museum",
+      "latitude": 59.947118,
+      "longitude": 10.692591
+    },
+    {
+      "id": "way/158006633",
+      "name": "Etterstadparken",
+      "kind": "park",
+      "latitude": 59.910126,
+      "longitude": 10.799218
+    },
+    {
+      "id": "node/4637376887",
+      "name": "Folketeatret",
+      "kind": "venue",
+      "latitude": 59.914281,
+      "longitude": 10.750421
+    },
+    {
+      "id": "way/488565859",
+      "name": "Fontenen i Vigelandsanlegget",
+      "kind": "attraction",
+      "latitude": 59.926903,
+      "longitude": 10.701208
+    },
+    {
+      "id": "way/54830211",
+      "name": "Forsvarsmuseet",
+      "kind": "museum",
+      "latitude": 59.904511,
+      "longitude": 10.740888
+    },
+    {
+      "id": "way/128980495",
+      "name": "Framhuset",
+      "kind": "museum",
+      "latitude": 59.903362,
+      "longitude": 10.699526
+    },
+    {
+      "id": "relation/19053201",
+      "name": "Framneshaven",
+      "kind": "park",
+      "latitude": 59.911503,
+      "longitude": 10.710745
+    },
+    {
+      "id": "node/28380722",
+      "name": "Frogner kino",
+      "kind": "cinema",
+      "latitude": 59.918655,
+      "longitude": 10.709961
+    },
+    {
+      "id": "way/24498304",
+      "name": "Frogner tennisbaner",
+      "kind": "sports",
+      "latitude": 59.925746,
+      "longitude": 10.708647
+    },
+    {
+      "id": "way/4334023",
+      "name": "Frognerparken",
+      "kind": "park",
+      "latitude": 59.926659,
+      "longitude": 10.701656
+    },
+    {
+      "id": "way/5249065",
+      "name": "Frøyas have",
+      "kind": "park",
+      "latitude": 59.915734,
+      "longitude": 10.696708
+    },
+    {
+      "id": "way/220645990",
+      "name": "Gardeparken",
+      "kind": "park",
+      "latitude": 59.942164,
+      "longitude": 10.66212
+    },
+    {
+      "id": "way/584550321",
+      "name": "Gartnerløkka",
+      "kind": "park",
+      "latitude": 59.913405,
+      "longitude": 10.76725
+    },
+    {
+      "id": "way/27011866",
+      "name": "Geologisk museum",
+      "kind": "museum",
+      "latitude": 59.919836,
+      "longitude": 10.772319
+    },
+    {
+      "id": "node/325064284",
+      "name": "Gimle Kino",
+      "kind": "cinema",
+      "latitude": 59.917375,
+      "longitude": 10.709198
+    },
+    {
+      "id": "way/33610051",
+      "name": "Grev Wedels plass",
+      "kind": "park",
+      "latitude": 59.907345,
+      "longitude": 10.742778
+    },
+    {
+      "id": "way/3612169",
+      "name": "Gråbeinsletta",
+      "kind": "park",
+      "latitude": 59.93801,
+      "longitude": 10.751354
+    },
+    {
+      "id": "way/70186922",
+      "name": "Grünerhagen",
+      "kind": "park",
+      "latitude": 59.921816,
+      "longitude": 10.755136
+    },
+    {
+      "id": "way/112148452",
+      "name": "Halfdan Kjerulfs plass",
+      "kind": "park",
+      "latitude": 59.917626,
+      "longitude": 10.735276
+    },
+    {
+      "id": "way/25999030",
+      "name": "Hallénparken",
+      "kind": "park",
+      "latitude": 59.930985,
+      "longitude": 10.763377
+    },
+    {
+      "id": "way/115886381",
+      "name": "Harald Hals park",
+      "kind": "park",
+      "latitude": 59.944567,
+      "longitude": 10.735194
+    },
+    {
+      "id": "way/461997937",
+      "name": "Harald Hårdrådes plass",
+      "kind": "park",
+      "latitude": 59.90754,
+      "longitude": 10.772677
+    },
+    {
+      "id": "way/31106820",
+      "name": "Historisk museum",
+      "kind": "museum",
+      "latitude": 59.916783,
+      "longitude": 10.73554
+    },
+    {
+      "id": "way/457724681",
+      "name": "Hovedøya kloster",
+      "kind": "attraction",
+      "latitude": 59.896327,
+      "longitude": 10.72838
+    },
+    {
+      "id": "way/30439166",
+      "name": "Hydroparken",
+      "kind": "park",
+      "latitude": 59.914519,
+      "longitude": 10.715989
+    },
+    {
+      "id": "way/90768996",
+      "name": "Ibsenmuseet",
+      "kind": "museum",
+      "latitude": 59.915031,
+      "longitude": 10.727046
+    },
+    {
+      "id": "way/115219724",
+      "name": "Idioten",
+      "kind": "park",
+      "latitude": 59.930982,
+      "longitude": 10.737535
+    },
+    {
+      "id": "way/4709618",
+      "name": "Iladalen park",
+      "kind": "park",
+      "latitude": 59.931534,
+      "longitude": 10.752272
+    },
+    {
+      "id": "way/922847569",
+      "name": "Inger Munchs brygge",
+      "kind": "park",
+      "latitude": 59.904823,
+      "longitude": 10.754197
+    },
+    {
+      "id": "node/3650497118",
+      "name": "Interkulturelt museum",
+      "kind": "museum",
+      "latitude": 59.913048,
+      "longitude": 10.763251
+    },
+    {
+      "id": "way/116000376",
+      "name": "Jenny Braatens plass",
+      "kind": "park",
+      "latitude": 59.928104,
+      "longitude": 10.778162
+    },
+    {
+      "id": "node/12092706769",
+      "name": "John Colletts plass",
+      "kind": "park",
+      "latitude": 59.940467,
+      "longitude": 10.729381
+    },
+    {
+      "id": "way/468453925",
+      "name": "Josefines park",
+      "kind": "park",
+      "latitude": 59.923474,
+      "longitude": 10.726599
+    },
+    {
+      "id": "way/112401084",
+      "name": "Jødisk museum",
+      "kind": "museum",
+      "latitude": 59.916338,
+      "longitude": 10.755421
+    },
+    {
+      "id": "way/765695100",
+      "name": "Kaare Røddes plass",
+      "kind": "park",
+      "latitude": 59.920265,
+      "longitude": 10.785176
+    },
+    {
+      "id": "way/4870715",
+      "name": "Kampen park",
+      "kind": "park",
+      "latitude": 59.915380999999996,
+      "longitude": 10.780319
+    },
+    {
+      "id": "way/877666371",
+      "name": "Kirsten Hansteens plass",
+      "kind": "park",
+      "latitude": 59.927611,
+      "longitude": 10.766613
+    },
+    {
+      "id": "node/25416924",
+      "name": "Klingenberg kino",
+      "kind": "cinema",
+      "latitude": 59.913468,
+      "longitude": 10.732893
+    },
+    {
+      "id": "way/4874898",
+      "name": "Klosterenga",
+      "kind": "park",
+      "latitude": 59.908272,
+      "longitude": 10.77627
+    },
+    {
+      "id": "way/583173610",
+      "name": "Kommandør T.I. Øgrims plass",
+      "kind": "park",
+      "latitude": 59.917375,
+      "longitude": 10.742862
+    },
+    {
+      "id": "way/28476403",
+      "name": "Kon-Tiki Museet",
+      "kind": "museum",
+      "latitude": 59.903492,
+      "longitude": 10.698029
+    },
+    {
+      "id": "way/545698008",
+      "name": "Kontraskjæret",
+      "kind": "park",
+      "latitude": 59.910226,
+      "longitude": 10.736509
+    },
+    {
+      "id": "way/4245701",
+      "name": "Kristparken",
+      "kind": "park",
+      "latitude": 59.917561,
+      "longitude": 10.748642
+    },
+    {
+      "id": "way/1062165580",
+      "name": "Kronprinsesse Märthas plass",
+      "kind": "park",
+      "latitude": 59.912211,
+      "longitude": 10.732836
+    },
+    {
+      "id": "relation/1103963",
+      "name": "Kuba park",
+      "kind": "park",
+      "latitude": 59.924754,
+      "longitude": 10.752642
+    },
+    {
+      "id": "way/111867428",
+      "name": "Kulturhistorisk museum",
+      "kind": "museum",
+      "latitude": 59.917038,
+      "longitude": 10.734569
+    },
+    {
+      "id": "way/44044595",
+      "name": "Kulturkirken Jakob",
+      "kind": "venue",
+      "latitude": 59.91815,
+      "longitude": 10.754419
+    },
+    {
+      "id": "way/116409744",
+      "name": "Kunstnernes hus",
+      "kind": "gallery",
+      "latitude": 59.919571,
+      "longitude": 10.730827
+    },
+    {
+      "id": "way/132604399",
+      "name": "Kværnerparken",
+      "kind": "park",
+      "latitude": 59.902634,
+      "longitude": 10.793194
+    },
+    {
+      "id": "way/111546665",
+      "name": "Ladegården",
+      "kind": "museum",
+      "latitude": 59.906189,
+      "longitude": 10.767627
+    },
+    {
+      "id": "way/30630141",
+      "name": "Langaardsløkken",
+      "kind": "park",
+      "latitude": 59.923147,
+      "longitude": 10.715556
+    },
+    {
+      "id": "way/80871207",
+      "name": "Linderud gård",
+      "kind": "museum",
+      "latitude": 59.941891,
+      "longitude": 10.833781
+    },
+    {
+      "id": "way/150542667",
+      "name": "Lystslottet Oscarshall",
+      "kind": "museum",
+      "latitude": 59.910266,
+      "longitude": 10.692256
+    },
+    {
+      "id": "way/772265973",
+      "name": "M314 Alta",
+      "kind": "museum",
+      "latitude": 59.909074,
+      "longitude": 10.734323
+    },
+    {
+      "id": "way/133391366",
+      "name": "Madserud gård",
+      "kind": "park",
+      "latitude": 59.923576,
+      "longitude": 10.694366
+    },
+    {
+      "id": "way/176303011",
+      "name": "Manglerudhallen",
+      "kind": "sports",
+      "latitude": 59.894825,
+      "longitude": 10.825448
+    },
+    {
+      "id": "way/855363036",
+      "name": "Marienlystparken",
+      "kind": "park",
+      "latitude": 59.933552,
+      "longitude": 10.722461
+    },
+    {
+      "id": "way/31258136",
+      "name": "Middelalderparken",
+      "kind": "park",
+      "latitude": 59.904175,
+      "longitude": 10.763659
+    },
+    {
+      "id": "way/111546637",
+      "name": "Minneparken",
+      "kind": "park",
+      "latitude": 59.906161,
+      "longitude": 10.768838
+    },
+    {
+      "id": "way/545260792",
+      "name": "Munchmuseet",
+      "kind": "museum",
+      "latitude": 59.905724,
+      "longitude": 10.755255
+    },
+    {
+      "id": "way/59581624",
+      "name": "Muselunden",
+      "kind": "park",
+      "latitude": 59.939892,
+      "longitude": 10.785676
+    },
+    {
+      "id": "way/4648305",
+      "name": "Myraløkka",
+      "kind": "park",
+      "latitude": 59.935354,
+      "longitude": 10.758464
+    },
+    {
+      "id": "way/76780295",
+      "name": "Nasjonalarkivet",
+      "kind": "library",
+      "latitude": 59.966713,
+      "longitude": 10.735549
+    },
+    {
+      "id": "way/25409857",
+      "name": "Nasjonalbiblioteket",
+      "kind": "library",
+      "latitude": 59.914055,
+      "longitude": 10.717577
+    },
+    {
+      "id": "relation/13920125",
+      "name": "Nasjonalmuseet",
+      "kind": "museum",
+      "latitude": 59.911608,
+      "longitude": 10.728821
+    },
+    {
+      "id": "way/4368869",
+      "name": "Nationaltheatret",
+      "kind": "venue",
+      "latitude": 59.914366,
+      "longitude": 10.734254
+    },
+    {
+      "id": "node/5412354900",
+      "name": "Naturhistorisk museum",
+      "kind": "museum",
+      "latitude": 59.919783,
+      "longitude": 10.771714
+    },
+    {
+      "id": "way/511229553",
+      "name": "Nedre foss park",
+      "kind": "park",
+      "latitude": 59.921918,
+      "longitude": 10.753595
+    },
+    {
+      "id": "node/8046314379",
+      "name": "Nobels Fredssenter",
+      "kind": "museum",
+      "latitude": 59.911612,
+      "longitude": 10.7304
+    },
+    {
+      "id": "node/6780418993",
+      "name": "Nordisk bibelmuseum",
+      "kind": "museum",
+      "latitude": 59.910326,
+      "longitude": 10.740945
+    },
+    {
+      "id": "node/270315261",
+      "name": "Norges hjemmefrontmuseum",
+      "kind": "museum",
+      "latitude": 59.907803,
+      "longitude": 10.735762
+    },
+    {
+      "id": "node/973793392",
+      "name": "Norsk Maritimt Museum",
+      "kind": "museum",
+      "latitude": 59.902833,
+      "longitude": 10.698662
+    },
+    {
+      "id": "node/6593517801",
+      "name": "Norsk tryllemuseum",
+      "kind": "museum",
+      "latitude": 59.911203,
+      "longitude": 10.719953
+    },
+    {
+      "id": "way/1358123340",
+      "name": "ODEON Oslo",
+      "kind": "cinema",
+      "latitude": 59.947683,
+      "longitude": 10.772546
+    },
+    {
+      "id": "way/3236548",
+      "name": "Olaf Ryes plass",
+      "kind": "park",
+      "latitude": 59.922882,
+      "longitude": 10.75826
+    },
+    {
+      "id": "way/810259696",
+      "name": "Operahuset i Oslo",
+      "kind": "venue",
+      "latitude": 59.907484,
+      "longitude": 10.752681
+    },
+    {
+      "id": "node/2452107755",
+      "name": "Oslo Nye Centralteatret",
+      "kind": "venue",
+      "latitude": 59.91454,
+      "longitude": 10.743455
+    },
+    {
+      "id": "node/2616073830",
+      "name": "Oslo Reptilpark",
+      "kind": "attraction",
+      "latitude": 59.918079,
+      "longitude": 10.743289
+    },
+    {
+      "id": "way/10568134",
+      "name": "Oslo Spektrum",
+      "kind": "venue",
+      "latitude": 59.912987,
+      "longitude": 10.75472
+    },
+    {
+      "id": "way/24900009",
+      "name": "Oslo rådhus",
+      "kind": "attraction",
+      "latitude": 59.912049,
+      "longitude": 10.733692
+    },
+    {
+      "id": "node/6593517802",
+      "name": "Oslo skolemuseum",
+      "kind": "museum",
+      "latitude": 59.918287,
+      "longitude": 10.749915
+    },
+    {
+      "id": "way/10576205",
+      "name": "Paléhaven",
+      "kind": "park",
+      "latitude": 59.910122,
+      "longitude": 10.750433
+    },
+    {
+      "id": "way/126850692",
+      "name": "Peer Gynt-parken",
+      "kind": "park",
+      "latitude": 59.931891,
+      "longitude": 10.792289
+    },
+    {
+      "id": "node/2005090084",
+      "name": "Realfagsbiblioteket",
+      "kind": "library",
+      "latitude": 59.940141,
+      "longitude": 10.723388
+    },
+    {
+      "id": "way/30439718",
+      "name": "Riddervolds plass",
+      "kind": "park",
+      "latitude": 59.919315,
+      "longitude": 10.719231
+    },
+    {
+      "id": "node/361368848",
+      "name": "Ringen Kino",
+      "kind": "cinema",
+      "latitude": 59.928574,
+      "longitude": 10.760733
+    },
+    {
+      "id": "way/28300146",
+      "name": "Rodes plass",
+      "kind": "park",
+      "latitude": 59.923778,
+      "longitude": 10.767683
+    },
+    {
+      "id": "way/36972584",
+      "name": "Rudolf Nilsens plass",
+      "kind": "park",
+      "latitude": 59.916152,
+      "longitude": 10.765308
+    },
+    {
+      "id": "node/25416925",
+      "name": "Saga Kino",
+      "kind": "cinema",
+      "latitude": 59.914122,
+      "longitude": 10.732463
+    },
+    {
+      "id": "node/8117540146",
+      "name": "Schandorffs plass",
+      "kind": "park",
+      "latitude": 59.917095,
+      "longitude": 10.745159
+    },
+    {
+      "id": "way/26310264",
+      "name": "Schous plass",
+      "kind": "park",
+      "latitude": 59.920571,
+      "longitude": 10.760212
+    },
+    {
+      "id": "node/5679245260",
+      "name": "Senter for studier av Holocaust og livssynsminoriteter",
+      "kind": "museum",
+      "latitude": 59.898946,
+      "longitude": 10.67814
+    },
+    {
+      "id": "way/110586542",
+      "name": "Sinsenparken",
+      "kind": "park",
+      "latitude": 59.933244,
+      "longitude": 10.785884
+    },
+    {
+      "id": "way/5292351",
+      "name": "Skarpsnoparken",
+      "kind": "park",
+      "latitude": 59.914867,
+      "longitude": 10.700382
+    },
+    {
+      "id": "way/97772803",
+      "name": "Skillebekkparken",
+      "kind": "park",
+      "latitude": 59.912564,
+      "longitude": 10.711405
+    },
+    {
+      "id": "way/44660964",
+      "name": "Skøyenparken",
+      "kind": "park",
+      "latitude": 59.9263,
+      "longitude": 10.688741
+    },
+    {
+      "id": "node/9820788484",
+      "name": "Skøytemuseet",
+      "kind": "museum",
+      "latitude": 59.927723,
+      "longitude": 10.709451
+    },
+    {
+      "id": "way/89545556",
+      "name": "Slottsparken",
+      "kind": "park",
+      "latitude": 59.917698,
+      "longitude": 10.728467
+    },
+    {
+      "id": "node/6593517800",
+      "name": "Småflaskemuseet",
+      "kind": "museum",
+      "latitude": 59.909641,
+      "longitude": 10.743402
+    },
+    {
+      "id": "way/3235895",
+      "name": "Sofienbergparken",
+      "kind": "park",
+      "latitude": 59.923134,
+      "longitude": 10.764245
+    },
+    {
+      "id": "node/6799115183",
+      "name": "Sogn Bad",
+      "kind": "sports",
+      "latitude": 59.949938,
+      "longitude": 10.72684
+    },
+    {
+      "id": "way/111402146",
+      "name": "Sommerfrydhagen",
+      "kind": "park",
+      "latitude": 59.911738,
+      "longitude": 10.776338
+    },
+    {
+      "id": "way/90968243",
+      "name": "Sommerfrydparken",
+      "kind": "park",
+      "latitude": 59.911619,
+      "longitude": 10.724728
+    },
+    {
+      "id": "way/766738149",
+      "name": "Sommerroparken",
+      "kind": "park",
+      "latitude": 59.914952,
+      "longitude": 10.718758
+    },
+    {
+      "id": "node/325868329",
+      "name": "Soria Moria",
+      "kind": "venue",
+      "latitude": 59.936173,
+      "longitude": 10.765669
+    },
+    {
+      "id": "node/305913819",
+      "name": "Sporveismuseet",
+      "kind": "museum",
+      "latitude": 59.931273,
+      "longitude": 10.716363
+    },
+    {
+      "id": "way/3426697",
+      "name": "St. Hanshaugen",
+      "kind": "park",
+      "latitude": 59.927262,
+      "longitude": 10.741381
+    },
+    {
+      "id": "way/4218904",
+      "name": "Stensparken",
+      "kind": "park",
+      "latitude": 59.928836,
+      "longitude": 10.730579
+    },
+    {
+      "id": "way/841080898",
+      "name": "Studenterlunden",
+      "kind": "park",
+      "latitude": 59.914598,
+      "longitude": 10.734412
+    },
+    {
+      "id": "way/553213414",
+      "name": "Stålverksparken",
+      "kind": "park",
+      "latitude": 59.917253,
+      "longitude": 10.790853
+    },
+    {
+      "id": "way/31989049",
+      "name": "Svartdalsparken",
+      "kind": "park",
+      "latitude": 59.904167,
+      "longitude": 10.792892
+    },
+    {
+      "id": "way/106902060",
+      "name": "Sverre Enevolds plass",
+      "kind": "park",
+      "latitude": 59.954754,
+      "longitude": 10.7879
+    },
+    {
+      "id": "way/122898726",
+      "name": "Sverre Refstads plass",
+      "kind": "park",
+      "latitude": 59.934101,
+      "longitude": 10.821011
+    },
+    {
+      "id": "node/1313234004",
+      "name": "Symra kino",
+      "kind": "cinema",
+      "latitude": 59.873876,
+      "longitude": 10.811423
+    },
+    {
+      "id": "way/559781745",
+      "name": "Tjuvholmen skulpturpark",
+      "kind": "park",
+      "latitude": 59.906654,
+      "longitude": 10.722032
+    },
+    {
+      "id": "way/1039892466",
+      "name": "Tjuvtitten",
+      "kind": "attraction",
+      "latitude": 59.90701,
+      "longitude": 10.720618
+    },
+    {
+      "id": "way/27012015",
+      "name": "Torshov kirkepark",
+      "kind": "park",
+      "latitude": 59.938137,
+      "longitude": 10.773215
+    }
+  ]
+}

@@ -44,7 +44,8 @@ nb:
       event: "%-d. %b kl. %H:%M"
   legal:
     site_id_label: TradeDoubler nettsted-ID
-    company_owner: Brgen eies av PubHealthcare.
+    company_owner: Brgen eies av PubHealthcare, org.nr 924 920 300.
+    controller: PubHealthcare, org.nr 924 920 300, Kanalveien 10, 5068 Bergen
     company_address: Kanalveien 10, 5068 Bergen, Norge
   app:
     name: Brgen

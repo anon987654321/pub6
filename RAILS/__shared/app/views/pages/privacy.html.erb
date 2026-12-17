@@ -7,7 +7,8 @@
   <h1><%= t("legal.privacy_page.heading", host: request.host) %></h1>
   <%= render "pages/updated_on" %>
 
-  <p><%= t("legal.privacy_page.intro_html", contact: mail_to(contact)) %></p>
+  <p><%= t("legal.privacy_page.intro_html", contact: mail_to(contact),
+             controller: t("legal.controller")) %></p>
 
   <%= tag.h2 t("legal.privacy_page.collect_heading") %>
   <ul>

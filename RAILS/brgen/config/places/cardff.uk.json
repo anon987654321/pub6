@@ -1,0 +1,1104 @@
+{
+  "licence": "ODbL 1.0",
+  "credit": "© OpenStreetMap contributors",
+  "retrieved_on": "2026-12-17",
+  "places": [
+    {
+      "id": "way/43974425",
+      "name": "Adamsdown Gardens",
+      "kind": "park",
+      "latitude": 51.480865,
+      "longitude": -3.161788
+    },
+    {
+      "id": "way/94758660",
+      "name": "Alexandra Gardens",
+      "kind": "park",
+      "latitude": 51.486575,
+      "longitude": -3.180424
+    },
+    {
+      "id": "way/90271499",
+      "name": "Alexandra Park",
+      "kind": "park",
+      "latitude": 51.436579,
+      "longitude": -3.169894
+    },
+    {
+      "id": "way/31134077",
+      "name": "Anderson Field",
+      "kind": "park",
+      "latitude": 51.482402,
+      "longitude": -3.158241
+    },
+    {
+      "id": "way/1216304846",
+      "name": "Arcot Triangle",
+      "kind": "park",
+      "latitude": 51.442391,
+      "longitude": -3.176453
+    },
+    {
+      "id": "way/672843063",
+      "name": "Art Exhibition",
+      "kind": "gallery",
+      "latitude": 51.513554,
+      "longitude": -3.224009
+    },
+    {
+      "id": "way/26569768",
+      "name": "Arts and Social Studies Library",
+      "kind": "library",
+      "address": "Cathays Terrace",
+      "latitude": 51.490152,
+      "longitude": -3.182118
+    },
+    {
+      "id": "node/9130398101",
+      "name": "BBC Hoddinott Hall",
+      "kind": "venue",
+      "latitude": 51.465284,
+      "longitude": -3.162934
+    },
+    {
+      "id": "way/26224011",
+      "name": "BUZZ Parks Cardiff",
+      "kind": "sports",
+      "latitude": 51.526059,
+      "longitude": -3.189806
+    },
+    {
+      "id": "node/9123339093",
+      "name": "BayArt",
+      "kind": "gallery",
+      "latitude": 51.466092,
+      "longitude": -3.166038
+    },
+    {
+      "id": "way/96807609",
+      "name": "Beaufort Square Park",
+      "kind": "park",
+      "latitude": 51.495197,
+      "longitude": -3.138714
+    },
+    {
+      "id": "way/1427351873",
+      "name": "Bell Tower Green",
+      "kind": "park",
+      "latitude": 51.495363,
+      "longitude": -3.218648
+    },
+    {
+      "id": "way/224783483",
+      "name": "Belle Vue Park",
+      "kind": "park",
+      "latitude": 51.441013,
+      "longitude": -3.171121
+    },
+    {
+      "id": "way/99184563",
+      "name": "Bellfields Park",
+      "kind": "park",
+      "latitude": 51.495288,
+      "longitude": -3.257754
+    },
+    {
+      "id": "way/174931892",
+      "name": "Bishop's Palace",
+      "kind": "attraction",
+      "latitude": 51.494502,
+      "longitude": -3.2176
+    },
+    {
+      "id": "way/246467507",
+      "name": "Bishop's Palace Park",
+      "kind": "park",
+      "latitude": 51.494397,
+      "longitude": -3.217651
+    },
+    {
+      "id": "relation/17488060",
+      "name": "Blackfriars Friary Gardens",
+      "kind": "park",
+      "latitude": 51.48318,
+      "longitude": -3.185409
+    },
+    {
+      "id": "node/552935972",
+      "name": "Boulders Climbing Centre",
+      "kind": "sports",
+      "address": "Pengam Road",
+      "latitude": 51.493094,
+      "longitude": -3.141822
+    },
+    {
+      "id": "way/98950258",
+      "name": "Brewery Park",
+      "kind": "park",
+      "latitude": 51.486502,
+      "longitude": -3.154853
+    },
+    {
+      "id": "node/7404142557",
+      "name": "Britannia Park",
+      "kind": "park",
+      "latitude": 51.461991,
+      "longitude": -3.161067
+    },
+    {
+      "id": "way/275638397",
+      "name": "Bute Green",
+      "kind": "park",
+      "latitude": 51.438812,
+      "longitude": -3.179098
+    },
+    {
+      "id": "way/1493543075",
+      "name": "Bute Park",
+      "kind": "park",
+      "latitude": 51.485372,
+      "longitude": -3.184817
+    },
+    {
+      "id": "way/990599635",
+      "name": "Butterfield Park",
+      "kind": "park",
+      "latitude": 51.531928,
+      "longitude": -3.14857
+    },
+    {
+      "id": "way/1388543402",
+      "name": "Caerau Lane Park",
+      "kind": "park",
+      "latitude": 51.466549,
+      "longitude": -3.257075
+    },
+    {
+      "id": "way/60609560",
+      "name": "Canal Park",
+      "kind": "park",
+      "latitude": 51.46833,
+      "longitude": -3.171122
+    },
+    {
+      "id": "way/302746982",
+      "name": "Canal Park South",
+      "kind": "park",
+      "latitude": 51.463542,
+      "longitude": -3.170149
+    },
+    {
+      "id": "way/361871918",
+      "name": "Cancer Research Wales Library",
+      "kind": "library",
+      "latitude": 51.516063,
+      "longitude": -3.229924
+    },
+    {
+      "id": "node/1183495015",
+      "name": "Canfas Gallery",
+      "kind": "gallery",
+      "address": "Glamorgan Street 44a",
+      "latitude": 51.483497,
+      "longitude": -3.205589
+    },
+    {
+      "id": "node/10106845632",
+      "name": "Canton Library",
+      "kind": "library",
+      "address": "Library Street",
+      "latitude": 51.482069,
+      "longitude": -3.202828
+    },
+    {
+      "id": "node/10106845634",
+      "name": "Capel i Bawb",
+      "kind": "library",
+      "address": "Glossop Road",
+      "latitude": 51.48503,
+      "longitude": -3.164063
+    },
+    {
+      "id": "way/973681759",
+      "name": "Cardiff Athletic Bowls Club",
+      "kind": "sports",
+      "latitude": 51.480351,
+      "longitude": -3.18465
+    },
+    {
+      "id": "way/301439320",
+      "name": "Cardiff Bay Yacht Club",
+      "kind": "sports",
+      "latitude": 51.448005,
+      "longitude": -3.175567
+    },
+    {
+      "id": "way/971218238",
+      "name": "Cardiff Bowling Club",
+      "kind": "sports",
+      "latitude": 51.484523,
+      "longitude": -3.189384
+    },
+    {
+      "id": "way/1093259587",
+      "name": "Cardiff Castle",
+      "kind": "attraction",
+      "latitude": 51.482374,
+      "longitude": -3.181167
+    },
+    {
+      "id": "node/7874013371",
+      "name": "Cardiff Central Library",
+      "kind": "library",
+      "address": "Mill Lane",
+      "latitude": 51.477871,
+      "longitude": -3.17536
+    },
+    {
+      "id": "way/995410920",
+      "name": "Cardiff City House of Sport",
+      "kind": "sports",
+      "address": "Clos Parc Morgannwg",
+      "latitude": 51.470627,
+      "longitude": -3.200142
+    },
+    {
+      "id": "relation/20061062",
+      "name": "Cardiff Draconians FC",
+      "kind": "sports",
+      "latitude": 51.500083,
+      "longitude": -3.214108
+    },
+    {
+      "id": "way/94454252",
+      "name": "Cardiff International Pool and Gym",
+      "kind": "sports",
+      "address": "Olympian Drive",
+      "latitude": 51.449747,
+      "longitude": -3.181097
+    },
+    {
+      "id": "way/178288192",
+      "name": "Cardiff International White Water Centre",
+      "kind": "sports",
+      "address": "Watkiss Way",
+      "latitude": 51.448053,
+      "longitude": -3.182652
+    },
+    {
+      "id": "way/809371568",
+      "name": "Cardiff Lawn Tennis Club",
+      "kind": "sports",
+      "latitude": 51.484345,
+      "longitude": -3.182144
+    },
+    {
+      "id": "node/12206558791",
+      "name": "Cardiff M.A.D.E",
+      "kind": "gallery",
+      "address": "Lochaber Street 41",
+      "latitude": 51.49564,
+      "longitude": -3.167651
+    },
+    {
+      "id": "way/90317103",
+      "name": "Cardiff Sailing Centre",
+      "kind": "sports",
+      "latitude": 51.454725,
+      "longitude": -3.162627
+    },
+    {
+      "id": "way/1384735007",
+      "name": "Cardiff Ski & Snowboard Centre",
+      "kind": "sports",
+      "address": "Fairwater Road 198",
+      "latitude": 51.49213,
+      "longitude": -3.239813
+    },
+    {
+      "id": "way/1470032744",
+      "name": "Cardiff Squash Rackets Club",
+      "kind": "sports",
+      "address": "Ryder Street",
+      "latitude": 51.482509,
+      "longitude": -3.19167
+    },
+    {
+      "id": "node/6993059699",
+      "name": "Cardiff Story Museum",
+      "kind": "museum",
+      "address": "The Hayes",
+      "latitude": 51.480014,
+      "longitude": -3.177234
+    },
+    {
+      "id": "node/6046997422",
+      "name": "Cardiff Students Union Great Hall",
+      "kind": "venue",
+      "address": "Park Place",
+      "latitude": 51.488478,
+      "longitude": -3.177404
+    },
+    {
+      "id": "way/1372363104",
+      "name": "Cardiff Yacht Club",
+      "kind": "sports",
+      "latitude": 51.45911,
+      "longitude": -3.173771
+    },
+    {
+      "id": "node/10106845635",
+      "name": "Cathays Branch and Heritage Library",
+      "kind": "library",
+      "address": "Fairoak Road",
+      "latitude": 51.49735,
+      "longitude": -3.182122
+    },
+    {
+      "id": "way/28261528",
+      "name": "Catherine Gardens",
+      "kind": "park",
+      "latitude": 51.503065,
+      "longitude": -3.133439
+    },
+    {
+      "id": "way/1190705019",
+      "name": "Celebration of Life Garden",
+      "kind": "park",
+      "latitude": 51.510263,
+      "longitude": -3.186588
+    },
+    {
+      "id": "node/8917009658",
+      "name": "Celf Gallery",
+      "kind": "gallery",
+      "address": "Bangor Street",
+      "latitude": 51.49447,
+      "longitude": -3.166375
+    },
+    {
+      "id": "way/931133157",
+      "name": "Celtic Park",
+      "kind": "park",
+      "latitude": 51.505323,
+      "longitude": -3.200542
+    },
+    {
+      "id": "way/31134550",
+      "name": "Cemetery Park",
+      "kind": "park",
+      "latitude": 51.481817,
+      "longitude": -3.164819
+    },
+    {
+      "id": "way/86251053",
+      "name": "Chapter",
+      "kind": "venue",
+      "address": "Market Road 40",
+      "latitude": 51.483059,
+      "longitude": -3.20358
+    },
+    {
+      "id": "way/1279042737",
+      "name": "Children's Garden",
+      "kind": "park",
+      "latitude": 51.507808,
+      "longitude": -3.188796
+    },
+    {
+      "id": "node/245780307",
+      "name": "Cineworld",
+      "kind": "cinema",
+      "address": "Mary Ann Street",
+      "latitude": 51.478908,
+      "longitude": -3.173075
+    },
+    {
+      "id": "way/789117147",
+      "name": "City Hall Lawn",
+      "kind": "park",
+      "latitude": 51.484664,
+      "longitude": -3.1774810000000002
+    },
+    {
+      "id": "way/95599006",
+      "name": "Clare Gardens",
+      "kind": "park",
+      "latitude": 51.478667,
+      "longitude": -3.189062
+    },
+    {
+      "id": "way/1044317575",
+      "name": "Cliff Walk",
+      "kind": "park",
+      "latitude": 51.424275,
+      "longitude": -3.171999
+    },
+    {
+      "id": "way/1434409312",
+      "name": "Coed Arian Park",
+      "kind": "park",
+      "latitude": 51.505243,
+      "longitude": -3.213107
+    },
+    {
+      "id": "way/993754349",
+      "name": "Cogan Park",
+      "kind": "park",
+      "latitude": 51.489949,
+      "longitude": -3.179171
+    },
+    {
+      "id": "way/985102473",
+      "name": "Coopers Field",
+      "kind": "park",
+      "latitude": 51.484285,
+      "longitude": -3.184739
+    },
+    {
+      "id": "way/26320619",
+      "name": "Copperfield Park",
+      "kind": "park",
+      "latitude": 51.535449,
+      "longitude": -3.186496
+    },
+    {
+      "id": "way/1292530360",
+      "name": "Coronation Terrace Park",
+      "kind": "park",
+      "latitude": 51.442437,
+      "longitude": -3.172351
+    },
+    {
+      "id": "node/13592806701",
+      "name": "Cosy Cinema",
+      "kind": "cinema",
+      "latitude": 51.488043,
+      "longitude": -3.195671
+    },
+    {
+      "id": "node/12281133513",
+      "name": "Cyncoed Campus Library",
+      "kind": "library",
+      "latitude": 51.510801,
+      "longitude": -3.162199
+    },
+    {
+      "id": "way/961218603",
+      "name": "Cyncoed Gardens",
+      "kind": "park",
+      "latitude": 51.505408,
+      "longitude": -3.160695
+    },
+    {
+      "id": "way/222962651",
+      "name": "David Lloyd Clubs",
+      "kind": "sports",
+      "latitude": 51.502808,
+      "longitude": -3.145772
+    },
+    {
+      "id": "way/379967092",
+      "name": "De Clare Park",
+      "kind": "park",
+      "latitude": 51.511813,
+      "longitude": -3.2437
+    },
+    {
+      "id": "way/95599005",
+      "name": "Despenser Gardens",
+      "kind": "park",
+      "latitude": 51.478597,
+      "longitude": -3.188011
+    },
+    {
+      "id": "way/1385851275",
+      "name": "Diamond Ground",
+      "kind": "sports",
+      "latitude": 51.517768,
+      "longitude": -3.241704
+    },
+    {
+      "id": "node/919642268",
+      "name": "Dinas Powys Community Library",
+      "kind": "library",
+      "latitude": 51.433986,
+      "longitude": -3.211331
+    },
+    {
+      "id": "way/489619519",
+      "name": "Dingle Park",
+      "kind": "park",
+      "latitude": 51.441477,
+      "longitude": -3.182364
+    },
+    {
+      "id": "node/9130398100",
+      "name": "Donald Gordon Theatre",
+      "kind": "venue",
+      "latitude": 51.464861,
+      "longitude": -3.162972
+    },
+    {
+      "id": "node/10106845636",
+      "name": "Ely & Caerau Hub",
+      "kind": "library",
+      "address": "Cowbridge Road West",
+      "latitude": 51.479139,
+      "longitude": -3.239445
+    },
+    {
+      "id": "way/1387874194",
+      "name": "Emerson Drive Park",
+      "kind": "park",
+      "latitude": 51.466263,
+      "longitude": -3.260172
+    },
+    {
+      "id": "node/7400297104",
+      "name": "Everyman Cinema",
+      "kind": "cinema",
+      "address": "Bute Crescent",
+      "latitude": 51.46338,
+      "longitude": -3.164624
+    },
+    {
+      "id": "way/1382877483",
+      "name": "Fairoak bowling club",
+      "kind": "sports",
+      "latitude": 51.500373,
+      "longitude": -3.170985
+    },
+    {
+      "id": "relation/19103243",
+      "name": "Fairwater Green",
+      "kind": "park",
+      "latitude": 51.489897,
+      "longitude": -3.240936
+    },
+    {
+      "id": "node/10107286230",
+      "name": "Fairwater Hub",
+      "kind": "library",
+      "address": "Doyle Avenue",
+      "latitude": 51.490132,
+      "longitude": -3.239993
+    },
+    {
+      "id": "way/164460929",
+      "name": "Fairwater Leisure Centre",
+      "kind": "sports",
+      "address": "Berry Place",
+      "latitude": 51.499268,
+      "longitude": -3.248968
+    },
+    {
+      "id": "way/92839993",
+      "name": "Fairwater Park",
+      "kind": "park",
+      "latitude": 51.49342,
+      "longitude": -3.237742
+    },
+    {
+      "id": "way/106365483",
+      "name": "Ferry Road Park",
+      "kind": "park",
+      "latitude": 51.460278,
+      "longitude": -3.185851
+    },
+    {
+      "id": "node/7573303439",
+      "name": "Firing Line: Cardiff Castle Museum of the Welsh Soldier",
+      "kind": "museum",
+      "latitude": 51.481627,
+      "longitude": -3.18024
+    },
+    {
+      "id": "way/1458721764",
+      "name": "Fisherhill Park",
+      "kind": "park",
+      "latitude": 51.512707,
+      "longitude": -3.247709
+    },
+    {
+      "id": "way/702464761",
+      "name": "Flashpoint",
+      "kind": "sports",
+      "address": "Penarth Road 236",
+      "latitude": 51.461585,
+      "longitude": -3.197905
+    },
+    {
+      "id": "way/810089387",
+      "name": "Friary Gardens",
+      "kind": "park",
+      "latitude": 51.483426,
+      "longitude": -3.179183
+    },
+    {
+      "id": "node/11302995623",
+      "name": "Fun HQ",
+      "kind": "sports",
+      "address": "Olympian Drive",
+      "latitude": 51.450452,
+      "longitude": -3.181109
+    },
+    {
+      "id": "way/247666320",
+      "name": "Gabalfa Park",
+      "kind": "park",
+      "latitude": 51.504786,
+      "longitude": -3.217175
+    },
+    {
+      "id": "way/1025290352",
+      "name": "Garden & Pond",
+      "kind": "park",
+      "latitude": 51.513665,
+      "longitude": -3.222153
+    },
+    {
+      "id": "way/1046234046",
+      "name": "Garden of Remembrance",
+      "kind": "park",
+      "latitude": 51.43756,
+      "longitude": -3.171472
+    },
+    {
+      "id": "node/8294380446",
+      "name": "Glee Club",
+      "kind": "venue",
+      "address": "Stuart Street",
+      "latitude": 51.463427,
+      "longitude": -3.165297
+    },
+    {
+      "id": "way/1434374934",
+      "name": "Global Gardens",
+      "kind": "park",
+      "latitude": 51.504363,
+      "longitude": -3.193483
+    },
+    {
+      "id": "way/91241610",
+      "name": "Golden Gates play area",
+      "kind": "park",
+      "latitude": 51.438534,
+      "longitude": -3.182902
+    },
+    {
+      "id": "way/26569588",
+      "name": "Gorsedd Gardens",
+      "kind": "park",
+      "latitude": 51.484911,
+      "longitude": -3.176627
+    },
+    {
+      "id": "way/804911040",
+      "name": "Grange Gardens",
+      "kind": "park",
+      "latitude": 51.467008,
+      "longitude": -3.182352
+    },
+    {
+      "id": "way/94756724",
+      "name": "Grangemoor Park",
+      "kind": "park",
+      "latitude": 51.456957,
+      "longitude": -3.190398
+    },
+    {
+      "id": "way/857215542",
+      "name": "Greenway Park",
+      "kind": "park",
+      "latitude": 51.510532,
+      "longitude": -3.115625
+    },
+    {
+      "id": "way/90045254",
+      "name": "Gôl Football Centres",
+      "kind": "sports",
+      "address": "Lawrenny Avenue",
+      "latitude": 51.474952,
+      "longitude": -3.214624
+    },
+    {
+      "id": "way/26457426",
+      "name": "Hailey Park",
+      "kind": "park",
+      "latitude": 51.505588,
+      "longitude": -3.233714
+    },
+    {
+      "id": "way/61122253",
+      "name": "Hamadryad Park",
+      "kind": "park",
+      "latitude": 51.460829,
+      "longitude": -3.174391
+    },
+    {
+      "id": "way/1098044500",
+      "name": "Heath Hospital Gardens",
+      "kind": "park",
+      "latitude": 51.506996,
+      "longitude": -3.187767
+    },
+    {
+      "id": "way/543988915",
+      "name": "Heath Park",
+      "kind": "park",
+      "latitude": 51.512099,
+      "longitude": -3.187833
+    },
+    {
+      "id": "way/1317554013",
+      "name": "Heath Sensory Garden",
+      "kind": "park",
+      "latitude": 51.509035,
+      "longitude": -3.184646
+    },
+    {
+      "id": "way/243731194",
+      "name": "Heath Tennis In The Park",
+      "kind": "sports",
+      "address": "King George V Drive",
+      "latitude": 51.511064,
+      "longitude": -3.187613
+    },
+    {
+      "id": "way/60822131",
+      "name": "Heol Homfray Park",
+      "kind": "park",
+      "latitude": 51.469492,
+      "longitude": -3.260643
+    },
+    {
+      "id": "way/26221757",
+      "name": "Hill Snook Park",
+      "kind": "park",
+      "latitude": 51.520274,
+      "longitude": -3.203788
+    },
+    {
+      "id": "way/796012587",
+      "name": "Howard Gardens",
+      "kind": "park",
+      "latitude": 51.482939,
+      "longitude": -3.165187
+    },
+    {
+      "id": "way/1388274996",
+      "name": "Hywel Dda Park",
+      "kind": "park",
+      "latitude": 51.473071,
+      "longitude": -3.259291
+    },
+    {
+      "id": "way/210247248",
+      "name": "Insole Court",
+      "kind": "attraction",
+      "address": "Fairwater Road",
+      "latitude": 51.492086,
+      "longitude": -3.225111
+    },
+    {
+      "id": "way/210247255",
+      "name": "Insole Gardens",
+      "kind": "park",
+      "latitude": 51.492391,
+      "longitude": -3.225301
+    },
+    {
+      "id": "way/90218193",
+      "name": "Italian Gardens",
+      "kind": "park",
+      "latitude": 51.433662,
+      "longitude": -3.168524
+    },
+    {
+      "id": "way/339539108",
+      "name": "Jellicoe Gardens",
+      "kind": "park",
+      "latitude": 51.513751,
+      "longitude": -3.178271
+    },
+    {
+      "id": "way/930242300",
+      "name": "King George V Memorial Playing Fields",
+      "kind": "park",
+      "latitude": 51.452609,
+      "longitude": -3.203071
+    },
+    {
+      "id": "way/91923745",
+      "name": "Kitchener Gardens",
+      "kind": "park",
+      "latitude": 51.479552,
+      "longitude": -3.200127
+    },
+    {
+      "id": "way/1373539291",
+      "name": "Landsea Gardens",
+      "kind": "park",
+      "latitude": 51.462254,
+      "longitude": -3.1661
+    },
+    {
+      "id": "node/13143914125",
+      "name": "Learning Centre",
+      "kind": "library",
+      "latitude": 51.495672,
+      "longitude": -3.213086
+    },
+    {
+      "id": "way/1427555395",
+      "name": "Llandaff Rowing Club",
+      "kind": "sports",
+      "address": "Bridge Road",
+      "latitude": 51.497794,
+      "longitude": -3.223375
+    },
+    {
+      "id": "node/1340947562",
+      "name": "Llanedeyrn Library",
+      "kind": "library",
+      "latitude": 51.513203,
+      "longitude": -3.152932
+    },
+    {
+      "id": "way/95779420",
+      "name": "Llanover Hall Arts Centre",
+      "kind": "venue",
+      "address": "Romilly Road",
+      "latitude": 51.485189,
+      "longitude": -3.20685
+    },
+    {
+      "id": "way/101380962",
+      "name": "Maindy Centre",
+      "kind": "sports",
+      "address": "Crown Way",
+      "latitude": 51.497051,
+      "longitude": -3.190387
+    },
+    {
+      "id": "node/12546477531",
+      "name": "Museum of Welsh Cricket",
+      "kind": "museum",
+      "latitude": 51.487355,
+      "longitude": -3.192916
+    },
+    {
+      "id": "relation/11230494",
+      "name": "National Museum Cardiff",
+      "kind": "museum",
+      "address": "Museum Avenue",
+      "latitude": 51.485966,
+      "longitude": -3.177605
+    },
+    {
+      "id": "way/26569881",
+      "name": "New Theatre",
+      "kind": "venue",
+      "address": "Park Place",
+      "latitude": 51.483609,
+      "longitude": -3.175499
+    },
+    {
+      "id": "way/60922049",
+      "name": "Norwegian Church Arts Centre",
+      "kind": "attraction",
+      "address": "Harbour Drive",
+      "latitude": 51.461407,
+      "longitude": -3.161935
+    },
+    {
+      "id": "node/167262094",
+      "name": "Odeon",
+      "kind": "cinema",
+      "address": "Hemingway Road",
+      "latitude": 51.466657,
+      "longitude": -3.164225
+    },
+    {
+      "id": "node/8926452754",
+      "name": "Oriel Makers Gallery",
+      "kind": "gallery",
+      "latitude": 51.495341,
+      "longitude": -3.16476
+    },
+    {
+      "id": "way/90271469",
+      "name": "Penarth Library",
+      "kind": "library",
+      "latitude": 51.437517,
+      "longitude": -3.173402
+    },
+    {
+      "id": "node/10107298464",
+      "name": "Penylan Library",
+      "kind": "library",
+      "address": "Penylan Road",
+      "latitude": 51.496891,
+      "longitude": -3.164899
+    },
+    {
+      "id": "node/10107298552",
+      "name": "Rhiwbina Hub",
+      "kind": "library",
+      "address": "Pen-y-Dre",
+      "latitude": 51.521352,
+      "longitude": -3.213172
+    },
+    {
+      "id": "way/119311666",
+      "name": "Rhydypennau Library",
+      "kind": "library",
+      "address": "Llandennis Road",
+      "latitude": 51.519436,
+      "longitude": -3.177968
+    },
+    {
+      "id": "way/544140781",
+      "name": "Roath Park",
+      "kind": "park",
+      "latitude": 51.508428,
+      "longitude": -3.175181
+    },
+    {
+      "id": "way/1417645583",
+      "name": "Saint David's Hall",
+      "kind": "venue",
+      "address": "The Hayes",
+      "latitude": 51.480241,
+      "longitude": -3.176498
+    },
+    {
+      "id": "way/211254747",
+      "name": "Sanatorium Park",
+      "kind": "park",
+      "latitude": 51.477859,
+      "longitude": -3.218317
+    },
+    {
+      "id": "way/201296232",
+      "name": "Sherman Theatre",
+      "kind": "venue",
+      "address": "Senghennydd Road",
+      "latitude": 51.487903,
+      "longitude": -3.176463
+    },
+    {
+      "id": "way/105806298",
+      "name": "Sophia Gardens",
+      "kind": "park",
+      "latitude": 51.485086,
+      "longitude": -3.190684
+    },
+    {
+      "id": "way/971258129",
+      "name": "Sport Wales National Centre",
+      "kind": "sports",
+      "address": "Sophia Close",
+      "latitude": 51.486045,
+      "longitude": -3.190452
+    },
+    {
+      "id": "way/451712190",
+      "name": "St. John’s Gardens",
+      "kind": "park",
+      "latitude": 51.480432,
+      "longitude": -3.177687
+    },
+    {
+      "id": "way/95070217",
+      "name": "Techniquest",
+      "kind": "museum",
+      "address": "Stuart Street",
+      "latitude": 51.462674,
+      "longitude": -3.168115
+    },
+    {
+      "id": "way/311550283",
+      "name": "The Cochrane Building",
+      "kind": "library",
+      "address": "Heath Park Way",
+      "latitude": 51.507723,
+      "longitude": -3.186385
+    },
+    {
+      "id": "way/108361836",
+      "name": "The Gate",
+      "kind": "venue",
+      "latitude": 51.491411,
+      "longitude": -3.168622
+    },
+    {
+      "id": "way/45995496",
+      "name": "Thompson's Park",
+      "kind": "park",
+      "latitude": 51.48672,
+      "longitude": -3.209445
+    },
+    {
+      "id": "way/986375846",
+      "name": "Tramshed",
+      "kind": "venue",
+      "address": "Clare Road",
+      "latitude": 51.475296,
+      "longitude": -3.18655
+    },
+    {
+      "id": "node/8961457190",
+      "name": "Trevithick Library",
+      "kind": "library",
+      "latitude": 51.484666,
+      "longitude": -3.170449
+    },
+    {
+      "id": "way/225804461",
+      "name": "Turner House Gallery",
+      "kind": "gallery",
+      "latitude": 51.435833,
+      "longitude": -3.173772
+    },
+    {
+      "id": "way/26763799",
+      "name": "Utilita Arena Cardiff",
+      "kind": "attraction",
+      "address": "Mary Ann Street",
+      "latitude": 51.478882,
+      "longitude": -3.17174
+    },
+    {
+      "id": "way/22767302",
+      "name": "Victoria Park",
+      "kind": "park",
+      "latitude": 51.484842,
+      "longitude": -3.218593
+    },
+    {
+      "id": "way/987017194",
+      "name": "Wales Millennium Centre",
+      "kind": "venue",
+      "address": "Bute Place",
+      "latitude": 51.464877,
+      "longitude": -3.163315
+    },
+    {
+      "id": "way/43721687",
+      "name": "Waterloo Gardens",
+      "kind": "park",
+      "latitude": 51.493802,
+      "longitude": -3.154595
+    },
+    {
+      "id": "way/680096289",
+      "name": "g39",
+      "kind": "gallery",
+      "address": "Oxford Street",
+      "latitude": 51.486167,
+      "longitude": -3.164752
+    }
+  ]
+}

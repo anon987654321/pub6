@@ -39,6 +39,7 @@
     <dt><%= t("maps.coordinates") %></dt>
     <dd><%= public_latitude %>, <%= public_longitude %></dd>
   </dl>
+  <%= render "maps/places/openstreetmap_credit" if @place.source == Brgen::CityPlaces::SOURCE %>
 
   <div class="place_actions">
     <% map_url = "https://www.openstreetmap.org/?" \

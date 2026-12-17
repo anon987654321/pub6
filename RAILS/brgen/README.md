@@ -160,7 +160,7 @@ Earn attention locally. Unique local pages, per-host sitemaps, social cards and 
 
 ## Demo media
 
-Seed city-specific identities, not a fabricated audience. Bulk vertical fixtures belong to Bergen. Production synthetic content requires `BRGEN_DEMO_MODE=1` and `BRGEN_DEMO_NOTICE=1`. `brgen:demo_audit` is read-only. Retain tracked graded media, credits, licences and provenance; never grade twice or bulk-scrape Unsplash. Use deterministic presets. Tests never attach media. See seed code and the STUDIO manifest.
+Seed city-specific identities, not a fabricated audience. Bulk vertical fixtures belong to Bergen. Production synthetic content requires `BRGEN_DEMO_MODE=1` and `BRGEN_DEMO_NOTICE=1`. `brgen:synthetic_content` counts seeded accounts and text, and removes them with `APPLY=1`. `brgen:places:import` puts the committed OpenStreetMap places on each live city's map; refresh them off-host with `brgen:places:fetch`. Retain tracked graded media, credits, licences and provenance; never grade twice or bulk-scrape Unsplash. Use deterministic presets. Tests never attach media. See seed code and the STUDIO manifest.
 
 ## Operations
 
