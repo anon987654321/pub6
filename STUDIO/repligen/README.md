@@ -76,4 +76,4 @@ cd STUDIO/repligen && rake check test
 Local fixtures and stubs prove neither paid transactions, likeness review,
 production renders nor browser behavior. Each needs separate evidence.
 
-See [the STUDIO project guide](../README.md) for the complete tool inventory, ownership boundaries and production contract.
+See [the STUDIO backlog](../TODO.md) for open work.

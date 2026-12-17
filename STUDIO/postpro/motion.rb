@@ -8,6 +8,12 @@ require "tempfile"
 require "digest"
 require "time"
 
+# The sidecar grade version hashes the entrypoint and lib/, so it needs those
+# paths whether this file is loaded by postpro.rb or on its own.
+POSTPRO_ENTRY = File.expand_path("postpro.rb", __dir__) unless defined?(POSTPRO_ENTRY)
+POSTPRO_DIR = __dir__ unless defined?(POSTPRO_DIR)
+require_relative "lib/sidecars"
+
 # Video is the same grade as a still, with one Ruby process for the whole
 # sequence. Frames cross ffmpeg as raw RGB bytes; libvips grades each frame
 # in-process. Only the finished frames are spooled to disk, under a byte cap.
@@ -211,7 +217,7 @@ module Postpro
           produce_graded_video(work, input, probe, deadline, limits, seed, grain, io, grade_frame, estimate)
         publish_motion_result(
           work, input:, target:, sidecar:, temporary_output:, preset:, seed:, grain:, probe:,
-          frames_written:, estimate:, limits:, temporary_bytes:, started:
+          frames_written:, estimate:, limits:, temporary_bytes:, started:, deadline:
         )
       end
       io.puts "motion: wrote #{target} frames=#{frames_written} elapsed=#{(monotonic - started).round(2)}s"
@@ -301,7 +307,7 @@ module Postpro
     end
 
     def self.publish_motion_result(work, input:, target:, sidecar:, temporary_output:, preset:, seed:, grain:, probe:,
-                                   frames_written:, estimate:, limits:, temporary_bytes:, started:)
+                                   frames_written:, estimate:, limits:, temporary_bytes:, started:, deadline:)
       temporary_sidecar = File.join(work, "result.mp4.json")
       metadata = motion_metadata(
         input:, target:, temporary_output:, preset:, seed:, grain:, probe:,

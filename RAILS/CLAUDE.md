@@ -1,7 +1,7 @@
 # RAILS — tree contract
 
 Apply [MASTER's constitution](../MASTER/constitution.yml), including applicable elaborations. RAILS owns its applications and shared
-engine. The [project guide](README.md) explains the products; [apps.yml](apps.yml)
+engine. The [project guide](OPERATOR.md) explains the products; [apps.yml](apps.yml)
 owns the inventory. Shared design values live in [MASTER's tokens](../MASTER/data/tokens.yml);
 keep product palettes and accessibility contracts intact.
 

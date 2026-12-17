@@ -20,10 +20,16 @@ class TestReleaseSchedule < Minitest::Test
   end
 
   def test_failed_install_leaves_no_agent_for_the_next_login
-    skip "launchd is macOS only" unless RUBY_PLATFORM.include?("darwin")
     Dir.mktmpdir("master-schedule") do |root|
       subject = Deploy::ReleaseSchedule.new(root:, state_dir: File.join(root, "state"), env: {}, io: StringIO.new)
-      subject.define_singleton_method(:command!) { |*args| raise ArgumentError, "launchctl refused" if args.first.end_with?("launchctl") }
+      subject.define_singleton_method(:command!) do |*args|
+        raise ArgumentError, "launchctl refused" if args.first.end_with?("launchctl")
+
+        nil
+      end
+      # The platform gate is production behavior, not a skip: off-darwin the
+      # test simulates a macOS login so the unlink path runs on every host.
+      subject.define_singleton_method(:macos_login?) { true } unless RUBY_PLATFORM.include?("darwin")
       home = ENV["HOME"]
       ENV["HOME"] = root
       error = assert_raises(ArgumentError) { subject.install }
@@ -31,6 +37,29 @@ class TestReleaseSchedule < Minitest::Test
       assert_empty Dir.glob(File.join(root, "Library/LaunchAgents/*"))
     ensure
       ENV["HOME"] = home
+    end
+  end
+
+  def test_damaged_plist_leaves_no_agent_for_the_next_login
+    Dir.mktmpdir("master-schedule") do |root|
+      subject = Deploy::ReleaseSchedule.new(root:, state_dir: File.join(root, "state"), env: {}, io: StringIO.new)
+      subject.define_singleton_method(:command!) { |*args| raise Errno::ENOENT, "plutil -lint refused" if args.first.end_with?("plutil") }
+      subject.define_singleton_method(:macos_login?) { true } unless RUBY_PLATFORM.include?("darwin")
+      home = ENV["HOME"]
+      ENV["HOME"] = root
+      error = assert_raises(Errno::ENOENT) { subject.install }
+      assert_includes error.message, "plutil -lint refused"
+      assert_empty Dir.glob(File.join(root, "Library/LaunchAgents/*"))
+    ensure
+      ENV["HOME"] = home
+    end
+  end
+
+  def test_install_refuses_a_root_login
+    Process.stub(:euid, 0) do
+      subject = Deploy::ReleaseSchedule.new(root: ".", state_dir: ".", env: {}, io: StringIO.new)
+      error = assert_raises(ArgumentError) { subject.install }
+      assert_includes error.message, "requires an unprivileged macOS login"
     end
   end
 

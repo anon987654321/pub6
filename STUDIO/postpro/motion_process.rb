@@ -66,6 +66,7 @@ module Postpro
     def self.decode_with_log(command, log, probe, graded, deadline, limits, seed, grain, io,
                              grade_frame, frame_bytes, weave_x, weave_y, flicker_walk, &)
       pid = nil
+      count = nil
       begin
         IO.popen(command, "rb", err: log, pgroup: true) do |pipe|
           pid = pipe.pid

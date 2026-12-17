@@ -15,9 +15,9 @@ for(const candidate of candidates){try{await access(candidate);chrome=candidate;
 if(!chrome)throw Error("Set CHROME_BIN to a Chromium executable");
 const profile=await mkdtemp(join(tmpdir(),"trym-browser-"));
 const assets=new Map([
-["/trym/trym.html","text/html"],["/data/dilla.json","application/json"],
-["/trym/sw.js","text/javascript"],["/trym/manifest.webmanifest","application/manifest+json"],
-["/trym/icon.svg","image/svg+xml"],["/trym/icon-maskable.svg","image/svg+xml"]
+["/dilla.html","text/html"],["/data/dilla.json","application/json"],
+["/sw.js","text/javascript"],["/manifest.webmanifest","application/manifest+json"],
+["/icon.svg","image/svg+xml"],["/icon-maskable.svg","image/svg+xml"]
 ]);
 const server=createServer(async(req,res)=>{
 const path=new URL(req.url,"http://127.0.0.1").pathname;
@@ -64,7 +64,7 @@ const debug=await waitFor(async()=>{if(launchError)throw launchError;return (awa
 const pages=await waitFor(async()=>{const response=await fetch("http://127.0.0.1:"+debug+"/json/list");return (await response.json()).find(p=>p.type==="page");},"page target");
 client=new CDP(pages.webSocketDebuggerUrl);
 await client.call("Page.enable");
-for(const [name,url] of [["file",pathToFileURL(join(root,"trym/trym.html")).href],["http","http://127.0.0.1:"+port+"/trym/trym.html"]]){
+for(const [name,url] of [["file",pathToFileURL(join(root,"dilla.html")).href],["http","http://127.0.0.1:"+port+"/dilla.html"]]){
 for(const width of [390,1280]){
 const touch=width===390;
 await client.call("Emulation.setDeviceMetricsOverride",{width,height:touch?844:900,deviceScaleFactor:1,mobile:touch});
@@ -73,17 +73,18 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
-assert(await client.eval("document.querySelector('#track-preset').options.length===13"),"six techno and six hip-hop pieces visible");
-await client.eval("document.querySelector('#track-preset').value='track:glass-transit'");
+assert(await client.eval("document.querySelector('#track-preset').options.length===11"),"techno and hip-hop presets visible");
+await client.eval("document.querySelector('#track-preset').value='Submarine Divorce'");
 await click("#track-load",touch);
-assert(await client.eval("pat_.d==='track:glass-transit'&&aud_.bpm===142&&st_.stepCount===64"),"complete authored track load");
-await client.eval("document.querySelector('#club-preset').click()");
-assert(await client.eval("pat_.d==='track:sublevel'&&st_.stepCount===64"),"techno button");
+assert(await client.eval("pat_.d==='track:sublevel'&&aud_.bpm===132&&st_.stepCount===64"),"complete authored track load");
+await client.eval("document.querySelector('#track-preset').value='Bach’s Slippers'");
+await click("#track-load",touch);
+assert(await client.eval("pat_.d==='evening-canon'&&st_.stepCount===16&&pat_.keysVoice==='rhodes_mark1'"),"hip-hop brings its own desk");
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
-const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,number:getComputedStyle(document.querySelector('.step-number')).display}})()");
+const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,lane:r('.track .steps_grid').height}})()");
 assert(layout.play>=92,"prominent play control");
-if(!touch)assert(layout.sequencer<layout.nav,"desktop sequencer starts in viewport");
-if(touch)assert.equal(layout.number,"block","mobile step labels");
+assert(layout.nav<layout.sequencer,"tabs above the panel they change");
+assert(layout.lane<60,"each lane is one row");
 await click("#scene-capture",touch);
 await click("#play",touch);
 try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
@@ -105,8 +106,8 @@ await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.
 }
 await client.eval("document.querySelector('#scene-select').value='3'");
 await click("#scene-launch",touch);
-await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=768"),"quantized breakdown");
-assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===768)"),"captured live scene jump");
+await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=448"),"quantized breakdown");
+assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===448)"),"captured live scene jump");
 await click("#play",touch);
 assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
@@ -126,9 +127,9 @@ assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&r
 console.log(JSON.stringify({render:result}));
 }
 if(name==="http"&&width===1280&&process.env.TRYM_TRACK_TEST){
-const ids=await client.eval("PRESETS.map(p=>p.id)");
+const ids=await client.eval("TRACK_SCORES.map(p=>p.id)");
 for(const id of ids){
-await client.eval("document.querySelector('#track-preset').value="+JSON.stringify(id));
+await client.eval("document.querySelector('#track-preset').value=clubPreset("+JSON.stringify(id)+").name");
 await click("#track-load",touch);
 assert.equal(await client.eval("pat_.d"),id,"track selection");
 await click("#play",touch);
@@ -157,5 +158,5 @@ client?.ws.close();
 if(child&&child.exitCode===null){child.kill();await Promise.race([new Promise(resolve=>child.once("exit",resolve)),sleep(2000)]);}
 server.closeAllConnections();
 await new Promise(resolve=>server.close(resolve));
-await rm(profile,{recursive:true,force:true});
+await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:200});
 }

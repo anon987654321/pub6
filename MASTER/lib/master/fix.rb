@@ -413,7 +413,8 @@ module Master
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
                     perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model,
+                    speak_council: io.respond_to?(:tty?) && io.tty? ? env : nil,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
 
@@ -430,7 +431,7 @@ module Master
       if council
         Log.out("council", "reviewers: #{council.values.map(&:label).join(', ')}", io: io)
       else
-        Log.out("council", "independent reviewers unavailable; consequential acceptance remains gated", io: io)
+        Log.out("council", "personas debate on the lead model; its approval is not independent and cannot close a consequential repair", io: io)
       end
       [council, mission_perception(model, journal, root: root, env: env, ledger: ledger, io: io, council: council, discover: discover),
        indexed_context?(env), Constitution.load]
@@ -494,7 +495,7 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false, lead: nil, speak_council: nil)
       @root = root
       @capture = capture
       @captured = {}
@@ -505,6 +506,8 @@ module Master
       @council = council
       @council_io = council_io
       @full_roster = full_roster
+      @lead = lead
+      @speak_council = speak_council
       @journal = journal
       @provided_constitution = constitution
       @log = log
@@ -1256,11 +1259,26 @@ module Master
 
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
-      Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
+      first = @ledger.receipts.size
+      gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                            paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution, io: @council_io,
-                           full_roster: @full_roster,
+                           full_roster: @full_roster, lead: @lead,
                            required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                      evidence.receipts.any? { |r| r.tool == "council" })
+      speak_council(first)
+      gap
+    end
+
+    # The printed exchange is also heard at an interactive terminal. Speech is
+    # local, MASTER_TTS=0 silences it, and its failure never changes a verdict.
+    def speak_council(first)
+      receipt = @ledger.since(first).receipts.reverse.find { |r| r.tool == "council_patch" }
+      return unless @speak_council && receipt
+
+      require_relative "voice"
+      reason = Voice.play_council(Council.transcript(JSON.parse(receipt.output)), profiles: Council::VOICE_PROFILES,
+                                  env: @speak_council, cwd: @root)
+      @log.out("council", "not spoken: #{reason}") if reason
     end
 
     def candidate_application_gap

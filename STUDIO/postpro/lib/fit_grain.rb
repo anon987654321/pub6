@@ -38,9 +38,11 @@
 FIT_GRAIN_BINS = 16
 FIT_GRAIN_LAGS = 12
 
+# nil means the scan could not be read; the CLI owns the exit code so a
+# missing file cannot look like a measurement.
 def fit_grain(path)
   image = load_image(path)
-  return "fit-grain: cannot read #{path}" unless image
+  return nil unless image
 
   luma = rgb_bands(image).colourspace("b-w").cast("float")
   local = luma.gaussblur(4.0)

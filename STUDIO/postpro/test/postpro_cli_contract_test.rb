@@ -97,4 +97,51 @@ class TestPostproCliContract < Minitest::Test
 
     assert_includes vocab, "verify_unused_output!(out)"
   end
+
+  def test_fit_grain_refuses_a_scan_it_cannot_read_instead_of_exiting_zero
+    entry = File.join(ROOT, "postpro/postpro.rb")
+    Dir.mktmpdir("postpro-fit-grain-") do |dir|
+      missing = File.join(dir, "absent.jpg")
+      out = IO.popen([RbConfig.ruby, entry, "--fit-grain", missing], err: [:child, :out], &:read)
+
+      assert_equal 2, $?.exitstatus, out
+      assert_match(/fix: cannot read #{Regexp.escape(missing)}/, out)
+      refute_match(/^fit-grain /, out)
+    end
+  end
+
+  def test_count_beside_input_and_output_is_refused_rather_than_dropped
+    entry = File.join(ROOT, "postpro/postpro.rb")
+    input = File.join(ROOT, "selfie/SELFIE_wenche_1.jpg")
+    Dir.mktmpdir("postpro-count-") do |dir|
+      out_path = File.join(dir, "take.jpg")
+      out = IO.popen([RbConfig.ruby, entry, "--random", "--count", "3", "--preset", "house",
+                      "--input", input, "--output", out_path], err: [:child, :out], &:read)
+
+      assert_equal 2, $?.exitstatus, out
+      assert_match(/--count 3 needs a subject path/, out)
+      refute File.exist?(out_path)
+    end
+  end
+
+  def test_vocab_check_reads_the_effect_arms_and_reports_no_problems
+    entry = File.join(ROOT, "postpro/postpro.rb")
+    out = IO.popen([RbConfig.ruby, entry, "--vocab-check"], err: [:child, :out], &:read)
+
+    assert $?.success?, out
+    assert_match(/\b([1-9][0-9]*) effects\b/, out)
+    assert_match(/0 problem\(s\)/, out)
+  end
+
+  def test_lut_export_without_an_output_path_lands_in_the_render_directory
+    require_relative "../lib/vocab_check"
+
+    original = ARGV.dup
+    ARGV.replace(["--export-lut", "house"])
+    out = introspect_lut_output("house")
+    assert_equal Postpro::Constitution::OUTPUT_DIR, File.dirname(out)
+    assert_match(/\Apostpro_house.*\.cube\z/, File.basename(out))
+  ensure
+    ARGV.replace(original)
+  end
 end

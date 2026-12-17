@@ -1,6 +1,6 @@
 # Operator guide
 
-See [constitution.yml](constitution.yml) for governing rules and [README.md](README.md) for the quick start.
+See [constitution.yml](constitution.yml) for governing rules.
 
 [Receipt shapes](data/receipt_schema.yml) and [review evidence classes](data/review_evidence_classes.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
 
@@ -10,6 +10,43 @@ Discovery, context preflight, retries and response parsing share that budget
 within a request. An expired client request does not attest to server-side
 cancellation. Local inference may remain silent during prefill; it is not
 limited by a separate 300-second read timeout.
+
+## Start
+
+On a development machine with Ruby installed, never on vm23 for repair:
+
+```zsh
+cd MASTER
+bin/master
+ruby bin/master check MASTER
+ruby bin/master fix MASTER
+ruby bin/master status
+ruby bin/master deploy all --plan
+ruby bin/master prompt --full
+ruby bin/master law --digest
+ruby bin/master web
+rake test
+rake verify
+```
+
+For committed Rails changes, run `BASE=origin/main rake rails_lint` from
+`MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
+separate. No hosted CI or automatic dependency installation is required.
+
+Ctrl-C interrupts the native turn. Incomplete tool exchanges reset rather
+than replay; earlier writes and receipts remain. Provider cancellation
+is unproved.
+
+Bare interactive startup prefers OXLLM and FreeLLMAPI for public text.
+Free repair never installs an inference engine; authorize gateway disclosure
+or reuse the existing sandbox model through the attended relay. Free-model
+work is PR-only. Web mode requires WEBrick.
+On Android, `bin/master mobile` checks capabilities. With
+[Termux:Widget](https://github.com/termux/termux-widget) installed,
+`bin/master mobile --install-widget` creates a private foreground shortcut;
+refresh or add the widget. `--remove-widget` removes only the unchanged
+shortcut. No background startup or wake lock. On iOS, add the HTTPS web
+face to the Home Screen.
 
 ## Terminal
 
@@ -455,8 +492,13 @@ Set `MASTER_COUNCIL_MODELS=ollama:first,ollama:second,ollama:third` to route
 specialists to three distinct installed model names on the local daemon.
 Without it, /fix discovers three local Ollama tags with distinct reported
 weight digests, preferring weights other than the lead. If fewer than three
-are available, one model may supply advisory roles; consequential acceptance
-still requires separate reviewers. Discovery metadata does not prove model
+are available, as over a relay, the personas still debate the final diff on the
+lead model. Its REJECT sends the patch back for revision; its KEEP is not
+independent, so consequential acceptance still requires separate reviewers.
+The exchange prints one `council0:` line per utterance, each naming a problem
+and its solution, and an interactive terminal also speaks it with a local voice
+(MASTER_TTS=0 silences it). A small change outside the rules below prints
+`council0: not convened` with the reason. Discovery metadata does not prove model
 independence, local execution or rendered and listening evidence.
 MASTER_DISCOVER_LOCAL_MODELS=0 disables automatic lead and council discovery.
 An explicit /fix also probes installed local leads when none is configured;

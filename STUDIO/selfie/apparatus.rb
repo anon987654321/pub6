@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "digest"
 require "fileutils"
 require "json"
+require "securerandom"
 require "time"
 require "tmpdir"
 require "vips"
@@ -113,8 +115,12 @@ module Studio
       # operation is per-column and ffmpeg has no expression that reaches
       # across frames by column.
       def slit_scan(clip, out: output_path("slit_scan"))
-        return out if kept?(out)
+        publish_piece("slit_scan", out, sources: [clip, house_lut_path]) do |staged|
+          render_slit_scan(clip, out: staged)
+        end
+      end
 
+      def render_slit_scan(clip, out:)
         Dir.mktmpdir("slit") do |tmp|
           small = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
           frames = extract_frames(clip, tmp, small)
@@ -146,8 +152,12 @@ module Studio
       # parallax as the lens pushes in: near pixels move further than far ones,
       # which a still cannot do and a flat zoom cannot fake.
       def depth_warp(still, out: output_path("depth_warp"))
-        return out if kept?(out)
+        publish_piece("depth_warp", out, sources: [still, house_lut_path]) do |staged|
+          render_depth_warp(still, out: staged)
+        end
+      end
 
+      def render_depth_warp(still, out:)
         image = Vips::Image.new_from_file(still, access: :random)
         base = fitted(image)
         plane, depth_source = depth_plane(base)
@@ -178,8 +188,12 @@ module Studio
       # first clip, columns right read from the second, and both are sheared
       # through time. Neither take survives as itself.
       def dual_slit(first, second, out: output_path("dual_slit"))
-        return out if kept?(out)
+        publish_piece("dual_slit", out, sources: [first, second, house_lut_path]) do |staged|
+          render_dual_slit(first, second, out: staged)
+        end
+      end
 
+      def render_dual_slit(first, second, out:)
         size = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
         width, height = size
         steps = (width.to_f / STRIP).ceil
@@ -222,8 +236,12 @@ module Studio
       # only where the subject moved, so the body repeats and the room stays
       # still. A single frame that holds twelve seconds.
       def chronophoto(clip, out: output_path("chronophoto", ext: "png"), poses: POSES)
-        return out if kept?(out)
+        publish_piece("chronophoto", out, sources: [clip], parameters: { "poses" => poses }) do |staged|
+          render_chronophoto(clip, out: staged, poses:)
+        end
+      end
 
+      def render_chronophoto(clip, out:, poses:)
         Dir.mktmpdir("chrono") do |tmp|
           frames = extract_frames(clip, tmp, [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round])
           raise "no frames decoded from #{clip}" if frames.empty?
@@ -246,8 +264,12 @@ module Studio
       # Exposure that never closes. `tblend=average` keeps the running mean, so
       # anything that moves leaves a trace and anything still stays solid.
       def motion_draw(clip, out: output_path("motion_draw"))
-        return out if kept?(out)
+        publish_piece("motion_draw", out, sources: [clip]) do |staged|
+          render_motion_draw(clip, out: staged)
+        end
+      end
 
+      def render_motion_draw(clip, out:)
         argv = [
           "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
           "-i", clip, "-t", @seconds.to_s,
@@ -265,8 +287,12 @@ module Studio
       # last boundary stops at the material available, because a clip cannot
       # give more seconds than it has.
       def envelope_cut(clips, out: output_path("envelope_cut"))
-        return out if kept?(out)
+        publish_piece("envelope_cut", out, sources: [*clips, @audio]) do |staged|
+          render_envelope_cut(clips, out: staged)
+        end
+      end
 
+      def render_envelope_cut(clips, out:)
         levels = envelope
         bounds = boundaries(levels, segments: clips.length, ceiling: @seconds)
         lengths = bounds.each_cons(2).map { |a, b| (b - a).round(2) }
@@ -430,21 +456,162 @@ module Studio
 
       def output_path(name, ext: "mp4")
         path = File.join(@directory, "#{@subject}_#{name}.#{ext}")
-        # File.exist? follows a link, so a dangling one passes it and ffmpeg
-        # would then write through the link to a path outside the subject tree.
-        raise "refusing to overwrite #{path}" if File.symlink?(path)
-        return path unless File.exist?(path)
+        return path unless path_present?(path) || path_present?("#{path}.json")
         return path if kept?(path)
 
         raise "refusing to overwrite #{path}"
       end
 
-      # A resumed run keeps a piece that already finished. The file is never
-      # replaced, so a partial run is recoverable without weakening the
-      # no-overwrite rule that protects an earlier piece.
-      def kept?(path)
-        @resume && File.file?(path) && !File.symlink?(path)
+      private :render_slit_scan, :render_depth_warp, :render_dual_slit, :render_chronophoto, :render_motion_draw, :render_envelope_cut
+
+      def house_lut_path
+        File.expand_path("house.cube", __dir__)
       end
+
+      def path_present?(path)
+        File.exist?(path) || File.symlink?(path)
+      end
+
+      def regular_file?(path)
+        !File.symlink?(path) && File.file?(path) && File.size(path).positive?
+      end
+
+      def file_identity(path)
+        { "path" => File.expand_path(path), "sha256" => Digest::SHA256.file(path).hexdigest }
+      end
+
+      def piece_identity(kind, sources, parameters)
+        {
+          "kind" => kind, "subject" => @subject, "seconds" => @seconds, "shear" => @shear,
+          "parameters" => parameters, "sources" => sources.map { |path| file_identity(path) },
+          "renderer_sha256" => Digest::SHA256.file(__FILE__).hexdigest
+        }
+      end
+
+      # Legacy receipts lack a digest and cannot prove completion. Never
+      # silently replace or adopt their outputs, even in resume mode.
+      def kept?(path, identity: nil)
+        receipt = "#{path}.json"
+        return false unless @resume && regular_file?(path) && regular_file?(receipt)
+
+        data = JSON.parse(File.read(receipt))
+        return false unless data.is_a?(Hash) && data["publication_version"] == 2
+        return false unless data["output"] == path.to_s && data["subject"] == @subject
+        return false unless data["identity"].is_a?(Hash) && (!identity || data["identity"] == identity)
+
+        data["output_sha256"] == Digest::SHA256.file(path).hexdigest
+      rescue JSON::ParserError, SystemCallError, ArgumentError
+        false
+      end
+
+      def publish_piece(kind, out, sources:, parameters: {})
+        stage = "admission"
+        identity = piece_identity(kind, sources, parameters)
+        return out if kept?(out, identity:)
+
+        if path_present?(out) || path_present?("#{out}.json")
+          raise "refusing to overwrite #{out}: missing, mismatched or invalid receipt"
+        end
+
+        stage = "staging"
+        Dir.mktmpdir(".apparatus-", File.dirname(out)) do |tmp|
+          staged = File.join(tmp, File.basename(out))
+          stage = "render"
+          yield staged
+          stage = "validation"
+          validate_media!(staged)
+          raise "apparatus inputs changed during rendering" unless identity == piece_identity(kind, sources, parameters)
+
+          stage = "seal"
+          seal_piece(staged, out, identity)
+          stage = "publication"
+          link_piece(staged, out)
+        end
+        out
+      rescue StandardError => error
+        record_failure(kind, out, stage, error)
+        raise
+      end
+
+      # Keep failure receipts independent of successful media receipts. Publish
+      # exclusively from a private staging directory; never mask the original
+      # error if the destination is unwritable. Do not store raw child output.
+      def record_failure(kind, out, stage, error)
+        directory = File.dirname(out)
+        name = ".#{File.basename(out)}.failure-#{SecureRandom.uuid}.json"
+        data = {
+          "kind" => kind, "status" => "FAIL", "stage" => stage,
+          "error_class" => error.class.name, "created_at" => Time.now.utc.iso8601
+        }
+        Dir.mktmpdir(".apparatus-receipt-", directory) do |tmp|
+          receipt = File.join(tmp, name)
+          File.open(receipt, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+            file.write(JSON.pretty_generate(data))
+            file.flush
+            file.fsync
+          end
+          File.link(receipt, File.join(directory, name))
+        end
+      rescue StandardError => receipt_error
+        warn "apparatus: failure receipt unavailable (#{receipt_error.class})"
+      end
+
+      def validate_media!(path)
+        raise "apparatus produced no media" unless regular_file?(path)
+
+        stdout, stderr, status = Studio::Subprocess.capture3(
+          "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+          "-of", "json", path, timeout: 60
+        )
+        raise "apparatus media probe failed: #{stderr.strip}" unless status.success?
+
+        streams = JSON.parse(stdout).fetch("streams", [])
+        unless streams.any? { |stream| stream.values_at("width", "height") == [WIDTH, HEIGHT] }
+          raise "apparatus media has no delivery-size visual stream"
+        end
+
+        decode_media!(path)
+      end
+
+      # A container header is not proof that its frames decode. Read every
+      # selected visual and audio packet; require a completed, nonempty decode.
+      def decode_media!(path)
+        progress, stderr, status = Studio::Subprocess.capture3(
+          "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-err_detect", "explode",
+          "-i", path, "-map", "0:v:0", "-map", "0:a?", "-progress", "pipe:1",
+          "-nostats", "-f", "null", "-", timeout: 300
+        )
+        frames = progress.scan(/^frame=\s*(\d+)\s*$/).last&.first.to_i
+        unless status.success? && frames.positive? && progress.lines.any? { |line| line.strip == "progress=end" }
+          raise "apparatus media decode failed: #{stderr.lines.last.to_s.strip}"
+        end
+      end
+
+      def seal_piece(staged, out, identity)
+        receipt = "#{staged}.json"
+        raise "apparatus produced no receipt" unless regular_file?(receipt)
+
+        data = JSON.parse(File.read(receipt))
+        data.merge!("publication_version" => 2, "validation" => "full_decode",
+                    "output" => out.to_s, "identity" => identity,
+                    "output_sha256" => Digest::SHA256.file(staged).hexdigest)
+        File.write(receipt, JSON.pretty_generate(data))
+        File.chmod(0o600, staged)
+        File.chmod(0o600, receipt)
+      end
+
+      # The staging directory is private and on the destination filesystem.
+      # Hard-link publication is exclusive, including for dangling symlinks.
+      # If the second link fails, retain the unreceipted media and refuse resume.
+      def link_piece(staged, out)
+        File.link(staged, out)
+        File.link("#{staged}.json", "#{out}.json")
+      rescue Errno::EEXIST
+        raise "refusing to overwrite #{out} or its receipt"
+      end
+
+      private :house_lut_path, :path_present?, :regular_file?, :file_identity, :piece_identity,
+              :kept?, :publish_piece, :record_failure, :validate_media!, :decode_media!, :seal_piece, :link_piece
 
       # The sidecar is the provenance: what was done, to what, with which
       # numbers, so a piece reproduces from its own record.

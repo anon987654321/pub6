@@ -127,7 +127,7 @@ end
 
 def preset_effect_names
   source = postpro_source
-  postpro_case_labels(postpro_source_method(source, EFFECT_DISPATCH), :fx)
+  postpro_case_labels(source, :fx)
 end
 
 # A named step is not enough: the case arm must consume the value it promises
@@ -159,35 +159,33 @@ end
 def preset_effect_reads_key?(preset_source, effect, key)
   return false unless preset_source
 
-  dispatch = fx_dispatch_case(preset_source)
-  return false unless dispatch
-
-  branch = fx_arm_branch(dispatch, effect)
+  branch = fx_dispatch_cases(preset_source).filter_map { |dispatch| fx_arm_branch(dispatch, effect) }.first
   return false unless branch
 
   fx_arm_reads_key?(branch, effect, key)
 end
 
-def fx_dispatch_case(preset_source)
+# One `case fx` per grade_* helper: an effect's arm lives in whichever helper
+# owns it, so the search covers every dispatch case rather than the first.
+def fx_dispatch_cases(preset_source)
   require "prism"
   parsed = Prism.parse(preset_source)
-  return nil unless parsed.success?
+  return [] unless parsed.success?
 
   # Ruby executes the first matching when branch. Later duplicate labels are
   # unreachable and must not lend a key read to the active effect arm.
   pending = [parsed.value]
-  dispatch = nil
+  cases = []
   until pending.empty?
     node = pending.shift
     if node.is_a?(Prism::CaseNode) &&
        node.predicate.is_a?(Prism::LocalVariableReadNode) &&
        node.predicate.name == :fx
-      dispatch = node
-      break
+      cases << node
     end
     pending.concat(node.child_nodes.compact)
   end
-  dispatch
+  cases
 end
 
 def fx_arm_branch(dispatch, effect)

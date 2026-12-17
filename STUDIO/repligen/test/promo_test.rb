@@ -101,6 +101,15 @@ class TestPromo < Minitest::Test
     end
   end
 
+  def test_a_missing_subject_directory_aborts_with_a_message_not_a_backtrace
+    _out, err = capture_io do
+      assert_raises(SystemExit) do
+        Studio::Promo::CLI.run(["--subject", "no-such-subject", "--audio", "track.wav", "--out", "cut.mp4"])
+      end
+    end
+    assert_match(/promo: no subject directory for "no-such-subject"/, err)
+  end
+
   def test_plan_api_reports_the_cut_before_any_render
     Dir.mktmpdir do |root|
       directory = File.join(root, "merethe")

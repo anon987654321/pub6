@@ -311,7 +311,7 @@ module Studio
 
     def ffmpeg?
       @ffmpeg_checked ||= begin
-        _, status = Open3.capture2e(Studio::Subprocess.environment, "ffmpeg", "-version")
+        _, _, status = Studio::Subprocess.capture3("ffmpeg", "-version", timeout: 30)
         status.success?
       rescue Errno::ENOENT
         false
@@ -344,8 +344,8 @@ module Studio
       FileUtils.mkdir_p(File.dirname(final))
       args = build_args(stills:, clips:, audio:, out: cut, size:, fps:, still_seconds:,
                         clip_seconds:, crossfade:, look:)
-      _, status = Open3.capture2e(Studio::Subprocess.environment, *args)
-      raise "ffmpeg failed to write #{cut}" unless status.success? && File.file?(cut)
+      _, err, status = Studio::Subprocess.capture3(*args, timeout: 1800)
+      raise "ffmpeg failed to write #{cut}: #{err.lines.last.to_s.strip}" unless status.success? && File.file?(cut)
 
       if postpro_preset
         grade_cut(cut, final, preset: postpro_preset)
@@ -369,18 +369,19 @@ module Studio
         "POSTPRO_VIDEO_MAX_FRAMES" => [[frames, 1].max, 10_000].min.to_s,
         "POSTPRO_VIDEO_MAX_SECONDS" => [[frames + 180, 5].max, 3_600].min.to_s
       )
-      _, status = Open3.capture2e(environment, RbConfig.ruby, script,
-                                  "--video", source, "--output", out, "--preset", preset)
-      raise "postpro failed to grade #{source}" unless status.success? && File.file?(out)
+      _, err, status = Studio::Subprocess.capture3(RbConfig.ruby, script,
+                                                   "--video", source, "--output", out, "--preset", preset,
+                                                   timeout: 3600, env: environment)
+      raise "postpro failed to grade #{source}: #{err.lines.last.to_s.strip}" unless status.success? && File.file?(out)
 
       out
     end
 
     def video_frames(path)
-      output, status = Open3.capture2e(
+      output, _, status = Studio::Subprocess.capture3(
         "ffprobe", "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=nb_frames,r_frame_rate:format=duration",
-        "-of", "json", path
+        "-of", "json", path, timeout: 60
       )
       raise "ffprobe could not read #{path}" unless status.success?
 
@@ -444,7 +445,11 @@ module Studio
           exit 0
         end
 
-        adopt_subject_segments(options)
+        begin
+          adopt_subject_segments(options)
+        rescue ArgumentError => e
+          abort "promo: #{e.message}"
+        end
         abort_unless_renderable!(options)
 
         report_render(options)

@@ -1,19 +1,22 @@
 # frozen_string_literal: true
 
+require_relative "argv_flag"
+
 def vocab_check
   source = postpro_source
   source_methods = postpro_source_methods(source)
-  preset_source = source_methods[EFFECT_DISPATCH]
-  implemented = postpro_case_labels(preset_source, :fx)
+  # The arms are split across grade_step and its grade_* helpers, so the
+  # labels are collected from the whole source rather than one method body.
+  implemented = postpro_case_labels(source, :fx)
   problems = []
   valid_presets, malformed_preset_problems = auditable_preset_rows(PRESETS)
   problems.concat(malformed_preset_problems)
-  vocab_preset_table_problems(preset_source, valid_presets, implemented, problems)
+  vocab_preset_table_problems(source, valid_presets, implemented, problems)
   vocab_stock_table_problems(problems)
   vocab_recipe_reach_problems(implemented, problems)
   vocab_reachability_problems(valid_presets, implemented, problems)
   key_readers = vocab_key_readers
-  vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
+  vocab_key_contract_problems(source_methods, source, valid_presets, key_readers, problems)
   notes = []
   notes.concat(vocab_matrix_drift_notes(problems))
   vocab_hd_and_speed_problems(problems)
@@ -99,8 +102,8 @@ end
 # Validate the effect implementation as well as the preset's list. Otherwise
 # a name can remain in the chain while its case arm silently stops reading the
 # very field that made the preset configurable.
-def vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
-  preset_source = source_methods[EFFECT_DISPATCH]
+def vocab_key_contract_problems(source_methods, source, valid_presets, key_readers, problems)
+  preset_source = source
   key_readers.each do |key, readers|
     readers.each do |reader|
       next if preset_effect_reads_key?(preset_source, reader, key)
@@ -333,7 +336,12 @@ def run_introspect
   elsif (name = argv_flag("--describe-preset"))
     puts describe_preset(name)
   elsif (scan = argv_flag("--fit-grain"))
-    puts fit_grain(scan)
+    report = fit_grain(scan)
+    unless report
+      $cli_logger.error "cannot read #{scan}"
+      exit 2
+    end
+    puts report
   elsif ARGV.include?("--map")
     warn "--map refused: source-map support is not part of this build"
     exit 2
@@ -353,7 +361,9 @@ def introspect_lut_output(name)
     safe_name = name.to_s.gsub(/[^0-9A-Za-z_-]+/, "_")
     out = File.join(Postpro::Constitution::OUTPUT_DIR, "postpro_#{safe_name}.cube")
     out = Postpro::Constitution.available_output_path(out)
-    Postpro::Constitution.verify_output!(input_path: POSTPRO_ENTRY, output_path: out)
+    # A LUT's source is a preset, not a file, so the beside-source rule has no
+    # input to compare against; the render directory is where it belongs.
+    Postpro::Constitution.verify_unused_output!(out)
   else
     Postpro::Constitution.verify_distinct_source!(input_path: POSTPRO_ENTRY, output_path: out)
     Postpro::Constitution.verify_unused_output!(out)

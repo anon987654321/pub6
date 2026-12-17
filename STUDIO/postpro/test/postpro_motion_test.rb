@@ -75,6 +75,84 @@ class TestPostproMotionFrameContext < Minitest::Test
     end
   end
 
+  def test_decode_with_log_returns_the_frame_count_after_the_pipe_closes
+    Dir.mktmpdir(".motion-decode-") do |root|
+      graded = File.join(root, "graded")
+      Dir.mkdir(graded)
+      log = File.open(File.join(root, "decode.log"), "w+b")
+      probe = Struct.new(:width, :height, :fps).new(8, 8, 12.0)
+      walk = Struct.new(:value) { def next_value = value }
+      frames = []
+      count = Postpro::Motion.decode_with_log(
+        ["sh", "-c", "head -c 512 /dev/zero"], log, probe, graded,
+        Postpro::Motion.monotonic + 30,
+        { max_frames: 10, max_pixels: 10 * 8 * 8, max_seconds: 30 },
+        7, :moving, StringIO.new,
+        lambda do |_bytes, _width, _height, target, _seed, _context|
+          File.binwrite(target, "graded")
+        end,
+        256, walk.new(0.1), walk.new(0.2), walk.new(0.0)
+      ) { |target| frames << target }
+
+      assert_equal 2, count
+      assert_equal 2, frames.length
+      assert_equal File.join(graded, "000001.png"), frames.first
+      assert_equal File.join(graded, "000002.png"), frames.last
+      log.close
+    end
+  end
+
+  def test_publish_motion_result_links_video_and_sidecar_within_the_deadline
+    Dir.mktmpdir(".motion-publish-") do |root|
+      input = File.join(root, "input.mp4")
+      File.binwrite(input, "source")
+      work = File.join(root, "work")
+      Dir.mkdir(work)
+      temporary_output = File.join(work, "result.mp4")
+      File.binwrite(temporary_output, "graded")
+      target = File.join(root, "graded.mp4")
+      sidecar = "#{target}.json"
+      probe = Struct.new(:width, :height, :rate, :duration, :has_audio).new(64, 64, 12.0, 1.0, false)
+
+      Postpro::Motion.publish_motion_result(
+        work, input:, target:, sidecar:, temporary_output:, preset: :house, seed: 1, grain: :moving,
+        probe:, frames_written: 12, estimate: { seconds: 12.0 },
+        limits: { max_seconds: 300, max_temp_bytes: 1 << 30 },
+        temporary_bytes: 4096, started: Postpro::Motion.monotonic,
+        deadline: Postpro::Motion.monotonic + 60
+      )
+
+      assert_equal "graded", File.binread(target)
+      metadata = JSON.parse(File.read(sidecar))
+      assert_equal 12, metadata.fetch("video").fetch("frame_count")
+      assert_equal "house", metadata.fetch("grade").fetch("preset")
+    end
+  end
+
+  def test_publish_motion_result_refuses_to_link_after_the_deadline
+    Dir.mktmpdir(".motion-late-") do |root|
+      input = File.join(root, "input.mp4")
+      File.binwrite(input, "source")
+      work = File.join(root, "work")
+      Dir.mkdir(work)
+      temporary_output = File.join(work, "result.mp4")
+      File.binwrite(temporary_output, "graded")
+      target = File.join(root, "graded.mp4")
+      probe = Struct.new(:width, :height, :rate, :duration, :has_audio).new(64, 64, 12.0, 1.0, false)
+
+      assert_raises(Postpro::Motion::Unavailable) do
+        Postpro::Motion.publish_motion_result(
+          work, input:, target:, sidecar: "#{target}.json", temporary_output:, preset: :house,
+          seed: 1, grain: :moving, probe:, frames_written: 12, estimate: { seconds: 12.0 },
+          limits: { max_seconds: 300, max_temp_bytes: 1 << 30 },
+          temporary_bytes: 4096, started: Postpro::Motion.monotonic,
+          deadline: Postpro::Motion.monotonic - 1
+        )
+      end
+      refute File.exist?(target), "a late grade must not publish"
+    end
+  end
+
   def test_frame_grain_modes_remain_deterministic
     assert_equal 42, Postpro::Motion.seed_for(0, 42, grain: :moving)
     assert_equal 43, Postpro::Motion.seed_for(1, 42, grain: :moving)

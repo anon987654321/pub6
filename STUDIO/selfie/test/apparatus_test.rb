@@ -81,6 +81,97 @@ class TestStudioApparatus < Minitest::Test
     assert_equal kept, resumed.output_path("motion_draw")
   end
 
+  def test_resume_refuses_unreceipted_and_modified_media
+    path = File.join(@dir, "probe_motion_draw.mp4")
+    File.binwrite(path, "partial")
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 1, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+    assert_equal "partial", File.binread(path)
+    File.unlink(path)
+
+    resumed.motion_draw(@clip)
+    File.open(path, "ab") { |file| file.write("changed") }
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+  end
+
+  def test_resume_refuses_changed_sources_and_parameters
+    original = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                             seconds: 1, shear: 4)
+    path = original.motion_draw(@clip)
+    bytes = File.binread(path)
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 2, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clip) }
+
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 1, shear: 4, resume: true)
+    assert_raises(RuntimeError) { resumed.motion_draw(@clips[1]) }
+    assert_equal bytes, File.binread(path)
+  end
+
+  def test_sidecar_symlink_and_existing_explicit_output_are_never_replaced
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                        seconds: 1, shear: 4)
+    path = File.join(@dir, "custom.mp4")
+    target = File.join(@dir, "target.json")
+    File.symlink(target, "#{path}.json")
+    assert_raises(RuntimeError) { rig.motion_draw(@clip, out: path) }
+    refute File.exist?(target)
+    refute File.exist?(path)
+    File.unlink("#{path}.json")
+    File.binwrite(path, "owned")
+    assert_raises(RuntimeError) { rig.motion_draw(@clip, out: path) }
+    assert_equal "owned", File.binread(path)
+  end
+
+  def test_publication_race_does_not_replace_existing_media
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    staged = File.join(@dir, "staged.mp4")
+    final = File.join(@dir, "final.mp4")
+    File.binwrite(staged, "candidate")
+    File.binwrite("#{staged}.json", "{}")
+    File.binwrite(final, "winner")
+    assert_raises(RuntimeError) { rig.send(:link_piece, staged, final) }
+    assert_equal "winner", File.binread(final)
+    refute File.exist?("#{final}.json")
+  end
+
+  def test_failed_render_keeps_private_receipt_and_preserves_original_error
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    path = File.join(@dir, "failed.mp4")
+    2.times do
+      error = assert_raises(Studio::Subprocess::TimeoutError) do
+        rig.send(:publish_piece, "motion_draw", path, sources: [@clip]) do |staged|
+          File.binwrite(staged, "partial")
+          raise Studio::Subprocess::TimeoutError, "private diagnostic"
+        end
+      end
+      assert_equal "private diagnostic", error.message
+    end
+
+    receipts = Dir.glob(File.join(@dir, ".failed.mp4.failure-*.json"))
+    assert_equal 2, receipts.size
+    receipts.each do |receipt|
+      data = JSON.parse(File.read(receipt))
+      assert_equal "FAIL", data.fetch("status")
+      assert_equal "render", data.fetch("stage")
+      assert_equal "Studio::Subprocess::TimeoutError", data.fetch("error_class")
+      assert_equal 0o600, File.stat(receipt).mode & 0o777
+      refute_includes File.read(receipt), "private diagnostic"
+    end
+    refute File.exist?(path)
+    refute File.exist?("#{path}.json")
+  end
+
+  def test_decode_rejects_bad_media_and_accepts_valid_clip
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio)
+    rig.send(:decode_media!, @clip)
+    bad = File.join(@dir, "broken.mp4")
+    File.binwrite(bad, "invalid container")
+    assert_raises(RuntimeError) { rig.send(:decode_media!, bad) }
+  end
+
   def test_resume_still_refuses_a_dangling_link_at_the_output
     rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
                                         seconds: 1, shear: 4, resume: true)
@@ -104,6 +195,7 @@ class TestStudioApparatus < Minitest::Test
 
     assert_equal 0o600, File.stat(path).mode & 0o777
     assert_equal 0o600, File.stat("#{path}.json").mode & 0o777
+    assert_equal "full_decode", JSON.parse(File.read("#{path}.json")).fetch("validation")
   end
 
 

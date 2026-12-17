@@ -28,7 +28,7 @@ module Studio
       selfie/consent.rb selfie/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
       selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb
       selfie/selfies_gallery.rb selfie/selfie.rb repligen/client.rb repligen/models.yml
-      dilla/analog_core.rb dilla/trym/trym.html
+      dilla/analog_core.rb dilla/dilla.html
       selfie/selfies/selfies.html selfie/selfies/selfies.css selfie/selfies/selfies.js
       selfie/vendor/swiper/swiper-bundle.min.js selfie/vendor/swiper/swiper-bundle.min.css
       dilla/vendor/tone/Tone.min.js
@@ -94,7 +94,7 @@ module Studio
       detail = valid ? "Exactly four real owners; tracked root files conform" :
         "Invalid or missing entries: #{invalid.join(', ')}; unexpected tracked entries: #{unexpected.join(', ')}"
       [valid, detail]
-    rescue SystemCallError, Subprocess::TimeoutError => error
+    rescue SystemCallError, Subprocess::TimeoutError, Subprocess::OutputLimitError => error
       [false, "Cannot inspect STUDIO root: #{error.class}"]
     end
 

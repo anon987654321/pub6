@@ -304,4 +304,15 @@ class TestStudioLoraCli < Minitest::Test
     end
   end
 
+  def test_a_missing_subject_or_unknown_engine_reports_one_line_not_a_backtrace
+    entry = File.expand_path("../photograph.rb", __dir__)
+    [%w[--subject nonexistent --selfie-series], %w[--engine nonsense --selfie-series]].each do |flags|
+      out = IO.popen([{ "REPLICATE_API_TOKEN" => nil, "REPLICATE_API_KEY" => nil },
+                      RbConfig.ruby, entry, *flags], err: [:child, :out], &:read)
+
+      assert_equal 1, $?.exitstatus, out
+      assert_match(/^photograph: /, out)
+      refute_match(/\.rb:\d+:in /, out)
+    end
+  end
 end

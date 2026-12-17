@@ -51,14 +51,14 @@ task :check do
   raise "output_paths: render_directory is not absolute" unless Studio::OutputPaths.render_directory.start_with?(File::SEPARATOR)
   raise "output_paths: reference_root collides with the checkout" if Studio::OutputPaths.inside_repository?(Studio::OutputPaths.reference_root)
 
-  trym_page = File.join(STUDIO_ROOT, "dilla", "trym", "trym.html")
-  raise "TRYM3000 page missing: trym.html" unless File.file?(trym_page)
-  stray_trym = %w[trym.css trym.js].map { |name| File.join(STUDIO_ROOT, "dilla", "trym", name) }
+  trym_page = File.join(STUDIO_ROOT, "dilla", "dilla.html")
+  raise "TRYM3000 page missing: dilla.html" unless File.file?(trym_page)
+  stray_trym = %w[trym.css trym.js].map { |name| File.join(STUDIO_ROOT, "dilla", name) }
                                         .select { |path| File.exist?(path) }
   raise "TRYM3000 still ships separate assets: #{stray_trym.map { |path| File.basename(path) }.join(', ')}" if stray_trym.any?
   trym_html = File.read(trym_page)
   # The page is one self-contained file: styles and engine are inlined, so a
-  # copy of trym.html plays from any location without a sidecar it cannot find.
+  # copy of dilla.html plays from any location without a sidecar it cannot find.
   raise "TRYM3000 page inlines no stylesheet" unless trym_html.match?(/^<style>$/)
   raise "TRYM3000 page inlines no application script" unless trym_html.match?(/^<script>$/)
   raise "TRYM3000 page loads an external stylesheet" if trym_html.match?(/<link[^>]+stylesheet/i)
@@ -166,7 +166,7 @@ task :test do
         env: { "MT_NO_PLUGINS" => "1" }
       )
       result = Studio::TestRunner.classify([output, error_output].join("\n"), status)
-    rescue Studio::Subprocess::TimeoutError => error
+    rescue Studio::Subprocess::TimeoutError, Studio::Subprocess::OutputLimitError => error
       result = Studio::TestRunner::Result.new(state: :blocked, reason: error.message)
     rescue StandardError => error
       result = Studio::TestRunner::Result.new(
@@ -214,6 +214,8 @@ namespace :test do
     abort "Postpro motion test suite did not pass" unless result.state == :pass
   rescue Studio::Subprocess::TimeoutError => error
     abort "Postpro motion test suite timed out: #{error.message}"
+  rescue Studio::Subprocess::OutputLimitError => error
+    abort "Postpro motion test suite exceeded its output limit: #{error.message}"
   end
 end
 

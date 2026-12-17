@@ -278,6 +278,29 @@ class TestAbletonAudioBridge < Minitest::Test
       refute Dir.children(directory).any? { |name| name.end_with?(".tmp.wav") }
     end
   end
+
+  def test_output_limit_keeps_previous_neutral_render_and_cleans_temporary_file
+    Dir.mktmpdir do |directory|
+      midi = File.join(directory, "set.mid")
+      soundfont = File.join(directory, "bank.sf2")
+      File.binwrite(midi, "MThd")
+      File.binwrite(soundfont, "SF2")
+      destination = File.join(directory, "kept.wav")
+      File.binwrite(destination, "previous neutral render")
+
+      renderer = Studio::ALS::AudioRenderer.new(fluidsynth: "fluidsynth")
+      Studio::Subprocess.stub(:capture3, ->(*command, timeout:) {
+        raise Studio::Subprocess::OutputLimitError, "stdout exceeded 64 bytes: #{command.first}"
+      }) do
+        error = assert_raises(Studio::ALS::AudioRenderError) do
+          renderer.render(midi_path: midi, soundfont:, wav_path: destination)
+        end
+        assert_match(/exceeded its output limit/, error.message)
+      end
+      assert_equal "previous neutral render", File.binread(destination)
+      refute Dir.children(directory).any? { |name| name.end_with?(".tmp.wav") }
+    end
+  end
 end
 
 class TestStudioAbletonCLI < Minitest::Test

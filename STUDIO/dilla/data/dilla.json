@@ -871,6 +871,7 @@
     }
   ],
   "drum_patterns": {
+    "evening_canon": {"kick":[[0,0.9],[7,0.34],[10,0.72]],"snare":[[4,0.2],[7,0.16],[12,0.74],[15,0.18]],"soulclap":[[4,0.16],[15,0.1]],"hats":[[0,0.3],[2,0.46],[4,0.34],[6,0.5],[7,0.2],[8,0.3],[10,0.46],[12,0.34],[14,0.5],[15,0.16]],"open_hat":[[14,0.12]]},
     "comment": "16 steps per bar, step 0 = downbeat. [step, velocity, optional lane]. Ghost notes ride low. Busts and fills are generated from bust_bars.",
     "in_space_measured": {
       "comment": "Measured transcription, not an authored groove: demucs htdemucs drums stem of the in_space canon row (render_evidence/measured_canon.json), 16-slot best-phase grid over 39 bars, velocities = measured onset strengths. The backbeat peaks at slots 2/3 and 10 rather than 4/12 - that drunk placement is what the analyzer measured, phase-locked per its own +/-45 ms window; pair with the in_space groove profile, which carries the +17.7 ms off-8th lateness the flat grid cannot.",
@@ -2627,6 +2628,8 @@
     }
   },
   "rigs": {
+    "club": {"name":"Club - concrete room, hard pump","extends":"basement","delay":{"time_div":0.75,"feedback":0.3,"lowpass":2600,"throw_chords":0.1,"throw_melody":0.14},"reverb":{"size":0.36,"level_drums":0.05,"level_chords":0.14,"level_melody":0.12},"sidechain":{"amount":0.6,"release_ms":140},"master":{"width":1.6,"reference_lufs":-11.5}},
+    "club_dub": {"name":"Club - dub chamber","extends":"basement","delay":{"time_div":0.75,"feedback":0.5,"lowpass":2000,"throw_chords":0.32,"throw_melody":0.3},"reverb":{"size":0.6,"level_drums":0.07,"level_chords":0.26,"level_melody":0.24},"sidechain":{"amount":0.55,"release_ms":150},"master":{"width":1.7,"reference_lufs":-12.0}},
     "dilla_night": {
       "name": "Dilla Night - vinyl bed, dub throws, plate",
       "vinyl": {

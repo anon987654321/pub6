@@ -6,7 +6,7 @@ require_relative "helper"
 class TestCouncil < Minitest::Test
   include TestHelpers
   def test_trym_uses_six_musical_lenses_and_engineering
-    names = Master::Council.repair_personas("STUDIO/dilla/trym/trym.html")
+    names = Master::Council.repair_personas("STUDIO/dilla/dilla.html")
     ["Röyksopp Production Lens", "J Dilla Theorist", "Flying Lotus Production Lens",
      "HATE Podcast Curation Lens", "Warp Records A&R Lens", "Brainfeeder A&R Lens",
      "Sound Engineer", "Sound Designer"].each { |name| assert_includes names, name }
@@ -79,7 +79,7 @@ class TestCouncil < Minitest::Test
   end
 
   def test_each_automatic_roster_names_registered_personas
-    ["STUDIO/dilla/trym/trym.html", "STUDIO/dilla audio", "STUDIO/postpro",
+    ["STUDIO/dilla/dilla.html", "STUDIO/dilla audio", "STUDIO/postpro",
      "RAILS/brgen", "OPENBSD/pf.conf", "BIZ/fetat", "general repair"].each do |task|
       names = Master::Council.repair_personas(task)
       assert_empty names - Master::Council::PERSONAS.keys, task

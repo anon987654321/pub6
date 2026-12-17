@@ -535,6 +535,39 @@ class TestDillaHistoricalMaterial < Minitest::Test
     assert_equal "6/8", untitled.fetch("meter")
   end
 
+  def test_a_named_instrument_outside_the_catalogue_is_refused_not_substituted
+    %w[--kit --voice --rig --drums --sonitex].each do |flag|
+      opts = Dilla::Options.new
+      opts.progression = "brown_sugar_dangelo"
+      opts.public_send(:"#{flag.delete_prefix('--')}=", "nonsense")
+
+      error = assert_raises(Dilla::UsageError, flag) { Dilla.resolve_render_plan(opts) }
+      assert_match(/#{Regexp.escape(flag)} "nonsense" is not one of:/, error.message)
+    end
+  end
+
+  def test_a_clamped_numeric_flag_reports_the_value_it_used
+    opts = Dilla::Options.new
+    opts.progression = "brown_sugar_dangelo"
+    opts.groove = "9"
+
+    _out, err = capture_io { assert_equal 1.25, Dilla.resolve_render_plan(opts).fetch(:groove_scale) }
+    assert_match(/--groove 9 is outside 0.85-1.25; using 1.25/, err)
+  end
+
+  def test_the_cli_exits_two_for_an_unknown_instrument_flag
+    entry = File.join(File.expand_path("..", __dir__), "dilla.rb")
+    Dir.mktmpdir("dilla-bad-flag-") do |directory|
+      out = IO.popen([RbConfig.ruby, entry, "--progression", "1", "--bars", "4",
+                      "--kit", "nonsense", "--out", File.join(directory, "take.wav")],
+                     err: [:child, :out], &:read)
+
+      assert_equal 2, $?.exitstatus, out
+      assert_match(/--kit "nonsense" is not one of:/, out)
+      refute File.exist?(File.join(directory, "take.wav"))
+    end
+  end
+
   def test_source_record_tempo_and_form_override_the_generic_profile
     brown_sugar = Dilla::Options.new
     brown_sugar.progression = "brown_sugar_dangelo"
@@ -1240,7 +1273,7 @@ class TestTRYMBrowserContract < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def setup
-    @page = File.join(ROOT, "dilla", "trym", "trym.html")
+    @page = File.join(ROOT, "dilla", "dilla.html")
     @html = File.read(@page)
     @javascript = @html.sub(/<script id="tone-vendor">.*?<\/script>/m, "")
   end
@@ -1248,7 +1281,7 @@ class TestTRYMBrowserContract < Minitest::Test
   def test_trym_page_is_one_self_contained_file
     %w[trym.css trym.js].each do |stray|
       path = File.join(File.dirname(@page), stray)
-      refute File.exist?(path), "#{stray} must live inside trym.html, not beside it"
+      refute File.exist?(path), "#{stray} must live inside dilla.html, not beside it"
     end
 
     assert_match(/<html[^>]+lang=["']en["']/i, @html)
@@ -1279,9 +1312,10 @@ class TestTRYMBrowserContract < Minitest::Test
     refute_nil play_handler
     assert_match(/const activationPromise=startToneFromGesture\(\);\s+await startPlayback\(activationPromise\);/, play_handler)
     refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, @javascript)
-    assert_includes @javascript, "buildPreset(PRESETS[0],"
-    assert_includes @javascript, "let pat_={d:PRESETS[0].id,b:PRESETS[0].id,k:PRESETS[0].id,p:PRESETS[0].id,"
-    assert_includes @javascript, "let mix_={...CLUB_MIX}"
+    assert_match(/const bootStyleCandidates=PRESETS\.filter/, @javascript)
+    assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
+    assert_includes @javascript, "keysVoice:'rhodes_mark1',padsVoice:'microkorg_pad',drumMachine:'mpc60'"
+    assert_includes @javascript, "let mix_={...SOUL_MIX}"
     assert_includes @javascript, "const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70}"
     assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
   end

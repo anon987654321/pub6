@@ -62,7 +62,7 @@ module DesignTokens
       "",
       "These are ceilings and accessibility floors, not a mandate to use every size or weight. Keep each product's operator-owned font, palette and mark; change rendered values only with surface evidence and human review.",
       "",
-      "BIZ retains its document-specific type contract; see `BIZ/README.md`."
+      "BIZ retains its document-specific type contract; see `BIZ/TODO.md`."
     ]
   end
 

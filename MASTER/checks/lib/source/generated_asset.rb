@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
+require_relative "../../support/shared_engine"
 require_relative "../../../tools/rails/operator/brgen_vertical_surfaces"
 require "set"
 require_relative "../../../lib/master/deploy_inventory"
@@ -57,7 +58,7 @@ module Deploy
     def source_files(app_dir)
       shared_dir = File.join(RAILS_ROOT, "__shared")
       patterns = WATCHED.map { |pattern| File.join(app_dir, pattern) }
-      patterns += SHARED_WATCHED.map { |pattern| File.join(shared_dir, pattern) } if mounts_shared_engine?(app_dir)
+      patterns += SHARED_WATCHED.map { |pattern| File.join(shared_dir, pattern) } if SharedEngine.mounted?(app_dir)
 
       # brgen's application.scss @uses each vertical's partials from its engine
       # (vertical_maps_shell and the rest), so an engine edit stales the build too.
@@ -109,13 +110,6 @@ module Deploy
 
       content_stale?(sources, build, result, app_name)
       service_worker_stale?(app_dir, result, app_name)
-    end
-
-    # The shared stylesheets and the Workbox worker reach only the apps whose
-    # Gemfile mounts rails-shared; an app that mounts none owns its CSS and worker.
-    def mounts_shared_engine?(app_dir)
-      gemfile = File.join(app_dir, "Gemfile")
-      File.file?(gemfile) && File.read(gemfile).include?('gem "rails-shared"')
     end
 
     # mtime misses a build copied or touched after its sources changed.
@@ -218,7 +212,7 @@ module Deploy
     # A worker that is not recognisably Workbox-generated is not silently accepted:
     # that would turn a drifted generator path into a green asset check.
     def service_worker_stale?(app_dir, result, app_name)
-      return unless mounts_shared_engine?(app_dir)
+      return unless SharedEngine.mounted?(app_dir)
 
       sw_source = File.join(RAILS_ROOT, "__shared", "pwa", "service_worker.js")
 
