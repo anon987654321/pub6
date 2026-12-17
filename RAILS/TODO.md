@@ -31,6 +31,8 @@ GLM full RAILS verification and brgen repairs, 2026-12-17, offline hosted Linux 
 
 The local BSDPorts `bin/ci` run started at `8a14f414` exited 0 with all 15 steps passing, including 285 app tests and 2 system tests. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
 
+Exclusive brgen `bin/ci` lane, 2026-12-17, on the current revision (main `02f383f6` plus repair `dc476a54`), real browser system lane, Selenium Manager's Chrome for Testing 159.0.8154.107 + chromedriver 159: brakeman PASS; test_db_prepare PASS; rails_test PASS (2849 runs, 0 failures, 0 errors, line coverage 86.03%); system_test PASS (73 runs, 385 assertions, 0 failures, 86.03% line coverage); seeds `db:seed:replant` and `db:truncate_all` exit 0. Every complete lane before this one failed the same three system tests, now diagnosed and repaired (dc476a54): the maps page never drew a canvas because Chrome 139 gates software WebGL behind `--enable-unsafe-swiftshader` and the GPU process ran `--use-gl=disabled` (driver flag added, probe-verified); a return visit's player could not load its track because Turbo parses visited pages in an inert document where the server-rendered audio src is rejected by Chromium's URL safety check (player partial renders the audio element without a src; the controller sets it after connecting); and the radio outside-player test predated the TRYM routing change 8a14f414 (updated to the current contract: the source credit names SoundCloud with its address, nothing is fetched before a press, play opens the studio frame, the outside iframe stays closed). With this lane every RAILS application CI step has passed on one current revision — MASTER Rails 2/2, Amber 15/15, BSDPorts 15/15, Brgen 5/5 — alongside `master check RAILS` 0 findings, the contract suite 131 files / 656 runs / 0 red (run twice) and shared JS contracts 90/90 recorded above. Live vm23 and store acceptance remain open.
+
 - `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
 - `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
 
@@ -47,7 +49,7 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
 - [x] `brgen_cold_start_feed` — The [Brgen Following fallback](brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
-- [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
+- [x] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
 - [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
 - [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
