@@ -107,7 +107,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "kick:Tone.mtof(24+Number(kit.kick.tune))"
     assert_includes js, 'const httpPage=location.protocol==="http:"||location.protocol==="https:";'
     assert_match(/const trymAudioProfileReady=!httpPage\|\|location\.origin==="null"\s*\?Promise\.resolve\(\)/, js)
-    assert_includes js, 'if((!httpPage||location.origin==="null")&&!fileClockConfigured||st_.audioReset)'
+    assert_includes js, 'if(!audioClockConfigured||st_.audioReset)'
     assert_includes js, 'Tone.setContext(new Tone.Context({context:native,clockSource:"timeout",lookAhead:.15,updateInterval:.025}));'
   end
 
