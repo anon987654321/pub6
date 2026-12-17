@@ -22,6 +22,12 @@ class TrymSite
   def call(env)
     return @app.call(env) unless HOST.match?(env["HTTP_HOST"].to_s)
 
+    serve(env)
+  end
+
+  private
+
+  def serve(env)
     method = env["REQUEST_METHOD"]
     return response(405, "Method not allowed", head: false, extra: { "allow" => "GET, HEAD" }) unless %w[GET HEAD].include?(method)
 
@@ -39,8 +45,6 @@ class TrymSite
   rescue Errno::ENOENT, Errno::EACCES
     response(503, "Unavailable", head: method == "HEAD")
   end
-
-  private
 
   def response(status, body, head:, type: "text/plain; charset=utf-8", extra: {})
     headers = {
