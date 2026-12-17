@@ -45,6 +45,7 @@ nb:
       compose_prompt: "Hva har du på deg i dag?"
       post_action: "Publiser"
       guest_hint: "Du poster anonymt, %{remaining} av %{limit} innlegg igjen i denne nettleseren"
+      guest_note: "Du poster anonymt"
       advanced_post: "Merk antrekk eller plagg →"
     nav:
       ai_suggest: "Antrekkforslag"

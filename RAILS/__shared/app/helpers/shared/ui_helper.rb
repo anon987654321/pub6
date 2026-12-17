@@ -420,6 +420,21 @@ module Shared
       t("shared.time_ago", time: time_ago_in_words(time))
     end
 
+    # The same span in the fewest letters, for a card's byline: now, 3 min,
+    # 2 h, 4 d, and after a week the date. The full date stays in the tooltip
+    # and the datetime attribute.
+    def time_short(time)
+      return nil if time.blank?
+
+      minutes = ((Time.current - time) / 60).floor
+      if minutes < 1 then t("shared.time_short.now")
+      elsif minutes < 60 then t("shared.time_short.minutes", count: minutes)
+      elsif minutes < 1440 then t("shared.time_short.hours", count: minutes / 60)
+      elsif minutes < 10_080 then t("shared.time_short.days", count: minutes / 1440)
+      else l(time.to_date, format: :short)
+      end
+    end
+
     # The legal pages and the controller that serves them read these through
     # the helper proxy, so they stay public on purpose: PagesController#about
     # asks for the app key across the controller/helpers boundary, and the

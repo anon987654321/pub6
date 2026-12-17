@@ -29,7 +29,7 @@ class PostCardTimeTest < ActionDispatch::IntegrationTest
 
   def expected(post)
     I18n.with_locale(:nb) do
-      I18n.t("shared.time_ago", time: ApplicationController.helpers.time_ago_in_words(post.created_at))
+      ApplicationController.helpers.time_short(post.created_at)
     end
   end
 

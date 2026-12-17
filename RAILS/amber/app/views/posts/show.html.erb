@@ -8,7 +8,6 @@
 <%= turbo_stream_from @post %>
 <article id="<%= dom_id(@post) %>" class="post_reading_card post_show_reading">
   <div class="post_reading_layout">
-    <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post), vote_score: @post.score %>
     <div class="post_reading_main">
   <header class="feed_post_meta feed_post_byline">
     <span class="author"><%= @post.author_name %></span>
@@ -31,6 +30,7 @@
   <% if @post.outfit %><p><em><%= t("post.outfit_label") %>: <%= wardrobe_link(@post, @post.outfit.name, outfit_path(@post.outfit)) %></em></p><% end %>
   <% if @post.item %><p><em><%= t("post.item_label") %>: <%= wardrobe_link(@post, @post.item.title, item_path(@post.item)) %></em></p><% end %>
   <footer class="post_show_actions feed_card_actions">
+    <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post), vote_score: @post.score %>
     <%= link_to post_path(@post, anchor: "comments"), class: "feed_action",
           aria: { label: t("comments.title"), describedby: dom_id(@post, :comment_count) } do %>
       <%= render "shared/feed_icon", name: "comment" %>

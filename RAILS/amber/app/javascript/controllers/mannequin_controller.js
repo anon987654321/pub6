@@ -6,7 +6,7 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 // One persistent field, with no visor, panels, seams or ornamental points.
 function mannequinPoints() {
   const points = []
-  function form(count, profile, side = 1) {
+  function form(count, profile, side = 1, part = "body") {
     const spans = profile.slice(1).map((row, i) => {
       const previous = profile[i]
       return (row[0] - previous[0]) * (row[2] + row[3] + previous[2] + previous[3])
@@ -22,7 +22,7 @@ function mannequinPoints() {
       const index = points.length, phase = index * GOLDEN
       const seed = (Math.imul(index, 2654435761) >>> 0) / 4294967296
       points.push({ x: side * (at(1) + at(2) * Math.cos(phase)), y: at(0),
-        z: at(4) + at(3) * Math.sin(phase), seed })
+        z: at(4) + at(3) * Math.sin(phase), seed, part })
     }
   }
   form(1600, [
@@ -43,7 +43,7 @@ function mannequinPoints() {
       [.035, .333, .029, .029, 0], [.10, .348, .024, .022, 0],
       [.15, .350, .032, .018, 0], [.22, .354, .027, .014, 0],
       [.255, .350, .006, .005, 0]
-    ], side)
+    ], side, "arm")
     form(680, [
       [-.035, .088, .070, .079, 0], [.05, .096, .087, .089, 0],
       [.17, .104, .078, .074, 0], [.29, .112, .060, .060, 0],
@@ -52,17 +52,19 @@ function mannequinPoints() {
       [.79, .128, .029, .032, 0], [.825, .132, .047, .064, .032],
       [.865, .132, .055, .078, .044], [.88, .132, .040, .060, .044],
       [.89, .132, .004, .006, .044]
-    ], side)
+    ], side, "leg")
   }
   return points
 }
 
-function drawStipple(ctx, points, width, height, pixel, phase) {
+function drawStipple(ctx, points, width, height, pixel, phase, dressed) {
   const scale = Math.min(width / 1.02, height / 1.96)
   const yaw = .035 * Math.sin(phase * .45), c = Math.cos(yaw), s = Math.sin(yaw)
   const breath = .009 * Math.sin(phase * .8)
   ctx.clearRect(0, 0, width, height)
   for (const p of points) {
+    // A sleeve or a trouser leg stands in for the limb inside it.
+    if (dressed[p.part]) continue
     // MASTER's coherent compression wave; no frame-random displacement.
     const wave = .002 * Math.sin(phase * .8) * Math.sin(4 * p.x + 6 * p.y + 2 * p.z - 1.7 * phase)
     const x = p.x * (1 + breath) + .5 * wave, y = p.y + .8 * wave, z = p.z + .3 * wave
@@ -76,7 +78,7 @@ function drawStipple(ctx, points, width, height, pixel, phase) {
 }
 
 export default class extends Controller {
-  static targets = ["canvas", "toggle", "carousel", "recommendation"]
+  static targets = ["canvas", "toggle", "carousel", "recommendation", "caption"]
   static values = { pause: String, resume: String }
 
   connect() {
@@ -100,6 +102,10 @@ export default class extends Controller {
     this.carouselTarget.addEventListener("focusin", this.focus)
     this.motion.addEventListener("change", this.sync)
     document.addEventListener("visibilitychange", this.sync)
+    // Swiper marks the outfit she wears with a class; the caption follows it.
+    this.worn = new MutationObserver(() => this.describe())
+    this.worn.observe(this.carouselTarget, { attributes: true, attributeFilter: ["class"], subtree: true })
+    this.describe()
     this.sync()
     if (this.hasRecommendationTarget) this.showRecommendation()
   }
@@ -108,6 +114,7 @@ export default class extends Controller {
     clearTimeout(this.timer)
     this.resize?.disconnect()
     this.intersection?.disconnect()
+    this.worn?.disconnect()
     this.motion?.removeEventListener("change", this.sync)
     document.removeEventListener("visibilitychange", this.sync)
     if (this.hasCarouselTarget) this.carouselTarget.removeEventListener("focusin", this.focus)
@@ -135,7 +142,24 @@ export default class extends Controller {
     this.paused = true
     this.carouselTarget.hidden = true
     this.recommendationTarget.hidden = false
+    this.describe()
     this.sync()
+  }
+
+  get outfit() {
+    if (this.hasRecommendationTarget && !this.recommendationTarget.hidden) return this.recommendationTarget
+    return this.carouselTarget.querySelector(".swiper-slide-active") || this.carouselTarget.querySelector(".swiper-slide")
+  }
+
+  describe() {
+    const outfit = this.outfit
+    if (!outfit || outfit === this.described) return
+    this.described = outfit
+    const wears = zone => !!outfit.querySelector(`.amber_mannequin_garment--${zone}`)
+    this.dressed = { arm: wears("torso"), leg: wears("legs") }
+    const index = Array.from(this.carouselTarget.querySelectorAll(".swiper-slide")).indexOf(outfit)
+    this.captionTargets.forEach((caption, i) => { caption.hidden = i !== index })
+    this.draw()
   }
 
   previous() { this.step(-1) }
@@ -148,6 +172,7 @@ export default class extends Controller {
       this.carouselTarget.hidden = false
       this.swiper?.update()
     }
+    this.describe()
     this.sync()
     if (!this.swiper) return
     direction > 0 ? this.swiper.slideNext() : this.swiper.slidePrev()
@@ -188,6 +213,6 @@ export default class extends Controller {
       canvas.height = height
     }
     this.ctx.fillStyle = getComputedStyle(canvas).color
-    drawStipple(this.ctx, this.points, width, height, pixel, this.phase)
+    drawStipple(this.ctx, this.points, width, height, pixel, this.phase, this.dressed || {})
   }
 }

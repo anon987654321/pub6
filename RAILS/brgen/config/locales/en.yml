@@ -56,7 +56,7 @@ en:
     on_source: "on"
   feed:
     compose_local_prompt: "What's happening in %{city} right now?"
-    post_nearby: "Post as anon near you (~1 km), %{count} characters max"
+    post_nearby: "Post anonymously within ~1 km"
     post_nearby_hint: "Your name is not shown. The post shows only the area around you, about a kilometre, and holds %{count} characters."
     compose_prompt: What are you up to today?
     compose_discard: Discard this post? Attached files are not kept.

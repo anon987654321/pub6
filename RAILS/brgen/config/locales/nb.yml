@@ -56,7 +56,7 @@ nb:
     on_source: "på"
   feed:
     compose_local_prompt: "Hva skjer i %{city} akkurat nå?"
-    post_nearby: "Del anonymt i nærheten (~1 km), maks %{count} tegn"
+    post_nearby: "Del anonymt innen ~1 km"
     post_nearby_hint: "Navnet ditt vises ikke. Innlegget viser bare området rundt deg, omtrent én kilometer, og rommer %{count} tegn."
     compose_prompt: Hva skjer i dag?
     compose_discard: Forkaste innlegget? Vedlagte filer blir ikke tatt vare på.

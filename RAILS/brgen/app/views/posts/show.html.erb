@@ -10,10 +10,6 @@
 
 <article id="<%= dom_id(@post) %>" class="feed_post_show post_reading_card post_show_reading">
   <div class="post_reading_layout">
-    <%= turbo_frame_tag "post-vote-#{@post.id}", "aria-live": "polite" do %>
-      <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post) %>
-    <% end %>
-
     <div class="post_reading_main">
       <p class="feed_post_show_meta">
         <% if @post.community %>
@@ -72,6 +68,9 @@
       <%= render "posts/quotes", post: @post, quote_comment: @quote_comment, quotes: @quotes %>
 
       <div class="feed_post_actions">
+        <%= turbo_frame_tag "post-vote-#{@post.id}", class: "post_vote_frame", "aria-live": "polite" do %>
+          <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post) %>
+        <% end %>
         <%= link_to post_path(@post, anchor: "comments-section"), class: "feed_action",
               aria: { label: t("post.comment_aria", count: @post.comment_count) } do %>
           <%= render "shared/feed_icon", name: "comment" %>

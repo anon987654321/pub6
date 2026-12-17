@@ -46,6 +46,7 @@ en:
       compose_prompt: "What are you wearing today?"
       post_action: "Post"
       guest_hint: "Posting anonymously, %{remaining} of %{limit} posts left in this browser"
+      guest_note: "Posting anonymously"
       advanced_post: "Tag outfit or item →"
     nav:
       ai_suggest: "Outfit suggestions"

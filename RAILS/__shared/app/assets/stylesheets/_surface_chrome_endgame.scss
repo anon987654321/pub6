@@ -30,7 +30,8 @@
     border-inline-start: 0;
   }
 
-  .home_feed_view.is_active,
+  .home_feed_view.is_active { border-block-end: 0; }
+
   .post_progressive_indicator.is_active {
     border-block-end: 0;
     text-decoration: underline;

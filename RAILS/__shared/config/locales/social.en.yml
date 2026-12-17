@@ -251,6 +251,11 @@ en:
     read_less: "Read less"
     # See the nb file for why this is a whole phrase and not a suffix.
     time_ago: "%{time} ago"
+    time_short:
+      now: "now"
+      minutes: "%{count} min"
+      hours: "%{count} h"
+      days: "%{count} d"
     # Mirrors social.nb.yml's flash: block. Both files carry the same key set, and
     # RAILS/test/app_flash_i18n_test.rb fails if one gains a key the other lacks.
     flash:

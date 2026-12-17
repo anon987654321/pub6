@@ -87,28 +87,19 @@
 .composer_header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-}
-
-.composer_title {
-  margin: 0;
-  font-size: var(--text-large);
-  font-weight: var(--weight-bold);
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 .composer_close {
-  position: absolute;
-  inset-inline-end: var(--space-3);
   display: grid;
   place-items: center;
   width: var(--tap-min);
   height: var(--tap-min);
+  /* The cross lines up with the text edge; its target hangs outside it. */
+  margin-inline-end: calc(var(--space-3) * -1);
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--hover);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -119,11 +110,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 .composer_author_name {
-  font-weight: var(--weight-bold);
+  color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
@@ -135,71 +125,47 @@
   overflow-y: auto;
 }
 
-/* The field spans the dialog. The horizontal inset sits on the input rather
-   than on the scrolling container, so it keeps the text off the edge without
-   stopping the writing surface short of it, a box inside a box. */
+/* No frame: the words and the cursor are the field, on the same margin as
+   everything else in the sheet. */
+.composer_body {
+  padding-inline: var(--space-4);
+}
+
 .composer_body .compose_input,
 .composer_body .tiptap_area {
   min-height: 120px;
-  font-size: var(--text-large);
-  padding-inline: var(--space-4);
+  padding: 12px 0;
   border: 0;
+  /* The caret marks the only field on the sheet; forced colours still draw this. */ outline: 2px solid transparent;
+  box-shadow: none;
   background: transparent;
+  font-size: var(--text-large);
 }
 
-.composer_body .composer_toolbar,
-.composer_body .char_counter {
-  margin-inline: var(--space-4);
-}
-
-/* One row, two groups pushed to opposite ends: the marks that apply to the text
-   on the left, the things you attach to it on the right. Two stacked rows would
-   read as two unrelated toolbars and spend a phone's row of height on six
-   targets that fit in one.
-
-   Anchored to the bottom of the writing area rather than floating in the middle
-   of it: the editor is min-height 120px, so an unattached toolbar would sit in
-   blank space belonging to neither the text nor the controls. */
-.composer_body .composer_toolbar {
-  position: sticky;
-  bottom: 0;
+/* What you attach on the left, Publish on the right. */
+.composer_foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border: 0;
-  background: inherit;
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
-/* The groups carry no chrome: .composer_body .composer_toolbar owns the rule,
-   the stickiness and the ground, so each group is just its own run of buttons. */
-.composer_body .tiptap_toolbar,
-.composer_body .compose_actions {
+.composer_foot .compose_actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0;
+  gap: 0;
+  /* Each icon has a full target; the first one's hangs outside the margin. */
+  margin: 0 0 0 -12px;
   padding: 0;
   border: 0;
-  position: static;
 }
 
-/* Full ink, not --text-secondary: at default weight on a dark surface the B,
-   the i and the bullet would be the dimmest thing in the dialog. */
-.composer_body .tiptap_button {
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  border: 0;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  font-size: var(--text-base);
+.composer_foot .compose_action {
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  padding: 0;
 }
-
-.composer_body .tiptap_button:hover { background: var(--hover); }
-.composer_body .tiptap_button[aria-pressed="true"] { background: var(--hover); }
 
 /* The "attach my area" opt-in, selected by what it is rather than by a class
    the markup has to carry. :has() is the reason this is possible at all — a
@@ -208,24 +174,29 @@
    > in the :has() so a label containing a nested fieldset never matches. */
 .composer_form label:has(> input[type="checkbox"]) {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
-  margin: var(--space-3) var(--space-4) 0;
+  margin: 0 var(--space-4);
+  color: var(--text);
   /* The whole row is the target, not the 13px box the browser draws. */
   min-height: var(--tap-min);
   cursor: pointer;
 }
 
 .composer_submit {
-  width: calc(100% - var(--space-4) * 2);
-  margin: var(--space-3) var(--space-4);
+  width: auto;
+  margin: 0;
+  padding-inline: var(--space-5);
   min-height: var(--tap-min);
 }
 
 .composer .compose_hint {
   padding: 0 var(--space-4) var(--space-4);
+  color: var(--text-secondary);
   font-size: var(--text-small);
 }
+
+.composer p.compose_hint { margin: 0; padding-block-end: var(--space-2); }
 
 .composer .compose_hint p {
   /* Capped in ch: design_rules.typography.line_length wants prose inside the
@@ -288,7 +259,8 @@
   .composer {
     width: min(500px, calc(100vw - var(--space-4) * 2));
     max-width: none;
-    height: auto;
+    /* As tall as its text; auto would stretch between the UA's insets. */
+    height: fit-content;
     max-height: min(90vh, 760px);
 
   border: 0;

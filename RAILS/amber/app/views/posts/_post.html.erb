@@ -23,7 +23,6 @@
   <% end %>
   <% unless guest? %>
     <%= render "posts/like_button", post: post %>
-    <%= render "shared/post_embed_action", post: post, url: post_url(post) %>
   <% end %>
   <% if post.user == Current.user && !guest? %>
     <%= button_to t("actions.delete"), post_path(post), method: :delete,

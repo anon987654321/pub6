@@ -75,8 +75,8 @@ export default class extends Controller {
     }
 
     if (this.hideOnScrollValue) {
-      this.onScroll = this.hideForScroll.bind(this)
-      document.addEventListener("scroll", this.onScroll, { passive: true })
+      this.onScroll = this.followScroll.bind(this)
+      document.addEventListener("scroll", this.onScroll, { passive: true, capture: true })
     }
 
     if (this.armValue === "load") this.scheduleHide(this.delayValue)
@@ -91,7 +91,7 @@ export default class extends Controller {
     this.element.removeEventListener("pointerleave", this.onLeave)
     document.removeEventListener("touchstart", this.onReveal)
     if (this.onPointerMove) document.removeEventListener("pointermove", this.onPointerMove)
-    if (this.onScroll) document.removeEventListener("scroll", this.onScroll)
+    if (this.onScroll) document.removeEventListener("scroll", this.onScroll, { capture: true })
     this.disarm()
   }
 
@@ -125,9 +125,25 @@ export default class extends Controller {
     if (near) this.reveal()
   }
 
+  // Down is reading on; up is looking for the way somewhere else, so it brings
+  // the bar back. Eight pixels keep a resting thumb from deciding either way.
+  //
+  // Captured, because the page scrolls inside .app_shell and a scroll event does
+  // not bubble: listening on the document alone never heard it. Only the element
+  // holding <main> counts, so a menu or a chat log scrolling leaves the bar alone.
+  followScroll({ target }) {
+    const page = target === document ? document.scrollingElement : target
+    if (!page?.querySelector?.("main")) return
+
+    const y = page.scrollTop, moved = y - (this.scrolledTo ?? 0)
+    if (Math.abs(moved) < 8) return
+    this.scrolledTo = y
+    moved < 0 ? this.reveal() : this.hideForScroll()
+  }
+
   // Straight to hidden rather than a shortened countdown: the reader has moved
   // the page under the bar, which is the clearest statement that the bar is not
-  // what they are looking at. The edge zone is how it comes back.
+  // what they are looking at. Scrolling up, or the edge zone, brings it back.
   hideForScroll() {
     if (this.element.contains(document.activeElement)) return
     if (this.prefersReducedMotion) return

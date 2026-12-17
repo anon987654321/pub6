@@ -63,20 +63,52 @@
     padding-inline: 12px;
   }
 }
-.post_reading_layout {
-  display: grid;
-  grid-template-columns: var(--vote-target) minmax(0, 1fr);
+/* Who, what, and one quiet row: the words start at the card's own edge and the
+   vote sits with the other actions under them. */
+.post_reading_foot {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
-  align-items: start;
+  margin-block-start: var(--space-2);
+}
+.feed_card.post_reading_card .post_reading_foot .feed_card_actions {
+  inline-size: auto;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+.feed_card.post_reading_card .post_reading_foot .feed_card_actions > * {
+  flex: none;
+  min-inline-size: var(--tap-min);
+}
+.feed_card.post_reading_card,
+.feed_card.post_reading_card:hover {
+  background: transparent;
+}
+/* The list hangs from the row, not from its last button, so it fits a phone. */
+.feed_card.post_reading_card .feed_action_menu { position: static; }
+.feed_card.post_reading_card .feed_action_menu_list {
+  inset-inline: 0 auto;
+  inline-size: min(18rem, 100%);
+}
+/* Cards skip painting off screen, which also clips what hangs out of them; a
+   card with its menu open paints in full, over the next card. */
+.feed_card.post_reading_card:has(.feed_action_menu > [aria-expanded="true"]) {
+  contain: none;
+  content-visibility: visible;
+  position: relative;
+  z-index: 1;
 }
 .post_reading_main { min-width: 0; }
 .post_vote_rail {
-  position: sticky;
-  top: calc(var(--top-band-block, 0px) + var(--space-3));
-  display: grid;
-  justify-items: center;
-  gap: 0;
-  inline-size: var(--vote-target);
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  /* The arrow's own whitespace hangs outside the text edge. */
+  margin-inline-start: calc((var(--vote-icon) - var(--vote-target)) / 2);
 }
 .post_vote_form { margin: 0; }
 .post_vote_button {
@@ -125,22 +157,17 @@
 .post_vote_score {
   display: grid;
   place-items: center;
-  min-inline-size: var(--vote-target);
-  min-block-size: var(--vote-target);
-  font-size: var(--vote-score-size);
-  font-weight: var(--weight-heavy);
+  min-inline-size: 1.5ch;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   line-height: var(--leading-none);
   color: var(--text);
 }
-@media (min-width: 480px) {
-  .post_reading_layout {
-    gap: var(--space-3);
-  }
-}
+.post_vote_score:empty { display: none; }
 
-.post_vote_frame { display: block; inline-size: var(--vote-target); }
+.post_vote_frame { display: inline-flex; }
 
 /* Shared post-card presentation.
    Brgen and Amber use the same card geometry and action treatment; their
@@ -149,16 +176,12 @@
   display: block;
   margin: 0;
   padding: var(--space-4) var(--space-3);
-  transition: background var(--transition-fast) var(--ease-out);
-}
-.post_reading_card.feed_card:hover {
-  background: var(--hover-subtle);
 }
 .post_reading_card.feed_card .feed_card_byline {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2);
   min-width: 0;
   margin: 0 0 var(--space-2);
   color: var(--text-secondary);

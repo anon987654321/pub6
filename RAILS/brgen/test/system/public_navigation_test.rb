@@ -31,6 +31,21 @@ class PublicNavigationTest < ApplicationSystemTestCase
     MasterScreenshotEvidence.capture(page)
   end
 
+  # The page scrolls inside .app_shell, and a listener that never heard that left
+  # the bar standing over the text for months.
+  test "the main navigation leaves while reading down and returns on the way up" do
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia",
+                                    features: [ { name: "prefers-reduced-motion", value: "no-preference" } ])
+    visit root_path
+    execute_script("document.querySelector('main').style.minHeight = '300vh'")
+    execute_script("document.querySelector('.app_shell').scrollTo(0, 500)")
+    assert_selector ".nav_swiper.nav_swiper_hidden", visible: :all
+    execute_script("document.querySelector('.app_shell').scrollTo(0, 300)")
+    assert_no_selector ".nav_swiper.nav_swiper_hidden", visible: :all
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [])
+  end
+
   test "home page has no axe-core accessibility violations" do
     visit root_path
     assert_accessible

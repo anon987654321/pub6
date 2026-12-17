@@ -500,6 +500,9 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   height: 1.125rem;
 }
 
+/* The words of a post start on the composer's own edge. */
+.post_feed .post_reading_card.feed_card { padding-inline: var(--space-4); }
+
 /* "More actions" dropdown -- real menu instead of a dead tooltip stub.
    Ported concept from the real 2014 desktop.css .overflow_panel (a
    triangle-arrow submenu off the post's more-trigger); this is the modern
@@ -511,11 +514,11 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 }
 .feed_action_menu_list {
   position: absolute;
-  inset-inline-start: 0;
-  bottom: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  top: 100%;
   display: grid;
   gap: var(--space-1);
-  min-width: 10rem;
+  width: min(16rem, 70vw);
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
@@ -544,6 +547,21 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   display: grid;
   gap: var(--space-1);
 }
+/* Repost and quote are rows in a list, not the page's main button. */
+.feed_card .feed_action_menu .feed_action_menu_list :is(button, input[type="submit"]) {
+  inline-size: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-normal);
+  justify-content: flex-start;
+  text-align: start;
+}
+.feed_card .feed_action_menu .feed_action_menu_list :is(button, input[type="submit"]):hover { background: var(--hover); color: var(--text); }
+.feed_card .feed_action_menu .feed_action_menu_list button.active { color: var(--accent); }
 .feed_quote_form textarea {
   width: 100%;
   min-height: calc(var(--tap-min) * 2);

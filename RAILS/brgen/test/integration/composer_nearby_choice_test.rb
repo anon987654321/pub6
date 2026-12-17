@@ -38,7 +38,6 @@ class ComposerNearbyChoiceTest < ActionDispatch::IntegrationTest
     box = page.at_css(%(dialog input[type="checkbox"][name="post[nearby]"]))
     label = box.ancestors("label").first
     assert_includes label.text, "~1 km"
-    assert_includes label.text, Post::LIVE_CONTENT_MAX.to_s
     hint = page.at_css("##{box['aria-describedby']}")
     assert hint, "the choice has no description"
     assert_includes hint.text, Post::LIVE_CONTENT_MAX.to_s

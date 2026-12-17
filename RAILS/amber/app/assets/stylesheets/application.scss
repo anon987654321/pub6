@@ -650,16 +650,25 @@
     margin: 0 0 var(--space-5);
     background: var(--bg);
     color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
+    position: relative;
     font-family: var(--font);
+  }
+
+  /* Open, the question is the field: the prompt steps aside, its mark stays
+     where it was and still folds the form away. */
+  .amber_compose_disclosure[open] .amber_compose_trigger {
+    position: absolute;
+    inset: 0 auto auto 0;
+    padding-inline-end: 0;
+
+    > span:last-child { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
   }
 
   .amber_compose_trigger {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) 0;
     min-height: var(--tap-min);
     cursor: pointer;
     list-style: none;
@@ -670,7 +679,7 @@
 
   .amber_compose_box {
     margin: 0;
-    padding: var(--space-2) var(--space-4) var(--space-4);
+    padding: var(--space-2) 0 var(--space-4) calc(var(--space-10) + var(--space-3));
   }
 
   .amber_compose_avatar {
@@ -717,9 +726,17 @@
     outline: none;
   }
 
-  .amber_compose_disclosure[open] .amber_compose_input {
+  .amber_compose_disclosure[open] :is(.amber_compose_input, .tiptap_area) {
+    padding: var(--space-2) 0;
+    border: 0;
     border-bottom: 1px solid var(--border);
     margin-bottom: var(--space-2);
+  }
+
+  /* One line under the words shows where typing goes, not a box round them. */
+  .amber_compose_disclosure[open] :is(.amber_compose_input, .tiptap_area):focus-visible {
+    /* The caret marks the only field on the sheet; forced colours still draw this. */ outline: 2px solid transparent;
+    border-bottom-color: currentColor;
   }
 
   .amber_compose_footer {
@@ -748,7 +765,7 @@
   .amber_compose_hint {
     font-size: var(--text-small);
     color: var(--text-secondary);
-    margin: var(--space-1) 0 0;
+    margin: 0;
   }
 
   .amber_compose_hint a {
@@ -2017,12 +2034,41 @@
   }
 
   .amber_mannequin_controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    margin-block: var(--space-2);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    max-inline-size: 26rem;
+    margin: var(--space-4) auto var(--space-3);
+    padding-inline: var(--page-gutter);
   }
+
+  .amber_mannequin_captions p {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .amber_mannequin_captions strong {
+    display: block;
+    font-weight: var(--weight-normal);
+  }
+
+  .amber_mannequin_captions span {
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+
+  .amber_mannequin_pause {
+    display: block;
+    margin: 0 auto;
+    min-height: var(--tap-min);
+    background: transparent;
+    color: var(--text-secondary);
+    border: 0;
+    font-size: var(--text-small);
+  }
+
+  .amber_mannequin_pause[hidden] { display: none; }
 
   .amber_mannequin_controls button {
     min-height: var(--tap-min);
@@ -2041,9 +2087,24 @@
   }
 
   .amber_mannequin_details > summary {
+    display: grid;
+    place-content: center;
     min-height: var(--tap-min);
+    list-style: none;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: .3em;
     cursor: pointer;
   }
+
+  .amber_mannequin_details > summary::-webkit-details-marker { display: none; }
+
+  /* Heading, question, posts and the chat below share one left edge. */
+  .amber_home_posts .post_reading_card.feed_card { padding-inline: 0; }
+
+  .encounter_cta { padding-inline: var(--space-4); }
+
+  .amber_home_posts .page_header a { color: inherit; text-decoration: none; }
 
   // module: amber_looks
   // pages: organize
@@ -2342,10 +2403,6 @@
     padding: var(--space-4, 1rem) 0;
     border: 0;
     transition: background var(--transition-fast) var(--ease-out);
-  }
-
-  .feed_card:hover {
-    background: var(--hover-subtle);
   }
 
   /* shared/_typography.scss already sets the measure, size, leading, colour,

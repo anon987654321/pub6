@@ -254,6 +254,21 @@ label.compose_action:hover { color: var(--text); }
   --nav-fade-stop: 100%;
 }
 
+/* A fade alone is easy to miss: while entries wait past the edge, an arrow
+   says so in the gap before the search glyph. */
+@media (min-width: 768px) {
+  .nav_swiper:has(.nav_swiper_bar:not([data-at-end]))::after {
+    content: "→" / "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--search-trigger-end) + var(--tap-min) - var(--space-1));
+    display: grid;
+    align-items: center;
+    color: var(--text-secondary);
+    pointer-events: none;
+  }
+}
+
 /* A mouse drag or edge glide moves the run a pixel at a time; snapping would
    pull each step back to the nearest link. It snaps again once it stops. */
 .nav_swiper_bar[data-moving] {
@@ -416,11 +431,12 @@ label.compose_action:hover { color: var(--text); }
 
   .nav_swiper .nav_swiper_bar:popover-open {
     position: fixed;
-    inset: calc(var(--top-band-block) + var(--nav-swiper-h)) 0 auto;
+    inset: calc(var(--top-band-block) + var(--nav-swiper-h)) 0 0;
     inline-size: auto;
     max-inline-size: none;
+    /* The whole screen under the switch: while you choose, the menu is all there is. */
     block-size: auto;
-    max-block-size: calc(100svh - var(--top-band-block) - var(--nav-swiper-h));
+    max-block-size: none;
     margin: 0;
     padding: var(--space-2) 0 var(--space-6);
     border: 0;

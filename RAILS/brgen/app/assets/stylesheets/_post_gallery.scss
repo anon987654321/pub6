@@ -31,7 +31,11 @@
   height: auto;
   max-height: min(34rem, 72svh);
   object-fit: cover;
-  border-radius: var(--radius-medium, 0.5rem);
+}
+
+/* One photo takes the whole column; only a set shows its next edge. */
+.post_images > a:only-child {
+  flex-basis: 100%;
 }
 
 /* "+3" on the first photo: the rest of the set sits off to the side. */

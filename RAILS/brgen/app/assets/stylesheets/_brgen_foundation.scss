@@ -171,12 +171,12 @@ body {
    28px); from 1265 sign-in is the fixed 7.5rem pill. */
 @media (min-width: 768px) {
   body:has(.chrome_auth) {
-    --search-trigger-end: calc(var(--chrome-inset) + 2 * var(--tap-min) + var(--space-1));
+    --search-trigger-end: calc(2 * var(--tap-min));
   }
 }
 @media (min-width: 1265px) {
   body:has(.chrome_auth) {
-    --search-trigger-end: calc(var(--chrome-inset) + var(--tap-min) + 7.5rem + var(--space-2) + var(--space-1));
+    --search-trigger-end: calc(var(--chrome-inset) + var(--tap-min) + 7.5rem + var(--space-2));
   }
 }
 @each $v, $c in x.$vertical-accents {

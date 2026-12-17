@@ -31,12 +31,23 @@
       <%= render "home/stylist_look", garments: Amber::HomeLooks.stylist_garments(Current.user, @stylist_recommendation) %>
     <% end %>
   </div>
+  <%# The name says it in black, the garments explain it in grey; the arrows
+      keep their words for a screen reader. Every caption is printed and the
+      controller shows the one she is wearing, read from the top down. %>
   <div class="amber_mannequin_controls">
-    <%= tag.button t("home.looks.previous"), type: "button", data: { action: "mannequin#previous" } %>
-    <%= tag.button t("home.mannequin.pause"), type: "button", hidden: true,
-          data: { mannequin_target: "toggle", action: "mannequin#toggle" } %>
-    <%= tag.button t("home.looks.next"), type: "button", data: { action: "mannequin#next" } %>
+    <%= tag.button "←", type: "button", aria: { label: t("home.looks.previous") }, data: { action: "mannequin#previous" } %>
+    <div class="amber_mannequin_captions">
+      <% looks.each_with_index do |look, index| %>
+        <p data-mannequin-target="caption"<%= " hidden" unless index.zero? %>>
+          <strong><%= look.name %></strong>
+          <span><%= look.garments.reverse.map(&:title).to_sentence %></span>
+        </p>
+      <% end %>
+    </div>
+    <%= tag.button "→", type: "button", aria: { label: t("home.looks.next") }, data: { action: "mannequin#next" } %>
   </div>
+  <%= tag.button t("home.mannequin.pause"), type: "button", hidden: true, class: "amber_mannequin_pause",
+        data: { mannequin_target: "toggle", action: "mannequin#toggle" } %>
   <% if authenticated? %>
     <div class="amber_stylist">
       <p id="amber-stylist-answer" aria-live="polite"><%= @stylist_recommendation&.reason %></p>

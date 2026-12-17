@@ -31,9 +31,10 @@ module Amber
       coat: :torso, blazer: :torso, sweater: :torso, blouse: :torso, tee: :torso
     }.freeze
 
-    # Listed first to last, so a coat comes after the trousers and the
+    # Listed first to last, so a hem falls over the boots, a coat comes after
+    # the trousers and the
     # sunglasses after the hat.
-    LAYER_ORDER = %i[legs feet dress torso hand neck crown ears eyes].freeze
+    LAYER_ORDER = %i[feet legs dress torso hand neck crown ears eyes].freeze
 
     module_function
 

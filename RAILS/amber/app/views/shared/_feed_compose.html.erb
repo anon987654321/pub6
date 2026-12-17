@@ -11,6 +11,7 @@
           controller: (draft_key ? "character-counter draft-store" : "character-counter"),
           draft_store_key_value: draft_key,
           character_counter_countdown_value: true,
+          character_counter_quiet_value: true,
           pwa_offline: true,
           pwa_queued_text: t("pwa.queued")
         } do |f| %>
@@ -32,13 +33,24 @@
               character_counter_target: "input"
             } %>
       <div class="tiptap_mount" data-tiptap-editor-target="mount" hidden></div>
-      <%= render "shared/tiptap_toolbar" %>
     </div>
     <div class="amber_compose_footer">
       <%# The 500-character budget, counted down as posts/new does. Three
           hashtag pills stood here: aria-hidden decoration that looked tappable
           and did nothing. %>
-      <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
+      <span class="char_counter" hidden data-character-counter-target="counter" aria-live="polite"></span>
+      <p class="amber_compose_hint">
+        <% if guest? %>
+          <%# The count is worth saying only when it is about to matter. %>
+          <% if anon.remaining <= 5 %>
+            <%= t("amber.feed.guest_hint", limit: Shared::AnonymousPost::LIMIT, remaining: anon.remaining) %>
+          <% else %>
+            <%= t("amber.feed.guest_note") %>
+          <% end %>
+        <% else %>
+          <%= link_to t("amber.feed.advanced_post"), new_post_path %>
+        <% end %>
+      </p>
       <div class="amber_compose_submit">
         <%# The hint under the box says the post goes out anonymously, so the
             button carries no second "anon" label. %>
@@ -48,13 +60,6 @@
         <%= f.submit t("amber.feed.post_action"), class: "button button_primary amber_compose_button" %>
       </div>
     </div>
-    <p class="amber_compose_hint">
-      <% if guest? %>
-        <%= t("amber.feed.guest_hint", limit: Shared::AnonymousPost::LIMIT, remaining: anon.remaining) %>
-      <% else %>
-        <%= link_to t("amber.feed.advanced_post"), new_post_path %>
-      <% end %>
-    </p>
   </div>
 <% end %>
 </details>

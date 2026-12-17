@@ -252,6 +252,11 @@ nb:
     # views did exactly that and every post page read "rundt 2 måneder ago".
     # Rendered through Shared::UiHelper#time_ago; %{time} is the localised span.
     time_ago: "for %{time} siden"
+    time_short:
+      now: "nå"
+      minutes: "%{count} min"
+      hours: "%{count} t"
+      days: "%{count} d"
     # Flash messages raised by the engine's own controllers and concerns. These were
     # 30 hardcoded English strings until 2026-08-11, shown over an nb UI in all three
     # apps at once – the shared engine was the largest single block of the 169 the

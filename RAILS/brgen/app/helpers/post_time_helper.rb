@@ -14,6 +14,6 @@ module PostTimeHelper
   def post_time_slot = POST_TIME_SLOT.html_safe
 
   def fill_post_time(fragment, time)
-    fragment.to_str.sub(POST_TIME_SLOT) { ERB::Util.html_escape(time_ago(time)) }.html_safe
+    fragment.to_str.sub(POST_TIME_SLOT) { ERB::Util.html_escape(time_short(time)) }.html_safe
   end
 end

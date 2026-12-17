@@ -78,7 +78,7 @@ class Post < ApplicationRecord
     comments_count = comments.count
     key = ActionView::RecordIdentifier.dom_id(self)
     content = [
-      live_count_update(%([data-post-score="#{key}"]), score.to_i.to_s),
+      live_count_update(%([data-post-score="#{key}"]), score.to_i.zero? ? "" : score.to_s),
       live_count_update(%([data-post-like-count="#{key}"]), likes_count.to_i.to_s),
       live_count_update(
         %([data-post-comment-count="#{key}"]),

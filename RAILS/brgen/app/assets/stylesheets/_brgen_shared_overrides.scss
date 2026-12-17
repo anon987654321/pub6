@@ -2717,6 +2717,8 @@ body.auth_surface:not([class*="vertical_"]) .brgen_top_chrome {
    labels are translated. Wrap rather than silently hiding the final control. */
 .home_feed_views {
   display: flex;
+  /* The first word stands over the first word of the posts. */
+  padding-inline: calc(var(--space-4) + var(--space-2));
   flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-1);
@@ -2744,13 +2746,14 @@ body.auth_surface:not([class*="vertical_"]) .brgen_top_chrome {
   text-decoration: none;
 }
 
+/* The same sign as the main nav: the word in full ink over a blue line. */
 .home_feed_view.is_active {
-  border-block-end-color: var(--brand-signal);
+  font-weight: var(--weight-normal);
+  text-decoration: none;
+  background: linear-gradient(var(--nav-rule), var(--nav-rule)) center bottom 4px
+              / calc(100% - var(--space-2) * 2) 2px no-repeat;
 }
 
-html[data-theme="light"] .home_feed_view.is_active {
-  border-block-end-color: var(--brand-signal-on-light);
-}
 
 #feed-panel,
 #home-feed,

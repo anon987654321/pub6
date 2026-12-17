@@ -86,7 +86,7 @@ class Post
       score, comments, reposts = rows.pick(:score, :comments_count, :reposts_count)
       key = ActionView::RecordIdentifier.dom_id(self)
       [
-        live_count_update(%([data-post-score="#{key}"]), score.to_i.to_s),
+        live_count_update(%([data-post-score="#{key}"]), score.to_i.zero? ? "" : score.to_s),
         live_count_update(%([data-post-comment-count="#{key}"]), comments.to_i.positive? ? comments.to_s : ""),
         live_count_update(%([data-post-repost-count="#{key}"]), reposts.to_i.positive? ? reposts.to_s : ""),
       ].join

@@ -46,31 +46,17 @@
         <%= tag.span post.comment_count.positive? ? post.comment_count : "",
               class: "feed_action_count", data: { post_comment_count: dom_id(post) } %>
       <% end %>
-      <%# This button spent a long time with nothing behind it — first carrying
-          data-controller="action" with no URL, so a press added the active
-          class, sent nothing, and claimed the repost had landed until the next
-          render took it back; then with no controller at all, which was at
-          least honest. Repost exists now, so it is wired.
-
-          button_to, not the `action` controller the vote button uses: that
-          would be a third Stimulus instance on every card, and
-          FrontPageWeightTest caps a post at five. A form costs none, works
-          without JS, and Turbo swaps the card from the turbo_stream response —
-          so the count comes back from the server rather than from an optimistic
-          guess that has to be rolled back when the request fails. %>
-      <%= button_to post_repost_path(post),
-                    method: :post,
-                    class: "feed_action#{" active" if reposted}",
-                    form_class: "feed_action_form",
-                    form: { data: { viewer_state: "repost" } },
-                    aria: { label: t("post.repost"), pressed: reposted },
-                    title: t("post.repost") do %>
-        <%= render "shared/feed_icon", name: "repost" %>
-        <%= tag.span post.reposts_count.positive? ? post.reposts_count : "",
-            class: "feed_action_count", data: { post_repost_count: dom_id(post) } %>
-      <% end %>
       <%# post-menu, not the vendored dropdown: Escape closes, the first item takes
           focus on open and the trigger gets it back on close. %>
+      <button type="button" class="feed_action"
+              data-controller="share"
+              data-share-title-value="<%= post.title %>"
+              data-share-url-value="<%= post_url(post) %>"
+              data-action="click->share#share"
+              title="<%= t("post.share_short") %>"
+              aria-label="<%= t("post.share") %>">
+        <%= render "shared/feed_icon", name: "share" %>
+      </button>
       <div class="feed_action_menu" data-controller="post-menu"
            data-action="click@window->post-menu#hide keydown->post-menu#keydown">
         <button type="button" class="feed_action" aria-label="<%= t("post.more_actions") %>"
@@ -88,6 +74,30 @@
             <%= tag.span t("post.copy_link"), data: { share_target: "label" } %>
           <% end %>
           <%= link_to t("post.view"), post_path(post) %>
+          <%# This button spent a long time with nothing behind it — first carrying
+              data-controller="action" with no URL, so a press added the active
+              class, sent nothing, and claimed the repost had landed until the next
+              render took it back; then with no controller at all, which was at
+              least honest. Repost exists now, so it is wired.
+
+              button_to, not the `action` controller the vote button uses: that
+              would be a third Stimulus instance on every card, and
+              FrontPageWeightTest caps a post at five. A form costs none, works
+              without JS, and Turbo swaps the card from the turbo_stream response —
+              so the count comes back from the server rather than from an optimistic
+              guess that has to be rolled back when the request fails. %>
+          <%= button_to post_repost_path(post),
+                        method: :post,
+                        class: ("active" if reposted),
+                        form_class: "feed_action_form",
+                        form: { data: { viewer_state: "repost" } },
+                        aria: { label: t("post.repost"), pressed: reposted },
+                        title: t("post.repost") do %>
+            <%= t("post.repost") %>
+            <%= tag.span post.reposts_count.positive? ? post.reposts_count : "",
+                class: "feed_action_count", data: { post_repost_count: dom_id(post) } %>
+          <% end %>
+          <%= render "shared/post_embed_action", post: post, url: post_url(post), in_menu: true %>
           <%= form_with url: post_repost_path(post), method: :post, class: "feed_quote_form",
                         data: { viewer_state: "quote" } do %>
             <%# The limit is printed rather than counted down: a counter is a
@@ -101,16 +111,6 @@
           <% end %>
         </div>
       </div>
-      <%= render "shared/post_embed_action", post: post, url: post_url(post) %>
-      <button type="button" class="feed_action"
-              data-controller="share"
-              data-share-title-value="<%= post.title %>"
-              data-share-url-value="<%= post_url(post) %>"
-              data-action="click->share#share"
-              title="<%= t("post.share_short") %>"
-              aria-label="<%= t("post.share") %>">
-        <%= render "shared/feed_icon", name: "share" %>
-      </button>
     <% end %>
 
     <%# The photo and the link embed share the media slot; either may be absent.

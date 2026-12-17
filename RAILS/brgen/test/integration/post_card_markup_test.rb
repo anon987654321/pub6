@@ -46,8 +46,7 @@ class PostCardMarkupTest < ActionDispatch::IntegrationTest
     refute_nil time
     assert_equal @post.created_at.iso8601, time["datetime"]
     assert_equal I18n.l(@post.created_at, format: :long), time["title"]
-    assert_equal I18n.t("shared.time_ago", time: ActionController::Base.helpers.time_ago_in_words(@post.created_at)),
-                 time.text.strip
+    assert_equal I18n.t("shared.time_short.now"), time.text.strip
   end
 
   test "the author name leads to the author's profile" do

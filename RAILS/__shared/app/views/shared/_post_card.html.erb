@@ -3,7 +3,7 @@
 <% handle = local_assigns[:handle] %>
 <% title = local_assigns.key?(:title) ? local_assigns[:title] : post_title_text(post) %>
 <% content = local_assigns.key?(:content) ? local_assigns[:content] : post_body_text(post) %>
-<% time = local_assigns[:time] || time_ago(post.created_at) %>
+<% time = local_assigns[:time] || time_short(post.created_at) %>
 <% url = local_assigns[:url] %>
 <%# The name links to the author, never to the post: a caller with a profile
     to offer passes author_url, and without one the name is plain text. %>
@@ -36,7 +36,7 @@
 <% card = capture do %>
     <%= tag.article id: article_id, class: "feed_card post_reading_card",
                        data: { post_card: true, post_id: post.id } do %>
-      <div class="post_reading_layout"><%= vote_rail if show_votes %><div class="post_reading_main">
+      <div class="post_reading_layout"><div class="post_reading_main">
         <%# The byline is a flex row, so the line breaks here render as nothing. %>
         <%= tag.header class: "feed_card_header feed_card_byline" do %>
           <%= image_tag avatar_url, class: "feed_card_byline_avatar", alt: "", width: 20, height: 20, loading: "lazy", decoding: "async" if avatar_url.present? %>
@@ -61,7 +61,10 @@
           </div>
         <% end %>
         <% if meta.present? %><div class="feed_card_meta"><%= meta %></div><% end %><% if media.present? %><div class="feed_card_media"><%= media %></div><% end %>
+        <%# One quiet row: the vote, then what else a reader can do. %>
+        <div class="post_reading_foot"><%= vote_rail if show_votes %>
         <% if actions.present? %><div class="feed_card_actions post_reading_actions"><%= actions %></div><% elsif local_assigns[:record].present? %><%= render "shared/action_bar", record: local_assigns[:record], reply_path: local_assigns[:reply_path], repost_path: local_assigns[:repost_path], reposted: local_assigns.fetch(:reposted, false), repost_count: local_assigns.fetch(:repost_count, 0), liked: local_assigns.fetch(:liked, false), like_count: local_assigns.fetch(:like_count, 0), comment_count: local_assigns.fetch(:comment_count, 0), view_count: local_assigns[:view_count], share_url: local_assigns[:share_url] || url %><% end %>
+        </div>
       </div></div>
     <% end %>
 <% end %>
