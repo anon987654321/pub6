@@ -263,6 +263,16 @@ it cannot establish speaker audibility. Offline WAV export logs sample peak, RMS
 crest factor, clipping, nonfinite samples, a cubic intersample estimate and gated
 K-weighted integrated loudness estimate. These are not calibrated compliance meters.
 
+Run the dependency-free Chromium smoke test with Node 22 or newer:
+
+    node STUDIO/dilla/test/trym_browser_test.mjs
+
+Set `CHROME_BIN` for a nonstandard Chromium path; set `TRYM_SCREENSHOTS` to
+an output directory to retain the four screenshots. The test checks local
+file and HTTP playback, narrow and wide layouts, trusted pointer/touch Play,
+measured output, quantized scenes, pause, and the audition gate. It does not
+prove physical speaker output or Safari/Firefox behavior.
+
 Acceptance requires actual narrow and wide browser renders, keyboard/touch and
 reduced-motion checks, an explicit user-gesture audio start, audible song playback,
 non-silent master output, transport and mixer/FX response, sampler/sequence editing,
