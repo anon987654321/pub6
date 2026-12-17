@@ -266,8 +266,9 @@ class TestWeb < Minitest::Test
     assert_equal "text/javascript; charset=utf-8", response.headers.fetch("Content-Type")
     assert_includes response.body, "gl.drawArrays(gl.POINTS"
     assert_includes response.body, "webglcontextlost"
-    assert_equal 2, response.body.scan("poseHead(").size, "one pose, painted by either renderer"
-    assert_includes response.body, "const HEAD_POINTS = 16000;"
+    assert_includes response.body, "const count = 3800;"
+    assert_includes response.body, "let gpu = webgl(gpuCanvas, points);"
+    assert_includes response.body, "for (const p of points)", "Canvas fallback uses the same point field"
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"

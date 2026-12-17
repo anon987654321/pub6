@@ -124,7 +124,15 @@ Talk privately or in groups with people you know through Brgen.
 
 Direct and group threads, attachments, voice notes, search, receipts and expiry. Membership and blocks govern access. MASTER may join. Private does not imply end-to-end encryption. Account erasure clears personal content after 30 days while preserving thread structure.
 
+An open conversation suppresses pushes only to that browser endpoint or native
+push token. Other devices and conversations still receive their own notifications.
+Hiding or leaving releases the device's lease, which also expires without a
+leave request. From the Brgen root, run
+`bin/rails test engines/messenger/test/controllers/message_push_test.rb`
+to check device ownership, isolation and expiry.
+
 ### brgen playlist
+
 
 <!-- about:playlist -->
 Music is better when someone is listening with you.
@@ -147,6 +155,13 @@ Discover local videos and channels, publish your own and follow the people whose
 Channels, videos, episodes, subscriptions and timed notes. Rank recorded watch time, not page loads. `tv:starter_pack` and `tv:ingest` support the content pipeline; use explicit test cards without a generation token. Production live-video delivery remains unshipped.
 
 ## Architecture
+
+Signed-in readers with no follows get their own timeline plus ranked posts they can see
+from their city in Following. The page labels the fallback, and readers with
+follows keep their usual timeline. The feed keeps block, removal, city and
+private-community restrictions. From the Brgen root, run
+`bin/rails test test/lib/home_feed_test.rb test/controllers/home_controller_test.rb`
+to verify ranking, visibility and the fallback label.
 
 One Rails process, many websites. Rails 8.2, SQLite, Falcon on port 38182, Hotwire, Solid Queue/Cache and relayd. The Host selects city (`acts_as_tenant`) and vertical. Shared users and sessions; isolated city content. Norwegian and English translations, with complete-language fallback. About pages mirror the marked English copy through Rails I18n.
 

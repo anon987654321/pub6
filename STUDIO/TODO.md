@@ -6,7 +6,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 Current source review: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-12-17 (PR-only). Offline on hosted Linux, user-space Ruby 3.4.13 with LibreSSL 4.4.1: `check STUDIO` reports 15 inherited ruby_long_method leads across 218 measured files, most added by the merged December PRs; the repligen rake check/test run is green on this revision. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
 
-1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged: Dilla v2 input validation and no-overwrite publication landed. `dilla/engine_v2.rb` remains additive; preserve the original renderer. Render all 14 engine progressions, compare engines by ear, record listening evidence, and cover render/replay and catalogue discovery before consolidation.
+1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged: Dilla v2 input validation and no-overwrite publication landed. `dilla/engine_v2.rb` remains additive; preserve the original renderer. The [Dilla v2 render smoke test](dilla/README.md#dilla-v2-render-smoke-test) passed for all 14 progressions. Compare engines by ear, record listening evidence, and cover render/replay and catalogue discovery before consolidation.
 2. Verify TRYM3000, timing, chord source tiers, dynamics, sequencing, instruments, analog texture and mobile install. Keep generated studies distinct from recovered material; require rights-cleared samples, provenance and actual audition. Verify the Rails playlist integration with authorized audio rather than inventing playable links.
 3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
 4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.
@@ -22,6 +22,8 @@ These are migrated open acceptance entries; the detailed historical proposal des
 ## Implementation and acceptance
 
 At `8a14f414`, `ruby STUDIO/dilla/test/dilla_v2_test.rb` exited 0 with 5 tests, 56 assertions and no failures, errors or skips. Listening and catalogue acceptance remain open.
+
+The local `rake check test` run started at `8a14f414` exited 0 with 58 test files and one reported skip. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
 
 Migrated open implementation and evidence requirements.
 

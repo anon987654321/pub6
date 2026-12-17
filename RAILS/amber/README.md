@@ -200,8 +200,11 @@ identity, authentication, tenancy, media processing and social integration.
 - **Linktree, Vipps payments and access:** `LinktreePage`, `LinktreeLink` and
   `LinktreeEvent` record a creator's external link surface;
   `VippsAgreement` and `VippsPayment` carry the Norwegian payment rail;
-  `LiveStreamAccess` gates a stream; `WearsWellWith` records pairings the
-  wardrobe suggests.
+  `LiveStreamAccess` gates a stream.
+- **Wardrobe similarity:** `Item#wears_well_with` scans the owner's active garments
+  with binary cosine over typed attributes and returns the shared values with
+  each match. From the Amber root, `bin/rails test test/services/wears_well_with_test.rb`
+  checks the arithmetic, tie order, wardrobe isolation and inactive-item exclusion.
 - **Stranger pairing:** `Encounter` is one random-pairing ask; a posted row
   becomes a wait or a match, and a match opens a message thread.
 - **Declutter loop:** `DeclutterChallenge`, `DeclutterOutcome` and

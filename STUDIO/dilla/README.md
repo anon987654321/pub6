@@ -742,3 +742,11 @@ All named styles load repeatable settings rather than random ranges or stale
 unlocked steps and effects. The six original tracks retain their melodic identity
 with fewer notes, shorter gates, less rumble, reduced delay and reverb, and a
 lighter kick-to-harmony balance. Generate remains available for variation.
+
+## Dilla v2 render smoke test
+
+At `4d5b27b1`, the v2 renderer and its data matched the bytes at the start
+of the run (`8a14f414`). All 14 IDs from `engine_v2.rb --list` produced
+nonempty RIFF/WAVE files with `--bars 8 --seed 42` in a temporary directory.
+Listening, comparison with the original renderer and catalogue discovery
+require separate evidence.

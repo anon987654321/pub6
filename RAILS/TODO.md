@@ -27,6 +27,8 @@ At base `8a14f414`, `BUNDLE_FROZEN=true bundle check` exited 0 in Brgen, Amber, 
 
 `ruby RAILS/test/run_all.rb` exited 0 with 131 contract files, 656 runs and zero red files. MASTER Rails `bin/ci` passed both steps, including 6 integration tests and 49 assertions. Amber and Brgen CI found formatting offenses in three files. After correction, focused RuboCop exited 0 across all three. The other full app CI lanes and live acceptance remain open.
 
+The local BSDPorts `bin/ci` run started at `8a14f414` exited 0 with all 15 steps passing, including 285 app tests and 2 system tests. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
+
 - `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
 - `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
 
@@ -37,11 +39,11 @@ Verified off-host at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1; no live accep
 Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
 - [ ] `search_quality` — Search relevance, explanations and quality corpus
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
-- [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
+- [x] `amber_similarity_right_sized` — The [Amber wardrobe similarity contract](amber/README.md#architecture) passed 7 tests and 26 assertions. Item-page integration and real-catalogue acceptance remain open under their existing entries.
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
-- [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
+- [x] `messenger_device_presence` — The [Messenger device-presence contract](brgen/README.md#brgen-messenger) passed 14 tests and 91 assertions. Live device journeys remain open.
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
-- [ ] `brgen_cold_start_feed` — Give a reader with no follows an honest, city-popular Following feed. Historical capability lead: cold-start feed as follows union city popular.
+- [x] `brgen_cold_start_feed` — The [Brgen Following fallback](brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
 - [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
@@ -58,7 +60,7 @@ Picked/open are historical labels, not permission to build an aspirational featu
 - [ ] `brgen_city_population_seeds` (open) — city population in seeds
 - [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
 - [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
-- [ ] `messenger_notify_suppression` (picked) — notification suppressed while its conversation is open
+- [x] `messenger_notify_suppression` (picked) — Covered by the device-presence contract above.
 - [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
 - [ ] `marketplace_ai_recs` (open) — AI recommendations
 - [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing
