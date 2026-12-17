@@ -1601,6 +1601,7 @@ vertical_accents:
     light: "#1E40AF"
     ink: "#f7f6fa"
     text: "#1E40AF"
+    text_dark: "#3b73ed"
   tv:
     accent: "#dc635c"
     hover: "#b83a33"

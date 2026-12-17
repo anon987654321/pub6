@@ -182,6 +182,7 @@ body {
 @each $v, $c in x.$vertical-accents {
   body.vertical_#{$v} {
     --accent: #{list.nth($c, 1)};
+    --accent-text: #{list.nth($c, 6)};
     --accent-ink: #{list.nth($c, 4)};
     // The marketplace bol layer reads its hover by name (--bol-blue-dark);
     // every other vertical paints through --accent alone.

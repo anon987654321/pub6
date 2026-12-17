@@ -15,6 +15,10 @@ class VerticalAccentTextContrastTest < ActiveSupport::TestCase
   # Takeaway's auth surface paints #efefef rather than the white paper, so its
   # grade is measured on the paper it actually sits on.
   PAPERS = { "takeaway" => "#efefef" }.freeze
+  # On the dark paper the accent lightens instead of darkening, and --text is #e7e9ea.
+  DARK_TEXT = "#e7e9ea"
+  DARK_PAPERS = { "takeaway" => "#16181c" }.freeze
+  DARK_PAPER = "#000000"
 
   def contrast_ratio(a, b)
     light, dark = [ luminance(a), luminance(b) ].minmax.reverse
@@ -37,9 +41,9 @@ class VerticalAccentTextContrastTest < ActiveSupport::TestCase
     end
   end
 
-  def link_ink(grade, pct = 0.7)
+  def link_ink(grade, pct = 0.7, text = TEXT)
     a = grade.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
-    t = TEXT.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+    t = text.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
     "#" + a.zip(t).map { |x, y| format("%02x", (x * pct + y * (1 - pct)).round) }.join
   end
 
@@ -52,7 +56,7 @@ class VerticalAccentTextContrastTest < ActiveSupport::TestCase
     assert_predicate grades, :any?, "#{TOKENS}: no vertical accents parsed"
 
     grades.each do |name, values|
-      assert_equal 5, values.length, "#{name}: expected five values, got #{values.length}"
+      assert_equal 6, values.length, "#{name}: expected six values, got #{values.length}"
     end
   end
 
@@ -63,6 +67,16 @@ class VerticalAccentTextContrastTest < ActiveSupport::TestCase
       ratio = contrast_ratio(ink, paper)
 
       assert_operator ratio, :>=, FLOOR, "#{name}: #{values[4]} at 70% over #{TEXT} on #{paper} is #{ratio.round(2)}, under #{FLOOR}"
+    end
+  end
+
+  test "every vertical's link ink clears the floor on the dark paper" do
+    grades.each do |name, values|
+      paper = DARK_PAPERS.fetch(name, DARK_PAPER)
+      ink = link_ink(values[5], 0.7, DARK_TEXT)
+      ratio = contrast_ratio(ink, paper)
+
+      assert_operator ratio, :>=, FLOOR, "#{name}: #{values[5]} at 70% over #{DARK_TEXT} on #{paper} is #{ratio.round(2)}, under #{FLOOR}"
     end
   end
 end

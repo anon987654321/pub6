@@ -1418,7 +1418,7 @@ tokens:
     # light accent at 70% over --text — clears the 7.0 the frontend law set
     # declares. Without it six verticals measured 5.12 to 5.79 on white, and
     # leaning the mix further cannot reach 7.0 without erasing the accent.
-    marketplace: { accent: "#2563EB", hover: "#1D4ED8", light: "#1E40AF", ink: "#f7f6fa", text: "#1E40AF" }
+    marketplace: { accent: "#2563EB", hover: "#1D4ED8", light: "#1E40AF", ink: "#f7f6fa", text: "#1E40AF", text_dark: "#3b73ed" }
     tv: { accent: "#dc635c", hover: "#b83a33", light: "#dc635c", text: "#a74b46" }
     dating: { accent: "#00d4aa", hover: "#00b391", light: "#009579", text: "#007660" }
     takeaway: { accent: "#e07b39", hover: "#c26a30", light: "#c26a30", text: "#894b22" }
