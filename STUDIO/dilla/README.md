@@ -727,3 +727,10 @@ Each includes percussion, bass, keys, pads, mix, patches, effects and a fixed
 seed. Loading replaces the active take; Undo or Compare A/B restores it.
 Unlock instruments first. Generate varies the selected composition rather
 than switching genres. No external recordings required.
+
+### Restrained preset revision
+
+All named styles load repeatable settings rather than random ranges or stale
+unlocked steps and effects. The six original tracks retain their melodic identity
+with fewer notes, shorter gates, less rumble, reduced delay and reverb, and a
+lighter kick-to-harmony balance. Generate remains available for variation.
