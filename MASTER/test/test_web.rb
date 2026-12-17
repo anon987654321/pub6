@@ -135,12 +135,91 @@ class TestWeb < Minitest::Test
     free = Object.new
     free.define_singleton_method(:reply) { |line| asked << line; "Hei, jeg er MASTER." }
     free.define_singleton_method(:available?) { true }
+    free.define_singleton_method(:routes) { [] }
     @app.instance_variable_get(:@cli).instance_variable_set(:@public_compute, free)
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     cookie = request("POST", "/session", **headers, authorization: nil).headers.fetch("Set-Cookie").split(";").first
     body = JSON.parse(request(text: "snakker du norsk?", **headers, authorization: nil, cookie: cookie).body)
     assert_equal ["PASS", "Hei, jeg er MASTER.", "public"], body.values_at("status", "reply", "lane")
     assert_equal ["snakker du norsk?"], asked
+  end
+
+  def visitor(asked: [], answer: ->(_line) { "Svar." })
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir, "MASTER_PRODUCTION" => "1" })
+    free = Object.new
+    free.define_singleton_method(:reply) { |line| asked << line; answer.call(line) }
+    free.define_singleton_method(:available?) { true }
+    free.define_singleton_method(:routes) { [] }
+    @app.instance_variable_get(:@cli).instance_variable_set(:@public_compute, free)
+    new_visitor
+  end
+
+  def new_visitor
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no", authorization: nil }
+    headers.merge(cookie: request("POST", "/session", **headers).headers.fetch("Set-Cookie").split(";").first)
+  end
+
+  def test_a_visitor_is_greeted_without_paths_or_configuration
+    body = JSON.parse(request(**visitor).body)
+    assert_includes body.fetch("output"), "the assistant of Brgen"
+    assert_includes body.fetch("output"), "free public model"
+    ["/", "constitution", "MASTER_MODEL", "receipts"].each { |part| refute_includes body.fetch("output").sub("/new", ""), part }
+
+    operator = JSON.parse(request(host: "ai.brgen.no", origin: "https://ai.brgen.no").body)
+    assert_includes operator.fetch("output"), "constitution"
+  end
+
+  def test_a_visitor_follow_up_carries_only_that_visitors_recent_turns
+    asked = []
+    first = visitor(asked: asked)
+    second = new_visitor
+    request(text: "hvor er Torget?", **first)
+    request(text: "og åpningstider?", **first)
+    request(text: "hei", **second)
+    assert_equal "hvor er Torget?", asked[0]
+    assert_includes asked[1], "Visitor: hvor er Torget?\nMASTER: Svar."
+    assert asked[1].end_with?("og åpningstider?")
+    assert_equal "hei", asked[2]
+    8.times { |n| request(text: "spørsmål #{n}", **first) }
+    assert_equal Master::CLI::PUBLIC_MEMORY, asked.last.scan("Visitor: ").size
+    request(text: "x" * 9_000, **first)
+    request(text: "kort", **first)
+    assert_operator asked.last.bytesize, :<, 9_500
+    request(text: "/new", **first)
+    request(text: "ny", **first)
+    assert_equal "ny", asked.last
+  end
+
+  def test_simultaneous_visitors_are_answered_in_turn_and_a_full_queue_is_refused
+    gate = Queue.new
+    first = visitor(answer: ->(line) { gate.pop; "svar på #{line}" })
+    others = Array.new(Master::Web::TURN_WAITERS) { new_visitor }
+    running = Thread.new { request(text: "a", **first) }
+    sleep 0.01 until gate.num_waiting == 1
+    queued = others.map.with_index do |who, index|
+      Thread.new { request(text: "b#{index}", **who) }.tap do
+        sleep 0.01 until @app.instance_variable_get(:@waiting).size == index + 1
+      end
+    end
+    refused = request(text: "c", **first)
+    assert_equal 409, refused.status
+    assert_includes refused.body, "try again in a minute"
+    (others.size + 1).times { gate << true }
+    assert_equal "svar på a", JSON.parse(running.value.body).fetch("reply")
+    assert_equal others.each_index.map { |index| "svar på b#{index}" }, queued.map { |thread| JSON.parse(thread.value.body).fetch("reply") }
+  end
+
+  def test_a_waiting_turn_gives_up_when_its_time_is_over
+    who = visitor
+    @app.instance_variable_get(:@lock).lock
+    clock = [0, Master::Web::TURN_WAIT + 1]
+    @app.stub(:session_clock, -> { clock.size > 1 ? clock.shift : clock.first }) do
+      refute @app.send(:take_turn)
+    end
+    assert_empty @app.instance_variable_get(:@waiting)
+    @app.instance_variable_get(:@lock).unlock
+    assert_equal 200, request(**who).status
   end
 
   def test_face_has_no_token_and_uses_hashed_content_policy
@@ -187,8 +266,8 @@ class TestWeb < Minitest::Test
     assert_equal "text/javascript; charset=utf-8", response.headers.fetch("Content-Type")
     assert_includes response.body, "gl.drawArrays(gl.POINTS"
     assert_includes response.body, "webglcontextlost"
-    assert_includes response.body, "vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal)"
-    assert_includes response.body, "gl.uniform1f(uniforms.signal, state.signal || 0)"
+    assert_equal 2, response.body.scan("poseHead(").size, "one pose, painted by either renderer"
+    assert_includes response.body, "const HEAD_POINTS = 16000;"
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"

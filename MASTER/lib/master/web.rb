@@ -20,6 +20,9 @@ module Master
     SESSION_LIMIT = 8
     # Visitor sessions never crowd out the operator's; the oldest gives way.
     VISITOR_LIMIT = 256
+    # Turns run one at a time; a few more wait in order, then are refused in words.
+    TURN_WAITERS = 8
+    TURN_WAIT = 30
     TOKEN_LINE = /\A[0-9a-f]{64}\z/
     PERMISSIONS = %w[camera microphone on-device-speech-recognition accelerometer gyroscope magnetometer].freeze
     FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
@@ -60,6 +63,8 @@ module Master
       @host = public_origin ? self.class.public_host(public_origin) : @local_host
       @token = "Bearer #{token}"
       @lock = Mutex.new
+      @queue_lock = Mutex.new
+      @waiting = []
       @session_lock = Mutex.new
       @active_turn_lock = Mutex.new
       @sessions = {}
@@ -590,7 +595,7 @@ module Master
     end
 
     def dispatch_turn(line, response, session: nil, turn_id: nil, speech_language: nil, browser_request: nil, operator: false)
-      return json(response, 409, error: "another turn is active") unless @lock.try_lock
+      return json(response, 409, error: "many people are asking right now; try again in a minute") unless take_turn
 
       begin
         return json(response, 401, error: "session expired") if browser_request && browser_session(browser_request) != session
@@ -607,6 +612,26 @@ module Master
         @active_turn_lock.synchronize { @active_turn = nil }
         @lock.unlock
       end
+    end
+
+    # First come, first served. Returns holding @lock, or false when the queue
+    # is full or the wait has run out.
+    def take_turn
+      ticket = Object.new
+      @queue_lock.synchronize do
+        return false if @waiting.size >= TURN_WAITERS
+
+        @waiting << ticket
+      end
+      deadline = session_clock + TURN_WAIT
+      until @waiting.first.equal?(ticket) && @lock.try_lock
+        return false if session_clock >= deadline
+
+        sleep 0.05
+      end
+      true
+    ensure
+      @queue_lock.synchronize { @waiting.delete(ticket) }
     end
 
     # Only the operator reaches the off-host relay; visitors stay on this host.
@@ -626,7 +651,7 @@ module Master
     end
 
     def turn_payload(result, speech_language)
-      payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string, lane: @cli.lane }
+      payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string, lane: @cli.browser_lane }
       if speech_language && result.reply.to_s.bytesize <= Voice::MAX_SPEECH_BYTES
         spoken = Voice.spoken(result.reply, language: speech_language)
         payload[:spoken] = spoken if spoken.bytesize <= Voice::MAX_SPEECH_BYTES

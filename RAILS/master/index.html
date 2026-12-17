@@ -17,7 +17,8 @@
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: #dedede; text-rendering: optimizeLegibility; }
   nav { display: flex; align-items: center; gap: 12px; }
-  #mic { padding: 0; }
+  #mic { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 0; color: #a8a8a8; }
+  #mic[aria-pressed="true"] { color: #dedede; }
   #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid #969696; border-radius: 50%; }
   #mic[aria-pressed="true"]::before { border-color: #d2d2d2; }
   #mic[data-hearing]::before { border: 2px solid #fff; }
@@ -31,11 +32,18 @@
   textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 10px 0; overflow-y: auto; }
   .prompt { align-items: end; }
   .prompt label { align-self: start; padding-top: 10px; }
+  .asked { color: #a8a8a8; }
   .prompt label.failed { color: #ff8a80; }
-  input::placeholder, textarea::placeholder { color: #dedede; opacity: 1; }
+  input::placeholder, textarea::placeholder { color: #969696; opacity: 1; }
   #command:placeholder-shown + #send { display: none; }
   input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+  /* The caret and the underline show where typing goes. */
+  #command:focus-visible { outline: 0; }
+  .prompt { border-bottom: 1px solid transparent; }
+  .prompt:focus-within { border-bottom-color: #969696; }
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  .turn { display: block; }
+  .turn + .turn { margin-top: 1lh; }
   #boot-log, #boot-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   #boot-log { position: absolute; inset: auto 0 100%; color: #818181; background: #080808; pointer-events: none; animation: boot-fade 2.6s ease-out both; }
   @keyframes boot-fade { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
@@ -75,10 +83,10 @@
 <body>
 <header>
   <h1>ai.brgen.no</h1>
-  <button id="mic" type="button" aria-label="Hands-free microphone" aria-pressed="false" hidden></button>
+  <button id="mic" type="button" aria-pressed="false" hidden><span>Voice</span></button>
 </header>
 <main>
-  <canvas id="face" role="img" aria-label="MASTER, a monochrome three-dimensional particle sculpture"></canvas>
+  <canvas id="face" role="img" aria-label="MASTER, a sculpted head drawn in points of light"></canvas>
 </main>
 <video id="camera" muted playsinline hidden aria-label="Local camera preview"></video>
 <footer>
@@ -87,7 +95,7 @@
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
     <div id="unlock" hidden><input id="token" type="password" aria-label="Local access token" placeholder="Access token" autocomplete="off" spellcheck="false" hidden><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="Type a message" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>Send</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden>Stop</button></div>
+    <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="Type a message" autocomplete="off" spellcheck="false" enterkeyhint="enter"></textarea><button id="send" type="submit" aria-label="Run command" disabled>Send</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden>Stop</button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
   <nav aria-label="MASTER controls">
@@ -114,8 +122,8 @@
 <script>
 "use strict";
 
-// The pub5 face established persistent identity, stipple and slow semantic
-// motion. Keep one field, not a collection of independently animated faces.
+// One persistent head. It breathes, blinks, looks around and speaks; what it
+// does comes from the visitor, a pending request or the spoken reply.
 const renderer = particleRenderer(document.getElementById("face"));
 const status = document.getElementById("status");
 const promptLabel = document.querySelector('label[for="command"]');
@@ -127,29 +135,34 @@ const preference = matchMedia("(prefers-reduced-motion: reduce)");
 const runtime = document.querySelector('meta[name="master-runtime"]').content;
 const offline = runtime === "offline";
 const embedded = runtime === "embedded" || offline;
-// Only two allowlisted presentation preferences. Never store tokens, drafts,
-// history, device permissions or the opt-in to audible speech.
+// Only presentation choices. Never store tokens, drafts, history or device
+// permissions.
 const preferenceKey = "master.presentation.v1";
+const spokenHere = /^(nb|nn|no)\b/i.test(navigator.language) ? "nb-NO" : "en-US";
 function readPreferences() {
   try {
     const value = JSON.parse(window.localStorage.getItem(preferenceKey) || "{}");
     const motion = ["on", "off"].includes(value?.motion) ? value.motion : value?.motionPaused === true ? "off" : null;
-    return { motion, language: value?.language === "nb-NO" ? "nb-NO" : "en-US" };
-  } catch { return { motion: null, language: "en-US" }; }
+    return { motion, language: value?.language === "nb-NO" ? "nb-NO" : value?.language === "en-US" ? "en-US" : spokenHere, voice: value?.voice !== "off" };
+  } catch { return { motion: null, language: spokenHere, voice: true }; }
 }
-const preferences = embedded ? { motion: null, language: "en-US" } : readPreferences();
+const preferences = embedded ? { motion: null, language: "en-US", voice: false } : readPreferences();
 function savePreferences() {
   if (embedded) return;
-  try { window.localStorage.setItem(preferenceKey, JSON.stringify({ motion: preferences.motion, language: preferences.language })); }
+  try { window.localStorage.setItem(preferenceKey, JSON.stringify({ motion: preferences.motion, language: preferences.language, voice: preferences.voice ? "on" : "off" })); }
   catch { /* Storage is optional; the current controls remain usable. */ }
 }
-// The system setting decides until the visitor presses Motion; then that choice holds.
-function motionOff() { return preferences.motion ? preferences.motion === "off" : preference.matches; }
+// The visitor's own choice stops or starts everything. Where the system asks
+// for reduced motion the head stays in place: no arrival, turning or morphing,
+// only breath, blinks, eyes and speech.
+function motionOff() { return preferences.motion === "off"; }
+function calm() { return preferences.motion === null && preference.matches; }
 let paused = motionOff();
 let frame = 0, frameTimer = 0;
 let origin = performance.now();
 let micStream, cameraStream, audio, analyser, samples;
-let level = 0, spoken = 0;
+let level = 0, spoken = 0, mouth = 0;
+let eyeX = 0, eyeY = 0, glanceX = 0, glanceY = 0, nextGlance = 0, nextBlink = 0, pointed = -Infinity;
 let signal = 0, lastDraw = performance.now();
 let gazeX = 0, gazeY = 0, targetX = 0, targetY = 0;
 let tiltEnabled = false, tiltBase = null, tiltBusy = false;
@@ -196,6 +209,7 @@ window.addEventListener("pointermove", event => {
   if (paused || tiltEnabled || event.pointerType === "touch") return;
   targetX = clamp(2 * event.clientX / Math.max(1, innerWidth) - 1);
   targetY = clamp(2 * event.clientY / Math.max(1, innerHeight) - 1);
+  pointed = performance.now();
   wakeMotion();
 }, { passive: true });
 document.documentElement.addEventListener("pointerleave", centerGaze);
@@ -216,7 +230,7 @@ function note(message) {
 function clearMaskTimer() { clearTimeout(maskTimer); maskTimer = 0; }
 function activity() { clearMaskTimer(); maskStarted = null; wakeMotion(); }
 function canMorph() {
-  return !paused && !embedded && !document.hidden && !turnBusy && !analyser &&
+  return !paused && !calm() && !embedded && !document.hidden && !turnBusy && !analyser &&
     !command.value.trim() && !window.speechSynthesis?.speaking && !window.speechSynthesis?.pending;
 }
 function scheduleMask() {
@@ -240,7 +254,7 @@ function draw(now, still = false) {
   const t = still ? 0 : (now - origin) / 1000;
   const dt = Math.min(.1, Math.max(0, (now - lastDraw) / 1000));
   lastDraw = now;
-  // This shape represents an actual pending request, not invented activity.
+  // The passing light represents an actual pending request, not invented activity.
   signal = still ? 0 : signal + ((turnBusy ? 1 : 0) - signal) * (1 - Math.exp(-dt * 3));
   if (!still && analyser) {
     analyser.getByteTimeDomainData(samples);
@@ -248,8 +262,11 @@ function draw(now, still = false) {
     for (const n of samples) sum += ((n - 128) / 128) ** 2;
     level += (Math.sqrt(sum / samples.length) - level) * .12;
   }
-  // Each spoken word lifts the face; silence lets it settle.
+  // Each spoken word opens the mouth; between words it works, then settles.
   spoken = still || spoken < .001 ? 0 : spoken * Math.exp(-dt * 6);
+  const talking = !still && speech.speaking();
+  const opening = talking ? Math.min(1, 2.2 * spoken + .34 * Math.abs(Math.sin(t * 8.3) * Math.sin(t * 5.1 + 1))) : 0;
+  mouth = still ? 0 : mouth + (opening - mouth) * (1 - Math.exp(-dt * 18));
   const voice = Math.min(level + spoken, .25);
   // The alternate is decorative idle motion, not a processing signal.
   if (still || !canMorph()) maskStarted = null;
@@ -260,21 +277,35 @@ function draw(now, still = false) {
   } else {
     mask = still || mask < .001 ? 0 : mask * Math.exp(-dt * 3);
   }
-  const gather = still ? 1 : Math.min(1, Math.max(0, t / 5.2));
+  const gather = still || calm() ? 1 : Math.min(1, Math.max(0, t / 5.2));
   const settle = 1 - (1 - gather) ** 3;
   const arrival = still ? 0 : 1 - settle;
   const ease = 1 - Math.exp(-dt * 5);
   gazeX = still ? 0 : gazeX + (targetX - gazeX) * ease;
   gazeY = still ? 0 : gazeY + (targetY - gazeY) * ease;
-  const turn = still ? 0 : .24 * gazeX + .055 * Math.sin(t * .31) * (1 - signal);
-  const pitch = still ? 0 : -.18 * gazeY + .025 * Math.sin(t * .23);
-  const breath = 1 + (still ? 0 : .03 * Math.sin(t * 1.35) + .006 * Math.sin(t * .51) + voice * .25);
-  const ripple = still ? 0 : Math.min(.035, .004 + .022 * signal + .012 * arrival +
-    .008 * mask + .016 * 4 * mask * (1 - mask) + .05 * voice);
-  renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple });
+  // Eyes lead and the head follows. With nobody pointing, it glances about;
+  // while it waits for an answer it looks up.
+  if (now > nextGlance) {
+    const idle = now - pointed > 3000;
+    glanceX = idle && Math.random() < .6 ? Math.random() * 1.3 - .65 : 0;
+    glanceY = idle && glanceX ? Math.random() * .5 - .25 : 0;
+    nextGlance = now + 900 + Math.random() * 3200;
+  }
+  const quick = 1 - Math.exp(-dt * 16);
+  const lookX = clamp(targetX + glanceX) * (1 - signal) + .45 * signal, lookY = clamp(targetY + glanceY) * (1 - signal) - .8 * signal;
+  eyeX = still ? 0 : eyeX + (lookX - eyeX) * quick;
+  eyeY = still ? 0 : eyeY + (lookY - eyeY) * quick;
+  if (now > nextBlink + 190) nextBlink = now + (Math.random() < .15 ? 120 : 2200 + Math.random() * 4200);
+  const blink = still ? 0 : Math.sin(Math.PI * Math.max(0, Math.min(1, (now - nextBlink) / 190)));
+  const sway = still || calm() ? 0 : 1;
+  const turn = sway * (.46 * gazeX + .10 * glanceX + .085 * Math.sin(t * .31) + .03 * Math.sin(t * .83) + .10 * signal);
+  const pitch = sway * (-.26 * gazeY + .03 * Math.sin(t * .23) + .11 * signal + .035 * mouth * Math.sin(t * 3.1));
+  const breath = 1 + (still ? 0 : .012 * Math.sin(t * 1.35) + .003 * Math.sin(t * .51) + voice * .05);
+  const ripple = sway * Math.min(.03, .002 + .012 * arrival + .008 * mask + .016 * 4 * mask * (1 - mask));
+  renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple, blink, eyeX, eyeY, open: mouth });
 }
 function motionInterval(now) {
-  const active = now - origin < 5200 || turnBusy || analyser || spoken > .001 || maskStarted !== null || mask > .001 ||
+  const active = now - origin < 5200 || now > nextBlink - 40 || Math.abs(clamp(targetX + glanceX) - eyeX) > .03 || speech.speaking() || turnBusy || analyser || spoken > .001 || maskStarted !== null || mask > .001 ||
     Math.abs(targetX - gazeX) + Math.abs(targetY - gazeY) > .02 || signal > .001;
   return lowPower ? 83 : active ? 32 : 83;
 }
@@ -332,8 +363,13 @@ function stopMic() {
   audio = null;
   level = 0;
   mic.setAttribute("aria-pressed", "false");
+  mic.lastElementChild.textContent = "Voice";
   clearTimeout(deliveryTimer);
   delete mic.dataset.delivered;
+}
+// The label says what the microphone is doing, never more.
+function showVoice(state) {
+  mic.lastElementChild.textContent = state === "listening" ? "Listening" : state === "downloading" ? "Downloading" : micStream ? "Voice on" : "Voice";
 }
 function stopCamera() {
   cameraStream?.getTracks().forEach(track => track.stop());
@@ -343,9 +379,20 @@ function stopCamera() {
   cam.setAttribute("aria-pressed", "false");
 }
 function releaseMedia() { mediaGeneration++; stopMic(); stopCamera(); speech.stop(); }
-mic.addEventListener("click", async () => {
-  if (embedded || microphoneBusy) return;
-  if (micStream) { stopMic(); note("Microphone off."); return; }
+mic.addEventListener("click", () => {
+  preferences.voice = !micStream;
+  savePreferences();
+  if (micStream) { stopMic(); note("Microphone off."); } else openMic();
+});
+// A visitor who has allowed the microphone and not turned voice off is
+// listened to without a press, as the label shows.
+async function resumeVoice() {
+  if (!preferences.voice || micStream || !navigator.permissions?.query) return;
+  const permission = await navigator.permissions.query({ name: "microphone" }).catch(() => null);
+  if (permission?.state === "granted") openMic();
+}
+async function openMic() {
+  if (embedded || microphoneBusy || micStream) return;
   microphoneBusy = true;
   const generation = mediaGeneration;
   try {
@@ -354,7 +401,8 @@ mic.addEventListener("click", async () => {
     micStream = stream;
     activity();
     audio = new AudioContext();
-    await audio.resume();
+    // Without a gesture the browser may hold this back; listening goes on.
+    audio.resume().catch(() => {});
     if (generation !== mediaGeneration || document.hidden || !audio) return;
     analyser = audio.createAnalyser();
     analyser.fftSize = 256;
@@ -365,13 +413,14 @@ mic.addEventListener("click", async () => {
     // The mic is the hands-free switch: replies are spoken when a local voice
     // exists, and what is heard is sent without a key press.
     speech.setHandsFree(true);
+    showVoice();
     if (!speech.enabled()) toggleSpeech();
     note("Microphone active. Audio stays on this device; recognized text is sent." +
       (speech.enabled() ? "" : " No local voice, so replies are shown only."));
-    if (connected && ready && !turnBusy) await speech.listen();
+    if (connected && ready && !turnBusy && !await speech.listen()) stopMic();
   } catch (error) { stopMic(); note("Microphone unavailable: " + error.message); }
   finally { microphoneBusy = false; }
-});
+}
 cam.addEventListener("click", async () => {
   if (embedded || cameraBusy) return;
   if (cameraStream) { stopCamera(); note("Camera off."); return; }
@@ -449,6 +498,16 @@ command.addEventListener("keydown", event => {
   event.preventDefault();
   recall(event.key === "ArrowUp" ? -1 : 1);
 });
+// Typing works wherever the focus is, as in a terminal window. Controls keep
+// their own keys, and shortcuts stay with the browser.
+document.addEventListener("keydown", event => {
+  const pasting = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "v";
+  if (event.defaultPrevented || event.isComposing || command.disabled || !command.offsetParent) return;
+  if (!pasting && (event.key.length !== 1 || event.metaKey || event.ctrlKey)) return;
+  if (event.target.closest?.("input, textarea, select") || (event.key === " " && event.target.closest?.("button, a, summary"))) return;
+  command.focus({ preventScroll: true });
+});
+document.querySelector("main").addEventListener("click", () => { if (command.offsetParent) command.focus({ preventScroll: true }); });
 const transcript = document.getElementById("transcript");
 const focusOutput = document.getElementById("focus-output");
 let conversing = false, outputFocused = false;
@@ -504,11 +563,11 @@ const speech = localSpeech(window, note, text => {
     voiceSubmission = true;
     try { terminal.requestSubmit(); } finally { voiceSubmission = false; }
   }
-}, preferences.language, () => { spoken = .2; wakeMotion(); }, hearing => mic.toggleAttribute("data-hearing", hearing));
+}, preferences.language, () => { spoken = .2; wakeMotion(); }, hearing => mic.toggleAttribute("data-hearing", hearing), showVoice);
 // Hands-free: listen again once the reply has finished speaking.
 function resumeListening() {
-  if (!micStream || !ready || turnBusy || window.speechSynthesis?.speaking || window.speechSynthesis?.pending) return;
-  speech.listen();
+  if (!micStream || !ready || turnBusy || speech.busy()) return;
+  speech.listen().then(listening => { if (!listening) stopMic(); });
 }
 const language = document.getElementById("speech-language");
 language.value = preferences.language;
@@ -547,11 +606,21 @@ focusTerminal.addEventListener("click", () => {
 });
 const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
+tts.setAttribute("aria-pressed", String(!embedded && speech.enabled()));
 tts.addEventListener("click", toggleSpeech);
-function append(text, conversation = true) {
+function append(text, conversation = true, asked = "") {
   const following = transcript.hidden || transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
   transcript.hidden = false;
-  transcript.append(document.createTextNode(text + "\n"));
+  const turn = document.createElement("span");
+  turn.className = "turn";
+  if (asked) {
+    const question = document.createElement("span");
+    question.className = "asked";
+    question.textContent = asked + "\n";
+    turn.append(question);
+  }
+  turn.append(document.createTextNode(text + "\n"));
+  transcript.append(turn);
   if (conversation) conversing = true;
   updateComposition();
   if (following) transcript.scrollTop = transcript.scrollHeight;
@@ -572,6 +641,7 @@ function showBoot(text) {
   if (preference.matches && !transcript.textContent) append(text.trimEnd(), false);
 }
 mic.hidden = !connected;
+command.disabled = send.disabled = !connected || localRuntime;
 if (embedded) {
   terminal.hidden = true;
   focusTerminal.hidden = true;
@@ -614,7 +684,9 @@ async function requestTurn(line, turnId = null, cursor = null, speechLanguage = 
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), cache: "no-store", credentials: "same-origin"
   });
-  return { response, result: await response.json() };
+  // While the service restarts, its proxy answers with a page instead of JSON.
+  const result = await response.json().catch(() => { throw new Error("the server is not answering; try again shortly"); });
+  return { response, result };
 }
 // The final turn response remains authoritative. Provisional text is never
 // added to conversation history or spoken, and is removed before final output.
@@ -628,13 +700,15 @@ function finishLive() {
 function followLive(turn) {
   finishLive();
   const epoch = liveEpoch;
-  let cursor = 0;
+  let cursor = 0, begun = false;
   async function poll() {
     if (activeTurn !== turn || document.hidden || epoch !== liveEpoch) return;
     try {
       const { response, result } = await requestTurn("/progress", turn, cursor);
       if (activeTurn !== turn || document.hidden || epoch !== liveEpoch) return;
       if (response.status === 401) { lockTerminal("Session expired. Reconnect."); return; }
+      if (response.ok && !begun) { begun = true; note("thinking"); }
+      else if (response.status === 404 && !begun) note("waiting for another visitor's question to finish");
       if (response.ok && typeof result.delta === "string" && Number.isInteger(result.cursor) && result.cursor >= cursor) {
         if (result.delta) {
           if (!liveText) {
@@ -656,6 +730,8 @@ function followLive(turn) {
   }
   liveTimer = setTimeout(poll, 1000);
 }
+// Text sent while the connection is being made leaves once, when it is up.
+let sendWhenReady = false;
 // Every visitor connects without a credential. A restored session keeps its
 // access; otherwise a fresh visitor session is opened.
 async function authenticate(focus = false) {
@@ -702,12 +778,20 @@ async function authenticate(focus = false) {
     else if (result.output) append(result.output.trimEnd(), false);
     else updateComposition();
     showPrompt(result);
-    note(preference.matches && paused ? "read-only; /help. Motion is off, as your system asks; Settings starts it." : "read-only; /help");
+    note("ready; /help lists commands");
     // As in bin/master, typing works at once. A touch keyboard waits for a tap.
     if (focus || (matchMedia("(pointer: fine)").matches && document.activeElement === document.body)) command.focus({ preventScroll: true });
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
   finally {
-    if (generation === authGeneration) { turnBusy = false; connect.disabled = false; }
+    if (generation === authGeneration) {
+      turnBusy = false; connect.disabled = false;
+      if (ready) {
+        const waiting = sendWhenReady;
+        sendWhenReady = false;
+        if (waiting && command.value.trim()) terminal.requestSubmit();
+        else resumeVoice();
+      }
+    }
   }
 }
 connect.addEventListener("click", () => authenticate(true));
@@ -716,7 +800,9 @@ accessToken.addEventListener("keydown", event => {
 });
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!connected || turnBusy || !command.value.trim()) return;
+  if (!connected || !command.value.trim()) return;
+  if (!ready && turnBusy) { sendWhenReady = true; note("sending when connected"); return; }
+  if (turnBusy) return;
   const line = command.value.trim();
   const fromMic = voiceSubmission;
   if (line === "/tts") { toggleSpeech(); command.value = ""; return; }
@@ -738,7 +824,7 @@ terminal.addEventListener("submit", async event => {
   send.hidden = !!activeTurn;
   stopTurn.hidden = !activeTurn;
   stopTurn.disabled = false;
-  note("Processing: " + (secret ? "operator token" : line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
+  note(secret ? "checking operator token" : line.startsWith("/") ? "running " + line.split(/\s/, 1)[0] : "thinking");
   if (activeTurn) followLive(activeTurn);
   try {
     const speechLanguage = speech.enabled() ? (preferences.language === "nb-NO" ? "nb" : "en") : null;
@@ -766,16 +852,18 @@ terminal.addEventListener("submit", async event => {
     if (history.length > 100) history.shift();
     historyIndex = history.length; draft = "";
     updateHistoryControls();
-    append(promptLabel.textContent + " " + (secret ? "[operator token]" : line));
-    if (result.output) append(result.output.trimEnd());
+    // A good answer stands alone; diagnostics appear for commands and failures.
+    const passed = result.status === "PASS", shown = [];
+    if (result.output && (!passed || line.startsWith("/"))) shown.push(result.output.trimEnd());
+    if (result.reply) shown.push(result.reply);
+    if (!passed || !shown.length) shown.push(result.status + " " + result.reason);
+    append(shown.join("\n"), true, promptLabel.textContent + " " + (secret ? "[operator token]" : line));
     if (result.reply) {
-      append(result.reply);
       if (speechLanguage && speech.enabled() && speechLanguage === (preferences.language === "nb-NO" ? "nb" : "en")) {
         if (typeof result.spoken === "string") speech.speak(result.spoken, resumeListening);
         else note("Speech unavailable for this reply; transcript preserved.");
       }
     }
-    append(result.status + " " + result.reason);
     showPrompt(result);
     const voiceDelivered = fromMic && micStream && !line.startsWith("/") && !secret &&
       result.status === "PASS" && typeof result.reply === "string" && result.reply.trim();
@@ -784,7 +872,7 @@ terminal.addEventListener("submit", async event => {
     const missingSpeech = result.reply && speechLanguage && speech.enabled() && typeof result.spoken !== "string";
     note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason :
       missingSpeech ? "Speech unavailable for this reply; transcript preserved." :
-      voiceDelivered ? "Model answered your voice message; read-only." : "terminal ready; read-only");
+      voiceDelivered ? "Model answered your voice message." : "ready");
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
   finally {
     if (generation === authGeneration) {

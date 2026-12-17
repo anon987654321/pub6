@@ -4,34 +4,55 @@
 // onWord fires at each spoken word, so the face can move with real speech.
 // Hands-free, dictation listens again after silence, and the page sends what
 // it hears; speak's done callback says when the reply has been spoken.
-function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}, onHearing = () => {}) {
+// onState reports what recognition is doing: listening, downloading or idle.
+function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}, onHearing = () => {}, onState = () => {}) {
   const synthesis = environment.speechSynthesis;
-  const Recognition = environment.SpeechRecognition;
-  let enabled = false, recognition = null, generation = 0, handsFree = false;
+  const Recognition = environment.SpeechRecognition || environment.webkitSpeechRecognition;
+  // Replies are spoken unless the visitor turns speech off.
+  let enabled = !!synthesis, recognition = null, generation = 0, handsFree = false, reply = 0, busy = false;
   const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
     const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
     const tags = language === "nb-NO" ? ["nb", "no"] : ["en"];
-    return local.find(v => v.lang.toLowerCase() === language.toLowerCase()) ||
-      local.find(v => tags.includes(v.lang.toLowerCase().split("-")[0]));
+    const spoken = local.filter(v => tags.includes(v.lang.toLowerCase().split("-")[0]));
+    // Systems list novelty voices first. Prefer the recorded ones, best quality
+    // first, then any voice that is not a joke.
+    const rank = v => (/premium|enhanced|natural|neural/i.test(v.name) ? 4 : 0) +
+      (/^(Ava|Zoe|Evan|Samantha|Daniel|Nora|Karen|Moira|Tessa|Microsoft|Google)\b/.test(v.name) ? 2 : 0) +
+      (v.lang.toLowerCase() === language.toLowerCase() ? 1 : 0) -
+      (/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Ralph|Junior|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/.test(v.name) ? 8 : 0);
+    return spoken.sort((a, b) => rank(b) - rank(a))[0];
+  }
+  // Browsers load their voices after the page; wait for them once.
+  async function settledVoice() {
+    if (!voice() && synthesis && !synthesis.getVoices().length) await new Promise(resolve => {
+      synthesis.addEventListener?.("voiceschanged", resolve, { once: true });
+      setTimeout(resolve, 1500);
+    });
+    return voice();
   }
   function toggle() {
     if (enabled) {
       enabled = false;
+      reply++; busy = false;
       synthesis.cancel();
       note("Speech off.");
       return false;
     }
-    enabled = !!voice();
+    enabled = !!synthesis && (!synthesis.getVoices().length || !!voice());
     note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
-  function speak(text, done = () => {}) {
+  async function speak(text, done = () => {}) {
     let finished = false;
-    const finish = () => { if (!finished) { finished = true; done(); } };
+    const turn = ++reply;
+    const finish = () => { if (!finished) { finished = true; if (turn === reply) busy = false; done(); } };
     if (!enabled || !text?.trim()) { finish(); return; }
-    const selected = voice();
-    if (!selected) { enabled = false; note("Local voice unavailable."); finish(); return; }
+    // Set before any voice is found, so the microphone never hears the reply.
+    busy = true;
+    const selected = await settledVoice();
+    if (!selected) { enabled = false; note("No installed local " + languageName() + " voice, so replies are shown only."); finish(); return; }
+    if (!enabled) { finish(); return; }
     synthesis.cancel();
     // Split at whitespace without dropping any content, including long words.
     const parts = text.match(/[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
@@ -50,7 +71,6 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     if (!["en-US", "nb-NO"].includes(value)) return enabled;
     stop();
     language = value;
-    enabled = enabled && !!voice();
     note("Speech language: " + languageName() + (voice() ? "." : "; local voice unavailable."));
     return enabled;
   }
@@ -59,19 +79,31 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     const active = recognition;
     recognition = null;
     onHearing(false);
+    onState("idle");
     active?.abort();
   }
   async function listen() {
     stopRecognition();
     const current = generation;
     if (!Recognition || typeof Recognition.available !== "function" || !("processLocally" in Recognition.prototype)) {
-      note("On-device dictation unavailable. Type or use your keyboard’s dictation; check its privacy settings.");
-      return;
+      note("This browser cannot recognize speech on the device. Type, or use your keyboard’s dictation.");
+      return false;
     }
     try {
-      const availability = await Recognition.available({ langs: [language], processLocally: true });
-      if (current !== generation) return;
-      if (availability !== "available") { note("Install the local speech language pack in your browser first."); return; }
+      const pack = { langs: [language], processLocally: true };
+      let availability = await Recognition.available(pack);
+      if (current !== generation) return true;
+      if (["downloadable", "downloading"].includes(availability) && typeof Recognition.install === "function") {
+        onState("downloading");
+        note("Downloading the " + languageName() + " speech pack for this browser.");
+        availability = await Recognition.install(pack) ? "available" : "failed";
+        if (current !== generation) return true;
+        onState("idle");
+      }
+      if (availability !== "available") {
+        note(languageName() + " speech could not be set up in this browser. Type instead, or choose another speech language.");
+        return false;
+      }
       const instance = new Recognition();
       instance.processLocally = true;
       if (instance.processLocally !== true) throw new Error("local-only recognition not supported");
@@ -99,6 +131,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
         if (current !== generation) return;
         recognition = null;
         onHearing(false);
+        onState("idle");
         // Silence is not an answer: hands-free listens again. Any other
         // failure stops, so a refused permission never loops.
         if (handsFree && !heard && (!failure || failure === "no-speech")) { listen(); return; }
@@ -106,13 +139,23 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       };
       recognition = instance;
       instance.start();
+      onState("listening");
       note(handsFree ? "Listening on device; what you say is sent when you stop." : "Listening on device. Text is not sent automatically.");
-    } catch (error) { if (current === generation) { recognition = null; note("Dictation unavailable: " + error.message); } }
+      return true;
+    } catch (error) {
+      if (current !== generation) return true;
+      recognition = null;
+      onState("idle");
+      note("Dictation unavailable: " + error.message);
+      return false;
+    }
   }
   function stop() {
     stopRecognition();
+    reply++; busy = false;
     synthesis?.cancel();
   }
   function setHandsFree(value) { handsFree = value; }
-  return { toggle, speak, listen, stopRecognition, stop, setLanguage, setHandsFree, enabled: () => enabled };
+  function speaking() { return enabled && !!synthesis?.speaking; }
+  return { toggle, speak, speaking, busy: () => busy, listen, stopRecognition, stop, setLanguage, setHandsFree, enabled: () => enabled };
 }

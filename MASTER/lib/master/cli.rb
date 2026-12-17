@@ -150,6 +150,8 @@ module Master
       "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
       "ask" => :native, "work" => :native, "auth" => :native, "chime" => :native, "council" => :native
     }.freeze
+    PUBLIC_MEMORY = 6
+    PUBLIC_MEMORY_BYTES = 8_000
     BROWSER_COMMAND_SYNTAX = {
       "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
       "stop" => "/stop (local speech; active turn has a stop control)"
@@ -478,7 +480,9 @@ module Master
 
       case line
       when "/status"
-        status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
+        # The paths and configuration are for whoever runs this machine.
+        visitor = !allow_check && !file_tools
+        visitor ? visitor_status : status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
         Result.new(status: "PASS", reason: "runtime status observed", reply: "")
       when "/check MASTER"
         allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")
@@ -490,6 +494,7 @@ module Master
         Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
       when "/new", "/quit", "/exit"
         @browser_conversations&.delete_if { |key, _| key.first == session }
+        @public_turns&.delete(session)
         Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
         browser_help(allow_check, upstream, file_tools)
@@ -498,6 +503,13 @@ module Master
       else
         browser_conversation(line, session, control, file_tools)
       end
+    end
+
+    # A visitor's question goes to the free routes even before any was looked up.
+    def browser_lane
+      return lane if @provider
+
+      public_compute.available? || public_compute.untried? ? "public" : "offline"
     end
 
     private
@@ -511,7 +523,7 @@ module Master
               elsif @provider
                 "ordinary text uses the configured read-only model"
               else
-                "ordinary text gets a free public reply without tools or memory"
+                "ordinary text gets a free public reply without tools; the last #{PUBLIC_MEMORY} turns are remembered until /new"
               end
       access = file_tools ? "read-only file tools enabled" : "paste the operator token for read-only file tools"
       Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}; #{access}.")
@@ -520,7 +532,7 @@ module Master
     # Operator access starts its own conversation: history from before the
     # token never meets the file tools.
     def browser_conversation(line, session, control, file_tools)
-      return browser_public_reply(line) unless @provider
+      return browser_public_reply(line, session) unless @provider
 
       @browser_conversations ||= {}
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -535,13 +547,43 @@ module Master
       entry.fetch(:agent).run(line, scope: "read-only browser conversation", control: control)
     end
 
-    # Without a configured model a visitor still gets an answer: one public
-    # message to a free route, with no tools, files or history.
-    def browser_public_reply(line)
-      reply = public_compute.reply(line)
+    def visitor_status
+      Log.out("master", "the assistant of Brgen, a network of city sites", io: @io)
+      Log.out("master", "ask anything, in any language; a free public model answers and can be wrong", io: @io)
+      Log.out("master", "keep private things out; /new forgets this conversation", io: @io)
+    end
+
+    # Without a configured model a visitor still gets an answer from a free
+    # route, with no tools or files. A session's last turns travel with the next
+    # question, so a follow-up has something to follow.
+    def browser_public_reply(line, session)
+      turns = public_turns(session)
+      reply = public_compute.reply(with_earlier_turns(line, turns))
       return Result.new(status: "INCONCLUSIVE", reason: "no free route answered; try again shortly", reply: "") unless reply
 
+      turns << [line, reply]
+      turns.shift while turns.size > PUBLIC_MEMORY || (turns.size > 1 && turns.sum { |turn| turn.sum(&:bytesize) } > PUBLIC_MEMORY_BYTES)
       Result.new(status: "PASS", reason: "public reply", reply: reply)
+    end
+
+    # Kept in this process only, and dropped an hour after the last question.
+    def public_turns(session)
+      return [] unless session
+
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @public_turns ||= {}
+      @public_turns.delete_if { |_, entry| now - entry.fetch(:last) > 3600 }
+      entry = (@public_turns[session] ||= { turns: [] })
+      entry[:last] = now
+      entry.fetch(:turns)
+    end
+
+    # One message, because not every free route takes a history.
+    def with_earlier_turns(line, turns)
+      return line if turns.empty?
+
+      earlier = turns.map { |question, answer| "Visitor: #{question}\nMASTER: #{answer}" }.join("\n")
+      "Earlier in this conversation:\n#{earlier}\n\nThe visitor now writes:\n#{line}"
     end
 
     def configured_provider(provider)

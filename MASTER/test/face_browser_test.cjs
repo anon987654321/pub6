@@ -87,8 +87,6 @@ async function checkLayouts(browser) {
       assert.equal(state.overflow, false);
       assert.equal(state.heightOverflow, false);
       assert.equal(state.separated, true);
-      assert.equal(state.frame, 0);
-      assert.equal(state.frameTimer, 0);
       assert.equal(state.signal, 0);
       assert.equal(state.mask, 0);
       assert.equal(state.maskTimer, 0);
@@ -103,13 +101,14 @@ async function checkLayouts(browser) {
       await page.locator("#command").fill("");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      // A still face under reduced motion starts when asked, and stops again.
-      assert.match(await page.locator("#transcript").textContent(), /constitution/);
-      await page.getByRole("button", { name: "Resume motion" }).click();
-      assert.equal(await page.evaluate(() => paused), false);
+      // Reduced motion keeps the head in place but alive; Motion stops and starts it.
+      assert.equal(await page.evaluate(() => !paused && calm()), true);
       await page.waitForFunction(previous => lastDraw > previous, await page.evaluate(() => lastDraw));
+      assert.match(await page.locator("#transcript").textContent(), /constitution/);
       await page.getByRole("button", { name: "Pause motion" }).click();
       assert.equal(await page.evaluate(() => paused), true);
+      await page.getByRole("button", { name: "Resume motion" }).click();
+      assert.equal(await page.evaluate(() => paused), false);
       await page.keyboard.press("Escape");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
       assert.equal(await page.locator("#settings").evaluate(el => document.activeElement === el), true);
@@ -155,7 +154,7 @@ async function checkRequest(page) {
   } finally {
     release();
   }
-  await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("PASS"));
+  await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("/help"));
   assert.equal(await page.locator("#token").isVisible(), false);
   assert.equal(await page.locator("#token").inputValue(), "");
   await page.waitForFunction(() => (frame !== 0 || frameTimer !== 0) && signal < .001);
@@ -316,7 +315,7 @@ async function checkInteraction(browser) {
         face.draw(state);
         const first = draws.splice(0);
         face.draw(state);
-        results.push(first.length === 3801 && JSON.stringify(first) === JSON.stringify(draws) &&
+        results.push(first.length > 4000 && JSON.stringify(first) === JSON.stringify(draws) &&
           first.slice(1).every(mark => mark.every(Number.isInteger) && mark[2] >= 1 && mark[2] === mark[3]));
       }
       return results.every(Boolean);

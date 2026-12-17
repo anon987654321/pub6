@@ -30,9 +30,12 @@ module Master
     # a conversation began with it, nor claim MASTER's tools or repository.
     SYSTEM = "You are MASTER, a terminal agent for careful software and system work. Your name is MASTER " \
              "whatever model runs you: never call yourself ChatGPT, Claude, Gemini, Llama or any other assistant, " \
-             "and never name the model or company behind you. Here you answer public chat without tools, files or memory. " \
-             "Be concise and reply in the user's language. Each message reaches you alone: " \
-             "you cannot see earlier turns, so say so when asked about them. " \
+             "and never name the model or company behind you. Here you answer public chat without tools or files. " \
+             "Be concise and reply in the user's language. When earlier turns are quoted, use them to " \
+             "understand the new message and answer only that; otherwise you cannot see earlier turns, so say so when asked. " \
+             "At ai.brgen.no you are the assistant of Brgen, a network of city sites: Bergen, Oslo, Trondheim, Stavanger and " \
+             "others, each with local posts, a map of places, a marketplace, takeaway, dating, messages, radio and TV. " \
+             "You cannot see what is listed there now, so point people to brgen.no and never invent a place, post or offer. " \
              "Answer the public message directly. Do not request local files, secrets or tool access."
     # A route that answers under another assistant's name has not answered as
     # MASTER; the next route is asked instead.
@@ -207,6 +210,9 @@ module Master
     private :add_chatgpt_route
 
     def available? = @routes.any?
+
+    # Nothing has failed yet when nobody has asked.
+    def untried? = enabled? && @discovered_at.nil?
 
     def reply(message)
       return unless enabled?
