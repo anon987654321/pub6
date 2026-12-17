@@ -96,6 +96,39 @@ module Dilla
     @recovered ||= load_json("recovered_music.json")
   end
 
+  # The pieces dilla.html also plays: same chords, tune, drums and synth designs.
+  def mirror_data
+    @mirror_data ||= load_json("pieces.json")
+  end
+
+  def voices
+    @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"))
+  end
+
+  def piece_progressions
+    mirror_data.fetch("pieces").map do |piece|
+      steps = piece.fetch("segments").map { |segment| segment.fetch("steps") }
+      bars = steps.sum / 16
+      piece.merge("source" => "piece", "chords" => piece.fetch("segments").map { |segment| segment.fetch("symbol") },
+                  "chord_bars" => steps.map { |count| count / 16.0 }, "loop_bars" => bars, "bars" => bars,
+                  "feel" => { "swing" => piece.fetch("swing") })
+    end
+  end
+
+  # Writes data/pieces.json into dilla.html, which must work as one file with nothing beside it.
+  def mirrored_page(page)
+    data = mirror_data.slice("voices", "pieces")
+    lines = data.fetch("pieces").map { |piece| JSON.generate(piece) }
+    block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},\"pieces\":[\n#{lines.join(",\n")}\n]};\n"
+    page.sub(%r{(// pieces:begin[^\n]*\n).*?(?=// pieces:end)}m) { "#{Regexp.last_match(1)}#{block}" }
+  end
+
+  def mirror_page
+    path = File.join(ENGINE_ROOT, "dilla.html")
+    atomic_write(path, mirrored_page(File.read(path)))
+    puts "dilla: #{mirror_data.fetch('pieces').length} pieces -> #{path}"
+  end
+
   def showcase_data
     @showcase_data ||= load_json("showcase.json")
   end
@@ -112,7 +145,7 @@ module Dilla
       base = catalogue.fetch("progressions").map { |p| p.merge("source" => "engine") }
       rec = recovered.fetch("progressions").reject { |p| verified_ids.include?(p["id"]) }
                     .map { |p| p.merge("source" => "recovered") }
-      verified.concat(charts).concat(studies).concat(base).concat(rec)
+      verified.concat(charts).concat(studies).concat(base).concat(rec).concat(piece_progressions)
     end
   end
 
@@ -212,6 +245,9 @@ module Dilla
       if args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
         opts.output_at = Time.iso8601(args.shift)
       end
+    when "mirror"
+      opts.mode = :mirror
+      args.shift
     when "demo-each"
       opts.mode = :demo_each
       args.shift
@@ -335,6 +371,7 @@ module Dilla
                                                  explicitly record operator listening decision
       ruby dilla.rb reproduce TAKE.provenance.json --out replay.wav
                                                  rerender the WAV only; verify source/runtime fingerprints
+        ruby dilla.rb mirror                     write data/pieces.json into dilla.html
         ruby dilla.rb demo-each                  catalogue, one mp3 per track
       sample flip:
         SAMPLE_LOOP=rights-cleared.wav [--sample-vol 0.42] [--sample-weight 0.6] [--sample-slices 8]
@@ -363,6 +400,7 @@ module Dilla
     when :reproduce
       puts JSON.pretty_generate(reproduce_render(opts.source, out: opts.out, overwrite: opts.overwrite))
     when :list then print_list
+    when :mirror then mirror_page
     when :reference then reference(opts)
     when :concrete then render_concrete(opts)
     when :industrial_techno then render_industrial_techno(opts)
@@ -403,7 +441,7 @@ module Dilla
       "drum_patterns" => catalogue.fetch("drum_patterns").keys.reject { |k| k == "comment" },
       "groove_profiles" => catalogue.fetch("groove_profiles").keys.reject { |k| k == "comment" },
       "kits" => catalogue.fetch("kits").keys.reject { |k| k == "comment" },
-      "voices" => catalogue.fetch("voices").keys,
+      "voices" => voices.keys,
       "rigs" => catalogue.fetch("rigs").keys.reject { |k| k == "comment" },
       "styles" => %w[j_dilla flying_lotus jazz_soul funk ambient drum_and_bass noise_sound_design royksopp industrial_techno],
       "forms" => ["unchanged", *catalogue.fetch("composition_forms").keys],
@@ -1266,6 +1304,8 @@ module Dilla
     # ahead of the kick-anchored grid — exactly where the straight grid
     # sits once the kick is nudged late.
     def build_melodic(plan, loop_bars, bar_count)
+      return piece_events(bar_count) if @progress["source"] == "piece"
+
       voicer = Voicer.new(Dilla.theory)
       parsed = @progress["chords"].map { |sym| Dilla::ChordParser.parse(sym, Dilla.theory) }
       authored = Array(@progress["browser_segments"])
@@ -1291,12 +1331,95 @@ module Dilla
       out
     end
 
+    # The same note rules as dilla.html, step by step, so a battle compares sound and nothing else.
+    def piece_events(bar_count)
+      out = { chord: [], bass: [], melody: [] }
+      segments = @progress.fetch("segments")
+      tick = 0
+      index = 0
+      while tick < bar_count * 16
+        segment = segments.fetch(index % segments.length)
+        following = segments.fetch((index + 1) % segments.length)
+        steps = [segment.fetch("steps"), bar_count * 16 - tick].min
+        piece_chords(out[:chord], segment, tick, steps)
+        piece_bass(out[:bass], segment, following, tick, steps)
+        tick += steps
+        index += 1
+      end
+      piece_tune(out[:melody], bar_count * 16)
+      out.transform_values { |events| glide_marks(events) }
+    end
+
+    def piece_chords(events, segment, tick, steps)
+      voices = @progress.fetch("voices")
+      span = ->(from) { (steps - from) * @groove.sixteenth_s * 0.97 }
+      events << Event.new(tick * @groove.sixteenth_s, span.call(0), :chord, segment.fetch("pads").map { |note| note_midi(note) }, 0.5, { "voice" => voices.fetch("pads") })
+      keys = segment.fetch("keys").map { |note| note_midi(note) }
+      figure = @progress["figure"]
+      unless figure
+        events << Event.new(tick * @groove.sixteenth_s, span.call(0), :chord, keys, 0.6, {})
+        return
+      end
+      (0...steps).step(2) do |step|
+        events << Event.new((tick + step) * @groove.sixteenth_s, span.call(step), :chord, [keys.fetch(figure.fetch(step / 2))], 0.6, {})
+      end
+    end
+
+    def piece_bass(events, segment, following, tick, steps)
+      root = note_midi(segment.fetch("bass"))
+      target = note_midi(following.fetch("bass"))
+      lean = segment.fetch("steps") >= 16 && target != root ? target - 1 : root
+      steps.times do |step|
+        note = @progress["figure"] ? figured_bass(step, root) : pocket_bass(step, (tick + step) % 16, segment.fetch("steps"), root, lean)
+        next unless note
+
+        events << Event.new((tick + step) * @groove.sixteenth_s, @groove.eighth_s, :bass, note, 0.8, { "voice" => @progress.dig("voices", "bass") })
+      end
+    end
+
+    def figured_bass(step, root)
+      root if [0, 10].include?(step)
+    end
+
+    def pocket_bass(step, beat, length, root, lean)
+      return root + 7 if beat == 7
+      return root + 12 if beat == 14
+      return unless (step % 4).zero? && beat != 4
+
+      note = step == length - 4 ? lean : root
+      note unless beat == 12 && note == root
+    end
+
+    def piece_tune(events, total)
+      loop_steps = @progress.fetch("segments").sum { |segment| segment.fetch("steps") }
+      (0...total).step(loop_steps) do |start|
+        @progress.fetch("tune").each do |step, note, length|
+          next if start + step >= total
+
+          events << Event.new((start + step) * @groove.sixteenth_s, length * @groove.sixteenth_s * 0.95, :melody, note_midi(note), 0.62,
+                              { "voice" => @progress.dig("voices", "tune") })
+        end
+      end
+    end
+
+    # A mono synth glides when the next note follows closely.
+    def glide_marks(events)
+      events.each_cons(2) do |before, event|
+        next unless event.midi.is_a?(Integer) && event.time - (before.time + before.dur) < 0.35
+
+        event.meta = event.meta.merge("glide_from" => before.midi)
+      end
+      events
+    end
+
+    def note_midi(note)
+      match = /\A([A-G][#b]?)([0-8])\z/.match(note) or raise ArgumentError, "invalid authored note #{note.inspect}"
+      Dilla.theory.fetch("keys").fetch(match[1]) + (match[2].to_i + 1) * 12
+    end
+
     def authored_voicings(authored)
       authored.map do |segment|
-        segment.fetch("keys").map do |note|
-          match = /\A([A-G][#b]?)([0-8])\z/.match(note) or raise ArgumentError, "invalid authored note #{note.inspect}"
-          Dilla.theory.fetch("keys").fetch(match[1]) + (match[2].to_i + 1) * 12
-        end
+        segment.fetch("keys").map { |note| note_midi(note) }
       end
     end
 
@@ -1789,8 +1912,106 @@ module Dilla
       when "minimoog" then minimoog(midi, vel, dur_s)
       when "wurlitzer" then wurlitzer(midi, vel, dur_s)
       when "fm" then fm_glass(midi, vel, dur_s)
+      when "ladder", "analog" then subtractive(midi, vel, dur_s)
       else organ(midi, vel, dur_s)
       end
+    end
+
+    # The analogue voice dilla.html plays, from the same numbers: layered
+    # oscillators into two resonant low-passes, with glide, vibrato and drive.
+    def subtractive(midi, vel, dur_s)
+      target = midi_hz(midi)
+      origin = @voice["glide_from"] ? midi_hz(@voice["glide_from"]) : target
+      glide = [@voice.fetch("glide", 0.0).to_f, dur_s * 0.6].min
+      release = @voice.fetch("release").to_f
+      out = Array.new(((dur_s + release) * SAMPLE_RATE).to_i + 1, 0.0)
+      layers = @voice.fetch("layers").map { |wave, ratio, level, cents| [wave, ratio * 2.0**(cents / 1200.0), level, 0.0] }
+      stages = [0.54, @voice.fetch("resonance").to_f].map { |decibels| [10.0**(decibels / 20.0), 0.0, 0.0] }
+      stages.shift if @voice["type"] == "analog"
+      drive = @voice.fetch("drive", 1.0).to_f
+      coefficients = nil
+      frequency = target
+      out.length.times do |i|
+        seconds = i.to_f / SAMPLE_RATE
+        if (i % 32).zero?
+          frequency = seconds < glide ? origin * (target / origin)**(seconds / glide) : target
+          frequency *= 2.0**(@voice.fetch("sway", 0).to_f * Math.sin(2.0 * Math::PI * @voice.fetch("swayRate", 0).to_f * seconds) / 1200.0)
+          cutoff = filter_cutoff(target, vel, seconds)
+          coefficients = stages.map { |stage| lowpass_coefficients(cutoff, stage[0]) }
+        end
+        sample = Math.tanh(oscillator_sum(layers, frequency) * drive) / Math.tanh(drive)
+        stages.each_with_index do |stage, n|
+          b0, b1, a1, a2 = coefficients[n]
+          filtered = b0 * sample + stage[1]
+          stage[1] = b1 * sample - a1 * filtered + stage[2]
+          stage[2] = b0 * sample - a2 * filtered
+          sample = filtered
+        end
+        out[i] = sample * amp_envelope(seconds, dur_s, release) * vel * @voice.fetch("level").to_f
+      end
+      out
+    end
+
+    def oscillator_sum(layers, frequency)
+      layers.sum do |layer|
+        step = frequency * layer[1] / SAMPLE_RATE
+        phase = layer[3]
+        layer[3] = (phase + step) % 1.0
+        value = case layer[0]
+                when "triangle" then 4.0 * (phase - 0.5).abs - 1.0
+                when "square" then (phase < 0.5 ? 1.0 : -1.0) + edge(phase, step) - edge((phase + 0.5) % 1.0, step)
+                else 2.0 * phase - 1.0 - edge(phase, step)
+                end
+        value * layer[2]
+      end
+    end
+
+    # PolyBLEP: rounds the jump in a saw or square so it does not alias.
+    def edge(phase, step)
+      if phase < step
+        x = phase / step
+        2.0 * x - x * x - 1.0
+      elsif phase > 1.0 - step
+        x = (phase - 1.0) / step
+        x * x + 2.0 * x + 1.0
+      else
+        0.0
+      end
+    end
+
+    def filter_cutoff(target, vel, seconds)
+      if @voice["type"] == "analog"
+        rest = 900.0 + @voice.fetch("brightness").to_f * 8400.0
+        return rest unless @voice["swell"]
+        return rest * (0.4 + 0.6 * seconds / 0.9) if seconds < 0.9
+
+        return rest * (1.0 - 0.4 * [(seconds - 0.9) / 2.3, 1.0].min)
+      end
+      rest = [@voice.fetch("floor").to_f, target * @voice.fetch("hold").to_f].max
+      top = [9000.0, rest + target * @voice.fetch("sweep").to_f * (0.5 + vel * 0.5)].min
+      opening = @voice.fetch("attack").to_f * 1.5
+      return rest + (top - rest) * seconds / opening if seconds < opening
+
+      top * (rest / top)**[(seconds - opening) / @voice.fetch("decay").to_f, 1.0].min
+    end
+
+    def amp_envelope(seconds, dur_s, release)
+      attack = [@voice.fetch("attack").to_f, dur_s * 0.65].min
+      return seconds / attack if seconds < attack
+
+      sustain = @voice.fetch("sustain").to_f
+      held = [dur_s, attack + 0.01].max
+      fall = @voice["type"] == "analog" ? @voice.fetch("decay").to_f * 0.35 : held - attack
+      level = 1.0 - (1.0 - sustain) * [([seconds, held].min - attack) / [fall, 0.01].max, 1.0].min
+      seconds < held ? level : level * [1.0 - (seconds - held) / release, 0.0].max
+    end
+
+    def lowpass_coefficients(cutoff, quality)
+      omega = 2.0 * Math::PI * cutoff / SAMPLE_RATE
+      alpha = Math.sin(omega) / (2.0 * quality)
+      cosine = Math.cos(omega)
+      scale = 1.0 / (1.0 + alpha)
+      [(1.0 - cosine) * 0.5 * scale, (1.0 - cosine) * scale, -2.0 * cosine * scale, (1.0 - alpha) * scale]
     end
 
     def morph_note(midi, vel, dur_s, target_voice, amount)
@@ -3057,6 +3278,7 @@ module Dilla
     profiles = catalogue.fetch("production_profiles", {})
     style = profiles.fetch(opts.style.to_s, {})
     prog = resolve_plan_progression(opts, style, showcase)
+    style = piece_style(style, prog)
     picked = resolve_plan_instruments(opts, style)
     apply_profile_sample_loop(opts, style)
     bpm = resolve_plan_bpm(opts, style, prog)
@@ -3073,6 +3295,14 @@ module Dilla
     }
   end
 
+  # A mirrored piece names its own drums, pocket and keys, and plays no sampled record.
+  def piece_style(style, prog)
+    return style unless prog["source"] == "piece"
+
+    style.reject { |key, _| key == "sample_loop" }
+         .merge("drums" => prog["drums"], "groove_profile" => prog["groove"], "voice" => prog.dig("voices", "keys"))
+  end
+
   def resolve_plan_progression(opts, style, showcase)
     progression_ref = opts.progression || style["progression"] ||
                       (showcase && showcase["progression"]) || showcase_data.fetch("progression")
@@ -3087,7 +3317,7 @@ module Dilla
     kit_candidate = opts.kit || style["kit"] || "kit_dust"
     kit = kits.include?(kit_candidate) ? kit_candidate : "kit_dust"
     voice_candidate = opts.voice || style["voice"] || "rhodes_mark1"
-    voice = catalogue.fetch("voices").key?(voice_candidate) ? voice_candidate : "rhodes_mark1"
+    voice = voices.key?(voice_candidate) ? voice_candidate : "rhodes_mark1"
     rigs = catalogue.fetch("rigs").keys.reject { |k| k == "comment" }
     rig_candidate = opts.rig || style["rig"] || "dilla_night"
     rig = rigs.include?(rig_candidate) ? rig_candidate : "dilla_night"
@@ -3179,7 +3409,7 @@ module Dilla
     profile["spread_ms"] = (profile["spread_ms"].to_f * plan[:groove_scale]).round(2)
     groove = Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0), profile: profile, performer: performer)
     kit = catalogue.fetch("kits").fetch(plan[:kit])
-    voice = catalogue.fetch("voices").fetch(plan[:voice])
+    voice = voices.fetch(plan[:voice])
     rigs = catalogue.fetch("rigs")
     rig = rigs.fetch(plan[:rig])
     rig = rigs.fetch(rig.fetch("extends")).merge(rig) if rig.key?("extends")
@@ -3236,7 +3466,7 @@ module Dilla
     events.fetch(:chord).each do |ev|
       voicing = ev.midi; start = (ev.time * SAMPLE_RATE).round
       event_voice = (ev.meta.is_a?(Hash) && ev.meta["voice"]) || plan[:voice]
-      pan_base = catalogue.fetch("voices").fetch(event_voice).fetch("pan", 0.0).to_f
+      pan_base = voices.fetch(event_voice).fetch("pan", 0.0).to_f
       voicing.each_with_index do |midi, idx|
         spread = voicing.length <= 1 ? 0.0 : (idx.to_f / (voicing.length - 1)) * 0.44 - 0.22
         pan = (spread + pan_base).clamp(-0.7, 0.7)
@@ -3245,7 +3475,7 @@ module Dilla
     end
     events.fetch(:bass).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
-      samples = instruments.bass(ev.midi, ev.vel, ev.dur)
+      samples = ev.meta.is_a?(Hash) && ev.meta["voice"] ? render_note_samples(ev, ev.midi, :bass, plan, instruments, kit) : instruments.bass(ev.midi, ev.vel, ev.dur)
       mixer.bus(:bass).add_mono!(start, samples, 0.95, 0.95)
     end
     events.fetch(:melody).each do |ev|
@@ -3259,19 +3489,20 @@ module Dilla
   def render_note_samples(ev, midi, lane, plan, instruments, kit)
     meta = ev.meta.is_a?(Hash) ? ev.meta : {}
     voice_name = meta["voice"] || plan[:voice]
-    config = catalogue.fetch("voices").fetch(voice_name)
+    config = voices.fetch(voice_name)
     config = config.merge("brightness" => (config.fetch("brightness", 0.5).to_f + (lane == :melody ? 0.22 : 0.0)).clamp(0.0, 0.95))
+    config = config.merge("glide_from" => meta["glide_from"]) if meta["glide_from"]
     engine = (voice_name == plan[:voice] && lane != :melody) ? instruments : Instruments.new(kit, config, theory)
     target_name = meta["morph_to"]
     if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
-      engine.morph_note(midi, ev.vel, ev.dur, catalogue.fetch("voices").fetch(target_name), meta["morph_mix"])
+      engine.morph_note(midi, ev.vel, ev.dur, voices.fetch(target_name), meta["morph_mix"])
     else
       engine.chord_note(midi, ev.vel, ev.dur)
     end
   end
 
   def render_foley_events!(mixer, events, kit)
-    foley_engine = Instruments.new(kit, catalogue.fetch("voices").fetch("fm_glass"), theory)
+    foley_engine = Instruments.new(kit, voices.fetch("fm_glass"), theory)
     events.fetch(:foley, []).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
       samples = foley_engine.chord_note(ev.midi, ev.vel, ev.dur)
@@ -4719,7 +4950,7 @@ module Dilla
                 when :kick then drum_kit.kick(ev.vel)
                 when :snare then drum_kit.snare(ev.vel)
                 when :open_hat then drum_kit.hat(ev.vel, open: true)
-                when :bass then Instruments.new(kit, catalogue.fetch("voices").fetch("tape_strings"), theory).bass(ev.midi, ev.vel, ev.dur)
+                when :bass then Instruments.new(kit, voices.fetch("tape_strings"), theory).bass(ev.midi, ev.vel, ev.dur)
                 else next
                 end
       mixer.bus(ev.lane == :bass ? :bass : :drums).add_mono!((ev.time * SAMPLE_RATE).round, samples, 0.95, 0.95)
