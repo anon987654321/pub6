@@ -78,7 +78,23 @@
   }
 }
 
-// BRGEN_OLD's two black campaign slides, now one typographic gallery entrance.
+// BRGEN_OLD’s black campaign entrance and wide photographic marketplace.
+.affiliate_feed_unit--gallery {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.affiliate_feed_unit--gallery .affiliate_feed_grid {
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.affiliate_feed_unit--gallery .affiliate_feed_media {
+  aspect-ratio: 1 / 1;
+}
+
+// BRGEN_OLD’s two black campaign slides, now one typographic gallery entrance.
 .affiliate_gallery_intro {
   display: grid;
   justify-items: center;
@@ -141,6 +157,28 @@
   }
 
   .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(3n+1) .affiliate_feed_media {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+@media (min-width: 960px) {
+  .affiliate_feed_unit--gallery .affiliate_feed_grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(n) .affiliate_feed_media {
+    aspect-ratio: 1 / 1;
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(5n+1) {
+    grid-column: span 2;
+  }
+
+  .affiliate_feed_unit--gallery .affiliate_feed_tile:nth-child(5n+1) .affiliate_feed_media {
     aspect-ratio: 2 / 1;
   }
 }
