@@ -2777,6 +2777,9 @@
     --text: var(--amber-ink);
     --text-secondary: var(--amber-muted);
     --border: var(--amber-rule);
+    /* The accent's text grade: #985c84 at 70% over --text measured 6.90, so the
+       auth link ink takes this instead. See test/muted_ink_contrast_test.rb. */
+    --accent-text: #91587e;
     --accent: #985c84;
     --color-black: var(--amber-ink);
     --color-white: var(--luxury-surface);

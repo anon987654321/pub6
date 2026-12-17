@@ -193,6 +193,8 @@ body {
   :root[data-theme="light"] body.vertical_#{$v} {
     --accent: #{list.nth($c, 3)};
     --accent-ink: #{list.nth($c, 4)};
+    /* The text grade, for ink on paper rather than on the accent fill. */
+    --accent-text: #{list.nth($c, 5)};
   }
 }
 

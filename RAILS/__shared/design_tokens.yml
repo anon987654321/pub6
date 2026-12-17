@@ -1600,30 +1600,37 @@ vertical_accents:
     hover: "#1D4ED8"
     light: "#1E40AF"
     ink: "#f7f6fa"
+    text: "#1E40AF"
   tv:
     accent: "#dc635c"
     hover: "#b83a33"
     light: "#dc635c"
+    text: "#a74b46"
   dating:
     accent: "#00d4aa"
     hover: "#00b391"
     light: "#009579"
+    text: "#007660"
   takeaway:
     accent: "#e07b39"
     hover: "#c26a30"
     light: "#c26a30"
+    text: "#894b22"
   playlist:
     accent: "#12b6c4"
     hover: "#0f9aa6"
     light: "#0e8a94"
+    text: "#0c747c"
   maps:
     accent: "#5b8fd4"
     hover: "#4a7ab8"
     light: "#5585c5"
+    text: "#42689a"
   messenger:
     accent: "#6b7fd7"
     hover: "#5566c4"
     light: "#6b7fd7"
+    text: "#5262a6"
 vertical_accent_ink: "#110f19"
 scale:
   space_px: &1

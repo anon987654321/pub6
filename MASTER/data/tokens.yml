@@ -1414,13 +1414,17 @@ tokens:
     # Marketplace's blues are dark enough that the shared dark ink measured 3.67, 2.83 and 2.18:1
     # on its accent, hover and light fill; brgen's light ink reads 4.80, 6.23 and 8.11. A vertical
     # names its own `ink` only where the shared one fails on what it paints.
-    marketplace: { accent: "#2563EB", hover: "#1D4ED8", light: "#1E40AF", ink: "#f7f6fa" }
-    tv: { accent: "#dc635c", hover: "#b83a33", light: "#dc635c" }
-    dating: { accent: "#00d4aa", hover: "#00b391", light: "#009579" }
-    takeaway: { accent: "#e07b39", hover: "#c26a30", light: "#c26a30" }
-    playlist: { accent: "#12b6c4", hover: "#0f9aa6", light: "#0e8a94" }
-    maps: { accent: "#5b8fd4", hover: "#4a7ab8", light: "#5585c5" }
-    messenger: { accent: "#6b7fd7", hover: "#5566c4", light: "#6b7fd7" }
+    # `text` is the same hue darkened until the auth link ink it feeds — the
+    # light accent at 70% over --text — clears the 7.0 the frontend law set
+    # declares. Without it six verticals measured 5.12 to 5.79 on white, and
+    # leaning the mix further cannot reach 7.0 without erasing the accent.
+    marketplace: { accent: "#2563EB", hover: "#1D4ED8", light: "#1E40AF", ink: "#f7f6fa", text: "#1E40AF" }
+    tv: { accent: "#dc635c", hover: "#b83a33", light: "#dc635c", text: "#a74b46" }
+    dating: { accent: "#00d4aa", hover: "#00b391", light: "#009579", text: "#007660" }
+    takeaway: { accent: "#e07b39", hover: "#c26a30", light: "#c26a30", text: "#894b22" }
+    playlist: { accent: "#12b6c4", hover: "#0f9aa6", light: "#0e8a94", text: "#0c747c" }
+    maps: { accent: "#5b8fd4", hover: "#4a7ab8", light: "#5585c5", text: "#42689a" }
+    messenger: { accent: "#6b7fd7", hover: "#5566c4", light: "#6b7fd7", text: "#5262a6" }
   vertical_accent_ink: "#110f19"
   # The rhythm scale. Every spacing, radius, line-height and weight literal in the
   # family's stylesheets must land on a step below, or on a token that resolves to

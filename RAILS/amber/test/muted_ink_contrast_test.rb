@@ -84,4 +84,33 @@ class MutedInkContrastTest < ActiveSupport::TestCase
       assert_operator ratio, :>=, FLOOR, "dark --amber-muted #{ink} on #{surface} is #{ratio.round(2)}, under #{FLOOR}"
     end
   end
+
+  # The auth footer links take the accent at 70% over --text, so the accent's
+  # text grade is what decides whether they clear the floor. #985c84 measured
+  # 6.90 that way; the grade below is the same hue, darkened.
+  test "the auth link ink clears the floor" do
+    grade = token(light_at, "accent-text")
+    text = token(light_at, "text")
+    ink = text.nil? ? nil : mix(grade, text)
+    flunk "#{SOURCE}: no --text beside --accent-text" unless ink
+
+    ratio = contrast_ratio(ink, "#ffffff")
+    assert_operator ratio, :>=, FLOOR, "auth link ink #{ink} (#{grade} 70% over #{text}) is #{ratio.round(2)}, under #{FLOOR}"
+  end
+
+  # A token may point at another (--text: var(--amber-ink)), so follow the chain.
+  def token(from, name)
+    body = source[from..]
+    if (hex = body[/--#{Regexp.escape(name)}:\s*(#[0-9a-fA-F]{6});/, 1])
+      hex
+    elsif (ref = body[/--#{Regexp.escape(name)}:\s*var\(--([a-z0-9-]+)\)/, 1])
+      token(from, ref)
+    end
+  end
+
+  def mix(accent, text, pct = 0.7)
+    a = accent.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+    t = text.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+    "#" + a.zip(t).map { |x, y| format("%02x", (x * pct + y * (1 - pct)).round) }.join
+  end
 end
