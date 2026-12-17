@@ -1,6 +1,6 @@
 # Operator guide
 
-See [constitution.yml](constitution.yml) for governing rules and [README.md](README.md) for the quick start.
+See [constitution.yml](constitution.yml) for governing rules.
 
 [Receipt shapes](data/receipt_schema.yml) and [review evidence classes](data/review_evidence_classes.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
 
@@ -10,6 +10,43 @@ Discovery, context preflight, retries and response parsing share that budget
 within a request. An expired client request does not attest to server-side
 cancellation. Local inference may remain silent during prefill; it is not
 limited by a separate 300-second read timeout.
+
+## Start
+
+On a development machine with Ruby installed, never on vm23 for repair:
+
+```zsh
+cd MASTER
+bin/master
+ruby bin/master check MASTER
+ruby bin/master fix MASTER
+ruby bin/master status
+ruby bin/master deploy all --plan
+ruby bin/master prompt --full
+ruby bin/master law --digest
+ruby bin/master web
+rake test
+rake verify
+```
+
+For committed Rails changes, run `BASE=origin/main rake rails_lint` from
+`MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
+separate. No hosted CI or automatic dependency installation is required.
+
+Ctrl-C interrupts the native turn. Incomplete tool exchanges reset rather
+than replay; earlier writes and receipts remain. Provider cancellation
+is unproved.
+
+Bare interactive startup prefers OXLLM and FreeLLMAPI for public text.
+Free repair never installs an inference engine; authorize gateway disclosure
+or reuse the existing sandbox model through the attended relay. Free-model
+work is PR-only. Web mode requires WEBrick.
+On Android, `bin/master mobile` checks capabilities. With
+[Termux:Widget](https://github.com/termux/termux-widget) installed,
+`bin/master mobile --install-widget` creates a private foreground shortcut;
+refresh or add the widget. `--remove-widget` removes only the unchanged
+shortcut. No background startup or wake lock. On iOS, add the HTTPS web
+face to the Home Screen.
 
 ## Terminal
 

@@ -113,7 +113,7 @@ DuplicateDetector follows from that: it groups items on an exact key made from c
 material and brand, so two similar shirts that differ in any of those are not duplicates to it.
 Style sessions carry a calendar date and a status and are not video. Shop the Look ranks the
 affiliate links the owner added herself. Approved affiliate inventory supplies wardrobe,
-outfit and public offers cards from a local snapshot. See [activation](../README.md#tradedoubler-activation).
+outfit and public offers cards from a local snapshot. See [activation](../OPERATOR.md#tradedoubler-activation).
 
 ## The social side
 

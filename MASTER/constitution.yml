@@ -966,7 +966,7 @@ elaborations:
   SPARE_COMMENTS:
     statement: >-
       Keep a present-tense line for reasons code cannot reveal. Put historical
-      narrative in commits and enduring rationale in README.md. Remove
+      narrative in commits and enduring rationale in the project's guide. Remove
       punctuation-only dividers; preserve directives, meaningful explanations
       and literals.
   ENGINEERING_FIT:

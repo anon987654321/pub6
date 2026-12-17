@@ -4,7 +4,7 @@
 An intelligence that answers to written law. A face that listens, speaks and shows what it is doing.
 <!-- /about -->
 
-Rails owns routing. [MASTER](../../MASTER/README.md) owns the Ruby runtime,
+Rails owns routing. [MASTER](../../MASTER/OPERATOR.md) owns the Ruby runtime,
 access and inference. The face files serve both browser and local preview.
 
 Off-host, install the frozen bundle, run `bin/ci`, then
