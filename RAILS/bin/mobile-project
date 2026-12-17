@@ -31,6 +31,32 @@ when ["ios", ARGV[1]]
     XML
   end
   puts YAML.dump(Shared::MobileIosProject.spec(entitlements_dir: directory))
+when ["icons", ARGV[1]]
+  require "vips"
+  directory = File.expand_path(ARGV.fetch(1))
+  root = File.expand_path("..", __dir__)
+  catalog = File.join(directory, "StoreIcons.xcassets")
+  FileUtils.mkdir_p(catalog)
+  info = { author: "xcode", version: 1 }
+  File.write(File.join(catalog, "Contents.json"), JSON.pretty_generate(info: info))
+  sources = {
+    brgen: "brgen/public/tenant-icons/b.svg",
+    amber: "amber/public/icon.svg",
+  }
+  registry.store_apps.each do |app|
+    name = Shared::MobileIosProject.config_name(app)
+    iconset = File.join(catalog, "#{name}.appiconset")
+    FileUtils.mkdir_p(iconset)
+    image = Vips::Image.svgload(File.join(root, sources.fetch(app.key)), scale: 2)
+    image = image.flatten(background: [255, 255, 255]) if image.has_alpha?
+    abort "invalid app icon dimensions: #{name}" unless image.width == 1024 && image.height == 1024
+    image.pngsave(File.join(iconset, "AppIcon.png"), strip: true)
+    File.write(File.join(iconset, "Contents.json"), JSON.pretty_generate(
+      images: [{ filename: "AppIcon.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
+      info: info
+    ))
+    image.resize(0.5).pngsave(File.join(directory, "#{app.key}-play.png"), strip: true)
+  end
 when ["android"]
   puts JSON.pretty_generate(registry.store_apps.map do |app|
     {
@@ -44,5 +70,5 @@ when ["android"]
     }
   end)
 else
-  abort "usage: mobile-project ios [entitlements-directory] | android"
+  abort "usage: mobile-project ios [build-directory] | android | icons build-directory"
 end

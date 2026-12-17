@@ -54,13 +54,20 @@ listing copy and prove functionality beyond a web wrapper on devices.
 Generate native build inputs off-host:
 
 ```zsh
-ruby RAILS/bin/mobile-project ios /tmp/pub6-ios-entitlements > /tmp/pub6-ios.yml
+ruby RAILS/bin/store-listings en
+ruby RAILS/bin/store-listings nb
+ruby RAILS/bin/mobile-project icons /tmp/pub6-mobile
+ruby RAILS/bin/mobile-project ios /tmp/pub6-mobile > /tmp/pub6-ios.yml
 xcodegen generate --spec /tmp/pub6-ios.yml --project /tmp/pub6-ios
 ruby RAILS/bin/mobile-project android
 ```
 
-The iOS spec uses absolute source paths; configure the team, app icons,
-signing, capabilities and provisioning in Xcode. Its native bridge retains
+The icon exporter needs ruby-vips and libvips with SVG support. It uses the
+existing Brgen tenant mark and Amber icon, creates 1024px opaque iOS assets
+and 512px Play listing PNGs; inspect them before upload. The generated iOS
+spec includes the icon catalogue when present. Configure the team, signing,
+capabilities and provisioning in Xcode. The en/nb metadata is draft copy;
+map it to the corresponding storefront locales and review before publishing. Its native bridge retains
 the existing Brgen web event contract. Test sign-in (including external
 identity providers), media upload, sharing, deep links and notification
 delivery. Native source recovery is not App Store acceptance.

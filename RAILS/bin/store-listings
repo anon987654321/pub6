@@ -2,30 +2,47 @@
 # frozen_string_literal: true
 
 require "json"
-require "yaml"
 require_relative "../__shared/lib/shared/mobile_app_registry"
 
 registry = Shared::MobileAppRegistry
 
 copy = {
-  brgen: ["Your city, connected", "Local conversation, places, commerce, dating and music."],
-  amber: ["Your personal wardrobe", "Organise your wardrobe, plan outfits and track what you wear."],
+  brgen: {
+    "en" => ["Your city, connected", "Local conversation, places, commerce, dating and music.",
+             "Explore your city with Brgen. Join local conversations, discover places and music, browse the marketplace and connect with people nearby. Start in Bergen or choose a city from the network. Visit brgen.no on the web.",
+             "Bergen,Oslo,Stavanger,Trondheim,local,marketplace,radio,dating"],
+    "nb" => ["Byen din, samlet", "Lokale samtaler, steder, handel, dating og musikk.",
+             "Oppdag byen din med Brgen. Delta i lokale samtaler, finn steder og musikk, utforsk markedsplassen og bli kjent med folk i nærheten. Start i Bergen eller velg en by i nettverket. Du finner oss også på brgen.no.",
+             "Bergen,Oslo,Stavanger,Trondheim,lokalt,markedsplass,radio,dating"],
+  },
+  amber: {
+    "en" => ["Your personal wardrobe", "Organise your wardrobe, plan outfits and track what you wear.",
+             "Get to know the clothes you already own. Add garments to your wardrobe, put outfits together and record what you wear. Use Amber to make more of your wardrobe. Visit amber.nu on the web.",
+             "clothes,closet,outfits,style,fashion,wardrobe planner"],
+    "nb" => ["Din personlige garderobe", "Organiser garderoben, planlegg antrekk og registrer hva du bruker.",
+             "Bli kjent med klærne du allerede har. Legg plagg i garderoben, sett sammen antrekk og registrer hva du bruker. Amber hjelper deg å få mer ut av garderoben. Du finner oss også på amber.nu.",
+             "klær,antrekk,stil,mote,klesskap,garderobeplanlegger"],
+  },
 }.freeze
+
+abort "usage: store-listings [en|nb]" unless ARGV.empty? || [%w[en], %w[nb]].include?(ARGV)
+locale = ARGV.fetch(0, "en")
 
 # Search acceptance cases, not a keyword block to upload to either store.
 listings = registry.store_apps.map do |app|
-  subtitle, description = copy.fetch(app.key)
+  subtitle, description, full_description, keywords = copy.fetch(app.key).fetch(locale)
   title = "#{app.name} (#{app.host})"
-  raise ArgumentError, "store metadata exceeds limits: #{app.key}" if title.length > 30 || subtitle.length > 30 || description.length > 80
+  raise ArgumentError, "store metadata exceeds limits: #{app.key}" if title.length > 30 || subtitle.length > 30 || description.length > 80 || full_description.length > 4_000 || keywords.bytesize > 100
 
   hosts = registry.store_hosts(app)
   {
     key: app.key,
     website: app.url,
+    locale: locale,
     publication_status: "unverified",
     submission_gate: "native_build_and_review",
-    apple: { name: title, subtitle: subtitle, bundle_id: app.ios_bundle_id },
-    google: { name: title, short_description: description, package: app.android_package },
+    apple: { name: title, subtitle: subtitle, description: full_description, keywords: keywords, bundle_id: app.ios_bundle_id },
+    google: { name: title, short_description: description, description: full_description, package: app.android_package },
     search_queries: ([app.name, app.host, app.url] + hosts.flat_map { |host| [host, "https://#{host}", "https://#{host}/"] }).uniq,
   }
 end

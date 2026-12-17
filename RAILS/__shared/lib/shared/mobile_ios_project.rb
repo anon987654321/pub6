@@ -26,10 +26,13 @@ module Shared
     # One application target; each registry app is a build configuration of it.
     def target(apps, entitlements_dir: nil)
       native = File.expand_path("../../../../MASTER/tools/rails/native", __dir__)
+      sources = [{ "path" => File.join(native, "Pub5MobileApp.swift") }]
+      assets = File.join(entitlements_dir, "StoreIcons.xcassets") if entitlements_dir
+      sources << { "path" => assets } if assets && File.directory?(assets)
       {
         "type" => "application",
         "platform" => "iOS",
-        "sources" => [{ "path" => File.join(native, "Pub5MobileApp.swift") }],
+        "sources" => sources,
         "settings" => {
           "base" => {
             "SWIFT_VERSION" => "5.0",
@@ -58,6 +61,8 @@ module Shared
       }
       if entitlements_dir
         settings["CODE_SIGN_ENTITLEMENTS"] = File.join(entitlements_dir, "#{app.key}.entitlements")
+        assets = File.join(entitlements_dir, "StoreIcons.xcassets", "#{config_name(app)}.appiconset")
+        settings["ASSETCATALOG_COMPILER_APPICON_NAME"] = config_name(app) if File.directory?(assets)
       end
       settings
     end

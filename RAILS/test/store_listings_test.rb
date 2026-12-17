@@ -31,6 +31,26 @@ class StoreListingsTest < Minitest::Test
     end
   end
 
+  def test_localized_copy_is_complete_and_bounded
+    script = File.expand_path("../bin/store-listings", __dir__)
+    %w[en nb].each do |locale|
+      output, error, status = Open3.capture3(RbConfig.ruby, script, locale)
+      assert status.success?, error
+      JSON.parse(output).each do |row|
+        assert_equal locale, row.fetch("locale")
+        apple = row.fetch("apple")
+        google = row.fetch("google")
+        assert_operator apple.fetch("keywords").bytesize, :<=, 100
+        assert_operator apple.fetch("subtitle").length, :<=, 30
+        assert_operator google.fetch("short_description").length, :<=, 80
+        assert_operator google.fetch("description").length, :<=, 4_000
+        assert_includes google.fetch("description"), row.fetch("website").delete_prefix("https://").delete_suffix("/")
+      end
+    end
+    output, _error, status = Open3.capture3(RbConfig.ruby, script, "xx")
+    refute status.success?, output
+  end
+
   def test_city_and_vertical_searches_do_not_create_clone_listings
     assert_includes @listings.fetch("brgen").fetch("search_queries"), "oshlo.no"
     assert_includes @listings.fetch("brgen").fetch("search_queries"), "markedsplass.oshlo.no"
