@@ -5,4 +5,5 @@ nb:
       one: "%{name} avhenger av %{count} pakke (dybde %{depth})."
       other: "%{name} avhenger av %{count} pakker (dybde %{depth})."
     graph_description: "Valgfri oversikt over registrerte avhengighetsstier."
-    graph_truncated: "Begrenset til %{nodes} pakker og %{depth} nivåer; hele avhengighetstreet er fortsatt tilgjengelig ovenfor."
+    graph_truncated: "Begrenset til %{nodes} pakker og %{depth} nivåer. Åpne pakkesidene for flere avhengigheter."
+    tree_truncated: "Forhåndsvisningen er begrenset til %{nodes} oppføringer og %{depth} nivåer. Åpne pakkesidene for flere avhengigheter."

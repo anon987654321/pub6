@@ -16,6 +16,45 @@ class DependencyTreeTest < ActiveSupport::TestCase
     assert tree.first[:children].is_a?(Array)
   end
 
+  test "tree_for bounds rendered rows in a dense dependency graph" do
+    platform = platforms(:openbsd)
+    category = Category.create!(platform:, name: "fan", slug: "fan")
+    ports = Array.new(9) do |index|
+      Port.create!(platform:, category:, name: "fan#{index}", pkgpath: "fan/fan#{index}", version: "1")
+    end
+    ports.drop(1).each do |child|
+      Dependency.create!(port: ports.first, depends_on: child, dep_type: "run")
+      ports.drop(1).each do |other|
+        Dependency.create!(port: child, depends_on: other, dep_type: "run") unless other == child
+      end
+    end
+
+    budget = { remaining: Dependency::MAX_GRAPH_NODES, truncated: false }
+    tree = Dependency.tree_for(ports.first, budget:)
+    assert_equal 8, tree.size
+    assert_equal Dependency::MAX_GRAPH_NODES, tree_size(tree)
+    assert budget[:truncated]
+  end
+
+  test "tree_for distinguishes a full preview from an omitted row" do
+    platform = platforms(:openbsd)
+    category = Category.create!(platform:, name: "wide", slug: "wide")
+    root = Port.create!(platform:, category:, name: "root", pkgpath: "wide/root", version: "1")
+    children = Array.new(3) do |index|
+      Port.create!(platform:, category:, name: "leaf#{index}", pkgpath: "wide/leaf#{index}", version: "1")
+    end
+    children.first(2).each { |child| Dependency.create!(port: root, depends_on: child, dep_type: "run") }
+    exact = { remaining: 2, truncated: false }
+    assert_equal 2, tree_size(Dependency.tree_for(root, budget: exact))
+    refute exact[:truncated]
+    Dependency.create!(port: root, depends_on: children.last, dep_type: "run")
+    limited = { remaining: 2, truncated: false }
+    assert_equal 2, tree_size(Dependency.tree_for(root, budget: limited))
+    assert limited[:truncated]
+  end
+
+  def tree_size(tree) = tree.sum { |node| 1 + tree_size(node[:children]) }
+
   test "tree_for terminates on cyclic dependencies" do
     platform = platforms(:openbsd)
     category = Category.create!(platform:, name: "cycle", slug: "cycle", description: "cycle")

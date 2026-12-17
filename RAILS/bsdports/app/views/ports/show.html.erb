@@ -70,7 +70,7 @@
     </ul>
   <% end %>
 
-  <%= render "ports/dependency_tree", tree: @dependency_tree, heading: t("ports.tree_heading") %>
+  <%= render "ports/dependency_tree", tree: @dependency_tree, heading: t("ports.tree_heading"), truncated: @dependency_tree_truncated %>
 
   <% if @rdeps.any? %>
     <%= tag.h2 t("ports.required_by_count", count: @rdeps_count), id: "required-by" %>
