@@ -148,7 +148,7 @@ Channels, videos, episodes, subscriptions and timed notes. Rank recorded watch t
 
 ## Architecture
 
-Signed-in readers with no follows get their own timeline plus ranked public posts
+Signed-in readers with no follows get their own timeline plus ranked posts they can see
 from their city in Following. The page labels the fallback, and readers with
 follows keep their usual timeline. The feed keeps block, removal, city and
 private-community restrictions. From the Brgen root, run
