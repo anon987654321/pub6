@@ -210,7 +210,7 @@ document.documentElement.addEventListener("pointerleave", centerGaze);
 window.addEventListener("blur", centerGaze);
 let mask = 0, maskStarted = null, maskTimer = 0, lowPower = false;
 const maskInterval = 90000;
-let microphoneBusy = false, cameraBusy = false, turnBusy = false, mediaGeneration = 0;
+let microphoneBusy = false, cameraBusy = false, turnBusy = false, mediaGeneration = 0, microphoneGeneration = 0;
 // The prompt says where text goes, as bin/master's does, and marks a refusal or failure.
 function showPrompt(result) {
   const failed = result.status === "FAIL" || result.status === "REFUSED";
@@ -333,6 +333,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function stopMic() {
+  microphoneGeneration++;
   speech.setHandsFree(false);
   speech.stopRecognition();
   micStream?.getTracks().forEach(track => track.stop());
@@ -359,30 +360,31 @@ function stopCamera() {
 }
 function releaseMedia() { mediaGeneration++; stopMic(); stopCamera(); speech.stop(); }
 mic.addEventListener("click", () => {
-  preferences.voice = !micStream;
+  preferences.voice = !(micStream || microphoneBusy);
   savePreferences();
-  if (micStream) { stopMic(); note("Microphone off."); } else openMic();
+  if (!preferences.voice) { stopMic(); note("Microphone off."); } else openMic();
 });
 // A visitor who has allowed the microphone and not turned voice off is
 // listened to without a press, as the label shows.
 async function resumeVoice() {
   if (!preferences.voice || micStream || !navigator.permissions?.query) return;
+  const generation = microphoneGeneration;
   const permission = await navigator.permissions.query({ name: "microphone" }).catch(() => null);
-  if (permission?.state === "granted") openMic();
+  if (generation === microphoneGeneration && preferences.voice && !document.hidden && permission?.state === "granted") openMic();
 }
 async function openMic() {
-  if (embedded || microphoneBusy || micStream) return;
+  if (embedded || document.hidden || microphoneBusy || micStream) return;
   microphoneBusy = true;
-  const generation = mediaGeneration;
+  const generation = ++microphoneGeneration;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (generation !== mediaGeneration || document.hidden) { stream.getTracks().forEach(track => track.stop()); return; }
+    if (generation !== microphoneGeneration || document.hidden) { stream.getTracks().forEach(track => track.stop()); return; }
     micStream = stream;
     activity();
     audio = new AudioContext();
     // Without a gesture the browser may hold this back; listening goes on.
     audio.resume().catch(() => {});
-    if (generation !== mediaGeneration || document.hidden || !audio) return;
+    if (generation !== microphoneGeneration || document.hidden || !audio) return;
     analyser = audio.createAnalyser();
     analyser.fftSize = 256;
     audio.createMediaStreamSource(micStream).connect(analyser);
@@ -397,8 +399,9 @@ async function openMic() {
     note("Microphone active. Audio stays on this device; recognized text is sent." +
       (speech.enabled() ? "" : " No local voice, so replies are shown only."));
     if (connected && ready && !turnBusy && !await speech.listen()) stopMic();
-  } catch (error) { stopMic(); note("Microphone unavailable: " + error.message); }
-  finally { microphoneBusy = false; }
+  } catch (error) {
+    if (generation === microphoneGeneration) { stopMic(); note("Microphone unavailable: " + error.message); }
+  } finally { microphoneBusy = false; }
 }
 cam.addEventListener("click", async () => {
   if (embedded || cameraBusy) return;

@@ -305,6 +305,34 @@ async function checkInteraction(browser) {
     await page.waitForFunction(() => calm() && mask === 0 && maskStarted === null && maskTimer === 0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForFunction(() => !calm());
+    // A pending voice lookup must not resurrect cancelled or superseded speech.
+    const speechRace = await page.evaluate(async () => {
+      const queued = [], callbacks = [];
+      let voices = [], loaded, words = 0;
+      const synthesis = {
+        getVoices: () => voices,
+        addEventListener: (_name, callback) => { loaded = callback; },
+        cancel: () => {},
+        speak: utterance => queued.push(utterance)
+      };
+      const engine = localSpeech({
+        speechSynthesis: synthesis,
+        SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
+      }, () => {}, () => {}, "en-US", () => words++);
+      const stale = engine.speak("stale", () => callbacks.push("stale"));
+      engine.stop();
+      voices = [{ name: "Local", lang: "en-US", localService: true }];
+      loaded();
+      await stale;
+      await engine.speak("old", () => callbacks.push("old"));
+      await engine.speak("new", () => callbacks.push("new"));
+      queued[0].onboundary({ name: "word" });
+      queued[0].onend();
+      queued[1].onboundary({ name: "word" });
+      queued[1].onend();
+      return { queued: queued.map(item => item.text), callbacks, words, busy: engine.busy() };
+    });
+    assert.deepEqual(speechRace, { queued: ["old", "new"], callbacks: ["new"], words: 1, busy: false });
     // Exercise the real Canvas2D rasterizer at the browser backing resolution.
     const stipple = await page.evaluate(() => {
       const results = [];

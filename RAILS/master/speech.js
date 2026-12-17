@@ -46,13 +46,19 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   async function speak(text, done = () => {}) {
     let finished = false;
     const turn = ++reply;
-    const finish = () => { if (!finished) { finished = true; if (turn === reply) busy = false; done(); } };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (turn !== reply) return;
+      busy = false;
+      done();
+    };
     if (!enabled || !text?.trim()) { finish(); return; }
     // Set before any voice is found, so the microphone never hears the reply.
     busy = true;
     const selected = await settledVoice();
+    if (turn !== reply || !enabled) return;
     if (!selected) { enabled = false; note("No installed local " + languageName() + " voice, so replies are shown only."); finish(); return; }
-    if (!enabled) { finish(); return; }
     synthesis.cancel();
     // Split at whitespace without dropping any content, including long words.
     const parts = text.match(/[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
@@ -61,8 +67,13 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       const utterance = new environment.SpeechSynthesisUtterance(part);
       utterance.voice = selected;
       utterance.lang = selected.lang;
-      utterance.onerror = event => { note("Speech stopped: " + event.error); finish(); };
-      utterance.onboundary = event => { if (event.name !== "sentence") onWord(); };
+      utterance.onerror = event => {
+        if (turn !== reply || finished) return;
+        note("Speech stopped: " + event.error);
+        finish();
+        synthesis.cancel();
+      };
+      utterance.onboundary = event => { if (turn === reply && !finished && event.name !== "sentence") onWord(); };
       if (index === parts.length - 1) utterance.onend = finish;
       synthesis.speak(utterance);
     });
