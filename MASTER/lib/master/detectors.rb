@@ -304,7 +304,8 @@ module Master
       value.split.uniq.filter_map do |word|
         next unless word.include?("-")
         # Exact Swiper API classes are library contracts, not authored names.
-        next if %w[swiper-wrapper swiper-slide swiper-button-next swiper-button-prev swiper-pagination swiper-scrollbar].include?(word)
+        next if %w[swiper-wrapper swiper-slide swiper-button-next swiper-button-prev swiper-pagination
+                   swiper-scrollbar swiper-no-mousewheel].include?(word)
 
         [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
       end

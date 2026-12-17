@@ -162,6 +162,7 @@ class TestLaws < Minitest::Test
     refute_empty css.check("a.scss", source.sub("css_important", "STRICT_SHELL"))
     markup = Master::Law::REGISTRY.fetch("markup_class_names")
     assert_empty markup.check("view.html", '<div class="swiper-wrapper swiper-slide"></div>')
+    assert_empty markup.check("view.html", '<div class="swiper-no-mousewheel"></div>')
     refute_empty markup.check("view.html", '<div class="swiper-custom"></div>')
   end
 
