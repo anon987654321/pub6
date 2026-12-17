@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Postpro
-  # Read-only DNG camera profile decoder. No colour transform is implied.
+  # Read-only DNG profile decoder and opt-in experimental display transform.
   class DCP
     class Error < StandardError; end
 
@@ -145,10 +145,13 @@ module Postpro
 
     # Experimental, display-referred look-only transform. The caller must
     # supply normalized encoded sRGB, not raw sensor values or arbitrary ICC
-    # data. Neither camera matrices, exposure ramp nor tone curves are applied.
+    # data. Camera matrices and exposure ramp are not applied. The optional
+    # shape-preserving tone spline is an experiment, not Adobe spline parity.
     # Reference: Adobe DNG SDK dng_render.cpp / dng_reference.cpp.
-    def look_transform(gamut:)
-      raise Error, "gamut policy must be :reject or :clip" unless [:reject, :clip].include?(gamut)
+    def look_transform(gamut:, tone: :none)
+      raise Error, "unsupported gamut policy" unless [:reject, :clip, :compress].include?(gamut)
+      raise Error, "unsupported tone policy" unless [:none, :spline].include?(tone)
+      curve = tone == :spline ? self.class.tone_spline(tone_curve) : nil
       data = table(:look)
       raise Error, "missing look table" unless data
       space = data.fetch(:dimensions).last == 1 ? :linear : encoding(:look)
@@ -157,14 +160,117 @@ module Postpro
         h, s, v = self.class.rgb_to_hsv(working)
         encoded = self.class.value_coordinate(v, encoding: space)
         shift, saturation_scale, value_scale = self.class.sample(data, hue: h, saturation: s, value: encoded)
-        adjusted = (encoded * value_scale).clamp(0.0, 1.0)
+        scaled_value = encoded * value_scale
+        scaled_saturation = s * saturation_scale
+        limited = scaled_value > 1 || scaled_saturation > 1
+        adjusted = scaled_value.clamp(0.0, 1.0)
         value = space == :srgb ? self.class.decode_srgb(adjusted) : adjusted
-        changed = self.class.hsv_to_rgb(h + shift, (s * saturation_scale).clamp(0.0, 1.0), value)
+        changed = self.class.hsv_to_rgb(h + shift, scaled_saturation.clamp(0.0, 1.0), value)
+        changed = self.class.tone_rgb(changed, curve) if curve
         linear = self.class.multiply(PROPHOTO_TO_SRGB, changed)
-        clipped = linear.any? { |channel| channel < -GAMUT_EPSILON || channel > 1 + GAMUT_EPSILON }
-        raise Error, "look result outside sRGB gamut" if clipped && gamut == :reject
-        { rgb: linear.map { |channel| self.class.value_coordinate(channel.clamp(0.0, 1.0), encoding: :srgb) }, clipped: }
+        outside = !self.class.in_gamut?(linear)
+        raise Error, "look result outside sRGB gamut" if outside && gamut == :reject
+        compressed = outside && gamut == :compress
+        linear = self.class.compress_gamut(linear) if compressed
+        { rgb: linear.map { |channel| self.class.value_coordinate(channel.clamp(0.0, 1.0), encoding: :srgb) },
+          clipped: outside && gamut == :clip, compressed:, limited: }
       end
+    end
+
+    # Monotone piecewise cubic Hermite interpolation. Interior tangents use
+    # the weighted harmonic mean; endpoint tangents use the adjacent secant.
+    # Flat or turning intervals get zero tangents. No overshoot of knots.
+    def self.tone_spline(points)
+      raise Error, "missing tone curve" unless points && points.length >= 2
+      points = points.map { |x, y| [unit(x), unit(y)] }
+      widths = points.each_cons(2).map { |a, b| b[0] - a[0] }
+      raise Error, "invalid spline knots" unless widths.all?(&:positive?)
+      slopes = points.each_cons(2).zip(widths).map { |(a, b), width| (b[1] - a[1]) / width }
+      tangents = [slopes.first]
+      slopes.each_cons(2).with_index do |(left, right), index|
+        w1 = 2 * widths[index + 1] + widths[index]
+        w2 = widths[index + 1] + 2 * widths[index]
+        tangents << (left * right <= 0 ? 0.0 : (w1 + w2) / (w1 / left + w2 / right))
+      end
+      tangents << slopes.last
+      lambda do |input|
+        x = unit(input)
+        next points.first.last if x <= points.first.first
+        next points.last.last if x >= points.last.first
+        i = points.bsearch_index { |knot, _| knot >= x } - 1
+        x0, y0 = points[i]
+        y1 = points[i + 1][1]
+        width = widths[i]
+        t = (x - x0) / width
+        y = (2 * t**3 - 3 * t**2 + 1) * y0 + (t**3 - 2 * t**2 + t) * width * tangents[i] +
+            (-2 * t**3 + 3 * t**2) * y1 + (t**3 - t**2) * width * tangents[i + 1]
+        y.clamp(*[y0, y1].minmax)
+      end
+    end
+
+    # Map the dark and bright channels, then preserve the intermediate
+    # channel's relative position. Neutral pixels stay neutral.
+    def self.tone_rgb(rgb, curve)
+      lo, hi = rgb.minmax
+      low = curve.call(lo)
+      return [low] * 3 if hi == lo
+      high = curve.call(hi)
+      rgb.map { |channel| low + (high - low) * (channel - lo) / (hi - lo) }
+    end
+
+    def self.in_gamut?(rgb)
+      rgb.all? { |channel| channel.finite? && channel.between?(-GAMUT_EPSILON, 1 + GAMUT_EPSILON) }
+    end
+
+    # Oklab matrices: Björn Ottosson, 2020. Signed cube roots are needed for
+    # extended linear RGB, including negative channels outside sRGB.
+    def self.oklab(rgb)
+      l, m, s = multiply([
+        [0.4122214708, 0.5363325363, 0.0514459929],
+        [0.2119034982, 0.6806995451, 0.1073969566],
+        [0.0883024619, 0.2817188376, 0.6299787005]
+      ], rgb).map { |v| Math.cbrt(v) }
+      multiply([
+        [0.2104542553, 0.7936177850, -0.0040720468],
+        [1.9779984951, -2.4285922050, 0.4505937099],
+        [0.0259040371, 0.7827717662, -0.8086757660]
+      ], [l, m, s])
+    end
+
+    def self.oklab_to_linear(lab)
+      l, m, s = multiply([
+        [1, 0.3963377774, 0.2158037573],
+        [1, -0.1055613458, -0.0638541728],
+        [1, -0.0894841775, -1.2914855480]
+      ], lab).map { |v| v**3 }
+      multiply([
+        [4.0767416621, -3.3077115913, 0.2309699292],
+        [-1.2684380046, 2.6097574011, -0.3413193965],
+        [-0.0041960863, -0.7034186147, 1.7076147010]
+      ], [l, m, s])
+    end
+
+    # Constant Oklab lightness and hue, reducing only chroma. This is a
+    # bounded chroma search, not the full CSS local-MINDE algorithm.
+    def self.compress_gamut(rgb)
+      raise Error, "nonfinite colour" unless rgb.length == 3 && rgb.all?(&:finite?)
+      return rgb if in_gamut?(rgb)
+      l, a, b = oklab(rgb)
+      return [0.0] * 3 if l <= 0
+      return [1.0] * 3 if l >= 1
+      low, high = 0.0, 1.0
+      best = [l**3] * 3
+      24.times do
+        mid = (low + high) * 0.5
+        trial = oklab_to_linear([l, a * mid, b * mid])
+        if trial.all? { |v| v.between?(0.0, 1.0) }
+          low = mid
+          best = trial
+        else
+          high = mid
+        end
+      end
+      best
     end
 
     def self.decode_srgb(value)

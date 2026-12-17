@@ -160,4 +160,59 @@ class TestPostproDCP < Minitest::Test
     assert_equal [120, 1, 1], DCP.rgb_to_hsv([0, 1, 0])
     assert_equal [0, 0, 0.5], DCP.rgb_to_hsv([0.5] * 3)
   end
+  def test_spline_interpolates_knots_without_overshoot
+    points = [[0, 0], [0.1, 0.4], [0.3, 0.4], [0.6, 0.7], [1, 1]]
+    curve = DCP.tone_spline(points)
+    points.each { |x, y| assert_in_delta y, curve.call(x), 1e-12 }
+    samples = (0..1000).map { |i| curve.call(i / 1000.0) }
+    assert samples.each_cons(2).all? { |a, b| b >= a - 1e-12 }
+    assert samples.all? { |v| v.between?(0, 1) }
+    assert_raises(DCP::Error) { DCP.tone_spline([[0, 0], [0, 1]]) }
+    assert_raises(DCP::Error) { DCP.tone_spline(nil) }
+  end
+
+  def test_turning_spline_and_identity
+    curve = DCP.tone_spline([[0, 0], [0.25, 0.9], [0.5, 0.2], [1, 0.8]])
+    [[0, 0.25, 0, 0.9], [0.25, 0.5, 0.2, 0.9], [0.5, 1, 0.2, 0.8]].each do |x0, x1, lo, hi|
+      101.times { |i| assert curve.call(x0 + (x1 - x0) * i / 100).between?(lo, hi) }
+    end
+    identity = DCP.tone_spline([[0, 0], [0.4, 0.4], [1, 1]])
+    101.times { |i| assert_in_delta i / 100.0, identity.call(i / 100.0), 1e-12 }
+  end
+
+  def test_tone_preserves_relative_channel_position
+    curve = DCP.tone_spline([[0, 0], [0.5, 0.25], [1, 1]])
+    assert_equal [0.25] * 3, DCP.tone_rgb([0.5] * 3, curve)
+    r, g, b = DCP.tone_rgb([0.2, 0.4, 0.6], curve)
+    assert_in_delta 0.5, (g - r) / (b - r), 1e-12
+  end
+
+  def test_oklab_reference_and_gamut_compression
+    expected = [0.62795536, 0.22486306, 0.12584630]
+    expected.zip(DCP.oklab([1, 0, 0])).each { |a, b| assert_in_delta a, b, 1e-7 }
+    input = [1.2, 0.2, -0.1]
+    mapped = DCP.compress_gamut(input)
+    assert mapped.all? { |v| v.between?(0, 1) }
+    l, a, b = DCP.oklab(input)
+    ml, ma, mb = DCP.oklab(mapped)
+    assert_in_delta l, ml, 1e-6
+    assert_in_delta Math.atan2(b, a), Math.atan2(mb, ma), 1e-6
+    assert Math.hypot(ma, mb) < Math.hypot(a, b)
+    assert_equal [0.1, 0.2, 0.3], DCP.compress_gamut([0.1, 0.2, 0.3])
+  end
+
+  def test_experimental_transform_reports_compression_and_tone
+    data = [[50981, 4, [1, 2, 1]], [50982, 11, [0, 2, 1] * 2], [50940, 11, [0, 0, 0.5, 0.25, 1, 1]]]
+    dcp = DCP.new(profile(data))
+    output = dcp.look_transform(gamut: :compress).call([1, 0, 0])
+    assert output.fetch(:compressed)
+    refute output.fetch(:clipped)
+    assert output.fetch(:rgb).all? { |v| v.between?(0, 1) }
+    untreated = dcp.look_transform(gamut: :compress).call([0.5] * 3).fetch(:rgb)
+    toned = dcp.look_transform(gamut: :compress, tone: :spline).call([0.5] * 3).fetch(:rgb)
+    assert toned.first < untreated.first
+    toned.each { |v| assert_in_delta toned.first, v, 1e-6 }
+    assert_raises(DCP::Error) { dcp.look_transform(gamut: :compress, tone: :unknown) }
+  end
+
 end
