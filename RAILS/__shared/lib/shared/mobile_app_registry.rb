@@ -14,7 +14,8 @@ module Shared
       :android_package,
       :android_certificate_env,
       :ios_bundle_id,
-      :ios_team_id_env
+      :ios_team_id_env,
+      :store
     )
 
     ROOT = File.expand_path("../../..", __dir__)
@@ -36,11 +37,14 @@ module Shared
             raw.fetch("android").fetch("package"),
             raw.fetch("android").fetch("certificate_env"),
             raw.fetch("ios").fetch("bundle_id"),
-            raw.fetch("ios").fetch("team_id_env")
+            raw.fetch("ios").fetch("team_id_env"),
+            raw.fetch("store", false) == true
           )
         end
       end.freeze
     end
+
+    def store_apps = all.select(&:store)
 
     def for_host(host)
       normalized = host.to_s.downcase.split(":", 2).first.to_s.delete_suffix(".")

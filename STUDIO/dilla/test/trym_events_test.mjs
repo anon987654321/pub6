@@ -371,3 +371,16 @@ assert(rejected&&active===original,"restore live context on rejected scheduling"
 return "native offline context: PASS";
 })();
 `);console.log(await nativeOfflineTest(assert));
+
+const factorySongTest=new Function("assert",extract("function resetFactorySong(","function prepareFactorySong(")+`
+const LANES=["k","s","c","h","o","b","keys","p"],DRUM_LANES=LANES.slice(0,5);
+const state={song:false,tick:1800,idx:8,scenePlan:{},queuedScene:2,songEndAt:99,stepCount:64,bank:3,laneLengths:{b:7,h:5},muteState:{b:1,h:1},visualQueue:[1]};
+const seq=Object.fromEntries(LANES.map(l=>[l,[{off:true,note:"F2"}]]));
+resetFactorySong(state,seq,l=>l==="bass");
+assert(state.song&&state.tick===-1&&state.idx===-1&&state.scenePlan===null&&state.songEndAt===null&&state.visualQueue.length===0,"factory song starts at beginning");
+assert(state.muteState.b===1&&state.laneLengths.b===7&&seq.b[0].off,"locked bass preserved");
+assert(state.muteState.h===0&&state.laneLengths.h===undefined&&seq.h.length===64&&!seq.h[0].off,"unlocked lanes restored");
+resetFactorySong(state,seq,()=>false);
+assert(state.stepCount===16&&state.muteState.b===0&&!seq.b[0].off,"unlocked factory preset is complete");
+return "factory song reset and locks: PASS";
+`);console.log(factorySongTest(assert));

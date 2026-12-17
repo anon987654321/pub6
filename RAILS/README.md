@@ -37,13 +37,18 @@ domain search acceptance cases. This is a draft, not a submission or a
 claim of availability. City aliases derive from owned domains and the
 city catalogue; they do not create separate city apps.
 
-Start with Brgen and Amber. Keep the PWAs available on the web. Use Android
-Trusted Web Activities with verified Digital Asset Links. The recovered
-iOS shell supports native sharing, universal links and APNs; prove these
-on devices and assess functionality beyond a web wrapper before review.
-Review each vertical for genuinely distinct utility before submitting it;
-both stores reject repetitive apps. BSDPorts and MASTER need native
-identities and builds. Localise and verify listing copy before submission.
+Publish only Brgen (brgen.no) and Amber (amber.nu) to both stores.
+Brgen's city domains and verticals belong to the Brgen listing, not to
+separate apps. BSDPorts and MASTER remain web-only. The store admission
+flag in apps.yml governs both native build exports and listing drafts.
+Legacy vertical package identities and their association contracts remain
+for compatibility; they are not candidates for submission.
+
+Keep all PWAs available. Use Android Trusted Web Activities with verified
+Digital Asset Links. The recovered iOS shell supports native sharing,
+universal links and APNs. Its current navigation remains origin-scoped;
+verify cross-origin city and vertical journeys before submission. Localise
+listing copy and prove functionality beyond a web wrapper on devices.
 
 Generate native build inputs off-host:
 
