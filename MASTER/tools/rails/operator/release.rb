@@ -267,10 +267,27 @@ module Deploy
         raise Failure, "HEAD #{sha} is not origin/main"
       end
 
-      dirty = git("status", "--porcelain=v1", "--", @app.deploy_root, "RAILS/__shared", "MASTER")
+      dirty = git("status", "--porcelain=v1", "--", @app.deploy_root, "RAILS/__shared", "MASTER", *trym_sources)
       raise Failure, "uncommitted changes in the release scope:\n#{dirty}" unless dirty.empty?
 
       sha
+    end
+
+    def trym_sources
+      return [] unless @app.name == "amber"
+
+      %w[trym/trym.html trym/sw.js trym/manifest.webmanifest trym/icon.svg trym/icon-maskable.svg data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
+    end
+
+    def package_trym!(out)
+      return if trym_sources.empty?
+
+      root = File.join(app_dir, "trym_public")
+      trym_sources.each do |path|
+        destination = File.join(root, path.delete_prefix("STUDIO/dilla/"))
+        FileUtils.mkdir_p(File.dirname(destination))
+        FileUtils.cp(File.join(out, path), destination)
+      end
     end
 
     def build
@@ -278,8 +295,9 @@ module Deploy
       FileUtils.mkdir_p(out)
       # Written to files: a pipeline reports only its last command, so a failed
       # git archive would pass as an empty or short release.
-      sh!("export", "git", "-C", @root, "archive", "-o", "#{@work}/export.tar", @sha, @app.deploy_root, "RAILS/__shared")
+      sh!("export", "git", "-C", @root, "archive", "-o", "#{@work}/export.tar", @sha, @app.deploy_root, "RAILS/__shared", *trym_sources)
       sh!("export", "tar", "-xf", "#{@work}/export.tar", "-C", out)
+      package_trym!(out)
       env = build_env
       sh!("sass", "bin/rails", "dartsass:build", env:, chdir: app_dir)
       sh!("precompile", "bin/rails", "assets:precompile", env:, chdir: app_dir)
@@ -335,6 +353,14 @@ module Deploy
 
         status, _, location = local_get(port, "/", host: host)
         raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location, [@app.domain, *@cutover_hosts])
+      end
+      unless trym_sources.empty?
+        host = "trym.amber.nu"
+        %w[/ /trym.html /sw.js /manifest.webmanifest /icon.svg /icon-maskable.svg /data/dilla.json /up].each do |path|
+          raise Failure, "boot: TRYM #{path} unavailable" unless local_get(port, path, host:).first == 200
+        end
+        raise Failure, "boot: TRYM exposes Amber routes" unless local_get(port, "/items", host:).first == 404
+        raise Failure, "boot: TRYM page mismatch" unless local_get(port, "/", host:)[1].include?("TRYM3000")
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
     end

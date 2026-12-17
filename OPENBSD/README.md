@@ -119,6 +119,18 @@ substitutes for the release acceptance checks. Inspect local mail through
 the mapped user's Maildir and native mail client; never expose mail or keys
 in deployment logs.
 
+## TRYM3000
+
+`https://trym.amber.nu/` serves the standalone studio and its PWA assets.
+The Amber release packages the exact pinned STUDIO files off-host. Only
+explicit static paths and `/up` are admitted on the TRYM origin; wardrobe
+routes and sessions are not exposed there. No new service or public port.
+
+The existing Amber certificate gains `trym.amber.nu` as a SAN. The guarded
+manual redeploy verifies DNS and HTTP-01 before renewing the certificate;
+relayd uses renewal-safe keypair links. Native and public acceptance still
+require a successful release. Never copy the STUDIO tree onto vm23.
+
 ## DNS admission
 
 Only the fourteen active Slave-DNS domains confirmed on 2026-12-10 are
@@ -131,7 +143,9 @@ Repurchase requires fresh registrar confirmation and ordinary DNS admission.
 cities derive from the city catalogue minus active registrations.
 The mirror contains native NSD, ACME and relayd configuration, not generators.
 Every Brgen city host routes to the same app and resolves its own City tenant.
-Amber uses amber.nu only. BSDports uses bsdports.org and bsdports.net.
+Amber uses amber.nu; trym.amber.nu serves TRYM3000 through the same Falcon
+listener with a separate, read-only origin. BSDports uses bsdports.org and
+bsdports.net.
 Private keys, signed zones and registrar DS state remain outside Git.
 
 ### Secondary DNS
