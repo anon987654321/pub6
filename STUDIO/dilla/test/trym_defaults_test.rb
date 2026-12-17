@@ -58,8 +58,21 @@ class TestTrymDefaults < Minitest::Test
                     "the boot filter must reject silent drum rows"
     assert_includes filter, "bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0)",
                     "the boot filter must reject silent bass, keys and pads rows"
-    assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.n==="Afterglow")',
+    assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.n==="Concrete")',
                     "boot must pick its style from the filtered, playable pool"
+  end
+
+  def test_club_default_is_a_full_arrangement
+    assert_includes style_names, "Concrete"
+    assert_includes style_names, "Acid Circuit"
+    assert_includes style_names, "Dub Chamber"
+    kick = boot_drum("club-hypnotic").fetch("k")
+    assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
+    assert_includes js, "pocket:30,bpm:138,swing:8,drive:38"
+    assert_includes js, "drumMachine:'tr909'"
+    sections = js[/const CLUB_SECTIONS=\[(.*?)\n\];/m, 1]
+    assert_equal 128, sections.scan(/bars:(\d+)/).flatten.sum(&:to_i)
+    assert_includes js, "songBars(take.pat)"
   end
 
   def test_industrial_techno_remains_a_first_class_style

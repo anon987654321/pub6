@@ -18,6 +18,28 @@ TRYM3000 uses carbon, concrete and restrained olive, with a paper light theme.
 Controls are tactile, labels legible and playback states explicit. The visual
 language does not change the groove, mix or synth engine.
 
+## TRYM3000 club session
+
+Fresh sessions open with Concrete: 138 BPM, F-minor pedal, 909-inspired
+percussion, 101-inspired stabs, sparse Juno-inspired air and a 128-bar
+arrangement (3:43 before the tail). Acid Circuit and Dub Chamber offer
+two different starting points. Song, loop, save, MIDI and WAV use the
+same arrangement; saved sessions still restore their own settings.
+Generate favours the selected genre; it does not add new random effects
+to techno. The Techno button selects Concrete.
+
+Next: dedicated kick tuning and decay; mono kick-keyed rumble bus;
+acid accent and slide; per-lane filter envelopes; dub send and feedback;
+quantized scene launch; parameter locks and DJ transition macros.
+
+Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm
+and pitch (MIDI Bag), terrain oscillators (wav_Map), multi-model synthesis
+(P_4L II), parallel sample playback (Copy Machine), morphing modulation
+(ringtone LFO), and distributed note routing (Hocket II). Extend the existing
+native implementations rather than import Max patches or duplicate controls.
+Use deterministic, bounded modulation in live and offline rendering.
+Do not claim hardware fidelity without listening and measurement.
+
 ## Render
 
 ```sh
