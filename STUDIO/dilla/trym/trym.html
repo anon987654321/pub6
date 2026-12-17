@@ -2022,7 +2022,9 @@ const noteTime=lane=>Math.max(0,baseTime+swing(lane,stepIdx)+microtimingSeconds(
 const chance=lane=>!opts.applyProb||(Math.floor(tick/(lengths[lane]||opts.stepCount||16))%(detail(lane).cond||1)===0&&randomAt(seed,tick,lane)*100<(detail(lane).p??100));
 const accent=lane=>detail(lane).v*(1-pocket*(lane==="h"&&stepIdx%2?.27:stepIdx%4!==0?.12:0))*phrase(lane);
 const density=Math.max(0,Math.min(1,(aud.performanceDensity??50)/100));
-const keepNote=lane=>density>=.5||detail(lane).note||detail(lane).hit!=null||lane==="k"||lane==="b"||randomAt(seed,tick,lane,105)>=1-density*2;
+const keepNote=lane=>!detail(lane).off&&(density>=.5||detail(lane).note||detail(lane).hit!=null||lane==="k"||lane==="b"||randomAt(seed,tick,lane,105)>=1-density*2);
+const enrich=(lane,salt)=>density>.5&&randomAt(seed,tick,lane,salt)<(density-.5)*2;
+const unedited=lane=>!detail(lane).off&&!detail(lane).note&&detail(lane).hit==null;
 const gate=lane=>detail(lane).g??1;
 const motion=club?(aud.phraseMotion??38)/100:0,mutation=club?(aud.mutation??24)/100:0;
 const phraseWave=.5-.5*Math.cos(2*Math.PI*tick/128);
@@ -2044,9 +2046,10 @@ const pitch=trymAudioProfile.notes;
 if(!allowed(v)||!keepNote(v))return;
 const fill=frame?.fill&&tick%16>=12;
 const extra=fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
+const reply=club&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
 const ghost=(pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27?.19:0;
 const ornament=club&&v==="h"&&detail(v).hit==null&&((tick%32===31&&mutate(v,67))||(tick%16===10&&density>.5&&randomAt(seed,tick,v,106)<(density-.5)*2))?.26:0;
-const vel=detail(v).hit!=null?drumHit(v,index(v),dp,seq):Math.max(drumHit(v,index(v),dp,seq),extra,ghost,ornament);
+const vel=detail(v).hit!=null?drumHit(v,index(v),dp,seq):Math.max(drumHit(v,index(v),dp,seq),extra,ghost,ornament,reply);
 if(vel>0&&chance(v)){
 const drift=opts.applyTranspose?(randomAt(seed,tick,v,11)-0.5)*5:0;
 const t=noteTime(v);
@@ -2088,7 +2091,12 @@ synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth)*(club&&de
 const expressive=pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey";
 const bassChord=harmonyAt(HARMONIES[pat.b],tick),bassDetail=detail("b");
 let nt=laneNote("b",index("b"),pat,seq,tick);
-if(club&&pat.b==="club-pedal"&&!bassDetail.off&&!bassDetail.note&&tick%64===62&&nt&&motion>.25)nt="C3";
+if(club&&pat.b==="club-pedal"&&unedited("b")&&motion>.25){
+if(tick%64===62&&nt)nt="C3";
+if(frame?.name==="Second drop"&&frame.local%4===2&&tick%16===14)nt="G2";
+if(frame?.name==="Second drop"&&frame.local%4===3&&tick%16===10)nt="Ab2";
+if(frame?.name==="Second drop"&&tick%16===6&&frame.local%8===7)nt=null;
+}
 if(expressive&&bassChord&&!bassDetail.off&&!bassDetail.note){const pos=tick%16;if(pos===4||pos===12)nt=null;else if(pos===7||pos===14)nt=midiNote(noteMidi(bassChord.bass)+(pos===7?7:12));}
 if(nt&&allowed("b")&&chance("b")){
 const drift=opts.applyTranspose?(randomAt(seed,tick,"b",11)-0.5)*2:0;
@@ -2100,9 +2108,28 @@ if(!club)synths.bassSub.triggerAttackRelease(freq/2,eighth*gate("b"),noteTime("b
 let ch=laneNote("keys",index("keys"),pat,seq,tick);
 if(club&&!ch&&!detail("keys").off&&!detail("keys").note&&tick%32===27&&mutate("keys",75)&&pat.k==="club-stabs")ch=["Ab3","C4","Eb4"];
 let pad=laneNote("p",index("p"),pat,seq,tick);
-if(club&&pat.p==="club-air"&&Array.isArray(pad)&&!detail("p").note&&motion>.25&&tick%128===112)pad=["F3","Bb3","Eb4"];
+if(club&&pat.p==="club-air"&&unedited("p")&&motion>.25){
+if(Array.isArray(pad)&&tick%128===112)pad=["F3","Bb3","Eb4"];
+if(frame?.name==="Second drop"&&Array.isArray(pad))pad=[["F3","C4","Eb4"],["F3","Bb3","Db4"],["Eb3","Bb3","G4"],["F3","Ab3","C4"]][frame.local%4];
+if(!pad&&tick%16===12&&enrich("p",108))pad=["C4","Eb4"];
+}
 const routing=Math.round(aud.noteRouting??0),bag=Math.round(aud.pitchRhythm??0);
-if(club&&pat.k==="club-stabs"&&Array.isArray(ch)&&!detail("keys").note&&motion>.25&&tick%64===58)ch=["Ab3","C4","F4"];
+if(club&&pat.k==="club-stabs"&&unedited("keys")&&motion>.25){
+if(Array.isArray(ch)&&tick%64===58)ch=["Ab3","C4","F4"];
+// One F-minor motif, answered in another register against the bass pedal.
+if(!ch&&tick%32===15)ch=["C5"];
+if(!ch&&tick%32===23)ch=["Ab4"];
+if(!ch&&tick%32===29)ch=["F4"];
+if(frame?.name==="Second drop"){
+if(tick%16===10&&frame.local%4===1)ch=["G4","Bb4"];
+if(tick%16===10&&frame.local%4===2)ch=["Ab4","C5"];
+if(tick%16===10&&frame.local%4===3)ch=["F4","Ab4"];
+if(tick%16===2&&frame.local%8===7)ch=null;
+// Seven-step replies create a cross-rhythm without moving the kick grid.
+if(!ch&&tick%7===4&&tick%16!==6&&frame.local%8>=4&&density>=.5)ch=[["F4"],["Ab4"],["C5"],["Eb5"]][Math.floor(tick/7)%4];
+}
+if(!ch&&tick%16===12&&enrich("keys",109))ch=["Eb4","G4"];
+}
 const keysAllowed=allowed("keys")&&chance("keys")&&keepNote("keys"),padsAllowed=allowed("p")&&chance("p")&&keepNote("p");
 if(!routing&&!bag){
 if(ch&&keysAllowed){const notes=[ch].flat().map(n=>transpose("keys",n));if(club){const acid=pat.keysVoice==="club_acid",accented=(tick%8===1||tick%16===13),slide=acid&&tick%8===5&&randomAt(seed,tick,"keys",82)<(aud.acidSlide??48)/100;const art={cutoff:detail("keys").cutoffLock??cutoffMotion,accent:accented?(aud.acidAccent??64)/100:0,slide};synths.keys.triggerAttackRelease(notes,acid?sixteenth*1.8*gate("keys"):sixteenth*.65*gate("keys"),noteTime("keys"),accent("keys"),art);}else synths.keys.triggerAttackRelease(notes,harmonyDuration("keys"),noteTime("keys"),accent("keys"));}
@@ -2112,10 +2139,19 @@ if(Array.isArray(pad)&&padsAllowed)synths.pads.triggerAttackRelease(pad.map(n=>t
 const hit=bag?pitchBagHit(bag,tick):-1;
 const row=HARMONIES[pat.k],chord=harmonyAt(row,tick);
 const pool=chord?.keys||(club&&bag?[...new Set((KEYS_PATS[pat.k]||[]).flat().filter(Boolean))]:[ch].flat().filter(Boolean));
-const notes=bag?(hit>=0&&pool.length?[pool[hit%pool.length]]:[]):[...new Set([...([ch].flat().filter(Boolean)),...(Array.isArray(pad)?pad:[])])];
-const active=[keysAllowed?"keys":null,padsAllowed?"p":null];
-const routed=routing?routeHarmony(notes,routing,tick,seed,active):{keys:keysAllowed?notes:[],p:!keysAllowed&&padsAllowed?notes:[]};
-for(const lane of ["keys","p"]){if(!routed[lane].length)continue;const voice=lane==="keys"?"keys":"pads";synths[voice].triggerAttackRelease(routed[lane].map(n=>transpose(lane,n)),bag?sixteenth*2.6*gate(lane):harmonyDuration(lane),noteTime(lane),accent(lane)*(lane==="p"?.95:1));}
+const notes=bag?(hit>=0&&pool.length?[pool[hit%pool.length]]:[]):[...new Set([...(!keysAllowed||detail("keys").note?[]:[ch].flat().filter(Boolean)),...(padsAllowed&&!detail("p").note&&Array.isArray(pad)?pad:[])])];
+const lockedKeys=!!detail("keys").note,lockedPads=!!detail("p").note;
+const active=[keysAllowed&&!lockedKeys?"keys":null,padsAllowed&&!lockedPads?"p":null];
+const routed=routing?routeHarmony(notes,routing,tick,seed,active):{keys:active[0]?notes:[],p:!active[0]&&active[1]?notes:[]};
+for(const lane of ["keys","p"]){
+const explicit=lane==="keys"?lockedKeys:lockedPads,enabled=lane==="keys"?keysAllowed:padsAllowed;
+if(explicit)routed[lane]=enabled?detail(lane).note:[];
+if(!routed[lane].length)continue;
+const voice=lane==="keys"?"keys":"pads",duration=explicit?harmonyDuration(lane):bag?sixteenth*2.6*gate(lane):harmonyDuration(lane);
+const args=[routed[lane].map(n=>transpose(lane,n)),duration,noteTime(lane),accent(lane)*(lane==="p"?.95:1)];
+if(club&&lane==="keys")args.push({cutoff:detail(lane).cutoffLock??cutoffMotion,accent:0,slide:false});
+synths[voice].triggerAttackRelease(...args);
+}
 }
 }
 const NOISE_VOICES=new Set(["kickClk","snare","clap"]);
@@ -2373,10 +2409,8 @@ st_.compareTake=session();$id("compare-take").disabled=false;
 pushHistory();
 sessionSeed=newSeed();
 const isLocked=sec=>document.querySelector(`.lock_btn[data-lock="${sec}"]`)?.classList.contains('locked');
-const compatible=STYLES.filter(s=>(!isLocked('keys')||s.k===pat_.k)&&(!isLocked('bass')||s.b===pat_.b)&&(!isLocked('pads')||s.p===pat_.p));
-const genre=compatible.filter(s=>isTechno(s.d)===isTechno(pat_.d));
-const pool=genre.length?genre:compatible.length?compatible:STYLES;
-const style=pool[Math.floor(randomAt(sessionSeed,0,'k',31)*pool.length)];
+const compatible=STYLES.filter(s=>(!isLocked('drum')||s.d===pat_.d)&&(!isLocked('keys')||s.k===pat_.k)&&(!isLocked('bass')||s.b===pat_.b)&&(!isLocked('pads')||s.p===pat_.p)&&isTechno(s.d)===isTechno(pat_.d));
+const style=compatible[Math.floor(randomAt(sessionSeed,0,'k',31)*compatible.length)]||{n:"Current patterns",d:pat_.d,b:pat_.b,k:pat_.k,p:pat_.p,bpm:[aud_.bpm,aud_.bpm],sw:[aud_.swing,aud_.swing],dr:[aud_.drive,aud_.drive],tm:[aud_.tape,aud_.tape]};
 if(!isLocked('drum'))pat_.d=style.d;
 if(!isLocked('bass'))pat_.b=style.b;
 if(!isLocked('keys'))pat_.k=style.k;
@@ -2386,9 +2420,10 @@ aud_.swing=style.sw[0]+randomAt(sessionSeed,1,'k',37)*(style.sw[1]-style.sw[0]);
 aud_.drive=style.dr[0]+randomAt(sessionSeed,2,'k',37)*(style.dr[1]-style.dr[0]);
 aud_.tape=style.tm[0]+randomAt(sessionSeed,3,'k',37)*(style.tm[1]-style.tm[0]);
 LANES.forEach(t=>{if(isLocked(DRUM_LANES.includes(t)?'drum':{b:'bass',keys:'keys',p:'pads'}[t]))return;seq_[t]=seq_[t].map((_,i)=>({v:.85+randomAt(sessionSeed,i,t,5)*.15,t:(randomAt(sessionSeed,i,t,7)-.5)*30,p:100,r:1,g:1,cond:1,pitch:0}));});
-const voices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice};
+const voices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice},levels={...mix_};
 setStylePocket(style);
 for(const [lock,key] of [["drum","drumMachine"],["keys","keysVoice"],["pads","padsVoice"]])if(isLocked(lock))pat_[key]=voices[key];
+for(const lane of ["drum","bass","keys","pads"])if(isLocked(lane))mix_[lane]=levels[lane];
 if(isTechno(pat_.d))varyClubTake(seq_,pat_,sessionSeed,isLocked);
 syncUIFromState();saveSession();
 log(`random: ${style.n}`,"k");
@@ -2494,7 +2529,22 @@ interpolated=Math.max(interpolated,Math.abs(value));
 }
 }
 const db=v=>20*Math.log10(Math.max(1e-9,v)),rms=Math.sqrt(energy/Math.max(1,count));
-return {peakDb:db(peak),rmsDb:db(rms),crestDb:peak?db(peak)-db(rms):0,estimatedIntersampleDb:db(Math.max(peak,interpolated)),estimatedLufs:estimateIntegratedLoudness(buffer),clipped,invalid};
+return {peakDb:db(peak),rmsDb:db(rms),crestDb:peak?db(peak)-db(rms):0,estimatedIntersampleDb:db(Math.max(peak,interpolated)),estimatedLufs:estimateIntegratedLoudness(buffer),...stereoBandMetrics(buffer),clipped,invalid};
+}
+function stereoBandMetrics(buffer){
+const rate=buffer.sampleRate;if(!Number.isFinite(rate)||rate<8000)return {};
+const l=buffer.getChannelData(0),r=buffer.numberOfChannels>1?buffer.getChannelData(1):l;
+let ll=0,rr=0,lr=0,mono=0,side=0,lowSide=0,lowMid=0;
+const cut=[120,500,2000,8000].map(hz=>1-Math.exp(-2*Math.PI*Math.min(rate*.45,hz)/rate)),state=new Float64Array(4),bands=new Float64Array(5);
+let sm=0,ss=0;
+for(let i=0;i<Math.min(l.length,r.length);i++){
+const a=Number.isFinite(l[i])?l[i]:0,b=Number.isFinite(r[i])?r[i]:0,m=(a+b)*.5,s=(a-b)*.5;
+ll+=a*a;rr+=b*b;lr+=a*b;mono+=m*m;side+=s*s;
+sm+=(m-sm)*cut[0];ss+=(s-ss)*cut[0];lowMid+=sm*sm;lowSide+=ss*ss;
+let previous=0;for(let k=0;k<4;k++){state[k]+=(m-state[k])*cut[k];bands[k]+=(state[k]-previous)**2;previous=state[k];}bands[4]+=(m-previous)**2;
+}
+const dbRatio=(a,b)=>b>0?10*Math.log10(Math.max(1e-12,a/b)):null,total=bands.reduce((a,b)=>a+b,0);
+return {stereoCorrelation:ll&&rr?lr/Math.sqrt(ll*rr):null,monoFoldDb:dbRatio(mono,(ll+rr)*.5),sideToMidDb:dbRatio(side,mono),lowSideToMidDb:dbRatio(lowSide,lowMid),approxMonoBandShares:total?Array.from(bands,v=>v/total):null};
 }
 function estimateIntegratedLoudness(buffer){
 const rate=buffer.sampleRate,hop=Math.round(rate*.1);
