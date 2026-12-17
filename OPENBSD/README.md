@@ -44,42 +44,29 @@ installed parity.
 
 ## Tradedoubler ownership
 
-Edit the existing host-only environment files with `doas vi`; preserve all
-other settings. Ownership verification does not require a Products API token.
+The registered public site IDs live in
+[`RAILS/__shared/config/tradedoubler_sites.yml`](../RAILS/__shared/config/tradedoubler_sites.yml).
+Ordinary Rails releases ship the catalogue with the shared engine. Each
+registered host automatically renders its own verification comment, meta
+tag and visible site ID, without an API token or an environment-file edit.
 
-`/etc/brgen.env` (root:brgen, 0640):
+Keep `/etc/brgen.env` (root:brgen, 0640) and `/etc/amber.env`
+(root:amber, 0640) host-only. Existing `SITE_VERIFICATION` entries override
+the corresponding catalogue entry; remove stale Tradedoubler overrides
+during maintenance while preserving unrelated networks. Configure a verified
+`SITE_CONTACT_EMAIL` for each app. Publisher API tokens, attribution settings
+and approved hosts remain separately configured; registration alone must not
+activate tracking or import. Import catalogues off-host.
 
-```sh
-SITE_VERIFICATION="brgen.no:tradedoubler=3515357"
-TRADEDOUBLER_SITE_ID=3515357
-```
-
-`/etc/amber.env` (root:amber, 0640):
-
-```sh
-SITE_VERIFICATION="amber.nu:tradedoubler=3515359"
-TRADEDOUBLER_SITE_ID=3515359
-```
-
-These numeric publisher site IDs are public identifiers, not API credentials.
-Use the corresponding ID only for its registered domain.
-If `SITE_VERIFICATION` already exists, merge its semicolon-separated host
-entries and comma-separated network entries rather than replacing them.
-Do not add unapproved hosts or enable affiliate tracking merely to prove
-ownership. Never commit or mirror the live environment files.
-
-Restart the affected services serially under the normal release/host lock.
-From the development machine, check both public homepages without a session:
+After a serial release, check each public homepage from the development machine:
 
 ```zsh
-curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!-- TradeDoubler site verification '
-curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!-- TradeDoubler site verification '
+curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!-- TradeDoubler site verification 3515357 -->'
+curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!-- TradeDoubler site verification 3515359 -->'
 ```
 
-Confirm the returned comments contain the corresponding site IDs, then submit
-ownership verification in Tradedoubler. A matching comment is not advertiser
-approval. Keep Products, Vouchers and Conversions tokens in their respective
-private environment files; import catalogues off-host.
+Submit ownership verification in Tradedoubler. A matching comment does not
+establish advertiser approval.
 
 ## Host files
 
