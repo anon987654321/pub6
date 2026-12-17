@@ -92,8 +92,7 @@ body.auth_surface {
   min-height: var(--tap-min);
   padding: var(--space-2) 0.75rem;
   border: 0;
-  border-block-end: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-small);
   background: var(--search-bg);
   color: var(--text);
   font: inherit;
@@ -146,6 +145,8 @@ body.auth_surface {
 
 .auth_form_footer a {
   display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   align-items: center;
   min-height: var(--tap-min);
   /* The accent leaned toward the text colour: darker on light grounds, lighter on
@@ -153,7 +154,7 @@ body.auth_surface {
   color: color-mix(in srgb, var(--accent-text, var(--accent)) 70%, var(--text));
   font-weight: var(--weight-bold);
   text-decoration: none;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .auth_form_footer a:hover,

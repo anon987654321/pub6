@@ -735,14 +735,13 @@
   .amber_compose_disclosure[open] :is(.amber_compose_input, .tiptap_area) {
     padding: var(--space-2) 0;
     border: 0;
-    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-small);
     margin-bottom: var(--space-2);
   }
 
-  /* One line under the words shows where typing goes, not a box round them. */
   .amber_compose_disclosure[open] :is(.amber_compose_input, .tiptap_area):focus-visible {
-    /* The caret marks the only field on the sheet; forced colours still draw this. */ outline: 2px solid transparent;
-    border-bottom-color: currentColor;
+    outline: var(--focus-ring);
+    outline-offset: 2px;
   }
 
   .amber_compose_footer {

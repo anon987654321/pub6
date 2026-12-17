@@ -47,9 +47,12 @@ form :is(
   &[aria-invalid="true"],
   &:user-invalid {
     border-color: var(--danger);
-    outline: 2px solid var(--danger);
-    outline-offset: 1px;
     background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+
+    &:not(:focus-visible) {
+      outline: 2px solid var(--danger);
+      outline-offset: 1px;
+    }
   }
 }
 
@@ -62,7 +65,7 @@ form input[type="file"]::file-selector-button {
   margin-inline-end: var(--space-2);
   padding: 0 var(--control-pad-inline);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-small);
   background: var(--text);
   color: var(--bg);
   font: inherit;
@@ -102,8 +105,8 @@ form button[type="submit"]:not(.button):not([class]) {
   inline-size: 100%;
   min-block-size: max(var(--tap-min), 3rem);
   padding-inline: var(--control-pad-inline);
-  border: 1px solid var(--text);
-  border-radius: 0;
+  border: 0;
+  border-radius: var(--radius-small);
   background: var(--text);
   color: var(--bg);
   font: inherit;

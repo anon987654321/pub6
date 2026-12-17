@@ -50,15 +50,14 @@
     padding-inline-start: 0;
   }
 
-  /* One field contract across every dialect: surfaces use backgrounds, never
-     input borders. Native choice/range/file/action controls retain their own
-     affordances; text fields keep a visible outline on keyboard focus. */
+  /* Field surfaces use rounded backgrounds. Native choice, range, file, and
+     action controls keep their own affordances. */
   body :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
     select, textarea
   ) {
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius-extra-small);
     box-shadow: none;
     background-color: var(--surface);
     color: var(--text);
