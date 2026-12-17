@@ -175,7 +175,9 @@ def preset_chain(image, names)
   names.reduce(image) { |img, name| preset(img, name) }
 end
 
-# The method whose `case fx` is the effect dispatch, read by --vocab-check.
+# The dispatch method. Its `case fx` arms live in the grade_* helpers beside it,
+# so --vocab-check reads the whole source for the arms and uses this name in
+# messages.
 EFFECT_DISPATCH = "grade_step"
 
 # What one call of process_file grades: the source, its camera-corrected

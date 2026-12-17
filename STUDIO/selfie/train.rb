@@ -13,6 +13,7 @@ require "tempfile"
 require "yaml"
 require_relative "validate"
 require_relative "idea_picture"
+require_relative "../repligen/subprocess"
 require_relative "../repligen/client"
 
 module Studio
@@ -558,8 +559,8 @@ module Studio
 
         def zip_dataset_snapshot!(snapshot, entries, target, staging)
           staged = File.join(staging, "training.zip")
-          stdout, stderr, status = Open3.capture3(
-            @zip_executable, "-q", "-X", staged, *entries.map { |name| "./#{name}" }, chdir: snapshot
+          stdout, stderr, status = Studio::Subprocess.capture3(
+            @zip_executable, "-q", "-X", staged, *entries.map { |name| "./#{name}" }, timeout: 300, chdir: snapshot
           )
           unless status.success? && File.file?(staged) && File.size(staged).positive?
             raise Error, "training ZIP creation failed: #{[stdout, stderr].join(" ").strip}"

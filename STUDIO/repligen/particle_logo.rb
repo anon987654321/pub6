@@ -109,7 +109,7 @@ module Studio
       private
 
       def run(*command)
-        _out, err, status = Open3.capture3(Studio::Subprocess.environment, *command)
+        _out, err, status = Studio::Subprocess.capture3(*command, timeout: 600)
         return if status.success?
 
         raise Unavailable, "#{command.first} failed: #{err.lines.last.to_s.strip}"
@@ -259,7 +259,7 @@ module Studio
         svg_path = File.join(out_dir, "#{prefix}-#{format('%04d', index)}.svg")
         png_path = File.join(out_dir, "#{prefix}-#{format('%04d', index)}.png")
         File.write(svg_path, field.frame(index.to_f / frames))
-        _out, err, status = Open3.capture3(Studio::Subprocess.environment, "rsvg-convert", svg_path, "-o", png_path)
+        _out, err, status = Studio::Subprocess.capture3("rsvg-convert", svg_path, "-o", png_path, timeout: 120)
         raise Unavailable, "rsvg-convert failed: #{err.lines.last.to_s.strip}" unless status.success?
 
         png_path
@@ -331,7 +331,7 @@ module Studio
         "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-shortest", out
       ]
-      _out, err, status = Open3.capture3(Studio::Subprocess.environment, *command)
+      _out, err, status = Studio::Subprocess.capture3(*command, timeout: 900)
       raise Unavailable, "ffmpeg demo compose failed: #{err.lines.last(3).join.strip}" unless status.success?
 
       raise Unavailable, "ffmpeg produced no demo at #{out}" unless File.file?(out)
@@ -340,9 +340,9 @@ module Studio
     end
 
     def probe_duration(audio)
-      out, err, status = Open3.capture3(Studio::Subprocess.environment,
+      out, err, status = Studio::Subprocess.capture3(
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=nk=1:nw=1", audio
+        "-of", "default=nk=1:nw=1", audio, timeout: 60
       )
       raise Unavailable, "ffprobe failed: #{err.lines.last.to_s.strip}" unless status.success?
 

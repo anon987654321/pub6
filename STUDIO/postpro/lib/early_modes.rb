@@ -31,10 +31,10 @@ if ARGV.include?("--rescue")
   end
 
   PostproBootstrap.dmesg("rescue: applying preset=#{preset}")
-  out, status = Open3.capture2e(Studio::Subprocess.environment, RbConfig.ruby, POSTPRO_ENTRY, "--input", subject,
-                                "--output", target, "--preset", preset)
+  out, err, status = Studio::Subprocess.capture3(RbConfig.ruby, POSTPRO_ENTRY, "--input", subject,
+                                                 "--output", target, "--preset", preset, timeout: 3600)
   unless status.success?
-    PostproBootstrap.dmesg("ERROR rescue: the grade failed: #{out.lines.last.to_s.strip}")
+    PostproBootstrap.dmesg("ERROR rescue: the grade failed: #{[out, err].join.lines.last.to_s.strip}")
     exit 1
   end
 

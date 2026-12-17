@@ -2183,7 +2183,7 @@ module Dilla
       cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
              "-i", source, "-t", MAX_SECONDS.to_s,
              "-ac", "1", "-ar", SAMPLE_RATE.to_s, "-f", "f32le", raw.path]
-      out, err, status = Open3.capture3(Studio::Subprocess.environment, *cmd)
+      out, err, status = Studio::Subprocess.capture3(*cmd, timeout: 300)
       unless status.success?
         warn "dilla sample-flip: ffmpeg could not decode #{source}: #{err.lines.last.to_s.strip}"
         return nil
@@ -3471,8 +3471,9 @@ module Dilla
   def encode_mp3(wav_path, mp3_path, overwrite: false)
     return [false, nil] if which("ffmpeg").nil?
 
-    _out, err, status = Open3.capture3(Studio::Subprocess.environment, "ffmpeg", "-hide_banner", "-loglevel", "error", *(overwrite ? ["-y"] : ["-n"]),
-                                       "-i", wav_path, "-codec:a", "libmp3lame", "-b:a", "192k", mp3_path)
+    _out, err, status = Studio::Subprocess.capture3("ffmpeg", "-hide_banner", "-loglevel", "error", *(overwrite ? ["-y"] : ["-n"]),
+                                                    "-i", wav_path, "-codec:a", "libmp3lame", "-b:a", "192k", mp3_path,
+                                                    timeout: 600)
     [status.success?, err]
   end
 
@@ -3488,12 +3489,14 @@ module Dilla
     return unless which("ffmpeg")
 
     mp4 = "#{wav_path.sub(/\.wav\z/, '')}.mp4"
-    system(Studio::Subprocess.environment, "ffmpeg", "-hide_banner", "-loglevel", "error", *(overwrite ? ["-y"] : ["-n"]),
-           "-i", wav_path, "-filter_complex",
-           "[0:a]showwaves=s=1280x360:mode=cline:colors=cyan|magenta[v];" \
-           "[0:a]showcqt=s=1280x360:fps=20[cq];[v][cq]vstack[out]",
-           "-map", "[out]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", mp4)
+    _out, err, status = Studio::Subprocess.capture3("ffmpeg", "-hide_banner", "-loglevel", "error", *(overwrite ? ["-y"] : ["-n"]),
+                                                    "-i", wav_path, "-filter_complex",
+                                                    "[0:a]showwaves=s=1280x360:mode=cline:colors=cyan|magenta[v];" \
+                                                    "[0:a]showcqt=s=1280x360:fps=20[cq];[v][cq]vstack[out]",
+                                                    "-map", "[out]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast",
+                                                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", mp4,
+                                                    timeout: 1800)
+    raise "dilla: ffmpeg video failed: #{err.lines.last.to_s.strip}" unless status.success?
     puts "dilla: video -> #{mp4}" if File.file?(mp4)
   end
 end

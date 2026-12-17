@@ -97,4 +97,25 @@ class TestPostproCliContract < Minitest::Test
 
     assert_includes vocab, "verify_unused_output!(out)"
   end
+
+  def test_vocab_check_reads_the_effect_arms_and_reports_no_problems
+    entry = File.join(ROOT, "postpro/postpro.rb")
+    out = IO.popen([RbConfig.ruby, entry, "--vocab-check"], err: [:child, :out], &:read)
+
+    assert $?.success?, out
+    assert_match(/\b([1-9][0-9]*) effects\b/, out)
+    assert_match(/0 problem\(s\)/, out)
+  end
+
+  def test_lut_export_without_an_output_path_lands_in_the_render_directory
+    require_relative "../lib/vocab_check"
+
+    original = ARGV.dup
+    ARGV.replace(["--export-lut", "house"])
+    out = introspect_lut_output("house")
+    assert_equal Postpro::Constitution::OUTPUT_DIR, File.dirname(out)
+    assert_match(/\Apostpro_house.*\.cube\z/, File.basename(out))
+  ensure
+    ARGV.replace(original)
+  end
 end
