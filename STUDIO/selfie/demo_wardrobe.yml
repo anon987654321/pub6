@@ -1,0 +1,38 @@
+# Amber's demo garments: one render each, cut out, graded, filed with the app.
+# Compared on one sweater 2026-12-17: nano-banana-3 kept truer colour and more
+# natural wool than gpt-image-2.6-sunburst, at $0.0336 a frame.
+model: google/nano-banana-3
+usd_per_image: 0.0336
+budget_usd: 1.5
+inputs: { aspect_ratio: "3:4", resolution: 1K, transparent_background: true, output_format: png, thinking_level: minimal }
+destination: RAILS/amber/app/assets/images/wardrobe
+frame: >-
+  Studio product photograph of one women's garment: %{garment}. %{view}
+  Seen straight from the front at eye level, centred, the whole piece visible with a small margin.
+  Real material texture, natural folds and small irregularities, soft diffused daylight from the upper left, true colour.
+  No person, no mannequin, no hanger, no logo, no lettering, no tag, no shadow on the ground. Transparent background.
+views:
+  worn: Invisible-mannequin presentation, holding its worn shape, with nothing inside it.
+  pair: Both pieces side by side as a matching pair, toes towards the camera.
+  object: Standing or lying naturally as an object on its own.
+garments:
+  ivory-slip-dress: [worn, "an ivory silk slip dress, midi length, thin straps, bias cut"]
+  camel-wrap-coat: [worn, "a camel wool wrap coat, long sleeves hanging at the sides, tied belt, knee length"]
+  black-ankle-boots: [pair, "black leather ankle boots with a pointed toe and a low block heel"]
+  oatmeal-cashmere: [worn, "a relaxed oatmeal cashmere crew neck sweater, long sleeves hanging at the sides"]
+  charcoal-trousers: [worn, "charcoal wool wide-leg trousers, high waist, pressed crease, full length"]
+  navy-blazer: [worn, "a navy oversized single-breasted linen blazer, long sleeves hanging at the sides"]
+  sage-midi-skirt: [worn, "a sage green pleated cotton midi skirt"]
+  tan-crossbody: [object, "a small structured tan leather crossbody bag with its strap falling behind it"]
+  blush-blouse: [worn, "a blush satin blouse with a soft collar, long sleeves hanging at the sides"]
+  indigo-jeans: [worn, "indigo straight-leg denim jeans, high waist, full length"]
+  gold-hoops: [object, "a pair of plain polished gold hoop earrings, side by side"]
+  rust-shirtdress: [worn, "a rust linen shirtdress, knee length, buttoned, loosely belted"]
+  oatmeal-beanie: [object, "an oatmeal ribbed wool beanie with a folded cuff, shaped as if worn"]
+  cateye-sunglasses: [object, "tortoiseshell cat-eye sunglasses, open, facing the camera"]
+  breton-tee: [worn, "a white cotton Breton tee with thin navy stripes, long sleeves hanging at the sides"]
+  white-trainers: [pair, "plain white leather trainers, low cut, without any branding"]
+  sage-shorts: [worn, "sage green linen shorts, high waist, mid-thigh length"]
+  rust-scarf: [object, "a rust silk square scarf, loosely folded and knotted as if worn at the neck"]
+  tan-loafers: [pair, "tan suede loafers"]
+  block-heel-pumps: [pair, "nude leather pumps with a block heel"]

@@ -108,16 +108,18 @@ nb:
     empty_title: "Ingen varsler ennå"
     empty_body: "Oppdateringer vises her."
   home:
+    purpose: "Ta bilde av klærne dine, sett sammen antrekk og bruk mer av det du eier."
     mannequin:
       pause: "Sett bevegelse på pause"
       resume: "Fortsett bevegelse"
-      ask: "Spør MASTER"
+      ask: "Spør KI-stylisten"
+      generated: "Demoklær. Bildene er generert."
       share_wardrobe: "Del opptil 40 av de nyeste plaggene (navn, kategorier og farger)."
       invalid_question: "Skriv et spørsmål og godta deling av garderobedetaljer."
-      sent: "Spørsmålet er sendt til MASTER."
+      sent: "Spørsmålet er sendt."
       todays_look: "Dagens antrekk"
-      unavailable: "MASTER kunne ikke svare. Prøv igjen."
-      style_consent: "Start meldingen med /style for å dele navn, kategorier og farger på opptil 40 av de nyeste plaggene dine med MASTER."
+      unavailable: "Stylisten kunne ikke svare. Prøv igjen."
+      style_consent: "Start meldingen med /style for å dele navn, kategorier og farger på opptil 40 av de nyeste plaggene dine med KI-stylisten."
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"

@@ -30,7 +30,7 @@
                   <% look.garments.each do |garment| %>
                     <div class="amber_look_piece">
                       <% if garment.photo.present? %>
-                        <%= responsive_image_tag garment.photo, alt: "", preset: :card,
+                        <%= garment_picture garment, alt: "", preset: :card,
                               sizes: "(max-width: 768px) 78vw, 560px", class: "amber-look-image" %>
                       <% else %>
                         <span class="amber_look_placeholder"><%= garment.title %></span>
@@ -42,7 +42,7 @@
                 <% garment = look.garments.fetch(position - 1) %>
                 <div class="amber_look_media amber_look_media__single">
                   <% if garment.photo.present? %>
-                    <%= responsive_image_tag garment.photo, alt: "", preset: :card,
+                    <%= garment_picture garment, alt: "", preset: :card,
                           sizes: "(max-width: 768px) 78vw, 560px", class: "amber-look-image" %>
                   <% else %>
                     <span class="amber_look_placeholder"><%= garment.title %></span>

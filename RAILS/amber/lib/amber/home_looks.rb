@@ -4,9 +4,10 @@ module Amber
   # The four looks on the home page: each an outfit and its garments, listed
   # from the legs up so a coat follows the trousers it goes over.
   #
-  # A signed-in reader's own outfits come first, then the demo wardrobe's, then
-  # looks put together from DressingRoom::FALLBACK, so the page shows four
-  # outfits on a box where nothing was ever seeded.
+  # A signed-in reader's own outfits come first, then looks put together from
+  # DressingRoom::FALLBACK. Those ship with the app, pictures included: until
+  # 2026-12-17 they came from a demo account production never had, and the
+  # mannequin stood there undressed.
   module HomeLooks
     COUNT = 4
 
@@ -14,6 +15,7 @@ module Amber
     # the page never shows a numbered placeholder.
     NAME_KEYS = %i[weekend studio dinner morning].freeze
 
+    # photo is an attachment, or the asset path of a garment the app ships.
     Garment = Data.define(:title, :color, :category, :zone, :photo)
     Look = Data.define(:name, :garments, :image) do
       # The track's captions: the whole outfit first, then one per garment.
@@ -22,7 +24,7 @@ module Amber
 
     # Where on the body a shape is worn, which sets its place in LAYER_ORDER.
     ZONE_BY_SHAPE = {
-      beanie: :crown, sunglasses: :eyes, earrings: :ears, bag: :hand,
+      beanie: :crown, scarf: :neck, sunglasses: :eyes, earrings: :ears, bag: :hand,
       boots: :feet, trainers: :feet,
       trousers: :legs, jeans: :legs, shorts: :legs, skirt: :legs,
       dress: :dress, shirtdress: :dress,
@@ -31,7 +33,7 @@ module Amber
 
     # Listed first to last, so a coat comes after the trousers and the
     # sunglasses after the hat.
-    LAYER_ORDER = %i[legs feet dress torso hand crown ears eyes].freeze
+    LAYER_ORDER = %i[legs feet dress torso hand neck crown ears eyes].freeze
 
     module_function
 
@@ -41,7 +43,7 @@ module Amber
         garments = owned_garments(user, suggestion.item_ids)
         own.unshift(Look.new(name: I18n.t("home.mannequin.todays_look"), garments:, image: nil)) if garments.any?
       end
-      looks = own + outfit_looks(demo_outfits) + fallback_looks
+      looks = own + fallback_looks
       looks.first(COUNT).each_with_index.map do |look, index|
         look.name.present? ? look : look.with(name: I18n.t("home.looks.names.#{NAME_KEYS.fetch(index)}"))
       end
@@ -59,16 +61,12 @@ module Amber
       end
     end
 
-    def demo_outfits
-      DemoWardrobe.user && DemoWardrobe.outfits
-    end
-
     # Look n wears the n-th garment of each body region.
     def fallback_looks
       Array.new(COUNT) do |index|
         garments = DressingRoom::FALLBACK.filter_map do |key, rows|
           row = rows[index]
-          garment(row[:title], row[:color], DressingRoom::FALLBACK_CATEGORY.fetch(key)) if row
+          garment(row[:title], row[:color], DressingRoom::FALLBACK_CATEGORY.fetch(key), photo: row[:photo]) if row
         end
         Look.new(name: nil, garments: layered(garments), image: nil)
       end

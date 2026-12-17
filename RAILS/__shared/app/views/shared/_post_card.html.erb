@@ -21,7 +21,9 @@
 <% upvoted = local_assigns.fetch(:upvoted, false) %>
 <% downvoted = local_assigns.fetch(:downvoted, false) %>
 <% body_plain = Shared::PlainText.call(content) %>
-<% derived_title = Shared::PlainText.call(title).presence || body_plain.truncate(88, separator: " ") %>
+<%# title: false is a post that has no title: the words are said once, and the
+    time carries the link a title would have. %>
+<% derived_title = Shared::PlainText.call(title).presence || body_plain.truncate(88, separator: " ") unless title == false %>
 <% more_label = local_assigns.fetch(:more_label, t("post.read_more")) %>
 <%# One element per id. The id is the frame's when the card is framed, here or
     by the caller, which passes article_id: nil. %>
@@ -41,8 +43,9 @@
           <%= tag.span(author_url.present? ? link_to(name, author_url) : name, class: "feed_card_name") %>
           <%= tag.span handle, class: "feed_card_handle" if handle.present? %>
           <% if time.present? && post.created_at %>
-            <%= tag.time time, class: "feed_card_time", datetime: post.created_at.iso8601,
-                               title: l(post.created_at, format: :long) %>
+            <% stamp = tag.time(time, class: "feed_card_time", datetime: post.created_at.iso8601,
+                                title: l(post.created_at, format: :long)) %>
+            <%= derived_title.blank? && post_url.present? ? link_to(stamp, post_url) : stamp %>
           <% elsif time.present? %>
             <%= tag.span time, class: "feed_card_time" %>
           <% end %>
@@ -51,7 +54,7 @@
         <%# A body that only repeats the title is not shown a second time. %>
         <% if content.present? && body_plain != derived_title %>
           <div class="post_reading_preview">
-            <%= tag.div emojify(content), class: "feed_card_body post_reading_body_preview" %>
+            <%= tag.div content.html_safe? ? content : emojify(content), class: "feed_card_body post_reading_body_preview" %>
             <% if post_url.present? && body_plain.length > 260 %>
               <%= link_to more_label, post_url, class: "post_reading_more" %>
             <% end %>

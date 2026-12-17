@@ -109,16 +109,18 @@ en:
     empty_title: "No notifications yet"
     empty_body: "Updates will appear here."
   home:
+    purpose: "Photograph your clothes, put outfits together, and wear more of what you own."
     mannequin:
       pause: "Pause motion"
       resume: "Resume motion"
-      ask: "Ask MASTER"
+      ask: "Ask the AI stylist"
+      generated: "Demo clothes. The pictures are generated."
       share_wardrobe: "Share up to 40 recent wardrobe items (names, categories and colours)."
       invalid_question: "Enter a question and agree to share wardrobe details."
-      sent: "Question sent to MASTER."
+      sent: "Question sent."
       todays_look: "Today’s look"
-      unavailable: "MASTER could not answer. Please try again."
-      style_consent: "Start your message with /style to share the names, categories and colours of up to 40 recent wardrobe items with MASTER."
+      unavailable: "The stylist could not answer. Please try again."
+      style_consent: "Start your message with /style to share the names, categories and colours of up to 40 recent wardrobe items with the AI stylist."
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"

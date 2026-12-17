@@ -163,6 +163,14 @@ end
     t("live_streams.status.#{status}", default: status.to_s)
   end
 
+  # A garment in a look: the owner's photograph, or the picture the app ships.
+  def garment_picture(garment, alt:, **options)
+    return responsive_image_tag(garment.photo, alt:, **options) unless garment.photo.is_a?(String)
+
+    # reserved: container — the mannequin zone or the look's tile sizes it.
+    image_tag(garment.photo, alt:, class: options[:class], decoding: "async")
+  end
+
   # preset: :thumb | :card | :detail uses named variants when available.
   # widths: explicit list keeps the legacy multi-size path (avoid for wardrobe
   # grids — those sizes are not preprocessed).

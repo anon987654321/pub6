@@ -1,0 +1,13 @@
+<% content_for :title, t("demo.wardrobe") %>
+<%# No demo account on this box: the garments that ship with the app. %>
+<header aria-label="<%= t("demo.wardrobe_header") %>">
+  <%= tag.h1 t("demo.wardrobe") %>
+  <p class="tagline"><%= t("home.purpose") %></p>
+  <p class="amber_generated_note"><%= t("home.mannequin.generated") %></p>
+  <nav role="navigation" aria-label="<%= t("demo.wardrobe_actions") %>">
+    <%= link_to t("auth.create_account"), new_registration_path, class: "button button_primary" %>
+    <%= link_to t("nav.sign_in"), new_session_path, class: "button button_ghost" %>
+  </nav>
+</header>
+
+<%= render "home/looks", looks: @looks %>

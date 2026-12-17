@@ -1881,6 +1881,22 @@
     color: var(--cinema-backdrop);
   }
 
+  .amber_generated_note {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+
+  .amber_purpose {
+    margin: 0 auto var(--space-4);
+    max-inline-size: 34ch;
+    padding-inline: var(--page-gutter);
+    font-size: var(--text-large);
+    line-height: var(--leading-normal);
+    text-align: center;
+    text-wrap: balance;
+  }
+
   .amber_mannequin_stage {
     position: relative;
     width: min(100%, 18rem, 34svh);
@@ -1930,8 +1946,31 @@
     height: 100%;
   }
 
+  /* She changes where she stands. The outfits share one cell and Swiper's
+     active class fades them; its sliding wrapper would carry them off stage,
+     and its fade module is not in the bundle. */
+  .amber_mannequin_carousel .swiper-wrapper {
+    display: grid;
+    transform: none !important;
+  }
+
   .amber_mannequin_outfit {
     position: relative;
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 800ms var(--ease-out), visibility 800ms;
+  }
+
+  .amber_mannequin_outfit.swiper-slide-active {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .amber_mannequin_outfit {
+      transition: none;
+    }
   }
 
   .amber_mannequin_garment {
@@ -1947,14 +1986,35 @@
     object-fit: contain;
   }
 
-  .amber_mannequin_garment--torso { inset: 22% 16% 49%; }
-  .amber_mannequin_garment--legs { inset: 47% 31% 8%; }
-  .amber_mannequin_garment--dress { inset: 22% 21% 16%; }
-  .amber_mannequin_garment--feet { inset: 88% 30% 4%; }
+  .amber_mannequin_garment--torso { inset: 20.5% 8% 43%; }
+  .amber_mannequin_garment--legs { inset: 45% 22% 5%; }
+  .amber_mannequin_garment--dress { inset: 25% 21% 13%; }
+  .amber_mannequin_garment--feet { inset: 88% 26% 2.5%; }
+  .amber_mannequin_garment--feet.is_pair { inset-inline: 31%; }
   .amber_mannequin_garment--hand { inset: 48% 4% 25% 70%; }
   .amber_mannequin_garment--crown { inset: 0 37% 87%; }
+  .amber_mannequin_garment--neck { inset: 17% 35% 69%; }
   .amber_mannequin_garment--eyes { inset: 7% 39% 88%; }
-  .amber_mannequin_garment--ears { inset: 9% 34% 85%; }
+  .amber_mannequin_garment--ears { inset: 13% 35.5% 81.5%; }
+
+  .amber_mannequin_garment.is_pair {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .amber_mannequin_garment.is_pair img {
+    width: 14%;
+    object-fit: cover;
+    object-position: left;
+  }
+
+  .amber_mannequin_garment--feet.is_pair img {
+    width: 25%;
+  }
+
+  .amber_mannequin_garment.is_pair img:last-child {
+    object-position: right;
+  }
 
   .amber_mannequin_controls {
     display: flex;
@@ -2115,7 +2175,7 @@
   }
 
   .amber_look_slide {
-    flex: 0 0 min(78vw, 560px);
+    flex: 0 0 100%;
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -2526,7 +2586,6 @@
   .amber_look:nth-child(even) .amber_look_stage{order:1}
   .amber_look_title{max-inline-size:none;margin:0;font-size:clamp(2rem,5vw,4.5rem);line-height:var(--leading-none);letter-spacing:var(--tracking-tight)}
   .amber_look_stage{min-width:0}
-  .amber_look_slide{min-width:min(78vw,560px)}
   .amber_messenger_composer{padding:var(--space-3);border-top:1px solid var(--border)}
   .amber_messenger_composer form{display:grid;gap:var(--space-2)}
   .amber_messenger_composer .field{margin:0}
@@ -2662,6 +2721,12 @@
     --accent: #985c84;
     --color-black: var(--amber-ink);
     --color-white: var(--luxury-surface);
+  }
+
+  /* The body is one screen tall, so html's own grey showed below it. Without a
+     colour of its own html takes the body's, all the way down. */
+  html:has(> body[data-surface="luxury"]) {
+    background: transparent;
   }
 
   /* The same names for the dark choice. Without them the page kept its white

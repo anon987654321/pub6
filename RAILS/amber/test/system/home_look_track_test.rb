@@ -7,12 +7,31 @@ require "application_system_test_case"
 class HomeLookTrackTest < ApplicationSystemTestCase
   test "home looks give every outfit an editorial media frame" do
     visit root_path
+    unfold_looks
 
     assert_selector ".amber_look_media", minimum: 4
   end
 
+  # Next carried the whole stage out of view, and nobody saw it while the
+  # garments had no pictures.
+  test "the mannequin wears each outfit in turn where it stands" do
+    visit root_path
+    find("button.welcome_onboarding_close").click if has_css?("button.welcome_onboarding_close", visible: true, wait: 1)
+    stage = find(".amber_mannequin_stage").native.rect
+
+    worn = 4.times.map do
+      outfit = find(".amber_mannequin_outfit.swiper-slide-active")
+      assert_operator (outfit.native.rect.x - stage.x).abs, :<=, 2
+      assert_operator outfit.all("img", visible: true).size, :>=, 4
+      outfit["aria-label"].tap { execute_script("arguments[0].click()", find(".amber_mannequin_controls button:last-child")) && sleep(1) }
+    end
+
+    assert_equal 4, worn.uniq.size
+  end
+
   test "the arrow keys and the previous and next buttons step a look one slide at a time" do
     visit root_path
+    unfold_looks
     locale = page_locale
     track = find("#amber-look-track-0")
     stage = track.ancestor(".amber_look_stage")
@@ -76,10 +95,17 @@ class HomeLookTrackTest < ApplicationSystemTestCase
 
   def browser = page.driver.browser
 
+  # The four looks wait in a fold under the mannequin.
+  def unfold_looks
+    assert_selector ".amber_mannequin_details"
+    execute_script("document.querySelector('.amber_mannequin_details').open = true")
+  end
+
   # Layout only: straight to the page, without turbo-rails' visit hook, which
   # waits for the cable stream and times out on a loaded machine.
   def open_home(locale)
     browser.navigate.to("#{Capybara.current_session.server.base_url}#{root_path(locale:)}")
+    unfold_looks
     assert_selector ".amber_look_title", minimum: 4
   end
 

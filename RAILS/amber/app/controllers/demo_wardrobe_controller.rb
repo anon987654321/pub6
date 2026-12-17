@@ -3,9 +3,14 @@
 class DemoWardrobeController < ApplicationController
   allow_unauthenticated_access only: %i[index show]
 
-  before_action :require_demo!
+  before_action :require_demo!, only: :show
 
   def index
+    unless Amber::DemoWardrobe.available?
+      @looks = Amber::HomeLooks.looks_for
+      return render :looks
+    end
+
     @demo_user = Amber::DemoWardrobe.user
     @pagy, @items = pagy(Amber::DemoWardrobe.items.with_photos_for_display.recent)
     @outfits = Amber::DemoWardrobe.outfits.with_images_for_display.limit(6)

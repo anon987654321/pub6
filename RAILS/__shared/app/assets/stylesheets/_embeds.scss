@@ -145,6 +145,19 @@
   transition: opacity var(--transition-fast) var(--ease-out);
 }
 
+.link_embed_stage:not(:has(.link_embed_thumbnail)) {
+  /* No picture to frame: a bar with a play mark, where it was an empty field. */
+  aspect-ratio: auto;
+  block-size: 4rem;
+}
+.link_embed_stage:not(:has(.link_embed_thumbnail)) .link_embed_play {
+  aspect-ratio: auto;
+  background: var(--hover);
+  color: var(--text);
+}
+.link_embed_stage:not(:has(.link_embed_thumbnail)) .link_embed_play::after {
+  inline-size: 2rem;
+}
 .link_embed_play:hover::after,
 .link_embed_play:focus-visible::after {
   opacity: 0.9;

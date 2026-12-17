@@ -5,8 +5,8 @@ require "test_helper"
 # A post body is stored as HTML. The feed card printed it escaped, so the
 # 2026-11-03 screenshot sweep showed a literal "<p>Regnjakke-uke..." in the
 # feed; the card now renders it through rich_text, the same allowlist the
-# show page uses. A short untitled body is the card's title instead, as plain
-# text, and is not shown twice (shared/_post_card).
+# show page uses. A post has no title, so its words are said once
+# and the time links to it (shared/_post_card, title: false).
 class PostCardBodyTest < ActionDispatch::IntegrationTest
   def test_paid_content_is_not_disclosed_on_public_pages
     owner = User.strict_loading(false).create!(email_address: "paid-post@example.test", password: "password")
@@ -31,7 +31,7 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
     assert_equal 0, locked.votes.count
   end
 
-  def test_a_short_untitled_body_is_the_title_as_plain_text
+  def test_a_short_body_is_shown_once_without_a_title
     post posts_url, params: { post: { body: "<p>Regnjakke-uke i <strong>Bergen</strong><script>alert(1)</script></p>",
                                       anonymous: true } }
 
@@ -39,7 +39,9 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_includes response.body, "&lt;p&gt;Regnjakke"
-    assert_select ".post_reading_title", text: /Regnjakke-uke i Bergen/
+    assert_select ".post_reading_title", count: 0
+    assert_select ".feed_card_body", text: /Regnjakke-uke i Bergen/
+    assert_select ".feed_card_byline a time"
     assert_select ".feed_card script", count: 0
   end
 

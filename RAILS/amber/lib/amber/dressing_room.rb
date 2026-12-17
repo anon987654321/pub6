@@ -15,32 +15,33 @@ module Amber
     }.freeze
 
     # What a guest sees when no demo wardrobe has been seeded: garment names real
-    # enough to show what the feature does, per body region. HomeLooks builds its
-    # looks from these, so a fresh install never shows an empty page.
+    # enough to show what the feature does, per body region, with a generated
+    # photograph shipped in app/assets. HomeLooks builds its looks from these, so
+    # no front page waits for a seed.
     FALLBACK = {
       headwear: [
-        { title: "Gold hoop earrings", brand: "Mejuri", color: "gold" },
-        { title: "Silk square scarf", brand: "H&M", color: "rust" },
-        { title: "Oatmeal ribbed beanie", brand: "Arket", color: "oatmeal" },
-        { title: "Cat-eye sunglasses", brand: "Ray-Ban", color: "tortoise" },
+        { title: "Gold hoop earrings", color: "gold", photo: "wardrobe/gold-hoops.webp" },
+        { title: "Silk square scarf", color: "rust", photo: "wardrobe/rust-scarf.webp" },
+        { title: "Oatmeal ribbed beanie", color: "oatmeal", photo: "wardrobe/oatmeal-beanie.webp" },
+        { title: "Cat-eye sunglasses", color: "tortoise", photo: "wardrobe/cateye-sunglasses.webp" },
       ],
       tops: [
-        { title: "Oatmeal cashmere crew", brand: "COS", color: "oatmeal" },
-        { title: "Blush satin blouse", brand: "& Other Stories", color: "blush" },
-        { title: "Striped Breton tee", brand: "Arket", color: "navy/white" },
-        { title: "Navy oversized blazer", brand: "The Frankie Shop", color: "navy" },
+        { title: "Oatmeal cashmere crew", color: "oatmeal", photo: "wardrobe/oatmeal-cashmere.webp" },
+        { title: "Blush satin blouse", color: "blush", photo: "wardrobe/blush-blouse.webp" },
+        { title: "Striped Breton tee", color: "navy/white", photo: "wardrobe/breton-tee.webp" },
+        { title: "Navy oversized blazer", color: "navy", photo: "wardrobe/navy-blazer.webp" },
       ],
       bottoms: [
-        { title: "Charcoal wide-leg trousers", brand: "Arket", color: "charcoal" },
-        { title: "Indigo straight-leg jeans", brand: "Everlane", color: "indigo" },
-        { title: "Sage pleated midi skirt", brand: "Sézane", color: "sage" },
-        { title: "Ivory silk slip dress", brand: "Reformation", color: "ivory" },
+        { title: "Charcoal wide-leg trousers", color: "charcoal", photo: "wardrobe/charcoal-trousers.webp" },
+        { title: "Indigo straight-leg jeans", color: "indigo", photo: "wardrobe/indigo-jeans.webp" },
+        { title: "Sage pleated midi skirt", color: "sage", photo: "wardrobe/sage-midi-skirt.webp" },
+        { title: "Ivory silk slip dress", color: "ivory", photo: "wardrobe/ivory-slip-dress.webp" },
       ],
       shoes: [
-        { title: "Black pointed-toe ankle boots", brand: "Vagabond", color: "black" },
-        { title: "White leather trainers", brand: "Veja", color: "white" },
-        { title: "Tan suede loafers", brand: "Ganni", color: "tan" },
-        { title: "Block-heel pumps", brand: "Samsoe Samsoe", color: "nude" },
+        { title: "Black pointed-toe ankle boots", color: "black", photo: "wardrobe/black-ankle-boots.webp" },
+        { title: "White leather trainers", color: "white", photo: "wardrobe/white-trainers.webp" },
+        { title: "Tan suede loafers", color: "tan", photo: "wardrobe/tan-loafers.webp" },
+        { title: "Block-heel pumps", color: "nude", photo: "wardrobe/block-heel-pumps.webp" },
       ],
     }.freeze
 

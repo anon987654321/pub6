@@ -101,12 +101,20 @@
 </header>
 
 <% if home %>
+  <%= tag.p t("home.purpose"), class: "amber_purpose" unless authenticated? %>
   <nav class="amber_editorial_nav" aria-label="<%= t("nav.primary_nav") %>">
-    <%= link_to t("home.new_in"), items_path %>
-    <%= link_to t("nav.outfits"), outfits_path %>
-    <%= link_to t("nav.feed"), posts_path %>
-    <%= link_to t("nav.connections"), connections_path %>
-    <%= link_to t("nav.messages"), messages_path if authenticated? %>
+    <% if authenticated? %>
+      <%= link_to t("home.new_in"), items_path %>
+      <%= link_to t("nav.outfits"), outfits_path %>
+      <%= link_to t("nav.feed"), posts_path %>
+      <%= link_to t("nav.connections"), connections_path %>
+      <%= link_to t("nav.messages"), messages_path %>
+    <% else %>
+      <%# Only doors that open: the member pages answer a guest with a sign-in form. %>
+      <%= link_to t("demo.wardrobe"), demo_wardrobe_path %>
+      <%= link_to t("nav.feed"), posts_path %>
+      <%= link_to t("auth.create_account"), new_registration_path %>
+    <% end %>
   </nav>
 <% end %>
 
