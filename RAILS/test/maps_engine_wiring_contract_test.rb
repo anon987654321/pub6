@@ -39,7 +39,7 @@ class MapsEngineWiringContractTest < Minitest::Test
     restaurants = host_read("engines/marketplace/engines/takeaway/app/controllers/takeaway/restaurants_controller.rb")
     maps = read("app/controllers/maps/base_controller.rb")
 
-    assert_includes directory, "Place.where(city_id: city.id).not_rejected"
+    assert_includes directory, "Place.where(city_id:).not_rejected"
     assert_includes maps, "PlaceDirectory.for_city(Current.city_record)"
     assert_includes stores, "PlaceDirectory.for_city(city)"
     assert_includes restaurants, "PlaceDirectory.for_city(city)"

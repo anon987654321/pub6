@@ -50,8 +50,11 @@ module Shared
       end
 
       def download(url, path)
-        body = Net::HTTP.get(URI(url))
-        return nil if body.to_s.empty?
+        # The URL comes from a remote API answer, so the shared outbound policy
+        # owns destination, timeouts and byte cap, not a hand-rolled read.
+        response = Shared::OutboundHttp.request(URI(url), max_body: Shared::OutboundHttp::MAX_MEDIA_BODY)
+        body = response.body.to_s
+        return nil if body.empty?
 
         FileUtils.mkdir_p(path.dirname)
         tmp = Pathname("#{path}.tmp")
