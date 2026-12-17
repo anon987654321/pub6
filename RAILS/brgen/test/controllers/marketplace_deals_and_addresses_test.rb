@@ -80,6 +80,9 @@ end
     base = { source: "tradedoubler", market: Shared::Tradedoubler.market, in_stock: true,
              placeholder: false, last_seen_at: Time.current, click_url: "https://pdt.tradedoubler.com/click?a(1)" }
     Shared::AffiliateProduct.create!(**base, external_id: "partner-fresh", title: "Partner fresh offer")
+    7.times do |index|
+      Shared::AffiliateProduct.create!(**base, external_id: "partner-grid-#{index}", title: "Partner grid offer #{index}")
+    end
     Shared::AffiliateProduct.create!(**base.merge(placeholder: true), external_id: "partner-example", title: "Partner example offer")
     Shared::AffiliateProduct.create!(**base.merge(last_seen_at: 3.days.ago), external_id: "partner-stale", title: "Partner stale offer")
     Shared::AffiliateProduct.create!(**base.merge(click_url: "https://nottradedoubler.com/click"), external_id: "partner-fake", title: "Partner fake offer")
@@ -89,6 +92,7 @@ end
     get marketplace.deals_path
     assert_response :success
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select "#partner-selection .affiliate_feed_tile", text: /Partner grid offer/, count: 7
     assert_select ".affiliate_gallery_intro .affiliate_gallery_wordmark"
     assert_select ".affiliate_gallery_enter[href='#partner-selection']"
     assert_select "#partner-selection.affiliate_feed_grid[tabindex='0']", count: 1
