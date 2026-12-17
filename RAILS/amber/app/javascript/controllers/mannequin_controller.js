@@ -77,7 +77,7 @@ export default class extends Controller {
     this.intersection?.disconnect()
     this.motion?.removeEventListener("change", this.sync)
     document.removeEventListener("visibilitychange", this.sync)
-    this.carouselTarget.removeEventListener("focusin", this.focus)
+    if (this.hasCarouselTarget) this.carouselTarget.removeEventListener("focusin", this.focus)
     this.swiper?.autoplay?.stop()
   }
 
@@ -86,7 +86,7 @@ export default class extends Controller {
     this.sync()
   }
 
-  get swiper() { return this.carouselTarget.swiper }
+  get swiper() { return this.hasCarouselTarget ? this.carouselTarget.swiper : null }
 
   previous() { this.step(-1) }
   next() { this.step(1) }
