@@ -98,6 +98,18 @@ class TestPostproCliContract < Minitest::Test
     assert_includes vocab, "verify_unused_output!(out)"
   end
 
+  def test_fit_grain_refuses_a_scan_it_cannot_read_instead_of_exiting_zero
+    entry = File.join(ROOT, "postpro/postpro.rb")
+    Dir.mktmpdir("postpro-fit-grain-") do |dir|
+      missing = File.join(dir, "absent.jpg")
+      out = IO.popen([RbConfig.ruby, entry, "--fit-grain", missing], err: [:child, :out], &:read)
+
+      assert_equal 2, $?.exitstatus, out
+      assert_match(/fix: cannot read #{Regexp.escape(missing)}/, out)
+      refute_match(/^fit-grain /, out)
+    end
+  end
+
   def test_count_beside_input_and_output_is_refused_rather_than_dropped
     entry = File.join(ROOT, "postpro/postpro.rb")
     input = File.join(ROOT, "selfie/SELFIE_wenche_1.jpg")
