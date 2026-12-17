@@ -184,6 +184,12 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 .studio_nav [aria-current=page]{border-top-color:var(--acc)}
 #studio-menu{border-color:transparent}
 @media(max-width:420px){.brand_lockup h1{font-size:clamp(34px,10vw,44px)}.machine_header{gap:8px}.studio_module{padding-block:16px}.performance_pads button{font-size:10px}}
+.track-name{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+.step:nth-child(4n+1):not(:first-child){border-inline-start:2px solid var(--mut)}
+#performance-macros{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.track-btn{min-width:44px}.track,.track-ruler{grid-template-columns:44px 32px minmax(0,1fr)}}
+@media(max-width:480px){.steps_grid{grid-template-columns:repeat(4,minmax(0,1fr))}.track-ruler .steps_grid{display:none}.transport_primary{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--brd)}}
+@media(prefers-reduced-motion:reduce){#viz{visibility:hidden}}
 </style>
 
 </head>
@@ -203,7 +209,7 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 <p id="status" role="status" aria-live="polite">Ready</p>
 
 <main id="main-content" tabindex="-1">
-<section id="studio" class="machine_panel" aria-label="Studio"><section class="studio_module"><div class="module_heading"><label>Keys<select id="keys-voice"></select></label><label>Pads<select id="pads-voice"></select></label></div><div class="knob_grid"><label for="filter">Filter <output id="filter-o">62</output><input id="filter" type="range" min="0" max="100" value="62" title="Filter"></label><label>Drive <output id="drive-o">72</output><input id="drive" type="range" min="0" max="100" value="72"></label><label>Space <output id="reverb-o">34</output><input id="reverb" type="range" min="0" max="100" value="34"></label><label>Groove <output id="pocket-o">68</output><input id="pocket" type="range" min="0" max="100" value="68"></label></div></section><section class="studio_module"><div class="module_heading"><label>Drums<select id="drum-machine"></select></label><label for="drum-recording">Recording character</label><select id="drum-recording"></select></div><div id="drum-pads" class="performance_pads" aria-label="Play percussion"></div><div class="knob_grid"><label for="swing">Swing <output id="swing-o">8</output><input id="swing" type="range" min="0" max="90" value="8" title="Swing"></label><label>Dust <output id="vinyl-o">12</output><input id="vinyl" type="range" min="0" max="100" value="12"></label></div></section><section class="studio_module mix_fx"><div><h2>Mixer</h2><div class="fader_grid"><label for="drum-vol">Drums <output id="drum-vol-o">80</output><input id="drum-vol" type="range" min="0" max="100" value="80"></label><label for="bass-vol">Bass <output id="bass-vol-o">70</output><input id="bass-vol" type="range" min="0" max="100" value="70"></label><label for="keys-vol">Keys <output id="keys-vol-o">60</output><input id="keys-vol" type="range" min="0" max="100" value="60"></label><label for="pads-vol">Pads <output id="pads-vol-o">50</output><input id="pads-vol" type="range" min="0" max="100" value="50"></label><label for="master-vol">Master <output id="master-vol-o">75</output><input id="master-vol" type="range" min="0" max="100" value="75"></label></div></div><div><h2>FX</h2><div class="knob_grid"><label for="tape">Tape wear <output id="tape-o">44</output><input id="tape" type="range" min="0" max="100" value="44" title="Tape saturation, compression and bandwidth"></label><label for="comp">Comp <output id="comp-o">78</output><input id="comp" type="range" min="0" max="100" value="78" title="Comp"></label><label for="wobble">Wow / flutter <output id="wobble-o">8</output><input id="wobble" type="range" min="0" max="100" value="8" title="Tape speed drift and flutter"></label></div></div></section><section class="studio_module"><div class="module_heading"><h2>Step sequencer</h2><button id="steps" type="button" aria-label="Change step count" title="Cycle 8, 16, 32, 64 steps">16 steps</button><button id="bank" type="button" disabled>Bank A</button></div><div class="tracks" id="tracks"></div><div class="transport_actions"><button id="tap" title="Tap tempo">Tap</button><button id="undobtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button></div></section><output id="harmony-info" aria-live="polite"></output></section>
+<section id="studio" class="machine_panel" aria-label="Studio"><section class="studio_module"><h2>Performance</h2><div class="knob_grid" id="performance-macros"><label>Tension <output id="macro-tension-o">50</output><input id="macro-tension" type="range" min="0" max="100" value="50"></label><label>Movement <output id="macro-movement-o">50</output><input id="macro-movement" type="range" min="0" max="100" value="50"></label><label>Space <output id="macro-space-o">50</output><input id="macro-space" type="range" min="0" max="100" value="50"></label><label>Density <output id="macro-density-o">50</output><input id="macro-density" type="range" min="0" max="100" value="50"></label></div></section><section class="studio_module"><div class="module_heading"><label>Keys<select id="keys-voice"></select></label><label>Pads<select id="pads-voice"></select></label></div><div class="knob_grid"><label for="filter">Filter <output id="filter-o">62</output><input id="filter" type="range" min="0" max="100" value="62" title="Filter"></label><label>Drive <output id="drive-o">72</output><input id="drive" type="range" min="0" max="100" value="72"></label><label>Space <output id="reverb-o">34</output><input id="reverb" type="range" min="0" max="100" value="34"></label><label>Groove <output id="pocket-o">68</output><input id="pocket" type="range" min="0" max="100" value="68"></label></div></section><section class="studio_module"><div class="module_heading"><label>Drums<select id="drum-machine"></select></label><label for="drum-recording">Recording character</label><select id="drum-recording"></select></div><div id="drum-pads" class="performance_pads" aria-label="Play percussion"></div><div class="knob_grid"><label for="swing">Swing <output id="swing-o">8</output><input id="swing" type="range" min="0" max="90" value="8" title="Swing"></label><label>Dust <output id="vinyl-o">12</output><input id="vinyl" type="range" min="0" max="100" value="12"></label></div></section><section class="studio_module mix_fx"><div><h2>Mixer</h2><div class="fader_grid"><label for="drum-vol">Drums <output id="drum-vol-o">80</output><input id="drum-vol" type="range" min="0" max="100" value="80"></label><label for="bass-vol">Bass <output id="bass-vol-o">70</output><input id="bass-vol" type="range" min="0" max="100" value="70"></label><label for="keys-vol">Keys <output id="keys-vol-o">60</output><input id="keys-vol" type="range" min="0" max="100" value="60"></label><label for="pads-vol">Pads <output id="pads-vol-o">50</output><input id="pads-vol" type="range" min="0" max="100" value="50"></label><label for="master-vol">Master <output id="master-vol-o">75</output><input id="master-vol" type="range" min="0" max="100" value="75"></label></div></div><div><h2>FX</h2><div class="knob_grid"><label for="tape">Tape wear <output id="tape-o">44</output><input id="tape" type="range" min="0" max="100" value="44" title="Tape saturation, compression and bandwidth"></label><label for="comp">Comp <output id="comp-o">78</output><input id="comp" type="range" min="0" max="100" value="78" title="Comp"></label><label for="wobble">Wow / flutter <output id="wobble-o">8</output><input id="wobble" type="range" min="0" max="100" value="8" title="Tape speed drift and flutter"></label></div></div></section><section class="studio_module"><div class="module_heading"><h2>Step sequencer</h2><button id="steps" type="button" aria-label="Change step count" title="Cycle 8, 16, 32, 64 steps">16 steps</button><button id="bank" type="button" disabled>Bank A</button></div><div class="tracks" id="tracks"></div><div class="transport_actions"><button id="tap" title="Tap tempo">Tap</button><button id="undobtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redobtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button></div></section><output id="harmony-info" aria-live="polite"></output></section>
 <details id="fx-panel" data-view="fx"><summary>Sound</summary>
 <fieldset><legend>Club synthesis</legend><label for="kick-tune">Kick tune <output id="kick-tune-o">50</output></label><input id="kick-tune" type="range" min="0" max="100" value="50"><label for="kick-decay">Kick decay <output id="kick-decay-o">62</output></label><input id="kick-decay" type="range" min="0" max="100" value="62"><label for="rumble">Rumble <output id="rumble-o">34</output></label><input id="rumble" type="range" min="0" max="100" value="34"><label for="club-cutoff">Synth cutoff <output id="club-cutoff-o">58</output></label><input id="club-cutoff" type="range" min="0" max="100" value="58"><label for="resonance">Resonance <output id="resonance-o">45</output></label><input id="resonance" type="range" min="0" max="100" value="45"><label for="acid-accent">Acid accent <output id="acid-accent-o">64</output></label><input id="acid-accent" type="range" min="0" max="100" value="64"><label for="acid-slide">Acid glide <output id="acid-slide-o">48</output></label><input id="acid-slide" type="range" min="0" max="100" value="48"><label for="mutation">Mutation <output id="mutation-o">24</output></label><input id="mutation" type="range" min="0" max="100" value="24"><label for="phrase-motion">Phrase motion <output id="phrase-motion-o">38</output></label><input id="phrase-motion" type="range" min="0" max="100" value="38"></fieldset>
 <div class="edit_grid">
@@ -544,7 +550,7 @@ return [name,voice];
 function createDrumRouter(ctx,profile,connect,initial){
 const names=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open"],outputs=Object.fromEntries(names.map(name=>[name,ctx.createGain()]));let bank=null,current=null;
 function select(id){id=validDrumMachine(id);if(id===current)return;if(bank)for(const voice of Object.values(bank)){voice.releaseAll(ctx.currentTime);voice.dispose();}bank=createDrumBank(ctx,profile,connect,id);current=id;for(const name of names)bank[name].connect(outputs[name]);}
-select(initial);return Object.fromEntries(names.map(name=>[name,{connect:dest=>connect(outputs[name],dest),triggerAttackRelease:(...args)=>bank[name].triggerAttackRelease(...args),releaseAll:at=>bank[name].releaseAll(at),setMachine:select}]));
+select(initial);return Object.fromEntries(names.map(name=>[name,{connect:dest=>connect(outputs[name],dest),triggerAttackRelease:(...args)=>{if(name==="hat")bank.open.releaseAll(Number(args[2])||ctx.currentTime);bank[name].triggerAttackRelease(...args);},releaseAll:at=>bank[name].releaseAll(at),setMachine:select}]));
 }
 function createPatchVoice(ctx,patch,lane,connect=Tone.connect){
 const output=ctx.createGain(),active=new Set(),limit=lane==="p"?20:16;
@@ -1007,7 +1013,7 @@ const TECHNO_DRUMS=["club-hypnotic","hate-pummel","hate-grind"];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern);
 const CLUB_TEXTURE={console:12,phase:0,sampler:0,motion:0,duck:72,drumRecording:1,drumSonitex:0,drumVcs:0,tape:0,wobble:0,vinyl:0,crackle:0};
 const CLUB_MIX={drum:82,bass:51,keys:54,pads:25,master:72};
-const CLUB_AUDIO={...CLUB_TEXTURE,comp:16,width:50,reverb:18,delay:28,filter:78,ambience:0,ambienceLevel:12,kickTune:50,kickDecay:62,rumble:34,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:24,phraseMotion:38,lfoMorph:38,lfoDepth:28,lfoRate:19};
+const CLUB_AUDIO={...CLUB_TEXTURE,comp:16,width:50,reverb:18,delay:28,filter:78,ambience:0,ambienceLevel:12,kickTune:50,kickDecay:62,rumble:34,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:24,phraseMotion:38,performanceDensity:50,lfoMorph:38,lfoDepth:28,lfoRate:19};
 function setStylePocket(style){
 const industrial=style.d==='hate-pummel'||style.d==='hate-grind';
 aud_.pocket=industrial?12:isTechno(style.d)?30:style.k==="catalogue:afterglow"||style.k==="catalogue:astral_journey"?88:68;
@@ -1112,7 +1118,11 @@ const bar=Math.floor(Math.max(0,tick)/16);let offset=0;
 for(const section of (isTechno(pat.d)?CLUB_SECTIONS:SONG_SECTIONS)){
 if(bar<offset+section.bars){
 const local=bar-offset,fill=section.name!=="Outro"&&section.name!=="Breakdown"&&(local===section.bars-1||local%8===7);
-return {...section,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
+let lanes=section.lanes;
+if(pat.d==="club-hypnotic"&&pat.k==="club-stabs"&&section.name==="Intro"){
+lanes=local<4?["k","h","b","keys"]:local<8?["k","h","o","b","keys","p"]:LANES;
+}
+return {...section,lanes,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
 }
 offset+=section.bars;
 }
@@ -1125,7 +1135,7 @@ const ORIGINAL_DRUMS=JSON.stringify(DRUM_PATTERNS);
 const PATTERN_TABLES={d:DRUM_PATTERNS,b:BASS_PATS,k:KEYS_PATS,p:PAD_PATS};
 const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Number(n))):fallback;
 const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-let sessionSeed=newSeed(),fxSeed=null;
+let sessionSeed=20261217,fxSeed=null;
 const SESSION_KEY="trym_session_v3";
 let sampleAudio=null;
 let sampleSettings={name:"",duration:0,slices:[],pattern:Array(64).fill(null),pitch:0,reverse:false,gate:100,offset:0,copies:0};
@@ -1233,7 +1243,14 @@ $id("song-mode").textContent=st_.song?"Song":"Loop";
 $id("song-mode").setAttribute("aria-pressed",String(!!st_.song));
 }
 const CLUB_CONTROLS=[["kick-tune","kickTune"],["kick-decay","kickDecay"],["rumble","rumble"],["club-cutoff","clubCutoff"],["resonance","resonance"],["acid-accent","acidAccent"],["acid-slide","acidSlide"],["mutation","mutation"],["phrase-motion","phraseMotion"]];
+const PERFORMANCE_MACROS={
+tension:{read:"clubCutoff",apply:v=>({clubCutoff:v,resonance:Math.round(12+v*.7)})},
+movement:{read:"phraseMotion",apply:v=>({phraseMotion:v,mutation:Math.round(v*.65),lfoDepth:Math.round(v*.7)})},
+space:{read:"reverb",apply:v=>({reverb:v,delay:Math.round(v*.78)})},
+density:{read:"performanceDensity",apply:v=>({performanceDensity:v})}
+};
 function syncUIFromState(){
+for(const [id,macro] of Object.entries(PERFORMANCE_MACROS)){$id("macro-"+id).value=aud_[macro.read];$id("macro-"+id+"-o").textContent=Math.round(aud_[macro.read]);}
 for(const [id,key] of CLUB_CONTROLS){$id(id).value=aud_[key];$id(id+"-o").textContent=Math.round(aud_[key]);}
 $id("drum-recording").value=String(Math.round(aud_.drumRecording));
 for(const [id,key] of [["lab-freeze","labFreeze"],["lab-spatial","labSpatial"],["lab-adaptive","labAdaptive"],["lab-denoise","labDenoise"]]){$id(id).value=aud_[key];$id(id+"-o").textContent=Math.round(aud_[key]);}
@@ -1291,9 +1308,13 @@ async function initAudio(activationPromise){
 trymAudioProfileLocked=true;
 // Tone.start() must be invoked synchronously by the trusted click handler.
 await (activationPromise||Tone.start());
-Tone.getContext().rawContext.addEventListener('statechange',()=>{
-  if(Tone.getContext().rawContext.state==='suspended'){
-    pauseClock();outputGate?.gain.rampTo(0,.015);$id('play').textContent='▶ Play';$id('play').setAttribute('aria-pressed','false');st('suspended — tap to resume');log('audio suspended by browser','w');
+const context=Tone.getContext().rawContext;
+context.addEventListener('statechange',()=>{
+  if(Tone.getContext().rawContext!==context)return;
+  if(["suspended","interrupted","closed"].includes(context.state)){
+    if(!st_.playing&&context.state!=="closed")return;
+    pauseClock();if(context.state==="closed"){st_.started=false;st_.audioReset=true;}else outputGate?.gain.rampTo(0,.015);
+    $id('play').textContent='▶ Play';$id('play').setAttribute('aria-pressed','false');st('audio '+context.state+' — tap Play');log('audio0: '+context.state,'w');
   }
 });
 const graph=liveGraph=createAudioGraph(aud_,mix_,fxSeed,{patches:pat_});
@@ -1307,7 +1328,7 @@ drumG.connect(graph.drumMeter);
 graph.masterMeter=new Tone.Analyser({type:'waveform',size:256});
 masterG.connect(graph.masterMeter);
 reverbReady=false;
-graph.ready.then(ok=>{reverbReady=ok;applyFX();}).catch(error=>console.error('reverb update:',error));
+graph.ready.then(ok=>{if(liveGraph!==graph||Tone.getContext().rawContext!==context)return;reverbReady=ok;applyFX();}).catch(error=>console.error('reverb update:',error));
 st_.randomizeFxPending=false;
 applyFX();log("audio0: shared graph ready","k");
 }
@@ -1982,6 +2003,8 @@ const offset=(lane,delta=0)=>((groove[lane][(tick+delta)%groove[lane].length]||0
 const noteTime=lane=>Math.max(0,baseTime+swing(lane,stepIdx)+microtimingSeconds(offset(lane),sixteenth));
 const chance=lane=>!opts.applyProb||(Math.floor(tick/(lengths[lane]||opts.stepCount||16))%(detail(lane).cond||1)===0&&randomAt(seed,tick,lane)*100<(detail(lane).p??100));
 const accent=lane=>detail(lane).v*(1-pocket*(lane==="h"&&stepIdx%2?.27:stepIdx%4!==0?.12:0))*phrase(lane);
+const density=club?Math.max(0,Math.min(1,(aud.performanceDensity??50)/100)):.5;
+const keepNote=lane=>density>=.5||detail(lane).note||detail(lane).hit!=null||lane==="k"||lane==="b"||randomAt(seed,tick,lane,105)>=1-density*2;
 const gate=lane=>detail(lane).g??1;
 const motion=club?(aud.phraseMotion??38)/100:0,mutation=club?(aud.mutation??24)/100:0;
 const phraseWave=.5-.5*Math.cos(2*Math.PI*tick/128);
@@ -2000,16 +2023,16 @@ const dp=take?.drums?.[pat.d]||DRUM_PATTERNS[pat.d]||DRUM_PATTERNS.basic;
 const pitch=trymAudioProfile.notes;
 
 ['k','s','c','h','o'].forEach(v=>{
-if(!allowed(v))return;
+if(!allowed(v)||!keepNote(v))return;
 const fill=frame?.fill&&tick%16>=12;
 const extra=fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
 const ghost=(pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27?.19:0;
-const ornament=club&&v==="h"&&detail(v).hit==null&&tick%32===31&&mutate(v,67)?.26:0;
+const ornament=club&&v==="h"&&detail(v).hit==null&&((tick%32===31&&mutate(v,67))||(tick%16===10&&density>.5&&randomAt(seed,tick,v,106)<(density-.5)*2))?.26:0;
 const vel=detail(v).hit!=null?drumHit(v,index(v),dp,seq):Math.max(drumHit(v,index(v),dp,seq),extra,ghost,ornament);
 if(vel>0&&chance(v)){
 const drift=opts.applyTranspose?(randomAt(seed,tick,v,11)-0.5)*5:0;
 const t=noteTime(v);
-const vl=vel*accent(v);
+const vl=vel*accent(v)*(club&&detail(v).hit==null&&v!=="k"?1+motion*.12*Math.sin(tick*Math.PI/4+LANES.indexOf(v)):1);
 const ratch=opts.applyRatchet?Math.max(1,Math.min(4,Math.round(Number(detail(v).r)||1))):1;
 const nextStep=(stepIdx+1)%(opts.stepCount||16);
 const nextTime=baseTime+sixteenth+swing(v,nextStep)+microtimingSeconds(offset(v,1),sixteenth);
@@ -2047,6 +2070,7 @@ synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth),rt,vl);
 const expressive=pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey";
 const bassChord=harmonyAt(HARMONIES[pat.b],tick),bassDetail=detail("b");
 let nt=laneNote("b",index("b"),pat,seq,tick);
+if(club&&pat.b==="club-pedal"&&!bassDetail.off&&!bassDetail.note&&tick%64===62&&nt&&motion>.25)nt="C3";
 if(expressive&&bassChord&&!bassDetail.off&&!bassDetail.note){const pos=tick%16;if(pos===4||pos===12)nt=null;else if(pos===7||pos===14)nt=midiNote(noteMidi(bassChord.bass)+(pos===7?7:12));}
 if(nt&&allowed("b")&&chance("b")){
 const drift=opts.applyTranspose?(randomAt(seed,tick,"b",11)-0.5)*2:0;
@@ -2059,7 +2083,8 @@ let ch=laneNote("keys",index("keys"),pat,seq,tick);
 if(club&&!ch&&!detail("keys").off&&!detail("keys").note&&tick%32===27&&mutate("keys",75)&&pat.k==="club-stabs")ch=["Ab3","C4","Eb4"];
 const pad=laneNote("p",index("p"),pat,seq,tick);
 const routing=Math.round(aud.noteRouting??0),bag=Math.round(aud.pitchRhythm??0);
-const keysAllowed=allowed("keys")&&chance("keys"),padsAllowed=allowed("p")&&chance("p");
+if(club&&pat.k==="club-stabs"&&Array.isArray(ch)&&!detail("keys").note&&motion>.25&&tick%64===58)ch=["Ab3","C4","F4"];
+const keysAllowed=allowed("keys")&&chance("keys")&&keepNote("keys"),padsAllowed=allowed("p")&&chance("p")&&keepNote("p");
 if(!routing&&!bag){
 if(ch&&keysAllowed){const notes=[ch].flat().map(n=>transpose("keys",n));if(club){const acid=pat.keysVoice==="club_acid",accented=(tick%8===1||tick%16===13),slide=acid&&tick%8===5&&randomAt(seed,tick,"keys",82)<(aud.acidSlide??48)/100;const art={cutoff:cutoffMotion,accent:accented?(aud.acidAccent??64)/100:0,slide};synths.keys.triggerAttackRelease(notes,acid?sixteenth*1.8*gate("keys"):sixteenth*.65*gate("keys"),noteTime("keys"),accent("keys"),art);}else synths.keys.triggerAttackRelease(notes,harmonyDuration("keys"),noteTime("keys"),accent("keys"));}
 else if(keysAllowed&&expressive&&!detail("keys").off){const chord=harmonyAt(HARMONIES[pat.k],tick),pos=tick%32;if(chord&&(pos===11||pos===23||pos===28)){const motif=pos===11?chord.keys.slice(1):pos===23?[chord.keys.at(-1)]:[chord.keys.at(-2),chord.keys.at(-1)];synths.keys.triggerAttackRelease(motif.map(n=>transpose("keys",n)),sixteenth*(pos===28?3:5),noteTime("keys"),accent("keys")*(pos===23?.28:.45));}}
@@ -2201,6 +2226,7 @@ step.setAttribute('aria-pressed',velocity>0?'true':'false');
 const detail=seq_[lane]?.[index];
 const inactive=index>=Math.min(st_.stepCount,st_.laneLengths[lane]||64);step.classList.toggle('inactive',inactive);step.disabled=inactive;
 step.style.setProperty('--timing',String(detail?.t||0));step.title=lane.toUpperCase()+' '+(index+1)+' / '+(detail?.t||0).toFixed(1)+' ms';
+step.setAttribute("aria-label",lane.toUpperCase()+" step "+(index+1));
 if(detail&&detail.p<100)step.dataset.prob=String(Math.round(detail.p));else delete step.dataset.prob;
 if(detail&&detail.r>1)step.dataset.ratchet=String(detail.r);else delete step.dataset.ratchet;
 });
@@ -2245,6 +2271,10 @@ st_.peakL=Math.max(st_.peakL*PARAMS.VU_DECAY,rms);
 const right=(Array.isArray(channels)?channels[1]:data)||data;
 const rmsR=Math.sqrt(right.reduce((sum,x)=>sum+x*x,0)/right.length);
 st_.peakR=Math.max(st_.peakR*PARAMS.VU_DECAY,rmsR);
+if(Math.max(rms,rmsR)>.0003)st_.signalSeen=true;
+if(!st_.signalSeen&&!st_.signalWarned&&audioTime()-st_.signalStart>3&&mix_.master>0&&Object.entries(st_.playedVoices||{}).some(([voice,count])=>count>0&&mix_[voice==="bass"||voice==="bassSub"?"bass":voice==="keys"?"keys":voice==="pads"?"pads":"drum"]>0)){
+st_.signalWarned=true;st("no output signal detected — try Audio test in Session");logAudioState();
+}
 if(vizContext&&vizCanvas){
 const width=vizCanvas.width,height=vizCanvas.height;
 vizContext.fillStyle=vizColors.background;
@@ -2322,7 +2352,7 @@ aud_.tape=style.tm[0]+randomAt(sessionSeed,3,'k',37)*(style.tm[1]-style.tm[0]);
 LANES.forEach(t=>{if(isLocked(DRUM_LANES.includes(t)?'drum':{b:'bass',keys:'keys',p:'pads'}[t]))return;seq_[t]=seq_[t].map((_,i)=>({v:.85+randomAt(sessionSeed,i,t,5)*.15,t:(randomAt(sessionSeed,i,t,7)-.5)*30,p:100,r:1,g:1,cond:1,pitch:0}));});
 setStylePocket(style);syncUIFromState();saveSession();
 log(`random: ${style.n}`,"k");
-if(!isTechno(pat_.d))randomizeFX();
+if(!isTechno(pat_.d))randomizeFX();else if(fxSeed!==null){fxSeed=null;if(laneRoutes)refreshLaneFX();saveSession();}
 }
 
 function createRandomFX(seed,bpm){
@@ -2408,6 +2438,24 @@ offset+=bytesPerSample;
 return wav;
 }
 
+function renderMetrics(buffer){
+let peak=0,energy=0,count=0,clipped=0,invalid=0,interpolated=0;
+for(let c=0;c<buffer.numberOfChannels;c++){
+const samples=buffer.getChannelData(c);
+for(let i=0;i<samples.length;i++){
+const v=samples[i];if(!Number.isFinite(v)){invalid++;continue;}
+const magnitude=Math.abs(v);peak=Math.max(peak,magnitude);energy+=v*v;count++;if(magnitude>=1)clipped++;
+if(i<1||i+2>=samples.length)continue;
+const a=samples[i-1],b=samples[i+1],z=samples[i+2];if(!Number.isFinite(a+b+z))continue;
+for(const x of [.25,.5,.75]){
+const value=v+.5*x*(b-a+x*(2*a-5*v+4*b-z+x*(3*(v-b)+z-a)));
+interpolated=Math.max(interpolated,Math.abs(value));
+}
+}
+}
+const db=v=>20*Math.log10(Math.max(1e-9,v)),rms=Math.sqrt(energy/Math.max(1,count));
+return {peakDb:db(peak),rmsDb:db(rms),crestDb:peak?db(peak)-db(rms):0,estimatedIntersampleDb:db(Math.max(peak,interpolated)),clipped,invalid};
+}
 async function exportWAV(){
 if(st_.exporting||mediaRecorder){log('Finish the current recording/export first','w');return;}
 st_.exporting=true;
@@ -2450,8 +2498,8 @@ $id('progress-fill').style.width=`${pct}%`;
 }
 },len+leadIn+tail,2,context.rawContext.sampleRate);
 const rendered=buf.get(),wav=encodeWav16(rendered);
-let peak=0,energy=0,count=0,clipped=0;for(let c=0;c<rendered.numberOfChannels;c++)for(const v of rendered.getChannelData(c)){if(!Number.isFinite(v))continue;peak=Math.max(peak,Math.abs(v));energy+=v*v;count++;if(Math.abs(v)>=1)clipped++;}
-const db=v=>20*Math.log10(Math.max(1e-9,v));log(`render0: peak ${db(peak).toFixed(2)} dBFS · RMS ${db(Math.sqrt(energy/Math.max(1,count))).toFixed(2)} dBFS · clipped ${clipped} · ${rendered.sampleRate} Hz`,"k");
+const metrics=renderMetrics(rendered);log("render0: "+JSON.stringify(metrics)+" · "+rendered.sampleRate+" Hz","k");
+if(metrics.invalid)log("render0: nonfinite samples replaced by silence in WAV","w");
 const blob=new Blob([wav],{type:'audio/wav'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');
@@ -2778,14 +2826,19 @@ update();
 for(const [label,voice] of [["Kick","kick"],["Snare","snare"],["Clap","clap"],["Hat","hat"],["Open","open"]]){
 const button=document.createElement("button");button.type="button";button.textContent=label;button.addEventListener("click",async()=>{
 try{if(st_.exporting||st_.offlineRendering)return;const activation=startToneFromGesture();if(!st_.started){if(!st_.booting)st_.booting=initAudio(activation).then(()=>{st_.started=true;});try{await st_.booting;}finally{st_.booting=null;}}else await activation;
-const at=audioTime()+.015,pitch=trymAudioProfile.notes[voice],synth=liveGraph.instruments[voice];outputGate.gain.setValueAtTime(1,audioTime());if(["snare","clap"].includes(voice))synth.triggerAttackRelease(.14,at,.8);else synth.triggerAttackRelease(pitch,.14,at,.8);liveGraph.drumColor.hit(at,.8);
-}catch(error){log("pad: "+error.message,"e");showView("song");}
+const at=audioTime()+.015,pitch=trymAudioProfile.notes[voice],synth=liveGraph.instruments[voice];auditionGate(1.1);if(["snare","clap"].includes(voice))synth.triggerAttackRelease(.14,at,.8);else synth.triggerAttackRelease(pitch,.14,at,.8);liveGraph.drumColor.hit(at,.8);
+}catch(error){reportAudioStartupFailure(error);showView("song");}
 });$id("drum-pads").append(button);
 }
 showView("studio");
 }
 function buildUI(){
 buildSampler();
+for(const [id,macro] of Object.entries(PERFORMANCE_MACROS)){
+const input=$id("macro-"+id);let saved=false;
+input.addEventListener("input",()=>{if(!saved){pushHistory();saved=true;}Object.assign(aud_,macro.apply(Number(input.value)));syncUIFromState();});
+input.addEventListener("change",()=>{saved=false;saveSession();});
+}
 for(const [id,key] of CLUB_CONTROLS)$id(id).addEventListener("input",event=>{aud_[key]=Number(event.target.value);$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
 const drumSelect=$id("drum-machine");for(const [id,model] of Object.entries(DRUM_MACHINES)){const option=document.createElement("option");option.value=id;option.textContent=model.name;drumSelect.append(option);}drumSelect.addEventListener("change",()=>{pushHistory();pat_.drumMachine=validDrumMachine(drumSelect.value);syncUIFromState();saveSession();});
 const sel_d=$id('drum-pat'),sel_b=$id('bass-pat'),sel_k=$id('keys-pat'),sel_p=$id('pads-pat');
@@ -2907,7 +2960,7 @@ name.className='track-name';
 name.textContent=nm;
 name.tabIndex=0;name.setAttribute('role','button');
 const lengthMenu=(x,y)=>showCtxMenu(x,y,[{label:'Follow pattern',action:()=>{pushHistory();delete st_.laneLengths[trackKey];refreshStepGrid();saveSession();}},...[3,4,5,7,8,12,16,32,64].map(length=>({label:length+' steps',action:()=>{pushHistory();st_.laneLengths[trackKey]=length;refreshStepGrid();saveSession();}}))]);
-name.addEventListener('contextmenu',e=>{e.preventDefault();lengthMenu(e.clientX,e.clientY);});name.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const rect=name.getBoundingClientRect();lengthMenu(rect.left,rect.bottom);}});
+name.setAttribute("aria-label",nm+" lane length");name.addEventListener("click",()=>{const rect=name.getBoundingClientRect();lengthMenu(rect.left,rect.bottom);});name.addEventListener('contextmenu',e=>{e.preventDefault();lengthMenu(e.clientX,e.clientY);});name.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const rect=name.getBoundingClientRect();lengthMenu(rect.left,rect.bottom);}});
 const grid=document.createElement('div');
 grid.className='steps_grid';
 for(let i=0;i<16;i++){
@@ -2916,7 +2969,7 @@ step.className='step';
 step.type='button';
 step.setAttribute('aria-pressed','false');
 
-step.setAttribute('aria-label',`${nm} step ${i+1}`);
+step.setAttribute('aria-label',`${nm} step ${i+1}`);step.setAttribute('aria-description','Hold, right-click or press Shift+F10 for step settings');
 step.dataset.track=trackKey;
 step.dataset.step=i;
 const stepIndex=()=>i+st_.bank*16;
@@ -2963,6 +3016,7 @@ showCtxMenu(x,y,[
 ]);
 };
 step.addEventListener('contextmenu',e=>{e.preventDefault();openStepMenu(e.clientX,e.clientY);});
+step.addEventListener('keydown',e=>{if(e.key==="ContextMenu"||e.shiftKey&&e.key==="F10"){e.preventDefault();const rect=step.getBoundingClientRect();openStepMenu(rect.left,rect.bottom);}});
 // Touch long-press: a held finger fires no contextmenu event on iOS or
 // Android, so probability and velocity editing needs its own gesture. The
 // one-shot capture click swallows the synthetic tap that follows touchend,
@@ -3160,14 +3214,20 @@ else if(k==='v'&&(e.ctrlKey||e.metaKey)){e.preventDefault();navigator.clipboard.
 let fileClockConfigured=false;
 function startToneFromGesture(){
 if(st_.offlineRendering)return Promise.reject(Error('WAV export in progress'));
-if((!httpPage||location.origin==="null")&&!fileClockConfigured){
+if((!httpPage||location.origin==="null")&&!fileClockConfigured||st_.audioReset){
 const NativeContext=window.AudioContext||window.webkitAudioContext;
+if(!NativeContext)throw Error("Web Audio unavailable");
+const previous=st_.audioReset?Tone.getContext().rawContext:null;
 const native=new NativeContext({latencyHint:"interactive"});
 Tone.setContext(new Tone.Context({context:native,clockSource:"timeout",lookAhead:.15,updateInterval:.025}));
-fileClockConfigured=true;
+if(previous&&previous.state!=="closed")previous.close().catch(error=>log("audio0: "+error.message,"w"));
+st_.audioReset=false;fileClockConfigured=true;
 }
-Tone.getContext();
-return Tone.start();
+const context=Tone.getContext().rawContext;
+return new Promise((resolve,reject)=>{
+const timeout=setTimeout(()=>reject(Error("Audio activation timed out — retry Play")),5000);
+Promise.resolve(Tone.start()).then(()=>{clearTimeout(timeout);if(context.state==="running")resolve();else reject(Error("Audio context "+context.state));},error=>{clearTimeout(timeout);reject(error);});
+});
 }
 
 async function startPlayback(activationPromise){
@@ -3191,6 +3251,7 @@ await (activationPromise||Tone.start());
 if(request!==st_.playRequest)return;
 claimOwner();if(!st_.heartbeat)st_.heartbeat=setInterval(keepOwner,1800);
 st_.playing=true;
+st_.signalSeen=false;st_.signalWarned=false;st_.signalStart=audioTime();
 outputGate.gain.cancelScheduledValues(audioTime());outputGate.gain.setValueAtTime(1,audioTime());
 $id('play').setAttribute('aria-pressed','true');
 if(!st_.rafId)st_.rafId=requestAnimationFrame(updateVisuals);
@@ -3206,6 +3267,7 @@ setTimeout(()=>{if(st_.playing&&st_.clockEpoch===epoch)logAudioState();},1800);
 function reportAudioStartupFailure(error) {
   console.error('audio startup:',error);
   pauseClock();
+  if(!st_.started)st_.audioReset=true;else outputGate?.gain.rampTo(0,.015);
   const detail = String(error?.message || error || "unknown error").slice(0, 180);
   const playButton = $id("play");
   st_.playing = false;
@@ -3276,6 +3338,12 @@ log("mix0: "+JSON.stringify(mix_)+" mute="+JSON.stringify(st_.muteState));
 log("clock0: "+(st_.playing?"running":"stopped")+" tick="+(st_.tick??-1)+" tempo="+Math.round(aud_.bpm)+" pattern="+pat_.d);
 if(liveGraph){log("master0: "+(liveGraph.monoBass?"90 Hz low-side reduction":"direct")+" · console strips="+liveGraph.consoleStrips.length);log("signal0: drums="+peakDb(liveGraph.drumMeter)+" master="+peakDb(liveGraph.masterMeter)+" output="+peakDb(analyser)+" gate="+outputGate.gain.value);log("voices0: "+JSON.stringify(st_.playedVoices||{})+" errors="+JSON.stringify(st_.audioErrors||{}));}
 }
+function auditionGate(seconds){
+if(st_.playing)return;
+const at=audioTime(),gain=outputGate.gain;
+gain.cancelScheduledValues(at);gain.setValueAtTime(1,at);
+gain.setValueAtTime(1,at+seconds-.04);gain.linearRampToValueAtTime(0,at+seconds);
+}
 async function testAudio(){
 for(let panel=trace.closest("details");panel;panel=panel.parentElement.closest("details"))panel.open=true;
 try{
@@ -3287,16 +3355,14 @@ const tone=ctx.createOscillator(),gain=ctx.createGain(),at=ctx.currentTime+.02;
 tone.frequency.value=440;gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.12,at+.01);gain.gain.setValueAtTime(.12,at+.18);gain.gain.linearRampToValueAtTime(0,at+.23);
 tone.connect(gain);gain.connect(ctx.destination);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(at);tone.stop(at+.24);
 if(!st_.started){await initAudio(Promise.resolve());st_.started=true;}
-const wasPlaying=st_.playing;
-if(!wasPlaying){outputGate.gain.cancelScheduledValues(audioTime());outputGate.gain.setValueAtTime(1,audioTime());}
+auditionGate(1.5);
 const base=audioTime()+.35;
 for(let i=0;i<4;i++){
 liveGraph.instruments.kick.triggerAttackRelease(trymAudioProfile.notes.kick,.15,base+i*.2,.9);
 liveGraph.instruments.hat.triggerAttackRelease(trymAudioProfile.notes.hat,.05,base+i*.2,.8);
 }
 setTimeout(()=>logAudioState(),480);
-setTimeout(()=>{if(!st_.playing&&st_.started){outputGate.gain.setValueAtTime(0,audioTime());}},1500);
-}catch(error){console.error("audio test:",error);}
+}catch(error){reportAudioStartupFailure(error);}
 }
 $id('audio-test').addEventListener('click',testAudio);
 $id('copy-log').addEventListener('click',async()=>{
@@ -3333,7 +3399,7 @@ syncUIFromState();saveSession();
 log(`steps: ${st_.stepCount}`);
 });
 $id('bank').addEventListener('click',()=>{st_.bank=(st_.bank+1)%Math.ceil(st_.stepCount/16);syncUIFromState();saveSession();});
-$id('undobtn').addEventListener('click',undo);
+$id('undobtn').addEventListener('click',undo);$id('redobtn').addEventListener('click',redo);
 // lock buttons
 document.querySelectorAll('.lock_btn').forEach(btn=>{
 btn.addEventListener('click',()=>{
