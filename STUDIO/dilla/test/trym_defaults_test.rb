@@ -172,10 +172,19 @@ class TestTrymDefaults < Minitest::Test
     assert_equal 4, js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/,d:'(laid-back|broken|knock|in-space)'/).uniq.size
   end
 
+  # Moog bass under every hip-hop piece, and only voices the two producers are known to have owned.
+  def test_hiphop_pieces_play_the_producers_synths
+    voices = js[/const PIECE_VOICES=\{(.*?)\};/, 1].scan(/"([\w:-]+)":\[([^\]]+)\]/)
+    tunes = js[/const TUNES=.*?\n\}\)/m].scan(/^"([^"]+)":/).flatten
+    assert_equal tunes.sort, voices.map(&:first).sort
+    voices.flat_map { |_, list| list.scan(/\w+/) }.uniq.each { |id| assert_match(/["{,\n]#{id}"?:\{/, js, id) }
+    assert_includes js, 'instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass")'
+  end
+
   # Hip-hop pieces once inherited whatever techno had left behind, and the tape,
   # console and phase stages were switched off for the written tracks.
   def test_every_preset_plays_through_the_full_desk
-    assert_includes js, "if(!isTechno(style.d)){Object.assign(pat_,"
+    assert_includes js, "if(!isTechno(style.d)){const [keysVoice,padsVoice]=PIECE_VOICES[style.k]"
     assert_includes js, "aud_.tape=Math.max(aud_.tape,DESK.tape);"
     assert_includes js, "const masterWear=createRecordingStage(ctx,labOut,\"master\");"
     desk = js[/const (?:DESK)=\{(.*?)\};/, 1].scan(/(\w+):(\d+)/).to_h.transform_values(&:to_i)

@@ -1281,7 +1281,7 @@ class TestTRYMBrowserContract < Minitest::Test
     refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, @javascript)
     assert_match(/const bootStyleCandidates=PRESETS\.filter/, @javascript)
     assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
-    assert_includes @javascript, "keysVoice:'rhodes_mark1',padsVoice:'juno_106',drumMachine:'mpc60'"
+    assert_includes @javascript, "keysVoice:'rhodes_mark1',padsVoice:'microkorg_pad',drumMachine:'mpc60'"
     assert_includes @javascript, "let mix_={...SOUL_MIX}"
     assert_includes @javascript, "const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70}"
     assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
