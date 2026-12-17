@@ -71,17 +71,22 @@ module Master
       key = env[preset[:key] || preset[:optional_key]] if preset[:key] || preset[:optional_key]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
       key = nil if key.to_s.empty?
-      if name == "gateway" && key && !loopback?(base)
-        uri = URI(base)
-        unless uri.scheme == "https" && uri.host && !uri.userinfo && !uri.query && !uri.fragment
-          raise Error, "authenticated gateway requires HTTPS or loopback"
-        end
-      end
+      validate_authenticated_gateway!(base) if name == "gateway" && key
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
           timeout: model_timeout(env), external_review: external_review, streaming: env["MASTER_STREAM"] != "0")
     end
+
+    def self.validate_authenticated_gateway!(base)
+      return if loopback?(base)
+
+      uri = URI(base)
+      return if uri.scheme == "https" && uri.host && !uri.userinfo && !uri.query && !uri.fragment
+
+      raise Error, "authenticated gateway requires HTTPS or loopback"
+    end
+    private_class_method :validate_authenticated_gateway!
 
     def self.relay_provider(name, model, spec, base, env, external_review)
       raise Error, "relay requires MASTER_RELAY_ALLOW_EXTERNAL=1" unless env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
