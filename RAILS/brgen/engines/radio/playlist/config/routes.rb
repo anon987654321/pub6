@@ -6,6 +6,11 @@ Playlist::Engine.routes.draw do
     # Both public hosts use the same live Rails player.
     root to: "playlists#visualizer"
     get "visualizer", to: "playlists#visualizer", as: :visualizer
+    # TRYM, the music machine, as Radio's second view; its page asks for its
+    # sounds one level up, at /data/dilla.json.
+    get "studio", to: "studio#show", as: :studio
+    get "studio/machine", to: "studio#machine", as: :studio_machine
+    get "data/dilla", to: "studio#sounds", format: "json"
     resources :playlists do
       member do
         get :embed

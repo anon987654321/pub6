@@ -4,9 +4,11 @@
 <%= render "playlist/playlists/radio_tunnel",
       playlists: @playlists,
       pagy: nil,
-      auto_start: true,
+      auto_start: !local_assigns.fetch(:studio_open, false),
+      hide_overlay: true,
       lead_artist: "J Dilla",
       operator_station: playlist_home,
       intro: playlist_home,
       minimal: false,
+      studio_open: local_assigns.fetch(:studio_open, false),
       show_library: true %>

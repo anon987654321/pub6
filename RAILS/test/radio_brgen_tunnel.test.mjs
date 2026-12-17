@@ -10,25 +10,20 @@ const OPENING_TRACK_ID = "9EGHwkDix78"
 
 async function loadRadioModes() {
   const source = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_modes.js"), "utf8")
-  const executable = source.replace(/^export\s+/gm, "")
-  const api = vm.runInNewContext(`${executable}\n({ MODES, INK_FAR, INK_MID, INK_NEAR, RING_SHAPE_GLSL, modeAfterStep })`)
-  return api
+  return vm.runInNewContext(`${source.replace(/^export\s+/gm, "")}\n({ MODES, TAU, modeAfterStep })`)
 }
 
-test("radio mode catalogue has 22 unique, finite, bounded modes", async () => {
-  const { MODES, INK_FAR, INK_MID, INK_NEAR } = await loadRadioModes()
+test("22 named shapes stay finite and bounded, quiet or loud, and the first leaves the throat alone", async () => {
+  const { MODES, TAU } = await loadRadioModes()
   assert.equal(MODES.length, 22)
-  assert.equal(new Set(Array.from(MODES, (mode) => mode.name)).size, 22)
-  for (const mode of MODES) {
-    assert.equal(typeof mode.name, "string")
-    assert.ok(mode.name.length > 0)
-    assert.ok(Number.isFinite(mode.twist))
-    assert.ok(mode.twist >= 0.9 && mode.twist <= 1.1)
-  }
-  for (const colour of [INK_FAR, INK_MID, INK_NEAR]) {
-    for (const channel of ["r", "g", "b"]) {
-      assert.ok(Number.isFinite(colour[channel]))
-      assert.ok(colour[channel] >= 0 && colour[channel] <= 1)
+  assert.equal(new Set(Array.from(MODES, mode => mode.name)).size, 22)
+  for (const heard of [{ bass: 0, mid: 0, high: 0, beat: 0 }, { bass: 1, mid: 1, high: 1, beat: 1 }]) {
+    for (const [index, mode] of MODES.entries()) {
+      for (let angle = 0; angle < TAU; angle += 0.4) for (const depth of [0, 40, 125]) {
+        const offset = mode.shape(angle, depth, 7.3, heard)
+        assert.ok(Number.isFinite(offset) && Math.abs(offset) <= 75, `${mode.name}: ${offset}`)
+        if (index === 0) assert.equal(offset, 0)
+      }
     }
   }
 })
@@ -44,24 +39,12 @@ test("radio mode stepping wraps in both directions and validates its inputs", as
   assert.throws(() => modeAfterStep(0, 1, 0), { name: "RangeError" })
 })
 
-test("all 22 mode indices have an ordered GLSL branch and the classic mode is neutral", async () => {
-  const { RING_SHAPE_GLSL, MODES } = await loadRadioModes()
-  const thresholds = Array.from(RING_SHAPE_GLSL.matchAll(/if \(m < ([0-9.]+)\)/g), (match) => Number(match[1]))
-  assert.equal(thresholds.length, MODES.length - 1)
-  assert.deepEqual(thresholds, Array.from({ length: MODES.length - 1 }, (_, index) => index + 0.5))
-  assert.match(RING_SHAPE_GLSL, /if \(m < 0\.5\) return 0\.0;/)
-  assert.match(RING_SHAPE_GLSL, /float ringShape\(float th, float i, float t\)/)
-})
-
-test("Radio tunnel wires the visual module and left/right keyboard controls", async () => {
+test("arrow keys step the shape and say so in the reader's own language", async () => {
   const source = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_tunnel.js"), "utf8")
-  const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
-  assert.match(visual, /MODES, RING_SHAPE_GLSL, modeAfterStep/)
-  assert.match(visual, /this\.mode = modeAfterStep\(this\.mode, step\)/)
-  assert.match(visual, /gl\.uniform1f\(u\.uMode, this\.mode\)/)
-  assert.match(visual, /gl\.uniform1f\(u\.uModeTwist, MODES\[this\.mode\]\.twist\)/)
   assert.match(source, /e\.code === "ArrowRight" \|\| e\.code === "ArrowLeft"/)
   assert.match(source, /this\.visualEngine\.shiftMode\(e\.code === "ArrowRight" \? 1 : -1\)/)
+  assert.match(source, /options\.shapeText\?\.replace/)
+  assert.doesNotMatch(source, /Mode \$\{/)
 })
 
 test("Radio audio, visual and integration responsibilities live in separate modules", async () => {
@@ -70,7 +53,7 @@ test("Radio audio, visual and integration responsibilities live in separate modu
   const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
   const imports = await readFile(resolve(ROOT, "brgen/config/importmap.rb"), "utf8")
 
-  assert.match(entry, /import \{ AudioEngine \} from "radio_brgen_audio"/)
+  assert.match(entry, /import \{ AudioEngine,.* \} from "radio_brgen_audio"/)
   assert.match(entry, /import \{ VisualEngine \} from "radio_brgen_visual"/)
   assert.match(entry, /import \{ MODES \} from "radio_brgen_modes"/)
   assert.match(audio, /export class AudioEngine/)
@@ -109,18 +92,109 @@ test("single-track queues remain playable and source never randomizes its start"
   assert.doesNotMatch(source, /Math\.floor\(Math\.random\(\)\s*\*\s*this\.tracks\.length\)/)
 })
 
-test("stipple is default, wireframe remains selectable, and beat reaches the shader", async () => {
-  const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
+async function loadVisual({ reduced = false } = {}) {
+  const read = name => readFile(resolve(ROOT, `brgen/app/javascript/${name}.js`), "utf8")
+  const source = (await read("radio_brgen_modes") + "\n" + (await read("radio_brgen_visual")).replace(/^import .*$/gm, "")).replace(/^export /gm, "")
+  const clock = { now: 0 }
+  const Visual = new Function("window", "performance", source + "\nreturn VisualEngine")(
+    { innerWidth: 390, innerHeight: 600, matchMedia: () => ({ matches: reduced }) }, { now: () => clock.now })
+  const canvas = { style: {}, getContext: kind => kind === "2d" ? { fillRect() {} } : null,
+    getBoundingClientRect: () => ({ width: 390, height: 600 }) }
+  const engine = new Visual(canvas)
+  const hear = (data, frames) => { for (let i = 0; i < frames; i++) { clock.now += 16; engine.update(data) } }
+  return { engine, hear }
+}
+
+const KICK = { bass: 1, mid: 0.4, high: 0.3, average: 0.6, beat: 1 }
+
+test("a kick is born deep in the throat and reaches you later", async () => {
+  const { engine, hear } = await loadVisual()
+  hear(KICK, 8)
+  hear({ average: 0 }, 2)
+  assert.ok(engine.heardAt(1).beat > 0.5)
+  assert.equal(engine.heardAt(0).beat, 0)
+  hear({ average: 0 }, 150)
+  assert.equal(engine.heardAt(1).beat, 0)
+  assert.ok(Math.max(...[0, 0.05, 0.1, 0.15, 0.2].map(depth => engine.heardAt(depth).beat)) > 0.3)
+})
+
+test("the throat breathes in silence, and holds still when paused or asked for less motion", async () => {
+  const silent = await loadVisual()
+  const before = silent.engine.painted.slice()
+  silent.hear({ average: 0 }, 30)
+  assert.notDeepEqual(silent.engine.painted, before)
+  silent.engine.paused = true
+  const held = silent.engine.painted.slice()
+  silent.hear(KICK, 30)
+  assert.deepEqual(silent.engine.painted, held)
+
+  const calm = await loadVisual({ reduced: true })
+  const still = calm.engine.painted.slice()
+  calm.hear(KICK, 30)
+  assert.deepEqual(calm.engine.painted, still)
+  assert.ok(still.some((value, index) => index % 4 === 3 && value > 0.3), "the still picture is still lit")
+})
+
+test("no beat flashes the screen: the light changes a little at a time", async () => {
+  const { engine, hear } = await loadVisual()
+  for (let i = 0; i < 40; i++) {
+    const lamp = engine.lamp
+    hear(i % 2 ? KICK : { average: 0 }, 1)
+    assert.ok(Math.abs(engine.lamp - lamp) <= 0.0121)
+  }
+})
+
+test("marks sit on whole pixels, and the shape can be stepped both ways", async () => {
+  const { engine } = await loadVisual()
+  for (let i = 0; i < engine.painted.length; i += 4) {
+    const size = engine.painted[i + 2]
+    assert.equal(size, Math.round(size))
+    if (size) assert.equal(Math.abs(engine.painted[i] - size / 2) % 1, 0)
+  }
+  assert.equal(engine.shiftMode(-1), 21)
+  assert.equal(engine.shiftMode(1), 0)
+})
+
+// Radio with its own queue and TRYM beside it, without a page.
+async function loadTunnel() {
+  const read = name => readFile(resolve(ROOT, `brgen/app/javascript/${name}.js`), "utf8")
+  const audio = (await read("radio_brgen_audio")).replace(/^import .*$/gm, "").replace(/^export /gm, "")
+  const tunnel = (await read("radio_brgen_tunnel")).replace(/^import .*$/gm, "").replace(/^export \{.*$/gm, "").replace(/^export /gm, "")
+  const Tunnel = new Function("window", "navigator", "performance", "publishVisual", audio + "\n" + tunnel + "\nreturn RadioBrgen")(
+    {}, {}, { now: () => 1 }, () => {})
+  const app = Object.create(Tunnel.prototype)
+  const calls = []
+  app.audioEngine = { trackDisplay: { textContent: "" }, sourceCredit: { hidden: false },
+    stop() { calls.push("stop") }, updateTrackDisplay() { calls.push("queue") }, getAudioData: () => ({ average: 0, from: "queue" }) }
+  return { app, calls }
+}
+
+test("TRYM and the queue never sound together, and the picture hears the one that plays", async () => {
+  const { app, calls } = await loadTunnel()
+  assert.equal(app.listen().from, "queue")
+  const trym = { playing: true, title: "Afterglow",
+    analyser: { frequencyBinCount: 1000, getByteFrequencyData(bins) { bins.fill(0); bins.fill(255, 0, 12) } } }
+  app.studioFrame = { contentWindow: { trym } }
+  const heard = app.listen()
+  assert.equal(heard.bass, 1)
+  assert.equal(heard.high, 0)
+  assert.ok(heard.beat > 0.5)
+  assert.ok(calls.includes("stop"))
+  assert.equal(app.audioEngine.trackDisplay.textContent, "TRYM · Afterglow")
+  trym.title = "Sublevel"
+  app.listen()
+  assert.equal(app.audioEngine.trackDisplay.textContent, "TRYM · Sublevel")
+  trym.playing = false
+  assert.equal(app.listen().from, "queue")
+  assert.equal(calls.at(-1), "queue")
+})
+
+test("the wireframe switch is gone and the picture can be paused", async () => {
   const view = await readFile(resolve(ROOT, "brgen/engines/radio/playlist/app/views/playlist/playlists/_radio_tunnel.html.erb"), "utf8")
   const controller = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")
-  assert.match(visual, /this\.wireframe = false/)
-  assert.match(visual, /if \(!this\.wireframe\) gl\.drawArrays\(gl\.POINTS, 0, this\.pointCount\)/)
-  assert.match(visual, /if \(this\.wireframe && this\.lineVertexCount > 0\)/)
-  assert.match(visual, /col = mix\(col, vec3\(0\.94\), uStipple\)/)
-  assert.match(visual, /"uBeat", "uBreath"/)
-  assert.match(visual, /gl\.uniform1f\(u\.uStipple, this\.wireframe \? 0 : 1\)/)
-  assert.match(view, /aria-pressed="false" data-action="click->radio-tunnel#toggleWireframe"/)
-  assert.match(controller, /visual\.wireframe = !visual\.wireframe/)
+  assert.doesNotMatch(view + controller, /wireframe/i)
+  assert.match(view, /aria-pressed="false" data-action="click->radio-tunnel#togglePicture"/)
+  assert.match(controller, /visual\.paused = !visual\.paused/)
 })
 
 test("a local opener takes precedence over a remote legacy reference", async () => {
@@ -159,7 +233,7 @@ test("Playlist intro waits for the pen, then hands off once; stop cancels stale 
     }
     let starts = 0
     class RadioBrgen {
-      constructor() { this.audioEngine = { stop() {}, isPlaying: false } }
+      constructor() { this.audioEngine = { stop() {}, allowOutside() {}, setUserInteracted() {}, start() {}, isPlaying: false } }
       start() { this.isStarted = true; starts++ }
       destroy() {}
     }
@@ -175,36 +249,34 @@ test("Playlist intro waits for the pen, then hands off once; stop cancels stale 
     return { controller, clock, listeners, frame, starts: () => starts }
   }
   const normal = setup()
-  assert.equal(normal.starts(), 0)
+  assert.equal(normal.frame.src, undefined, "nothing outside is fetched before play")
+  normal.controller.play()
+  assert.equal(normal.starts(), 1)
   assert.equal(normal.controller.app.suspendAnimation, true)
   normal.listeners.get("load")()
-  assert.equal(normal.clock.pending.size, 1)
   normal.clock.fire(5000)
-  assert.equal(normal.starts(), 1)
   assert.equal(normal.controller.app.suspendAnimation, false)
   assert.equal(normal.controller.introTarget.hidden, true)
   assert.equal(normal.frame.src, undefined)
-  normal.controller.skipIntro()
-  assert.equal(normal.starts(), 1)
   normal.controller.disconnect()
 
   const slow = setup()
+  slow.controller.play()
   slow.clock.fire(3000)
-  assert.equal(slow.starts(), 1)
+  assert.equal(slow.controller.introTarget.hidden, true)
   slow.controller.disconnect()
 
   const stopped = setup()
+  stopped.controller.play()
   const late = stopped.listeners.get("load")
   stopped.controller.stop()
   late()
-  stopped.controller.skipIntro()
-  assert.equal(stopped.starts(), 0)
-  assert.equal(stopped.clock.pending.size, 0)
+  assert.equal(stopped.controller.introTarget.hidden, true)
   stopped.controller.disconnect()
 
   const reduced = setup(true)
+  reduced.controller.play()
   assert.equal(reduced.frame.src, undefined)
-  reduced.clock.fire(0)
   assert.equal(reduced.starts(), 1)
   reduced.controller.disconnect()
 })
@@ -235,6 +307,9 @@ test("SoundCloud widget acknowledges playback and cannot revive a stopped sessio
   ] })
   engine.setUserInteracted()
   engine.start()
+  assert.equal(iframe.src, undefined)
+  engine.allowOutside()
+  engine.start()
   await Promise.resolve()
   assert.equal(engine.isPlaying, false)
   assert.match(iframe.src, /w\.soundcloud\.com\/player/)
@@ -260,20 +335,11 @@ test("SoundCloud widget acknowledges playback and cannot revive a stopped sessio
 })
 
 test("confirmed external playback keeps the tunnel awake without fabricated measurements", async () => {
-  const modes = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_modes.js"), "utf8")
-  const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
-  const source = modes.replace(/^export /gm, "") + "\n" + visual.replace(/^import .*$/gm, "").replace(/^export /gm, "")
-  let now = 0
-  const Visual = new Function("window", "performance", source + "\nreturn VisualEngine")(
-    { innerWidth: 1000, innerHeight: 600, matchMedia: () => ({ matches: false }) }, { now: () => now })
-  const canvas = { style: {}, getContext: kind => kind === "2d" ? { fillRect() {} } : null,
-    getBoundingClientRect: () => ({ width: 1000, height: 600 }) }
-  const engine = new Visual(canvas)
-  now = 31000
-  engine.update({ average: 0, externalPlaying: true })
+  const { engine, hear } = await loadVisual()
+  hear({ average: 0, externalPlaying: true }, 2000)
   assert.equal(engine.postureName, "awake")
-  now = 62001
-  engine.update({ average: 0 })
+  assert.equal(engine.heardAt(1).beat, 0)
+  hear({ average: 0 }, 2000)
   assert.equal(engine.postureName, "dormant")
 })
 
@@ -316,7 +382,7 @@ test("the first keyboard gesture belongs to playback, not the next-track shortcu
   const listeners = new Map()
   let starts = 0
   class RadioBrgen {
-    constructor() { this.audioEngine = { isPlaying: false } }
+    constructor() { this.audioEngine = { allowOutside() {}, isPlaying: false } }
     start() { this.isStarted = true; starts++ }
     destroy() {}
   }

@@ -33,6 +33,35 @@ export function initialTrackIndex(tracks, openingTrackId) {
 const BAND_BASS = 0.012
 const BAND_MID = 0.09
 
+// What a piece of music is doing right now, read from an analyser. Radio's own
+// files and TRYM are heard through the same ear.
+export function listenTo(analyser) {
+  const bins = new Uint8Array(analyser.frequencyBinCount), before = new Uint8Array(bins.length)
+  const bassEnd = Math.max(1, Math.floor(bins.length * BAND_BASS))
+  const midEnd = Math.max(bassEnd + 1, Math.floor(bins.length * BAND_MID))
+  let lastBass = 0, beat = 0
+  return () => {
+    analyser.getByteFrequencyData(bins)
+    let b = 0, m = 0, h = 0, rise = 0
+    for (let i = 0; i < bins.length; i++) {
+      const value = bins[i]
+      rise += Math.max(0, value - before[i])
+      before[i] = value
+      if (i < bassEnd) b += value
+      else if (i < midEnd) m += value
+      else h += value
+    }
+    const bass = b / bassEnd / 255
+    const mid = m / (midEnd - bassEnd) / 255 * 0.8
+    // Highs are quiet in absolute terms in most mixes, so they are lifted.
+    const high = Math.min(1, h / (bins.length - midEnd) / 255 * 1.56)
+    const flux = Math.min(1, rise / bins.length / 255 * 5)
+    beat = Math.max(Math.min(1, Math.max(flux * 1.8, Math.max(0, bass - lastBass) * 4.5)), beat * 0.72)
+    lastBass = bass
+    return { bass, mid, high, average: (bass + mid + high) / 3, beat, flux }
+  }
+}
+
 let youtubeAPI
 function loadYouTubeAPI() {
   if (window.YT?.Player) return Promise.resolve(window.YT)
@@ -85,20 +114,9 @@ export class AudioEngine {
     this.userInteracted = false
     this.retryCount = 0
     this.maxRetries = 3
-    this.bassInfluence = 1.0
-    this.midInfluence = 0.8
-    this.highInfluence = 0.6
-    this.bassLevel = 0
-    this.midLevel = 0
-    this.highLevel = 0
-    this.audioLevel = 0
-    this.beat = 0
-    this._previousBins = null
-    this._previousBass = 0
     this.startTime = 0
     this.audio = null
     this.analyser = null
-    this.bins = null
     this.#configureMediaSession()
   }
 
@@ -195,7 +213,7 @@ export class AudioEngine {
         throw error
       }
       this.analyser = analyser
-      this.bins = new Uint8Array(analyser.frequencyBinCount)
+      this.ear = listenTo(analyser)
       return true
     } catch (error) {
       console.warn("radio_brgen_tunnel: analyser unavailable", error)
@@ -234,9 +252,6 @@ export class AudioEngine {
     this.#clearEmbed()
     this._requested = true
     this.isPlaying = false
-    this._previousBins = null
-    this._previousBass = 0
-    this.beat = 0
     this._loading = true
     this.startTime = performance.now()
     this.updateTrackDisplay("Loading")
@@ -458,45 +473,9 @@ export class AudioEngine {
       return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0 }
     }
 
-    // Real spectrum when we are serving the file ourselves. The sine wave this
-    // replaced was not a placeholder for a missing feature — it was the only
-    // thing possible while every track was a cross-origin YouTube embed, which
-    // is why the tunnel appeared to react to music it could not hear.
-    if (this.currentIsLocal && this.analyser && this.bins && this.audioContext?.state === "running") {
-      this.analyser.getByteFrequencyData(this.bins)
-      const len = this.bins.length
-      const bassEnd = Math.max(1, Math.floor(len * BAND_BASS))
-      const midEnd = Math.max(bassEnd + 1, Math.floor(len * BAND_MID))
-      let b = 0
-      let m = 0
-      let h = 0
-      let flux = 0
-      this._previousBins ||= new Uint8Array(len)
-      for (let i = 0; i < len; i++) {
-        const value = this.bins[i]
-        flux += Math.max(0, value - this._previousBins[i])
-        this._previousBins[i] = value
-        if (i < bassEnd) b += value
-        else if (i < midEnd) m += value
-        else h += value
-      }
-      const bass = Math.min(1, (b / bassEnd / 255) * this.bassInfluence)
-      const mid = Math.min(1, (m / (midEnd - bassEnd) / 255) * this.midInfluence)
-      // Highs are quiet in absolute terms in most mixes, so a flat normalise
-      // leaves the shimmer term permanently near zero.
-      const high = Math.min(1, (h / (len - midEnd) / 255) * 2.6 * this.highInfluence)
-      const average = (bass + mid + high) / 3
-      const spectralFlux = Math.min(1, (flux / len / 255) * 5)
-      const bassRise = Math.max(0, bass - this._previousBass)
-      const transient = Math.min(1, Math.max(spectralFlux * 1.8, bassRise * 4.5))
-      this.beat = Math.max(transient, this.beat * 0.72)
-      this._previousBass = bass
-      this.bassLevel = bass
-      this.midLevel = mid
-      this.highLevel = high
-      this.audioLevel = average
-      return { bass, mid, high, average, beat: this.beat, flux: spectralFlux }
-    }
+    // A real spectrum only where we serve the sound ourselves; someone else's
+    // player cannot be heard from here, and nothing is invented for it.
+    if (this.currentIsLocal && this.ear && this.audioContext?.state === "running") return this.ear()
 
     // Confirmed playback can keep the organism awake, but is not a spectrum.
     return { bass: 0, mid: 0, high: 0, average: 0, beat: 0, flux: 0, externalPlaying: !this.currentIsLocal }
@@ -530,7 +509,6 @@ export class AudioEngine {
     this._requested = false
     this.isPlaying = false
     this._loading = false
-    this.beat = 0
     this.#clearEmbed()
     if (this.audio) this.audio.pause()
     this.updateTrackDisplay("Stopped")

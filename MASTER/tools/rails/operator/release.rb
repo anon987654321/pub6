@@ -274,9 +274,9 @@ module Deploy
     end
 
     def trym_sources
-      return [] unless @app.name == "amber"
+      return [] unless @app.name == "brgen"
 
-      %w[trym/trym.html trym/sw.js trym/manifest.webmanifest trym/icon.svg trym/icon-maskable.svg data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
+      %w[trym/trym.html data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
     end
 
     def package_trym!(out)
@@ -355,12 +355,10 @@ module Deploy
         raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location, [@app.domain, *@cutover_hosts])
       end
       unless trym_sources.empty?
-        host = "trym.amber.nu"
-        %w[/ /trym.html /sw.js /manifest.webmanifest /icon.svg /icon-maskable.svg /data/dilla.json /up].each do |path|
-          raise Failure, "boot: TRYM #{path} unavailable" unless local_get(port, path, host:).first == 200
-        end
-        raise Failure, "boot: TRYM exposes Amber routes" unless local_get(port, "/items", host:).first == 404
-        raise Failure, "boot: TRYM page mismatch" unless local_get(port, "/", host:)[1].include?("TRYM3000")
+        host = "playlist.brgen.no"
+        status, page = local_get(port, "/studio/machine", host:)
+        raise Failure, "boot: TRYM is missing from Radio" unless status == 200 && page.include?("TRYM3000")
+        raise Failure, "boot: TRYM sounds unavailable" unless local_get(port, "/data/dilla.json", host:).first == 200
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
     end

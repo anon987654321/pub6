@@ -194,7 +194,7 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 .step-number{display:none}#sequencer{scroll-margin-top:76px}
 @media(max-width:480px){.step-number{display:block;position:absolute;inset:3px auto auto 3px;z-index:1;font:10px var(--mono);color:var(--txt);background:var(--bg);padding:1px 3px;border-radius:2px}.transport_primary{gap:4px}#play{min-width:92px}#stop{min-width:66px}#panic{margin-inline-start:0}#pos-display{margin-inline-start:auto}#sequencer .module_heading{gap:6px}}
 @media(prefers-reduced-motion:reduce){#viz{visibility:hidden;height:0;padding-block:0}}
- .track_presets{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:8px 0}.track_presets select,.track_presets button{min-height:44px}.track_presets small{grid-column:1/-1;color:var(--muted);font-size:12px}.track_presets label{font-size:12px}@media(max-width:480px){.track_presets{grid-template-columns:minmax(0,1fr) auto;gap:4px}.track_presets label{grid-column:1/-1}}
+ .track_presets{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:8px 0}.track_presets select,.track_presets button{min-height:44px}.track_presets small{grid-column:1/-1;color:var(--muted);font-size:12px}.track_presets label{font-size:12px}@media(max-width:979px){.track_presets{background:var(--screen);border-inline:1px solid var(--brd);margin:0;padding:8px 14px}}@media(max-width:480px){.track_presets{grid-template-columns:minmax(0,1fr) auto;gap:4px}.track_presets label{grid-column:1/-1}}
 </style>
 
 </head>
@@ -744,9 +744,10 @@ instruments.pads=createPatchRouter(instruments.pads,patches.padsVoice,"p");
 return instruments;
 }
 
+// A panner listens in mono unless told otherwise, which folded every chorus flat.
 function createTRYMPanners(){
 const pan=Number(trymAudioProfile.voice.pan)||0;
-return {keys:new Tone.Panner(pan),pads:new Tone.Panner(pan)};
+return {keys:new Tone.Panner({pan:pan,channelCount:2}),pads:new Tone.Panner({pan:pan,channelCount:2})};
 }
 
 function trymNoiseLevelDb(base,control,amount,reference){
@@ -918,6 +919,10 @@ HARMONY_CATALOGUE.push({id:"astral_journey",title:"Astral Journey · original 32
 {"symbol":"Dm9/F","bass":"F2","keys":["F3","A3","C4","E4"],"pads":["D3","F3","A3","C4","E4"],"steps":32},
 {"symbol":"A7sus4","bass":"A1","keys":["G3","B3","D4","E4"],"pads":["A3","D4","E4","G4","B4"],"steps":32}
 ]});
+// Brgen Radio shows this page inside itself. Progressions read from other
+// people's songs stay in the workshop; the public machine offers its own.
+const inRadio=location.pathname==="/studio/machine";
+if(inRadio)for(let i=HARMONY_CATALOGUE.length;i--;)if(/unverified|chart_reference/.test(HARMONY_CATALOGUE[i].status))HARMONY_CATALOGUE.splice(i,1);
 const HARMONY_PREFIX="catalogue:";
 const HARMONIES=Object.fromEntries(HARMONY_CATALOGUE.map(row=>[HARMONY_PREFIX+row.id,row]));
 for(const [id,row] of Object.entries(HARMONIES)){
@@ -1166,10 +1171,10 @@ const SONG_SECTIONS=[
 const SONG_BARS=SONG_SECTIONS.reduce((sum,section)=>sum+section.bars,0);
 const CLUB_SECTIONS=[
 {name:"Intro",bars:16,lanes:["k","h","o"],level:.86,transpose:0},
-{name:"Build",bars:16,lanes:["k","h","o","b","keys"],level:.94,transpose:0},
+{name:"Build",bars:16,lanes:["k","h","o","b","keys"],level:.76,transpose:0},
 {name:"First drop",bars:32,lanes:LANES,level:1,transpose:0},
-{name:"Breakdown",bars:16,lanes:["h","keys","p"],level:.78,transpose:0},
-{name:"Rebuild",bars:8,lanes:["k","h","o","b","keys"],level:.94,transpose:0},
+{name:"Breakdown",bars:16,lanes:["h","keys","p"],level:.95,transpose:0},
+{name:"Rebuild",bars:8,lanes:["k","h","o","b","keys"],level:.80,transpose:0},
 {name:"Second drop",bars:24,lanes:LANES,level:1,transpose:0},
 {name:"Outro",bars:16,lanes:["k","h","o","b"],level:.88,transpose:0}
 ];
@@ -1235,6 +1240,8 @@ if(isTechno(pat.d)){
 if(section.name==="Intro")lanes=local<4?["k","h","b","keys"]:local<8?["k","h","o","b","keys","p"]:local<12?["k","c","h","o","b","keys","p"]:LANES;
 if(section.name==="Build")lanes=local<8?["k","h","o","b","keys","p"]:LANES;
 if(section.name==="Rebuild")lanes=local<4?["k","h","b","keys","p"]:LANES;
+// The kick steps out for the last bar, so the drop lands on something.
+if((section.name==="Build"||section.name==="Rebuild")&&local===section.bars-1)lanes=lanes.filter(lane=>lane!=="k");
 if(section.name==="Outro")lanes=local<4?["k","h","o","b","keys","p"]:local<8?["k","h","o","b","p"]:local<12?["k","h","b"]:["k","h"];
 }
 return {...section,lanes,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
@@ -1964,7 +1971,7 @@ harsh.type="peaking";harsh.frequency.value=4100;harsh.Q.value=1.25;harsh.gain.va
 warm.type="lowshelf";warm.frequency.value=125;warm.gain.value=.8;
 matte.type="highshelf";matte.frequency.value=7800;matte.gain.value=-1.6;
 updateMasterGlue(glue,aud);
-const monoBass=connectBassMono(ctx,outputGate,masteringInput);masteringInput.connect(masterHP);masterHP.connect(harsh);harsh.connect(warm);warm.connect(matte);matte.connect(hf);hf.connect(hfComp);hfComp.connect(hfRestore);const glueOut=ctx.createGain(),programmeGlue=createProgrammeGlue(ctx,hfRestore,glueOut,glue,aud);const masterColor=createMasterColor(ctx,glueOut,finalDynamics,aud);finalLimiter.connect(ctx.destination);
+const monoBass=connectBassMono(ctx,outputGate,masteringInput);masteringInput.connect(masterHP);masterHP.connect(harsh);harsh.connect(warm);warm.connect(matte);matte.connect(hf);hf.connect(hfComp);hfComp.connect(hfRestore);const glueOut=ctx.createGain(),programmeGlue=createProgrammeGlue(ctx,hfRestore,glueOut,glue,aud);const makeup=ctx.createGain(),masterColor=createMasterColor(ctx,glueOut,makeup,aud);makeup.connect(finalDynamics);finalLimiter.connect(ctx.destination);
 revSend.connect(rev);
 dlySend.connect(dly);
 const roomTone=new Tone.Filter(5400,"lowpass");rev.connect(roomTone);roomTone.connect(masterG);
@@ -2029,9 +2036,11 @@ const rumbleBus=new Tone.Gain(mix.drum/100);rumbleBus.connect(masterG);const rum
 const legacyKeysInput=new Tone.Gain(1),clubKeysInput=new Tone.Gain(0),clubKeysFilter=new Tone.Filter(1800,"lowpass");
 keysN.connect(legacyKeysInput);legacyKeysInput.connect(keySat);keysN.connect(clubKeysFilter);clubKeysFilter.connect(clubKeysInput);clubKeysInput.connect(keysDuck);keySat.connect(keysChorus);keysChorus.connect(keysTrem);keysTrem.connect(keysDrive);
 keysDrive.connect(keysDuck);keysDuck.connect(keysG);keysG.connect(keysTexture);keysTexture.connect(keysLP);
-keysLP.connect(panners.keys);panners.keys.connect(revSend);panners.keys.connect(dlySend);
+// Club keys and pads were buried under the kick and dead centre: lift and widen them.
+const keysLift=new Tone.Gain(1),padsLift=new Tone.Gain(1),keysAir=new Tone.Chorus(.31,7,.5).start(),padsAir=new Tone.Chorus(.17,11,.6).start();keysAir.wet.value=padsAir.wet.value=0;keysAir.spread=padsAir.spread=180;
+keysLP.connect(keysLift);keysLift.connect(keysAir);keysAir.connect(panners.keys);panners.keys.connect(revSend);panners.keys.connect(dlySend);
 padsN.connect(padsFlt);padsFlt.connect(padsDuck);padsDuck.connect(padsG);padsG.connect(padsBW);padsBW.connect(padsSat);
-padsSat.connect(panners.pads);panners.pads.connect(revSend);panners.pads.connect(dlySend);
+padsSat.connect(padsLift);padsLift.connect(padsAir);padsAir.connect(panners.pads);panners.pads.connect(revSend);panners.pads.connect(dlySend);
 const drumColor=createDrumColor(ctx,drumG);drumColor.update(aud);
 const drumFXSend=new Tone.Gain(.2),bassFXSend=new Tone.Gain(.15),clubDrumOut=new Tone.Gain(0),legacyDrumOut=new Tone.Gain(1),legacyBassOut=new Tone.Gain(1);
 const clubDrive=new Tone.Distortion(.42);clubDrive.wet.value=0;
@@ -2047,7 +2056,7 @@ for(const [source,lane] of [[legacyDrumOut,'drum'],[legacyBassOut,'bass'],[panne
 try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamLFO.insert(source):source,lane);recording.update(aud);const strip=createConsoleStrip(ctx,recording.output,masterG,lane);strip.update(aud);recordingStages.push(recording);consoleStrips.push(strip);}catch(error){Tone.connect(source,masterG);log('console0 '+lane+': '+error.message,'w');}
 }
 dreamLFO.update(aud);
-function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?1:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(250*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
+function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);makeup.gain.value=clubMode?1.55:1.25;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?1:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?2.2:1);g(padsLift,clubMode?5:1);keysAir.wet.rampTo(clubMode?.45:0,.025);padsAir.wet.rampTo(clubMode?.6:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
 updateClub(aud,patches);
 let analog=null;
 try{if(httpPage){analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);
@@ -3881,8 +3890,30 @@ else if(e.key==='ArrowDown'){e.preventDefault();if(termHistIdx>0){termHistIdx--;
 });
 // ────────────────────────────────────────────────────────────────────────────
 
+// What Radio needs from outside: one press, the next piece, its name, and the sound.
+const RADIO_PIECES=[...STYLES.filter(style=>["Afterglow","Astral Journey"].includes(style.n)),...CLUB_PRESETS];
+let radioPiece=-1,radioTap=null;
+function loadRadioPiece(index){
+radioPiece=index%RADIO_PIECES.length;const piece=RADIO_PIECES[radioPiece];
+if(piece.id)loadClubPreset(piece);else{$id("stop").click();applyMood(piece);}
+}
+window.trym={
+get playing(){return st_.playing;},
+get title(){return clubPreset(pat_.d)?.name||STYLES.find(style=>style.d===pat_.d&&style.k===pat_.k&&style.b===pat_.b)?.n||"TRYM";},
+play(){if(st_.playing)return;
+// Slow pieces by day, club tracks at night, until somebody chooses.
+if(radioPiece<0&&!st_.started){const hour=new Date().getHours();loadRadioPiece(hour>=6&&hour<18?hour%2:2+hour%CLUB_PRESETS.length);}
+$id("play").click();},
+stop(){if(st_.playing)$id("stop").click();},
+next(){loadRadioPiece(radioPiece<0?0:radioPiece+1);$id("play").click();},
+get analyser(){
+const output=liveGraph?.finalLimiter;if(!output)return null;
+if(radioTap?.output!==output){const node=output.context.createAnalyser();node.fftSize=2048;node.smoothingTimeConstant=.58;output.connect(node);radioTap={output,node};}
+return radioTap.node;}
+};
+
 // Installation is optional; the standalone file needs no service worker.
-if(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1"){
+if(!inRadio&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
 const manifest=document.createElement("link");manifest.rel="manifest";manifest.href="./manifest.webmanifest";document.head.append(manifest);
 const install=$id("install-app");let prompt=null;
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();prompt=event;install.hidden=false;});

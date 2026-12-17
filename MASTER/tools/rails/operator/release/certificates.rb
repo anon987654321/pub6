@@ -47,15 +47,11 @@ module Deploy
 
       acme_handles(pinned_mirror_bytes(ACME_CONFIG))
       missing = handles.select { |domain, _| certificate_chain(domain).empty? }
-      expansions = handles.select do |domain, names|
-        !missing.key?(domain) && trym_certificate_expansion?(domain, names, certificate_chain(domain))
-      end
-      blocked = certificate_preflight_failures(missing.merge(expansions))
+      blocked = certificate_preflight_failures(missing)
       admitted = handles.reject { |domain, _| blocked.key?(domain) }
       pending = missing.slice(*admitted.keys)
-      renewals = expansions.keys & admitted.keys
-      admit unless pending.empty? && renewals.empty?
-      completed, failures = issue_admitted_certificates!(admitted, pending, renewals:)
+      admit unless pending.empty?
+      completed, failures = issue_admitted_certificates!(admitted, pending)
       failures = blocked.values.flatten + failures
       assert_revision!
       ensure_relayd_keypair_links!(all_handles, owners: completed)
@@ -64,19 +60,6 @@ module Deploy
       unless failures.empty?
         raise Failure, "certificate admission incomplete; successful chains retained:\n#{failures.join("\n")}"
       end
-    end
-
-    # Only this reviewed SAN addition may renew an existing certificate here.
-    def trym_certificate_expansion?(domain, names, pem)
-      return false unless domain == "amber.nu" && names.sort == %w[trym.amber.nu www.amber.nu]
-
-      leaf = OpenSSL::X509::Certificate.new(pem)
-      return false if OpenSSL::SSL.verify_certificate_identity(leaf, "trym.amber.nu")
-
-      verify_certificate_chain!(domain, %w[amber.nu www.amber.nu], pem)
-      true
-    rescue Failure, OpenSSL::OpenSSLError
-      false
     end
 
     def certificate_preflight_failures(missing)
@@ -125,17 +108,13 @@ module Deploy
       groups.values.flatten
     end
 
-    def issue_admitted_certificates!(handles, missing, renewals: [])
+    def issue_admitted_certificates!(handles, missing)
       completed = []
       failures = []
       handles.each do |domain, names|
         assert_revision!
         begin
           issue_certificate!(domain) if missing.key?(domain)
-          if renewals.include?(domain)
-            log "tls0: #{domain}: renewing for admitted TRYM SAN"
-            log run_acme_issuance!(domain, force: true)
-          end
           verify_certificate_chain!(domain, [domain, *names], certificate_chain(domain))
           ensure_certificate_link!(domain, domain)
           completed << domain
@@ -276,11 +255,11 @@ module Deploy
       end
     end
 
-    def run_acme_issuance!(domain, force: false)
+    def run_acme_issuance!(domain)
       marker = "pub6-acme-exit-#{SecureRandom.hex(16)}"
       stage = "/var/tmp/pub6-acme.#{marker.split('-').last}"
       owner = Shellwords.escape(@lock_owner)
-      output = force ? launch_acme_worker!(domain, stage:, marker:, owner:, force: true) : launch_acme_worker!(domain, stage:, marker:, owner:)
+      output = launch_acme_worker!(domain, stage:, marker:, owner:)
       status = acme_exit_status(output, marker)
       unless status
         # A fresh connection may prove the original command finished. It
@@ -302,12 +281,12 @@ module Deploy
     # A synchronous native command that has definitively exited cannot race
     # a retry. If SSH disappears or no completion marker arrives, retain the
     # lock. Never remove partial key material or presume successful issuance.
-    def launch_acme_worker!(domain, stage:, marker:, owner:, force: false)
+    def launch_acme_worker!(domain, stage:, marker:, owner:)
       script = <<~SH
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
         # HTTP-01 tokens must be readable by httpd; the enclosing receipt stays private.
         umask 022
-        exec /usr/sbin/acme-client -v #{force ? "-F " : ""}-f #{ACME_CONFIG} #{Shellwords.escape(domain)}
+        exec /usr/sbin/acme-client -v -f #{ACME_CONFIG} #{Shellwords.escape(domain)}
       SH
       log "tls0: #{domain}: issuance receipt #{stage}"
       @lock_handed_off = true

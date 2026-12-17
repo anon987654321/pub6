@@ -1,6 +1,5 @@
 import { publishVisual } from "shared/visual_field"
-import { AudioEngine } from "radio_brgen_audio"
-import { initialTrackIndex, OPENING_TRACK_ID } from "radio_brgen_audio"
+import { AudioEngine, initialTrackIndex, listenTo, OPENING_TRACK_ID } from "radio_brgen_audio"
 import { VisualEngine } from "radio_brgen_visual"
 // The ring modes live in radio_brgen_modes; radio_brgen_visual imports them
 // but does not re-export them, so asking it for MODES failed the whole module.
@@ -35,7 +34,7 @@ export class RadioBrgen {
       options.heading.textContent = options.headingText
     }
 
-    this.setupEventListeners()
+    this.setupEventListeners(options)
     this.startAnimation()
   }
 
@@ -50,7 +49,7 @@ export class RadioBrgen {
     this.onStart?.()
   }
 
-  setupEventListeners() {
+  setupEventListeners(options) {
     const bindTilt = async () => {
       if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return
       const Ctor = window.DeviceOrientationEvent
@@ -99,7 +98,9 @@ export class RadioBrgen {
       if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
         e.preventDefault()
         const mode = this.visualEngine.shiftMode(e.code === "ArrowRight" ? 1 : -1)
-        this.audioEngine.updateTrackDisplay(`Mode ${mode + 1}/${MODES.length}: ${MODES[mode].name}`)
+        const shape = options.shapeText?.replace("{shape}", mode + 1).replace("{count}", MODES.length)
+        if (this.studio?.playing) this.nameStudio(shape)
+        else this.audioEngine.updateTrackDisplay(shape)
       }
     }
     const onResize = () => {
@@ -158,6 +159,34 @@ export class RadioBrgen {
     }
   }
 
+  // TRYM, once its page is open in the studio panel. One source at a time.
+  get studio() { return this.studioFrame?.contentWindow?.trym }
+
+  // Returns what is heard now, from TRYM when it plays and from the queue when not.
+  listen() {
+    const studio = this.studio, playing = Boolean(studio?.playing)
+    if (playing !== this.studioPlaying) {
+      this.studioPlaying = playing
+      if (playing) this.audioEngine.stop()
+      this.audioEngine.updateTrackDisplay()
+    }
+    if (!playing) return this.audioEngine.getAudioData()
+    if (this.studioTitle !== studio.title) this.nameStudio()
+    const analyser = studio.analyser
+    if (analyser && analyser !== this._studioAnalyser) {
+      this._studioAnalyser = analyser
+      this._studioEar = listenTo(analyser)
+    }
+    return this._studioEar?.() ?? { externalPlaying: true }
+  }
+
+  nameStudio(note) {
+    this.studioTitle = note ? null : this.studio.title
+    const { trackDisplay, sourceCredit } = this.audioEngine
+    if (trackDisplay) trackDisplay.textContent = ["TRYM", this.studio.title, note].filter(Boolean).join(" · ")
+    if (sourceCredit) sourceCredit.hidden = true
+  }
+
   startAnimation() {
     // A single throw inside update()/render() previously killed the entire
     // animation forever -- requestAnimationFrame is never rescheduled once
@@ -173,7 +202,7 @@ export class RadioBrgen {
         return
       }
       try {
-        const audioData = this.audioEngine.getAudioData()
+        const audioData = this.listen()
         this.visualEngine.update(audioData)
         const visualNow = performance.now()
         if (!this._lastVisualSignalAt || visualNow - this._lastVisualSignalAt >= 50) {
@@ -183,7 +212,7 @@ export class RadioBrgen {
             mode: "radio:tunnel",
             activity: audioData.average,
             arousal: audioData.average,
-            confidence: this.audioEngine.currentIsLocal && this.audioEngine.isPlaying && this.audioEngine.analyser && this.audioEngine.audioContext?.state === "running" ? 0.92 : 0,
+            confidence: audioData.average > 0 ? 0.92 : 0,
             bass: audioData.bass,
             mid: audioData.mid,
             high: audioData.high,

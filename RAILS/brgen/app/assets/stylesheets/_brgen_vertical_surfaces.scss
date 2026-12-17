@@ -699,6 +699,36 @@ font-size: clamp(12px, 3vw, var(--text-small));
   border: 0;
 }
 
+/* TRYM over the picture, on its own stage; under the site menu. */
+.radio_studio {
+  position: fixed;
+  inset-block: calc(var(--top-band-block) + var(--nav-swiper-h)) 0;
+  inset-inline: 0;
+  z-index: 120;
+  background: var(--color-bg);
+}
+
+.radio_studio[hidden] { display: none; }
+
+/* The machine has its own buttons along the bottom; Radio's step aside. */
+body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_widget) { display: none; }
+
+.radio_studio iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.radio_studio .radio_library_close {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--space-4);
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .radio_library {
   position: fixed;
   inset-block-start: 0;

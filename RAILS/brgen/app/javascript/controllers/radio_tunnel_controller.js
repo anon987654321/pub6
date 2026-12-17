@@ -2,8 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 import { RadioBrgen } from "radio_brgen_tunnel"
 
 export default class extends Controller {
-  static targets = ["canvas", "overlay", "trackDisplay", "sourceCredit", "youtubePlayer", "heading", "outsideNote", "intro", "introFrame"]
-  static values = { tracks: Array, heading: String, autoStart: { type: Boolean, default: true } }
+  static targets = ["canvas", "overlay", "trackDisplay", "sourceCredit", "youtubePlayer", "heading", "outsideNote", "intro", "introFrame", "studio", "studioFrame"]
+  static values = { tracks: Array, heading: String, shape: String, autoStart: { type: Boolean, default: true } }
 
   connect() {
     this._explicitStop = false
@@ -15,8 +15,10 @@ export default class extends Controller {
       youtubePlayer: this.hasYoutubePlayerTarget ? this.youtubePlayerTarget : null,
       heading: this.hasHeadingTarget ? this.headingTarget : null,
       headingText: this.headingValue || null,
-      tracks: this.hasTracksValue ? this.tracksValue : undefined
+      tracks: this.hasTracksValue ? this.tracksValue : undefined,
+      shapeText: this.shapeValue
     })
+    if (this.hasStudioTarget && !this.studioTarget.hidden) this.openStudio()
     this.app.audioEngine.onWaiting = () => this.#showOutsideNote()
 
     if (this.app.audioEngine.waitsForPress) {
@@ -31,7 +33,7 @@ export default class extends Controller {
     // Browsers may block YouTube autoplay without a gesture. Any first pointer
     // or key on the tunnel starts audio if auto-start was muted/blocked.
     this._onFirstGesture = (event) => {
-      if (this._introActive || this._explicitStop || event.defaultPrevented || event.target.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
+      if (this._introActive || this._explicitStop || this.app?.studioPlaying || event.defaultPrevented || event.target.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
       // A stray tap is not a press on play; only the button opens an outside player.
       if (this.app?.audioEngine?.waitsForPress) return
       if (event.type === "keydown" && !["Enter", "Space"].includes(event.code)) return
@@ -86,12 +88,14 @@ export default class extends Controller {
   // feed earlier today — a control that looks live and discards the click.
   play(event) {
     event?.preventDefault()
+    this.app?.studio?.stop()
     this.#ensureStarted()
     this.#playIntro()
   }
 
   stop(event) {
     event?.preventDefault()
+    this.app?.studio?.stop()
     this._explicitStop = true
     this.#endIntro()
     window.clearTimeout(this._autoTimer)
@@ -103,6 +107,7 @@ export default class extends Controller {
     event?.preventDefault()
     const engine = this.app?.audioEngine
     if (!engine) return
+    if (this.app.studioPlaying) { this.app.studio.next(); return }
     this._explicitStop = false
     this.#endIntro()
     this.#allowOutside()
@@ -124,9 +129,6 @@ export default class extends Controller {
     this._fallbackTimer = window.setTimeout(() => {
       if (!this.app?.audioEngine?.isPlaying && !this.app?.audioEngine?.iframe?.getAttribute("src") && this.hasOverlayTarget) {
         this.overlayTarget.hidden = false
-        this.overlayTarget.querySelector(".radio_start_hint")?.replaceChildren(
-          document.createTextNode("tap if silent")
-        )
       }
     }, 1800)
   }
@@ -178,11 +180,40 @@ export default class extends Controller {
     this.introFrameTarget.src = this.introFrameTarget.dataset.src
   }
 
-  toggleWireframe(event) {
+  togglePicture(event) {
     const visual = this.app?.visualEngine
     if (!visual) return
-    visual.wireframe = !visual.wireframe
-    event.currentTarget.setAttribute("aria-pressed", String(visual.wireframe))
+    visual.paused = !visual.paused
+    event.currentTarget.setAttribute("aria-pressed", String(visual.paused))
+  }
+
+  // TRYM is half a megabyte, so its page is fetched at the first press on it.
+  // Closing the panel leaves it playing, with the picture in front.
+  openStudio() {
+    this.#loadStudio()
+    this.studioTarget.hidden = false
+  }
+
+  async playStudio() {
+    const trym = await this.#loadStudio()
+    if (!trym || !this.app) return
+    this._explicitStop = false
+    if (this.hasOutsideNoteTarget) this.outsideNoteTarget.hidden = true
+    trym.play()
+  }
+
+  #loadStudio() {
+    const frame = this.studioFrameTarget
+    this.app.studioFrame = frame
+    this._studioReady ||= new Promise(resolve => {
+      frame.addEventListener("load", () => resolve(frame.contentWindow.trym), { once: true })
+      frame.src = frame.dataset.src
+    })
+    return this._studioReady
+  }
+
+  closeStudio() {
+    this.studioTarget.hidden = true
   }
 
   openLibrary() {

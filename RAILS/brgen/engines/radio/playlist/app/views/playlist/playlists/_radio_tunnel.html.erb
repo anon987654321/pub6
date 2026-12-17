@@ -9,7 +9,8 @@
       data: {
         controller: "radio-tunnel",
         radio_tunnel_tracks_value: radio_tunnel_catalog(lead_artist: local_assigns[:lead_artist], operator_station: local_assigns.fetch(:operator_station, false)),
-        radio_tunnel_auto_start_value: auto_start
+        radio_tunnel_auto_start_value: auto_start,
+        radio_tunnel_shape_value: t("playlist.picture_shape")
       }
     ) do %>
 
@@ -33,7 +34,9 @@
   <% unless local_assigns.fetch(:minimal, false) %>
   <nav class="radio_nav" tabindex="0" aria-label="<%= t("radio.navigation") %>">
     <%= link_to t("radio.browse_tracks"), hosted_tracks_path %>
-    <button type="button" class="radio_nav_button" aria-pressed="false" data-action="click->radio-tunnel#toggleWireframe"><%= t("playlist.wireframe") %></button>
+    <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#playStudio"><%= t("playlist.play_trym") %></button>
+    <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#openStudio"><%= t("playlist.studio") %></button>
+    <button type="button" class="radio_nav_button" aria-pressed="false" data-action="click->radio-tunnel#togglePicture"><%= t("playlist.pause_picture") %></button>
     <% if authenticated? %>
       <%= link_to t("playlist.new_playlist"), new_playlist_path %>
       <%= link_to t("radio.upload"), new_hosted_track_path %>
@@ -89,6 +92,13 @@
 
   <% if local_assigns.fetch(:show_library, false) %>
     <%= render "playlist/playlists/library", playlists: playlists %>
+  <% end %>
+
+  <% unless local_assigns.fetch(:minimal, false) %>
+    <section class="radio_studio" data-radio-tunnel-target="studio" aria-label="<%= t("playlist.studio") %>"<%= " hidden" unless local_assigns.fetch(:studio_open, false) %>>
+      <button type="button" class="radio_library_close" data-action="click->radio-tunnel#closeStudio" aria-label="<%= t("playlist.close_studio") %>">×</button>
+      <iframe data-radio-tunnel-target="studioFrame" data-src="<%= studio_machine_path %>" title="TRYM" allow="autoplay; microphone"></iframe>
+    </section>
   <% end %>
 
   <%# play/stop/next only: this surface is driven by RadioBrgen, whose AudioEngine
