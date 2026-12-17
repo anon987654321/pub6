@@ -73,12 +73,12 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
-assert(await client.eval("document.querySelector('#track-preset').options.length===13"),"six techno and six hip-hop pieces visible");
+assert(await client.eval("document.querySelector('#track-preset').options.length===7"),"six authored tracks visible");
 await client.eval("document.querySelector('#track-preset').value='track:glass-transit'");
 await click("#track-load",touch);
 assert(await client.eval("pat_.d==='track:glass-transit'&&aud_.bpm===142&&st_.stepCount===64"),"complete authored track load");
 await client.eval("document.querySelector('#club-preset').click()");
-assert(await client.eval("pat_.d==='track:sublevel'&&st_.stepCount===64"),"techno button");
+assert(await client.eval("pat_.d==='club-hypnotic'&&st_.stepCount===16"),"Concrete restored");
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
 const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,number:getComputedStyle(document.querySelector('.step-number')).display}})()");
 assert(layout.play>=92,"prominent play control");
@@ -105,8 +105,8 @@ await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.
 }
 await client.eval("document.querySelector('#scene-select').value='3'");
 await click("#scene-launch",touch);
-await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=768"),"quantized breakdown");
-assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===768)"),"captured live scene jump");
+await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=1024"),"quantized breakdown");
+assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===1024)"),"captured live scene jump");
 await click("#play",touch);
 assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
@@ -126,7 +126,7 @@ assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&r
 console.log(JSON.stringify({render:result}));
 }
 if(name==="http"&&width===1280&&process.env.TRYM_TRACK_TEST){
-const ids=await client.eval("PRESETS.map(p=>p.id)");
+const ids=await client.eval("CLUB_PRESETS.map(p=>p.id)");
 for(const id of ids){
 await client.eval("document.querySelector('#track-preset').value="+JSON.stringify(id));
 await click("#track-load",touch);
