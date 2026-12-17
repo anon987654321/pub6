@@ -41,6 +41,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", root_path(master: 1)
       assert_select "button[data-action=\"mannequin#toggle\"][hidden]", 1
     end
+    assert_select "form[action=?]", stylist_messages_path, count: 0
     assert_select ".amber_look", 4
     # Every look is named: an outfit's own name, else the name for its place.
     css_select(".amber_look_title").each { |title| assert_predicate title.text.strip, :present? }
@@ -112,6 +113,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "ul.cpw_list > li.cpw_row", text: /Gala dress/
     assert_select ".amber_mannequin", 1
     assert_select ".amber_mannequin_carousel .swiper-slide", 4
+    assert_select "form[action=?]", stylist_messages_path do
+      assert_select "textarea[name=question][required]"
+      assert_select "input[name=wardrobe_consent][required]:not([checked])"
+    end
   end
 
   def test_signed_in_dashboard_offers_a_look_for_today
