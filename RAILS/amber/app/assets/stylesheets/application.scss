@@ -2754,7 +2754,10 @@
     --amber-mint: #dff1e7;
     --amber-yellow: #fff0c9;
     --amber-ink: #2d2831;
-    --amber-muted: #665f69;
+    /* Darkened from #665f69, which measured 6.17 on white and 5.36 on
+       #efefef, under the 7.0 the frontend law set declares for normal text.
+       Hue held; measured in test/muted_ink_contrast_test.rb. */
+    --amber-muted: #514b54;
     --amber-rule: #ebe4ee;
     /* The wordmark's ink and the sparkles round it. */
     --amber-logo-peach: #ffb999;
