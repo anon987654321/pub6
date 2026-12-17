@@ -6,7 +6,7 @@ require "fileutils"
 require "find"
 require_relative "../../MASTER/lib/master/production_host"
 require "json"
-require "open3"
+require_relative "../repligen/subprocess"
 require "optparse"
 require "pathname"
 require_relative "consent"
@@ -311,7 +311,9 @@ module Studio
         JOHANN_HISTORY_FILES.map do |filename, expected_sha|
           source_path = "STUDIO/selfie/lora/johann/sources/#{filename}"
           revision = "#{JOHANN_HISTORY_COMMIT}:#{source_path}"
-          bytes, error, status = Open3.capture3("git", "-C", @source_checkout, "show", revision, binmode: true)
+          bytes, error, status = Studio::Subprocess.capture3(
+            "git", "-C", @source_checkout, "show", revision, timeout: 120, binmode: true
+          )
           raise Error, "cannot recover #{source_path} from read-only Git history: #{error.strip}" unless status.success?
 
           actual = Digest::SHA1.hexdigest("blob #{bytes.bytesize}\0".b + bytes)
