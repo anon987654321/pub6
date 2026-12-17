@@ -8,6 +8,8 @@ require "rails/test_unit/railtie"
 module MasterApp
   class Application < Rails::Application
     config.load_defaults 8.2
+    # The shared runtime serves the exact face bytes to Rails and native preview.
+    # No database, template rendering or separate asset pipeline is needed.
     config.api_only = true
     config.eager_load = Rails.env.production?
     config.public_file_server.enabled = false

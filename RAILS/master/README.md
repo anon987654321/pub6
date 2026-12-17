@@ -4,8 +4,11 @@
 An intelligence that answers to written law. A face that listens, speaks and shows what it is doing.
 <!-- /about -->
 
-Rails owns routing. [MASTER](../../MASTER/OPERATOR.md) owns the Ruby runtime,
-access and inference. The face files serve both browser and local preview.
+Rails owns routing and the HTTP lifecycle. [MASTER](../../MASTER/OPERATOR.md)
+owns authorization, inference and the content security policy. One HTML page
+and two scripts serve Rails, the native preview and the visual-review tools
+without a build step. Their exact bytes are part of the release contract.
+This app needs neither Active Record nor a separate asset pipeline.
 
 Off-host, install the frozen bundle, run `bin/ci`, then
 `ruby probe.rb --rehearse`. Production needs a compatible locked bundle,
