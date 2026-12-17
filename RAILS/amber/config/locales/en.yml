@@ -112,6 +112,7 @@ en:
     mannequin:
       pause: "Pause motion"
       resume: "Resume motion"
+      ask: "Ask MASTER"
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"
