@@ -10,6 +10,7 @@ class Dependency < ApplicationRecord
   TYPES = %w[build run test lib].freeze
   MAX_GRAPH_DEPTH = 6
   MAX_GRAPH_NODES = 60
+  MAX_TREE_LEVELS = MAX_GRAPH_DEPTH + 1
 
   validates :dep_type, inclusion: { in: TYPES }, allow_nil: true
   validates :port_id, uniqueness: { scope: %i[depends_on_id dep_type] }
@@ -21,18 +22,30 @@ class Dependency < ApplicationRecord
     [ dep_type.presence || "run", depends_on&.name ].compact.join(": ")
   end
 
-  def self.tree_for(port, seen: Set.new, depth: 0)
-    return [] if depth > 6 || seen.include?(port.id)
+  # Bound displayed dependency occurrences, not merely recursive expansions.
+  # Reserve siblings before descending; the separate direct list stays intact.
+  def self.tree_for(port, seen: Set.new, depth: 0, budget: { remaining: MAX_GRAPH_NODES, truncated: false })
+    return [] if seen.include?(port.id)
 
+    scope = where(port: port)
+    if depth >= MAX_TREE_LEVELS || budget[:remaining].zero?
+      budget[:truncated] ||= scope.exists?
+      return []
+    end
+
+    rows = scope.includes(:depends_on).order(:id).limit(budget[:remaining] + 1).to_a
+    budget[:truncated] = true if rows.size > budget[:remaining]
+    rows = rows.take(budget[:remaining])
+    budget[:remaining] -= rows.size
     seen = seen.dup.add(port.id)
-    includes(:depends_on).where(port: port).map do |dependency|
+    rows.map do |dependency|
       child_port = dependency.depends_on
       {
         id: dependency.id,
         label: dependency.label,
         pkgpath: child_port&.pkgpath,
         param: child_port&.to_param,
-        children: child_port ? tree_for(child_port, seen:, depth: depth + 1) : [],
+        children: child_port ? tree_for(child_port, seen:, depth: depth + 1, budget:) : [],
       }
     end
   end

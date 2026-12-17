@@ -16,7 +16,7 @@ class TestCouncil < Minitest::Test
 
   def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
-    assert_equal 56, names.size
+    assert_equal Master::Council::ROSTER.fetch("personas").map { |entry| entry.fetch("name") }.sort, names.sort
     assert_includes names, "Pixel Surgeon"
     assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
@@ -76,6 +76,15 @@ class TestCouncil < Minitest::Test
     assert_includes names, "Typographer"
     assert_empty names - Master::Council::PERSONAS.keys
     refute_equal names, Master::Council.repair_personas("STUDIO/dilla audio")
+  end
+
+  def test_each_automatic_roster_names_registered_personas
+    ["STUDIO/dilla/trym/trym.html", "STUDIO/dilla audio", "STUDIO/postpro",
+     "RAILS/brgen", "OPENBSD/pf.conf", "BIZ/fetat", "general repair"].each do |task|
+      names = Master::Council.repair_personas(task)
+      assert_empty names - Master::Council::PERSONAS.keys, task
+      assert_equal names.uniq, names, task
+    end
   end
 
   def test_advisory_failure_retains_observation_and_reports_inconclusive
