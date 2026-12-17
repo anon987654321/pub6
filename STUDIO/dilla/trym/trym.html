@@ -974,7 +974,7 @@ const TECHNO_DRUMS=["club-hypnotic","hate-pummel","hate-grind"];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern);
 const CLUB_TEXTURE={console:12,phase:0,sampler:0,motion:0,duck:72,drumRecording:1,drumSonitex:0,drumVcs:0,tape:0,wobble:0,vinyl:0,crackle:0};
 const CLUB_MIX={drum:82,bass:51,keys:54,pads:25,master:72};
-const CLUB_AUDIO={...CLUB_TEXTURE,comp:16,width:50,reverb:18,delay:28,filter:78,ambience:0,ambienceLevel:12,kickTune:50,kickDecay:62,rumble:34,resonance:45,clubCutoff:58};
+const CLUB_AUDIO={...CLUB_TEXTURE,comp:16,width:50,reverb:18,delay:28,filter:78,ambience:0,ambienceLevel:12,kickTune:50,kickDecay:62,rumble:34,resonance:45,clubCutoff:58,lfoMorph:38,lfoDepth:28,lfoRate:19};
 function setStylePocket(style){
 const industrial=style.d==='hate-pummel'||style.d==='hate-grind';
 aud_.pocket=industrial?12:isTechno(style.d)?30:style.k==="catalogue:afterglow"||style.k==="catalogue:astral_journey"?88:68;
@@ -985,7 +985,7 @@ Object.assign(pat_,{keysVoice:style.k==="club-acid"?"club_acid":"club_stab",pads
 Object.assign(mix_,CLUB_MIX);
 if(style.n==="Dub Chamber")Object.assign(aud_,{delay:58,reverb:38,filter:62});
 }
-if(aud_.pocket===88){Object.assign(pat_,{keysVoice:"rhodes_mark1",padsVoice:"juno_106",drumMachine:"mpc60"});Object.assign(mix_,{drum:58,bass:58,keys:85,pads:96});}
+if(aud_.pocket===88){Object.assign(pat_,{keysVoice:"rhodes_mark1",padsVoice:"juno_106",drumMachine:"mpc60"});Object.assign(aud_,{console:58,phase:28,sampler:38,motion:35,duck:18,drumRecording:5,drumSonitex:55,drumVcs:48,wobble:22,vinyl:18,crackle:8,comp:32,width:62,reverb:44,delay:24,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20});Object.assign(mix_,{drum:58,bass:58,keys:85,pads:96,master:75});}
 }
 function applyMood(m){
 if(!m)return;
@@ -1009,7 +1009,7 @@ return drums&&Object.values(drums).some(pattern=>pattern.some(hit=>hit>0))&&bass
 const bootStyle=bootStyleCandidates.find(style=>style.n==="Concrete")||bootStyleCandidates.find(style=>style.n==="Afterglow")||bootStyleCandidates.find(style=>style.n==="Neo-Soul")||bootStyleCandidates.find(style=>style.n==="Dusty")||bootStyleCandidates[0]||STYLES[0];
 let st_={song:true,started:false,playing:false,idx:-1,timer:null,density:'comfortable',heartbeat:null,paintMode:false,tapTimes:[],history:[],historyIdx:-1,stepCount:16,bank:0,laneLengths:{},theme:'dark',rafId:null,peakL:0,peakR:0,muteState:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0},randomizeFxPending:false};
 const textureDefaults={...CLUB_TEXTURE};
-let aud_={pocket:30,bpm:138,swing:8,drive:38,...textureDefaults,...CLUB_AUDIO,noteRouting:0,pitchRhythm:0,lfoMorph:35,lfoDepth:100,lfoRate:20,labSpace:0,labMorph:0,labChaos:0,labGrain:0,labNotch:0,labFreeze:0,labSpatial:0,labAdaptive:0,labDenoise:0,drift:0.05};
+let aud_={pocket:30,bpm:138,swing:8,drive:38,...textureDefaults,...CLUB_AUDIO,noteRouting:0,pitchRhythm:0,labSpace:0,labMorph:0,labChaos:0,labGrain:0,labNotch:0,labFreeze:0,labSpatial:0,labAdaptive:0,labDenoise:0,drift:0.05};
 let mix_={...CLUB_MIX};
 let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,keysVoice:'club_stab',padsVoice:'juno_106',drumMachine:'club909'};
 let seq_={};
@@ -1746,9 +1746,9 @@ comp.connect(widener);
 const outputGate=new Tone.Gain(offline?1:0);
 const dryMaster=new Tone.Gain(1),wetMaster=new Tone.Gain(0);
 masterG.connect(dryMaster);dryMaster.connect(mixSum);
-const masterPath=new Tone.Gain(1),clubMaster=new Tone.Gain(0);
+const masterPath=new Tone.Gain(1),clubMaster=new Tone.Gain(0),clubMasterFilter=new Tone.Filter(16000,"lowpass"),clubWidth=new Tone.StereoWidener(.5);
 widener.connect(limiter);limiter.connect(masterPath);
-masterPath.connect(outputGate);mixSum.connect(clubMaster);clubMaster.connect(outputGate);
+masterPath.connect(outputGate);mixSum.connect(clubMasterFilter);clubMasterFilter.connect(clubWidth);clubWidth.connect(clubMaster);clubMaster.connect(outputGate);
 // Use the actual context destination, not a second Tone destination chain.
 const ctx=Tone.getContext().rawContext,finalDynamics=ctx.createDynamicsCompressor(),finalLimiter=ctx.createGain(),ceiling=ctx.createWaveShaper();
 // Sample-peak safety net after all coloration; not a true-peak limiter.
@@ -1836,7 +1836,8 @@ padsN.connect(padsFlt);padsFlt.connect(padsDuck);padsDuck.connect(padsG);padsG.c
 padsSat.connect(panners.pads);panners.pads.connect(revSend);panners.pads.connect(dlySend);
 const drumColor=createDrumColor(ctx,drumG);drumColor.update(aud);
 const drumFXSend=new Tone.Gain(.2),bassFXSend=new Tone.Gain(.15),clubDrumOut=new Tone.Gain(0),legacyDrumOut=new Tone.Gain(1),legacyBassOut=new Tone.Gain(1);
-drumG.connect(clubDrumOut);clubDrumOut.connect(masterG);Tone.connect(drumColor.output,legacyDrumOut);bassG.connect(legacyBassOut);
+const clubDrive=new Tone.Distortion(.42);clubDrive.wet.value=0;
+drumG.connect(clubDrumOut);clubDrumOut.connect(clubDrive);clubDrive.connect(masterG);Tone.connect(drumColor.output,legacyDrumOut);bassG.connect(legacyBassOut);
 legacyDrumOut.connect(drumFXSend);legacyBassOut.connect(bassFXSend);
 const routes={drum:[drumFXSend,masterG,revSend,dlySend],bass:[bassFXSend,masterG,revSend,dlySend],keys:[keysG,keysTexture],pads:[padsG,padsBW]};
 const effects=seed==null?createDefaultFX(aud.bpm):createRandomFX(seed,aud.bpm);
@@ -1848,7 +1849,7 @@ for(const [source,lane] of [[legacyDrumOut,'drum'],[legacyBassOut,'bass'],[panne
 try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamLFO.insert(source):source,lane);recording.update(aud);const strip=createConsoleStrip(ctx,recording.output,masterG,lane);strip.update(aud);recordingStages.push(recording);consoleStrips.push(strip);}catch(error){Tone.connect(source,masterG);log('console0 '+lane+': '+error.message,'w');}
 }
 dreamLFO.update(aud);
-function updateClub(settings,pat){clubMode=isTechno(pat.d);const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?1:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);clubKeysFilter.frequency.rampTo(250*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
+function updateClub(settings,pat){clubMode=isTechno(pat.d);const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?1:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(250*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
 updateClub(aud,patches);
 let analog=null;
 try{if(httpPage){analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);

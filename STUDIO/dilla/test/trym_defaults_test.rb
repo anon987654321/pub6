@@ -371,7 +371,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "pitch.snareRing"
     assert_includes js, "kitProfile.kick.tone"
     assert_includes js, "kitProfile.snare.tone"
-    assert_includes js, "keysN.connect(keySat)"
+    assert_includes js, "legacyKeysInput.connect(keySat)"
     assert_includes js, "padsN.connect(padsFlt)"
     assert_includes js, "padsLFO.connect(padsFlt.frequency)"
     assert_includes js, "profile.rig.delay.feedback"
@@ -383,7 +383,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "profile.rig.vinyl.crackle"
     assert_includes js, "vinylFlt.connect(masterG)"
     assert_includes js, "crackleFlt.connect(masterG)"
-    assert_includes js, "out.gain.value=Math.max(.001,Number(level)||1)"
+    assert_includes js, "Math.max(.001,Number(level)||1);panner.pan.value"
   end
   def test_master_gain_stays_a_gain_and_audio_boot_does_not_block_on_fetch
     assert_includes js, "const masterG=new Tone.Gain(mix.master/100);"
@@ -397,7 +397,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "if(masterG)smooth(masterG.gain,mix_.master/100);"
     assert_includes js, "if(tapeSat)smooth(tapeSat.wet,liveGraph?.analog?0:aud_.tape/100*.65);"
     assert_includes js, "if(liveGraph?.drumDrive)smooth(liveGraph.drumDrive.wet,aud_.drive/100*.75);"
-    assert_includes js, "drumDrive.connect(drumG);"
+    assert_includes js, "drumDrive.connect(legacyDrum);"
     assert_includes js, "trymAudioProfileLocked=true;"
     refute_includes js, "await trymAudioProfileReady"
   end
@@ -447,11 +447,11 @@ class TestTrymDefaults < Minitest::Test
   def test_percussion_uses_independent_one_shots_and_permanent_dry_routes
     assert_includes js, "const source=ctx.createBufferSource()"
     assert_includes js, "source.start(at);source.stop(end);"
-    assert_includes js, "drumClean.connect(drumG);"
-    assert_includes js, "Tone.connect(drumColor.output,drumFXSend);"
+    assert_includes js, "drumClean.connect(legacyDrum);legacyDrum.connect(drumG);"
+    assert_includes js, "legacyDrumOut.connect(drumFXSend);"
     assert_includes js, "drum:[drumFXSend,masterG,revSend,dlySend]"
     assert_includes js, "bass:[bassFXSend,masterG,revSend,dlySend]"
-    assert_includes js, "bassG.connect(bassFXSend);"
+    assert_includes js, "legacyBassOut.connect(bassFXSend);"
     assert_includes js, 'id="reset-mix"'
     refute_includes js, "oneShotMetal("
   end

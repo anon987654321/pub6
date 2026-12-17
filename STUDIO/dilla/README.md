@@ -20,8 +20,8 @@ language does not change the groove, mix or synth engine.
 
 ## TRYM3000 club session
 
-Fresh sessions open with Concrete: 138 BPM, F-minor pedal, 909-inspired
-percussion, 101-inspired stabs, sparse Juno-inspired air and a 128-bar
+Fresh sessions open with Concrete: 138 BPM, F-minor pedal, a dedicated synthesized club kick and percussion,
+resonant analogue stabs, sparse Juno-inspired air and a 128-bar
 arrangement (3:43 before the tail). Acid Circuit and Dub Chamber offer
 two different starting points. Song, loop, save, MIDI and WAV use the
 same arrangement; saved sessions still restore their own settings.
