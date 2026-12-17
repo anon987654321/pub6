@@ -86,11 +86,10 @@ class MasterMessageReplyJob < ApplicationJob
   end
 
   def publish_stylist(user, answer, recommendation)
-    stream = "amber:stylist:#{user.id}"
-    Turbo::StreamsChannel.broadcast_update_to(stream, target: "amber-stylist-answer", html: ERB::Util.html_escape(answer))
+    Turbo::StreamsChannel.broadcast_update_to("amber:stylist:#{user.id}", target: "amber-stylist-answer", html: ERB::Util.html_escape(answer))
     if recommendation
       Turbo::StreamsChannel.broadcast_replace_to(
-        stream, target: "amber-stylist-look", partial: "home/stylist_look",
+        "amber:stylist:#{user.id}", target: "amber-stylist-look", partial: "home/stylist_look",
         locals: { garments: Amber::HomeLooks.stylist_garments(user, recommendation) }
       )
     end

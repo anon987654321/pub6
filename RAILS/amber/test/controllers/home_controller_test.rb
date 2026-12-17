@@ -53,6 +53,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     # A garment name reaches the page whether or not a demo wardrobe is seeded.
     assert_includes response.body, "Gold hoop earrings"
     assert_select ".sidebar, .widgets", 0
+    assert_select ".encounter_cta .button", 1
+    assert_not_includes response.body, 'class="master_embed_frame"'
+  end
+
+  def test_guest_root_offers_the_folded_anonymous_composer
+    get root_url
     assert_select "details.amber_compose_disclosure:not([open])", 1 do
       assert_select "summary", text: /#{Regexp.escape(I18n.t("amber.feed.compose_prompt"))}/
       assert_select "form[action=?]", posts_path do
@@ -62,8 +68,6 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[type=submit]", 1
       end
     end
-    assert_select ".encounter_cta .button", 1
-    assert_not_includes response.body, 'class="master_embed_frame"'
   end
 
   def test_the_footer_links_only_to_routes_that_answer
