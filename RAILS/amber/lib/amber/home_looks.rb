@@ -69,6 +69,23 @@ module Amber
       end
     end
 
+    def stylist_recommendation(user)
+      user.recommendations.active.where(kind: :outfit, outfit_id: nil, item_id: nil)
+          .recent.limit(40).find { |row| row.metadata.to_h["source"] == "master_stylist" }
+    end
+
+    def stylist_garments(user, recommendation)
+      return [] unless recommendation&.user_id == user.id
+
+      ids = Array(recommendation.metadata.to_h["item_ids"])
+      return [] unless ids.size.between?(1, 8) && ids.all? { |id| id.is_a?(Integer) && id.positive? }
+
+      items = user.items.in_rotation.with_photos_for_display.where(id: ids).to_a
+      return [] unless items.size == ids.uniq.size
+
+      layered(items.map { |item| garment(item.title, item.color, item.category, photo: item.photos.first) })
+    end
+
     def garment(title, color, category, photo: nil)
       shape = GarmentSilhouette.shape_for(title: title, category: category)
       Garment.new(title: title, color: color, category: category,
