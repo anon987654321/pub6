@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
+require_relative "../../support/shared_engine"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/production_host"
 
@@ -112,15 +113,10 @@ module Deploy
     # An app that mounts rails-shared also routes to the engine's controllers.
     def controller_exists?(app_dir, controller)
       owners = [app_dir]
-      owners << File.join(@rails_root, "__shared") if mounts_shared_engine?(app_dir)
+      owners << File.join(@rails_root, "__shared") if SharedEngine.mounted?(app_dir)
       owners.any? do |owner|
         Dir.glob(File.join(owner, "app", "controllers", "**", "#{File.basename(controller)}_controller.rb")).any?
       end
-    end
-
-    def mounts_shared_engine?(app_dir)
-      gemfile = File.join(app_dir, "Gemfile")
-      File.file?(gemfile) && read_utf8(gemfile).include?('gem "rails-shared"')
     end
 
     def route_controllers(app_dir, result, app_name)
