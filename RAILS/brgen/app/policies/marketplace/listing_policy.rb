@@ -10,7 +10,7 @@ module Marketplace
       return false unless seller_active?
       return true if owner?
 
-      record.status != "removed" && record.removed_at.nil? && !record.expired?
+      record.status != "removed" && !record.taken_down? && !record.expired?
     end
 
     def create?

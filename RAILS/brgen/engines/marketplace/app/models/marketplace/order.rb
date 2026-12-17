@@ -220,7 +220,7 @@ class Marketplace::Order < ApplicationRecord
     listed = association(:listing).loaded? ? listing : Marketplace::Listing.find_by(id: listing_id)
     return false unless listed
 
-    listed.goods? && listed.status == "active" && listed.removed_at.nil? && !listed.expired? && quantity_available? &&
+    listed.goods? && listed.status == "active" && !listed.taken_down? && !listed.expired? && quantity_available? &&
       User.where(id: listed.user_id, deleted_at: nil, deletion_scheduled_at: nil).exists?
   end
 

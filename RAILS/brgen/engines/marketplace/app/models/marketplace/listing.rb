@@ -140,7 +140,12 @@ class Marketplace::Listing < ApplicationRecord
   # `active` stays as it was, because seller-facing pages legitimately want
   # their own expired listings back.
   scope :active, -> { where(status: "active", removed_at: nil) }
-  scope :live, -> { active.where("expires_at IS NULL OR expires_at > ?", Time.current) }
+  # A shop taken down by a moderator takes its listings with it.
+  scope :live, lambda {
+    active.where("expires_at IS NULL OR expires_at > ?", Time.current)
+          .where("NOT EXISTS (SELECT 1 FROM marketplace_stores removed_stores WHERE " \
+                 "removed_stores.id = marketplace_listings.store_id AND removed_stores.removed_at IS NOT NULL)")
+  }
   scope :publicly_visible, -> { live.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
   scope :expired, -> { active.where("expires_at IS NOT NULL AND expires_at <= ?", Time.current) }
   scope :lapsing, -> { live.where("expires_at <= ?", Time.current + RENEWAL_NOTICE) }
@@ -314,6 +319,12 @@ class Marketplace::Listing < ApplicationRecord
   # would otherwise keep serving whichever photo_status it had at render time.
   def mark_photo_status!(status) = update_columns(photo_status: status, updated_at: Time.current)
   def photo_processing? = photo_status == "pending"
+
+  # Unscoped: the decision holds whichever city is asking.
+  def taken_down?
+    removed_at.present? ||
+      (store_id.present? && Marketplace::Store.unscoped.where(id: store_id).where.not(removed_at: nil).exists?)
+  end
 
   def expired? = expires_at.present? && expires_at <= Time.current
   def expires_in_days = expires_at.nil? ? nil : ((expires_at - Time.current) / 1.day).ceil

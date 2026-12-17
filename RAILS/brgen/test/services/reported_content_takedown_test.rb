@@ -67,6 +67,24 @@ class ReportedContentTakedownTest < ActionDispatch::IntegrationTest
     assert_not Marketplace::Listing.publicly_visible.exists?(removed.id)
   end
 
+  test "a shop takes its listings down with it, and a casual listing stays" do
+    stocked = Marketplace::Listing.create!(user: @seller, category: @listing.category, store: @store,
+                                           title: "Klokke i butikk", price_cents: 1_000, stock: 5)
+    order = stocked.orders.create!(buyer: @reader, price_cents: 1_000, quantity: 1, status: "accepted")
+    complaint = report(@store)
+    startable = -> { Marketplace::Order.strict_loading(false).find(order.id).startable? }
+    assert startable.call
+
+    decide(complaint, "resolved")
+    assert_equal [ @listing.id ], Marketplace::Listing.publicly_visible.where(id: [ stocked.id, @listing.id ]).ids
+    assert_not Marketplace::ListingPolicy.new(@reader, Marketplace::Listing.find(stocked.id)).show?
+    assert_not startable.call
+
+    decide(complaint, "dismissed")
+    assert Marketplace::Listing.publicly_visible.exists?(stocked.id)
+    assert startable.call
+  end
+
   test "a paying buyer is offered the review, and a removed review leaves the rating" do
     bought_order
     listing = Marketplace::Listing.strict_loading(false).find(@listing.id)
