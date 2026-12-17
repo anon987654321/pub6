@@ -371,3 +371,29 @@ assert(rejected&&active===original,"restore live context on rejected scheduling"
 return "native offline context: PASS";
 })();
 `);console.log(await nativeOfflineTest(assert));
+
+const authoredTracksTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const result=[];
+assert(CLUB_PRESETS.length===6,"six original tracks");
+for(const p of CLUB_PRESETS){
+const base=session();base.aud={bpm:96,pocket:68,swing:35,performanceDensity:50};const take=buildClubPreset(p,base),bars=songBars(take.pat),sec=60/p.bpm/4;
+assert(take.steps===64&&take.seed===p.seed&&bars===p.bars.reduce((a,b)=>a+b,0)&&bars<=128,"complete track");
+assert(JSON.stringify(take)===JSON.stringify(buildClubPreset(p,base)),"deterministic load");
+assert(take.sample.pattern.every(x=>x===null)&&Object.values(take.mute).every(x=>!x),"clean session");
+assert(KEYS_PATS[p.id].length===64&&PAD_PATS[p.id].length===64&&BASS_PATS[p.id].split(",").length===64,"four-bar score");
+const events=i=>compileStep(i%64,.05+i*sec,{session:take,tick:i,stepCount:64,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:sec});
+const counts={},melody=new Set();let firstKeys=null,firstBass=null;
+for(let i=0;i<bars*16;i++){
+const es=events(i);assert(JSON.stringify(es)===JSON.stringify(events(i)),"reproducible score");
+for(const e of es){assert(Number.isFinite(e.time)&&e.time>=0,"valid event time");counts[e.voice]=(counts[e.voice]||0)+1;if(e.voice==="keys"){melody.add(e.args[0].join(" "));firstKeys??=i;}if(e.voice==="bass")firstBass??=i;}
+}
+for(const voice of ["kick","hat","snare","clap","open","bass","keys","pads"])assert(counts[voice]>0,"audible lane "+p.name+" "+voice);
+assert(firstKeys<16&&firstBass<16&&melody.size>=4,"immediate melodic identity");
+assert(songFrame(bars*16,true,take.pat).name==="End","arrangement ends");
+assert(validScenePlan({drum:p.id,jumps:[{at:0,tick:0}]},take.pat),"capture compatible");
+assert(midiBytes(take).length>22,"MIDI score");
+result.push({name:p.name,bpm:p.bpm,bars,events:Object.values(counts).reduce((a,b)=>a+b,0),voicings:melody.size,firstKeys,firstBass});
+}
+assert(new Set(CLUB_PRESETS.map(p=>JSON.stringify(p.keys))).size===6,"unique compositions");
+return {authoredTracks:"PASS",result};
+`);console.log(JSON.stringify(authoredTracksTest(assert)));
