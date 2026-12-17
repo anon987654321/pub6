@@ -1283,7 +1283,7 @@ class TestTRYMBrowserContract < Minitest::Test
     assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
     assert_includes @javascript, "keysVoice:'club_stab',padsVoice:'juno_106',drumMachine:'club909'"
     assert_includes @javascript, "let mix_={...CLUB_MIX}"
-    assert_includes @javascript, "const CLUB_MIX={drum:82,bass:51,keys:54,pads:25,master:72}"
+    assert_includes @javascript, "const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70}"
     assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
   end
 

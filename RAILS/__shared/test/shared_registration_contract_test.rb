@@ -46,9 +46,10 @@ end
     messages = File.read(File.join(ROOT, "amber/app/controllers/messages_controller.rb"))
     auth = File.read(File.join(ROOT, "__shared/app/controllers/concerns/shared/authentication.rb"))
 
-    [posts, comments, messages].each do |source|
+    [posts, comments].each do |source|
       assert_includes source, "before_action :require_verified_email, only: :create"
     end
+    assert_includes messages, "before_action :require_verified_email, only: %i[create stylist]"
     assert_match(/user\.nil\? \|\| user\.try\(:guest\?\)/, auth)
     assert File.file?(File.join(ROOT, "amber/test/controllers/posts_controller_anonymous_test.rb"))
   end
