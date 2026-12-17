@@ -76,7 +76,7 @@ function ramp(knots, y) {
   return a + t * (slope(i - 1) + t * (3 * (b - a) - 2 * slope(i - 1) - slope(i) + t * (2 * (a - b) + slope(i - 1) + slope(i))));
 }
 // Half width, profile in front and depth behind, by height.
-const HEAD_WIDTH = [[-.45, .615], [-.25, .615], [-.05, .59], [.15, .575], [.38, .515], [.58, .42], [.74, .315], [.86, .255], [1, .245], [1.25, .28], [1.45, .40]];
+const HEAD_WIDTH = [[-.45, .60], [-.25, .61], [-.05, .595], [.15, .585], [.38, .54], [.58, .455], [.74, .355], [.86, .295], [1, .285], [1.25, .33], [1.45, .46]];
 const HEAD_FRONT = [[-.45, .645], [-.25, .645], [-.06, .60], [.2, .60], [.42, .605], [.62, .575], [.76, .50], [.87, .28], [1, .14], [1.25, .13], [1.45, .17]];
 const HEAD_BACK = [[-.45, .78], [-.2, .79], [.1, .70], [.4, .50], [.7, .38], [1, .36], [1.45, .40]];
 const bump = (x, y, cx, cy, rx, ry) => Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
@@ -84,13 +84,15 @@ const EYE_X = .225, EYE_Y = -.085, MOUTH_Y = .475;
 function headSurface(y, angle) {
   const s = Math.sin(angle), c = Math.cos(angle);
   // The skull closes as one dome above the brow.
-  const dome = y < -.45 ? Math.sqrt(Math.max(0, 1 - ((y + .45) / .57) ** 2)) : 1;
+  const dome = y < -.45 ? Math.sqrt(Math.max(0, 1 - ((y + .45) / .53) ** 2)) : 1;
   let x = dome * ramp(HEAD_WIDTH, y) * Math.sign(s) * Math.abs(s) ** .88;
   let z = dome * (c > 0 ? ramp(HEAD_FRONT, y) * c ** .78 : ramp(HEAD_BACK, y) * c);
   if (c > 0) {
     const a = Math.abs(x);
     const bridge = Math.max(0, Math.min(1, (y + .16) / .40));
-    const nose = y > -.2 && y < .30 ? (.05 + .16 * bridge ** 1.3) * Math.exp(-((x / (.045 + .045 * bridge)) ** 2)) * Math.min(1, (.30 - y) / .07) : 0;
+    // The bridge rises out of the brow; started at one height it left a lit seam.
+    const root = Math.max(0, Math.min(1, (y + .30) / .20));
+    const nose = y > -.30 && y < .30 ? root * root * (3 - 2 * root) * (.05 + .16 * bridge ** 1.3) * Math.exp(-((x / (.045 + .045 * bridge)) ** 2)) * Math.min(1, (.30 - y) / .07) : 0;
     z += nose + .05 * bump(a, y, .085, .225, .045, .05);
     z += .036 * bump(a, y, .21, -.225, .17, .065);
     z -= .105 * bump(a, y, EYE_X, EYE_Y, .135, .085);
@@ -106,7 +108,7 @@ function headSurface(y, angle) {
 }
 function headPoints(count) {
   const points = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const eyes = 760;
+  const eyes = 760, ears = 620;
   // Dart throwing: marks keep their distance without forming rows, and sit
   // closer together where a face is read. Seeded, so every visit is the same.
   let seed = 20261217;
@@ -118,8 +120,8 @@ function headPoints(count) {
         if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 < gap * gap) return true;
     return false;
   };
-  for (let i = 0; points.length < count - eyes && i < 300000; i++) {
-    const y = -1.015 + 2.42 * random(), angle = Math.PI * (2 * random() - 1);
+  for (let i = 0; points.length < count - eyes - ears && i < 300000; i++) {
+    const y = -.975 + 2.38 * random(), angle = Math.PI * (2 * random() - 1);
     const h = .004, p = headSurface(y, angle), py = headSurface(y + h, angle), pa = headSurface(y, angle + h);
     const n = cross([py[0] - p[0], py[1] - p[1], py[2] - p[2]], [pa[0] - p[0], pa[1] - p[1], pa[2] - p[2]]);
     const area = Math.hypot(...n) / (h * h);
@@ -134,27 +136,38 @@ function headPoints(count) {
     const lips = Math.exp(-((p[0] / .15) ** 4)), edge = .30 - .27 * lips;
     const jaw = front || y < .9 ? Math.max(0, Math.min(1, (y - MOUTH_Y + .02 * (1 - lips)) / edge)) * Math.max(0, Math.min(1, (1 - y) / .2)) * Math.max(0, Math.min(1, (p[2] + .25) / .5)) : 0;
     points.push({ x: p[0], y, z: p[2], nx: flip * n[0] / l, ny: flip * n[1] / l, nz: flip * n[2] / l, jaw, lips: front ? lips * bump(0, y, 0, MOUTH_Y + .012, 1, .03) : 0,
-      upper: front ? bump(p[0], y, 0, MOUTH_Y - .04, .15, .03) : 0, neck: Math.max(0, Math.min(1, (y - .92) / .48)), eye: 0, u: 0, v: 0 });
+      upper: front ? bump(p[0], y, 0, MOUTH_Y - .04, .15, .03) : 0, neck: Math.max(0, Math.min(1, (y - .92) / .48)), brow: front ? bump(a, y, .21, -.24, .18, .075) : 0, eye: 0, u: 0, v: 0 });
+  }
+  // Ears between brow and nose: a shell standing off the skull, with a lit helix
+  // round a darker bowl.
+  for (let i = 0; i < ears; i++) {
+    const side = i % 2 ? 1 : -1, k = (i >> 1) + .5, r = Math.sqrt(k / (ears / 2)), a = k * Math.PI * (3 - Math.sqrt(5));
+    const u = r * Math.cos(a), w = r * Math.sin(a), rim = Math.max(0, Math.min(1, (r - .55) / .35));
+    const y = .03 + .175 * w, taper = 1 - .30 * Math.max(0, w);
+    points.push({ x: side * (ramp(HEAD_WIDTH, y) - .012 + .060 * (.5 - .5 * u) * taper + .016 * rim), y, z: -.02 + .095 * u * taper,
+      nx: side * (.30 + .35 * rim), ny: .45 * w * rim - .1, nz: .30 + .45 * rim, jaw: 0, lips: 0, upper: 0, neck: 0, brow: 0, ear: side, eye: 0, u: 0, v: 0 });
   }
   for (let i = 0; i < eyes; i++) {
     const side = i % 2 ? 1 : -1, k = (i >> 1) + .5, r = Math.sqrt(k / (eyes / 2)), a = k * Math.PI * (3 - Math.sqrt(5));
     const u = r * Math.cos(a), w = r * Math.sin(a), v = w * Math.sqrt(Math.max(0, 1 - .55 * u * u));
     points.push({ x: side * EYE_X + .096 * u, y: EYE_Y + .045 * v, z: .555 + .035 * (1 - r * r) - .05 * Math.abs(u) ** 2,
-      nx: .45 * u, ny: .35 * v, nz: .86, jaw: 0, lips: 0, upper: 0, neck: 0, eye: side, u, v });
+      nx: .45 * u, ny: .35 * v, nz: .86, jaw: 0, lips: 0, upper: 0, neck: 0, brow: 0, eye: side, u, v });
   }
   return points;
 }
 
 // One pose for both renderers: x, y, size and light for every mark.
 function poseHead(points, state, out) {
-  const signal = state.signal || 0, mask = state.mask || 0, sweep = ((state.t * .55) % 1) * 3.2 - 1.6, open = state.open || 0, blink = state.blink || 0;
+  const signal = state.signal || 0, mask = state.mask || 0, sweep = ((state.t * .55) % 1) * 3.2 - 1.6, open = state.open || 0, blink = state.blink || 0, listen = state.listen || 0;
   const c = Math.cos(state.turn), s = Math.sin(state.turn), cp = Math.cos(state.pitch || 0), sp = Math.sin(state.pitch || 0);
   const ex = (state.eyeX || 0) * .34, ey = (state.eyeY || 0) * .30, lid = 1 - blink;
+  // The upper lid rests over the iris and lifts a little for a voice it hears.
+  const lash = .98 - (1.50 + .14 * listen) * lid;
   const face = 1 - mask;
   let n = 0;
   for (const p of points) {
     const still = 1 - p.neck;
-    let x = p.x, y = p.y + p.jaw * open * .10 - p.upper * open * .018, z = p.z - p.jaw * open * .035;
+    let x = p.x, y = p.y + p.jaw * open * .10 - p.upper * open * .018 - p.brow * listen * .035, z = p.z - p.jaw * open * .035;
     let light;
     const rise = 1 + (state.breath - 1) * (1 + 2.2 * p.neck);
     x = (x * face + p.mask.x * mask) * rise;
@@ -174,12 +187,14 @@ function poseHead(points, state, out) {
     const lit = Math.max(0, -.56 * nx - .50 * ny + .66 * nz);
     const rim = Math.max(0, .9 * nx - .1 * ny) ** 3 * (1 - Math.max(0, nz)) ** 1.4;
     let skin = (.035 + .92 * lit ** 1.7 + .75 * rim) * facing * (1 - .9 * p.neck) ;
+    // Nothing hides marks behind others, so the far ear goes dark as she turns.
+    if (p.ear) skin *= Math.max(0, Math.min(1, (.17 - p.ear * ts) / .10));
     if (p.eye) {
-      const closed = Math.abs(p.v) > lid * .98 + .02 || lid < .08;
+      const closed = p.v < lash;
       const dx = p.u - ex, dy = (p.v - ey) * .62, r = Math.hypot(dx, dy);
       const glint = Math.hypot(dx + .13, dy + .11) < .085;
-      skin = closed ? (Math.abs(p.v - .45) < .16 ? .02 : .10 + .62 * lit ** 1.5) * facing : (glint ? 1.2 : r < .21 ? 0 : r < .50 ? .42 + .9 * (r - .21) : .17 + .22 * (1 - Math.abs(p.u))) * facing;
-      if (!closed && p.v < -.72 * lid) skin *= .35;
+      skin = closed ? (lash - p.v < .17 ? .02 : .06 + .34 * lit ** 1.5) * facing : (glint ? 1.2 : r < .21 ? 0 : r < .50 ? .42 + .9 * (r - .21) : .17 + .22 * (1 - Math.abs(p.u))) * facing;
+      if (!closed && p.v < lash + .16) skin *= .5;
     }
     const gap = 1 - .95 * p.lips * Math.min(1, open * 2.5);
     // Waiting passes a band of light over the face; the head itself stays.

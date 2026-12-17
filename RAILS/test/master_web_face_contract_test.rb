@@ -54,7 +54,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'gazeX + (targetX - gazeX) * ease'
     assert_includes particles, 'Math.cos(state.pitch || 0)'
     # She blinks, looks and speaks, and stands still for whoever asked her to.
-    assert_includes page, 'renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple, blink, eyeX, eyeY, open: mouth })'
+    assert_includes page, 'renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple, blink, eyeX, eyeY, open: mouth, listen })'
   end
 
   def test_terminal_connection_is_explicit_and_keeps_token_out_of_history
@@ -86,8 +86,9 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, '<label for="command">%</label>'
     assert_includes page, 'aria-label="MASTER command"'
     assert_includes page, '<button id="mic" type="button" aria-pressed="false" hidden><span>Voice</span></button>'
-    assert_includes page, 'aria-label="Camera"'
-    assert_includes page, 'aria-label="Battery status unavailable"'
+    assert_includes page, 'aria-label="Camera preview, stays on this device"'
+    refute_includes page, "battery-text"
+    assert_includes page, 'aria-label="Read answers aloud"'
     assert_includes page, 'aria-label="Pause motion"'
     assert_includes page, 'src="speech.js"'
     assert_includes page, "ui-monospace"
@@ -111,7 +112,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"
     assert_includes page, "#command:placeholder-shown + #send { display: none; }"
-    assert_includes page, '>Focus terminal</button>'
+    refute_includes page, "Focus terminal"
     assert_includes page, 'aria-controls="info-panel"'
     assert_includes page, 'aria-controls="settings-panel"'
     assert_includes page, 'id="settings-panel" aria-label="Settings" hidden'

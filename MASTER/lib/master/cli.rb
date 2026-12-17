@@ -548,9 +548,8 @@ module Master
     end
 
     def visitor_status
-      Log.out("master", "the assistant of Brgen, a network of city sites", io: @io)
-      Log.out("master", "ask anything, in any language; a free public model answers and can be wrong", io: @io)
-      Log.out("master", "keep private things out; /new forgets this conversation", io: @io)
+      Log.out("master", "the assistant of Brgen; ask anything, in any language", io: @io)
+      Log.out("master", "a free public model answers and can be wrong; keep private things out, /new forgets", io: @io)
     end
 
     # Without a configured model a visitor still gets an answer from a free

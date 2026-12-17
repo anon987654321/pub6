@@ -201,7 +201,7 @@ async function checkFallback(page) {
 async function checkPreview(page) {
   await page.goto(origin + "/preview");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  for (const id of ["terminal", "focus-terminal", "mic", "cam", "battery", "tts"]) {
+  for (const id of ["terminal", "mic", "cam", "tts"]) {
     assert.equal(await page.locator("#" + id).isVisible(), false);
   }
   assert.equal(await page.getByRole("button", { name: /motion/i }).isVisible(), true);
@@ -334,14 +334,14 @@ async function checkInteraction(browser) {
     await checkRequest(page);
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("conversing")), true);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("button", { name: "Focus output" }).click();
+    await page.getByRole("button", { name: "Larger conversation" }).click();
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), true);
     assert.equal(await page.locator("#transcript").evaluate(el => document.activeElement === el), true);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), false);
     await checkMobileRecovery(page);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("button", { name: "Focus terminal" }).click();
+    await page.locator("#command").focus();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
     await page.getByRole("button", { name: "About", exact: true }).click();
     assert.equal(await page.locator("#info-panel").isVisible(), true);
