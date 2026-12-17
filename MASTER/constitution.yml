@@ -1,9 +1,9 @@
-# MASTER Constitution v1.6.10
+# MASTER Constitution v1.6.12
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.10"
+version: "1.6.12"
 
 identity:
   name: MASTER
@@ -599,7 +599,13 @@ principles:
     PROGRESSIVE_DISCLOSURE: Lead with the common path; reveal advanced controls when the task needs them.
     DATA_INK: Charts spend ink on data; no ornament, no distorted scales, shared scales across small multiples.
     TOKENS: Colour, type and space come from one token source; components consume semantic roles, never raw values.
-    CSS: One ordered cascade layer stack per app, a low specificity ceiling, no !important outside resets.
+    CSS: >-
+      Use one ordered cascade layer stack per app, keep specificity low, and
+      reserve !important for resets. Prefer spacing and surface contrast for
+      grouping. Avoid decorative borders and divider lines. Use shared radius
+      tokens to round visible component corners. Keep boundaries, outlines,
+      or square corners where they are necessary for focus, state, legibility,
+      native behavior, or an explicit visual requirement.
     MARKUP: >-
       Semantic HTML5 carries structure: nav, header, main, article, section, aside, footer, figure, lists, real links and buttons.
       Style by element, landmark, attribute and relationship; add a class or id only when nothing in the markup can name the role, and every id is unique.
