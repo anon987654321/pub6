@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require "open3"
 require "json"
 require "digest"
 require_relative "subprocess"
@@ -74,8 +73,13 @@ module Studio
         # the last decodable frame on some encoders and writes nothing.
         args = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                 "-sseof", "-0.2", "-i", clip.to_s, "-frames:v", "1", "-q:v", "2", out.to_s]
-        _, status = Open3.capture2e(Studio::Subprocess.environment, *args)
-        raise "could not read the last frame of #{clip}" unless status.success? && File.file?(out)
+        _stdout, stderr, status = Studio::Subprocess.capture3(
+          Studio::Subprocess.environment, *args, timeout: 120
+        )
+        unless status.success? && File.file?(out)
+          detail = stderr.to_s.lines.last.to_s.strip
+          raise "could not read the last frame of #{clip}#{detail.empty? ? "" : ": #{detail}"}"
+        end
 
         File.chmod(0o600, out)
         out
