@@ -64,6 +64,48 @@ class TestStudioApparatus < Minitest::Test
     end
     assert_match(/refusing to overwrite/, error.message)
   end
+  # A run that fails on its fourth piece used to leave a tree that could never
+  # be re-run: every later attempt aborted on the first existing output. Resume
+  # keeps the finished pieces, renders the missing ones and never replaces a
+  # file, so the no-overwrite rule still holds.
+  def test_a_resumed_run_keeps_finished_pieces_without_replacing_them
+    first = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                          seconds: 1, shear: 4)
+    kept = first.motion_draw(@clip)
+    before = File.binread(kept)
+
+    resumed = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                            seconds: 1, shear: 4, resume: true)
+    assert_equal kept, resumed.motion_draw(@clip), "the finished piece is returned, not re-rendered"
+    assert_equal before, File.binread(kept), "resume must not rewrite the bytes it kept"
+    assert_equal kept, resumed.output_path("motion_draw")
+  end
+
+  def test_resume_still_refuses_a_dangling_link_at_the_output
+    rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                        seconds: 1, shear: 4, resume: true)
+    File.symlink(File.join(@dir, "gone.mp4"), File.join(@dir, "probe_motion_draw.mp4"))
+
+    error = assert_raises(RuntimeError) { rig.output_path("motion_draw") }
+    assert_match(/refusing to overwrite/, error.message)
+  end
+
+  def test_a_subject_must_be_a_simple_directory_name
+    ["../etc", "a/b", "", "probe subject"].each do |name|
+      assert_raises(ArgumentError) do
+        Studio::Visual::Apparatus.new(subject: name, directory: @dir, audio: @audio)
+      end
+    end
+  end
+
+  def test_a_finished_piece_is_owner_only
+    path = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
+                                         seconds: 1, shear: 4).motion_draw(@clip)
+
+    assert_equal 0o600, File.stat(path).mode & 0o777
+    assert_equal 0o600, File.stat("#{path}.json").mode & 0o777
+  end
+
 
   def test_the_new_pieces_are_written_from_the_same_clips
     rig = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,

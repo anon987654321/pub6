@@ -493,6 +493,11 @@ module Studio
             allowed = %w[prompt model aspect_ratio resolution size num_inference_steps guidance_scale guidance lora_scale seed go_fast output_format output_quality thinking_level mode]
             @last_capture_input = input.transform_keys(&:to_s).select { |key, value| allowed.include?(key) && (value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false) }
             return output
+          rescue Studio::Lora::Consent::Error
+            # A consent refusal is not a model failure. Falling back to the
+            # next engine would retry a render the operator is not authorized
+            # to make, so it leaves the chain instead of being retried.
+            raise
           rescue StandardError => error
             failures << "#{candidate} (#{error.message})"
             warn "STUDIO: #{candidate} failed, falling back" unless index == chain.length - 1
