@@ -494,3 +494,27 @@ class TestProvider < Minitest::Test
     refute sent.key?(:tools)
   end
 end
+
+class RelayReuseTest < Minitest::Test
+  def test_a_finished_session_does_not_wedge_the_directory
+    Dir.mktmpdir do |dir|
+      File.chmod(0o700, dir)
+      assert_equal dir, Master::Provider.claim_relay(dir)
+      assert File.exist?(File.join(dir, ".session")), "claim writes its marker"
+
+      File.write(File.join(dir, ".session"), "999999\n")
+      assert_equal dir, Master::Provider.claim_relay(dir), "a dead marker must not block the next session"
+    end
+  end
+
+  def test_a_live_session_is_refused
+    Dir.mktmpdir do |dir|
+      File.chmod(0o700, dir)
+      File.write(File.join(dir, ".session"), "#{Process.pid}\n")
+
+      error = assert_raises(Master::Provider::Error) { Master::Provider.claim_relay(dir) }
+
+      assert_includes error.message, "already active"
+    end
+  end
+end

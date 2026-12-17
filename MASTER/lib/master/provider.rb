@@ -158,6 +158,7 @@ module Master
       end
 
       dir = File.realpath(dir)
+      release_finished_session(dir)
       unless Dir.empty?(dir)
         found = Dir.children(dir).first(3).join(", ")
         raise Error, "relay requires a fresh empty directory (found: #{found})"
@@ -165,6 +166,26 @@ module Master
 
       File.open(File.join(dir, ".session"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.puts(Process.pid) }
       dir
+    end
+
+    # The marker we write makes the directory non-empty, so without this a
+    # relay directory is usable exactly once.
+    def self.release_finished_session(dir)
+      return unless Dir.children(dir) == [".session"]
+
+      marker = File.join(dir, ".session")
+      pid = File.read(marker).to_i
+      alive = pid.positive? && begin
+        Process.kill(0, pid)
+        true
+      rescue Errno::ESRCH
+        false
+      rescue Errno::EPERM
+        true
+      end
+      raise Error, "relay session already active (pid #{pid})" if alive
+
+      File.unlink(marker)
     end
 
     def self.gateway_reserve(name, base, env)
