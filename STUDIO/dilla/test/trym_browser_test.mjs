@@ -125,6 +125,30 @@ return {restored:Tone.getContext()===ctx,seconds:buf.get().duration,metrics:rend
 assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&result.metrics.clipped===0,"rendered PCM and live context restoration");
 console.log(JSON.stringify({render:result}));
 }
+if(name==="http"&&width===1280&&process.env.TRYM_TRACK_TEST){
+const ids=await client.eval("CLUB_PRESETS.map(p=>p.id)");
+for(const id of ids){
+await client.eval("document.querySelector('#track-preset').value="+JSON.stringify(id));
+await click("#track-load",touch);
+assert.equal(await client.eval("pat_.d"),id,"track selection");
+await click("#play",touch);
+await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&['kick','bass','keys'].every(v=>st_.playedVoices?.[v]>0)"),"authored track output: "+id);
+const live=await client.eval("({voices:st_.playedVoices,errors:st_.audioErrors,output:peakDb(analyser)})");
+assert.equal(Object.keys(live.errors).length,0,"voice errors: "+id);
+await click("#stop",touch);
+const pcm=await client.eval(`(async()=>{
+const take=session(),ctx=Tone.getContext(),sec=60/take.aud.bpm/4,lead=.05,len=32*sec;
+take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);
+const buf=await renderNativeOffline(async()=>{
+const graph=createAudioGraph(take.aud,take.mix,take.fxSeed,{offline:true,duration:len+lead,patches:take.pat});await graph.ready;
+for(let i=0;i<32;i++)playStep(i%take.steps,lead+i*sec,graph.instruments,{session:take,tick:i,stepCount:take.steps,muteMap:take.mute,sampleGraph:graph,applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:sec});
+},len+lead+1,2,44100);
+return {restored:Tone.getContext()===ctx,seconds:buf.get().duration,metrics:renderMetrics(buf.get())};
+})()`,60000);
+assert(pcm.restored&&pcm.metrics.peakDb>-90&&pcm.metrics.invalid===0&&pcm.metrics.clipped===0,"track PCM: "+id);
+console.log(JSON.stringify({track:id,live,pcm}));
+}
+}
 console.log(JSON.stringify({status:"PASS",origin:name,width,evidence}));
 }
 }
