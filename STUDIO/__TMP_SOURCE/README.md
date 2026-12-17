@@ -62,3 +62,11 @@ stops skipping. The records are signed and validate in place, so installing is
 now a move rather than a rewrite — but it is still a decision, because the
 moment these files sit in `STUDIO/selfie/lora/` the pipeline treats the
 likenesses as cleared for use.
+
+## Likeness reviews are deferred, not forgotten
+
+Decided 2026-12-17: no review pass for now, and no provider calls to produce
+one. `Quality.approval_status` therefore reads `NEVER_REVIEWED` for ragnhild and
+wenche and `UNREVIEWED_VERSION` for johann, and `--check-model` keeps refusing
+all three. That refusal is the gate working as designed — it is not a defect to
+route around, and a loosened check is not a substitute for a reviewed render.
