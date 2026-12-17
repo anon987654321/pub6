@@ -5,17 +5,18 @@ require_relative "argv_flag"
 def vocab_check
   source = postpro_source
   source_methods = postpro_source_methods(source)
-  preset_source = source_methods[EFFECT_DISPATCH]
-  implemented = postpro_case_labels(preset_source, :fx)
+  # The arms are split across grade_step and its grade_* helpers, so the
+  # labels are collected from the whole source rather than one method body.
+  implemented = postpro_case_labels(source, :fx)
   problems = []
   valid_presets, malformed_preset_problems = auditable_preset_rows(PRESETS)
   problems.concat(malformed_preset_problems)
-  vocab_preset_table_problems(preset_source, valid_presets, implemented, problems)
+  vocab_preset_table_problems(source, valid_presets, implemented, problems)
   vocab_stock_table_problems(problems)
   vocab_recipe_reach_problems(implemented, problems)
   vocab_reachability_problems(valid_presets, implemented, problems)
   key_readers = vocab_key_readers
-  vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
+  vocab_key_contract_problems(source_methods, source, valid_presets, key_readers, problems)
   notes = []
   notes.concat(vocab_matrix_drift_notes(problems))
   vocab_hd_and_speed_problems(problems)
@@ -101,8 +102,8 @@ end
 # Validate the effect implementation as well as the preset's list. Otherwise
 # a name can remain in the chain while its case arm silently stops reading the
 # very field that made the preset configurable.
-def vocab_key_contract_problems(source_methods, valid_presets, key_readers, problems)
-  preset_source = source_methods[EFFECT_DISPATCH]
+def vocab_key_contract_problems(source_methods, source, valid_presets, key_readers, problems)
+  preset_source = source
   key_readers.each do |key, readers|
     readers.each do |reader|
       next if preset_effect_reads_key?(preset_source, reader, key)
