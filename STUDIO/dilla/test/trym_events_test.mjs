@@ -478,3 +478,11 @@ for(const name of ["ghostKick","lowTom","steelRim","relayHit","noiseBlast"])asse
 }
 return "industrial grid: five tracks, five independent voices";
 `);console.log(industrialTest(assert));
+
+const sharedGrooveTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+for(const phase of [0,1,2]){
+const counts={};for(let tick=0;tick<960;tick++)for(const hit of industrialHits(tick,{phase,weight:1}))counts[hit.voice]=(counts[hit.voice]||0)+1;
+assert(counts.ghostKick===120&&counts.lowTom===135&&counts.steelRim===320&&counts.relayHit===48&&counts.noiseBlast===90,"periodic groove counts");
+}
+return "shared industrial cycles: PASS";
+`);console.log(sharedGrooveTest(assert));

@@ -87,8 +87,8 @@ class TestTrymDefaults < Minitest::Test
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
     end
-    assert_includes js, "const industrial=style.d==='hate-pummel'||style.d==='hate-grind';"
-    assert_includes js, "aud_.pocket=industrial?12:"
+    assert_includes js, "aud_.pocket=isTechno(style.d)?0:"
+    assert_includes js, "const swing=(lane,i)=>club?0:"
   end
 
   def test_local_profile_and_clock_do_not_require_a_worker_or_fetch
@@ -123,8 +123,9 @@ class TestTrymDefaults < Minitest::Test
 
   def test_randomize_and_style_presets_sync_live_transport_state
     assert_includes js, "function randomize(){"
-    assert_includes js, "sessionSeed=newSeed();"
-    assert_includes js, "randomAt(sessionSeed,i,t,5)"
+    assert_includes js, "sessionSeed=seed;"
+    assert_includes js, "randomAt(seed,i,lane,5)"
+    assert_includes js, "PRESETS.filter(s=>styleRespectsLocks(s,pat_,locked))"
     assert_includes js, "syncUIFromState();saveSession();"
     assert_includes js, "function randomizeFX(){"
     assert_includes js, "fxSeed=newSeed();"
@@ -234,7 +235,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "synths.clap.triggerAttackRelease(hitGate(sixteenthDuration),rt,vl)"
     assert_includes js, "synths.snareRng.triggerAttackRelease(pitch.snareRing*pitchShift,hitGate(sixteenthDuration),rt,vl*0.5)"
     assert_includes js, "synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06))*"
-    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth)*"
+    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(club?sixteenth*"
     assert_includes js, %q{function createDrumBank(ctx,profile,connect,machine="tr808")}
     assert_includes js, "...createDrumRouter(Tone.getContext().rawContext,p,Tone.connect,patches.drumMachine"
   end
