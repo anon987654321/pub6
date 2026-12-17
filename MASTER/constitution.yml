@@ -1,9 +1,9 @@
-# MASTER Constitution v1.6.9
+# MASTER Constitution v1.6.10
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.9"
+version: "1.6.10"
 
 identity:
   name: MASTER
@@ -632,11 +632,11 @@ principles:
       Control variation without suppressing organic motion. Remove complications
       that do not clarify the concept.
     PARTICLE_IDENTITY: >-
-      MASTER's face is one sculpted head in particles: a solid form that breathes,
-      blinks, looks and speaks, never a flat or hollow shell. Render monochrome,
+      Preserve MASTER's approved simple volumetric humanoid of 3,800 particles.
+      Use subtle facial geometry, breathing and coherent motion. Render monochrome,
       hard-edged, pixel-aligned stipple with deterministic variation in size and
-      density. Light only reveals the modelled form. No glow, blur or ornamental
-      noise. Reduced motion calms the head; it does not freeze it. Allow
+      density. No glow, blur, ornamental noise or artificial lighting.
+      Respect reduced motion. Allow
       occasional organic morphing between approved sculptural identities within
       one persistent particle field. Actual system activity takes precedence over
       decorative motion. Verify refinements against rendered references and

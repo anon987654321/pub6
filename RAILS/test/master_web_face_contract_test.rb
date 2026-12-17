@@ -27,7 +27,8 @@ class MasterWebFaceContractTest < Minitest::Test
     refute File.exist?(File.join(ROOT, "MASTER", "web"))
     assert_includes page, 'src="particles.js"'
     assert_equal 1, page.scan(/particleRenderer\(document/).size
-    assert_includes particles, "const points = headPoints(HEAD_POINTS)"
+    assert_includes particles, "const count = 3800"
+    assert_includes particles, "vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal)"
     assert_includes particles, "webglcontextlost"
     assert_includes particles, "state.signal"
     refute_includes page, "THREE.WebGLRenderer"
@@ -53,8 +54,9 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_match(/const breath = 1 \+ \(still \? 0 : \.\d+ \* Math\.sin\(t \* 1\.35\)/, page)
     assert_includes page, 'gazeX + (targetX - gazeX) * ease'
     assert_includes particles, 'Math.cos(state.pitch || 0)'
-    # She blinks, looks and speaks, and stands still for whoever asked her to.
-    assert_includes page, 'renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple, blink, eyeX, eyeY, open: mouth, listen })'
+    assert_includes particles, 'uniform float pitch;'
+    assert_includes particles, 'gl.uniform1f(uniforms.pitch, state.pitch || 0)'
+    assert_includes page, 'renderer.draw({ t, settle, turn, pitch, breath, signal: calm() ? 0 : signal, mask, ripple })'
   end
 
   def test_terminal_connection_is_explicit_and_keeps_token_out_of_history
@@ -73,7 +75,8 @@ class MasterWebFaceContractTest < Minitest::Test
 
   def test_idle_mask_shares_the_original_carriers_and_stops_for_activity
     assert_includes particles, "const masks = maskTargets()"
-    assert_includes particles, "p.mask.y * mask"
+    assert_includes particles, "mask: masks[i]"
+    assert_includes particles, "uniform float mask"
     assert_includes particles, "function idleMaskPhase(seconds)"
     assert_includes page, "const maskInterval = 90000"
     assert_includes page, "if (still || !canMorph()) maskStarted = null"
@@ -98,7 +101,8 @@ class MasterWebFaceContractTest < Minitest::Test
   def test_coherent_wave_and_local_terminal_type
     assert_includes particles, "Math.sin(4 * x + 6 * y + 2 * z - 1.7 * state.t)"
     refute_includes particles, "state.ripple * Math.sin(state.t * 1.5"
-    assert_includes page, "const ripple = sway * Math.min(.03"
+    assert_includes particles, "sin(4.0 * x + 6.0 * y + 2.0 * z - 1.7 * t)"
+    assert_includes page, "const ripple = sway * Math.min(.035"
     assert_includes page, "JetBrainsMonoNerdFont-Regular.woff2"
     assert_includes page, "font-variant-ligatures: none"
   end
@@ -117,7 +121,11 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'aria-controls="settings-panel"'
     assert_includes page, 'id="settings-panel" aria-label="Settings" hidden'
     assert_includes page, "master0: preview; terminal not connected"
-    assert_includes particles, "function headSurface(y, angle)"
+    assert_includes particles, "const y = 2 * (i + .5) / count - 1"
+    assert_includes particles, "const radial = Math.sqrt(1 - y * y)"
+    assert_includes particles, "if (front) z += .25 * nose - .19 * eye - .09 * mouth"
+    assert_includes particles, "Math.floor(pixel * (.65 + p.seed)"
+    refute_includes particles, "function headSurface(y, angle)"
     assert_includes particles, "Math.floor(width / 2"
     assert_includes particles, "gl_PointSize = dotSize"
     assert_includes particles, "gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1)"

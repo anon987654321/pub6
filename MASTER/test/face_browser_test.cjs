@@ -315,7 +315,7 @@ async function checkInteraction(browser) {
         face.draw(state);
         const first = draws.splice(0);
         face.draw(state);
-        results.push(first.length > 4000 && JSON.stringify(first) === JSON.stringify(draws) &&
+        results.push(first.length === 3801 && JSON.stringify(first) === JSON.stringify(draws) &&
           first.slice(1).every(mark => mark.every(Number.isInteger) && mark[2] >= 1 && mark[2] === mark[3]));
       }
       return results.every(Boolean);
