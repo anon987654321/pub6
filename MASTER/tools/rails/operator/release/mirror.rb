@@ -225,7 +225,7 @@ module Deploy
       interpreter = case bytes.lines.first.to_s
                     when /\A#!.*\bruby\b/ then RbConfig.ruby
                     when %r{\A#!\s*/bin/ksh\b} then "ksh"
-                    when %r{\A#!\s*/bin/sh\b} then "/bin/sh"
+                    when %r{\A#!\s*(?:/bin/|/usr/bin/env )sh\b} then "/bin/sh"
                     when /\A#!.*\bzsh\b/ then "zsh"
                     else
                       raise Failure, "no admitted syntax verifier for #{source}" unless source.end_with?(".rb")

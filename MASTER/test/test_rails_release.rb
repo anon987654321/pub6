@@ -2022,6 +2022,16 @@ class TestRailsRelease < Minitest::Test
     assert_equal "unfinished", File.read("#{home}/city/app/storage/production.sqlite3-wal")
   end
 
+  def test_every_shell_shebang_the_mirror_carries_has_a_syntax_check
+    fleet = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    ["#!/bin/sh", "#! /bin/sh", "#!/usr/bin/env sh"].each do |line|
+      fleet.send(:verify_mirror_syntax!, "OPENBSD/mirror/usr/local/bin/job.sh", "#{line}\necho ok\n")
+      assert_raises(Deploy::RailsRelease::Failure) do
+        fleet.send(:verify_mirror_syntax!, "OPENBSD/mirror/usr/local/bin/job.sh", "#{line}\nif true\n")
+      end
+    end
+  end
+
   def test_storage_is_one_directory_through_stage_swap_and_restore
     with_staged_release do |home, subject|
       assert_equal "rows", File.read("#{home}/city/release.new/app/storage/production.sqlite3")
