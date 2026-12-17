@@ -7,14 +7,14 @@
 
 <%# A GET filter the server applies, so appended pages are filtered too. %>
 <%= form_with url: items_path, method: :get, class: "field",
-              data: { controller: "filter", turbo_frame: "_top" } do |form| %>
+              data: { controller: "auto-submit", auto_submit_delay_value: 0, turbo_frame: "_top" } do |form| %>
   <%= hidden_field_tag :lifecycle, @lifecycle_filter %>
   <%= hidden_field_tag :usage, @usage_filter if @usage_filter %>
   <%= hidden_field_tag :q, live_search_query if live_search_query.present? %>
   <%= form.label :category, t("items.filter_by_category"), for: "category-filter" %>
   <% categories = [ [ t("items.filter_all"), "" ], *amber_item_category_options ] %>
   <%= form.select :category, options_for_select(categories, @category_filter),
-                  {}, id: "category-filter", data: { action: "change->filter#submit" } %>
+                  {}, id: "category-filter", data: { action: "change->auto-submit#submit" } %>
   <noscript><%= form.submit t("items.filter_by_category"), class: "button" %></noscript>
 <% end %>
 
