@@ -54,7 +54,7 @@ let httpPage=true;const location={origin:"https://example.test"};
 const edges=[];
 const param=()=>({audioParam:true,value:0,rampTo(){},setValueAtTime(v){this.value=v;},linearRampToValueAtTime(v){this.value=v;},exponentialRampToValueAtTime(v){this.value=v;},cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}});
 class Node {
-constructor(){this.numberOfOutputs=1;for(const key of ["gain","wet","frequency","detune","volume","Q","attack","ratio","width","threshold","knee","release","feedback","delayTime","pan","playbackRate"])this[key]=param();this.ready=Promise.resolve();}
+constructor(){this.numberOfOutputs=1;this.numberOfInputs=1;for(const key of ["gain","wet","frequency","detune","volume","Q","attack","ratio","width","threshold","knee","release","feedback","delayTime","pan","playbackRate"])this[key]=param();this.ready=Promise.resolve();}
 connect(to){assert(to instanceof Node||to?.audioParam===true,"undefined or invalid connection destination");edges.push([this,to]);return this;}
 disconnect(){}
 start(){return this;}
@@ -65,7 +65,7 @@ dispose(){}
 }
 const raw={sampleRate:8000,currentTime:0,destination:new Node(),createGain:()=>new Node(),createStereoPanner:()=>new Node(),createDynamicsCompressor:()=>new Node(),createBufferSource:()=>new Node(),createBiquadFilter:()=>new Node(),createWaveShaper:()=>new Node(),createDelay:()=>new Node(),createOscillator:()=>new Node(),createChannelSplitter:()=>new Node(),createChannelMerger:()=>new Node(),createConvolver:()=>new Node(),createAnalyser:()=>Object.assign(new Node(),{frequencyBinCount:4096}),createPanner:()=>Object.assign(new Node(),{positionX:param(),positionY:param(),positionZ:param()}),createPeriodicWave:()=>({}),createBuffer:(channels,length)=>({getChannelData:()=>new Float32Array(length)})};
 const Tone=Object.fromEntries("Gain Filter Distortion Compressor StereoWidener Limiter Reverb FeedbackDelay Noise LFO Chebyshev Chorus Tremolo Panner Synth MonoSynth FMSynth PolySynth".split(" ").map(name=>[name,Node]));
-Object.assign(Tone,{getContext:()=>({rawContext:raw}),mtof:n=>440*2**((n-69)/12),connect:(from,to)=>{assert(from.numberOfOutputs>0,"Cannot connect from node with no outputs");return from.connect(to);}});
+Object.assign(Tone,{getContext:()=>({rawContext:raw}),mtof:n=>440*2**((n-69)/12),connect:(from,to)=>{assert(from.numberOfOutputs>0,"Cannot connect from node with no outputs");if(to instanceof Node)assert(to.numberOfInputs>0,"Cannot connect to node with no inputs");return from.connect(to);}});
 const log=()=>{};
 const noteHz=note=>440;
 `;
@@ -75,8 +75,9 @@ const aud={bpm:150,drive:90,filter:80,comp:60,width:50,delay:20,tape:5,reverb:20
 const mix={drum:80,bass:70,keys:60,pads:50,master:75};
 const g=createAudioGraph(aud,mix,null),offline=createAudioGraph(aud,mix,null,{offline:true,duration:8});
 httpPage=false;const local=createAudioGraph(aud,mix,null);const localOffline=createAudioGraph(aud,mix,null,{offline:true,duration:8});
+const club=createAudioGraph({...aud,bpm:138,rumble:34,clubCutoff:58,resonance:45},mix,null,{patches:{d:"club-concrete",keysVoice:"concrete_voice",padsVoice:"juno_106",drumMachine:"club909"}});
 const expected=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open","bass","bassSub","keys","pads"];
-for(const graph of [g,offline,local,localOffline]){
+for(const graph of [g,offline,local,localOffline,club]){
 const hosted=graph===g||graph===offline;
 assert(hosted?typeof graph.analog?.update==="function":graph.analog===null,"origin-specific analog graph");
 assert(!("monitorGate" in graph),"no duplicate transport gate");
@@ -89,7 +90,11 @@ assert(JSON.stringify(Object.keys(graph.instruments).sort())===JSON.stringify(ex
 for(const name of expected)assert(typeof graph.instruments[name].triggerAttackRelease==="function","missing "+name);
 for(const id of Object.keys(PATCH_CATALOGUE))for(const lane of ["keys","pads"]){graph.instruments[lane].setPatch(id);graph.instruments[lane].triggerAttackRelease(["C4","Eb4","G4"],.2,.1,.8);graph.instruments[lane].setPatch("original");}
 }
-return {graphs:4,voices:expected.length,connections:edges.length,patches:Object.keys(PATCH_CATALOGUE).length,analog:"constructed and extremes applied"};
+assert(edges.some(([source,target])=>target===raw.destination),"master output is connected");
+club.instruments.kick.triggerAttackRelease(trymAudioProfile.notes.kick,.22,.1,.9);
+club.rumble.hit(.1,{bpm:138});
+club.instruments.keys.triggerAttackRelease(["F3","C4"],.08,.2,.8,{cutoff:1});
+return {graphs:5,voices:expected.length,connections:edges.length,patches:Object.keys(PATCH_CATALOGUE).length,analog:"constructed and extremes applied",strictToneConnect:true,clubNoteScheduling:true};
 `;
 const graphResult=new Function("assert",graphFixture+techno+graphRanges.map(([a,b])=>extract(a,b)).join("\n")+graphCheck)(assert);
 console.log(JSON.stringify(graphResult,null,2));
@@ -148,6 +153,21 @@ take.seq.h[15].hit=0;assert(!render(31).some(e=>e.voice==="hat"),"explicit silen
 return {club:"passed",events:events.length};
 `);
 console.log(JSON.stringify(clubTest(assert),null,2));
+
+const concreteTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.seed=42;take.pat={d:"club-concrete",b:"concrete-bass",k:"concrete-motif",p:"concrete-air",keysVoice:"concrete_voice",drumMachine:"club909"};take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24};take.lengths={h:15};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const sixteenth=60/138/4,render=tick=>compileStep(tick%16,.05+tick*sixteenth,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,sixteenth});
+const events=Array.from({length:32},(_,tick)=>render(tick)).flat();
+assert(events.some(e=>e.voice==="keys"&&e.time<1),"early motif");
+assert(events.some(e=>e.voice==="bass"&&e.time<1),"early bass");
+assert(songBars(take.pat)===128&&songFrame(0,true,take.pat).lanes.includes("keys"),"full arrangement");
+const phrases=Array.from({length:8},(_,bar)=>JSON.stringify(Array.from({length:16},(_,i)=>render(bar*16+i)).flat().filter(e=>e.voice==="keys").map(e=>e.args[0])));
+assert(new Set(phrases).size>=3,"motivic development");
+take.seq.keys[1].off=true;assert(!render(1).some(e=>e.voice==="keys"),"explicit silence preserved");
+return {concrete:"passed",firstKeys:events.find(e=>e.voice==="keys").time,firstBass:events.find(e=>e.voice==="bass").time,phraseVariants:new Set(phrases).size};
+`);
+console.log(JSON.stringify(concreteTest(assert),null,2));
 
 const wearTest=new Function("assert",extract("function wearProcessor()","function createAnalogRig(")+`
 const processors={};

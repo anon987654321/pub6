@@ -20,6 +20,14 @@ language does not change the groove, mix or synth engine.
 
 ## TRYM3000 club session
 
+Concrete Motif introduces an original F-minor motif and bass in the first beat, with an eight-bar melodic trajectory, resonant FM and a 15-step hat cycle. Concrete keeps its own pedal and stabs. Generate respects lane locks and varies the motif and bass within the key. The Ruby companion uses the same musical principles with a separate native DSP engine:
+
+```sh
+ruby STUDIO/dilla/dilla.rb concrete --out /tmp/concrete --seed 42 --bars 16
+```
+
+Use `--bars 128` for the full arrangement.
+
 Fresh sessions open with Concrete: 138 BPM, F-minor pedal, a dedicated synthesized club kick and percussion,
 resonant analogue stabs, sparse Juno-inspired air and a 128-bar
 arrangement (3:43 before the tail). The bass and stabs enter in the first bar;
