@@ -166,7 +166,7 @@ task :test do
         env: { "MT_NO_PLUGINS" => "1" }
       )
       result = Studio::TestRunner.classify([output, error_output].join("\n"), status)
-    rescue Studio::Subprocess::TimeoutError => error
+    rescue Studio::Subprocess::TimeoutError, Studio::Subprocess::OutputLimitError => error
       result = Studio::TestRunner::Result.new(state: :blocked, reason: error.message)
     rescue StandardError => error
       result = Studio::TestRunner::Result.new(
@@ -214,6 +214,8 @@ namespace :test do
     abort "Postpro motion test suite did not pass" unless result.state == :pass
   rescue Studio::Subprocess::TimeoutError => error
     abort "Postpro motion test suite timed out: #{error.message}"
+  rescue Studio::Subprocess::OutputLimitError => error
+    abort "Postpro motion test suite exceeded its output limit: #{error.message}"
   end
 end
 

@@ -94,7 +94,7 @@ module Studio
       detail = valid ? "Exactly four real owners; tracked root files conform" :
         "Invalid or missing entries: #{invalid.join(', ')}; unexpected tracked entries: #{unexpected.join(', ')}"
       [valid, detail]
-    rescue SystemCallError, Subprocess::TimeoutError => error
+    rescue SystemCallError, Subprocess::TimeoutError, Subprocess::OutputLimitError => error
       [false, "Cannot inspect STUDIO root: #{error.class}"]
     end
 

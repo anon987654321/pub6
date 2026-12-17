@@ -75,6 +75,8 @@ module Studio
         raise AudioRenderError, "#{label} failed (#{status.exitstatus}): #{stderr.to_s.lines.last(8).join.strip}"
       rescue Studio::Subprocess::TimeoutError => error
         raise AudioRenderError, "#{label} timed out after #{@timeout.round(1)}s: #{error.message}"
+      rescue Studio::Subprocess::OutputLimitError => error
+        raise AudioRenderError, "#{label} exceeded its output limit: #{error.message}"
       rescue Errno::ENOENT => error
         raise AudioRenderError, "#{label} executable not found (#{command.first.inspect}): #{error.message}"
       end

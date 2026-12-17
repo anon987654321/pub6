@@ -6,6 +6,16 @@ require "fileutils"
 require_relative "../doctor"
 
 class TestStudioDoctor < Minitest::Test
+  def test_root_layout_reports_an_output_limit_as_uninspectable
+    Studio::Subprocess.stub(:capture3, ->(*arguments, **_) {
+      raise Studio::Subprocess::OutputLimitError, "stdout exceeded 64 bytes: git"
+    }) do
+      valid, detail = Studio::Doctor.root_layout
+      refute valid
+      assert_equal "Cannot inspect STUDIO root: Studio::Subprocess::OutputLimitError", detail
+    end
+  end
+
   def test_catalogue_reports_local_age_and_promotion_transition
     Dir.mktmpdir do |root|
       doctor = catalogue_doctor_with_promotional_pricing(root)
