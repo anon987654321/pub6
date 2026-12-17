@@ -2,6 +2,6 @@
 <% SiteVerification.networks_for(request.host).each do |network, token| %>
   <%= tag.meta name: "#{network}-site-verification", content: token %>
   <% if network == "tradedoubler" && token.match?(/\A[0-9]+\z/) %>
-    <%= raw("<!--Tradedoubler site verification #{token} -->") %>
+    <%= raw("<!-- TradeDoubler site verification #{token} -->") %>
   <% end %>
 <% end %>
