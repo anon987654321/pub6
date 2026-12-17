@@ -1,0 +1,56 @@
+<%# HomeLooks supplies only the viewer's own outfits or the public demo. %>
+<div class="amber_mannequin" hidden data-controller="mannequin"
+     data-mannequin-pause-value="<%= t("home.mannequin.pause") %>"
+     data-mannequin-resume-value="<%= t("home.mannequin.resume") %>">
+  <% if authenticated? %>
+    <%= turbo_stream_from "amber:stylist:#{Current.user.id}" %>
+  <% end %>
+  <div class="amber_mannequin_stage">
+    <canvas aria-hidden="true" data-mannequin-target="canvas"></canvas>
+    <div class="swiper amber_mannequin_carousel" data-controller="carousel"
+         data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, effect: "fade", fadeEffect: { crossFade: true }, speed: 800, rewind: true, autoplay: { enabled: false, delay: 5000, disableOnInteraction: false }, mousewheel: false }.to_json %>'
+         data-mannequin-target="carousel">
+      <div class="swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("home.looks.title") %>">
+        <% looks.each do |look| %>
+          <div class="swiper-slide amber_mannequin_outfit" role="group"
+               aria-label="<%= ([look.name] + look.garments.map(&:title)).join(", ") %>">
+            <% look.garments.each do |garment| %>
+              <% next unless garment.photo.present? %>
+              <div class="amber_mannequin_garment amber_mannequin_garment--<%= garment.zone %>">
+                <%= responsive_image_tag garment.photo, alt: garment.title, preset: :thumb, sizes: "220px" %>
+              </div>
+            <% end %>
+            <span class="visually_hidden"><%= look.name %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <% if authenticated? %>
+      <%= render "home/stylist_look", garments: Amber::HomeLooks.stylist_garments(Current.user, @stylist_recommendation) %>
+    <% end %>
+  </div>
+  <div class="amber_mannequin_controls">
+    <%= tag.button t("home.looks.previous"), type: "button", data: { action: "mannequin#previous" } %>
+    <%= tag.button t("home.mannequin.pause"), type: "button", hidden: true,
+          data: { mannequin_target: "toggle", action: "mannequin#toggle" } %>
+    <%= tag.button t("home.looks.next"), type: "button", data: { action: "mannequin#next" } %>
+  </div>
+  <% if authenticated? %>
+    <div class="amber_stylist">
+      <p id="amber-stylist-answer" aria-live="polite"><%= @stylist_recommendation&.reason %></p>
+      <%= form_with url: stylist_messages_path, method: :post do %>
+        <%= label_tag :question, t("home.mannequin.ask"), class: "visually_hidden" %>
+        <%= text_area_tag :question, nil, rows: 2, maxlength: 1993, required: true,
+              placeholder: t("home.mannequin.ask") %>
+        <div>
+          <%= check_box_tag :wardrobe_consent, "1", false, required: true %>
+          <%= label_tag :wardrobe_consent, t("home.mannequin.share_wardrobe") %>
+        </div>
+        <%= submit_tag t("actions.send"), class: "button button_ghost" %>
+      <% end %>
+      <p id="amber-stylist-status" role="status"></p>
+    </div>
+  <% else %>
+    <%= link_to t("home.mannequin.ask"), root_path(master: 1), class: "button button_ghost" %>
+  <% end %>
+</div>

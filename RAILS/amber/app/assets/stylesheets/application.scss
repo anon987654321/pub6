@@ -1874,6 +1874,117 @@
   }
   // /module: amber_dressing_room
   // pages: organize
+  .amber_mannequin {
+    margin: 0 auto var(--space-5);
+    text-align: center;
+    background: var(--on-media);
+    color: var(--cinema-backdrop);
+  }
+
+  .amber_mannequin_stage {
+    position: relative;
+    width: min(100%, 18rem, 34svh);
+    aspect-ratio: 1.02 / 1.96;
+    margin-inline: auto;
+  }
+
+  .amber_mannequin canvas,
+  .amber_mannequin_carousel,
+  .amber_stylist_look {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .amber_mannequin_carousel[hidden],
+  .amber_stylist_look[hidden] {
+    display: none;
+  }
+
+  .amber_stylist {
+    max-width: var(--measure);
+    margin-inline: auto;
+    text-align: start;
+  }
+
+  .amber_stylist textarea {
+    width: 100%;
+  }
+
+  .amber_stylist p {
+    white-space: pre-wrap;
+  }
+
+  .amber_mannequin canvas {
+    color: color-mix(in srgb, var(--cinema-backdrop) 39%, var(--on-media));
+  }
+
+  .amber_mannequin_carousel {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .amber_mannequin_carousel .swiper-wrapper,
+  .amber_mannequin_outfit {
+    height: 100%;
+  }
+
+  .amber_mannequin_outfit {
+    position: relative;
+  }
+
+  .amber_mannequin_garment {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .amber_mannequin_garment picture,
+  .amber_mannequin_garment img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .amber_mannequin_garment--torso { inset: 22% 16% 49%; }
+  .amber_mannequin_garment--legs { inset: 47% 31% 8%; }
+  .amber_mannequin_garment--dress { inset: 22% 21% 16%; }
+  .amber_mannequin_garment--feet { inset: 88% 30% 4%; }
+  .amber_mannequin_garment--hand { inset: 48% 4% 25% 70%; }
+  .amber_mannequin_garment--crown { inset: 0 37% 87%; }
+  .amber_mannequin_garment--eyes { inset: 7% 39% 88%; }
+  .amber_mannequin_garment--ears { inset: 9% 34% 85%; }
+
+  .amber_mannequin_controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+  }
+
+  .amber_mannequin_controls button {
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+    padding-inline: var(--space-2);
+    background: transparent;
+    color: inherit;
+    border: 0;
+    font-size: var(--text-small);
+  }
+
+  .amber_mannequin_controls button:focus-visible,
+  .amber_mannequin_carousel .swiper-wrapper:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .amber_mannequin_details > summary {
+    min-height: var(--tap-min);
+    cursor: pointer;
+  }
+
   // module: amber_looks
   // pages: organize
 

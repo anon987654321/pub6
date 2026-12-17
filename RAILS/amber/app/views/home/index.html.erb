@@ -8,7 +8,7 @@
   <% content_for :json_ld, json_ld_script(demo_item_list_schema(@demo_items, title: t("home.demo_capsule"))) %>
 <% end %>
 
-<%# The page leads with four looks, then the community composer and posts. The
+<%# The mannequin precedes four looks, then the community composer and posts. The
     MASTER face is not embedded: its iframe points at ai.brgen.no, and a
     document load waits on its frames, so the page never reached readyState
     "complete" while MASTER was slow or down. ?master=1 still opens it. %>
@@ -16,7 +16,11 @@
     gone, so it carries the orientation marker the walkthrough check reads. The
     attribute has no CSS or controller behind it. %>
 <h1 class="visually_hidden" data-visitor-orientation><%= t("home.looks.title") %></h1>
-<%= render "looks", looks: @looks %>
+<%= render "mannequin", looks: @looks %>
+<details class="amber_mannequin_details">
+  <summary><%= t("home.looks.title") %></summary>
+  <%= render "looks", looks: @looks %>
+</details>
 <%= render "frontpage_posts", posts: @frontpage_posts %>
 <% if affiliate_catalog_for(terms: ShopTheLook.catalog_terms, limit: 1).any? %>
   <p><%= link_to t("affiliate.partner_offers"), partner_offers_path, class: "more_link" %></p>

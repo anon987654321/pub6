@@ -35,6 +35,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".amber_corner a[href=?]", new_session_path
     # Through the key, so it follows the locale amber resolves to (nb by default).
     assert_select "h1", text: I18n.t("home.looks.title")
+    assert_select ".amber_mannequin[data-controller=mannequin][hidden]", 1 do
+      assert_select "canvas[aria-hidden=true]", 1
+      assert_select ".amber_mannequin_carousel[data-controller=carousel] .swiper-slide", 4
+      assert_select "a[href=?]", root_path(master: 1)
+      assert_select "button[data-action=\"mannequin#toggle\"][hidden]", 1
+    end
+    assert_select "form[action=?]", stylist_messages_path, count: 0
     assert_select ".amber_look", 4
     # Every look is named: an outfit's own name, else the name for its place.
     css_select(".amber_look_title").each { |title| assert_predicate title.text.strip, :present? }
@@ -104,6 +111,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "ul.cpw_list > li.cpw_row", text: /Gala dress/
+    assert_select ".amber_mannequin", 1
+    assert_select ".amber_mannequin_carousel .swiper-slide", 4
+    assert_select "form[action=?]", stylist_messages_path do
+      assert_select "textarea[name=question][required]"
+      assert_select "input[name=wardrobe_consent][required]:not([checked])"
+    end
   end
 
   def test_signed_in_dashboard_offers_a_look_for_today
@@ -117,6 +130,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#today-look-title"
+    assert_select ".amber_mannequin_outfit:first-child[aria-label*=\"Linen shirt\"]", 1
     # Cold and snowy, so the assistant reaches for the coat.
     assert_select ".today_look_pick", text: /Wool coat/
     # Saving posts to the same endpoint the dressing room uses.

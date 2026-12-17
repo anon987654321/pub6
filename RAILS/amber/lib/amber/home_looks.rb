@@ -35,8 +35,13 @@ module Amber
 
     module_function
 
-    def looks_for(user = nil)
-      looks = outfit_looks(user&.outfits) + outfit_looks(demo_outfits) + fallback_looks
+    def looks_for(user = nil, suggestion: nil)
+      own = outfit_looks(user&.outfits)
+      if user && suggestion&.any?
+        garments = owned_garments(user, suggestion.item_ids)
+        own.unshift(Look.new(name: I18n.t("home.mannequin.todays_look"), garments:, image: nil)) if garments.any?
+      end
+      looks = own + outfit_looks(demo_outfits) + fallback_looks
       looks.first(COUNT).each_with_index.map do |look, index|
         look.name.present? ? look : look.with(name: I18n.t("home.looks.names.#{NAME_KEYS.fetch(index)}"))
       end
@@ -67,6 +72,27 @@ module Amber
         end
         Look.new(name: nil, garments: layered(garments), image: nil)
       end
+    end
+
+    def stylist_recommendation(user)
+      user.recommendations.active.where(kind: :outfit, outfit_id: nil, item_id: nil)
+          .recent.limit(40).find { |row| row.metadata.to_h["source"] == "master_stylist" }
+    end
+
+    def stylist_garments(user, recommendation)
+      return [] unless recommendation&.user_id == user.id
+
+      ids = Array(recommendation.metadata.to_h["item_ids"])
+      return [] unless ids.size.between?(1, 8) && ids.all? { |id| id.is_a?(Integer) && id.positive? }
+
+      owned_garments(user, ids)
+    end
+
+    def owned_garments(user, ids)
+      items = user.items.in_rotation.with_photos_for_display.where(id: ids).to_a
+      return [] unless items.size == ids.uniq.size
+
+      layered(items.map { |item| garment(item.title, item.color, item.category, photo: item.photos.first) })
     end
 
     def garment(title, color, category, photo: nil)

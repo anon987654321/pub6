@@ -70,6 +70,7 @@ Rails.application.routes.draw do
     member { get :access }
   end
   resources :messages, only: %i[index create]
+  post "messages/stylist" => "messages#stylist", as: :stylist_messages
   post "messages/invite_master" => "messages#invite_master", as: :invite_master_messages
   get "messages/widget" => "messages#widget", as: :messages_widget
 
