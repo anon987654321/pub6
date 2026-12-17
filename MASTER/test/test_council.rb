@@ -16,7 +16,7 @@ class TestCouncil < Minitest::Test
 
   def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
-    assert_equal 51, names.size
+    assert_equal 56, names.size
     assert_includes names, "Pixel Surgeon"
     assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
