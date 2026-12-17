@@ -46,8 +46,13 @@ extension AppConfiguration {
         url.host!.lowercased()
     }
 
+    static var hosts: Set<String> {
+        let raw = Bundle.main.object(forInfoDictionaryKey: "MOBILE_APP_HOSTS") as? String ?? ""
+        return Set(raw.split(separator: " ").map { $0.lowercased() } + [host])
+    }
+
     static func owns(_ url: URL) -> Bool {
-        url.scheme == "https" && url.host?.lowercased() == host &&
+        url.scheme == "https" && hosts.contains(url.host?.lowercased() ?? "") &&
             (url.port == nil || url.port == 443) && url.user == nil && url.password == nil
     }
 
@@ -87,7 +92,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         NSLog("pub5: APNs registration failed: %@", error.localizedDescription)
     }
 
-    // A tapped notification opens its path in the web view, on the app's host only.
+    // A tapped notification opens an admitted HTTPS destination.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -220,10 +225,12 @@ struct WebAppView: UIViewRepresentable {
         ) {
             let origin = message.frameInfo.securityOrigin
             guard message.frameInfo.isMainFrame, origin.protocol == "https",
-                  origin.host.lowercased() == AppConfiguration.host,
+                  AppConfiguration.hosts.contains(origin.host.lowercased()),
                   origin.port == 0 || origin.port == 443 else { return }
 
             if message.name == "pub5Push" {
+                // Keep APNs bound to the primary account origin until cross-city token ownership is verified.
+                guard origin.host.lowercased() == AppConfiguration.host else { return }
                 handlePush((message.body as? [String: Any])?["action"] as? String)
                 return
             }

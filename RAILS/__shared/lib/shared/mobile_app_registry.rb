@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "yaml"
 
 module Shared
@@ -46,6 +47,41 @@ module Shared
 
     def store_apps = all.select(&:store)
 
+    # The deployed shared engine sits beside app/; the checkout sits beside brgen/.
+    def city_catalogue
+      [File.join(ROOT, "brgen/config/cities.yml"), File.join(ROOT, "app/config/cities.yml")]
+        .find { |path| File.file?(path) }
+    end
+
+    def store_hosts(app)
+      return [app.host] unless app.key == :brgen
+
+      @brgen_hosts ||= begin
+        path = city_catalogue
+        owned = YAML.safe_load_file(CONFIG, aliases: false).fetch("owned_domain_facts").keys
+        cities = path ? YAML.safe_load_file(path, aliases: false) : []
+        verticals = all.select(&:vertical)
+        hosts = cities.select { |city| owned.include?(city.fetch("domain")) }.flat_map do |city|
+          domain = city.fetch("domain")
+          [domain, *verticals.map { |vertical| vertical_host(vertical, city) }]
+        end
+        hosts << "playlist.brgen.no" if owned.include?("brgen.no") && path
+        [app.host, *hosts].uniq.sort.freeze
+      end
+    end
+
+    def vertical_host(app, city)
+      subdomain = app.key == :marketplace ? city.fetch("marketplace_subdomain") : app.host.split(".").first
+      "#{subdomain}.#{city.fetch('domain')}"
+    end
+
+    def associated_apps(host)
+      normalized = host.to_s.downcase.split(":", 2).first.to_s.delete_suffix(".")
+      exact = for_host(normalized)
+      admitted = store_apps.select { |app| store_hosts(app).include?(normalized) }
+      [*admitted, exact].compact.uniq
+    end
+
     def for_host(host)
       normalized = host.to_s.downcase.split(":", 2).first.to_s.delete_suffix(".")
       all.find { |app| app.host == normalized }
@@ -56,48 +92,32 @@ module Shared
     end
 
     def assetlinks_json(host)
-      app = for_host(host)
-      return "[]\n" unless app
+      statements = associated_apps(host).filter_map do |app|
+        fingerprints = ENV.fetch(app.android_certificate_env, "").split(",").map(&:strip).reject(&:empty?)
+        next if fingerprints.empty?
 
-      fingerprints = ENV.fetch(app.android_certificate_env, "")
-        .split(",")
-        .map(&:strip)
-        .reject(&:empty?)
-
-      return "[]\n" if fingerprints.empty?
-
-      require "json"
-      JSON.pretty_generate([
         {
           "relation" => ["delegate_permission/common.handle_all_urls"],
           "target" => {
             "namespace" => "android_app",
             "package_name" => app.android_package,
             "sha256_cert_fingerprints" => fingerprints,
-          }
+          },
         }
-      ]) + "\n"
+      end
+      statements.empty? ? "[]\n" : JSON.pretty_generate(statements) + "\n"
     end
 
     def apple_app_site_association(host)
-      app = for_host(host)
-      return empty_apple_association unless app
+      details = associated_apps(host).filter_map do |app|
+        team_id = ENV.fetch(app.ios_team_id_env, "").strip
+        next if team_id.empty?
 
-      team_id = ENV.fetch(app.ios_team_id_env, "").strip
-      return empty_apple_association if team_id.empty?
+        { "appID" => "#{team_id}.#{app.ios_bundle_id}", "paths" => ["*"] }
+      end
+      return empty_apple_association if details.empty?
 
-      require "json"
-      JSON.pretty_generate(
-        "applinks" => {
-          "apps" => [],
-          "details" => [
-            {
-              "appID" => "#{team_id}.#{app.ios_bundle_id}",
-              "paths" => ["*"],
-            },
-          ]
-        }
-      ) + "\n"
+      JSON.pretty_generate("applinks" => { "apps" => [], "details" => details }) + "\n"
     end
 
     def empty_apple_association

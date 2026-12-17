@@ -7,7 +7,7 @@ module Shared
   module MobileIosProject
     module_function
 
-    def spec
+    def spec(entitlements_dir: nil)
       apps = MobileAppRegistry.store_apps
       {
         "name" => "Pub5Mobile",
@@ -18,13 +18,13 @@ module Shared
           "minimumXcodeGenVersion" => "2.46.0",
         },
         "configs" => apps.to_h { |app| [ config_name(app), "release" ] },
-        "targets" => { "Pub5Mobile" => target(apps) },
+        "targets" => { "Pub5Mobile" => target(apps, entitlements_dir: entitlements_dir) },
         "schemes" => apps.to_h { |app| [ config_name(app), scheme(config_name(app)) ] },
       }
     end
 
     # One application target; each registry app is a build configuration of it.
-    def target(apps)
+    def target(apps, entitlements_dir: nil)
       native = File.expand_path("../../../../MASTER/tools/rails/native", __dir__)
       {
         "type" => "application",
@@ -43,18 +43,23 @@ module Shared
             "MARKETING_VERSION" => "1.0.3",
             "CURRENT_PROJECT_VERSION" => "1",
           },
-          "configs" => apps.to_h { |app| [ config_name(app), app_settings(app) ] }
+          "configs" => apps.to_h { |app| [ config_name(app), app_settings(app, entitlements_dir: entitlements_dir) ] }
         },
       }
     end
 
-    def app_settings(app)
-      {
+    def app_settings(app, entitlements_dir: nil)
+      settings = {
         "PRODUCT_BUNDLE_IDENTIFIER" => app.ios_bundle_id,
         "MOBILE_APP_URL" => app.url,
         "MOBILE_APP_HOST" => app.host,
         "MOBILE_APP_NAME" => app.name,
+        "MOBILE_APP_HOSTS" => MobileAppRegistry.store_hosts(app).join(" "),
       }
+      if entitlements_dir
+        settings["CODE_SIGN_ENTITLEMENTS"] = File.join(entitlements_dir, "#{app.key}.entitlements")
+      end
+      settings
     end
 
     def scheme(name)

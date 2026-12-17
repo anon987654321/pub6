@@ -46,6 +46,32 @@ class MobileAppRegistryTest < Minitest::Test
     assert_equal %i[brgen amber], REGISTRY.store_apps.map(&:key)
   end
 
+  def test_store_hosts_cover_owned_cities_without_wildcards
+    hosts = REGISTRY.store_hosts(REGISTRY.fetch(:brgen))
+    %w[brgen.no oshlo.no radio.oshlo.no markedsplass.oshlo.no playlist.brgen.no].each do |host|
+      assert_includes hosts, host
+    end
+    %w[ai.brgen.no amstrdam.nl amber.nu evil.brgen.no brgen.no.example.com].each do |host|
+      refute_includes hosts, host
+    end
+    assert_equal ["amber.nu"], REGISTRY.store_hosts(REGISTRY.fetch(:amber))
+  end
+
+  def test_brgen_associations_cover_city_verticals_and_exclude_unowned_hosts
+    previous = ENV["BRGEN_ANDROID_CERT_SHA256"]
+    ENV["BRGEN_ANDROID_CERT_SHA256"] = "AA:BB"
+    team = ENV["APPLE_TEAM_ID"]
+    ENV["APPLE_TEAM_ID"] = "TEAM123"
+
+    assert_equal "no.brgen.brgen", JSON.parse(REGISTRY.assetlinks_json("radio.oshlo.no")).first.fetch("target").fetch("package_name")
+    assert_equal "TEAM123.no.brgen.brgen", JSON.parse(REGISTRY.apple_app_site_association("radio.oshlo.no")).fetch("applinks").fetch("details").first.fetch("appID")
+    assert_equal [], JSON.parse(REGISTRY.assetlinks_json("ai.brgen.no"))
+    assert_equal [], JSON.parse(REGISTRY.assetlinks_json("radio.amstrdam.nl"))
+  ensure
+    ENV["BRGEN_ANDROID_CERT_SHA256"] = previous
+    ENV["APPLE_TEAM_ID"] = team
+  end
+
   def test_ios_project_spec_is_generated_from_the_registry
     spec = Shared::MobileIosProject.spec
 
@@ -72,6 +98,7 @@ class MobileAppRegistryTest < Minitest::Test
       assert_equal app.url, config.fetch("MOBILE_APP_URL")
       assert_equal app.host, config.fetch("MOBILE_APP_HOST")
       assert_equal app.name, config.fetch("MOBILE_APP_NAME")
+      assert_equal REGISTRY.store_hosts(app), config.fetch("MOBILE_APP_HOSTS").split(" ")
     end
   end
   # The entitlement and Info.plist both read the APNs gateway from one setting.

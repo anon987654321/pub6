@@ -5,11 +5,6 @@ require "json"
 require "yaml"
 require_relative "../__shared/lib/shared/mobile_app_registry"
 
-root = File.expand_path("..", __dir__)
-inventory = YAML.safe_load_file(File.join(root, "apps.yml"), aliases: false)
-cities = YAML.safe_load_file(File.join(root, "brgen/config/cities.yml"), aliases: false)
-owned = inventory.fetch("owned_domain_facts").keys
-cities = cities.select { |city| owned.include?(city.fetch("domain")) }
 registry = Shared::MobileAppRegistry
 
 copy = {
@@ -18,22 +13,12 @@ copy = {
 }.freeze
 
 # Search acceptance cases, not a keyword block to upload to either store.
-city_hosts = cities.flat_map do |city|
-  domain = city.fetch("domain")
-  vertical_hosts = registry.all.select(&:vertical).map do |app|
-    subdomain = app.key == :marketplace ? city.fetch("marketplace_subdomain") : app.host.split(".").first
-    "#{subdomain}.#{domain}"
-  end
-  [domain, *vertical_hosts]
-end
-city_hosts << "playlist.brgen.no" if owned.include?("brgen.no")
-
 listings = registry.store_apps.map do |app|
   subtitle, description = copy.fetch(app.key)
   title = "#{app.name} (#{app.host})"
   raise ArgumentError, "store metadata exceeds limits: #{app.key}" if title.length > 30 || subtitle.length > 30 || description.length > 80
 
-  hosts = app.key == :brgen ? city_hosts : [app.host]
+  hosts = registry.store_hosts(app)
   {
     key: app.key,
     website: app.url,

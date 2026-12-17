@@ -46,14 +46,15 @@ for compatibility; they are not candidates for submission.
 
 Keep all PWAs available. Use Android Trusted Web Activities with verified
 Digital Asset Links. The recovered iOS shell supports native sharing,
-universal links and APNs. Its current navigation remains origin-scoped;
-verify cross-origin city and vertical journeys before submission. Localise
+universal links and APNs. The native host allowlist follows the registered
+city catalogue; it excludes MASTER, dormant domains and arbitrary subdomains.
+Verify cross-origin journeys and account isolation before submission. Localise
 listing copy and prove functionality beyond a web wrapper on devices.
 
 Generate native build inputs off-host:
 
 ```zsh
-ruby RAILS/bin/mobile-project ios > /tmp/pub6-ios.yml
+ruby RAILS/bin/mobile-project ios /tmp/pub6-ios-entitlements > /tmp/pub6-ios.yml
 xcodegen generate --spec /tmp/pub6-ios.yml --project /tmp/pub6-ios
 ruby RAILS/bin/mobile-project android
 ```
@@ -65,7 +66,10 @@ identity providers), media upload, sharing, deep links and notification
 delivery. Native source recovery is not App Store acceptance.
 For Android, run `bubblewrap init --manifest=<manifest URL>` in a separate
 off-host build directory for each admitted app, retaining its registry
-package ID. Use the Play app-signing fingerprint for published builds;
+package ID. Apply the exported additionalTrustedOrigins to its Bubblewrap
+manifest and verify each origin independently. The iOS directory argument
+writes per-app associated-domain entitlements; APNs stays primary-origin
+only until cross-city account ownership is proved. Use the Play app-signing fingerprint for published builds;
 verify the exact origin before uploading a signed bundle.
 
 Before release, verify signing, domain associations, real device journeys,

@@ -27,6 +27,8 @@
   </dict>
   <key>MOBILE_APP_URL</key>
   <string>$(MOBILE_APP_URL)</string>
+  <key>MOBILE_APP_HOSTS</key>
+  <string>$(MOBILE_APP_HOSTS)</string>
   <key>APS_ENVIRONMENT</key>
   <string>$(APS_ENVIRONMENT)</string>
 </dict>

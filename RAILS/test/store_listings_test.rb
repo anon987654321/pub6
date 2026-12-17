@@ -48,6 +48,9 @@ class StoreListingsTest < Minitest::Test
     apps = JSON.parse(output)
     assert_equal %w[brgen amber], apps.map { |app| app.fetch("key") }
     assert_equal %w[no.brgen.brgen fashion.amber.app], apps.map { |app| app.fetch("package") }
+    assert_includes apps.first.fetch("additionalTrustedOrigins"), "https://radio.oshlo.no"
+    refute_includes apps.first.fetch("additionalTrustedOrigins"), "https://ai.brgen.no"
+    assert_empty apps.last.fetch("additionalTrustedOrigins")
     assert_equal "fashion.amber.app", @listings.fetch("amber").fetch("apple").fetch("bundle_id")
   end
 end
