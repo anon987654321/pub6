@@ -21,7 +21,7 @@ class DatingSplashLayoutTest < ApplicationSystemTestCase
       const size = s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)
       const shown = s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)
       const splash = box(".dating_splash")
-      return { viewport: innerWidth, left: splash.left, top: splash.top, width: splash.width, prompt: size(".dating_splash_start"),
+      return { viewport: innerWidth, content: document.querySelector(".app_shell").clientWidth, left: splash.left, top: splash.top, width: splash.width, prompt: size(".dating_splash_start"),
                title: size(".dating_splash_title"), nav: shown(".nav_swiper"), chat: shown(".nearby_chat_widget"),
                brand: shown(".brand_mark"), touch: getComputedStyle(document.querySelector(".dating_splash")).touchAction }
     })()
@@ -40,7 +40,10 @@ class DatingSplashLayoutTest < ApplicationSystemTestCase
     assert_equal [ 0, 0 ], [ m["left"], m["top"] ].map(&:round), "the splash is inset"
     # Headless Chrome keeps a window at least 500px wide; still a phone layout.
     assert_operator m["viewport"], :<, 768
-    assert_in_delta m["viewport"], m["width"], 1, "the splash leaves gutters"
+    # The yardstick is .app_shell's content width: the shell is the scroll
+    # container (overflow-y: auto, scrollbar-width: thin), so its internal
+    # scrollbar takes part of innerWidth, and a gutter is what it takes from.
+    assert_in_delta m["content"], m["width"], 1, "the splash leaves gutters"
     refute m["nav"], "the tab strip frames the splash"
     refute m["chat"], "the chat pill covers the splash"
     assert m["brand"], "the brand mark is the way home"
@@ -51,7 +54,9 @@ class DatingSplashLayoutTest < ApplicationSystemTestCase
     m = measure_at(1280, 800)
 
     assert_equal 0, m["left"].round, "the splash sits in a feed column"
-    assert_in_delta m["viewport"], m["width"], 1
+    # Edge to edge means the shell's content width: .app_shell scrolls the
+    # page and its thin scrollbar is part of the window, not a gutter.
+    assert_in_delta m["content"], m["width"], 1
     assert m["nav"], "the wide nav stays beside the mark"
   end
 

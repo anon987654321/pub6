@@ -314,7 +314,7 @@ class TradedoublerTest < ActiveSupport::TestCase
     fetch = lambda do |fid:|
       assert_equal 42, fid
       attempts += 1
-      attempts == 1 ? [] : client.parse("products" => [product_row("recovered")])
+      attempts == 1 ? [] : client.parse("products" => [ product_row("recovered") ])
     end
     Rails.stub(:cache, cache) do
       client.stub(:feed_last_updated, "fixture-revision") do

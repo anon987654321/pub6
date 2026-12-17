@@ -71,6 +71,10 @@
                 action: "input->feed-compose#syncTitle input->link-preview#scan"
               } %>
         <div class="tiptap_mount" data-tiptap-editor-target="mount" hidden></div>
+        <%# The composer is a tiptap-editor surface like the post form, so it
+            renders the shared formatting toolbar too; without it the editor
+            was the only one whose marks were keyboard-only. %>
+        <%= render "shared/tiptap_toolbar" %>
         <p class="char_counter" hidden>
           <%= tag.span data: { character_counter_target: "counter" }, aria: { live: "polite" } %>
           <%= tag.span t("feed.compose_live_limit", count: Post::LIVE_CONTENT_MAX) %>
