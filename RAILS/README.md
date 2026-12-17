@@ -38,11 +38,30 @@ claim of availability. City aliases derive from owned domains and the
 city catalogue; they do not create separate city apps.
 
 Start with Brgen and Amber. Keep the PWAs available on the web. Use Android
-Trusted Web Activities with verified Digital Asset Links; on iOS, restore
-the missing native source and prove functionality beyond a web wrapper.
+Trusted Web Activities with verified Digital Asset Links. The recovered
+iOS shell supports native sharing, universal links and APNs; prove these
+on devices and assess functionality beyond a web wrapper before review.
 Review each vertical for genuinely distinct utility before submitting it;
 both stores reject repetitive apps. BSDPorts and MASTER need native
 identities and builds. Localise and verify listing copy before submission.
+
+Generate native build inputs off-host:
+
+```zsh
+ruby RAILS/bin/mobile-project ios > /tmp/pub6-ios.yml
+xcodegen generate --spec /tmp/pub6-ios.yml --project /tmp/pub6-ios
+ruby RAILS/bin/mobile-project android
+```
+
+The iOS spec uses absolute source paths; configure the team, app icons,
+signing, capabilities and provisioning in Xcode. Its native bridge retains
+the existing Brgen web event contract. Test sign-in (including external
+identity providers), media upload, sharing, deep links and notification
+delivery. Native source recovery is not App Store acceptance.
+For Android, run `bubblewrap init --manifest=<manifest URL>` in a separate
+off-host build directory for each admitted app, retaining its registry
+package ID. Use the Play app-signing fingerprint for published builds;
+verify the exact origin before uploading a signed bundle.
 
 Before release, verify signing, domain associations, real device journeys,
 privacy disclosures, moderation and account deletion where applicable,

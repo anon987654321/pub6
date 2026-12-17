@@ -53,6 +53,11 @@ class MobileAppRegistryTest < Minitest::Test
     settings = spec.fetch("targets").fetch("Pub5Mobile").fetch("settings").fetch("base")
     assert_equal File.join(native, "Info.plist"), settings.fetch("INFOPLIST_FILE")
     assert_equal File.join(native, "Pub5Mobile.entitlements"), settings.fetch("CODE_SIGN_ENTITLEMENTS")
+    [
+      File.join(native, "Pub5MobileApp.swift"),
+      settings.fetch("INFOPLIST_FILE"),
+      settings.fetch("CODE_SIGN_ENTITLEMENTS"),
+    ].each { |path| assert File.file?(path), "missing native project input: #{path}" }
 
     REGISTRY.all.each do |app|
       config = spec.fetch("targets").fetch("Pub5Mobile").fetch("settings").fetch("configs").fetch(

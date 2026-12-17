@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "yaml"
+require_relative "../__shared/lib/shared/mobile_ios_project"
+
+registry = Shared::MobileAppRegistry
+case ARGV
+when ["ios"]
+  puts YAML.dump(Shared::MobileIosProject.spec)
+when ["android"]
+  puts JSON.pretty_generate(registry.all.map do |app|
+    {
+      key: app.key,
+      name: app.name,
+      package: app.android_package,
+      manifest: "#{app.url.delete_suffix("/")}/manifest",
+      assetlinks: "#{app.url.delete_suffix("/")}/.well-known/assetlinks.json",
+      certificate_env: app.android_certificate_env,
+    }
+  end)
+else
+  abort "usage: mobile-project ios | android"
+end
