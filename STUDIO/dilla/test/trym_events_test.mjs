@@ -429,7 +429,7 @@ return {factoryCatalogue:"PASS",presets,events};
 
 const authoredTracksTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
 const result=[];
-assert(TRACK_SCORES.length===6,"six original tracks");
+assert(TRACK_SCORES.length===3,"three written tracks");
 for(const p of TRACK_SCORES){
 const base=session();base.aud={bpm:96,pocket:68,swing:35,performanceDensity:50};const take=buildClubPreset(p,base),bars=songBars(take.pat),sec=60/p.bpm/4;
 assert(take.steps===64&&take.seed===p.seed&&bars===p.bars.reduce((a,b)=>a+b,0)&&bars<=128,"complete track");
@@ -449,7 +449,7 @@ assert(validScenePlan({drum:p.id,jumps:[{at:0,tick:0}]},take.pat),"capture compa
 assert(midiBytes(take).length>22,"MIDI score");
 result.push({name:p.name,bpm:p.bpm,bars,events:Object.values(counts).reduce((a,b)=>a+b,0),voicings:melody.size,firstKeys,firstBass});
 }
-assert(new Set(TRACK_SCORES.map(p=>JSON.stringify(p.keys))).size===6,"unique compositions");
+assert(new Set(TRACK_SCORES.map(p=>JSON.stringify(p.keys))).size===3,"unique compositions");
 return {authoredTracks:"PASS",result};
 `);console.log(JSON.stringify(authoredTracksTest(assert)));
 

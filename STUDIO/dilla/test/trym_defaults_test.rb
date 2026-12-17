@@ -58,11 +58,11 @@ class TestTrymDefaults < Minitest::Test
                     "the boot filter must reject silent drum rows"
     assert_includes filter, "bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0)",
                     "the boot filter must reject silent bass, keys and pads rows"
-    assert_includes js, 'const bootStyle=PRESETS.find(style=>style.n==="Evening Canon");'
+    assert_includes js, 'const bootStyle=PRESETS.find(style=>style.n==="Bach’s Slippers");'
   end
 
   def test_club_default_is_a_full_arrangement
-    %w[Slab Girder Furnace].each { |name| assert_includes style_names, name }
+    ["Haunted Fridge", "Dentist at 4 AM"].each { |name| assert_includes style_names, name }
     kick = boot_drum("club-hypnotic").fetch("k")
     assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
     assert_includes js, "pocket:30,bpm:138,swing:8,drive:38"
@@ -82,7 +82,7 @@ class TestTrymDefaults < Minitest::Test
   end
 
   def test_industrial_techno_remains_a_first_class_style
-    assert_includes style_names, "Furnace"
+    assert_includes style_names, "Dentist at 4 AM"
     %w[hate-pummel hate-grind].each do |pattern|
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
@@ -133,7 +133,7 @@ class TestTrymDefaults < Minitest::Test
   def test_there_are_two_kinds_of_preset_and_no_other_list
     assert_includes js, "const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];"
     hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'/).flatten
-    assert_equal ["Evening Canon", "Canon", "Stardust", "Butter", "Crate", "Crooked", "Sunday", "Soul Walk", "Wonder", "Blue Hour"], hiphop
+    assert_equal ["Bach’s Slippers", "Moon Parking", "Buttered Stairs", "Drunk Trolley", "Choir on a Moped"], hiphop
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 

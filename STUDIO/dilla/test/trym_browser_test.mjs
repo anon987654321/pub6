@@ -73,17 +73,18 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
-assert(await client.eval("document.querySelector('#track-preset').options.length===21"),"techno and hip-hop presets visible");
-await client.eval("document.querySelector('#track-preset').value='Glass Transit'");
+assert(await client.eval("document.querySelector('#track-preset').options.length===11"),"techno and hip-hop presets visible");
+await client.eval("document.querySelector('#track-preset').value='Submarine Divorce'");
 await click("#track-load",touch);
-assert(await client.eval("pat_.d==='track:glass-transit'&&aud_.bpm===142&&st_.stepCount===64"),"complete authored track load");
-await client.eval("document.querySelector('#club-preset').click()");
-assert(await client.eval("pat_.d==='club-hypnotic'&&st_.stepCount===16"),"Concrete restored");
+assert(await client.eval("pat_.d==='track:sublevel'&&aud_.bpm===132&&st_.stepCount===64"),"complete authored track load");
+await client.eval("document.querySelector('#track-preset').value='Bach’s Slippers'");
+await click("#track-load",touch);
+assert(await client.eval("pat_.d==='evening-canon'&&st_.stepCount===16&&pat_.keysVoice==='rhodes_mark1'"),"hip-hop brings its own desk");
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");
-const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,number:getComputedStyle(document.querySelector('.step-number')).display}})()");
+const layout=await client.eval("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {sequencer:r('#tracks').top,nav:r('.studio_nav').top,play:r('#play').width,lane:r('.track .steps_grid').height}})()");
 assert(layout.play>=92,"prominent play control");
-if(!touch)assert(layout.sequencer<layout.nav,"desktop sequencer starts in viewport");
-if(touch)assert.equal(layout.number,"block","mobile step labels");
+assert(layout.nav<layout.sequencer,"tabs above the panel they change");
+assert(layout.lane<60,"each lane is one row");
 await click("#scene-capture",touch);
 await click("#play",touch);
 try{await waitFor(()=>client.eval("st_.playing&&st_.signalSeen&&Object.keys(st_.playedVoices||{}).length>0"),"no measured output: "+name+" "+width);}
@@ -105,8 +106,8 @@ await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.
 }
 await client.eval("document.querySelector('#scene-select').value='3'");
 await click("#scene-launch",touch);
-await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=1024"),"quantized breakdown");
-assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===1024)"),"captured live scene jump");
+await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=512"),"quantized breakdown");
+assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===512)"),"captured live scene jump");
 await click("#play",touch);
 assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
@@ -157,5 +158,5 @@ client?.ws.close();
 if(child&&child.exitCode===null){child.kill();await Promise.race([new Promise(resolve=>child.once("exit",resolve)),sleep(2000)]);}
 server.closeAllConnections();
 await new Promise(resolve=>server.close(resolve));
-await rm(profile,{recursive:true,force:true});
+await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:200});
 }
