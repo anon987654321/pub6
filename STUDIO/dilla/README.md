@@ -44,6 +44,12 @@ bass voice, monophonic resonant acid with accent/glide, deterministic phrase
 movement and restrained mutations. Explicit step overrides take precedence.
 Rumble has independent tuning and decay; dub send and feedback are separate.
 Generate adds seeded rhythmic and harmonic variants without changing locked lanes.
+Concrete develops an F-minor motif through seven-step replies, independent pad
+movement and a distinct second drop. Density adds percussion and harmonic
+responses above its midpoint while retaining kick and bass. Explicit disabled
+steps, notes and cutoff locks take precedence in every pitch-routing mode.
+Export metrics also report stereo correlation, mono fold-down, low-frequency
+side/mid ratio and approximate mono spectral shares (120/500/2000/8000 Hz bands).
 Compare A/B swaps the current and previous generated takes.
 Next: broader per-lane timbre locks, recorded scene timelines and deeper DJ transition macros.
 
