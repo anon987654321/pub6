@@ -357,3 +357,17 @@ assert(!styleRespectsLocks(other,pat,lane=>lane==="keys"),"locked key pattern");
 assert(styleRespectsLocks(other,pat,lane=>lane==="bass"),"unlocked key pattern");
 return "style lock compatibility: PASS";
 `);console.log(lockTest(assert));
+
+const nativeOfflineTest=new Function("assert",`
+const original={},events=[];let active=original;
+const window={OfflineAudioContext:class {constructor(channels,length,rate){this.channels=channels;this.length=length;this.rate=rate;}}};
+const Tone={getContext:()=>active,setContext:x=>{active=x;},OfflineContext:class{constructor(raw){this.raw=raw;}render(){events.push("render");return Promise.resolve(this.raw);}}};
+`+extract("async function renderNativeOffline(","async function exportWAV(")+`
+return (async()=>{
+const raw=await renderNativeOffline(async ctx=>{assert(active===ctx,"offline context owns scheduling");events.push("schedule");},.1,2,44100);
+assert(raw.length===4410&&raw.channels===2&&active===original&&events.join()==="schedule,render","native offline restoration");
+let rejected=false;try{await renderNativeOffline(async()=>{throw Error("injected");},.1,2,44100);}catch(e){rejected=e.message==="injected";}
+assert(rejected&&active===original,"restore live context on rejected scheduling");
+return "native offline context: PASS";
+})();
+`);console.log(await nativeOfflineTest(assert));
