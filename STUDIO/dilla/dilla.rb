@@ -398,6 +398,9 @@ module Dilla
     TEXT
   end
 
+  # A named flag that matches nothing is a typo, not a request for the default.
+  class UsageError < ArgumentError; end
+
   def run(argv)
     return Studio::Api.respond(api_actions, argv:) if Studio::Api.requested?(argv)
 
@@ -3361,9 +3364,9 @@ module Dilla
       progression: prog, drums: prog["drum_grid"] ? prog["id"] : picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
       bpm: bpm, bars: bars, profile: groove_profile, swing: swing, performer_id: performer,
       arrangement: arrangement, form: form,
-      vcs: (opts.vcs || 0.54).to_f.clamp(0.0, 1.0),
-      groove_scale: opts.groove ? opts.groove.to_f.clamp(0.85, 1.25) : 1.0,
-      sonitex_instances: (opts.sonitex_instances || 1).to_i.clamp(1, 6)
+      vcs: clamp_with_notice(opts.vcs || 0.54, 0.0, 1.0, "--vcs"),
+      groove_scale: opts.groove ? clamp_with_notice(opts.groove, 0.85, 1.25, "--groove") : 1.0,
+      sonitex_instances: clamp_with_notice(opts.sonitex_instances || 1, 1, 6, "--sonitex-instances").to_i
     }
   end
 
@@ -3389,15 +3392,37 @@ module Dilla
     kits = catalogue.fetch("kits").keys.reject { |k| k == "comment" }
     kit_candidate = opts.kit || style["kit"] || "kit_dust"
     kit = kits.include?(kit_candidate) ? kit_candidate : "kit_dust"
+    known_voices = voices.keys.reject { |k| k == "comment" }
     voice_candidate = opts.voice || style["voice"] || "rhodes_mark1"
-    voice = voices.key?(voice_candidate) ? voice_candidate : "rhodes_mark1"
+    voice = known_voices.include?(voice_candidate) ? voice_candidate : "rhodes_mark1"
     rigs = catalogue.fetch("rigs").keys.reject { |k| k == "comment" }
     rig_candidate = opts.rig || style["rig"] || "dilla_night"
     rig = rigs.include?(rig_candidate) ? rig_candidate : "dilla_night"
     sonitex_presets = catalogue.fetch("sonitex").keys.reject { |k| k == "comment" }
     wear_candidate = opts.sonitex || style["sonitex"] || "subtle"
     sonitex = sonitex_presets.include?(wear_candidate) ? wear_candidate : "subtle"
+    reject_unknown_instruments!(opts, drums: drum_patterns, kits: kits, voices: known_voices, rigs: rigs, sonitex: sonitex_presets)
     { drums: drums, kit: kit, voice: voice, rig: rig, sonitex: sonitex }
+  end
+
+  # The substitution above is for a profile that names something this build does
+  # not carry. An operator's own flag has no such excuse: rendering a different
+  # take than the one asked for, silently, is worse than refusing.
+  def reject_unknown_instruments!(opts, known)
+    { "--drums" => [opts.drums, known[:drums]], "--kit" => [opts.kit, known[:kits]],
+      "--voice" => [opts.voice, known[:voices]], "--rig" => [opts.rig, known[:rigs]],
+      "--sonitex" => [opts.sonitex, known[:sonitex]] }.each do |flag, (value, valid)|
+      next if value.nil? || valid.include?(value)
+
+      raise UsageError, "#{flag} #{value.inspect} is not one of: #{valid.sort.join(', ')}"
+    end
+  end
+
+  def clamp_with_notice(value, low, high, flag)
+    numeric = value.to_f
+    clamped = numeric.clamp(low, high)
+    warn "dilla: #{flag} #{value} is outside #{low}-#{high}; using #{clamped}" unless clamped == numeric
+    clamped
   end
 
   # A production profile may ship its own rights-cleared sample record so the
@@ -5063,6 +5088,14 @@ end
 # entry point
 
 if $PROGRAM_NAME == __FILE__
-  status = Dilla.run(ARGV)
+  status = begin
+    Dilla.run(ARGV)
+  rescue Dilla::UsageError => e
+    warn "dilla: #{e.message}"
+    2
+  rescue Errno::EEXIST => e
+    warn "dilla: #{e.message}"
+    1
+  end
   exit(status.is_a?(Integer) ? status : 0)
 end

@@ -535,6 +535,39 @@ class TestDillaHistoricalMaterial < Minitest::Test
     assert_equal "6/8", untitled.fetch("meter")
   end
 
+  def test_a_named_instrument_outside_the_catalogue_is_refused_not_substituted
+    %w[--kit --voice --rig --drums --sonitex].each do |flag|
+      opts = Dilla::Options.new
+      opts.progression = "brown_sugar_dangelo"
+      opts.public_send(:"#{flag.delete_prefix('--')}=", "nonsense")
+
+      error = assert_raises(Dilla::UsageError, flag) { Dilla.resolve_render_plan(opts) }
+      assert_match(/#{Regexp.escape(flag)} "nonsense" is not one of:/, error.message)
+    end
+  end
+
+  def test_a_clamped_numeric_flag_reports_the_value_it_used
+    opts = Dilla::Options.new
+    opts.progression = "brown_sugar_dangelo"
+    opts.groove = "9"
+
+    _out, err = capture_io { assert_equal 1.25, Dilla.resolve_render_plan(opts).fetch(:groove_scale) }
+    assert_match(/--groove 9 is outside 0.85-1.25; using 1.25/, err)
+  end
+
+  def test_the_cli_exits_two_for_an_unknown_instrument_flag
+    entry = File.join(File.expand_path("..", __dir__), "dilla.rb")
+    Dir.mktmpdir("dilla-bad-flag-") do |directory|
+      out = IO.popen([RbConfig.ruby, entry, "--progression", "1", "--bars", "4",
+                      "--kit", "nonsense", "--out", File.join(directory, "take.wav")],
+                     err: [:child, :out], &:read)
+
+      assert_equal 2, $?.exitstatus, out
+      assert_match(/--kit "nonsense" is not one of:/, out)
+      refute File.exist?(File.join(directory, "take.wav"))
+    end
+  end
+
   def test_source_record_tempo_and_form_override_the_generic_profile
     brown_sugar = Dilla::Options.new
     brown_sugar.progression = "brown_sugar_dangelo"

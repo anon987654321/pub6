@@ -340,6 +340,8 @@ if $PROGRAM_NAME == __FILE__
         chain: Studio::Lora::Craft::STILL_CHAIN
       )
     end
+  rescue Studio::Lora::Consent::Error, ArgumentError => error
+    abort "photograph: #{error.message}"
   end
   puts JSON.generate(result)
   exit 1 if options[:all_subjects] && result["status"] == "PARTIAL"
