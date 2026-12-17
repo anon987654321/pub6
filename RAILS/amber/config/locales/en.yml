@@ -113,6 +113,7 @@ en:
       pause: "Pause motion"
       resume: "Resume motion"
       ask: "Ask MASTER"
+      style_consent: "Start your message with /style to share the names, categories and colours of up to 40 recent wardrobe items with MASTER."
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"
