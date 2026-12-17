@@ -22,7 +22,18 @@ language does not change the groove, mix or synth engine.
 
 Fresh sessions open with Concrete: 138 BPM, F-minor pedal, a dedicated synthesized club kick and percussion,
 resonant analogue stabs, sparse Juno-inspired air and a 128-bar
-arrangement (3:43 before the tail). Acid Circuit and Dub Chamber offer
+arrangement (3:43 before the tail). The bass and stabs enter in the first bar;
+pads enter in bar five. The default seed is fixed; Generate chooses a new seed.
+Performance macros coordinate existing controls: Tension, Movement, Space and
+Density. Closed hats choke open hats. Explicit hits survive density changes.
+Scene Launch jumps to the selected section on the next scheduled bar. Capture
+scenes records the selected start and quantized jumps into the session; WAV
+and MIDI follow that scene order, then continue to the end. Capture is bounded
+to 128 bars and rejects incompatible or oversized jumps. It captures scene
+order, not live tempo, mixer, patch or parameter automation. Clear capture
+restores ordinary arrangement export.
+Patch selectors group instrument families and retain favorites locally.
+Club keys support per-step cutoff locks through the existing step menu. Acid Circuit and Dub Chamber offer
 two different starting points. Song, loop, save, MIDI and WAV use the
 same arrangement; saved sessions still restore their own settings.
 Generate favours the selected genre; it does not add new random effects
@@ -35,8 +46,19 @@ These are synthesized approximations, not measured hardware emulations.
 The club engine now uses independent metallic percussion envelopes, a short
 bass voice, monophonic resonant acid with accent/glide, deterministic phrase
 movement and restrained mutations. Explicit step overrides take precedence.
-Next: per-lane parameter locks; dub send and feedback;
-quantized scene launch; parameter locks and DJ transition macros.
+Rumble has independent tuning and decay; dub send and feedback are separate.
+Generate adds seeded rhythmic and harmonic variants without changing locked lanes.
+Concrete develops an F-minor motif through seven-step replies, independent pad
+movement and a distinct second drop. Density adds percussion and harmonic
+responses above its midpoint while retaining kick and bass. Explicit disabled
+steps, notes and cutoff locks take precedence in every pitch-routing mode.
+Export metrics also report stereo correlation, mono fold-down, low-frequency
+side/mid ratio and approximate mono spectral shares (120/500/2000/8000 Hz bands).
+Compare A/B swaps the current and previous generated takes.
+Style and mood changes respect locked instrument patterns, patches and levels.
+The patch selector surfaces a small curated starting set without removing the
+catalogue. Zero-wet room and HRTF feeds disconnect. Next: broader per-lane
+timbre locks, parameter automation and deeper DJ transition macros.
 
 Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm
 and pitch (MIDI Bag), terrain oscillators (wav_Map), multi-model synthesis
@@ -228,7 +250,7 @@ deliberately with `--overwrite`; the seed reproduces it byte for byte:
 
 Open `trym/trym.html` directly in the browser, from any directory. Tone.js 14.8.49 and its MIT license are embedded; no companion files, server, build step or CDN are required. The embedded library must match `vendor/tone/Tone.min.js` exactly (enforced by the regression suite). Local files use the embedded sound profile; HTTP pages can load the shared catalogue.
 
-New sessions start with Industrial, Hard Techno or HATE Style (140–165 BPM across the three presets). The original `hate-pummel` and `hate-grind` four-on-the-floor patterns, sub-bass, dissonant stabs, acid and drone patches remain available. Industrial styles use a restrained Pocket; Drive controls dedicated drum saturation independently of Tape. Saved sessions restore their own settings. Non-HTTP pages always use the embedded catalogue, even when the browser reports `file://` rather than `null` as its origin.
+New sessions start with Concrete (138 BPM). Industrial, Hard Techno and HATE Style remain available (140–165 BPM across the three presets). The original `hate-pummel` and `hate-grind` four-on-the-floor patterns, sub-bass, dissonant stabs, acid and drone patches remain available. Industrial styles use a restrained Pocket; Drive controls dedicated drum saturation independently of Tape. Saved sessions restore their own settings. Non-HTTP pages always use the embedded catalogue, even when the browser reports `file://` rather than `null` as its origin.
 
 ### TRYM3000 design and acceptance
 
@@ -248,6 +270,23 @@ compatible parts after reciprocal critique. Do not fork the embedded graph,
 compiler, catalogue or control state for visual variants. See the operator's
 [/fix Design Playbook](https://chatgpt.com/space/page_da7f02e00edc81918e1403fa88c279c6)
 for the living review register; the repository remains the implementation owner.
+
+The output watchdog reports scheduled voices without measurable output after three seconds;
+it cannot establish speaker audibility. Offline WAV export logs sample peak, RMS,
+crest factor, clipping, nonfinite samples, a cubic intersample estimate and gated
+K-weighted integrated loudness estimate. These are not calibrated compliance meters.
+
+Run the dependency-free Chromium smoke test with Node 22 or newer:
+
+    node STUDIO/dilla/test/trym_browser_test.mjs
+
+Set `CHROME_BIN` for a nonstandard Chromium path; set `TRYM_SCREENSHOTS` to
+an output directory to retain the four screenshots. Set `TRYM_SUSTAIN_TEST=1` for a 12-second hosted playback check and
+`TRYM_RENDER_TEST=1` for a four-bar stereo render using native OfflineAudioContext.
+The test checks local
+file and HTTP playback, narrow and wide layouts, trusted pointer/touch Play,
+measured output, quantized scenes, pause, and the audition gate. It does not
+prove physical speaker output or Safari/Firefox behavior.
 
 Acceptance requires actual narrow and wide browser renders, keyboard/touch and
 reduced-motion checks, an explicit user-gesture audio start, audible song playback,

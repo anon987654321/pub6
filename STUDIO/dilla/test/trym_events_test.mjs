@@ -215,3 +215,159 @@ return "cancelled startup: PASS";
 })();
 `);
 console.log(await cancellationCheck(assert));
+
+const refinementTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};
+take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24,performanceDensity:50};
+take.seed=20261217;for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const events=(tick)=>compileStep(tick%16,.1+tick*.11,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,applyTranspose:true});
+const first=Array.from({length:16},(_,i)=>events(i)).flat();
+assert(first.some(e=>e.voice==="bass")&&first.some(e=>e.voice==="keys"),"Concrete motif enters in first bar");
+assert(!first.some(e=>e.voice==="pads"),"opening retains space");
+assert(Array.from({length:16},(_,i)=>events(64+i)).flat().some(e=>e.voice==="pads"),"pads enter in fifth bar");
+assert(songBars(take.pat)===128,"extended arrangement retained");
+const phrase=Array.from({length:64},(_,i)=>events(i)).flat();
+assert(phrase.some(e=>e.voice==="bass"&&Math.abs(e.args[0]-130.8128)<.1),"four-bar bass turnaround");
+take.aud.performanceDensity=0;take.seq.h[1].hit=.8;
+assert(events(1).some(e=>e.voice==="hat"),"explicit hit survives density");
+assert(events(0).some(e=>e.voice==="kick"),"density preserves kick");
+assert(!events(3).some(e=>e.voice==="hat"),"minimum density thins generated hats");
+return "Concrete opening, phrase, density and explicit overrides: PASS";
+`);console.log(refinementTest(assert));
+
+const meterTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const samples=Float32Array.from([0,.5,-.5,NaN,1]);
+const result=renderMetrics({numberOfChannels:1,getChannelData:()=>samples});
+assert(result.peakDb===0&&result.clipped===1&&result.invalid===1,"peak and invalid accounting");
+assert(result.estimatedIntersampleDb>=result.peakDb&&result.crestDb>=0,"intersample and crest bounds");
+return "render metrics: PASS";
+`);console.log(meterTest(assert));
+
+const auditionTest=new Function("assert",extract("function auditionGate(","async function testAudio(")+`
+const calls=[],st_={playing:false},audioTime=()=>2,outputGate={gain:{cancelScheduledValues:(...a)=>calls.push(a),setValueAtTime:(...a)=>calls.push(a),linearRampToValueAtTime:(...a)=>calls.push(a)}};
+auditionGate(1.1);assert(calls.at(-1)[0]===0&&calls.at(-1)[1]===3.1,"idle audition closes");
+st_.playing=true;const before=calls.length;auditionGate(1.1);assert(calls.length===before,"audition does not close running transport");
+return "audition gate: PASS";
+`);console.log(auditionTest(assert));
+
+const scenesTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};take.aud={bpm:138,pocket:30,swing:8,phraseMotion:100};
+const s={song:true,tick:5,queuedScene:3};
+assert(takeQueuedScene(s,take.pat)===null&&s.queuedScene===3,"wait for bar");
+s.tick=15;assert(takeQueuedScene(s,take.pat)===64*16&&s.queuedScene===null,"launch breakdown at next bar");
+assert(sceneStart(take.pat,99)===null,"invalid scene");
+take.seq.keys[2].cutoffLock=1.5;
+const e=compileStep(2,.3,{session:take,tick:2,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true});
+assert(e.some(e=>e.voice==="keys"&&e.articulation.cutoff===1.5),"explicit cutoff lock");
+restoreSession(take);assert(seq_.keys[2].cutoffLock===1.5,"lock survives session restore");
+return "quantized scenes and cutoff locks: PASS";
+`);console.log(scenesTest(assert));
+
+const generatorTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+extract("function varyClubTake(","function randomize(")+`
+const take=session();take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air"};
+const a=JSON.parse(JSON.stringify(take.seq)),b=JSON.parse(JSON.stringify(a)),before=JSON.stringify(a);
+varyClubTake(a,take.pat,123,()=>false);varyClubTake(b,take.pat,123,()=>false);
+assert(JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(a)!==before,"deterministic musical variation");
+const locked=JSON.parse(before);varyClubTake(locked,take.pat,123,()=>true);assert(JSON.stringify(locked)===before,"locked lanes untouched");
+return "generation variation and locks: PASS";
+`);console.log(generatorTest(assert));
+const loudnessTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const sampleRate=48000,samples=Float32Array.from({length:sampleRate*2},(_,i)=>.1*Math.sin(2*Math.PI*1000*i/sampleRate));
+const mono=estimateIntegratedLoudness({sampleRate,numberOfChannels:1,getChannelData:()=>samples});
+const stereo=estimateIntegratedLoudness({sampleRate,numberOfChannels:2,getChannelData:()=>samples});
+assert(Math.abs(mono+23)<.4,"1 kHz mono reference");
+assert(Math.abs(stereo-mono-3.0103)<.01,"stereo energy sum");
+assert(estimateIntegratedLoudness({sampleRate,numberOfChannels:1,getChannelData:()=>new Float32Array(sampleRate)})===null,"silence gated");
+return {loudness:"PASS",mono,stereo};
+`);console.log(JSON.stringify(loudnessTest(assert)));
+
+const readinessSource=extract("graph.ready.then(ok=>","\nst_.randomizeFxPending=false;");
+const exportCleanup=extract("}finally{\nif(context&&Tone.getContext()!==context)","\nif(resume)").slice("}finally{\n".length);
+const reverbTest=new Function("assert",`
+return (async()=>{
+let resolve,applied=0,reverbReady=false;
+const context={},live={rawContext:context},offline={rawContext:{}};
+let current=offline;
+const Tone={getContext:()=>current,setContext:x=>current=x};
+const graph={ready:new Promise(r=>resolve=r)};let liveGraph=graph;
+const st_={exporting:true,offlineRendering:true},document={body:{inert:true}},$id=()=>({disabled:true});
+const applyFX=()=>{assert(!st_.offlineRendering,"no live FX updates during export");applied++;};
+${readinessSource}
+resolve(true);await Promise.resolve();await Promise.resolve();
+assert(reverbReady,"live readiness survives offline context");
+assert.equal(applied,0,"defer live updates during export");
+{const context=live;${exportCleanup}}
+assert.equal(current,live,"restore live context");
+assert.equal(applied,1,"apply deferred readiness after export");
+assert(!st_.offlineRendering,"clear export state");
+return "live reverb readiness during offline export: PASS";
+})();
+`);
+console.log(await reverbTest(assert));
+
+const finalCouncilTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};
+take.seed=20261217;take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24,performanceDensity:50};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const events=i=>compileStep(i%16,.1+i*.11,{session:take,tick:i,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,applyTranspose:true});
+for(let routing=0;routing<=3;routing++)for(let bag=0;bag<=3;bag++){
+take.aud.noteRouting=routing;take.aud.pitchRhythm=bag;
+take.seq.keys[0].off=true;take.seq.p[0].off=true;
+assert(!events(0).some(e=>["keys","pads"].includes(e.voice)),"disabled step must remain silent in all modes");
+take.seq.keys[2].note=["C5"];take.seq.keys[2].cutoffLock=1.5;
+const note=events(2).find(e=>e.voice==="keys");
+assert(note&&note.args[0].join()==="C5"&&note.articulation.cutoff===1.5,"explicit note and cutoff survive routing");
+}
+delete take.seq.keys[0].off;delete take.seq.p[0].off;delete take.seq.keys[2].note;delete take.seq.keys[2].cutoffLock;
+take.aud.noteRouting=take.aud.pitchRhythm=0;
+const second=Array.from({length:384},(_,i)=>events(1408+i)).flat();
+assert(second.some(e=>e.voice==="keys"&&e.args[0].includes("G4")),"second drop develops motif");
+assert(second.some(e=>e.voice==="pads"&&e.args[0].includes("C#4")),"independent pad movement");
+const count=density=>{take.aud.performanceDensity=density;const counts={};for(let i=0;i<2048;i++)for(const e of events(i))counts[e.voice]=(counts[e.voice]||0)+1;return counts;};
+const low=count(0),mid=count(50),high=count(100);
+for(const v of ["kick","bass"])assert(low[v]===mid[v]&&mid[v]===high[v],"core beat stable");
+for(const v of ["hat","snare","clap","open","keys","pads"])assert(high[v]>mid[v],"density develops "+v+" "+JSON.stringify({mid,high}));
+return {finalCouncil:"PASS",low,mid,high};
+`);console.log(JSON.stringify(finalCouncilTest(assert)));
+const stereoTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const sampleRate=48000,left=Float32Array.from({length:4800},(_,i)=>.2*Math.sin(2*Math.PI*80*i/sampleRate)),right=left.map(x=>-x);
+const mono=stereoBandMetrics({sampleRate,numberOfChannels:2,getChannelData:()=>left});
+const anti=stereoBandMetrics({sampleRate,numberOfChannels:2,getChannelData:i=>i?right:left});
+assert(Math.abs(mono.stereoCorrelation-1)<1e-9&&Math.abs(mono.monoFoldDb)<1e-9,"mono reference");
+assert(anti.stereoCorrelation<-.999&&anti.monoFoldDb<=-100,"opposite phase reference");
+assert(Math.abs(mono.approxMonoBandShares.reduce((a,b)=>a+b,0)-1)<1e-9,"band shares");
+return "stereo and spectral reference: PASS";
+`);console.log(stereoTest(assert));
+
+const capturedScenesTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air"};const s={tick:15,scenePlan:{drum:take.pat.d,jumps:[{at:0,tick:0}]}};
+assert(recordSceneJump(s,take.pat,64*16),"capture jump");
+take.scenePlan=s.scenePlan;
+const ticks=sceneTimeline(take);assert(ticks[15]===15&&ticks[16]===1024&&ticks.at(-1)===2047&&ticks.length===1040,"arrangement mapping");
+assert(!recordSceneJump(s,take.pat,0),"refuse oversized repeat");
+assert(validScenePlan({drum:take.pat.d,jumps:[{at:0,tick:1}]},take.pat)===null,"reject unaligned import");
+assert(validScenePlan({drum:"basic",jumps:[{at:0,tick:0}]},take.pat)===null,"reject incompatible import");
+restoreSession(take);assert(JSON.stringify(session().scenePlan)===JSON.stringify(take.scenePlan),"capture survives session round trip");
+const bytes=midiBytes(take);assert(bytes.length>22&&new DataView(bytes.buffer).getUint32(18)===bytes.length-22,"captured arrangement MIDI");
+return "scene capture and export timeline: PASS";
+`);console.log(capturedScenesTest(assert));
+const lockTest=new Function("assert",extract("function styleRespectsLocks(","function applyMood(")+`
+const pat={d:"a",b:"b",k:"c",p:"d"},other={...pat,k:"new"};
+assert(!styleRespectsLocks(other,pat,lane=>lane==="keys"),"locked key pattern");
+assert(styleRespectsLocks(other,pat,lane=>lane==="bass"),"unlocked key pattern");
+return "style lock compatibility: PASS";
+`);console.log(lockTest(assert));
+
+const nativeOfflineTest=new Function("assert",`
+const original={},events=[];let active=original;
+const window={OfflineAudioContext:class {constructor(channels,length,rate){this.channels=channels;this.length=length;this.rate=rate;}}};
+const Tone={getContext:()=>active,setContext:x=>{active=x;},OfflineContext:class{constructor(raw){this.raw=raw;}render(){events.push("render");return Promise.resolve(this.raw);}}};
+`+extract("async function renderNativeOffline(","async function exportWAV(")+`
+return (async()=>{
+const raw=await renderNativeOffline(async ctx=>{assert(active===ctx,"offline context owns scheduling");events.push("schedule");},.1,2,44100);
+assert(raw.length===4410&&raw.channels===2&&active===original&&events.join()==="schedule,render","native offline restoration");
+let rejected=false;try{await renderNativeOffline(async()=>{throw Error("injected");},.1,2,44100);}catch(e){rejected=e.message==="injected";}
+assert(rejected&&active===original,"restore live context on rejected scheduling");
+return "native offline context: PASS";
+})();
+`);console.log(await nativeOfflineTest(assert));

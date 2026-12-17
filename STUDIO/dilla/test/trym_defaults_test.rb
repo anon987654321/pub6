@@ -9,7 +9,7 @@ require "json"
 # number while the machine plays another), a boot style can name a pattern key
 # the tables do not carry (silence rather than a wrong note), and the master
 # chain can drift into randomized saturation that reads as unusable. Boot
-# selects a random playable style, so the panel contract is now sync-driven:
+# selects a fixed playable style, so the panel contract is now sync-driven:
 # every control is written from engine state at boot and mapped back on input.
 #
 # This reads the source as text and asserts they agree. It never runs
@@ -28,10 +28,10 @@ class TestTrymDefaults < Minitest::Test
   # The controls whose markup default must equal the engine's boot default.
   CONTROLS = %w[bpm pocket swing drive tape comp width reverb delay filter wobble vinyl crackle].freeze
 
-  def js = @js ||= File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")
-  def html = @html ||= File.read(HTML)
-  def tone = @tone ||= File.read(TONE)
-  def css = @css ||= File.read(CSS)
+  def js = @js ||= File.read(JS, encoding: "UTF-8").sub(/<script id="tone-vendor">.*?<\/script>/m, "")
+  def html = @html ||= File.read(HTML, encoding: "UTF-8")
+  def tone = @tone ||= File.read(TONE, encoding: "UTF-8")
+  def css = @css ||= File.read(CSS, encoding: "UTF-8")
   def dilla_data = @dilla_data ||= JSON.parse(File.read(DILLA_DATA))
 
   def test_panel_controls_are_driven_by_engine_state_and_mapped_back
@@ -107,7 +107,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "kick:Tone.mtof(24+Number(kit.kick.tune))"
     assert_includes js, 'const httpPage=location.protocol==="http:"||location.protocol==="https:";'
     assert_match(/const trymAudioProfileReady=!httpPage\|\|location\.origin==="null"\s*\?Promise\.resolve\(\)/, js)
-    assert_includes js, 'if((!httpPage||location.origin==="null")&&!fileClockConfigured)'
+    assert_includes js, 'if(!audioClockConfigured||st_.audioReset)'
     assert_includes js, 'Tone.setContext(new Tone.Context({context:native,clockSource:"timeout",lookAhead:.15,updateInterval:.025}));'
   end
 
@@ -201,8 +201,8 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "synths.snare.triggerAttackRelease(hitGate(eighth),rt,vl)"
     assert_includes js, "synths.clap.triggerAttackRelease(hitGate(sixteenthDuration),rt,vl)"
     assert_includes js, "synths.snareRng.triggerAttackRelease(pitch.snareRing*pitchShift,hitGate(sixteenthDuration),rt,vl*0.5)"
-    assert_includes js, "synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06)),rt,vl)"
-    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth),rt,vl)"
+    assert_includes js, "synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06))*"
+    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth)*"
     assert_includes js, %q{function createDrumBank(ctx,profile,connect,machine="tr808")}
     assert_includes js, "...createDrumRouter(Tone.getContext().rawContext,p,Tone.connect,patches.drumMachine"
   end
@@ -566,10 +566,12 @@ end
 class TestTrymPlaybackRecovery < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   JS = File.join(ROOT, "dilla", "trym", "trym.html")
+  HTML = JS
   CSS = JS
 
-  def js = File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")
-  def css = File.read(CSS)
+  def html = File.read(HTML, encoding: "UTF-8")
+  def js = File.read(JS, encoding: "UTF-8").sub(/<script id="tone-vendor">.*?<\/script>/m, "")
+  def css = File.read(CSS, encoding: "UTF-8")
 
   def test_missing_tone_asset_reports_failure_and_disables_controls
     assert_includes js, 'if (!window.Tone)'
@@ -593,7 +595,7 @@ class TestTrymPlaybackRecovery < Minitest::Test
   end
 
   def test_reverb_failure_stays_bypassed_after_later_fx_updates
-    assert_includes js, "graph.ready.then(ok=>{reverbReady=ok;applyFX();}).catch("
+    assert_includes js, "graph.ready.then(ok=>{if(liveGraph!==graph)return;reverbReady=ok;if(Tone.getContext().rawContext===context)applyFX();}).catch("
     assert_includes js, "if(fxRev)fxRev.wet.value=reverbReady?1:0;"
     assert_includes js, "if(!reverbReady&&revSend)revSend.gain.value=0;"
   end
