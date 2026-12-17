@@ -445,7 +445,11 @@ module Studio
           exit 0
         end
 
-        adopt_subject_segments(options)
+        begin
+          adopt_subject_segments(options)
+        rescue ArgumentError => e
+          abort "promo: #{e.message}"
+        end
         abort_unless_renderable!(options)
 
         report_render(options)
