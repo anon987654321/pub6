@@ -2,6 +2,8 @@
 
 # Shared auth routes — instance_eval from each app's config/routes.rb
 
+get "account/delete", to: "account_settings#deletion", as: :account_deletion
+
 resource :account, only: %i[show destroy], controller: "account_settings" do
   get :keep, on: :member
   post :keep, on: :member, action: :cancel_deletion

@@ -18,6 +18,13 @@ nb:
     feedback: "Gi tilbakemelding"
     updated_on_html: Sist oppdatert %{date}
     related_pages: Andre juridiske sider
+    deletion_page:
+      heading: Slett kontoen din
+      intro: Be om sletting av %{app}-kontoen din og tilhørende personopplysninger.
+      steps: Logg inn, åpne kontoinnstillingene og velg Slett konto. Bekreft forespørselen. Du blir logget ut.
+      timing: Kontotilgangen opphører når du ber om sletting. Planlagt sletting skjer etter en angrefrist på 30 dager. Enkelte opplysninger kan beholdes når loven krever det. Se personvernerklæringen.
+      account: Åpne kontoinnstillingene
+      help: Kontakt oss hvis du ikke får logget inn og trenger hjelp med å slette kontoen.
     cookies_page:
       # A soft hyphen at the compound joint: at display size on a phone the
       # word is wider than the column and would otherwise break at any letter.

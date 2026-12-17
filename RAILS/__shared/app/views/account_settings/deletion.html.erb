@@ -1,0 +1,12 @@
+<% content_for :title, t("legal.deletion_page.heading") %>
+<% app = { "brgen" => "Brgen", "amber" => "Amber", "bsdports" => "BSDports" }.fetch(legal_app_key, legal_app_key) %>
+<article class="legal_prose">
+  <%= tag.h1 t("legal.deletion_page.heading") %>
+  <%= tag.p t("legal.deletion_page.intro", app: app) %>
+  <%= tag.p t("legal.deletion_page.steps") %>
+  <%= tag.p t("legal.deletion_page.timing") %>
+  <%= tag.p link_to(t("legal.deletion_page.account"), account_path) %>
+  <%= tag.p link_to(t("legal.privacy"), privacy_path) %>
+  <%= tag.p t("legal.deletion_page.help") %>
+  <%= tag.p mail_to(legal_contact_email) %>
+</article>
