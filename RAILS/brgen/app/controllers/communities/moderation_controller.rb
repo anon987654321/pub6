@@ -7,6 +7,7 @@
 # the queue from the posts and comments that belong here rather than
 # denormalising a column that would then need backfilling and keeping true.
 class Communities::ModerationController < ApplicationController
+  include CommunityScoped
   before_action :require_user_session
   before_action :set_community
   before_action :require_moderator!
@@ -27,9 +28,6 @@ class Communities::ModerationController < ApplicationController
 
   private
 
-  def set_community
-    @community = Community.find(params[:community_id])
-  end
 
   def require_moderator!
     return if @community.moderator?(Current.user) || @community.owner?(Current.user)

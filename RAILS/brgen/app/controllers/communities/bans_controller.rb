@@ -4,6 +4,7 @@
 # the rule here — any moderator can lift any ban, because a mod team that cannot
 # undo each other's mistakes escalates every disagreement to the owner.
 class Communities::BansController < ApplicationController
+  include CommunityScoped
   before_action :require_user_session
   before_action :set_community
   before_action :require_moderator!
@@ -78,9 +79,6 @@ class Communities::BansController < ApplicationController
     days.positive? ? days.days.from_now : nil
   end
 
-  def set_community
-    @community = Community.find(params[:community_id])
-  end
 
   def require_moderator!
     return if @community.moderator?(Current.user) || @community.owner?(Current.user)
