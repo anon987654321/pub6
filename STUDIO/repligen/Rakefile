@@ -18,6 +18,17 @@ end
 
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
+  repo_root = File.expand_path("..", STUDIO_ROOT)
+  if File.exist?(File.join(repo_root, ".git"))
+    tracked, error, status = Open3.capture3("git", "-C", repo_root, "ls-files", "-z", "--", "STUDIO/selfie/lora")
+    raise "cannot inspect private-data tracking: #{error}" unless status.success?
+    private_paths = tracked.split("\0").select do |path|
+      path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/(?:sources|references|dataset|evaluation|weights|evidence|\.cache|out)/}) ||
+        path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/(?:subject\.env|consent\.yml|ledger\.jsonl|replicate_training\.json)\z}) ||
+        path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/.*\.(?:jpe?g|png|webp|mp4|mov)\z}i)
+    end
+    raise "private subject data is tracked (#{private_paths.length} files)" unless private_paths.empty?
+  end
   require_relative "doctor"
   valid, detail = Studio::Doctor.root_layout(STUDIO_ROOT)
   raise "STUDIO root boundary failed: #{detail}" unless valid

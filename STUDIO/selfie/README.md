@@ -588,7 +588,7 @@ selected a total spend ceiling for this batch, training may be started. The
 required spend argument is an explicit ceiling, not a price estimate:
 
 ```sh
-ruby STUDIO/selfie/train.rb --all --approve-spend-usd 5.00
+ruby STUDIO/selfie/train.rb --subject johann --subject ragnhild --approve-spend-usd 5.00
 ```
 
 Replace `5.00` with the actual total USD ceiling explicitly approved for the
@@ -609,7 +609,7 @@ The private contact sheet and report are written below
 the subject's private likeness-review cache. Repeat for Johann and Ragnhild.
 Only after the person is recognisable in every candidate should the exact
 immutable model version be entered in that subject's local
-`subject.env` as `LIKELINESS_REVIEWED_VERSION`.
+`subject.env` as `LIKELINESS_REVIEWED_VERSION`. Also set `LIKELINESS_REVIEWED_RECEIPT_SHA256` to the review command’s reported `review_receipt_sha256`. A new receipt, changed image, expired review or different inference profile needs explicit approval.
 
 The four-image final batch is a separate operation. Selfie generation is
 append-only: no prior portrait, graded still, film or sidecar is replaced or

@@ -218,10 +218,9 @@ module Studio
         if lora
           raise "merethe: ambiguous legacy wenche-flux model; verify training provenance before use" if @subject == "merethe" && model.split(":").first.end_with?("/wenche-flux")
           reviewed_version = subject_env["LIKELINESS_REVIEWED_VERSION"].to_s.strip
-          unless reviewed_version == model
-            unless @allow_unreviewed_likeness && candidate_review_directory?
-              raise "LoRA likeness is not approved for #{@subject}: compare full-size training samples with approved subject references, then set LIKELINESS_REVIEWED_VERSION to the exact pinned version in private subject.env (#{model})"
-            end
+          unless @allow_unreviewed_likeness && candidate_review_directory?
+            raise "LoRA likeness is not approved for #{@subject}: set LIKELINESS_REVIEWED_VERSION after full-size holdout review" unless reviewed_version == model
+            verify_lora_approval!
           end
         end
         return model if @validated_still_model == model
@@ -359,6 +358,14 @@ module Studio
       end
       private :candidate_review_directory?
 
+      def verify_lora_approval!
+        require_relative "quality"
+        result = Studio::Lora::Quality.approval_status(subject: @subject, root: File.dirname(@subject_directory), profile: @inference_profile)
+        unless result["state"] == "CURRENT" && result["provenance"] == "PROVENANCE_INTACT"
+          raise "LoRA likeness review is not current for #{@subject}: #{result["state"]}; approve the exact private review receipt"
+        end
+      end
+
       def authorize_subject!
         Studio::Lora::Consent.require!(
           subject: @subject, subject_directory: @subject_directory, action: :generation
@@ -470,11 +477,8 @@ module Studio
         end
       end
 
-      # STUDIO must render on Replicate, and must not stop for want of a credit.
-      # Try the chosen engine, then the catalogue's fallback chain, which ends in
-      # Replicate's free tier. Each engine gets the input shape it declares; a
-      # reference model is handed the subject's own photographs, a text model
-      # only the prompt, and the subject's LoRA its trained version.
+      # Render only the selected and preflighted engine. A different model is
+      # a separate experiment, never an automatic paid fallback.
       def render_with_fallback(words, timeout: 600, seed: nil)
         chain = render_chain
         failures = []
@@ -486,7 +490,7 @@ module Studio
             output = client.predict(model, input, timeout:)
             @last_capture_model = model
             # Never persist uploaded reference URLs, tokens, or arbitrary provider inputs.
-            allowed = %w[prompt model aspect_ratio resolution size num_inference_steps guidance_scale guidance lora_scale seed go_fast output_format output_quality]
+            allowed = %w[prompt model aspect_ratio resolution size num_inference_steps guidance_scale guidance lora_scale seed go_fast output_format output_quality thinking_level mode]
             @last_capture_input = input.transform_keys(&:to_s).select { |key, value| allowed.include?(key) && (value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false) }
             return output
           rescue StandardError => error
@@ -498,18 +502,10 @@ module Studio
         raise "every engine failed: #{failures.join('; ')}"
       end
 
-      # The chain to try, with the reference engines removed when the subject has
-      # no reference photographs — otherwise every render would spend three
-      # failures before reaching an engine that can actually run.
+      # Keep one engine per prediction for reproducible comparison.
       def render_chain
-        # A selected engine is an experiment, not permission to buy a different result.
-        return [engine] if @engine || engine == "$subject_lora"
-
-        chain = Studio::ReplicateClient::Models.chain_for(engine)
-        # A person must never silently become a generic text-generated face.
-        return chain.select { |name| reference_engine?(name) } if reference_engine?(engine)
-
-        chain.reject { |name| reference_engine?(name) || name == "$subject_lora" }
+        # A paid portrait is tied to its preflighted engine. No substitution.
+        [engine]
       end
 
       def reference_engine?(name)
@@ -838,7 +834,7 @@ module Studio
         raise "subject.env must not be hard-linked" unless stat.nlink == 1
         raise "subject.env exceeds 64 KB" if stat.size > 65_536
 
-        allowed = %w[SUBJECT MODEL TRIGGER DESCRIPTOR REPLICATE_DESTINATION REPLICATE_MODEL LIKELINESS_REVIEWED_VERSION]
+        allowed = %w[SUBJECT MODEL TRIGGER DESCRIPTOR REPLICATE_DESTINATION REPLICATE_MODEL LIKELINESS_REVIEWED_VERSION LIKELINESS_REVIEWED_RECEIPT_SHA256]
         File.foreach(path).each_with_object({}) do |line, env|
           stripped = line.strip
           next if stripped.empty? || stripped.start_with?("#")

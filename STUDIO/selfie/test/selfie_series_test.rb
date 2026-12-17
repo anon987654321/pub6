@@ -132,6 +132,8 @@ class TestSelfieSeries < Minitest::Test
       end
       alias_method :still_model_without_stub, :still_model
       define_method(:still_model) { "owner/model:version-123" }
+      alias_method :verify_lora_approval_without_stub, :verify_lora_approval!
+      define_method(:verify_lora_approval!) { true }
       alias_method :subject_env_without_stub, :subject_env
       define_method(:subject_env) { { "LIKELINESS_REVIEWED_VERSION" => "owner/model:version-123" } }
     end
@@ -145,6 +147,9 @@ class TestSelfieSeries < Minitest::Test
       remove_method(:still_model)
       alias_method :still_model, :still_model_without_stub
       remove_method(:still_model_without_stub)
+      remove_method(:verify_lora_approval!)
+      alias_method :verify_lora_approval!, :verify_lora_approval_without_stub
+      remove_method(:verify_lora_approval_without_stub)
       remove_method(:subject_env)
       alias_method :subject_env, :subject_env_without_stub
       remove_method(:subject_env_without_stub)

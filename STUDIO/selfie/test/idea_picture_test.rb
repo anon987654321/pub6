@@ -303,6 +303,14 @@ class TestIdeaPictureOutput < Minitest::Test
 
       seedream = picture.send(:reference_input, "portrait", "bytedance/seedream-5-lite")
       assert_equal "2K", seedream.fetch("size")
+
+      banana = picture.send(:reference_input, "portrait", "google/nano-banana-3")
+      assert_equal "high", banana.fetch("thinking_level")
+      assert_equal "2K", banana.fetch("resolution")
+      flux = picture.send(:reference_input, "portrait", "black-forest-labs/flux-3.1-image")
+      assert_equal "2MP", flux.fetch("resolution")
+      assert_equal "quality", flux.fetch("mode")
+      assert_equal ["https://files.replicate.delivery/probe.jpg"], flux.fetch("images")
     end
   end
 
@@ -366,6 +374,9 @@ class TestIdeaPictureOutput < Minitest::Test
         "REPLICATE_MODEL=owner/model:version-123\nLIKELINESS_REVIEWED_VERSION=owner/model:version-123\n",
         mode: "w", perm: 0o600
       )
+      references = File.join(subject_dir, "references")
+      FileUtils.mkdir_p(references, mode: 0o700)
+      File.write(File.join(references, "01.jpg"), "reference", perm: 0o600)
       seen = []
       client = Object.new
       client.define_singleton_method(:input_names) do |model|
@@ -532,20 +543,13 @@ class TestIdeaPictureOutput < Minitest::Test
 
   def test_validate_model_checks_that_the_private_provider_model_is_reachable
     Dir.mktmpdir do |dir|
-      manifest = File.join(dir, "replicate_training.json")
-      File.write(manifest, JSON.generate("version" => "owner/model:version-123"))
-      client = Object.new
-      seen = nil
-      client.define_singleton_method(:input_names) do |model|
-        seen = model
-        %w[prompt model aspect_ratio num_outputs guidance_scale num_inference_steps output_format output_quality go_fast lora_scale]
-      end
-      picture = Studio::Visual::IdeaPicture.new(
-        subject: "probe", client:, directory: dir, model_manifest: manifest
+      picture, calls, _env, version = build_lora_only_picture(
+        dir, env_contents: "MODEL=probe\nTRIGGER=probe\nLIKELINESS_REVIEWED_VERSION=owner/model:version-123\n"
       )
-
-      assert_equal "owner/model:version-123", picture.validate_model!
-      assert_equal "owner/model:version-123", seen
+      picture.stub(:verify_lora_approval!, true) do
+        assert_equal version, picture.validate_model!
+      end
+      assert_equal [version], calls
     end
   end
 
@@ -563,7 +567,11 @@ class TestIdeaPictureOutput < Minitest::Test
       approved, approved_calls, = build_lora_only_picture(
         dir, env_contents: "MODEL=probe\nTRIGGER=probe\nLIKELINESS_REVIEWED_VERSION=#{version}\n"
       )
-      assert_equal version, approved.validate_model!
+      assert_raises(RuntimeError) { approved.validate_model! }
+      assert_empty approved_calls, "a version alone is not an approval"
+      approved.stub(:verify_lora_approval!, true) do
+        assert_equal version, approved.validate_model!
+      end
       assert_equal [version], approved_calls
     end
   end

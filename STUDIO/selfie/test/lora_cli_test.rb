@@ -30,6 +30,14 @@ class TestStudioLoraCli < Minitest::Test
     assert_equal ["--subject", "ragnhild", "--json"], seen
   end
 
+  def test_readiness_command_delegates_to_read_only_quality
+    seen = nil
+    CLI.stub(:quality_command, ->(arguments) { seen = arguments; 0 }) do
+      assert_equal 0, CLI.run_flags(["readiness", "--subject", "johann", "--json"])
+    end
+    assert_equal ["--subject", "johann", "--json"], seen
+  end
+
   def test_training_command_delegates_to_the_local_runner
     seen = nil
     status = CLI.stub(:train_command, ->(arguments) { seen = arguments; 0 }) do

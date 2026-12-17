@@ -284,15 +284,21 @@ module Studio
 
       def approval_status(subject:, root: ROOT, today: Date.today, profile: default_profile)
         name = subject.to_s
+        raise Error, "invalid subject name" unless SUBJECT_NAME.match?(name)
         subject_directory = File.join(File.expand_path(root), name)
         env_path = File.join(subject_directory, "subject.env")
-        approved = if File.file?(env_path) && !File.symlink?(env_path)
-                     File.readlines(env_path, chomp: true).filter_map do |line|
-                       match = /\ALIKELINESS_REVIEWED_VERSION=(.*)\z/.match(line.strip)
-                       match && match[1].strip.gsub(/\A["']|["']\z/, "")
-                     end.last
-                   end
-        receipt = latest_review_receipt(subject_directory)
+        return { "state" => "NEVER_REVIEWED" } unless File.file?(env_path) && !File.symlink?(env_path)
+
+        stat = File.lstat(env_path)
+        return { "state" => "UNKNOWN" } unless stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero? && stat.size <= 65_536
+
+        approval = File.readlines(env_path, chomp: true).filter_map do |line|
+          match = /\A(LIKELINESS_REVIEWED_VERSION|LIKELINESS_REVIEWED_RECEIPT_SHA256)=(.*)\z/.match(line.strip)
+          [match[1], match[2].strip.gsub(/\A["']|["']\z/, "")] if match
+        end.to_h
+        approved = approval["LIKELINESS_REVIEWED_VERSION"]
+        digest = approval["LIKELINESS_REVIEWED_RECEIPT_SHA256"]
+        receipt = approval_receipt(subject_directory, digest)
         state = approval_state(
           approved_version: approved,
           receipt: receipt,
@@ -300,14 +306,62 @@ module Studio
           max_age_days: STANDARD.fetch("review").fetch("approval_max_age_days"),
           today: today
         )
+        provenance = provenance_check(receipt).fetch("state")
+        if state == "CURRENT"
+          consent = Consent.validate(subject: name, subject_directory: subject_directory, action: :likeness_review, required_sources: ["evaluation_photographs"])
+          state = "UNREVIEWED_VERSION" unless consent["valid"] == true && provenance == "PROVENANCE_INTACT"
+        end
         {
           "state" => state,
           "approved_version" => approved,
           "receipt_profile" => receipt && receipt["inference_profile"],
           "receipt_date" => receipt && receipt["reviewed_at"]&.iso8601,
+          "provenance" => provenance,
         }
-      rescue SystemCallError, IOError
+      rescue Error, SystemCallError, IOError
         { "state" => "UNKNOWN" }
+      end
+
+      # Human approval names the exact receipt bytes, not whichever candidate
+      # happens to have been generated most recently.
+      def approval_receipt(subject_directory, digest)
+        return unless digest.to_s.match?(/\A[0-9a-f]{64}\z/)
+
+        cache = File.join(subject_directory, ".cache")
+        secure_directory!(subject_directory, "subject directory")
+        secure_directory!(cache, "private review cache")
+        %w[likeness-review reviews].each do |kind|
+          root = File.join(cache, kind)
+          next unless File.directory?(root) && !File.symlink?(root)
+
+          secure_directory!(root, "private review directory")
+          Dir.children(root).sort.each do |stamp|
+            next unless stamp.match?(/\A\d{14,20}(?:[-_][A-Za-z0-9_-]+)?\z/)
+
+            directory = File.join(root, stamp)
+            next unless File.directory?(directory) && !File.symlink?(directory)
+            secure_directory!(directory, "private review receipt directory")
+            path = File.join(directory, "review.json")
+            next unless File.file?(path) && !File.symlink?(path)
+
+            stat = File.lstat(path)
+            next unless stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero? && stat.size <= 1_048_576
+            next unless Digest::SHA256.file(path).hexdigest == digest
+
+            data = JSON.parse(File.read(path, encoding: "UTF-8"))
+            next unless data["schema"] == "studio.lora.review.v1" && data["subject"] == File.basename(subject_directory)
+            next unless data["consent_valid"] == true && data["review_consent_valid"] == true
+            next unless data.dig("evaluation_set", "disjoint_from_training") == true
+            rows = Array(data["images"])
+            next unless rows.count { |row| row["role"] == "HOLDOUT_REFERENCE" } >= STANDARD.fetch("review").fetch("min_evaluation_images")
+            next unless rows.count { |row| %w[CANDIDATE FINAL].include?(row["role"]) } >= STANDARD.fetch("review").fetch("candidate_render_count")
+
+            return review_receipt_entry(root, stamp)
+          end
+        end
+        nil
+      rescue Error, JSON::ParserError, SystemCallError, IOError
+        nil
       end
 
       # The newest likeness-review receipt, from either the candidate or the
