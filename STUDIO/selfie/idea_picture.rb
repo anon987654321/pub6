@@ -215,7 +215,8 @@ module Studio
         model = engine
         lora = @lora_only || model == "$subject_lora"
         model = still_model if model == "$subject_lora"
-        if @lora_only
+        if lora
+          raise "merethe: ambiguous legacy wenche-flux model; verify training provenance before use" if @subject == "merethe" && model.split(":").first.end_with?("/wenche-flux")
           reviewed_version = subject_env["LIKELINESS_REVIEWED_VERSION"].to_s.strip
           unless reviewed_version == model
             unless @allow_unreviewed_likeness && candidate_review_directory?
@@ -225,10 +226,18 @@ module Studio
         end
         return model if @validated_still_model == model
 
+        if reference_engine?(engine) && !references_available?
+          raise "no approved reference photographs for #{@subject}"
+        end
+
         names = client.input_names(model).map(&:to_s)
         raise "Replicate model is unavailable or has no readable input schema: #{model}" if names.empty?
 
         required = lora ? %w[prompt model num_inference_steps guidance_scale] : %w[prompt]
+        if reference_engine?(engine)
+          reference_keys = Studio::ReplicateClient::Models.inputs_for(engine) & %w[image_input images input_images input_image subject_reference]
+          raise "Replicate reference schema changed for #{model}" if (reference_keys & names).empty?
+        end
         missing = required - names
         if missing.any?
           label = lora ? "FLUX inference inputs" : "still inputs"
@@ -493,12 +502,14 @@ module Studio
       # no reference photographs — otherwise every render would spend three
       # failures before reaching an engine that can actually run.
       def render_chain
-        return ["$subject_lora"] if engine == "$subject_lora"
+        # A selected engine is an experiment, not permission to buy a different result.
+        return [engine] if @engine || engine == "$subject_lora"
 
         chain = Studio::ReplicateClient::Models.chain_for(engine)
-        return chain if references_available?
+        # A person must never silently become a generic text-generated face.
+        return chain.select { |name| reference_engine?(name) } if reference_engine?(engine)
 
-        chain.reject { |name| reference_engine?(name) }
+        chain.reject { |name| reference_engine?(name) || name == "$subject_lora" }
       end
 
       def reference_engine?(name)
@@ -585,7 +596,9 @@ module Studio
         desired["size"] = sizing if allowed.include?("size")
         desired["output_format"] = "jpg" if allowed.include?("output_format")
         desired["output_quality"] = 95 if allowed.include?("output_quality")
-        desired
+        desired["thinking_level"] = "high" if allowed.include?("thinking_level")
+        desired["mode"] = "quality" if engine_name == "black-forest-labs/flux-3.1-image"
+        desired.select { |key, _| allowed.include?(key) }
       end
 
       # Each provider names its output size in its own vocabulary, and a value
@@ -593,7 +606,11 @@ module Studio
       # target; flux-2-flex counts megapixels instead (2048px cap, 2 MP
       # recommended by its own schema).
       def output_sizing(engine_name)
-        engine_name == "black-forest-labs/flux-2-flex" ? "2 MP" : "2K"
+        case engine_name
+        when "black-forest-labs/flux-2-flex" then "2 MP"
+        when "black-forest-labs/flux-3.1-image" then "2MP"
+        else "2K"
+        end
       end
 
       # A text model has only the prompt; the descriptor carries what likeness it

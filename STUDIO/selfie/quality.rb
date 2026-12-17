@@ -277,10 +277,12 @@ module Studio
         return "STALE_PROFILE" if receipt["inference_profile"].to_s != current_profile.to_s
 
         age = (today - receipt["reviewed_at"]).to_i
+        return "UNREVIEWED_VERSION" if age.negative? || approved_version.to_s.empty?
+
         age > max_age_days ? "STALE_AGE" : "CURRENT"
       end
 
-      def approval_status(subject:, root: ROOT, today: Date.today)
+      def approval_status(subject:, root: ROOT, today: Date.today, profile: default_profile)
         name = subject.to_s
         subject_directory = File.join(File.expand_path(root), name)
         env_path = File.join(subject_directory, "subject.env")
@@ -294,7 +296,7 @@ module Studio
         state = approval_state(
           approved_version: approved,
           receipt: receipt,
-          current_profile: default_profile,
+          current_profile: profile,
           max_age_days: STANDARD.fetch("review").fetch("approval_max_age_days"),
           today: today
         )

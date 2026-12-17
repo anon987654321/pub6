@@ -542,6 +542,14 @@ files in place and reports their recovery path. The report is written to the ign
 \`.cache/prepare_report.json\`. The target is 12–18 images, in line with the
 trainer's dataset guidance.
 
+## Model selection and training readiness
+
+The default remains a baseline, not a measured winner. Compare Nano Banana 3, FLUX 3.1 Image, GPT Image 2 and the existing approved LoRA on the same private reference set, independent holdouts and three matched sittings. Explicit engine selection never silently falls back. The newer FLUX 3 Klein Base trainer returns a separate adapter rather than a FLUX.1 model pin; it requires a new training and inference adapter before production use. Do not apply FLUX.1 parameters to FLUX 3.
+
+Sources (verified 2026-12-17): [Nano Banana 3](https://replicate.com/google/nano-banana-3/readme), [FLUX 3.1](https://replicate.com/black-forest-labs/flux-3.1-image/readme), [FLUX 3 Klein](https://github.com/black-forest-labs/flux-3-image-klein), [SimpleTuner recipe](https://github.com/bghira/SimpleTuner/blob/main/documentation/quickstart/FLUX3_IMAGE.md), [Replicate trainer](https://replicate.com/simpletuner/flux-3-klein-image), [identity benchmark](https://arxiv.org/abs/2609.04151), [holistic identity](https://arxiv.org/abs/2607.25622). Research claims are hypotheses until reproduced on our private holdouts. Review face geometry, expression, hair, body cues, scene adherence and realism; compare untouched full-size captures before grading. Never approve a likeness on a metric alone.
+
+Run `ruby STUDIO/selfie/lora.rb readiness --json` first. Select only ready subjects with repeated `--subject NAME` flags. Credit is not spending authorization; choose an explicit ceiling per batch. Keep private assets outside Git; back up local data before pulling the privacy cleanup.
+
 ## Training plan — shared with Johann and Ragnhild
 
 All three identities use one Replicate trainer and one canonical contract:

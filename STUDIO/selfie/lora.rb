@@ -224,7 +224,7 @@ module Studio
       def run_flags(argv)
         case argv.first
         when "validate" then validate_with_flags(argv.drop(1))
-        when "quality" then quality_command(argv.drop(1))
+        when "quality", "readiness" then quality_command(argv.drop(1))
         when "review" then review_command(argv.drop(1))
         when "recover"
           puts JSON.pretty_generate(recovery_command(argv.drop(1)))
@@ -366,7 +366,7 @@ module Studio
             ruby STUDIO/selfie/lora.rb recover         dry-run local source recovery from ../pub4
             ruby STUDIO/selfie/lora.rb recover --apply  copy only after private rights preflight
             ruby STUDIO/selfie/lora.rb validate --json  read-only training and consent audit
-            ruby STUDIO/selfie/lora.rb quality --json   read-only photography/profile/holdout audit
+            ruby STUDIO/selfie/lora.rb readiness --json  read-only photography/profile/holdout audit
             ruby STUDIO/selfie/lora.rb review --subject NAME
                                                        review the latest series against independent holdouts
             ruby STUDIO/selfie/lora.rb photograph      create a photograph or animate a still

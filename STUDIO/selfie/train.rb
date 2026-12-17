@@ -397,6 +397,9 @@ module Studio
             raise Error, "#{subject}: REPLICATE_DESTINATION in private subject.env must be owner/model"
           end
 
+          if subject == "merethe" && destination.end_with?("/wenche-flux")
+            raise Error, "merethe: use a separately verified private destination; wenche-flux provenance is unresolved"
+          end
           destination
         end
 
@@ -742,15 +745,17 @@ module Studio
       module_function
 
       def run_cli(argv)
-        options = { subjects: SUBJECTS, timeout: DEFAULT_TIMEOUT, approve_spend_usd: nil }
+        options = { subjects: [], all: false, timeout: DEFAULT_TIMEOUT, approve_spend_usd: nil }
         OptionParser.new do |parser|
           parser.banner = "Usage: ruby STUDIO/selfie/train.rb [--all | --subject NAME] --approve-spend-usd USD [--timeout SECONDS]"
-          parser.on("--all", "preflight and train the declared batch sequentially") { options[:subjects] = SUBJECTS }
-          parser.on("--subject NAME", "train one subject after its full private preflight") { |value| options[:subjects] = [value] }
+          parser.on("--all", "preflight and train the declared batch sequentially") { options[:all] = true }
+          parser.on("--subject NAME", "train one subject after its full private preflight") { |value| options[:subjects] << value }
           parser.on("--approve-spend-usd USD", "required total spend ceiling for this batch") { |value| options[:approve_spend_usd] = value }
           parser.on("--timeout SECONDS", Integer, "maximum wait per training, further limited by the approved budget") { |value| options[:timeout] = value }
         end.parse!(argv)
 
+        raise Error, "choose --all or one or more --subject NAME flags" if options[:all] == options[:subjects].any?
+        options[:subjects] = SUBJECTS if options[:all]
         raise Error, "--approve-spend-usd is required before any paid training request" if options[:approve_spend_usd].to_s.strip.empty?
         result = Runner.new.run(
           subjects: options[:subjects], timeout: options[:timeout],

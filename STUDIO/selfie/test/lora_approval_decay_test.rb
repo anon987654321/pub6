@@ -52,6 +52,11 @@ class TestStudioLoraApprovalDecay < Minitest::Test
     assert_equal "UNREVIEWED_VERSION", decide(approved: "owner/model:abc", receipt: nil)
   end
 
+  def test_future_dated_receipt_cannot_authorize_generation
+    future = receipt(date: Today + 1)
+    assert_equal "UNREVIEWED_VERSION", decide(approved: "owner/model:abc", receipt: future)
+  end
+
   def test_age_boundary_is_inclusive_of_the_max_age
     boundary = receipt(date: Today - 90)
     assert_equal "CURRENT", decide(approved: "owner/model:abc", receipt: boundary)

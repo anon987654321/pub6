@@ -56,6 +56,14 @@ free_models:
 
 # Still photographs of a person. The selfie pipeline picks from here.
 text_to_image:
+  google/nano-banana-3:
+    likeness: reference
+    inputs: [prompt, image_input, aspect_ratio, resolution, output_format, thinking_level]
+    note: "Candidate verified against provider documentation 2026-12-17; not yet benchmarked on private holdouts."
+  black-forest-labs/flux-3.1-image:
+    likeness: reference
+    inputs: [prompt, images, aspect_ratio, resolution, mode]
+    note: "Candidate verified against provider documentation 2026-12-17; quality mode, up to ten references."
   google/nano-banana-2.1:
     likeness: reference
     inputs: [prompt, image_input, aspect_ratio, resolution, output_format]

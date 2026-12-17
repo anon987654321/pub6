@@ -487,3 +487,8 @@ STUDIO/selfie/PROMO_*.mp4
 STUDIO/selfie/PROMO_*.mov
 STUDIO/selfie/PROMO_*.webm
 STUDIO/selfie/PROMO_*.promo.json
+
+# Private evaluation and provider training receipts must never enter Git.
+STUDIO/selfie/lora/*/evaluation/
+STUDIO/selfie/lora/*/replicate_training.json
+STUDIO/selfie/lora/*/consent.*.yml

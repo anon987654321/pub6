@@ -1,4 +1,0 @@
-{
-  "version": "anon987654321/ragnhild-flux:85215cde08f397760199977df82ce49774f91d6894b6abf05f7d3b1875630481",
-  "notes": "2026-12-08 retrain: 700 steps, texture-free captions, soft-skin inference clause. Private manifest: weights/ragnhild/replicate_training.json."
-}
