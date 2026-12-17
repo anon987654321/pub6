@@ -20,11 +20,20 @@ module Master
       "over-deletion of behavior, accessibility or evidence; mark unresolved evidence inconclusive.".freeze
 
     ROSTER = YAML.safe_load_file(File.expand_path("../../data/council_personas.yml", __dir__)).freeze
-    PERSONAS = ROSTER.fetch("personas").to_h { |entry| [entry.fetch("name"), entry] }.freeze
-    VOICE_PROFILES = ROSTER.fetch("voice_profiles").freeze
-    unless PERSONAS.size == ROSTER.fetch("personas").size && PERSONAS.keys.sort == VOICE_PROFILES.keys.sort
+    DEFAULT_PERSONAS = YAML.safe_load_file(File.expand_path("../../data/council_default_personas.yml", __dir__)).freeze
+    REGISTERED_PERSONAS = ROSTER.fetch("personas").to_h { |entry| [entry.fetch("name"), entry] }.freeze
+    REGISTERED_VOICES = ROSTER.fetch("voice_profiles").freeze
+    unless REGISTERED_PERSONAS.size == ROSTER.fetch("personas").size && REGISTERED_PERSONAS.keys.sort == REGISTERED_VOICES.keys.sort
       raise ArgumentError, "council persona and voice registry mismatch"
     end
+    RESEARCHED_PERSONAS = DEFAULT_PERSONAS.to_h do |name, reference|
+      seat = REGISTERED_PERSONAS.fetch(name, { "name" => name, "role" => "Source-based reviewer" })
+      charge = [seat["prompt"], reference.fetch("prompt"),
+                "Public source: #{reference.fetch('source')}. Apply its methods without impersonation or claimed endorsement."]
+      [name, seat.merge("prompt" => charge.compact.join(" "))]
+    end.freeze
+    PERSONAS = REGISTERED_PERSONAS.merge(RESEARCHED_PERSONAS).freeze
+    VOICE_PROFILES = PERSONAS.keys.to_h { |name| [name, REGISTERED_VOICES.fetch(name, REGISTERED_VOICES.fetch("Skeptic"))] }.freeze
 
     module_function
 
@@ -56,7 +65,7 @@ module Master
                else
                  ["QA Engineer", "Maintainer", "Pragmatist"]
                end
-      core + domain
+      (core + domain + DEFAULT_PERSONAS.keys).uniq
     end
 
     # Personas advise; the existing independent ballots own admission.
@@ -73,7 +82,7 @@ module Master
                            specialists: models, distinct_models: models.values.uniq.size).id
       review = { review_run: run, specialists: models, distinct_models: models.values.uniq.size,
                  proposals: {}, critiques: [{}], critique_proposals: {}, complete: false }
-      expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (deadline || roster_deadline(seats))
+      expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (deadline || roster_deadline(seats, names.size))
       begin
         roster_proposals(members, review, task, constitution, ledger, io, expires)
         roster_critiques(members, review, task, constitution, ledger, io, expires)
@@ -90,8 +99,10 @@ module Master
       review
     end
 
-    def roster_deadline(seats)
-      seats.any? { |seat| seat.label.start_with?("relay:") } ? RELAY_DEADLINE : ROSTER_DEADLINE
+    def roster_deadline(seats, size)
+      return RELAY_DEADLINE if seats.any? { |seat| seat.label.start_with?("relay:") }
+
+      [ROSTER_DEADLINE, size * 12].max
     end
 
     def roster_proposals(members, review, task, constitution, ledger, io, expires)

@@ -16,7 +16,8 @@ class TestCouncil < Minitest::Test
 
   def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
-    assert_equal Master::Council::ROSTER.fetch("personas").map { |entry| entry.fetch("name") }.sort, names.sort
+    registered = Master::Council::ROSTER.fetch("personas").map { |entry| entry.fetch("name") }
+    assert_equal (registered | Master::Council::DEFAULT_PERSONAS.keys).sort, names.sort
     assert_includes names, "Pixel Surgeon"
     assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
@@ -88,7 +89,8 @@ class TestCouncil < Minitest::Test
 
   def test_automatic_persona_review_is_bounded_and_domain_specific
     names = Master::Council.repair_personas("RAILS/brgen screenshot")
-    assert_equal 6, names.uniq.size
+    assert_equal names.uniq, names
+    assert_empty Master::Council::DEFAULT_PERSONAS.keys - names
     assert_includes names, "Typographer"
     assert_empty names - Master::Council::PERSONAS.keys
     refute_equal names, Master::Council.repair_personas("STUDIO/dilla audio")

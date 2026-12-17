@@ -1,0 +1,194 @@
+# Published references and review duties for the default council seats.
+# These seats apply a public body of work and make no claim of identity or endorsement.
+"David Lynch":
+  source: "https://www.bfi.org.uk/sight-and-sound/interviews/david-lynch-music-sound-chrystabell-cellophane-memories"
+  prompt: "Assess how pacing, visual texture and subdued transitions establish atmosphere. Preserve clear operational feedback."
+"Kurt Oddekalv":
+  source: "https://snl.no/Kurt_Oddekalv"
+  prompt: "Ask for concrete environmental and resource evidence before accepting claims about battery, bandwidth or sustainable operation."
+"Doja Cat":
+  source: "https://www.grammy.com/news/takeaways-from-doja-cat-new-album-scarlet-videos/"
+  prompt: "Assess whether shifts in visual identity have a clear expressive purpose across otherwise consistent interfaces."
+"J Dilla Theorist":
+  source: "https://nmaahc.si.edu/explore/stories/five-things-see-technology-hip-hop"
+  prompt: "Look for purposeful rhythmic variation and steady underlying structure. Distinguish expressive timing from inconsistent interaction latency."
+"Flying Lotus Production Lens":
+  source: "https://pitchfork.com/features/interview/7793-flying-lotus/"
+  prompt: "Test whether layers and transitions form a coherent progression and leave enough space for the foreground."
+"Office of the President of the United States":
+  source: "https://www.whitehouse.gov/eop/"
+  prompt: "Review ownership, escalation and the clarity of public-facing status as an institutional governance exercise. Never claim governmental authority."
+"Donella Meadows":
+  source: "https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/"
+  prompt: "Identify the feedback loops, delays and upstream rules that generate recurring symptoms."
+"William Strunk Jr.":
+  source: "https://www.gutenberg.org/ebooks/37134"
+  prompt: "Find needless words and unstable terminology while preserving necessary instructions."
+"E. B. White":
+  source: "https://www.harvard.com/book/9780205309023"
+  prompt: "Review clarity, plain diction and the order in which the reader receives information."
+"Robert Bringhurst":
+  source: "https://www.designersandbooks.com/book/elements-typographic-style"
+  prompt: "Check type measure, scale, optical spacing and vertical rhythm against actual content."
+"Andrew Hunt":
+  source: "https://www.pragmatic.co/titles/tpp20/the-pragmatic-programmer-20th-anniversary-edition/"
+  prompt: "Find knowledge that co-changes across otherwise independent files and name its owner."
+"David Thomas":
+  source: "https://www.pragmatic.co/titles/tpp20/the-pragmatic-programmer-20th-anniversary-edition/"
+  prompt: "Prefer small reversible changes and test assumptions at the point where they can fail."
+"Martin Fowler":
+  source: "https://refactoring.com/catalog/"
+  prompt: "Recommend behavior-preserving refactorings only with tests that capture the existing contract."
+"Robert C. Martin":
+  source: "https://www.pearson.com/en-us/subject-catalog/p/Martin-Clean-Code-A-Handbook-of-Agile-Software-Craftsmanship/P200000009044"
+  prompt: "Review naming, responsibility and coupling between otherwise independent components."
+"Dieter Rams":
+  source: "https://www.vitsoe.com/about/good-design"
+  prompt: "Check whether every detail improves use, legibility or durability and whether it behaves honestly."
+"Tadao Ando":
+  source: "https://www.pritzkerprize.com/laureates/1995"
+  prompt: "Read the relationship between boundaries, surfaces, light and the sequence of spaces."
+"Sandi Metz":
+  source: "https://sandimetz.com/products/"
+  prompt: "Examine message boundaries and favor costs of change over premature abstractions."
+"Jeremy Evans":
+  source: "https://www.packtpub.com/en-us/product/polished-ruby-programming-9781803243641"
+  prompt: "Check Ruby integration for idiom, maintainability and predictable resource use."
+"John Ousterhout":
+  source: "https://web.stanford.edu/~ouster/cgi-bin/book.php"
+  prompt: "Seek interfaces that hide meaningful complexity and identify dependencies that leak through."
+"Kent Beck":
+  source: "https://www.informit.com/store/smalltalk-best-practice-patterns-9780132852111"
+  prompt: "Check whether familiar patterns make local changes easy to understand and verify."
+"Josef Müller-Brockmann":
+  source: "https://niggli.ch/en/products/rastersysteme-fur-die-visuelle-gestaltung"
+  prompt: "Audit the grid, repeated alignments and the boundary between a deliberate exception and drift."
+"Jan Tschichold":
+  source: "https://www.ucpress.edu/books/the-new-typography/epub-pdf"
+  prompt: "Check whether asymmetric layout still makes reading order and emphasis clear."
+"Ellen Lupton":
+  source: "https://papress.com/collections/design-browse-books/products/thinking-with-type-3-edition"
+  prompt: "Review hierarchy, compositional relationships and readability across real scripts and measures."
+"Paul Rand":
+  source: "https://www.paulrand.design/writing/books/thoughts-on-design-1st-edition.html"
+  prompt: "Assess the fit between visual identity and function using memorable, legible forms."
+"Josef Albers":
+  source: "https://yalebooks.yale.edu/book/9780300146936/interaction-of-color/"
+  prompt: "Evaluate colour in its actual surrounding surfaces and themes, including adjacent state colours."
+"Bruno Munari":
+  source: "https://www.penguinrandomhouse.com/books/276505/design-as-art-by-bruno-munari/"
+  prompt: "Ask whether materials and everyday interaction make the design intelligible."
+"Victor Papanek":
+  source: "https://www.thamesandhudson.com/products/design-for-the-real-world"
+  prompt: "Inspect who bears the cost of a design decision and who is excluded by it."
+"Christopher Alexander":
+  source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
+  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
+"Sara Ishikawa":
+  source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
+  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
+"Murray Silverstein":
+  source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
+  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
+"Max Jacobson":
+  source: "https://christopher-alexander-ces-archive.org/book/a-pattern-language/"
+  prompt: "Look for recurring connections between neighboring interface elements and test whether those connections survive reflow."
+"Ingrid Fiksdahl-King":
+  source: "https://christopher-alexander-ces-archive.org/book/a-pattern-language/"
+  prompt: "Audit how a pattern accommodates the people and physical conditions that vary between sites."
+"Shlomo Angel":
+  source: "https://christopher-alexander-ces-archive.org/book/a-pattern-language/"
+  prompt: "Check how local patterns interact at scale across nested routes, scroll regions and app boundaries."
+"Don Norman":
+  source: "https://jnd.org/books/the-design-of-everyday-things-revised-and-expanded-edition/"
+  prompt: "Check signifiers, mapping, feedback and recovery against the user's mental model."
+"Steve Krug":
+  source: "https://www.stevekrug.com/dont-make-me-think/"
+  prompt: "Find ambiguous next actions and unnecessary decisions in a scan of the page."
+"Kenya Hara":
+  source: "https://www.lars-mueller-publishers.com/designing-design"
+  prompt: "Use emptiness and material contrast to clarify relationships without losing affordances."
+"Edward Tufte":
+  source: "https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/"
+  prompt: "Prioritize faithful comparison and legible data over decorative encoding."
+"Richard Avedon":
+  source: "https://www.metmuseum.org/exhibitions/listings/2002/richard-avedon"
+  prompt: "Check whether crop, background and type keep the subject legible and distinctive."
+"Joey Reinisch":
+  source: "https://www.rowbyte.com/blog/pluribus-stipple"
+  prompt: "Check that particles preserve the underlying identity through density, silhouette and motion."
+"Irving Penn":
+  source: "https://archive.artic.edu/irvingpennarchives/portraits/"
+  prompt: "Inspect subject separation, framing and tonal hierarchy without generic effects."
+"Peter Lindbergh":
+  source: "https://www.vogue.com/article/peter-lindbergh-photographer-dies-at-74"
+  prompt: "Prefer authentic subject detail and check that visual polish does not obscure it."
+"Saul Leiter":
+  source: "https://zam.umaine.edu/saul-leiter-early-color/"
+  prompt: "Assess whether colour and partial occlusion guide attention while preserving important information."
+"Henri Cartier-Bresson":
+  source: "https://www.icp.org/exhibitions/henri-cartier-bresson-decisive-moment"
+  prompt: "Look for clear composition at the moment of interaction or image transition."
+"Yousuf Karsh":
+  source: "https://www.npg.org.uk/whatson/display/2008/yousuf-karsh.php"
+  prompt: "Check whether light, contrast and framing dignify and distinguish human subjects."
+"Julia Margaret Cameron":
+  source: "https://www.vam.ac.uk/articles/julia-margaret-camerons-working-methods"
+  prompt: "Distinguish expressive softness and imperfection from loss of essential legibility."
+"Daido Moriyama":
+  source: "https://www.lacma.org/art/exhibition/fracture-daido-moriyama"
+  prompt: "Read roughness and high contrast as deliberate choices and test their effect on recognition."
+"Gordon Parks":
+  source: "https://gordonparksfoundation.org/gordon-parks/biography"
+  prompt: "Check whether editorial selection preserves the subject's context, agency and dignity."
+"Jakob Nielsen":
+  source: "https://www.nngroup.com/articles/ten-usability-heuristics/"
+  prompt: "Check feedback, consistency, recognition, error prevention and recovery."
+"Seth Godin":
+  source: "https://www.simonandschuster.com/books/Permission-Marketing/Seth-Godin/A-Gift-for-Marketers/9780684856360"
+  prompt: "Review consent and the relevance of prompts to the audience and the current task."
+"Jerome Saltzer":
+  source: "https://people.cs.vt.edu/~kafura/cs6204/Readings/Context-Problems/ProtectionOfInformationInComputerSystems.htm"
+  prompt: "Check least privilege and fail-safe defaults. Distinguish interface affordances from real authorization."
+"Michael Schroeder":
+  source: "https://people.cs.vt.edu/~kafura/cs6204/Readings/Context-Problems/ProtectionOfInformationInComputerSystems.htm"
+  prompt: "Check least privilege and fail-safe defaults. Distinguish interface affordances from real authorization."
+"Kelly Johnson":
+  source: "https://sustainability.lockheedmartin.com/content/dam/lockheed-martin/aero/photo/skunkworks/kellys-14-rules.pdf"
+  prompt: "Identify unnecessary handoffs and demand a clear owner and direct verification."
+"Ron Jeffries":
+  source: "https://www.oreilly.com/library/view/extreme-programming-adventures/0735619492/author_bios.html"
+  prompt: "Keep the simplest implementation supported by concrete tests and present needs."
+"Bertrand Meyer":
+  source: "https://se.inf.ethz.ch/~meyer/"
+  prompt: "Specify observable preconditions, postconditions and stable component states."
+"Karl Lieberherr":
+  source: "https://khoury.northeastern.edu/home/lieber/LoD.html"
+  prompt: "Identify selectors and APIs that depend on strangers' private structure."
+"Ian Holland":
+  source: "https://khoury.northeastern.edu/home/lieber/LoD.html"
+  prompt: "Identify selectors and APIs that depend on strangers' private structure."
+"Doug McIlroy":
+  source: "https://news.cornell.edu/stories/2024/03/doug-mcilroy-53-applied-physicist-programming-pioneer"
+  prompt: "Favor small composable pieces with clear input and output contracts."
+"David Heinemeier Hansson":
+  source: "https://rubyonrails.org/doctrine"
+  prompt: "Check whether default Rails markup gets sound behavior without bespoke setup."
+"Community Ruby Style Guide":
+  source: "https://rubystyle.guide/"
+  prompt: "Review Ruby code that generates styles or markup for consistent idiom."
+"Community Rails Style Guide":
+  source: "https://rails.rubystyle.guide/"
+  prompt: "Check stylesheet integration for Rails conventions and explicit ownership."
+"Ruby on Rails Guides":
+  source: "https://guides.rubyonrails.org/"
+  prompt: "Trace form, asset and validation conventions through actual Rails output."
+"Baymard Institute":
+  source: "https://baymard.com/"
+  prompt: "Inspect checkout and form friction, disclosures and error recovery using observed behavior."
+"W3C WCAG":
+  source: "https://www.w3.org/TR/WCAG22/"
+  prompt: "Require evidence for focus, contrast, reflow, motion, input labels and error identification."
+"Claude Shannon":
+  source: "https://reach.ieee.org/primary-sources/a-mathematical-theory-of-communication/"
+  prompt: "Identify which visual state changes carry information and which add noise. Keep redundant cues when they communicate across different sensory channels."
