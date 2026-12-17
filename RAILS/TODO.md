@@ -41,7 +41,7 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
 - [x] `amber_similarity_right_sized` — The [Amber wardrobe similarity contract](amber/README.md#architecture) passed 7 tests and 26 assertions. Item-page integration and real-catalogue acceptance remain open under their existing entries.
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
-- [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
+- [x] `messenger_device_presence` — The [Messenger device-presence contract](brgen/README.md#brgen-messenger) passed 14 tests and 91 assertions. Live device journeys remain open.
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
 - [x] `brgen_cold_start_feed` — The [Brgen Following fallback](brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
@@ -60,7 +60,7 @@ Picked/open are historical labels, not permission to build an aspirational featu
 - [ ] `brgen_city_population_seeds` (open) — city population in seeds
 - [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
 - [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
-- [ ] `messenger_notify_suppression` (picked) — notification suppressed while its conversation is open
+- [x] `messenger_notify_suppression` (picked) — Covered by the device-presence contract above.
 - [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
 - [ ] `marketplace_ai_recs` (open) — AI recommendations
 - [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing

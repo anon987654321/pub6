@@ -124,7 +124,15 @@ Talk privately or in groups with people you know through Brgen.
 
 Direct and group threads, attachments, voice notes, search, receipts and expiry. Membership and blocks govern access. MASTER may join. Private does not imply end-to-end encryption. Account erasure clears personal content after 30 days while preserving thread structure.
 
+An open conversation suppresses pushes only to that browser endpoint or native
+push token. Other devices and conversations still receive their own notifications.
+Hiding or leaving releases the device's lease, which also expires without a
+leave request. From the Brgen root, run
+`bin/rails test engines/messenger/test/controllers/message_push_test.rb`
+to check device ownership, isolation and expiry.
+
 ### brgen playlist
+
 
 <!-- about:playlist -->
 Music is better when someone is listening with you.
