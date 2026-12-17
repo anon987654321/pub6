@@ -246,7 +246,7 @@ module Master
       partial.merge!(proposals: proposals, candidates: candidates)
       council_stage(partial, "proposals", candidates: candidates)
       rounds = council_critiques(context, candidates, partial)
-      qualified = Council.shortlist(candidates, rounds.last)
+      qualified = Council.shortlist(candidates.merge(partial.fetch(:followup_candidates)), rounds.last)
       result = JSON.generate(**partial.merge(model: @provider.label, critiques: rounds),
                              qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
       receipt = @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
@@ -286,7 +286,7 @@ module Master
       raise Provider::Error, "synthesis requires a completed council for the same task in this turn" unless basis && basis[:task] == task
 
       evidence = JSON.parse(basis.fetch(:evidence))
-      proposal, normalized = synthesis_proposal(text, evidence.fetch("candidates"))
+      proposal, normalized = synthesis_proposal(text, evidence.fetch("candidates").merge(evidence.fetch("followup_candidates", {})))
       partial.merge!(basis: basis.fetch(:receipt), synthesis: proposal)
       raise Provider::Error, "synthesis already reviewed; revise the proposal before reconvening" if basis.fetch(:reviewed).include?(normalized)
 
@@ -357,12 +357,27 @@ module Master
       alternatives = exchanges.transform_values(&:last)
       partial[:critiques] = [critique]
       partial[:critique_proposals] = alternatives
-      council_stage(partial, "peer critiques", critiques: [critique], critique_proposals: alternatives)
-      evidence = JSON.generate(candidates: candidates, prior_critiques: critique, critique_proposals: alternatives)
-      replies = council_round do
-        "#{task}\nRound 2. Address candidate-specific objections and compare their follow-up alternatives in each ballot reason. Reject an original when a better revision is needed; follow-up proposals are advisory until reviewed as candidates or a verified patch.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}"
+      followups = Council.followup_candidates(candidates, critique, alternatives)
+      partial[:followup_candidates] = followups
+      council_stage(partial, "peer critiques", critiques: [critique], critique_proposals: alternatives, followup_candidates: followups)
+      ballots = candidate_ballots(task, candidates, followups, partial)
+      [critique, ballots]
+    end
+
+    # Compare each original with all its alternatives in bounded, disjoint groups.
+    def candidate_ballots(task, originals, followups, partial)
+      ballots = SPECIALISTS.to_h { |role| [role, {}] }
+      originals.keys.each_slice(3) do |parents|
+        group = originals.slice(*parents).merge(followups.select { |_, idea| parents.include?(idea.fetch(:parent)) })
+        evidence = JSON.generate(candidates: group, prior_critiques: partial.fetch(:critiques).first.transform_values { |entries| entries.slice(*parents) })
+        replies = council_round do
+          "#{task}\nRound 2. Compare every original and follow-up alternative in this group. Address its specific critique and tradeoff; reject unsafe or inferior options. Candidates are proposals, not implementation proof.\n#{Council.ballot_prompt(group.keys)}\n#{evidence}"
+        end
+        observed = replies.transform_values { |text| Council.parse_votes(text, group.keys) }
+        observed.each { |role, votes| ballots.fetch(role).merge!(votes) }
+        partial[:critiques] = [partial.fetch(:critiques).first, ballots]
       end
-      [critique, replies.transform_values { |text| Council.parse_votes(text, candidates.keys) }]
+      ballots
     end
 
     # Workers only request read-only observations. Join the whole round before

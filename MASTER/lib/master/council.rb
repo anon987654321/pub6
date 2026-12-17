@@ -242,6 +242,21 @@ module Master
       end.each_with_index.to_h { |candidate, i| ["c#{i + 1}", candidate] }
     end
 
+    # Keep each alternative tied to the original candidate and its exact critique.
+    def followup_candidates(candidates, critiques, alternatives)
+      index = candidates.size
+      candidates.each_key.each_with_object({}) do |parent, result|
+        alternatives.each do |role, entries|
+          next unless entries.key?(parent)
+
+          entries.fetch(parent).each do |idea|
+            index += 1
+            result["c#{index}"] = { role: role, parent: parent, critique: critiques.fetch(role).fetch(parent), proposal: idea }
+          end
+        end
+      end
+    end
+
     # Accept one complete Markdown fence, never surrounding prose or partial JSON.
     def parse_json(text)
       JSON.parse(text)

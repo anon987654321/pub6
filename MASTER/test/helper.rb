@@ -50,6 +50,16 @@ module TestHelpers
     end)
   end
 
+  def council_ballot(batch, keep: ["c1"])
+    parents = (1..12).each_slice(3).to_a.fetch(batch)
+    ids = parents.map { |i| "c#{i}" } + parents.flat_map { |i| (13 + (i - 1) * 6..18 + (i - 1) * 6).map { |j| "c#{j}" } }
+    JSON.generate(ids.to_h { |id| [id, { decision: keep.include?(id) ? "KEEP" : "INCONCLUSIVE", reason: "fixture rationale #{id}" }] })
+  end
+
+  def council_ballots
+    4.times.map { |batch| say(council_ballot(batch, keep: %w[c1 c13])) }
+  end
+
   def git_repo(dir)
     system("git", "-C", dir, "init", "-q", exception: true)
     # Detached Git maintenance can race teardown of this temporary repository.

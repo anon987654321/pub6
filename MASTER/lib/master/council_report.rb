@@ -10,7 +10,7 @@ module Master
     TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review photographic_selection].freeze
     STAGE_TOOL = "council_stage"
     SECTIONS = {
-      "proposals" => %w[proposals candidates critique_proposals votes roster],
+      "proposals" => %w[proposals candidates critique_proposals followup_candidates votes roster],
       "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
       "chats" => %w[chats chat],
@@ -249,8 +249,13 @@ module Master
     end
 
     def dialogue_critique_proposals(data, add)
-      data.fetch("critique_proposals", {}).each do |role, entries|
-        entries.each { |id, ideas| ideas.each { |idea| add.call("critique proposal", role, id, idea) } }
+      followups = data.fetch("followup_candidates", {})
+      if followups.empty?
+        data.fetch("critique_proposals", {}).each do |role, entries|
+          entries.each { |id, ideas| ideas.each { |idea| add.call("critique proposal", role, id, idea) } }
+        end
+      else
+        followups.each { |id, idea| add.call("critique proposal", idea.fetch("role"), id, idea) }
       end
       data.fetch("votes", {}).each do |role, vote|
         Array(vote["critique_proposals"]).each { |idea| add.call("critique proposal", role, "final patch", idea) }

@@ -866,11 +866,11 @@ class TestFix < Minitest::Test
     File.write(File.join(@dir, "b.rb"), "x = 2\n")
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })) }
     critiques = 3.times.map { |i| say(council_critique(i)) }
-    ballot = JSON.generate((1..12).to_h { |i| ["c#{i}", { decision: "KEEP", reason: "fixture rationale" }] })
+    ballots = council_ballots.flat_map { |reply| [reply, reply, reply] }
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "b.rb" })),
       act(call("council", { "task" => "Review the change" })),
-      *proposals, *critiques, *Array.new(3) { say(ballot) },
+      *proposals, *critiques, *ballots,
       say("Reviewed.\n\nstatus: PASS")
     )
     result = fix(provider).run(["b.rb"])

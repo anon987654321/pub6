@@ -401,7 +401,7 @@ class TestAgent < Minitest::Test
   def test_council_uses_isolated_read_only_histories_and_two_rounds
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
     critiques = 3.times.map { |i| say(council_critique(i)) }
-    ballots = 3.times.map { say(ballot) }
+    ballots = council_ballots.flat_map { |reply| [reply, reply, reply] }
     provider = ScriptedProvider.new(
       act(call("council", { "task" => "Improve the interface" })),
       *proposals, *critiques, *ballots, say("Review only.\n\nstatus: INCONCLUSIVE")
@@ -438,14 +438,17 @@ class TestAgent < Minitest::Test
     assert_equal 2, result.fetch("critiques").size
     alternatives = result.fetch("critique_proposals")
     assert_equal 72, alternatives.values.flat_map(&:values).flatten.size
-    assert_includes provider.requests[7][:history].first[:text], "Alternative 0:5:0"
+    assert_equal 72, result.fetch("followup_candidates").size
+    assert_equal "c1", result.fetch("followup_candidates").fetch("c13").fetch("parent")
+    assert_includes provider.requests[7][:history].first[:text], "Alternative 1:1:0"
     assert_equal %w[c5 c6 c7 c8 c9 c10 c11 c12].sort,
                  result.fetch("critiques").first.fetch(Master::Agent::SPECIALISTS.first).keys.sort
-    assert_equal ["c1"], result.fetch("qualified")
+    assert_equal %w[c1 c13], result.fetch("qualified")
+    assert result.fetch("critiques").last.values.all? { |votes| votes.size == 84 }
     assert_equal 12, result.fetch("candidates").size
-    assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
-    assert_includes provider.requests[7][:history].first[:text], "Critique 0"
-    provider.requests[1, 9].each do |request|
+    assert_equal 18, provider.requests[1, 18].count { |r| r[:tools].empty? && r[:history].size == 1 }
+    assert_includes provider.requests[7][:history].first[:text], "Critique 1"
+    provider.requests[1, 18].each do |request|
       assert_includes request[:system], "TRANSITIVE_ADHERENCE"
       assert_includes request[:system], "elaborations:"
       assert_includes request[:system], "Return only the requested JSON."
@@ -458,7 +461,7 @@ class TestAgent < Minitest::Test
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
     critiques = 3.times.map { |i| say(council_critique(i)) }
     provider = ScriptedProvider.new(act(call("council", { "task" => task })), *proposals, *critiques,
-      say("invalid ballot"), say(ballot), say(ballot), say("status: INCONCLUSIVE"))
+      say("invalid ballot"), say(council_ballot(0)), say(council_ballot(0)), say("status: INCONCLUSIVE"))
     output = StringIO.new
     session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, council_io: output)
     session.run("review", scope: @dir)
@@ -479,7 +482,7 @@ class TestAgent < Minitest::Test
     task = "Improve the interface"
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
     critiques = 3.times.map { |i| say(council_critique(i)) }
-    ballots = 3.times.map { say(ballot) }
+    ballots = council_ballots.flat_map { |reply| [reply, reply, reply] }
     provider = ScriptedProvider.new(
       act(call("council", { "task" => task })),
       *proposals, *critiques, *ballots,
@@ -487,7 +490,7 @@ class TestAgent < Minitest::Test
       say("status: INCONCLUSIVE")
     )
     agent(provider).run("review", scope: @dir)
-    assert_equal 12, provider.requests.size
+    assert_equal 21, provider.requests.size
     assert_equal 1, @ledger.receipts.count { |r| r.tool == "council" && r.ok }
     results = provider.requests.last[:history].select { |entry| entry[:role] == :tool }
     assert_equal 2, results.size
@@ -498,7 +501,7 @@ class TestAgent < Minitest::Test
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say(council_critique(i)), say(ballot))
+                                   say(council_critique(i)), *council_ballots)
       model.define_singleton_method(:label) { "local:#{i}" }
       [role, model]
     end
@@ -512,7 +515,7 @@ class TestAgent < Minitest::Test
     assert_equal 3, JSON.parse(receipt.output).fetch("distinct_models")
     assert_equal 2, lead.requests.size
     specialists.each_value do |model|
-      assert_equal 3, model.requests.size
+      assert_equal 6, model.requests.size
       assert model.requests.all? { |request| request[:tools].empty? && request[:history].size == 1 }
       assert_includes model.requests.last[:history].first[:text], "Critique 0"
     end
@@ -565,7 +568,7 @@ class TestAgent < Minitest::Test
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       synthesis_vote = JSON.generate(synthesis: { decision: i == 2 ? "REJECT" : "KEEP", reason: "Specific tradeoff" })
       model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say(council_critique(i)), say(ballot), say(synthesis_vote))
+                                   say(council_critique(i)), *council_ballots, say(synthesis_vote))
       [role, model]
     end
     session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log, council: specialists)
@@ -574,7 +577,7 @@ class TestAgent < Minitest::Test
     refute @ledger.receipts.last.ok # Repeated synthesis was refused.
     session.run(task, scope: @dir)
     refute @ledger.receipts.last.ok
-    assert specialists.values.all? { |model| model.requests.size == 4 }
+    assert specialists.values.all? { |model| model.requests.size == 7 }
   end
 
   def assert_synthesis_review(specialists)
@@ -585,16 +588,10 @@ class TestAgent < Minitest::Test
     assert_empty result.fetch("qualified")
     assert_equal %w[KEEP KEEP REJECT], result.fetch("votes").values.map { |vote| vote.fetch("decision") }
     specialists.each_value do |model|
-      assert_equal 4, model.requests.size
+      assert_equal 7, model.requests.size
       assert_includes model.requests.last[:history].first[:text], "prior objections"
       assert_empty model.requests.last[:tools]
     end
-  end
-
-  def ballot
-    JSON.generate((1..12).to_h do |i|
-      ["c#{i}", { decision: i == 1 ? "KEEP" : "INCONCLUSIVE", reason: "fixture rationale #{i}" }]
-    end)
   end
 
   def test_external_council_requires_explicit_review_gate
