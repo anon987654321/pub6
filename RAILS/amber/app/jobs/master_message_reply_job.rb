@@ -23,6 +23,14 @@ class MasterMessageReplyJob < ApplicationJob
       return
     end
 
+    deliver_stylist_answer(message, reply, candidates)
+  end
+
+  private
+
+  # The reply is already written; this is only who may read wardrobe metadata
+  # and which answer the live panel ends up showing.
+  def deliver_stylist_answer(message, reply, candidates)
     master = message.recipient
     return master.sent_messages.create!(recipient: message.sender, body: reply) if candidates.nil?
 
@@ -41,8 +49,6 @@ class MasterMessageReplyJob < ApplicationJob
     end
     publish_stylist(message.sender, answer, recommendation)
   end
-
-  private
 
   def latest_style_request?(message)
     Message.between(message.sender, message.recipient).where(sender_id: message.sender_id)

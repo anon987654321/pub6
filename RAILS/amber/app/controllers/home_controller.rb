@@ -8,12 +8,24 @@ class HomeController < ApplicationController
 
     @frontpage_posts = Post.public_feed.includes(:outfit, :item, user: %i[profile privacy_setting]).limit(4)
 
-    unless authenticated?
-      @looks = Amber::HomeLooks.looks_for
-      @demo_items = Amber::DemoWardrobe.preview_items if Amber::DemoWardrobe.available?
-      return
+    if authenticated?
+      load_member_dashboard
+    else
+      load_public_frontpage
     end
+  end
 
+  private
+
+  # The shop window: no account, so no wardrobe numbers to state.
+  def load_public_frontpage
+    @looks = Amber::HomeLooks.looks_for
+    @demo_items = Amber::DemoWardrobe.preview_items if Amber::DemoWardrobe.available?
+  end
+
+  # The signed-in front page states the reader's own wardrobe, so it is a
+  # separate page rather than a variant of the public one.
+  def load_member_dashboard
     @stylist_recommendation = Amber::HomeLooks.stylist_recommendation(Current.user)
     items = Current.user.items
     @items_count = items.count

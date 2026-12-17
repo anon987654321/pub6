@@ -1967,7 +1967,7 @@
      and its fade module is not in the bundle. */
   .amber_mannequin_carousel .swiper-wrapper {
     display: grid;
-    transform: none !important;
+    transform: none !important; // scan: intentional - css_important: Swiper writes the translate into the wrapper's style attribute, so only an important declaration holds it still
   }
 
   .amber_mannequin_outfit {
