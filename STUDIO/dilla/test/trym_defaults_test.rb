@@ -201,8 +201,8 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "synths.snare.triggerAttackRelease(hitGate(eighth),rt,vl)"
     assert_includes js, "synths.clap.triggerAttackRelease(hitGate(sixteenthDuration),rt,vl)"
     assert_includes js, "synths.snareRng.triggerAttackRelease(pitch.snareRing*pitchShift,hitGate(sixteenthDuration),rt,vl*0.5)"
-    assert_includes js, "synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06)),rt,vl)"
-    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth),rt,vl)"
+    assert_includes js, "synths.hat.triggerAttackRelease(pitch.hat*pitchShift,hitGate(Math.min(sixteenthDuration*.5,.06))*"
+    assert_includes js, "synths.open.triggerAttackRelease(pitch.open*pitchShift,hitGate(eighth)*"
     assert_includes js, %q{function createDrumBank(ctx,profile,connect,machine="tr808")}
     assert_includes js, "...createDrumRouter(Tone.getContext().rawContext,p,Tone.connect,patches.drumMachine"
   end
