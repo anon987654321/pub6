@@ -5,7 +5,7 @@
   <div class="amber_mannequin_stage">
     <canvas aria-hidden="true" data-mannequin-target="canvas"></canvas>
     <div class="swiper amber_mannequin_carousel" data-controller="carousel"
-         data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, effect: "fade", fadeEffect: { crossFade: true }, speed: 800, rewind: true, autoplay: { enabled: false, delay: 5000, disableOnInteraction: true }, mousewheel: false }.to_json %>'
+         data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, effect: "fade", fadeEffect: { crossFade: true }, speed: 800, rewind: true, autoplay: { enabled: false, delay: 5000, disableOnInteraction: false }, mousewheel: false }.to_json %>'
          data-mannequin-target="carousel">
       <div class="swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("home.looks.title") %>">
         <% looks.each do |look| %>
@@ -30,7 +30,7 @@
     <%= tag.button t("home.looks.next"), type: "button", data: { action: "mannequin#next" } %>
   </div>
   <% if authenticated? %>
-    <%= button_to t("home.mannequin.ask"), invite_master_messages_path, method: :post, class: "button button_ghost" %>
+    <%= button_to t("home.mannequin.ask"), invite_master_messages_path(stylist: 1), method: :post, class: "button button_ghost" %>
   <% else %>
     <%= link_to t("home.mannequin.ask"), root_path(master: 1), class: "button button_ghost" %>
   <% end %>
