@@ -76,7 +76,7 @@ function drawStipple(ctx, points, width, height, pixel, phase) {
 }
 
 export default class extends Controller {
-  static targets = ["canvas", "toggle", "carousel"]
+  static targets = ["canvas", "toggle", "carousel", "recommendation"]
   static values = { pause: String, resume: String }
 
   connect() {
@@ -101,6 +101,7 @@ export default class extends Controller {
     this.motion.addEventListener("change", this.sync)
     document.addEventListener("visibilitychange", this.sync)
     this.sync()
+    if (this.hasRecommendationTarget) this.showRecommendation()
   }
 
   disconnect() {
@@ -120,11 +121,27 @@ export default class extends Controller {
 
   get swiper() { return this.hasCarouselTarget ? this.carouselTarget.swiper : null }
 
+  recommendationTargetConnected() {
+    if (this.motion) this.showRecommendation()
+  }
+
+  showRecommendation() {
+    this.paused = true
+    this.carouselTarget.hidden = true
+    this.recommendationTarget.hidden = false
+    this.sync()
+  }
+
   previous() { this.step(-1) }
   next() { this.step(1) }
 
   step(direction) {
     this.paused = true
+    if (this.hasRecommendationTarget && !this.recommendationTarget.hidden) {
+      this.recommendationTarget.hidden = true
+      this.carouselTarget.hidden = false
+      this.swiper?.update()
+    }
     this.sync()
     if (!this.swiper) return
     direction > 0 ? this.swiper.slideNext() : this.swiper.slidePrev()
@@ -147,7 +164,7 @@ export default class extends Controller {
 
   tick() {
     this.timer = setTimeout(() => {
-      if (this.swiper && !this.swiper.autoplay?.running) this.swiper.autoplay?.start()
+      if (!this.carouselTarget.hidden && this.swiper && !this.swiper.autoplay?.running) this.swiper.autoplay?.start()
       this.phase += .083
       this.draw()
       this.tick()
