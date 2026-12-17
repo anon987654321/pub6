@@ -273,6 +273,13 @@ module Studio
                  quality: quality, refinement: Studio::Lora::Judge.refinement(quality),
                  grade_sha256: result.dig("capture", "grade_sha256"))
           rendered << path unless quality["delivery"] == "REJECTED_CANDIDATE"
+        rescue Studio::Lora::Consent::Error => error
+          # A consent refusal is a policy decision, not a lost take. Record it
+          # and stop the sitting loop rather than retrying a subject whose
+          # authorization is not in place.
+          record("render_attempt", series_id:, index: index, scene: scene,
+                 error: "#{error.class}: #{error.message[0, 200]}")
+          raise
         rescue StandardError => error
           record("render_attempt", series_id:, index: index, scene: scene,
                  error: "#{error.class}: #{error.message[0, 200]}")

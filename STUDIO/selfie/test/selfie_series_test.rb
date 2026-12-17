@@ -457,6 +457,27 @@ class TestSelfieSeries < Minitest::Test
     assert_match(/network lost/, attempts.first["error"])
   end
 
+  # A consent refusal is not a lost take. Retrying the next sitting would keep
+  # spending against a subject whose authorization is no longer in place, and
+  # the caller would see an incomplete series rather than a refusal.
+  def test_a_consent_refusal_stops_the_series_instead_of_being_skipped
+    refused = Class.new(FakeClient) do
+      attr_reader :calls
+
+      def predict(*, **)
+        @calls = (@calls || 0) + 1
+        raise Studio::Lora::Consent::Error, "consent expired for probe"
+      end
+    end.new
+    box = series(client: refused)
+
+    error = assert_raises(Studio::Lora::Consent::Error) { run_series(box, count: 3) }
+
+    assert_match(/consent expired/, error.message)
+    assert_equal 1, ledger_rows("render_attempt").length, "the refusal is recorded once, then the loop stops"
+    assert_equal 1, refused.calls, "the refusal stops the loop before a second sitting"
+  end
+
   # A distilled FLUX dev with a face LoRA and one fixed seed returned the same
   # composition for every prompt. Each sitting now carries its own seed.
   def test_each_sitting_gets_its_own_inference_seed
