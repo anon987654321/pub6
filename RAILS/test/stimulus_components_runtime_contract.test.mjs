@@ -204,6 +204,7 @@ test("conversation edits and duplicate replacements do not count as unread", asy
   const callbacks = []
   const log = {
     children: [], scrollHeight: 1000, scrollTop: 100, clientHeight: 200,
+    matches: () => true,
     querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
     insertAdjacentElement() {}
   }

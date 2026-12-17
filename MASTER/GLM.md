@@ -151,3 +151,58 @@ DMESG_TRANSCRIPT: >-
 Regenerate: `ruby MASTER/bin/master agent-contracts --write`.
 Verify: `ruby MASTER/bin/master agent-contracts --check`.
 <!-- MASTER generated: end -->
+
+# Sandbox toolchain rebuilds
+
+A hosted Linux sandbox may recycle between turns and arrive without Ruby,
+zsh or libvips. Rebuild the user-space toolchain in a private prefix from
+pinned upstream sources; never mutate the host and never touch vm23.
+This recipe records the 2026-12-17 run on Debian trixie. Verify every
+archive digest against its upstream manifest at fetch time, not against
+this file: the LibreSSL `SHA256` list at ftp.openbsd.org, the digests on
+www.ruby-lang.org/en/downloads, and the Debian pool URIs from apt.
+
+```zsh
+mkdir -p .toolchain/src .toolchain/libressl .toolchain/ruby .toolchain/sysroot
+ROOT="$PWD"
+
+# 1. Debian packages unprivileged (no root, no host mutation): zsh, libvips, libyaml, libffi, ksh.
+uris=$(apt-get install --print-uris -y zsh libvips42 libyaml-0-2 libyaml-dev libffi-dev ksh 2>/dev/null | grep -oE "'https?://[^']+'" | tr -d "'")
+for u in $uris; do f=".toolchain/src/$(basename "${u//%2b/+}")"; curl -fsSL "$u" -o "$f" && dpkg-deb -x "$f" .toolchain/sysroot; done
+[ -e .toolchain/sysroot/usr/bin/ksh ] || ln -s ksh93 .toolchain/sysroot/usr/bin/ksh
+export SYSROOT="$ROOT/.toolchain/sysroot" LD_LIBRARY_PATH="$ROOT/.toolchain/sysroot/usr/lib/x86_64-linux-gnu"
+export PATH="$ROOT/.toolchain/sysroot/usr/bin:$PATH"
+
+# 2. Pinned sources (LIBRESSL_FIRST, PINNED_FETCH): check sha256 against the upstream manifests.
+curl -fsSL https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/libressl-4.4.1.tar.gz -o .toolchain/src/libressl-4.4.1.tar.gz
+curl -fsSL https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.13.tar.gz -o .toolchain/src/ruby-3.4.13.tar.gz
+tar -xzf .toolchain/src/libressl-4.4.1.tar.gz -C .toolchain/src && tar -xzf .toolchain/src/ruby-3.4.13.tar.gz -C .toolchain/src
+
+# 3. LibreSSL: static PIC archives (Ruby links its openssl.so against them;
+#    non-PIC static archives fail the shared-object link), private prefix,
+#    never a system-wide or host TLS change.
+cd "$ROOT/.toolchain/src/libressl-4.4.1" && ./configure --prefix="$ROOT/.toolchain/libressl" --disable-shared --enable-static --with-pic >/dev/null && make -j2 >/dev/null && make install_sw >/dev/null
+
+# 4. Ruby against LibreSSL. psych detects libyaml in ext/psych/extconf.rb at make
+#    time through dir_config("libyaml"), so the flags are --with-libyaml-include and
+#    --with-libyaml-lib with the multiarch lib dir; --with-yaml-dir is accepted
+#    silently and ignored, and a wrong detection leaves a ***DUMMY MAKEFILE*** in
+#    ext/psych with no error until `require "yaml"` fails on the finished install.
+cd "$ROOT/.toolchain/src/ruby-3.4.13" && ./configure --prefix="$ROOT/.toolchain/ruby" --with-openssl-dir="$ROOT/.toolchain/libressl" \
+  --with-libyaml-include="$SYSROOT/usr/include" --with-libyaml-lib="$SYSROOT/usr/lib/x86_64-linux-gnu" \
+  --disable-install-doc >/dev/null
+grep -q "DUMMY MAKEFILE" "$ROOT/.toolchain/src/ruby-3.4.13/ext/psych/Makefile" && echo "psych skipped: libyaml not detected" && exit 1
+make -j1 >/dev/null && make install >/dev/null
+
+# 5. Confirm the parts the suites need.
+"$ROOT/.toolchain/ruby/bin/ruby" -v
+"$ROOT/.toolchain/ruby/bin/ruby" -e 'require "yaml"; YAML.safe_load("k: v"); require "openssl"; puts OpenSSL::OPENSSL_LIBRARY_VERSION'
+```
+
+make -j1, not -j2: a two-job make exceeds the sandbox memory ceiling and is
+killed mid-compile. If `yaml.h not found` appears during configure, psych is
+not being built and YAML-dependent code will fail later; fix libyaml before
+continuing. Point `LD_LIBRARY_PATH` at the sysroot when running zsh or the
+vips-backed tests. The suites additionally need the locked bundle gems and
+`gem install ruby-vips nokogiri webrick ferrum` against this Ruby.
+

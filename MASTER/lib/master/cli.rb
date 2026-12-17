@@ -478,6 +478,10 @@ module Master
         return Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       end
 
+      line.start_with?("/") ? browser_command(line, allow_check:, session:, upstream:, file_tools:) : browser_conversation(line, session, control, file_tools)
+    end
+
+    def browser_command(line, allow_check:, session:, upstream:, file_tools:)
       case line
       when "/status"
         # The paths and configuration are for whoever runs this machine.
@@ -500,8 +504,6 @@ module Master
         browser_help(allow_check, upstream, file_tools)
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
-      else
-        browser_conversation(line, session, control, file_tools)
       end
     end
 

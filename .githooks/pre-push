@@ -43,7 +43,7 @@ end
 # FixLoop, so only a real boot sees a reader of a method that no longer exists.
 boot_smoke = File.join(snapshot_root, "MASTER", "tools", "boot_smoke.rb")
 if File.file?(boot_smoke) && ENV["MASTER_GIT_SKIP_BOOT_SMOKE"] != "1"
-  system(File.join(snapshot_root, "MASTER", "bin", "ruby"), boot_smoke, out: $stderr) or
+  system(RbConfig.ruby, boot_smoke, out: $stderr) or
     abort("pre-push: boot smoke failed; push refused (MASTER_GIT_SKIP_BOOT_SMOKE=1 to bypass)")
 end
 

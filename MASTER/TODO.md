@@ -19,7 +19,7 @@ Paid operations and external rights decisions retain their existing gates.
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
 
-Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+Current source review: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-12-17 (PR-only). Offline on hosted Linux, user-space Ruby 3.4.13 with LibreSSL 4.4.1: MASTER suite 1106 runs, 10531 assertions, 0 failures, 1 skip; `check MASTER` PASS, 0 findings across 194 measured files. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review. See the 2026-12-17 receipt below for the full offline verification and the external audit's evidence gaps.
 
 1. PRs [#75](https://github.com/anon987654321/pub6/pull/75), [#76](https://github.com/anon987654321/pub6/pull/76), [#78](https://github.com/anon987654321/pub6/pull/78), [#79](https://github.com/anon987654321/pub6/pull/79), [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Constitutional 1.6.7, screenshot deduplication and bounded persona review landed in [#89](https://github.com/anon987654321/pub6/pull/89), [#90](https://github.com/anon987654321/pub6/pull/90) and [#93](https://github.com/anon987654321/pub6/pull/93). No open PRs remain at this revision. Verify the integrated native runtime; review clearance does not establish full acceptance.
 2. Finish /fix transition supervision, bounded provider recovery, resumable missions and exact-revision receipts. A prior full repair reported repeated 504s; no completion claim.
@@ -854,6 +854,20 @@ directories and native files only. Facts that still govern current work:
 - [ ] Verify single volumetric particle renderer, sculptures, morphs, stillness, asset parity and context recovery.
 - [ ] Improve cinematography-specific critique within the existing council.
 - [x] Reconcile obsolete ASCII/WebGL-off fallback acceptance wording (source contract only; browser proof remains open).
+
+### GLM offline verification receipt, 2026-12-17
+
+Branch `fix/glm-todo-reconciliation` re-based onto upstream `8a14f414` and carried at `1da43614` (PR-only work, nothing published), hosted Linux sandbox, user-space Ruby 3.4.13 against LibreSSL 4.4.1 rebuilt per the recipe recorded in MASTER/GLM.md, no local model, no vm23 operations, no server-side change. The sandbox recycled twice mid-task, wiping the earlier branch each time; this branch was re-derived from upstream and reconciled against current main — the BSDPorts dependency budget, the pre-commit boot gate, and the certificate-pipeline length had already been fixed upstream and were not re-applied, and the three radio tunnel JS reds recorded on 2026-12-17 morning were also resolved upstream by the radio/TRYM merges.
+
+- repairs0: `.githooks/pre-push` ran its boot smoke with nonexistent `MASTER/bin/ruby` (pre-commit was fixed upstream, pre-push was not), so pushes touching MASTER/lib, law or data died with Errno::ENOENT before booting; it now uses `RbConfig.ruby` like the snapshot tool beside it (`5a1e0243`), and `test/test_boot_smoke.rb` refuses the phantom interpreter in both hooks.
+- repairs0: the exact-bytes release gate (`test_reviewed_script_migration_requires_exact_bytes_and_keeps_master_separate`) was red on pristine upstream: `135c29b` retired the vm23 libvips block from `OPENBSD/mirror/etc/daily.local` without re-pointing `SCRIPT_PREIMAGES`. The pin now matches the shipped bytes `d462dd8d` (`8234e950`); the other seven entries already matched, re-probed on this base.
+- repairs0: the dogfood gate was held red by one long-method lead: the browser command dispatcher (`cli.rb` `browser_turn`, 27 body lines) split into `browser_command` with identical routing (`1dc443cb`). `check MASTER` is PASS, 0 findings (194 measured, 34 intentional fixtures).
+- repairs0: the GLM card now preserves repository-specific recovery notes the way the MASTER card does, and MASTER/GLM.md records the sandbox toolchain rebuild recipe (`7921a01f`).
+- repairs0: RAILS `stimulus_components_runtime_contract.test.mjs` was red on pristine upstream — `52b12758` moved the conversation log's scroller choice behind `element.matches()`, which the test's fake element did not implement; the stub now answers as the element it stands in for (`1da43614`). Shared JavaScript contracts: 90/90.
+- suite0: MASTER 1106 runs, 10531 assertions, 0 failures, 0 errors, 1 skip (the macOS-gated launchd test).
+- suite0: RAILS contract suite `test/run_all.rb` green; repligen rake check/test green; BIZ verifier PASS on 8 document pairs.
+- checks0: check RAILS 3 findings and check STUDIO 15 findings, ruby_long_method/css_important leads added by the merged December PRs and left to their owners; check OPENBSD PASS 0 findings; check BIZ INCONCLUSIVE 0 findings.
+- evidence-gap: the external audit's remaining items keep their named gates: PRs #100–#108 reconciliation (the merged remainder landed), branch protection and rulesets (owner credentials), personal-media rights review, vm23 deployment, DNS/registrar and store acceptance (operator). No publication, no server-side change.
 
 ## Convergence workstreams
 
