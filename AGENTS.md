@@ -16,7 +16,7 @@ Facts worth knowing before spending an afternoon on this:
 - The relay is an attended session directory: MASTER writes `request-NNNN.json` and blocks for `reply-NNNN.json`. It raises `stale relay reply` if a reply from a previous run is still present, so clear the directory before reusing it. Do not delete `.session` — a daemon owns that marker.
 - The agent runtime's own credential is **not** reusable here. `OH_LLM_API_KEY_REFRESH_URL` (`https://app.all-hands.dev/api/keys/llm/managed/current`) returns 401 to a sandbox shell even with its own `X-Session-API-Key` header. That is the authentication boundary working; do not route around it. Give MASTER a key that belongs to the tool.
 - The three-model council and the perceptual critique need three *distinct* models. One provider satisfies `fix` and nothing else.
-- `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage — `check` already measured it.
+- `bin/master check` needs no model, and neither does `fix` on a clean tree: with no findings a model would repair nothing, so `fix` returns `PASS` without one. A model is required only when there is something to repair.
 
 ## Measuring contrast without `master capture`
 

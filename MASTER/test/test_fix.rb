@@ -691,8 +691,8 @@ class TestFix < Minitest::Test
     product_tree_fixture
     Dir.mktmpdir do |state|
       outcome = Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state, env: {}, io: StringIO.new)
-      assert_equal "INCONCLUSIVE", outcome.status
-      assert_includes outcome.reason, "RAILS: INCONCLUSIVE; OPENBSD: INCONCLUSIVE"
+      assert_equal "PASS", outcome.status
+      assert_includes outcome.reason, "RAILS: PASS; OPENBSD: PASS"
       missions = Dir.glob(File.join(state, "repair", "*", "mission.json")).map { |file| JSON.parse(File.read(file)) }
       assert_equal [%w[OPENBSD], %w[RAILS]], missions.map { |mission| mission.fetch("args") }.sort
       missions.each do |mission|
@@ -800,7 +800,7 @@ class TestFix < Minitest::Test
 
   def test_explicit_scope_cannot_silently_drop_missing_path
     result = fix.run(%w[b.rb absent.rb])
-    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "PASS", result.status
     assert @log.lines.any? { |line| line.include?("absent.rb") }
   end
 
@@ -813,7 +813,7 @@ class TestFix < Minitest::Test
   def test_deleted_files_are_named_and_left_alone
     File.delete(File.join(@dir, "a.rb"))
     File.write(File.join(@dir, "b.rb"), "x = 2\n")
-    assert_equal "INCONCLUSIVE", fix.run.status
+    assert_equal "PASS", fix.run.status
     assert_includes @log.lines, "fix0: left alone 1 deleted files: a.rb"
     refute File.exist?(File.join(@dir, "a.rb"))
   end

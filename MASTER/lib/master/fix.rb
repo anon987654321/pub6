@@ -1313,6 +1313,9 @@ module Master
     end
 
     def offline(baseline)
+      # A model can only act on findings; with none it would repair nothing anyway.
+      return result("PASS", "0 findings; nothing to repair, model not required") if baseline.findings.empty?
+
       baseline.findings.each { |f| @log.out("law", f.to_s) }
       result("INCONCLUSIVE", "no model configured; #{baseline.findings.size} findings listed, nothing repaired")
     end

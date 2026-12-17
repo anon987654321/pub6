@@ -27,7 +27,8 @@ module Master
       "gemini" => { format: :openai, base: "https://generativelanguage.googleapis.com/v1beta/openai",
                     key: "GEMINI_API_KEY" },
       "ollama" => { format: :openai, base: "http://127.0.0.1:11434/v1", key: nil },
-      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" },
+      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL",
+                     optional_key: "MASTER_LLM_GATEWAY_KEY" },
       "oxllm" => { format: :openai, base: "http://127.0.0.1:8080/v1", optional_key: "MASTER_LLM_GATEWAY_KEY" },
       "freellmapi" => { format: :openai, base: "http://127.0.0.1:3001/v1", key: "FREELLMAPI_API_KEY" },
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
@@ -157,7 +158,10 @@ module Master
       end
 
       dir = File.realpath(dir)
-      raise Error, "relay requires a fresh empty directory" unless Dir.empty?(dir)
+      unless Dir.empty?(dir)
+        found = Dir.children(dir).first(3).join(", ")
+        raise Error, "relay requires a fresh empty directory (found: #{found})"
+      end
 
       File.open(File.join(dir, ".session"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.puts(Process.pid) }
       dir

@@ -305,7 +305,8 @@ module Master
       Log.out("model", "#{model.label} #{capability}: #{passed ? 'PASS' : 'INCONCLUSIVE'} (#{elapsed(start)}s)", io: @io)
       passed
     rescue Provider::Error, JSON::ParserError, KeyError, TypeError => e
-      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class}, #{elapsed(start)}s)", io: @io)
+      detail = e.message.to_s.strip.gsub(/\s+/, " ")[0, 120]
+      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class}: #{detail}, #{elapsed(start)}s)", io: @io)
       false
     end
 
