@@ -25,7 +25,11 @@ resonant analogue stabs, sparse Juno-inspired air and a 128-bar
 arrangement (3:43 before the tail). The bass and stabs enter in the first bar;
 pads enter in bar five. The default seed is fixed; Generate chooses a new seed.
 Performance macros coordinate existing controls: Tension, Movement, Space and
-Density. Closed hats choke open hats. Explicit hits survive density changes. Acid Circuit and Dub Chamber offer
+Density. Closed hats choke open hats. Explicit hits survive density changes.
+Scene Launch jumps to the selected section on the next scheduled bar; live
+scene jumps are performance decisions and are not written into WAV/MIDI exports.
+Patch selectors group instrument families and retain favorites locally.
+Club keys support per-step cutoff locks through the existing step menu. Acid Circuit and Dub Chamber offer
 two different starting points. Song, loop, save, MIDI and WAV use the
 same arrangement; saved sessions still restore their own settings.
 Generate favours the selected genre; it does not add new random effects
@@ -38,8 +42,8 @@ These are synthesized approximations, not measured hardware emulations.
 The club engine now uses independent metallic percussion envelopes, a short
 bass voice, monophonic resonant acid with accent/glide, deterministic phrase
 movement and restrained mutations. Explicit step overrides take precedence.
-Next: per-lane parameter locks; dub send and feedback;
-quantized scene launch; parameter locks and DJ transition macros.
+Next: broader per-lane timbre locks, independent dub send/feedback,
+recorded scene timelines and deeper DJ transition macros.
 
 Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm
 and pitch (MIDI Bag), terrain oscillators (wav_Map), multi-model synthesis
