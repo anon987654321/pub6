@@ -138,7 +138,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, '#mic[data-hearing]::before'
     assert_includes page, '#mic[data-delivered]::before'
     assert_includes page, '<details id="boot-details" hidden><summary>Boot log</summary>'
-    assert_includes page, '#boot-log { position: absolute;'
+    refute_includes page, 'id="boot-log"', "the terminal opens on its prompt"
     assert_includes page, 'if (result.output && result.status === "PASS") showBoot(result.output);'
   end
 
@@ -152,7 +152,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes adapter, "permissions_policy(preview: true)"
     assert_includes adapter, "preview || feature == 'magnetometer'"
     assert_includes page, 'const connected = runtime === "connected"'
-    assert_includes page, "if (embedded || microphoneBusy || micStream) return"
+    assert_includes page, "if (embedded || document.hidden || microphoneBusy || micStream) return"
     assert_includes page, "if (embedded || cameraBusy) return"
   end
 

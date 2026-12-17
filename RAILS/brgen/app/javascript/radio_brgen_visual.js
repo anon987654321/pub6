@@ -150,7 +150,9 @@ export class VisualEngine {
     this.pose()
   }
 
-  get still() { return this.reducedMotion || this.paused }
+  // With reduced motion the throat waits for music; whoever presses play has
+  // asked for it, and the pause button is always there.
+  get still() { return this.paused || (this.reducedMotion && !this.played) }
 
   update(audioData) {
     const now = performance.now()
@@ -160,7 +162,10 @@ export class VisualEngine {
     const average = level(audioData?.average)
     // Playback in someone else's player is a fact, not a sound level: it keeps
     // the throat awake and breathing, and moves nothing that claims to be a beat.
-    if (average > 0.02 || audioData?.externalPlaying === true) this._lastLoudAt = now
+    if (average > 0.02 || audioData?.externalPlaying === true) {
+      this._lastLoudAt = now
+      this.played = true
+    }
     this.postureName = now - this._lastLoudAt > DORMANT_AFTER_MS ? "dormant" : "awake"
     if (this.still) return
 

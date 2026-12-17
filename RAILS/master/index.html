@@ -44,10 +44,13 @@
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   .turn { display: block; }
   .turn + .turn { margin-top: 1lh; }
-  #boot-log, #boot-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-  #boot-log { position: absolute; inset: auto 0 100%; color: #818181; background: #080808; pointer-events: none; animation: boot-fade 2.6s ease-out both; }
-  @keyframes boot-fade { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #boot-log { display: none; } }
+  #boot-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  .code { color: #c8d3da; }
+  .word { color: #c3a6e0; }
+  .name { color: #8fc1e3; }
+  .text { color: #a9cf9b; }
+  .digit { color: #e2b47c; }
+  .comment { color: #8f8f8f; }
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }
@@ -89,7 +92,6 @@
 </main>
 <video id="camera" muted playsinline hidden aria-label="Local camera preview"></video>
 <footer>
-  <pre id="boot-log" aria-hidden="true" hidden></pre>
   <pre id="transcript" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0" hidden></pre>
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
@@ -582,6 +584,30 @@ const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
 tts.setAttribute("aria-pressed", String(!embedded && speech.enabled()));
 tts.addEventListener("click", toggleSpeech);
+// Colour for code in a reply, fenced or between backticks; prose stays plain.
+// Every piece is a text node, so nothing in a reply can become markup.
+const CODE = /(#(?![\da-f]{3,8}\b).*|\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d[\d_.]*)\b|\b(def|end|class|module|do|if|elsif|else|unless|case|when|while|until|return|yield|begin|rescue|ensure|then|self|nil|true|false|null|function|const|let|var|new|async|await|import|export|from|for|in|of|fn|pub|struct|impl|match|print|require|SELECT|FROM|WHERE)\b|\b([A-Z]\w*)/g;
+function paint(target, text) {
+  const put = (value, name) => {
+    if (!value) return;
+    if (!name) return target.append(document.createTextNode(value));
+    const piece = document.createElement("span");
+    piece.className = name;
+    piece.textContent = value;
+    target.append(piece);
+  };
+  for (const part of text.split(/(```[^\n]*\n[\s\S]*?(?:```|$)|`[^`\n]+`)/)) {
+    if (!part.startsWith("`")) { put(part); continue; }
+    const code = part.startsWith("```") ? part.replace(/^```[^\n]*\n/, "").replace(/\n?```$/, "") : part.slice(1, -1);
+    let at = 0;
+    for (const found of code.matchAll(CODE)) {
+      put(code.slice(at, found.index), "code");
+      put(found[0], ["comment", "text", "digit", "word", "name"][found.slice(1).findIndex(Boolean)]);
+      at = found.index + found[0].length;
+    }
+    put(code.slice(at), "code");
+  }
+}
 function append(text, conversation = true, asked = "") {
   const following = transcript.hidden || transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
   transcript.hidden = false;
@@ -593,7 +619,7 @@ function append(text, conversation = true, asked = "") {
     question.textContent = asked + "\n";
     turn.append(question);
   }
-  turn.append(document.createTextNode(text + "\n"));
+  paint(turn, text + "\n");
   transcript.append(turn);
   if (conversation) conversing = true;
   updateComposition();
@@ -604,15 +630,11 @@ function clearOutput() {
   conversing = false; outputFocused = false;
   updateComposition();
 }
-const bootLog = document.getElementById("boot-log");
 const bootDetails = document.getElementById("boot-details");
-bootLog.addEventListener("animationend", () => { bootLog.hidden = true; });
+// The terminal opens on its prompt; the log waits in Settings.
 function showBoot(text) {
-  bootDetails.querySelector("pre").textContent = bootLog.textContent = text;
+  bootDetails.querySelector("pre").textContent = text;
   bootDetails.hidden = false;
-  bootLog.hidden = preference.matches;
-  // No fading overlay under reduced motion: print the log in the terminal instead.
-  if (preference.matches && !transcript.textContent) append(text.trimEnd(), false);
 }
 mic.hidden = !connected;
 command.disabled = send.disabled = !connected || localRuntime;
@@ -631,8 +653,8 @@ if (embedded) {
 }
 function lockTerminal(message, clear = false) {
   ready = false;
-  bootDetails.hidden = bootLog.hidden = true;
-  bootDetails.querySelector("pre").textContent = bootLog.textContent = "";
+  bootDetails.hidden = true;
+  bootDetails.querySelector("pre").textContent = "";
   transcript.hidden = true;
   if (clear) {
     clearOutput();

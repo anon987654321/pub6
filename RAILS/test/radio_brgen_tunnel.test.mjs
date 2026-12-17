@@ -130,9 +130,11 @@ test("the throat breathes in silence, and holds still when paused or asked for l
 
   const calm = await loadVisual({ reduced: true })
   const still = calm.engine.painted.slice()
-  calm.hear(KICK, 30)
+  calm.hear({ average: 0 }, 30)
   assert.deepEqual(calm.engine.painted, still)
   assert.ok(still.some((value, index) => index % 4 === 3 && value > 0.3), "the still picture is still lit")
+  calm.hear(KICK, 30)
+  assert.notDeepEqual(calm.engine.painted, still, "music that was asked for moves it")
 })
 
 test("no beat flashes the screen: the light changes a little at a time", async () => {
