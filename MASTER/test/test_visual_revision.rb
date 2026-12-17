@@ -30,7 +30,9 @@ class TestVisualRevision < Minitest::Test
       source = File.read(File.join(@root, "page.html"))
       @captures << source unless @captures.include?(source)
       status = source.include?("Revised") ? "PASS" : @status
-      { "page.html" => { status: status, views: [{ observations: ["fixture visible defect"] }] } }
+      observation = { observations: ["fixture visible defect"],
+                      critique_proposals: { o1: { observation: "fixture visible defect", proposals: %w[remove correct reuse] } } }
+      { "page.html" => { status: status, views: [observation] } }
     end
 
     def unresolved(files, reviews)
@@ -68,7 +70,7 @@ class TestVisualRevision < Minitest::Test
     assert_equal "PASS", outcome.status, outcome.reason
     assert_equal 2, view.captures.size
     assert_includes File.read(File.join(@dir, "page.html")), "Revised"
-    assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("preceding visual gate") } }
+    assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("preceding visual gate") && entry[:text].to_s.include?("critique_proposals") && entry[:text].to_s.include?("visual_candidates") } }
   end
 
   def test_unchanged_visual_rejection_stops_without_repeated_revision

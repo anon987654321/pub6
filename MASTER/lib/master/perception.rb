@@ -383,7 +383,9 @@ module Master
              end
       task += "#{instruction} " if instruction
       task += "Return JSON with status PASS, FAIL (concrete visible defect), or INCONCLUSIVE (insufficient evidence), " \
-              "and a nonempty observations array of specific strings. For FAIL, name the visible defect and its location."
+              "and a nonempty observations array of specific strings. For FAIL, list only concrete defects and their locations. " \
+              "Also return critique_proposals as an object keyed o1, o2, etc., matching each observation in order. " \
+              "Each value is an array of three alternatives. #{Council::PROPOSAL_PROMPT}"
       reply = model.chat(system: Constitution.load.system_prompt(full: false),
                           history: [{ role: :user, text: task, image_png: Base64.strict_encode64(bytes) }], tools: [])
       visual_reply(reply).merge(viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes))
@@ -398,9 +400,26 @@ module Master
              reply.fetch(:calls) == []
         raise Provider::Error, "invalid visual review response"
       end
-      { status: status, observations: observations }
+      result = { status: status, observations: observations }
+      result[:critique_proposals] = visual_proposals(observations, data["critique_proposals"]) if status == "FAIL"
+      result
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid visual review response"
+    end
+
+    # A missing remedy cannot erase a concrete visible objection.
+    def visual_proposals(observations, supplied)
+      supplied = {} unless supplied.is_a?(Hash)
+      observations.each_with_index.to_h do |observation, index|
+        id = "o#{index + 1}"
+        evidence = { observation: observation }
+        begin
+          evidence[:proposals] = Council.proposal_set(supplied[id])
+        rescue Provider::Error => error
+          evidence[:proposal_gap] = error.message
+        end
+        [id, evidence]
+      end
     end
   end
 end

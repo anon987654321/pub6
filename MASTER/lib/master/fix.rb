@@ -1212,7 +1212,7 @@ module Master
       reviews = @perception.review_pages(chunk)
       context = "\nRendered observations (model review, not independent proof): #{JSON.generate(reviews)}"
       if @visual_feedback && reviews.values.any? { |review| review[:status] == "FAIL" }
-        context += "\nThe preceding visual gate found concrete visible defects. Compare scoped alternatives, address the observations and verify changed bytes. Do not seek a different verdict on an unchanged surface."
+        context += "\nThe preceding visual gate found concrete visible defects. For every defect compare its three recorded critique_proposals; generate three distinct scoped alternatives for any proposal_gap before editing. Use visual_candidates for eligible consequential redesigns and apply only the selected bytes. Otherwise follow the applicable Rails capture and council gates. Address the observations, verify changed bytes and recapture. Do not seek a different verdict on an unchanged surface."
       end
       context
     end

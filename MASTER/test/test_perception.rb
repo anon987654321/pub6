@@ -38,7 +38,8 @@ class TestPerception < Minitest::Test
 
   def screen_reviewers(status: "PASS")
     3.times.map do |index|
-      vote = say(JSON.generate(status: status, observations: ["visible fixture #{index}"]))
+      vote = say(JSON.generate(status: status, observations: ["visible fixture #{index}"],
+                               critique_proposals: { o1: %w[remove correct reuse] }))
       model = ScriptedProvider.new(*Array.new(4, vote))
       model.define_singleton_method(:label) { "fixture:#{index}" }
       model
@@ -257,12 +258,33 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_visual_proposals_preserve_every_defect_and_record_invalid_remedies
+    view = perception
+    data = { status: "FAIL", observations: ["clipped header", "unreadable label", "overlap"],
+             critique_proposals: { o1: %w[remove correct reuse], o2: ["same", " SAME ", "other"] } }
+    result = view.send(:visual_reply, say(JSON.generate(data)))
+    assert_equal "FAIL", result.fetch(:status)
+    alternatives = result.fetch(:critique_proposals)
+    assert_equal %w[o1 o2 o3], alternatives.keys
+    assert_equal "clipped header", alternatives.fetch("o1").fetch(:observation)
+    assert_equal %w[remove correct reuse], alternatives.fetch("o1").fetch(:proposals)
+    assert alternatives.fetch("o2").key?(:proposal_gap)
+    assert alternatives.fetch("o3").key?(:proposal_gap)
+    refute alternatives.fetch("o2").key?(:proposals)
+  end
+
   def test_visible_defects_are_distinct_from_missing_proof_and_not_polled
     files = Master::Perception::FACE_FILES
     reviewers = screen_reviewers(status: "FAIL")
     view = perception(reviewers: reviewers)
     first = view.review_pages(files)
     assert_equal "FAIL", first.fetch(files.first).fetch(:status)
+    first.fetch(files.first).fetch(:views).each do |capture|
+      capture.fetch(:council).fetch(:final).each_value do |judgment|
+        assert_equal %w[remove correct reuse], judgment.dig(:critique_proposals, "o1", :proposals)
+      end
+    end
+    assert_includes @ledger.receipts.last.output, "critique_proposals"
     assert_equal files, view.unresolved(files, first)
     assert_equal first, view.review_pages(files)
     assert_equal 2, @model.requests.size
