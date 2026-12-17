@@ -133,16 +133,19 @@ const preferenceKey = "master.presentation.v1";
 function readPreferences() {
   try {
     const value = JSON.parse(window.localStorage.getItem(preferenceKey) || "{}");
-    return { motionPaused: value?.motionPaused === true, language: value?.language === "nb-NO" ? "nb-NO" : "en-US" };
-  } catch { return { motionPaused: false, language: "en-US" }; }
+    const motion = ["on", "off"].includes(value?.motion) ? value.motion : value?.motionPaused === true ? "off" : null;
+    return { motion, language: value?.language === "nb-NO" ? "nb-NO" : "en-US" };
+  } catch { return { motion: null, language: "en-US" }; }
 }
-const preferences = embedded ? { motionPaused: false, language: "en-US" } : readPreferences();
+const preferences = embedded ? { motion: null, language: "en-US" } : readPreferences();
 function savePreferences() {
   if (embedded) return;
-  try { window.localStorage.setItem(preferenceKey, JSON.stringify({ motionPaused: preferences.motionPaused, language: preferences.language })); }
+  try { window.localStorage.setItem(preferenceKey, JSON.stringify({ motion: preferences.motion, language: preferences.language })); }
   catch { /* Storage is optional; the current controls remain usable. */ }
 }
-let paused = preference.matches || preferences.motionPaused;
+// The system setting decides until the visitor presses Motion; then that choice holds.
+function motionOff() { return preferences.motion ? preferences.motion === "off" : preference.matches; }
+let paused = motionOff();
 let frame = 0, frameTimer = 0;
 let origin = performance.now();
 let micStream, cameraStream, audio, analyser, samples;
@@ -302,12 +305,11 @@ function wakeMotion() {
   start();
 }
 motion.addEventListener("click", () => {
-  preferences.motionPaused = !paused;
+  preferences.motion = paused ? "on" : "off";
   savePreferences();
-  setMotion(preferences.motionPaused || preference.matches);
-  if (preference.matches) note("Motion follows your system’s reduced-motion setting.");
+  setMotion(motionOff());
 });
-preference.addEventListener("change", event => setMotion(event.matches || preferences.motionPaused));
+preference.addEventListener("change", () => setMotion(motionOff()));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); stopMotion();
@@ -566,6 +568,8 @@ function showBoot(text) {
   bootDetails.querySelector("pre").textContent = bootLog.textContent = text;
   bootDetails.hidden = false;
   bootLog.hidden = preference.matches;
+  // No fading overlay under reduced motion: print the log in the terminal instead.
+  if (preference.matches && !transcript.textContent) append(text.trimEnd(), false);
 }
 mic.hidden = !connected;
 if (embedded) {
@@ -681,7 +685,10 @@ async function authenticate(focus = false) {
       if (generation !== authGeneration) return;
     }
     if (!response.ok) {
-      if (response.status === 409) { note("Another turn is active; press Connect to retry."); unlock.hidden = false; }
+      if (response.status === 409) {
+        note("Another question is running; connecting when it finishes.");
+        setTimeout(() => { if (generation === authGeneration) authenticate(focus); }, 2000);
+      }
       else lockTerminal(result.error || "Connection failed.");
       return;
     }
@@ -695,8 +702,9 @@ async function authenticate(focus = false) {
     else if (result.output) append(result.output.trimEnd(), false);
     else updateComposition();
     showPrompt(result);
-    note("read-only; /help");
-    if (focus) command.focus();
+    note(preference.matches && paused ? "read-only; /help. Motion is off, as your system asks; Settings starts it." : "read-only; /help");
+    // As in bin/master, typing works at once. A touch keyboard waits for a tap.
+    if (focus || (matchMedia("(pointer: fine)").matches && document.activeElement === document.body)) command.focus({ preventScroll: true });
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
   finally {
     if (generation === authGeneration) { turnBusy = false; connect.disabled = false; }

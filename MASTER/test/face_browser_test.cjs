@@ -103,7 +103,13 @@ async function checkLayouts(browser) {
       await page.locator("#command").fill("");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      assert.equal(await page.getByRole("button", { name: "Resume motion" }).isVisible(), true);
+      // A still face under reduced motion starts when asked, and stops again.
+      assert.match(await page.locator("#transcript").textContent(), /constitution/);
+      await page.getByRole("button", { name: "Resume motion" }).click();
+      assert.equal(await page.evaluate(() => paused), false);
+      await page.waitForFunction(previous => lastDraw > previous, await page.evaluate(() => lastDraw));
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      assert.equal(await page.evaluate(() => paused), true);
       await page.keyboard.press("Escape");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
       assert.equal(await page.locator("#settings").evaluate(el => document.activeElement === el), true);
@@ -128,8 +134,11 @@ async function authenticate(page) {
   await page.locator("#token").press("Enter");
   await page.waitForFunction(() => ready);
   assert.equal(await page.locator("#token").inputValue(), "");
+  // A busy server is retried without a click, and the prompt takes the cursor.
+  await page.route("**/turn", route => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "another turn is active" }) }), { times: 1 });
   await page.reload();
   await page.waitForFunction(() => ready);
+  assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
   await page.locator("#command").fill("/help");
 }
 
