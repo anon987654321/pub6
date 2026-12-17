@@ -18,8 +18,8 @@ require "json"
 class TestTrymDefaults < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   # The page is one self-contained file: its styles and its application code
-  # live inside trym.html, so the engine and the stylesheet are read from it.
-  HTML = File.join(ROOT, "dilla", "trym", "trym.html")
+  # live inside dilla.html, so the engine and the stylesheet are read from it.
+  HTML = File.join(ROOT, "dilla", "dilla.html")
   JS = HTML
   CSS = HTML
   TONE = File.join(ROOT, "dilla", "vendor", "tone", "Tone.min.js")
@@ -37,9 +37,9 @@ class TestTrymDefaults < Minitest::Test
   def test_panel_controls_are_driven_by_engine_state_and_mapped_back
     CONTROLS.each do |name|
       assert_operator range_value(name), :>, 0,
-                      "trym.html ##{name} is missing or has no usable range default"
+                      "dilla.html ##{name} is missing or has no usable range default"
       assert_includes js, "$id('#{name}').value=aud_.#{name};",
-                      "trym.html ##{name} is not written from engine state at boot"
+                      "dilla.html ##{name} is not written from engine state at boot"
       assert_includes js, "id==='#{name}')aud_.#{name}=v;",
                       "moving ##{name} does not reach the engine state"
     end
@@ -348,7 +348,7 @@ class TestTrymDefaults < Minitest::Test
     %w[kick snare clap hat openhat bass keys pads].each do |lane|
       assert profile.fetch("tone").key?(lane), "Tone.js adapter is missing #{lane}"
     end
-    assert_includes js, 'fetch("../data/dilla.json"'
+    assert_includes js, 'fetch(location.pathname==="/studio/machine"?"/data/dilla.json":"./data/dilla.json"'
     assert_includes js, "function resolveTRYMAudioProfile(data)"
     assert_includes js, "TRYM_AUDIO_FALLBACK"
   end
@@ -543,7 +543,7 @@ class TestTrymDefaults < Minitest::Test
 
   def range_value(name)
     match = html.match(/id="#{Regexp.escape(name)}"\s+type="range"[^>]*\bvalue="([\d.]+)"/)
-    raise "trym.html has no range ##{name}" unless match
+    raise "dilla.html has no range ##{name}" unless match
 
     match[1].to_f
   end
@@ -564,7 +564,7 @@ end
 # Regression coverage for the failure mode and the visible interaction states.
 class TestTrymPlaybackRecovery < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-  JS = File.join(ROOT, "dilla", "trym", "trym.html")
+  JS = File.join(ROOT, "dilla", "dilla.html")
   HTML = JS
   CSS = JS
 

@@ -1240,7 +1240,7 @@ class TestTRYMBrowserContract < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def setup
-    @page = File.join(ROOT, "dilla", "trym", "trym.html")
+    @page = File.join(ROOT, "dilla", "dilla.html")
     @html = File.read(@page)
     @javascript = @html.sub(/<script id="tone-vendor">.*?<\/script>/m, "")
   end
@@ -1248,7 +1248,7 @@ class TestTRYMBrowserContract < Minitest::Test
   def test_trym_page_is_one_self_contained_file
     %w[trym.css trym.js].each do |stray|
       path = File.join(File.dirname(@page), stray)
-      refute File.exist?(path), "#{stray} must live inside trym.html, not beside it"
+      refute File.exist?(path), "#{stray} must live inside dilla.html, not beside it"
     end
 
     assert_match(/<html[^>]+lang=["']en["']/i, @html)

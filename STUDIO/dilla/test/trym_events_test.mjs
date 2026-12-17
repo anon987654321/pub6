@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Run the real inline event compiler, without browser or audio mocks.
-const html=readFileSync(new URL('../trym/trym.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../dilla.html',import.meta.url),'utf8');
 const extract=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert(i>=0&&j>i,a);return html.slice(i,j);};
 const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 new Function(script);
@@ -110,7 +110,7 @@ for(const chord of row.segments){
 assert(chord.keys.length>=3&&chord.pads.length>=3,"complete chord "+id);
 for(const lane of ["keys","p","b"]){
 const got=laneNote(lane,offset%16,pat,seq_,offset);
-const opening=row.figure?[chord.keys[row.figure[0]]]:chord.keys;\nconst expected=lane==="keys"?opening:lane==="p"?chord.pads:chord.bass;
+const opening=row.figure?[chord.keys[row.figure[0]]]:chord.keys;\nconst expected=lane==="keys"?opening:lane==="p"?chord.pads:(row.pulse&&!row.pulse.includes(0)?"":chord.bass);
 assert(JSON.stringify(got)===JSON.stringify(expected),"chord onset "+id+" "+offset+" "+lane);
 }
 offset+=chord.steps;

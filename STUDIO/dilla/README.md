@@ -254,9 +254,9 @@ deliberately with `--overwrite`; the seed reproduces it byte for byte:
 
 ## TRYM3000 browser renderer
 
-`trym/trym.html` (one self-contained page: markup, styles and engine) reads the `tonejs_profiles.trym` adapter in this catalogue. The adapter reuses `kit_break`, `prophet_5` and the dry `basement` rig, then maps their kit tuning, voice brightness and room sends into the browser's Tone.js instruments. The adapter is a translation layer: it does not claim that a Tone.js synth is the same instrument or circuit as Dilla's Ruby renderer.
+`dilla.html` (one self-contained page: markup, styles and engine) reads the `tonejs_profiles.trym` adapter in this catalogue. The adapter reuses `kit_break`, `prophet_5` and the dry `basement` rig, then maps their kit tuning, voice brightness and room sends into the browser's Tone.js instruments. The adapter is a translation layer: it does not claim that a Tone.js synth is the same instrument or circuit as Dilla's Ruby renderer.
 
-Open `trym/trym.html` directly in the browser, from any directory. Tone.js 14.8.49 and its MIT license are embedded; no companion files, server, build step or CDN are required. The embedded library must match `vendor/tone/Tone.min.js` exactly (enforced by the regression suite). Local files use the embedded sound profile; HTTP pages can load the shared catalogue.
+Open `dilla.html` directly in the browser, from any directory. Tone.js 14.8.49 and its MIT license are embedded; no companion files, server, build step or CDN are required. The embedded library must match `vendor/tone/Tone.min.js` exactly (enforced by the regression suite). Local files use the embedded sound profile; HTTP pages can load the shared catalogue.
 
 New sessions start with Concrete (138 BPM). Industrial, Hard Techno and HATE Style remain available (140–165 BPM across the three presets). The original `hate-pummel` and `hate-grind` four-on-the-floor patterns, sub-bass, dissonant stabs, acid and drone patches remain available. Industrial styles use a restrained Pocket; Drive controls dedicated drum saturation independently of Tape. Saved sessions restore their own settings. Non-HTTP pages always use the embedded catalogue, even when the browser reports `file://` rather than `null` as its origin.
 

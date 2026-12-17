@@ -34,7 +34,7 @@ module Master
     def repair_personas(task)
       core = %w[Architect Security Skeptic]
       domain = case task
-               when /STUDIO\/dilla\/trym|TRYM3000|techno/i
+               when /STUDIO\/dilla\/dilla\.html|TRYM3000|techno/i
                  ["Röyksopp Production Lens", "J Dilla Theorist", "Flying Lotus Production Lens",
                   "HATE Podcast Curation Lens", "Warp Records A&R Lens", "Brainfeeder A&R Lens",
                   "Sound Engineer", "Sound Designer"]

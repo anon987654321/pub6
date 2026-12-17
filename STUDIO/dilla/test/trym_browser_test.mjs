@@ -15,9 +15,9 @@ for(const candidate of candidates){try{await access(candidate);chrome=candidate;
 if(!chrome)throw Error("Set CHROME_BIN to a Chromium executable");
 const profile=await mkdtemp(join(tmpdir(),"trym-browser-"));
 const assets=new Map([
-["/trym/trym.html","text/html"],["/data/dilla.json","application/json"],
-["/trym/sw.js","text/javascript"],["/trym/manifest.webmanifest","application/manifest+json"],
-["/trym/icon.svg","image/svg+xml"],["/trym/icon-maskable.svg","image/svg+xml"]
+["/dilla.html","text/html"],["/data/dilla.json","application/json"],
+["/sw.js","text/javascript"],["/manifest.webmanifest","application/manifest+json"],
+["/icon.svg","image/svg+xml"],["/icon-maskable.svg","image/svg+xml"]
 ]);
 const server=createServer(async(req,res)=>{
 const path=new URL(req.url,"http://127.0.0.1").pathname;
@@ -64,7 +64,7 @@ const debug=await waitFor(async()=>{if(launchError)throw launchError;return (awa
 const pages=await waitFor(async()=>{const response=await fetch("http://127.0.0.1:"+debug+"/json/list");return (await response.json()).find(p=>p.type==="page");},"page target");
 client=new CDP(pages.webSocketDebuggerUrl);
 await client.call("Page.enable");
-for(const [name,url] of [["file",pathToFileURL(join(root,"trym/trym.html")).href],["http","http://127.0.0.1:"+port+"/trym/trym.html"]]){
+for(const [name,url] of [["file",pathToFileURL(join(root,"dilla.html")).href],["http","http://127.0.0.1:"+port+"/dilla.html"]]){
 for(const width of [390,1280]){
 const touch=width===390;
 await client.call("Emulation.setDeviceMetricsOverride",{width,height:touch?844:900,deviceScaleFactor:1,mobile:touch});

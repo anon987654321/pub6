@@ -20,7 +20,7 @@ class Playlist::StudioController < Playlist::BaseController
     request.content_security_policy = false
     response.headers["Content-Security-Policy"] = MACHINE_POLICY
     response.headers["X-Robots-Tag"] = "noindex"
-    send_source "trym/trym.html", "text/html"
+    send_source "dilla.html", "text/html"
   end
 
   def sounds

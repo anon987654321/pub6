@@ -279,7 +279,7 @@ module Deploy
     def trym_sources
       return [] unless @app.name == "brgen"
 
-      %w[trym/trym.html data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
+      %w[dilla.html data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
     end
 
     def package_trym!(out)

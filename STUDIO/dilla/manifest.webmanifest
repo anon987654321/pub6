@@ -3,7 +3,7 @@
   "name": "TRYM3000 — Ragnhild’s Dream Machine",
   "short_name": "TRYM3000",
   "description": "A pocket music studio",
-  "start_url": "./trym.html",
+  "start_url": "./dilla.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#000000",
