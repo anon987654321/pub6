@@ -109,6 +109,9 @@ en:
     empty_title: "No notifications yet"
     empty_body: "Updates will appear here."
   home:
+    mannequin:
+      pause: "Pause motion"
+      resume: "Resume motion"
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"
