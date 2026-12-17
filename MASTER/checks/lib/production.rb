@@ -3,6 +3,7 @@
 require "rbconfig"
 require "yaml"
 require_relative "../support/check_result"
+require_relative "../support/shared_engine"
 require_relative "../../lib/master/process_runner"
 require_relative "../../lib/master/production_host"
 
@@ -90,7 +91,7 @@ module Deploy
         text += active_source(baseline) if baseline
       end
       check_tls(result, name, text)
-      check_queue(result, name, text) if active_source(gemfile).include?('gem "rails-shared"')
+      check_queue(result, name, text) if SharedEngine.declared?(active_source(gemfile))
     end
 
     def check_tls(result, name, text)
