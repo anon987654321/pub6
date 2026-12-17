@@ -28,10 +28,10 @@ class TestTrymDefaults < Minitest::Test
   # The controls whose markup default must equal the engine's boot default.
   CONTROLS = %w[bpm pocket swing drive tape comp width reverb delay filter wobble vinyl crackle].freeze
 
-  def js = @js ||= File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")
-  def html = @html ||= File.read(HTML)
-  def tone = @tone ||= File.read(TONE)
-  def css = @css ||= File.read(CSS)
+  def js = @js ||= File.read(JS, encoding: "UTF-8").sub(/<script id="tone-vendor">.*?<\/script>/m, "")
+  def html = @html ||= File.read(HTML, encoding: "UTF-8")
+  def tone = @tone ||= File.read(TONE, encoding: "UTF-8")
+  def css = @css ||= File.read(CSS, encoding: "UTF-8")
   def dilla_data = @dilla_data ||= JSON.parse(File.read(DILLA_DATA))
 
   def test_panel_controls_are_driven_by_engine_state_and_mapped_back
@@ -569,9 +569,9 @@ class TestTrymPlaybackRecovery < Minitest::Test
   HTML = JS
   CSS = JS
 
-  def html = File.read(HTML)
-  def js = File.read(JS).sub(/<script id="tone-vendor">.*?<\/script>/m, "")
-  def css = File.read(CSS)
+  def html = File.read(HTML, encoding: "UTF-8")
+  def js = File.read(JS, encoding: "UTF-8").sub(/<script id="tone-vendor">.*?<\/script>/m, "")
+  def css = File.read(CSS, encoding: "UTF-8")
 
   def test_missing_tone_asset_reports_failure_and_disables_controls
     assert_includes js, 'if (!window.Tone)'
@@ -595,7 +595,7 @@ class TestTrymPlaybackRecovery < Minitest::Test
   end
 
   def test_reverb_failure_stays_bypassed_after_later_fx_updates
-    assert_includes js, "graph.ready.then(ok=>{if(liveGraph!==graph||Tone.getContext().rawContext!==context)return;reverbReady=ok;applyFX();}).catch("
+    assert_includes js, "graph.ready.then(ok=>{if(liveGraph!==graph)return;reverbReady=ok;if(Tone.getContext().rawContext===context)applyFX();}).catch("
     assert_includes js, "if(fxRev)fxRev.wet.value=reverbReady?1:0;"
     assert_includes js, "if(!reverbReady&&revSend)revSend.gain.value=0;"
   end
