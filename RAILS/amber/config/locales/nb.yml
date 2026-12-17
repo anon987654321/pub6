@@ -111,6 +111,7 @@ nb:
     mannequin:
       pause: "Sett bevegelse på pause"
       resume: "Fortsett bevegelse"
+      ask: "Spør MASTER"
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"
