@@ -54,7 +54,7 @@ let httpPage=true;const location={origin:"https://example.test"};
 const edges=[];
 const param=()=>({audioParam:true,value:0,rampTo(){},setValueAtTime(v){this.value=v;},linearRampToValueAtTime(v){this.value=v;},exponentialRampToValueAtTime(v){this.value=v;},cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}});
 class Node {
-constructor(){for(const key of ["gain","wet","frequency","detune","volume","Q","attack","ratio","width","threshold","knee","release","feedback","delayTime","pan","playbackRate"])this[key]=param();this.ready=Promise.resolve();}
+constructor(){this.numberOfOutputs=1;for(const key of ["gain","wet","frequency","detune","volume","Q","attack","ratio","width","threshold","knee","release","feedback","delayTime","pan","playbackRate"])this[key]=param();this.ready=Promise.resolve();}
 connect(to){assert(to instanceof Node||to?.audioParam===true,"undefined or invalid connection destination");edges.push([this,to]);return this;}
 disconnect(){}
 start(){return this;}
@@ -65,7 +65,7 @@ dispose(){}
 }
 const raw={sampleRate:8000,currentTime:0,destination:new Node(),createGain:()=>new Node(),createStereoPanner:()=>new Node(),createDynamicsCompressor:()=>new Node(),createBufferSource:()=>new Node(),createBiquadFilter:()=>new Node(),createWaveShaper:()=>new Node(),createDelay:()=>new Node(),createOscillator:()=>new Node(),createChannelSplitter:()=>new Node(),createChannelMerger:()=>new Node(),createConvolver:()=>new Node(),createAnalyser:()=>Object.assign(new Node(),{frequencyBinCount:4096}),createPanner:()=>Object.assign(new Node(),{positionX:param(),positionY:param(),positionZ:param()}),createPeriodicWave:()=>({}),createBuffer:(channels,length)=>({getChannelData:()=>new Float32Array(length)})};
 const Tone=Object.fromEntries("Gain Filter Distortion Compressor StereoWidener Limiter Reverb FeedbackDelay Noise LFO Chebyshev Chorus Tremolo Panner Synth MonoSynth FMSynth PolySynth".split(" ").map(name=>[name,Node]));
-Object.assign(Tone,{getContext:()=>({rawContext:raw}),mtof:n=>440*2**((n-69)/12),connect:(from,to)=>from.connect(to)});
+Object.assign(Tone,{getContext:()=>({rawContext:raw}),mtof:n=>440*2**((n-69)/12),connect:(from,to)=>{assert(from.numberOfOutputs>0,"Cannot connect from node with no outputs");return from.connect(to);}});
 const log=()=>{};
 const noteHz=note=>440;
 `;
