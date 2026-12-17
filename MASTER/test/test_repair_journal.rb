@@ -44,6 +44,25 @@ class TestRepairJournal < Minitest::Test
     session.dir
   end
 
+  def test_repair_state_refuses_checkout_alias_before_creating_directories
+    alias_path = File.join(@tmp, "checkout-alias")
+    File.symlink(@root, alias_path)
+    error = assert_raises(Master::RepairJournal::Error) do
+      Master::RepairJournal.new(root: @root, base: File.join(alias_path, "new-state"))
+    end
+    assert_match(/outside checkout/, error.message)
+    refute File.exist?(File.join(@root, "new-state"))
+  end
+
+  def test_repair_state_cannot_equal_checkout
+    root = File.join(@tmp, "repair")
+    Dir.mkdir(root, 0o700)
+    error = assert_raises(Master::RepairJournal::Error) do
+      Master::RepairJournal.new(root: root, base: @tmp)
+    end
+    assert_match(/outside checkout/, error.message)
+  end
+
   def test_required_removed_dependency_is_restored_with_original_mode_and_evidence
     File.write(@path, "x = 1\n")
     caller = File.join(@root, "caller.rb")

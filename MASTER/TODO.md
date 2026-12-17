@@ -19,13 +19,13 @@ Paid operations and external rights decisions retain their existing gates.
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
 
-Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+Current source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
 
 1. PRs [#75](https://github.com/anon987654321/pub6/pull/75), [#76](https://github.com/anon987654321/pub6/pull/76), [#78](https://github.com/anon987654321/pub6/pull/78), [#79](https://github.com/anon987654321/pub6/pull/79), [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Constitutional 1.6.7, screenshot deduplication and bounded persona review landed in [#89](https://github.com/anon987654321/pub6/pull/89), [#90](https://github.com/anon987654321/pub6/pull/90) and [#93](https://github.com/anon987654321/pub6/pull/93). No open PRs remain at this revision. Verify the integrated native runtime; review clearance does not establish full acceptance.
-2. Finish /fix transition supervision, bounded provider recovery, resumable missions and exact-revision receipts. A prior full repair reported repeated 504s; no completion claim.
+2. The repair journal already persists transitions, pass budgets, interruption recovery, scope, constitution identity and prior mission references. Complete remaining cross-mission supervision, provider recovery and exact-revision acceptance. A prior full repair reported repeated 504s; no completion claim.
 3. Prove reciprocal independent council, alternatives, rendered/audio evidence and measured convergence; distinguish fixtures from live inference.
 4. Complete non-local operations, free-provider and sandbox admission, one command surface, secure publication and local-first speech. Preserve privacy and existing capabilities.
-5. Integrate terminal and face work, then measure real devices, HTTPS, input, animation, microphone, latency and accessibility. Preserve legacy ingress, paid API and pairing until separately verified.
+5. The original 3,800-particle humanoid is restored by [1cd4172](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), retaining speech, prompt and session changes. Constitution 1.6.10 protects it. Measure real devices, HTTPS, input, animation, microphone, latency and accessibility. Preserve legacy ingress, paid API and pairing until separately verified.
 6. Reconcile the UX campaign, 300-item cosmetic inventory and historical findings at their owners; run current-revision acceptance off-host before authorized release.
 
 Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md), [BIZ](../BIZ/TODO.md).

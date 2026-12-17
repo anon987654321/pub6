@@ -19,10 +19,10 @@ module Master
     def initialize(root:, base:)
       @root = File.realpath(root)
       @base = File.expand_path("repair", base)
-      raise Error, "repair state must live outside checkout" if @base.start_with?("#{@root}/")
-
+      require_external_state!(@base)
+      require_external_state!(resolved_state_path(@base))
       private_directory(@base)
-      raise Error, "repair state must live outside checkout" if File.realpath(@base).start_with?("#{@root}/")
+      require_external_state!(File.realpath(@base))
     end
 
     def run(args, resume_only: false, &block)
@@ -494,6 +494,20 @@ module Master
     end
 
     def digest(bytes) = bytes && Digest::SHA256.hexdigest(bytes)
+
+    def require_external_state!(path)
+      raise Error, "repair state must live outside checkout" if path == @root || path.start_with?("#{@root}/")
+    end
+
+    # Resolve existing ancestors before mkdir_p, including a symlinked parent.
+    def resolved_state_path(path)
+      suffix = []
+      until File.exist?(path) || File.symlink?(path)
+        suffix.unshift(File.basename(path))
+        path = File.dirname(path)
+      end
+      File.join(File.realpath(path), *suffix)
+    end
 
     def private_directory(path)
       FileUtils.mkdir_p(path, mode: 0o700)

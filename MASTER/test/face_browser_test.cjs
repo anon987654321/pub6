@@ -295,6 +295,16 @@ async function checkInteraction(browser) {
         phases: [0, 2, 4, 10, 12, 14].map(idleMaskPhase), full, restored: mask, canvases: document.querySelectorAll("canvas").length };
     });
     assert.deepEqual(alternate, { count: 3800, finite: true, phases: [0, .5, 1, 1, .5, 0], full: 1, restored: 0, canvases: 1 });
+    // A system reduced-motion change cancels a live morph and its timer.
+    await page.evaluate(() => {
+      mask = 1;
+      maskStarted = performance.now() - 4000;
+      scheduleMask();
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => calm() && mask === 0 && maskStarted === null && maskTimer === 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForFunction(() => !calm());
     // Exercise the real Canvas2D rasterizer at the browser backing resolution.
     const stipple = await page.evaluate(() => {
       const results = [];

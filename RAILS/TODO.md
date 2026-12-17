@@ -4,7 +4,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
-Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/09b9357f881ed4b47e464617ab4b81a20cd46c91), 2026-12-14. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
+Current source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
 
 1. PRs [#73](https://github.com/anon987654321/pub6/pull/73), [#80](https://github.com/anon987654321/pub6/pull/80) and [#81](https://github.com/anon987654321/pub6/pull/81) are merged. All four current lockfiles omit the Ruby version pin and use protocol-rack 0.23.1 ([#92](https://github.com/anon987654321/pub6/pull/92)). Verify frozen bundles and full serial/parallel suites off-host; preserve the takeaway timezone and cross-suite state repairs. The Tradedoubler feed and photographic offer cards have source implementations; site and advertiser admission, authorized credentials, fresh real offers, attribution and rendered acceptance remain unproved.
 2. Verify Brgen's complete serial and parallel app/engine suite, including tenant isolation, nil-city visibility, marketplace/search, takeaway order and delivery, messenger and federation. Do not widen tenant visibility to make tests pass; establish the intended data contract first.
@@ -13,7 +13,11 @@ Current source review: [`09b9357`](https://github.com/anon987654321/pub6/commit/
 5. Review all product surfaces and shared components using actual browser captures, preserve design identity and localized About/README parity. Cosmetic inventory 151–240 is in [MASTER/TODO.md](../MASTER/TODO.md#execution-order). Verify media descriptions, thumbnail privacy and accessible controls.
 6. The two shared refinements are closed in [refinements.yml](refinements.yml) by #81; the ledger owns status. Reconcile capability leads with [apps.yml](apps.yml) and [apps.horizon.yml](apps.horizon.yml). Horizon work is not automatically admitted.
 
-Reported evidence: #81 cites 127 green Rails contract files, full Amber and BSDPorts and focused Brgen runs; full Brgen, live services and rendered acceptance remain distinct. Amber skips remain open to review. [RAILS README](README.md) describes the native owners and release boundary.
+Reported evidence: [6e695fd4](https://github.com/anon987654321/pub6/commit/6e695fd4) records zero scanner findings and 652 green runs across 131 contract files at its revision. #81 cites full Amber and BSDPorts and focused Brgen runs. Full Brgen, live services and rendered acceptance remain distinct. Amber skips remain open to review. [RAILS README](README.md) describes the native owners and release boundary.
+
+December 17 source advances: [#101](https://github.com/anon987654321/pub6/pull/101) retail catalogues and Wolt referrals; [#103](https://github.com/anon987654321/pub6/pull/103) Amber mannequin and stylist; [6be6ab86](https://github.com/anon987654321/pub6/commit/6be6ab86) Radio integration; [52b12758](https://github.com/anon987654321/pub6/commit/52b12758) Messenger and front pages; [0e56ebec](https://github.com/anon987654321/pub6/commit/0e56ebec) public deletion guidance. Store drafts and native build inputs admit Brgen and Amber only. Real credentials, catalogue attribution, browser journeys, native builds and review remain open. The database rollback incident in [f91cf421](https://github.com/anon987654321/pub6/commit/f91cf421) makes current database integrity and release rehearsal the first acceptance gate.
+
+The wardrobe cosine service and its contract tests exist in `amber/app/services/wears_well_with.rb` and `test/wears_well_with_contract_test.rb`. The append-only credit/entitlement ledger exists in `__shared/app/services/shared/commerce.rb`; it does not replace live payment paths. Keep their checklist entries open until current-revision acceptance and remaining consumers are reconciled.
 
 ## Reconciled refinement evidence
 
