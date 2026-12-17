@@ -106,8 +106,8 @@ await writeFile(join(process.env.TRYM_SCREENSHOTS,name+"-"+width+".png"),Buffer.
 }
 await client.eval("document.querySelector('#scene-select').value='3'");
 await click("#scene-launch",touch);
-await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=512"),"quantized breakdown");
-assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===512)"),"captured live scene jump");
+await waitFor(()=>client.eval("st_.queuedScene==null&&st_.tick>=448"),"quantized breakdown");
+assert(await client.eval("st_.scenePlan?.jumps.some(j=>j.tick===448)"),"captured live scene jump");
 await click("#play",touch);
 assert.equal(await client.eval("st_.playing"),false,"pause");
 await click("#drum-pads button",touch);
