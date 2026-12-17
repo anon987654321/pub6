@@ -211,7 +211,7 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 <button id="install-app" type="button" hidden>Install</button><button id="studio-menu" type="button" aria-label="Session settings">···</button></header>
 
 <div class="transport transport_primary" role="group" aria-label="Playback"><button id="play" data-kind="primary" aria-label="Play sequencer" aria-pressed="false" title="Play or pause (Space)">▶ Play</button><button id="stop" type="button" aria-label="Stop" title="Stop (S)">■ Stop</button><button id="record" data-kind="danger" title="Record">Record</button><button id="panic" data-kind="danger" title="Panic (Esc)">Panic</button><span id="pos-display" aria-hidden="true">●</span></div><div class="song_heading"><label>Harmony<select id="harmony-pat"><option value="">Independent patterns</option></select></label><div id="song-position" aria-live="off"></div></div><div id="harmony-timeline" aria-label="Chord progression"></div><canvas id="viz" width="400" height="28" title="Waveform" aria-label="Audio waveform visualizer" role="img"></canvas><div class="tempo_row"><label class="ctrl_bpm">BPM <input id="bpm" type="range" min="60" max="170" value="138"> <output id="bpm-o">138</output></label><output id="root-display" aria-label="Current chord"></output><button id="random" title="Randomize (R)">Generate</button></div><div class="level_meter_row"><span class="hardware_label">Output</span><div class="vu_meter" id="vu" aria-label="VU Meter"></div><span class="meter_scale">−12 · −6 · 0 dB</span></div>
-<div class="track_presets"><label for="track-preset">Track presets</label><select id="track-preset"><option value="">Choose an original track</option></select><button type="button" id="track-load">Load</button><small id="track-description">Original tracks · select and load</small></div><p id="status" role="status" aria-live="polite">Ready</p><button id="quick-audio-test" type="button" hidden>Test audio output</button>
+<div class="track_presets"><label for="track-preset">Presets</label><select id="track-preset"><option value="">Choose a preset</option></select><button type="button" id="track-load">Load</button><small id="track-description">Original tracks · select and load</small></div><p id="status" role="status" aria-live="polite">Ready</p><button id="quick-audio-test" type="button" hidden>Test audio output</button>
 
 <main id="main-content" tabindex="-1">
 <section id="studio" class="machine_panel" aria-label="Studio"><section class="studio_module"><h2>Performance</h2><div class="knob_grid" id="performance-macros"><label>Tension <output id="macro-tension-o">50</output><input id="macro-tension" type="range" min="0" max="100" value="50"></label><label>Movement <output id="macro-movement-o">50</output><input id="macro-movement" type="range" min="0" max="100" value="50"></label><label>Space <output id="macro-space-o">50</output><input id="macro-space" type="range" min="0" max="100" value="50"></label><label>Density <output id="macro-density-o">50</output><input id="macro-density" type="range" min="0" max="100" value="50"></label></div><div class="module_heading scene_controls"><label>Scene<select id="scene-select"></select></label><button id="scene-launch" type="button" title="Launch at next bar">Launch</button></div></section><section class="studio_module" id="sequencer" tabindex="-1" aria-label="Step sequencer"><div class="module_heading"><h2>Step sequencer</h2><button id="steps" type="button" aria-label="Change step count" title="Cycle 8, 16, 32, 64 steps">16 steps</button><button id="bank" type="button" disabled>Bank A</button></div><div class="tracks" id="tracks"></div><div class="transport_actions"><button id="tap" title="Tap tempo">Tap</button><button id="undobtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redobtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="compare-take" type="button" disabled title="Swap the current and previous generated takes">Compare A/B</button></div><div class="transport_actions scene_capture_controls"><button id="scene-capture" type="button" aria-pressed="false" title="Start at Stop; capture scene order for WAV and MIDI">Capture scenes</button><button id="scene-clear" type="button" disabled>Clear capture</button><output id="scene-capture-status" aria-live="polite"></output></div></section><section class="studio_module"><div class="module_heading"><label>Keys<select id="keys-voice"></select></label><button id="keys-favorite" class="patch_favorite" type="button" aria-label="Favorite keys patch" aria-pressed="false">☆</button><label>Pads<select id="pads-voice"></select></label><button id="pads-favorite" class="patch_favorite" type="button" aria-label="Favorite pads patch" aria-pressed="false">☆</button></div><div class="knob_grid"><label for="filter">Filter <output id="filter-o">62</output><input id="filter" type="range" min="0" max="100" value="62" title="Filter"></label><label>Drive <output id="drive-o">72</output><input id="drive" type="range" min="0" max="100" value="72"></label><label>Space <output id="reverb-o">34</output><input id="reverb" type="range" min="0" max="100" value="34"></label><label>Groove <output id="pocket-o">68</output><input id="pocket" type="range" min="0" max="100" value="68"></label></div></section><section class="studio_module"><div class="module_heading"><label>Drums<select id="drum-machine"></select></label><label for="drum-recording">Recording character</label><select id="drum-recording"></select></div><div id="drum-pads" class="performance_pads" aria-label="Play percussion"></div><div class="knob_grid"><label for="swing">Swing <output id="swing-o">8</output><input id="swing" type="range" min="0" max="90" value="8" title="Swing"></label><label>Dust <output id="vinyl-o">12</output><input id="vinyl" type="range" min="0" max="100" value="12"></label></div></section><section class="studio_module mix_fx"><div><h2>Mixer</h2><div class="fader_grid"><label for="drum-vol">Drums <output id="drum-vol-o">80</output><input id="drum-vol" type="range" min="0" max="100" value="80"></label><label for="bass-vol">Bass <output id="bass-vol-o">70</output><input id="bass-vol" type="range" min="0" max="100" value="70"></label><label for="keys-vol">Keys <output id="keys-vol-o">60</output><input id="keys-vol" type="range" min="0" max="100" value="60"></label><label for="pads-vol">Pads <output id="pads-vol-o">50</output><input id="pads-vol" type="range" min="0" max="100" value="50"></label><label for="master-vol">Master <output id="master-vol-o">75</output><input id="master-vol" type="range" min="0" max="100" value="75"></label></div></div><div><h2>FX</h2><div class="knob_grid"><label for="tape">Tape wear <output id="tape-o">44</output><input id="tape" type="range" min="0" max="100" value="44" title="Tape saturation, compression and bandwidth"></label><label for="comp">Comp <output id="comp-o">78</output><input id="comp" type="range" min="0" max="100" value="78" title="Comp"></label><label for="wobble">Wow / flutter <output id="wobble-o">8</output><input id="wobble" type="range" min="0" max="100" value="8" title="Tape speed drift and flutter"></label></div></div></section><output id="harmony-info" aria-live="polite"></output></section>
@@ -239,7 +239,7 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 
 </div>
 </details>
-<details id="library-panel" data-view="library"><summary>Patterns and library</summary><label>Style<select id="style-select"><option value="">Custom</option></select></label>
+<details id="library-panel" data-view="library"><summary>Patterns and library</summary>
 <div class="transport_actions"></div>
 <fieldset>
 
@@ -248,13 +248,7 @@ button[data-kind=danger]:hover{border-color:var(--dng)}
 <label>Keys <button class="lock_btn" data-lock="keys" title="Lock">🔓</button></label><select id="keys-pat" aria-label="Keys pattern"></select>
 <label>Pads <button class="lock_btn" data-lock="pads" title="Lock">🔓</button></label><select id="pads-pat" aria-label="Pads pattern"></select>
 </fieldset>
-<details><summary>Preset browser</summary><div class="tab_bar">
-<button class="tab_btn tab_sm active" id="tab-styles">Styles</button>
-<button class="tab_btn tab_sm" id="tab-moods">Moods</button>
-<input type="text" id="style-search" class="tab_search" placeholder="filter…" aria-label="Search presets">
-</div>
-<div class="styles" id="styles"></div>
-<div class="styles is_hidden" id="moods"></div></details><details><summary>Modulation</summary><fieldset><label for="note-routing">Note routing</label><select id="note-routing"><option value="0">Sustained harmony</option><option value="1">Hocket · alternating notes</option><option value="2">Hocket · alternating phrases</option><option value="3">Hocket · seeded scatter</option></select><label for="pitch-rhythm">Pitch / rhythm</label><select id="pitch-rhythm"><option value="0">Original arrangement</option><option value="1">Pitch bag · 3 in 8</option><option value="2">Pitch bag · 5 in 16</option><option value="3">Pitch bag · offbeat</option></select><label for="lfo-morph">LFO morph <output id="lfo-morph-o">35</output></label><input id="lfo-morph" type="range" min="0" max="100" value="35"><label for="lfo-depth">LFO depth <output id="lfo-depth-o">100</output></label><input id="lfo-depth" type="range" min="0" max="100" value="100"><label for="lfo-rate">LFO rate <output id="lfo-rate-o">20</output></label><input id="lfo-rate" type="range" min="0" max="100" value="20"></fieldset></details>
+<details><summary>Modulation</summary><fieldset><label for="note-routing">Note routing</label><select id="note-routing"><option value="0">Sustained harmony</option><option value="1">Hocket · alternating notes</option><option value="2">Hocket · alternating phrases</option><option value="3">Hocket · seeded scatter</option></select><label for="pitch-rhythm">Pitch / rhythm</label><select id="pitch-rhythm"><option value="0">Original arrangement</option><option value="1">Pitch bag · 3 in 8</option><option value="2">Pitch bag · 5 in 16</option><option value="3">Pitch bag · offbeat</option></select><label for="lfo-morph">LFO morph <output id="lfo-morph-o">35</output></label><input id="lfo-morph" type="range" min="0" max="100" value="35"><label for="lfo-depth">LFO depth <output id="lfo-depth-o">100</output></label><input id="lfo-depth" type="range" min="0" max="100" value="100"><label for="lfo-rate">LFO rate <output id="lfo-rate-o">20</output></label><input id="lfo-rate" type="range" min="0" max="100" value="20"></fieldset></details>
 </details>
 <details id="sampler" data-view="library"><summary>Sampler</summary>
 <div id="sample-drop"><label>Load audio <input id="sample-file" type="file" accept="audio/*,.wav,.aif,.aiff"></label><output id="sample-status">No sample loaded</output><button id="sample-compose" type="button">Compose &amp; chop</button><button id="sample-equal">Equal slices</button><button id="sample-transients">Find transients</button><button id="sample-clear">Clear</button><label>Slice <select id="sample-slice"></select></label><label>Pitch <input id="sample-pitch" type="range" min="-24" max="24" value="0"><output id="sample-pitch-o">0</output></label><label>Gate <input id="sample-gate" type="range" min="5" max="100" value="100"><output id="sample-gate-o">100</output></label><label>Start <input id="sample-offset" type="range" min="0" max="90" value="0"><output id="sample-offset-o">0</output></label><label><input id="sample-reverse" type="checkbox"> Reverse</label><label>Copy layers <select id="sample-copies"><option value="0">Original</option><option value="1">Octave shadow</option><option value="2">Reverse constellation</option><option value="3">Four-speed dream</option></select></label><div id="sample-pattern" class="steps_grid"></div></div>
@@ -937,7 +931,7 @@ pads.push(i===0?chord.pads:0);
 BASS_PATS[id]=bass.join(",");KEYS_PATS[id]=keys;PAD_PATS[id]=pads;
 }
 // Original four-bar scores, arrangements, sound and mix.
-const CLUB_PRESETS=[
+const TRACK_SCORES=[
 {"id":"track:sublevel","name":"Sublevel","tag":"Deep dub · D minor","bpm":132,"swing":14,"seed":202612171,"voice":"club_stab","pad":"juno_106","bars":[8,16,24,8,8,24,8],"audio":{"drive":14,"kickTune":42,"kickDecay":34,"rumble":12,"rumbleTune":25,"rumbleDecay":24,"clubCutoff":48,"resonance":22,"delay":30,"dubFeedback":27,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"console":0,"comp":10,"lfoDepth":0,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":65,"bass":67,"keys":78,"pads":16,"master":86},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.48],[7,0.57],[11,0.48],[15,0.62]],"o":[[2,0.53],[10,0.52]]},"bass":[[2,"D2"],[10,"D2"],[14,"A2"],[18,"D2"],[26,"D2"],[34,"Bb2"],[42,"Bb2"],[46,"A2"],[50,"D2"],[58,"D2"],[62,"A2"]],"keys":[[3,["F4","A4"]],[11,["E4","A4"]],[19,["F4","A4"]],[35,["D4","F4"]],[51,["F4","A4"]],[59,["E4","A4"]]],"pads":[[16,["A4","C5"]],[48,["A4","D5"]]],"reply":["A4","F4","E4","D4"],"turn":"A2"},
 {"id":"track:glass-transit","name":"Glass Transit","tag":"Melodic machine funk · A minor","bpm":142,"swing":11,"seed":202612172,"voice":"fm_glass","pad":"glass_pad","bars":[8,8,24,16,8,24,8],"audio":{"drive":15,"kickTune":46,"kickDecay":30,"rumble":8,"rumbleTune":65,"rumbleDecay":24,"clubCutoff":68,"resonance":22,"delay":14,"dubFeedback":13,"reverb":14,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"console":0,"comp":10,"lfoDepth":0,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":64,"bass":67,"keys":79,"pads":17,"master":86},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.35],[3,0.48],[7,0.57],[11,0.44],[15,0.6]],"o":[[2,0.52],[6,0.4],[14,0.55]]},"bass":[[2,"A2"],[6,"A2"],[10,"A2"],[18,"A2"],[26,"E2"],[34,"F2"],[42,"F2"],[50,"A2"],[58,"A2"]],"keys":[[1,["A4"]],[7,["C5"]],[12,["E5"]],[17,["A4"]],[23,["C5"]],[29,["B4"]],[33,["A4"]],[39,["C5"]],[44,["E5"]],[49,["G4"]],[55,["B4"]],[61,["A4"]]],"pads":[[16,["E4","A4"]],[48,["E4","G4"]]],"reply":["E5","C5","B4","A4"],"turn":"E3"},
 {"id":"track:iron-bloom","name":"Iron Bloom","tag":"Industrial pressure · E Phrygian","bpm":150,"swing":3,"seed":202612173,"voice":"club_stab","pad":"tape_strings","bars":[8,8,32,8,8,32,8],"audio":{"drive":36,"kickTune":36,"kickDecay":44,"rumble":20,"rumbleTune":40,"rumbleDecay":24,"clubCutoff":54,"resonance":35,"delay":8,"dubFeedback":9,"reverb":8,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"console":0,"comp":10,"lfoDepth":0,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":70,"bass":61,"keys":70,"pads":14,"master":78},"drums":{"s":[[4,0.69],[12,0.78]],"c":[[12,0.28]],"h":[[1,0.44],[3,0.62],[7,0.65],[9,0.42],[11,0.61],[15,0.66]],"o":[[2,0.56],[6,0.48],[10,0.58],[14,0.5]]},"bass":[[2,"E2"],[6,"E2"],[10,"E2"],[14,"F2"],[18,"E2"],[26,"E2"],[34,"E2"],[42,"E2"],[46,"F2"],[50,"E2"],[58,"E2"]],"keys":[[2,["E4","F4"]],[11,["B4"]],[18,["E4","F4"]],[27,["G4"]],[34,["E4","F4"]],[43,["Bb4"]],[50,["E4","F4"]],[59,["E4"]]],"pads":[[32,["B4","E5"]]],"reply":["F4","G4","Bb4","E4"],"turn":"F2"},
@@ -945,9 +939,9 @@ const CLUB_PRESETS=[
 {"id":"track:meridian","name":"Meridian","tag":"Emotive machine soul · G minor","bpm":140,"swing":12,"seed":202612175,"voice":"prophet_5","pad":"tape_strings","bars":[8,16,24,16,8,24,8],"audio":{"drive":13,"kickTune":53,"kickDecay":32,"rumble":9,"rumbleTune":80,"rumbleDecay":24,"clubCutoff":62,"resonance":22,"delay":17,"dubFeedback":15,"reverb":18,"width":54,"phraseMotion":30,"mutation":4,"duck":36,"console":0,"comp":10,"lfoDepth":0,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":63,"bass":65,"keys":80,"pads":22,"master":87},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.47],[7,0.55],[11,0.5],[15,0.59]],"o":[[2,0.55],[6,0.43],[10,0.51],[14,0.58]]},"bass":[[2,"G2"],[10,"G2"],[18,"Eb2"],[26,"Eb2"],[34,"Bb2"],[42,"Bb2"],[50,"F2"],[58,"F2"]],"keys":[[3,["Bb4","D5"]],[11,["A4"]],[19,["G4","Bb4"]],[27,["F4"]],[35,["A4","D5"]],[43,["C5"]],[51,["A4","C5"]],[59,["G4"]]],"pads":[[16,["Bb4","D5"]],[32,["F4","A4"]],[48,["A4","C5"]]],"reply":["D5","C5","Bb4","G4"],"turn":"D3"},
 {"id":"track:black-current","name":"Black Current","tag":"Acid hypnosis · F minor","bpm":146,"swing":5,"seed":202612176,"voice":"club_acid","pad":"juno_106","bars":[8,16,24,8,8,32,8],"audio":{"drive":24,"kickTune":50,"kickDecay":34,"rumble":10,"rumbleTune":50,"rumbleDecay":24,"clubCutoff":54,"resonance":45,"delay":12,"dubFeedback":14,"reverb":10,"width":54,"phraseMotion":30,"mutation":4,"acidAccent":56,"acidSlide":43,"duck":36,"console":0,"comp":10,"lfoDepth":0,"performanceDensity":50},"mix":{"drum":65,"bass":62,"keys":72,"pads":13,"master":82},"drums":{"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.37],[3,0.51],[7,0.57],[11,0.54],[15,0.6]],"o":[[2,0.56],[6,0.49],[10,0.56],[14,0.48]]},"bass":[[2,"F2"],[10,"F2"],[18,"F2"],[26,"F2"],[34,"Db2"],[42,"Db2"],[50,"F2"],[58,"F2"]],"keys":[[1,["F3"]],[5,["Ab3"]],[7,["C4"]],[13,["Eb4"]],[17,["F3"]],[21,["Ab3"]],[23,["C4"]],[29,["G4"]],[33,["Db4"]],[37,["Ab3"]],[39,["C4"]],[45,["Db4"]],[49,["F3"]],[53,["Ab3"]],[55,["C4"]],[61,["Eb4"]]],"pads":[[32,["Ab4","Eb5"]],[48,["C4","F4"]]],"reply":["C4","Eb4","Ab4","F4"],"turn":"C3"}
 ];
-const clubPreset=id=>CLUB_PRESETS.find(p=>p.id===id);
+const clubPreset=id=>TRACK_SCORES.find(p=>p.id===id);
 const presetPattern=(pairs,length,empty)=>{const pattern=Array(length).fill(empty);for(const [i,value] of pairs)pattern[i]=value;return pattern;};
-for(const p of CLUB_PRESETS){
+for(const p of TRACK_SCORES){
 DRUM_PATTERNS[p.id]=Object.fromEntries(["k","s","c","h","o"].map(lane=>[lane,presetPattern(p.drums[lane]||(lane==="k"?[[0,1],[4,1],[8,1],[12,1]]:[]),16,0)]));
 BASS_PATS[p.id]=presetPattern(p.bass,64,"").join(",");
 KEYS_PATS[p.id]=presetPattern(p.keys,64,0);
@@ -985,67 +979,27 @@ Object.assign(PATCH_CATALOGUE,{"rhodes_mark_ii":{"name":"Rhodes Mark II","type":
 Object.assign(PATCH_CATALOGUE,{concrete_voice:{name:"Concrete · resonant FM",type:"club_stab",variant:1,brightness:.55,attack:.003,decay:.2,level:.96},club_bass:{name:"Club bass · short pulse",type:"club_bass",brightness:.25,attack:.003,decay:.11,level:1},club_stab:{name:"Club stab · resonant analogue",type:"club_stab",brightness:.65,attack:.003,decay:.16,level:.94},club_acid:{name:"Acid · resonant saw",type:"club_acid",brightness:.8,attack:.002,decay:.18,level:.9}});
 const patchName=id=>id==="original"?"Original TRYM3000":PATCH_CATALOGUE[id]?.name||"Original TRYM3000";
 const validPatch=id=>Object.hasOwn(PATCH_CATALOGUE,id)?id:"original";
-const STYLES=[
+// Two kinds of music and nothing else.
+const TECHNO_PRESETS=[
 {n:'Concrete',m:['Techno','Hypnotic','Dark'],d:'club-hypnotic',b:'club-pedal',k:'club-stabs',p:'club-air',bpm:[138,138],sw:[8,8],dr:[38,38],tm:[14,14]},
 {n:'Concrete Motif',m:['Techno','Hypnotic','Dark'],d:'club-concrete',b:'concrete-bass',k:'concrete-motif',p:'concrete-air',bpm:[138,138],sw:[8,8],dr:[38,38],tm:[0,0]},
 {n:'Acid Circuit',m:['Techno','Hypnotic'],d:'club-hypnotic',b:'club-pedal',k:'club-acid',p:'club-air',bpm:[140,144],sw:[4,10],dr:[42,55],tm:[10,18]},
 {n:'Dub Chamber',m:['Techno','Spacious'],d:'club-hypnotic',b:'club-pedal',k:'club-dub',p:'club-air',bpm:[128,132],sw:[8,16],dr:[24,34],tm:[18,24]},
-{n:'Astral Journey',m:['Lush','Spiritual'],d:'dusty1',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
-{n:'Afterglow',m:['Lush','Groovy','Spiritual'],d:'dusty1',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25],tm:[35,45]},
-{n:'Dust & Space',m:['Groovy','Mysterious','Spacious'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'ambientwash',bpm:[76,92],sw:[25,40],dr:[25,45],tm:[50,70]},
-{n:'Astral Soul',m:['Spiritual','Calm','Lush'],d:'ambient-click',b:'ambientbass',k:'neosoul',p:'choir',bpm:[68,84],sw:[12,28],dr:[8,24],tm:[30,55]},
 {n:'Industrial',m:['Aggressive','Dark'],d:'hate-pummel',b:'industrialbass',k:'indstab',p:'industrialdrone',bpm:[140,160],sw:[0,5],dr:[60,90],tm:[20,38]},
 {n:'Hard Techno',m:['Aggressive','Dark'],d:'hate-grind',b:'dronebass',k:'darkchrom',p:'noisewash',bpm:[145,160],sw:[0,3],dr:[70,95],tm:[22,42]},
 {n:'HATE Style',m:['Aggressive','Dark'],d:'hate-grind',b:'dronebass',k:'acid',p:'noisewash',bpm:[150,165],sw:[0,5],dr:[80,98],tm:[28,48]},
-// Shares the F-minor engine-original harmony and dub palette; its tempo, drum
-// grammar and Tone.js performance remain an independent TRYM3000 arrangement.
-{n:'F-minor Dub',m:['Dark','Industrial'],d:'bluehour',b:'bluehourbass',k:'bluehourkeys',p:'bluehourwash',bpm:[92,100],sw:[6,12],dr:[62,80],tm:[18,28]},
+...TRACK_SCORES.map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],tm:[0,0],preset:p.id}))
+];
+const HIPHOP_PRESETS=[
+{n:'Astral Journey',m:['Lush','Spiritual'],d:'dusty1',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
+{n:'Afterglow',m:['Lush','Groovy','Spiritual'],d:'dusty1',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25],tm:[35,45]},
+{n:'Dust & Space',m:['Groovy','Mysterious','Spacious'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'ambientwash',bpm:[76,92],sw:[25,40],dr:[25,45],tm:[50,70]},
 {n:'Analog Haze',m:['Lush','Magical'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'ambientwash',bpm:[72,88],sw:[28,44],dr:[35,55],tm:[45,70]},
-{n:'Ethio-Jazz',m:['Joyful','Mysterious'],d:'eth-mulatu',b:'ethiobass',k:'tizita',p:'ethiodrone',bpm:[85,110],sw:[15,35],dr:[20,40],tm:[5,15]},
-{n:'Ethio-Funk',m:['Groovy','Joyful'],d:'eth-funk',b:'ethiovamp',k:'bati',p:'ethiowash',bpm:[100,120],sw:[20,35],dr:[25,45],tm:[5,15]},
-{n:'Reggae',m:['Relaxed','Spiritual'],d:'reg-onedrop',b:'reggaebass',k:'skank',p:'rootsdrone',bpm:[62,75],sw:[10,25],dr:[15,30],tm:[8,18]},
-{n:'Steppers',m:['Heavy','Spiritual'],d:'reg-steppers',b:'stepperbass',k:'roots',p:'rootsdrone',bpm:[70,85],sw:[8,18],dr:[20,35],tm:[10,20]},
-{n:'Dub',m:['Dark','Spacious'],d:'reg-dub',b:'dubbass',k:'dubchord',p:'dubwash',bpm:[65,80],sw:[5,20],dr:[25,50],tm:[40,70]},
-
-{n:'Afrobeat',m:['Joyful','Groovy'],d:'afro-tony',b:'afrobass',k:'afrokeys',p:'afrodrone',bpm:[105,125],sw:[10,25],dr:[20,35],tm:[5,15]},
-{n:'Afro-Funk',m:['Groovy','Joyful'],d:'afro-fela',b:'afrobass',k:'afrokeys',p:'afrodrone',bpm:[110,130],sw:[15,30],dr:[25,40],tm:[5,15]},
-{n:'Bossa Nova',m:['Relaxed','Joyful'],d:'bossa-clave',b:'bossabass',k:'bossachord',p:'bossawash',bpm:[120,140],sw:[5,15],dr:[10,25],tm:[5,15]},
-{n:'Bossa Samba',m:['Groovy','Joyful'],d:'bossa-samba',b:'bossabass',k:'bossachord',p:'bossawash',bpm:[125,145],sw:[8,18],dr:[15,30],tm:[5,15]},
-{n:'Trap',m:['Dark','Heavy'],d:'trap-basic',b:'trapbass',k:'trapkeys',p:'industrialdrone',bpm:[130,150],sw:[0,5],dr:[40,70],tm:[1,5]},
-{n:'Drill',m:['Dark','Aggressive'],d:'drill-dark',b:'trapbass',k:'trapkeys',p:'noisewash',bpm:[135,155],sw:[0,3],dr:[50,80],tm:[1,3]},
-{n:'Broken Beat',m:['Groovy','Complex'],d:'broken-classic',b:'brokenbass',k:'brokenkeys',p:'dubwash',bpm:[115,135],sw:[15,35],dr:[25,45],tm:[10,25]},
-{n:'West London',m:['Groovy','Complex'],d:'broken-westldn',b:'brokenbass',k:'neosoul',p:'dubwash',bpm:[118,138],sw:[18,38],dr:[28,48],tm:[12,28]},
-{n:'Ambient',m:['Calm','Spacious'],d:'ambient-click',b:'ambientbass',k:'ambientchord',p:'ambientwash',bpm:[60,80],sw:[0,10],dr:[5,20],tm:[30,60]},
 {n:'Neo-Soul',m:['Groovy','Relaxed'],d:'dusty1',b:'dustybass1',k:'neosoul',p:'choir',bpm:[85,100],sw:[25,40],dr:[25,45],tm:[15,30]},
 {n:'Dusty',m:['Relaxed','Mysterious'],d:'dusty1',b:'dustybass1',k:'dustykeys1',p:'dubwash',bpm:[85,95],sw:[25,40],dr:[30,50],tm:[15,30]},
 {n:'Wonky',m:['Complex','Mysterious'],d:'wonky1',b:'wonkybass1',k:'drunk',p:'ambientwash',bpm:[90,105],sw:[20,35],dr:[25,45],tm:[10,25]},
-{n:'Basic',m:['Simple','Groovy'],d:'basic',b:'basic',k:'basic',p:'choir',bpm:[90,120],sw:[10,30],dr:[15,35],tm:[5,15]},
-...CLUB_PRESETS.map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],tm:[0,0],preset:p.id}))
 ];
-
-const M={
-'ethio':{d:'eth-mulatu',b:'ethiobass',k:'tizita',p:'ethiodrone',bpm:[85,110],sw:[15,35]},
-'reggae':{d:'reg-onedrop',b:'reggaebass',k:'skank',p:'rootsdrone',bpm:[62,75],sw:[10,25]},
-'dub':{d:'reg-dub',b:'dubbass',k:'dubchord',p:'dubwash',bpm:[65,80],sw:[5,20]},
-'steppers':{d:'reg-steppers',b:'stepperbass',k:'roots',p:'rootsdrone',bpm:[70,85],sw:[8,18]},
-'industrial':{d:'hate-pummel',b:'industrialbass',k:'indstab',p:'industrialdrone',bpm:[140,160],sw:[0,5]},
-'hardtechno':{d:'hate-grind',b:'dronebass',k:'darkchrom',p:'noisewash',bpm:[145,160],sw:[0,3]},
-'hatestyle':{d:'hate-grind',b:'dronebass',k:'acid',p:'noisewash',bpm:[150,165],sw:[0,5]},
-'dusty':{d:'dusty1',b:'dustybass1',k:'dustykeys1',p:'dubwash',bpm:[85,95],sw:[25,40]},
-'wonky':{d:'wonky1',b:'wonkybass1',k:'drunk',p:'ambientwash',bpm:[90,105],sw:[20,35]},
-'afrobeat':{d:'afro-tony',b:'afrobass',k:'afrokeys',p:'afrodrone',bpm:[105,125],sw:[10,25]},
-'bossanova':{d:'bossa-clave',b:'bossabass',k:'bossachord',p:'bossawash',bpm:[120,140],sw:[5,15]},
-'trap':{d:'trap-basic',b:'trapbass',k:'trapkeys',p:'industrialdrone',bpm:[130,150],sw:[0,5]},
-'ambient':{d:'ambient-click',b:'ambientbass',k:'ambientchord',p:'ambientwash',bpm:[60,80],sw:[0,10]},
-'brokenbeat':{d:'broken-classic',b:'brokenbass',k:'brokenkeys',p:'dubwash',bpm:[115,135],sw:[15,35]},
-'baroque':{d:'basic',b:'descseq',k:'canon',p:'choir',bpm:[100,120],sw:[0,8]},
-'gospel':{d:'dusty1',b:'dustybass1',k:'gospel',p:'gospelwash',bpm:[72,88],sw:[20,35]},
-'soulwalk':{d:'dusty1',b:'dustybass1',k:'soulwalk',p:'souldrone',bpm:[76,92],sw:[25,40]},
-'tender':{d:'ambient-click',b:'ambientbass',k:'tender',p:'tenderwash',bpm:[60,75],sw:[15,30]},
- 'wonder':{d:'dusty1',b:'dustybass1',k:'wonder',p:'souldrone',bpm:[80,96],sw:[22,38]},
- // TRYM3000 F-minor Dub mood: shared engine-original harmony, independent techno rhythm.
- 'bluehour':{d:'bluehour',b:'bluehourbass',k:'bluehourkeys',p:'bluehourwash',bpm:[92,100],sw:[6,12]}
-};
+const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];
 
 const TECHNO_DRUMS=["club-hypnotic","club-concrete","hate-pummel","hate-grind"];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string"&&pattern.startsWith("track:");
@@ -1091,27 +1045,25 @@ if(st_.playing||st_.booting)$id('stop').click();
 resetFactorySong(st_,seq_,instrumentLocked);
 if(fxSeed!==null){fxSeed=null;st_.randomizeFxPending=false;refreshLaneFX();}
 }
-function applyMood(m){
-if(!m)return;
-if(!styleRespectsLocks(m,pat_,instrumentLocked)){st("Unlock conflicting instruments to change mood");return;}
+// Radio keeps its own drive and tape under the slow pieces.
+function loadPreset(s,desk=true){
+if(!s)return;
+if(s.preset){loadClubPreset(clubPreset(s.preset));return;}
+if(!styleRespectsLocks(s,pat_,instrumentLocked)){st("Unlock conflicting instruments to change preset");return;}
 pushHistory();
-pat_.d=m.d;pat_.b=m.b;pat_.k=m.k;pat_.p=m.p;
-if(m.bpm)aud_.bpm=m.bpm[0]+Math.random()*(m.bpm[1]-m.bpm[0]);
-if(m.sw!==undefined)aud_.swing=m.sw[0]+Math.random()*(m.sw[1]-m.sw[0]);
-setStylePocket(m);prepareFactorySong();if(m.d==='hate-pummel'||m.d==='hate-grind'){aud_.drive=m.d==='hate-grind'?88:75;aud_.tape=30;aud_.reverb=18;}
-syncUIFromState();saveSession();
-log('mood applied','k');
+pat_.d=s.d;pat_.b=s.b;pat_.k=s.k;pat_.p=s.p;
+for(const [key,range] of [["bpm",s.bpm],["swing",s.sw],...(desk?[["drive",s.dr],["tape",s.tm]]:[])])aud_[key]=range[0]+Math.random()*(range[1]-range[0]);
+setStylePocket(s);prepareFactorySong();syncUIFromState();saveSession();
+log(`preset: ${s.n}`,"k");
 }
-
-
-const bootStyleCandidates=STYLES.filter(style=>{
+const bootStyleCandidates=PRESETS.filter(style=>{
 const drums=DRUM_PATTERNS[style.d];
 const bass=(BASS_PATS[style.b]||'').split(',');
 const keys=KEYS_PATS[style.k]||[];
 const pads=PAD_PATS[style.p]||[];
 return drums&&Object.values(drums).some(pattern=>pattern.some(hit=>hit>0))&&bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0);
 });
-const bootStyle=bootStyleCandidates.find(style=>style.n==="Concrete")||bootStyleCandidates.find(style=>style.n==="Afterglow")||bootStyleCandidates.find(style=>style.n==="Neo-Soul")||bootStyleCandidates.find(style=>style.n==="Dusty")||bootStyleCandidates[0]||STYLES[0];
+const bootStyle=bootStyleCandidates.find(style=>style.n==="Concrete")||bootStyleCandidates.find(style=>style.n==="Afterglow")||bootStyleCandidates.find(style=>style.n==="Neo-Soul")||bootStyleCandidates.find(style=>style.n==="Dusty")||bootStyleCandidates[0]||PRESETS[0];
 let st_={song:true,started:false,playing:false,idx:-1,timer:null,density:'comfortable',heartbeat:null,paintMode:false,tapTimes:[],history:[],historyIdx:-1,stepCount:16,bank:0,laneLengths:{},theme:'dark',rafId:null,peakL:0,peakR:0,muteState:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0},randomizeFxPending:false};
 const textureDefaults={...CLUB_TEXTURE};
 let aud_={pocket:30,bpm:138,swing:8,drive:38,...textureDefaults,...CLUB_AUDIO,noteRouting:0,pitchRhythm:0,labSpace:0,labMorph:0,labChaos:0,labGrain:0,labNotch:0,labFreeze:0,labSpatial:0,labAdaptive:0,labDenoise:0,drift:0.05};
@@ -1365,12 +1317,10 @@ if(!st_.history.length)return;(st_.redo||=[]).push(session());restoreSession(st_
 function redo(){
 if(!st_.redo?.length)return;st_.history.push(session());restoreSession(st_.redo.pop());saveSession();log("redo");
 }
+const describePreset=s=>(clubPreset(s.preset)?.tag||s.m.join(", "))+" · "+Math.round(s.bpm[0])+" BPM · "+songBars(s)+" bars";
 function highlightActiveChip(){
-const match=STYLES.find(s=>s.d===pat_.d&&s.b===pat_.b&&s.k===pat_.k&&s.p===pat_.p);
-const p=clubPreset(match?.preset);$id("track-preset").value=p?.id||"";$id("track-description").textContent=p?p.tag+" · "+p.bpm+" BPM · "+songBars(pat_)+" bars":"Original tracks · select and load";
-$id('style-select').value=match?.n||'';
-document.querySelectorAll('#styles .style-chip').forEach(c=>c.classList.remove('active'));
-if(match){const chip=[...$id('styles').querySelectorAll('.style-chip')].find(c=>c.textContent===match.n);if(chip)chip.classList.add('active');}
+const match=PRESETS.find(s=>s.d===pat_.d&&s.b===pat_.b&&s.k===pat_.k&&s.p===pat_.p);
+const p=clubPreset(match?.preset);$id("track-preset").value=match?.n||"";$id("track-description").textContent=match?describePreset(match):"Techno and hip-hop · select and load";
 }
 
 function showSongPosition(tick=-1){
@@ -2568,7 +2518,7 @@ varyClubTake(seq_,pat_,sessionSeed,isLocked);
 for(const lane of ["b","keys","p"]){if(isLocked({b:"bass",keys:"keys",p:"pads"}[lane]))continue;for(let i=0;i<64;i++){const x=seq_[lane][i];if(x.off||x.note)continue;x.v=.76+randomAt(sessionSeed,i,lane,121)*.23;x.t=(randomAt(sessionSeed,i,lane,122)-.5)*14;}}
 syncUIFromState();saveSession();log("variation: "+authored.name,"k");return;
 }
-const compatible=STYLES.filter(s=>!s.preset&&styleRespectsLocks(s,pat_,isLocked)&&isTechno(s.d)===isTechno(pat_.d));
+const compatible=PRESETS.filter(s=>!s.preset&&styleRespectsLocks(s,pat_,isLocked)&&isTechno(s.d)===isTechno(pat_.d));
 const style=compatible[Math.floor(randomAt(sessionSeed,0,'k',31)*compatible.length)]||{n:"Current patterns",d:pat_.d,b:pat_.b,k:pat_.k,p:pat_.p,bpm:[aud_.bpm,aud_.bpm],sw:[aud_.swing,aud_.swing],dr:[aud_.drive,aud_.drive],tm:[aud_.tape,aud_.tape]};
 if(!isLocked('drum'))pat_.d=style.d;
 if(!isLocked('bass'))pat_.b=style.b;
@@ -3187,69 +3137,10 @@ sel_d.addEventListener('change',e=>{pushHistory();pat_.d=e.target.value;refreshS
 sel_b.addEventListener('change',e=>{pushHistory();pat_.b=e.target.value;refreshStepGrid();updateRootDisplay();highlightActiveChip();saveSession();log(`bass: ${pat_.b}`)});
 sel_k.addEventListener('change',e=>{pushHistory();pat_.k=e.target.value;refreshStepGrid();updateRootDisplay();highlightActiveChip();saveSession();log(`keys: ${pat_.k}`)});
 sel_p.addEventListener('change',e=>{pushHistory();pat_.p=e.target.value;refreshStepGrid();updateRootDisplay();highlightActiveChip();saveSession();log(`pads: ${pat_.p}`)});
-const styles_c=$id('styles'),styleSelect=$id("style-select"),trackSelect=$id("track-preset");
-for(const p of CLUB_PRESETS)trackSelect.append(new Option(p.name+" · "+p.bpm+" BPM",p.id));
-trackSelect.addEventListener("change",()=>{const p=clubPreset(trackSelect.value);$id("track-description").textContent=p?p.tag+" · "+p.bars.reduce((a,b)=>a+b,0)+" bars":"Original tracks · select and load";});
-$id("track-load").addEventListener("click",()=>loadClubPreset(clubPreset(trackSelect.value)));
-for(const style of STYLES){const option=document.createElement("option");option.value=style.n;option.textContent=style.n;styleSelect.appendChild(option);}
-styleSelect.addEventListener("change",()=>[...styles_c.querySelectorAll(".style-chip")].find(chip=>chip.textContent===styleSelect.value)?.click());
-const filterStyles=q=>{
-const query=q.trim().toLowerCase();
-const source=$id('tab-moods').classList.contains('active')?$id('moods'):styles_c;
-source.querySelectorAll('.style-chip').forEach(chip=>{
-const txt=chip.textContent.toLowerCase();
-const mood=(chip.title||'').toLowerCase();
-chip.style.display=(!query||txt.includes(query)||mood.includes(query))?'':'none';
-});
-};
-$id('style-search').addEventListener('input',debounce(e=>filterStyles(e.target.value),150));
-// Tab switching
-$id('tab-styles').addEventListener('click',()=>{$id('styles').style.display='flex';$id('moods').style.display='none';$id('tab-styles').classList.add('active');$id('tab-moods').classList.remove('active');$id('style-search').placeholder='Search styles…';filterStyles($id('style-search').value)});
-$id('tab-moods').addEventListener('click',()=>{$id('moods').style.display='flex';$id('styles').style.display='none';$id('tab-moods').classList.add('active');$id('tab-styles').classList.remove('active');$id('style-search').placeholder='Search moods…';filterStyles($id('style-search').value)});
-STYLES.forEach(s=>{
-const chip=document.createElement('div');
-chip.className='style-chip';
-chip.textContent=s.n;
-chip.title=s.m.join(', ');
-chip.setAttribute('role','button');
-chip.setAttribute('tabindex','0');
-chip.addEventListener('keydown',event=>{
-if(event.key==='Enter'||event.key===' '){event.preventDefault();chip.click();}
-});
-chip.addEventListener('click',()=>{
-if(s.preset){loadClubPreset(clubPreset(s.preset));return;}
-if(!styleRespectsLocks(s,pat_,instrumentLocked)){st("Unlock conflicting instruments to change style");return;}
-pushHistory();
-pat_.d=s.d;pat_.b=s.b;pat_.k=s.k;pat_.p=s.p;
-aud_.bpm=s.bpm[0]+Math.random()*(s.bpm[1]-s.bpm[0]);
-aud_.swing=s.sw[0]+Math.random()*(s.sw[1]-s.sw[0]);
-aud_.drive=s.dr[0]+Math.random()*(s.dr[1]-s.dr[0]);
-aud_.tape=s.tm[0]+Math.random()*(s.tm[1]-s.tm[0]);
-setStylePocket(s);prepareFactorySong();syncUIFromState();saveSession();
-log(`style: ${s.n}`,"k");
-});
-styles_c.appendChild(chip);
-});
-const defaultChip=[...styles_c.querySelectorAll('.style-chip')].find(c=>c.textContent===bootStyle.n);
-if(defaultChip)defaultChip.classList.add('active');
-const moods_c=$id('moods');
-Object.keys(M).forEach(name=>{
-const chip=document.createElement('div');
-chip.className='style-chip';
-chip.textContent=name;
-chip.setAttribute('role','button');
-chip.setAttribute('tabindex','0');
-chip.addEventListener('keydown',event=>{
-if(event.key==='Enter'||event.key===' '){event.preventDefault();chip.click();}
-});
-chip.addEventListener('click',()=>{
-applyMood(M[name]);
-document.querySelectorAll('#moods .style-chip').forEach(c=>c.classList.remove('active'));
-chip.classList.add('active');
-log('mood: '+name,'k');
-});
-moods_c.appendChild(chip);
-});
+const trackSelect=$id("track-preset"),presetNamed=name=>PRESETS.find(s=>s.n===name);
+for(const [label,list] of [["Techno",TECHNO_PRESETS],["Hip-hop",HIPHOP_PRESETS]]){const group=document.createElement("optgroup");group.label=label;for(const s of list)group.append(new Option(s.n,s.n));trackSelect.append(group);}
+trackSelect.addEventListener("change",()=>{const s=presetNamed(trackSelect.value);$id("track-description").textContent=s?describePreset(s):"Techno and hip-hop · select and load";});
+$id("track-load").addEventListener("click",()=>loadPreset(presetNamed(trackSelect.value)));
 const tracks_c=$id('tracks');
 const ruler=document.createElement('div');
 ruler.className='track-ruler';
@@ -3706,8 +3597,7 @@ for(const lane of LANES)st_.muteState[lane]=0;
 syncUIFromState();saveSession();log("all tracks unmuted; default mixer restored","k");
 });
 $id('club-preset').addEventListener('click',()=>{
-const chip=[...$id('styles').querySelectorAll('.style-chip')].find(c=>c.textContent==="Concrete");
-if(chip){if(["drum","bass","keys","pads"].some(instrumentLocked)){st("Unlock instruments before resetting to Concrete");return;}chip.click();}
+loadPreset(PRESETS[0]);
 showView("studio");
 });
 $id('random').addEventListener('click',randomize);
@@ -3800,8 +3690,8 @@ const TERM_CMDS=[
 'play / stop / pause / panic / undo / redo / random / export / record / share / theme / tap / layout',
 'bpm <60-170>  swing/drive/tape/comp/width/reverb/delay/filter/wobble/vinyl/crackle <0-100>',
 'steps <8|16|32|64>  mute/unmute <k|s|c|h|o|b|keys|p>',
-'style <name>  mood <name>',
-'ls [styles|moods|patterns]  status  clear',
+'preset <name>',
+'ls [presets|patterns]  status  clear',
 ];
 const termHist=[];
 let termHistIdx=-1;
@@ -3845,16 +3735,9 @@ const s=parseInt(args[0]);
 if(STEP_COUNTS.includes(s)){pushHistory();st_.bank=0;st_.stepCount=s;syncUIFromState();saveSession();log(`steps → ${s}`,'k');}
 else log('usage: steps <8|16|32|64>','e');
 break;}
-case'style':{
-const nm=args.join(' ');
-const match=STYLES.find(s=>s.n.toLowerCase()===nm||s.n.toLowerCase().replace(/\s+/g,'-')===nm.replace(/\s+/g,'-'));
-if(match){pushHistory();pat_.d=match.d;pat_.b=match.b;pat_.k=match.k;pat_.p=match.p;aud_.bpm=match.bpm[0]+Math.random()*(match.bpm[1]-match.bpm[0]);aud_.swing=match.sw[0]+Math.random()*(match.sw[1]-match.sw[0]);aud_.drive=match.dr[0]+Math.random()*(match.dr[1]-match.dr[0]);aud_.tape=match.tm[0]+Math.random()*(match.tm[1]-match.tm[0]);setStylePocket(match);syncUIFromState();saveSession();log(`style → ${match.n}`,'k');}
-else log(`not found: ${nm}  (try: ls styles)`,'e');
-break;}
-case'mood':{
-const m=M[args[0]];
-if(m){applyMood(m);log(`mood → ${args[0]}`,'k');}
-else log(`not found: ${args[0]}  (try: ls moods)`,'e');
+case'preset':{
+const name=args.join(' ').toLowerCase(),match=PRESETS.find(s=>s.n.toLowerCase()===name);
+if(match)loadPreset(match);else log(`not found: ${name}  (try: ls presets)`,'e');
 break;}
 case'mute':case'unmute':{
 const t=args[0];
@@ -3866,10 +3749,9 @@ log(`${cmd} → ${t}`,'k');
 }else log(`usage: ${cmd} <${LANES.join('|')}>`,'e');
 break;}
 case'ls':
-if(args[0]==='styles')log(STYLES.map(s=>s.n).join(' · '));
-else if(args[0]==='moods')log(Object.keys(M).join(' · '));
+if(args[0]==='presets')for(const [name,list] of [['techno',TECHNO_PRESETS],['hip-hop',HIPHOP_PRESETS]])log(name+': '+list.map(s=>s.n).join(' · '));
 else if(args[0]==='patterns'){log('drums: '+Object.keys(DRUM_PATTERNS).join(' '));log('bass: '+Object.keys(BASS_PATS).join(' '));log('keys: '+Object.keys(KEYS_PATS).join(' '));log('pads: '+Object.keys(PAD_PATS).join(' '));}
-else log('ls [styles|moods|patterns]');
+else log('ls [presets|patterns]');
 break;
 case'status':case'info':
 log(`bpm:${Math.round(aud_.bpm)} swing:${Math.round(aud_.swing)} steps:${st_.stepCount} playing:${st_.playing}`);
@@ -3891,18 +3773,18 @@ else if(e.key==='ArrowDown'){e.preventDefault();if(termHistIdx>0){termHistIdx--;
 // ────────────────────────────────────────────────────────────────────────────
 
 // What Radio needs from outside: one press, the next piece, its name, and the sound.
-const RADIO_PIECES=[...STYLES.filter(style=>["Afterglow","Astral Journey"].includes(style.n)),...CLUB_PRESETS];
+const RADIO_PIECES=[...HIPHOP_PRESETS.filter(style=>["Afterglow","Astral Journey"].includes(style.n)),...TRACK_SCORES];
 let radioPiece=-1,radioTap=null;
 function loadRadioPiece(index){
 radioPiece=index%RADIO_PIECES.length;const piece=RADIO_PIECES[radioPiece];
-if(piece.id)loadClubPreset(piece);else{$id("stop").click();applyMood(piece);}
+if(piece.id)loadClubPreset(piece);else{$id("stop").click();loadPreset(piece,false);}
 }
 window.trym={
 get playing(){return st_.playing;},
-get title(){return clubPreset(pat_.d)?.name||STYLES.find(style=>style.d===pat_.d&&style.k===pat_.k&&style.b===pat_.b)?.n||"TRYM";},
+get title(){return clubPreset(pat_.d)?.name||PRESETS.find(style=>style.d===pat_.d&&style.k===pat_.k&&style.b===pat_.b)?.n||"TRYM";},
 play(){if(st_.playing)return;
 // Slow pieces by day, club tracks at night, until somebody chooses.
-if(radioPiece<0&&!st_.started){const hour=new Date().getHours();loadRadioPiece(hour>=6&&hour<18?hour%2:2+hour%CLUB_PRESETS.length);}
+if(radioPiece<0&&!st_.started){const hour=new Date().getHours();loadRadioPiece(hour>=6&&hour<18?hour%2:2+hour%TRACK_SCORES.length);}
 $id("play").click();},
 stop(){if(st_.playing)$id("stop").click();},
 next(){loadRadioPiece(radioPiece<0?0:radioPiece+1);$id("play").click();},

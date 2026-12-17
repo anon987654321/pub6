@@ -48,7 +48,7 @@ class TestTrymDefaults < Minitest::Test
   end
 
   def test_boot_patterns_exist_in_the_tables
-    filter = js[/const bootStyleCandidates=STYLES\.filter\(style=>\{(.*?)\n\}\);/m, 1] or
+    filter = js[/const bootStyleCandidates=PRESETS\.filter\(style=>\{(.*?)\n\}\);/m, 1] or
              raise "no boot style filter in trym.js"
     assert_includes filter, "DRUM_PATTERNS[style.d]"
     assert_includes filter, "BASS_PATS[style.b]"
@@ -96,13 +96,6 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "aud_.pocket=industrial?12:"
   end
 
-  def test_f_minor_dub_is_labelled_as_an_engine_original
-    progression = dilla_data.fetch("progressions").find { |row| row.fetch("id") == "blue_hour" }
-    assert_equal "F-minor Dub Study (engine original)", progression.fetch("title")
-    assert_includes js, "{n:'F-minor Dub'"
-    refute_match(/Blue Hour mirrors|Blue Hour, played as industrial techno/, js)
-  end
-
   def test_local_profile_and_clock_do_not_require_a_worker_or_fetch
     assert_includes js, "kick:Tone.mtof(24+Number(kit.kick.tune))"
     assert_includes js, 'const httpPage=location.protocol==="http:"||location.protocol==="https:";'
@@ -142,28 +135,11 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "fxSeed=newSeed();"
     assert_includes js, "if(laneRoutes)refreshLaneFX();else st_.randomizeFxPending=true;"
   end
-  def test_the_default_style_chip_names_a_declared_style
-    chip = js[/const defaultChip=\[.*?\]\.find\(c=>c\.textContent===([^)]+)\);/, 1]
-    assert_equal "bootStyle.n", chip,
-                 "the highlighted chip must be the boot style's chip"
-    assert_includes js, "if(defaultChip)defaultChip.classList.add('active');",
-                    "the boot style chip must be selected before the first paint"
-  end
-
-  # The point of the retune: the F-minor Dub style is the engine's original
-  # industrial-techno reading of the shared harmony, so its grid is
-  # four-on-the-floor and its master is driven and tight rather than swung
-  # and wet. The boot pool only admits styles whose rows actually play.
-  def test_the_f_minor_dub_style_reads_as_industrial_techno
-    assert_includes style_names, "F-minor Dub"
-    row = js[/\{n:'F-minor Dub',[^\n]+\}/] or raise "no F-minor Dub style row"
-    assert_includes row, "sw:[6,12]", "F-minor Dub is on-grid, not swung"
-    assert_includes row, "dr:[62,80]", "F-minor Dub wants a driven master"
-
-    kick = boot_drum.fetch("k")
-    [0, 4, 8, 12].each do |step|
-      assert_operator kick[step], :>=, 0.9, "a four-on-the-floor kick is missing at step #{step}"
-    end
+  def test_there_are_two_kinds_of_preset_and_no_other_list
+    assert_includes js, "const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];"
+    hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'/).flatten
+    assert_equal ["Astral Journey", "Afterglow", "Dust & Space", "Analog Haze", "Neo-Soul", "Dusty", "Wonky"], hiphop
+    refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 
   # The bug this holds still: initAudio() ended with randomizeFX(), so every
@@ -212,7 +188,7 @@ class TestTrymDefaults < Minitest::Test
     assert_includes handler, "$id('play').click()"
     assert_includes handler, "toggleTrackMute"
     refute_includes handler, "if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;"
-    assert_includes js, "chip.addEventListener('keydown'"
+    assert_includes html, %q{<select id="track-preset">}, "the preset list must stay a native, keyboard-ready select"
   end
 
   def test_advertised_shortcuts_dispatch_directly

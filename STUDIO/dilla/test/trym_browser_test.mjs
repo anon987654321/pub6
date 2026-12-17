@@ -73,8 +73,8 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
-assert(await client.eval("document.querySelector('#track-preset').options.length===7"),"six authored tracks visible");
-await client.eval("document.querySelector('#track-preset').value='track:glass-transit'");
+assert(await client.eval("document.querySelector('#track-preset').options.length===21"),"techno and hip-hop presets visible");
+await client.eval("document.querySelector('#track-preset').value='Glass Transit'");
 await click("#track-load",touch);
 assert(await client.eval("pat_.d==='track:glass-transit'&&aud_.bpm===142&&st_.stepCount===64"),"complete authored track load");
 await client.eval("document.querySelector('#club-preset').click()");
@@ -126,9 +126,9 @@ assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&r
 console.log(JSON.stringify({render:result}));
 }
 if(name==="http"&&width===1280&&process.env.TRYM_TRACK_TEST){
-const ids=await client.eval("CLUB_PRESETS.map(p=>p.id)");
+const ids=await client.eval("TRACK_SCORES.map(p=>p.id)");
 for(const id of ids){
-await client.eval("document.querySelector('#track-preset').value="+JSON.stringify(id));
+await client.eval("document.querySelector('#track-preset').value=clubPreset("+JSON.stringify(id)+").name");
 await click("#track-load",touch);
 assert.equal(await client.eval("pat_.d"),id,"track selection");
 await click("#play",touch);

@@ -1279,7 +1279,7 @@ class TestTRYMBrowserContract < Minitest::Test
     refute_nil play_handler
     assert_match(/const activationPromise=startToneFromGesture\(\);\s+await startPlayback\(activationPromise\);/, play_handler)
     refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, @javascript)
-    assert_match(/const bootStyleCandidates=STYLES\.filter/, @javascript)
+    assert_match(/const bootStyleCandidates=PRESETS\.filter/, @javascript)
     assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
     assert_includes @javascript, "keysVoice:'club_stab',padsVoice:'juno_106',drumMachine:'club909'"
     assert_includes @javascript, "let mix_={...CLUB_MIX}"
