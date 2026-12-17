@@ -64,7 +64,7 @@ setPeriodicWave(){}
 dispose(){}
 }
 const raw={sampleRate:8000,currentTime:0,destination:new Node(),createGain:()=>new Node(),createStereoPanner:()=>new Node(),createDynamicsCompressor:()=>new Node(),createBufferSource:()=>new Node(),createBiquadFilter:()=>new Node(),createWaveShaper:()=>new Node(),createDelay:()=>new Node(),createOscillator:()=>new Node(),createChannelSplitter:()=>new Node(),createChannelMerger:()=>new Node(),createConvolver:()=>new Node(),createAnalyser:()=>Object.assign(new Node(),{frequencyBinCount:4096}),createPanner:()=>Object.assign(new Node(),{positionX:param(),positionY:param(),positionZ:param()}),createPeriodicWave:()=>({}),createBuffer:(channels,length)=>({getChannelData:()=>new Float32Array(length)})};
-const Tone=Object.fromEntries("Gain Filter Distortion Compressor StereoWidener Limiter Reverb FeedbackDelay Noise LFO Chebyshev Chorus Tremolo Panner Synth MonoSynth FMSynth PolySynth".split(" ").map(name=>[name,Node]));
+const Tone=Object.fromEntries("Gain Delay Filter Distortion Compressor StereoWidener Limiter Reverb FeedbackDelay Noise LFO Chebyshev Chorus Tremolo Panner Synth MonoSynth FMSynth PolySynth".split(" ").map(name=>[name,Node]));
 Object.assign(Tone,{getContext:()=>({rawContext:raw}),mtof:n=>440*2**((n-69)/12),connect:(from,to)=>{assert(from.numberOfOutputs>0,"Cannot connect from node with no outputs");if(to instanceof Node)assert(to.numberOfInputs>0,"Cannot connect to node with no inputs");return from.connect(to);}});
 const log=()=>{};
 const noteHz=note=>440;
@@ -78,8 +78,7 @@ httpPage=false;const local=createAudioGraph(aud,mix,null);const localOffline=cre
 const club=createAudioGraph({...aud,bpm:138,rumble:34,clubCutoff:58,resonance:45},mix,null,{patches:{d:"club-concrete",keysVoice:"concrete_voice",padsVoice:"juno_106",drumMachine:"club909"}});
 const expected=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open","bass","bassSub","keys","pads"];
 for(const graph of [g,offline,local,localOffline,club]){
-const hosted=graph===g||graph===offline;
-assert(hosted?typeof graph.analog?.update==="function":graph.analog===null,"origin-specific analog graph");
+assert(typeof graph.analog?.update==="function","the analog stage runs however the page was opened");
 assert(!("monitorGate" in graph),"no duplicate transport gate");
 assert(graph.consoleStrips.length===5,"five console strips");
 assert(graph.monoBass,"low-side reduction connected");
@@ -111,12 +110,12 @@ for(const chord of row.segments){
 assert(chord.keys.length>=3&&chord.pads.length>=3,"complete chord "+id);
 for(const lane of ["keys","p","b"]){
 const got=laneNote(lane,offset%16,pat,seq_,offset);
-const expected=lane==="keys"?chord.keys:lane==="p"?chord.pads:chord.bass;
+const opening=row.figure?[chord.keys[row.figure[0]]]:chord.keys;\nconst expected=lane==="keys"?opening:lane==="p"?chord.pads:chord.bass;
 assert(JSON.stringify(got)===JSON.stringify(expected),"chord onset "+id+" "+offset+" "+lane);
 }
 offset+=chord.steps;
 }
-assert(JSON.stringify(laneNote("keys",0,pat,seq_,duration))===JSON.stringify(row.segments[0].keys),"cycle wraps "+id);
+assert(JSON.stringify(laneNote("keys",0,pat,seq_,duration))===JSON.stringify(row.figure?[row.segments[0].keys[row.figure[0]]]:row.segments[0].keys),"cycle wraps "+id);
 }
 return {progressions:HARMONY_CATALOGUE.length,fullCycles:"passed"};
 `);

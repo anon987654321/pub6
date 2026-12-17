@@ -58,18 +58,15 @@ class TestTrymDefaults < Minitest::Test
                     "the boot filter must reject silent drum rows"
     assert_includes filter, "bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0)",
                     "the boot filter must reject silent bass, keys and pads rows"
-    assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.n==="Concrete")',
-                    "boot must pick its style from the filtered, playable pool"
+    assert_includes js, 'const bootStyle=PRESETS.find(style=>style.n==="Evening Canon");'
   end
 
   def test_club_default_is_a_full_arrangement
-    assert_includes style_names, "Concrete"
-    assert_includes style_names, "Acid Circuit"
-    assert_includes style_names, "Dub Chamber"
+    %w[Slab Girder Furnace].each { |name| assert_includes style_names, name }
     kick = boot_drum("club-hypnotic").fetch("k")
     assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
     assert_includes js, "pocket:30,bpm:138,swing:8,drive:38"
-    assert_includes js, "drumMachine:'club909'"
+    assert_includes js, 'drumMachine:"club909"'
     sections = js[/const CLUB_SECTIONS=\[(.*?)\n\];/m, 1]
     assert_equal 128, sections.scan(/bars:(\d+)/).flatten.sum(&:to_i)
     assert_includes js, "songBars(take.pat)"
@@ -85,9 +82,7 @@ class TestTrymDefaults < Minitest::Test
   end
 
   def test_industrial_techno_remains_a_first_class_style
-    %w[Industrial].concat(["Hard Techno", "HATE Style"]).each do |name|
-      assert_includes style_names, name
-    end
+    assert_includes style_names, "Furnace"
     %w[hate-pummel hate-grind].each do |pattern|
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
@@ -138,8 +133,23 @@ class TestTrymDefaults < Minitest::Test
   def test_there_are_two_kinds_of_preset_and_no_other_list
     assert_includes js, "const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];"
     hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'/).flatten
-    assert_equal ["Astral Journey", "Afterglow", "Dust & Space", "Analog Haze", "Neo-Soul", "Dusty", "Wonky"], hiphop
+    assert_equal ["Evening Canon", "Canon", "Stardust", "Butter", "Crate", "Crooked", "Sunday", "Soul Walk", "Wonder", "Blue Hour"], hiphop
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
+  end
+
+  # Hip-hop pieces once inherited whatever techno had left behind, and the tape,
+  # console and phase stages were switched off for the written tracks.
+  def test_every_preset_plays_through_the_full_desk
+    assert_includes js, "if(!isTechno(style.d)){Object.assign(pat_,"
+    assert_includes js, "aud_.tape=Math.max(aud_.tape,DESK.tape);"
+    assert_includes js, "const masterWear=createRecordingStage(ctx,labOut,\"master\");"
+    desk = js[/const (?:DESK)=\{(.*?)\};/, 1].scan(/(\w+):(\d+)/).to_h.transform_values(&:to_i)
+    %w[console phase sampler motion drumSonitex drumVcs tape].each { |stage| assert_operator desk.fetch(stage), :>=, 50, stage }
+    lab = js[/const LAB=\{(.*?)\};/, 1].scan(/(\w+):(\d+)/)
+    assert_equal 9, lab.size
+    lab.each { |stage, amount| assert_operator amount.to_i, :>, 0, stage }
+    scores = js[/const TRACK_SCORES=\[(.*?)\n\];/m, 1]
+    refute_match(/"console":0/, scores)
   end
 
   # The bug this holds still: initAudio() ended with randomizeFX(), so every
@@ -305,7 +315,7 @@ class TestTrymDefaults < Minitest::Test
     body = js[/function createDefaultFX\(bpm\)\{(.*?)\n\}/m, 1] or raise "no createDefaultFX"
     refute_includes body, "Math.random"
     refute_match(/\brnd\(/, body)
-    assert_includes js, "const rev=new Tone.Reverb(1+profileReverbDecay());"
+    assert_includes js, "const rev=new Tone.Reverb(2.4+profileReverbDecay());"
     %w[Tone.Chorus Tone.Distortion Tone.StereoWidener].each do |fx|
       assert_includes body, fx
     end
@@ -363,7 +373,7 @@ class TestTrymDefaults < Minitest::Test
   end
   def test_master_gain_stays_a_gain_and_audio_boot_does_not_block_on_fetch
     assert_includes js, "const masterG=new Tone.Gain(mix.master/100);"
-    assert_includes js, "masterG.connect(dryMaster);dryMaster.connect(mixSum);"
+    assert_includes js, "masterG.connect(tapeAlign);tapeAlign.connect(dryMaster);dryMaster.connect(mixSum);"
     assert_includes js, "flt.connect(tape);"
     assert_includes js, "tape.connect(comp);"
     assert_includes js, "comp.connect(widener);"
@@ -576,15 +586,18 @@ class TestTrymPlaybackRecovery < Minitest::Test
     assert_includes js, "if(!reverbReady&&revSend)revSend.gain.value=0;"
   end
 
-  def test_editorial_palette_and_install_metadata_agree
-    assert_includes css, "--bg:#111211"
-    assert_includes css, "--txt:#E5E3DB"
-    assert_includes css, "--acc:#C3CCB5"
-    assert_includes css, "--bg:#EAE8E1"
-    assert_includes html, '<meta name="theme-color" content="#111211">'
+  # TRYM opens inside Brgen Radio, so it wears Brgen's values, read from Brgen's own file.
+  def test_palette_is_brgens_and_install_metadata_agrees
+    tokens = File.read(File.expand_path("../../../RAILS/__shared/app/assets/stylesheets/_dialect_tokens.scss", __dir__))
+    accent = tokens[/@mixin brgen-old-dark-tokens \{.*?--accent: (#\h+)/m, 1]
+    shell = css[/Brgen's shell.*\z/m]
+    assert_includes shell, "--acc:#{accent}"
+    assert_includes shell, "--bg:#000"
+    assert_includes shell, "max-width:632px"
+    assert_includes html, '<meta name="theme-color" content="#000000">'
     manifest = JSON.parse(File.read(File.join(File.dirname(HTML), "manifest.webmanifest")))
-    assert_equal "#111211", manifest.fetch("theme_color")
-    assert_equal "#111211", manifest.fetch("background_color")
+    assert_equal "#000000", manifest.fetch("theme_color")
+    assert_equal "#000000", manifest.fetch("background_color")
   end
 
   def test_touch_controls_have_readable_sizes_and_a_clear_focus_state
