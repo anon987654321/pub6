@@ -2,7 +2,6 @@
 
 require "fileutils"
 require "json"
-require "open3"
 require "time"
 require "tmpdir"
 require "vips"
@@ -64,12 +63,15 @@ module Studio
       PUSH = 0.30
       POSES = 12
 
-      def initialize(subject:, directory: nil, audio: AUDIO, seconds: SECONDS, shear: SHEAR)
+      def initialize(subject:, directory: nil, audio: AUDIO, seconds: SECONDS, shear: SHEAR, resume: false)
         @subject = subject.to_s
+        raise ArgumentError, "subject must be a simple directory name" unless @subject.match?(/\A[a-zA-Z0-9_-]+\z/)
+
         @directory = directory || __dir__
         @audio = audio
         @seconds = seconds
         @shear = shear
+        @resume = resume ? true : false
       end
 
       def run
@@ -111,6 +113,8 @@ module Studio
       # operation is per-column and ffmpeg has no expression that reaches
       # across frames by column.
       def slit_scan(clip, out: output_path("slit_scan"))
+        return out if kept?(out)
+
         Dir.mktmpdir("slit") do |tmp|
           small = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
           frames = extract_frames(clip, tmp, small)
@@ -142,6 +146,8 @@ module Studio
       # parallax as the lens pushes in: near pixels move further than far ones,
       # which a still cannot do and a flat zoom cannot fake.
       def depth_warp(still, out: output_path("depth_warp"))
+        return out if kept?(out)
+
         image = Vips::Image.new_from_file(still, access: :random)
         base = fitted(image)
         plane, depth_source = depth_plane(base)
@@ -172,6 +178,8 @@ module Studio
       # first clip, columns right read from the second, and both are sheared
       # through time. Neither take survives as itself.
       def dual_slit(first, second, out: output_path("dual_slit"))
+        return out if kept?(out)
+
         size = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
         width, height = size
         steps = (width.to_f / STRIP).ceil
@@ -214,6 +222,8 @@ module Studio
       # only where the subject moved, so the body repeats and the room stays
       # still. A single frame that holds twelve seconds.
       def chronophoto(clip, out: output_path("chronophoto", ext: "png"), poses: POSES)
+        return out if kept?(out)
+
         Dir.mktmpdir("chrono") do |tmp|
           frames = extract_frames(clip, tmp, [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round])
           raise "no frames decoded from #{clip}" if frames.empty?
@@ -236,6 +246,8 @@ module Studio
       # Exposure that never closes. `tblend=average` keeps the running mean, so
       # anything that moves leaves a trace and anything still stays solid.
       def motion_draw(clip, out: output_path("motion_draw"))
+        return out if kept?(out)
+
         argv = [
           "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
           "-i", clip, "-t", @seconds.to_s,
@@ -253,6 +265,8 @@ module Studio
       # last boundary stops at the material available, because a clip cannot
       # give more seconds than it has.
       def envelope_cut(clips, out: output_path("envelope_cut"))
+        return out if kept?(out)
+
         levels = envelope
         bounds = boundaries(levels, segments: clips.length, ceiling: @seconds)
         lengths = bounds.each_cons(2).map { |a, b| (b - a).round(2) }
@@ -299,9 +313,12 @@ module Studio
 
       # Root-mean-square energy of the bed per quarter second, mono at 8 kHz.
       def envelope(rate: 8000, window: 0.25)
-        pcm, status = Open3.capture2(Studio::Subprocess.environment,
-                                     "ffmpeg", "-nostdin", "-loglevel", "error",
-                                     "-i", @audio, "-ac", "1", "-ar", rate.to_s, "-f", "s16le", "-")
+        pcm, _stderr, status = Studio::Subprocess.capture3(
+          Studio::Subprocess.environment,
+          "ffmpeg", "-nostdin", "-loglevel", "error",
+          "-i", @audio, "-ac", "1", "-ar", rate.to_s, "-f", "s16le", "-",
+          timeout: 300
+        )
         raise "could not read #{@audio}" unless status.success?
 
         samples = pcm.unpack("s<*")
@@ -413,9 +430,20 @@ module Studio
 
       def output_path(name, ext: "mp4")
         path = File.join(@directory, "#{@subject}_#{name}.#{ext}")
-        raise "refusing to overwrite #{path}" if File.exist?(path)
+        # File.exist? follows a link, so a dangling one passes it and ffmpeg
+        # would then write through the link to a path outside the subject tree.
+        raise "refusing to overwrite #{path}" if File.symlink?(path)
+        return path unless File.exist?(path)
+        return path if kept?(path)
 
-        path
+        raise "refusing to overwrite #{path}"
+      end
+
+      # A resumed run keeps a piece that already finished. The file is never
+      # replaced, so a partial run is recoverable without weakening the
+      # no-overwrite rule that protects an earlier piece.
+      def kept?(path)
+        @resume && File.file?(path) && !File.symlink?(path)
       end
 
       # The sidecar is the provenance: what was done, to what, with which
@@ -423,6 +451,7 @@ module Studio
       def finish(kind, out, record)
         raise "ffmpeg wrote no #{out}" unless File.file?(out)
 
+        File.chmod(0o600, out)
         sidecar = "#{out}.json"
         File.write(sidecar, JSON.pretty_generate(
                               "kind" => kind, "subject" => @subject, "output" => out,
@@ -433,17 +462,22 @@ module Studio
         out
       end
 
-      def shell(argv)
-        _, status = Open3.capture2e(Studio::Subprocess.environment, *argv)
-        raise "command failed: #{argv.first(4).join(" ")}" unless status.success?
+      def shell(argv, timeout: 900)
+        _stdout, stderr, status = Studio::Subprocess.capture3(
+          Studio::Subprocess.environment, *argv, timeout:
+        )
+        return status if status.success?
 
-        status
+        detail = stderr.to_s.lines.last.to_s.strip
+        raise "command failed: #{argv.first(4).join(" ")}#{detail.empty? ? "" : ": #{detail}"}"
       end
     end
   end
 end
 
 if $PROGRAM_NAME == __FILE__
-  subject = ARGV.first || "ragnhild"
-  puts JSON.pretty_generate(Studio::Visual::Apparatus.new(subject:).run)
+  args = ARGV.dup
+  resume = args.delete("--resume") ? true : false
+  subject = args.first || "ragnhild"
+  puts JSON.pretty_generate(Studio::Visual::Apparatus.new(subject:, resume:).run)
 end
