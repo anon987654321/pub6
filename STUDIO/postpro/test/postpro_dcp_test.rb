@@ -114,4 +114,50 @@ class TestPostproDCP < Minitest::Test
     assert_raises(DCP::Error) { DCP.curve_value(points, -1) }
   end
 
+  def test_prophoto_conversion_reference_primaries
+    expected = [0.529276977623, 0.098365859540, 0.016875340921]
+    expected.zip(DCP.to_prophoto([1, 0, 0])).each { |a, b| assert_in_delta a, b, 1e-9 }
+    DCP.to_prophoto([1, 1, 1]).each { |v| assert_in_delta 1, v, 1e-6 }
+  end
+
+  def test_identity_look_round_trips
+    identity = [[50981, 4, [2, 2, 2]], [50982, 11, [0, 1, 1] * 8]]
+    [0, 1].each do |encoding|
+      transform = DCP.new(profile(identity + [[51108, 4, [encoding]]])).look_transform(gamut: :reject)
+      [0, 0.02, 0.18, 0.5, 1].repeated_permutation(3) do |rgb|
+        result = transform.call(rgb)
+        refute result.fetch(:clipped)
+        rgb.zip(result.fetch(:rgb)).each { |a, b| assert_in_delta a, b, 2e-6 }
+      end
+    end
+  end
+
+  def test_value_scale_is_applied_in_declared_encoding
+    data = [[50981, 4, [1, 2, 2]], [50982, 11, [0, 1, 0.5] * 4]]
+    [0, 1].each do |encoding|
+      transform = DCP.new(profile(data + [[51108, 4, [encoding]]])).look_transform(gamut: :reject)
+      result = transform.call([0.6] * 3).fetch(:rgb)
+      expected = encoding == 1 ? 0.3 : DCP.value_coordinate(DCP.decode_srgb(0.6) * 0.5, encoding: :srgb)
+      result.each { |value| assert_in_delta expected, value, 1e-6 }
+    end
+  end
+
+  def test_gamut_policy_and_invalid_input
+    data = [[50981, 4, [1, 2, 1]], [50982, 11, [0, 2, 1] * 2]]
+    dcp = DCP.new(profile(data))
+    assert_raises(DCP::Error) { dcp.look_transform(gamut: :reject).call([1, 0, 0]) }
+    result = dcp.look_transform(gamut: :clip).call([1, 0, 0])
+    assert result.fetch(:clipped)
+    assert result.fetch(:rgb).all? { |v| v.between?(0, 1) }
+    assert_raises(DCP::Error) { dcp.look_transform(gamut: :clip).call([0, 1]) }
+    assert_raises(DCP::Error) { dcp.look_transform(gamut: :clip).call([0, Float::NAN, 1]) }
+    assert_raises(DCP::Error) { dcp.look_transform(gamut: :unknown) }
+  end
+
+  def test_hsv_hue_wrap
+    assert_equal [1, 0, 0], DCP.hsv_to_rgb(360, 1, 1)
+    assert_equal [1, 0, 1], DCP.hsv_to_rgb(-60, 1, 1)
+    assert_equal [120, 1, 1], DCP.rgb_to_hsv([0, 1, 0])
+    assert_equal [0, 0, 0.5], DCP.rgb_to_hsv([0.5] * 3)
+  end
 end

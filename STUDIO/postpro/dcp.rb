@@ -5,6 +5,20 @@ module Postpro
   class DCP
     class Error < StandardError; end
 
+    # Linear-light matrices composed from W3C CSS Color 4: sRGB/XYZ D65,
+    # Bradford D65/D50 adaptation and XYZ D50/ProPhoto RGB.
+    SRGB_TO_PROPHOTO = [
+      [0.529276977623, 0.330154501978, 0.140568520399].freeze,
+      [0.098365859540, 0.873470712907, 0.028163427553].freeze,
+      [0.016875340921, 0.117659414256, 0.865465244822].freeze,
+    ].freeze
+    PROPHOTO_TO_SRGB = [
+      [2.034380849517, -0.727635789934, -0.306745059583].freeze,
+      [-0.228825731633, 1.231742541190, -0.002916809557].freeze,
+      [-0.008558828784, -0.153266702138, 1.161825530922].freeze,
+    ].freeze
+    GAMUT_EPSILON = 1e-6
+
     MAX_BYTES = 8 * 1024 * 1024
     MAX_TAGS = 128
     MAX_VALUES = 262_144
@@ -128,6 +142,82 @@ module Postpro
       x1, y1 = points.fetch(right)
       y0 + (y1 - y0) * (input - x0) / (x1 - x0)
     end
+
+    # Experimental, display-referred look-only transform. The caller must
+    # supply normalized encoded sRGB, not raw sensor values or arbitrary ICC
+    # data. Neither camera matrices, exposure ramp nor tone curves are applied.
+    # Reference: Adobe DNG SDK dng_render.cpp / dng_reference.cpp.
+    def look_transform(gamut:)
+      raise Error, "gamut policy must be :reject or :clip" unless [:reject, :clip].include?(gamut)
+      data = table(:look)
+      raise Error, "missing look table" unless data
+      space = data.fetch(:dimensions).last == 1 ? :linear : encoding(:look)
+      lambda do |rgb|
+        working = self.class.to_prophoto(rgb).map { |v| v.clamp(0.0, 1.0) }
+        h, s, v = self.class.rgb_to_hsv(working)
+        encoded = self.class.value_coordinate(v, encoding: space)
+        shift, saturation_scale, value_scale = self.class.sample(data, hue: h, saturation: s, value: encoded)
+        adjusted = (encoded * value_scale).clamp(0.0, 1.0)
+        value = space == :srgb ? self.class.decode_srgb(adjusted) : adjusted
+        changed = self.class.hsv_to_rgb(h + shift, (s * saturation_scale).clamp(0.0, 1.0), value)
+        linear = self.class.multiply(PROPHOTO_TO_SRGB, changed)
+        clipped = linear.any? { |channel| channel < -GAMUT_EPSILON || channel > 1 + GAMUT_EPSILON }
+        raise Error, "look result outside sRGB gamut" if clipped && gamut == :reject
+        { rgb: linear.map { |channel| self.class.value_coordinate(channel.clamp(0.0, 1.0), encoding: :srgb) }, clipped: }
+      end
+    end
+
+    def self.decode_srgb(value)
+      value = unit(value)
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
+    end
+
+    def self.to_prophoto(rgb)
+      multiply(SRGB_TO_PROPHOTO, triplet(rgb).map { |channel| decode_srgb(channel) })
+    end
+
+    def self.rgb_to_hsv(rgb)
+      r, g, b = triplet(rgb)
+      hi, lo = [r, g, b].max, [r, g, b].min
+      delta = hi - lo
+      return [0.0, 0.0, hi] if delta.zero?
+      h = if hi == r
+            (g - b) / delta
+          elsif hi == g
+            2 + (b - r) / delta
+          else
+            4 + (r - g) / delta
+          end
+      [(h * 60) % 360, delta / hi, hi]
+    end
+
+    def self.hsv_to_rgb(hue, saturation, value)
+      h = Float(hue)
+      raise Error, "invalid hue" unless h.finite?
+      h = (h % 360) / 60
+      s, v = unit(saturation), unit(value)
+      chroma = v * s
+      x = chroma * (1 - (h % 2 - 1).abs)
+      channels = case h.floor
+                 when 0 then [chroma, x, 0]
+                 when 1 then [x, chroma, 0]
+                 when 2 then [0, chroma, x]
+                 when 3 then [0, x, chroma]
+                 when 4 then [x, 0, chroma]
+                 else [chroma, 0, x]
+                 end
+      channels.map { |channel| channel + v - chroma }
+    end
+
+    def self.multiply(matrix, rgb)
+      matrix.map { |row| row.zip(rgb).sum { |coefficient, value| coefficient * value } }
+    end
+
+    def self.triplet(rgb)
+      raise Error, "expected three RGB channels" unless rgb.is_a?(Array) && rgb.length == 3
+      rgb.map { |channel| unit(channel) }
+    end
+    private_class_method :triplet
 
     def self.unit(value)
       value = Float(value)
