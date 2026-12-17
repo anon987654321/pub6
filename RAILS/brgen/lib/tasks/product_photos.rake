@@ -21,11 +21,11 @@ namespace :photos do
       false
     end
 
-    Takeaway::MenuItem.where.not(name: [nil, ""]).limit(limit).find_each do |item|
+    Takeaway::MenuItem.where.not(name: [ nil, "" ]).limit(limit).find_each do |item|
       generated += 1 if attach.call(item.photo, item.name)
     end
 
-    Takeaway::Restaurant.where.not(name: [nil, ""]).limit(limit / 4 + 1).find_each do |place|
+    Takeaway::Restaurant.where.not(name: [ nil, "" ]).limit(limit / 4 + 1).find_each do |place|
       generated += 1 if attach.call(place.cover, place.name.to_s)
     end
 
