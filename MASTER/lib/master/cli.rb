@@ -485,10 +485,7 @@ module Master
 
       case line
       when "/status"
-        # The paths and configuration are for whoever runs this machine.
-        visitor = !allow_check && !file_tools
-        visitor ? visitor_status : status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
-        Result.new(status: "PASS", reason: "runtime status observed", reply: "")
+        browser_status(allow_check:, upstream:, file_tools:)
       when "/check MASTER"
         allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")
       when "/prompt", "/prompt --full"
@@ -510,6 +507,16 @@ module Master
 
     def local_cli_only
       Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
+    end
+
+    def browser_status(allow_check:, upstream:, file_tools:)
+      if allow_check || file_tools
+        label = "off-host conversation configured; availability unverified" if upstream
+        status(repair: allow_check, model_label: label)
+      else
+        visitor_status
+      end
+      Result.new(status: "PASS", reason: "runtime status observed", reply: "")
     end
 
     # A visitor's question goes to the free routes even before any was looked up.

@@ -21,6 +21,8 @@ These are migrated open acceptance entries; the detailed historical proposal des
 
 ## Implementation and acceptance
 
+At `8a14f414`, `ruby STUDIO/dilla/test/dilla_v2_test.rb` exited 0 with 5 tests, 56 assertions and no failures, errors or skips. Listening and catalogue acceptance remain open.
+
 Migrated open implementation and evidence requirements.
 
 - [ ] Verify TRYM3000 audio, sequencing, mobile install, analog texture and instrument emulation.

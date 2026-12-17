@@ -1300,4 +1300,8 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ## Execution receipts
 
+At base `8a14f414`, `rake test` in MASTER ran 1,104 tests and 10,502 assertions with one failure and no errors or skips. The release migration contract found that the active `/etc/daily.local` mirror differs from the reviewed target bytes. Local `sh -n` passed for `daily.local` and `weekly.local`. The exact-byte admission list still requires review against the native maintenance behavior and installed preimages.
+
+After extracting browser status handling from the command dispatcher, `ruby MASTER/test/test_web.rb` passed 50 tests and 680 assertions with no failures, errors or skips. `ruby MASTER/bin/master check MASTER` exited 0 with zero findings across 194 measured files and 34 intentional fixtures.
+
 Receipts live in commit messages and Git history (`git log -- MASTER`).

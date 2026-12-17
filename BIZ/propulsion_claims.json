@@ -21,8 +21,8 @@
       "claim_id": "mach-emdrive",
       "source": "BIZ/self_constructing_space_ship.html",
       "claim": "Mach-effect and EmDrive reports claim anomalous thrust.",
-      "adversarial_finding": "The plan describes independent artifact concerns; no independently verified evidence record is supplied.",
-      "next_test": "Review independent replication and thermal, vibration and electromagnetic controls.",
+      "adversarial_finding": "Tajmar et al. found no EMDrive thrust above the classical radiation benchmark in their tested configurations after addressing thermal and electrical artifacts (https://doi.org/10.1007/s12567-021-00385-1). This result applies to the tested EMDrive configurations. Mach-effect claims require their own evidence.",
+      "next_test": "Obtain independent review of the EMDrive null result and assess Mach-effect replication and thermal, vibration and electromagnetic controls separately.",
       "evidence": {}
     }
   ]

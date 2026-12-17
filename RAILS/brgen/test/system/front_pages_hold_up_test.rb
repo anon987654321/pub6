@@ -92,7 +92,7 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
       ("#{name}: cut headings #{seen["cut"].inspect}" if seen["cut"].any?),
       ("#{name}: empty message #{seen["empty"]}px down a #{seen["height"]}px screen" if seen["empty"].to_i > seen["height"]),
       ("#{name}: #{seen["wide"]}px wider than the screen" if seen["wide"].positive?),
-      ("#{name}: called #{seen["outside"].uniq.join(", ")}" if seen["outside"].any?)
+      ("#{name}: called #{seen["outside"].uniq.join(", ")}" if seen["outside"].any?),
     ].compact
   end
 

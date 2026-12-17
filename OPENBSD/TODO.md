@@ -21,11 +21,15 @@ These are migrated open acceptance entries; the detailed historical proposal des
 
 ## Implementation and acceptance
 
+At `8a14f414`, `ruby MASTER/bin/master check OPENBSD` exited 0 with zero findings across 72 measured files. On Darwin, `sh -n` and `ksh -n` parsed all 30 mirror files with `/bin/sh` or `/bin/ksh` shebangs with zero failures. The local ksh emitted style warnings. Native OpenBSD and installed-host acceptance remain open.
+
 Migrated open implementation and evidence requirements.
 
-- [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
-  an obsolete Rails-root environment key and path; migrate service, deployer
-  and design-tool consumers together. Inventory: revision `9054d7d`. The
+- [ ] /fix OPENBSD: Migrate the legacy Rails-root environment key and path
+  across service, deployer and design-tool consumers. At `8a14f414`, the key
+  remains in the Brgen web service, three job services, `RAILS/_sync.sh` and
+  the MASTER design-tool fallback. The historical `vps_ci.sh` is absent from
+  the checkout. Inventory: revision `9054d7d`. The
   contract test and `MASTER/tools/rails/operator/ci_guard.rb` it named left
   the tree in the 2026-12-08 minimal cut. Establish
   which MASTER paths the VPS vendors before migration. The three stylesheet

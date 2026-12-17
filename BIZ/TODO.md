@@ -12,6 +12,8 @@ Current source review: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-
 4. Qualify separate document family profiles under [__templates](__templates/); use the existing verifier and owner rather than a parallel build registry. Preserve template evidence and historical claims. Apply cosmetic inventory 281–300 and relevant editorial work to actual printed output.
 5. Reconcile [propulsion_claims.json](propulsion_claims.json) and working-source provenance. Separate hypothesis, consistency, observation, replication and qualified acceptance; retain contrary/null results. Do not claim demonstrated propulsion, medical benefit or manufacturing readiness without independent evidence. Obtain appropriate scientific/legal/financial review.
 
+At `8a14f414`, `ruby BIZ/verify.rb` exited 0 for all eight HTML/PDF pairs. It checked financing, allocation, result and liquidity arithmetic for the parametric shoes, hospital and space ship plans. Printed layout, accessibility, semantic parity and funding assumptions still need review.
+
 ## Historical proposal acceptance
 
 These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
@@ -29,6 +31,8 @@ Migrated open implementation and evidence requirements.
 Existing research requirements, not experimental or spending authorization.
 
 - [ ] Investigate established non-chemical momentum exchange separately from speculative metric, vacuum and reactionless claims. Require conservation-law accounting, unresolved-physics disclosure and independent review; no asserted thrust, transmedium capability or flight readiness without evidence.
+
+  Electric propulsion transfers momentum to expelled propellant and draws energy from the electrical power supply. Solar sails exchange momentum with sunlight, and electrodynamic tethers interact with their orbital environment. Evaluate each concept against its actual momentum exchange and operating environment. The claim register records an EMDrive null result, with independent review still open. [NASA in-space propulsion survey](https://www.nasa.gov/smallsat-institute/sst-soa/in-space_propulsion/)
 
 - [ ] Research benign physical embodiment, materials qualification, digital twins, process traceability and non-flight prototypes, with explicit interface, energy, environmental and safety constraints. Compare conventional manufacture with additive processes; no claim of complete self-replication.
 

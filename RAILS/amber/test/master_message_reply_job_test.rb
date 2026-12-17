@@ -99,8 +99,8 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
       end
     end
     recommendation = Amber::HomeLooks.stylist_recommendation(owner)
-    assert_equal [coat.id], recommendation.metadata.fetch("item_ids")
-    assert_equal ["Blue coat"], Amber::HomeLooks.stylist_garments(owner, recommendation).map(&:title)
+    assert_equal [ coat.id ], recommendation.metadata.fetch("item_ids")
+    assert_equal [ "Blue coat" ], Amber::HomeLooks.stylist_garments(owner, recommendation).map(&:title)
     assert_empty Amber::HomeLooks.stylist_garments(other, recommendation)
     assert_equal "Wear the coat.", master.sent_messages.where(recipient: owner).order(:id).last.body
 
