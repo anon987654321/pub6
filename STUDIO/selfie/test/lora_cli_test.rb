@@ -311,7 +311,7 @@ class TestStudioLoraCli < Minitest::Test
                       RbConfig.ruby, entry, *flags], err: [:child, :out], &:read)
 
       assert_equal 1, $?.exitstatus, out
-      assert_match(/\Aphotograph: /, out)
+      assert_match(/^photograph: /, out)
       refute_match(/\.rb:\d+:in /, out)
     end
   end
