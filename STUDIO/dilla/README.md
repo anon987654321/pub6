@@ -26,8 +26,12 @@ arrangement (3:43 before the tail). The bass and stabs enter in the first bar;
 pads enter in bar five. The default seed is fixed; Generate chooses a new seed.
 Performance macros coordinate existing controls: Tension, Movement, Space and
 Density. Closed hats choke open hats. Explicit hits survive density changes.
-Scene Launch jumps to the selected section on the next scheduled bar; live
-scene jumps are performance decisions and are not written into WAV/MIDI exports.
+Scene Launch jumps to the selected section on the next scheduled bar. Capture
+scenes records the selected start and quantized jumps into the session; WAV
+and MIDI follow that scene order, then continue to the end. Capture is bounded
+to 128 bars and rejects incompatible or oversized jumps. It captures scene
+order, not live tempo, mixer, patch or parameter automation. Clear capture
+restores ordinary arrangement export.
 Patch selectors group instrument families and retain favorites locally.
 Club keys support per-step cutoff locks through the existing step menu. Acid Circuit and Dub Chamber offer
 two different starting points. Song, loop, save, MIDI and WAV use the
@@ -51,7 +55,10 @@ steps, notes and cutoff locks take precedence in every pitch-routing mode.
 Export metrics also report stereo correlation, mono fold-down, low-frequency
 side/mid ratio and approximate mono spectral shares (120/500/2000/8000 Hz bands).
 Compare A/B swaps the current and previous generated takes.
-Next: broader per-lane timbre locks, recorded scene timelines and deeper DJ transition macros.
+Style and mood changes respect locked instrument patterns, patches and levels.
+The patch selector surfaces a small curated starting set without removing the
+catalogue. Zero-wet room and HRTF feeds disconnect. Next: broader per-lane
+timbre locks, parameter automation and deeper DJ transition macros.
 
 Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm
 and pitch (MIDI Bag), terrain oscillators (wav_Map), multi-model synthesis
