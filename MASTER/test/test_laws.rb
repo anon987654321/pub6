@@ -33,6 +33,29 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_secret_detection_reads_prefixed_names_and_bare_values_but_not_references
+    law = Master::Law::REGISTRY.fetch("secret_in_source")
+    [ %(client_secret = "8f2a9c1de4b74f0aa1b2c3d4e5f60718"\n),
+      %(AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY"\n),
+      "database:\n  password: hunter2hunter2\n",
+      "export DB_PASSWORD=hunter2hunter2\n",
+      %(api_key: 'abcd1234efgh5678'\n),
+      "refresh_token: 9f8e7d6c5b4a3210\n" ].each do |source|
+      refute_empty law.check("x.yml", source), source
+    end
+    [ %(password: <%= ENV.fetch("DB_PASSWORD") %>\n),
+      "password: params[:password]\n",
+      "api_key: Rails.application.credentials.api_key\n",
+      "token: cookies.signed[:token]\n",
+      %(password: "<%= @user.password %>"\n),
+      "secret_key_base: <%= ENV[\"SECRET_KEY_BASE\"] %>\n",
+      "token_ttl: 30.minutes\n",
+      "max_tokens: 4096\n" ].each do |source|
+      assert_empty law.check("x.yml", source), source
+    end
+    assert_empty law.check("test/account_test.rb", %(password: "hunter2hunter2"\n))
+  end
+
   def test_unsafe_call_reads_a_backtick_as_a_command_only_where_one_can_start
     law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
     bad, = law.fixtures

@@ -10,6 +10,8 @@ class Dependency < ApplicationRecord
   TYPES = %w[build run test lib].freeze
   MAX_GRAPH_DEPTH = 6
   MAX_GRAPH_NODES = 60
+  # tree_for shows the root plus MAX_GRAPH_DEPTH expansions.
+  MAX_TREE_LEVELS = MAX_GRAPH_DEPTH + 1
 
   validates :dep_type, inclusion: { in: TYPES }, allow_nil: true
   validates :port_id, uniqueness: { scope: %i[depends_on_id dep_type] }
@@ -21,9 +23,15 @@ class Dependency < ApplicationRecord
     [ dep_type.presence || "run", depends_on&.name ].compact.join(": ")
   end
 
-  def self.tree_for(port, seen: Set.new, depth: 0)
-    return [] if depth > 6 || seen.include?(port.id)
+  # A nested view of recorded dependency paths, bounded by the same depth and
+  # node caps as graph_for. Depth alone does not bound the work: `seen` is
+  # branch-local, so a diamond-shaped graph re-expands the shared subtree under
+  # every parent, one query per visit. Callers may pass a budget and read its
+  # remaining count afterwards to say whether the cap cut the tree.
+  def self.tree_for(port, seen: Set.new, depth: 0, budget: { remaining: MAX_GRAPH_NODES })
+    return [] if depth > MAX_GRAPH_DEPTH || budget[:remaining].zero? || seen.include?(port.id)
 
+    budget[:remaining] -= 1
     seen = seen.dup.add(port.id)
     includes(:depends_on).where(port: port).map do |dependency|
       child_port = dependency.depends_on
@@ -32,7 +40,7 @@ class Dependency < ApplicationRecord
         label: dependency.label,
         pkgpath: child_port&.pkgpath,
         param: child_port&.to_param,
-        children: child_port ? tree_for(child_port, seen:, depth: depth + 1) : [],
+        children: child_port ? tree_for(child_port, seen:, depth: depth + 1, budget:) : [],
       }
     end
   end

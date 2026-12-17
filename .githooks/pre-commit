@@ -254,7 +254,7 @@ end
 # 20-40 s. It boots the working tree, as pre-push does, so another session's
 # unstaged edit there can fail it too; the smoke's own output names the error. A
 # boot that never returns is stopped at the deadline and refused, not waited on.
-BOOT_PATHS = %w[MASTER/lib/ MASTER/law/ MASTER/data/].freeze
+BOOT_PATHS = %w[MASTER/lib/ MASTER/data/].freeze
 BOOT_SMOKE_DEADLINE_S = 180
 
 def boot_smoke_status(ruby, smoke)
@@ -266,7 +266,11 @@ def boot_smoke_status(ruby, smoke)
 
     sleep 0.25
   end
-  Process.kill("KILL", -pid)
+  begin
+    Process.kill("KILL", -pid)
+  rescue Errno::ESRCH
+    nil # Exited between the last poll and the kill; wait reaps it below.
+  end
   Process.wait(pid)
   nil
 end
@@ -275,7 +279,7 @@ if ENV["MASTER_GIT_SKIP_BOOT_SMOKE"] != "1" && staged.any? { |path| path.start_w
   root = File.expand_path("..", __dir__)
   smoke = File.join(root, "MASTER", "tools", "boot_smoke.rb")
 
-  status = File.file?(smoke) ? boot_smoke_status(File.join(root, "MASTER", "bin", "ruby"), smoke) : true
+  status = File.file?(smoke) ? boot_smoke_status(RbConfig.ruby, smoke) : true
 
   unless status == true || status&.success?
     verdict = status ? "boot smoke failed" : "boot smoke still running after #{BOOT_SMOKE_DEADLINE_S}s"

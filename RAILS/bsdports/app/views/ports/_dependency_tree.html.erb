@@ -1,4 +1,4 @@
-<%# locals: (tree:, heading: nil) %>
+<%# locals: (tree:, heading: nil, truncated: false) %>
 <%# Plain nested lists: role=tree promised arrow-key handling and
     aria-expanded that nothing provided, and the nested role=group lists had
     no parent treeitem relationship. Each node links to its port page. %>
@@ -20,5 +20,8 @@
     <% end %>
   <% else %>
     <%= list %>
+  <% end %>
+  <% if truncated %>
+    <p class="dep_tree_note"><%= t("ports.dependencies_truncated", nodes: Dependency::MAX_GRAPH_NODES, depth: Dependency::MAX_TREE_LEVELS) %></p>
   <% end %>
 <% end %>

@@ -59,7 +59,7 @@ class PortsController < ApplicationController
     @comments = comment_thread
     @advisories = advisories_worst_first
     @maintainer = @port.maintainer || Maintainer.find_by(name: @port[:maintainer])
-    @dependency_tree = Dependency.tree_for(@port)
+    @dependency_tree, @dependency_tree_truncated = dependency_tree
     @dependency_graph = Dependency.graph_for(@port)
     @explore_summary = Ports::ExploreAssistant.summarize(@port)
     @pkg_info = local_pkg_info
@@ -87,10 +87,12 @@ class PortsController < ApplicationController
   end
 
   def explore
+    tree, truncated = dependency_tree
     render json: {
       summary: Ports::ExploreAssistant.summarize(@port),
       pkgpath: @port.pkgpath,
-      tree: Dependency.tree_for(@port),
+      tree: tree,
+      truncated: truncated,
     }
   end
 
@@ -175,6 +177,14 @@ class PortsController < ApplicationController
     rdeps = rdeps.includes(:category).order(:name)
     @rdeps_count = rdeps.count
     @rdeps = params[:rdeps] == "all" ? rdeps : rdeps.limit(RDEPS_SHOWN)
+  end
+
+  # One bounded read of the recorded paths. The budget reports whether the node
+  # cap cut the tree, so the page can name the omission rather than implying the
+  # list is complete.
+  def dependency_tree
+    budget = { remaining: Dependency::MAX_GRAPH_NODES }
+    [ Dependency.tree_for(@port, budget:), budget[:remaining].zero? ]
   end
 
   # The worst first, then the newest within each severity.

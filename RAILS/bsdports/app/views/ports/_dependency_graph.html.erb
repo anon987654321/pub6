@@ -39,7 +39,7 @@
       </svg>
     </div>
     <% if graph[:truncated] %>
-      <p class="dep_graph_note"><%= t("ports.graph_truncated", nodes: Dependency::MAX_GRAPH_NODES, depth: Dependency::MAX_GRAPH_DEPTH) %></p>
+      <p class="dep_graph_note"><%= t("ports.dependencies_truncated", nodes: Dependency::MAX_GRAPH_NODES, depth: Dependency::MAX_GRAPH_DEPTH) %></p>
     <% end %>
   </details>
 <% end %>

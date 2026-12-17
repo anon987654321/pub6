@@ -15,8 +15,9 @@ class TestCouncil < Minitest::Test
   end
 
   def test_roster_names_every_persona_with_a_voice
+    roster = YAML.safe_load_file(File.join(Master::ROOT, "data", "council_personas.yml"))
     names = Master::Council::PERSONAS.keys
-    assert_equal 51, names.size
+    assert_equal roster.fetch("personas").map { |entry| entry.fetch("name") }.sort, names.sort
     assert_includes names, "Pixel Surgeon"
     assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
