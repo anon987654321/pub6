@@ -62,8 +62,8 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_select 'head meta[name="tradedoubler-site-verification"][content="123456"]'
-      assert_includes response.body, "<!--Tradedoubler site verification 123456 -->"
-      refute_includes response.body, "<!--Tradedoubler site verification 654321 -->"
+      assert_includes response.body, "<!-- TradeDoubler site verification 123456 -->"
+      refute_includes response.body, "<!-- TradeDoubler site verification 654321 -->"
     end
   ensure
     SiteVerification.reload!

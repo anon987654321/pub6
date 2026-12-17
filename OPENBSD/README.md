@@ -50,16 +50,19 @@ other settings. Ownership verification does not require a Products API token.
 `/etc/brgen.env` (root:brgen, 0640):
 
 ```sh
-SITE_VERIFICATION="brgen.no:tradedoubler=BRGEN_SITE_ID"
+SITE_VERIFICATION="brgen.no:tradedoubler=3515357"
+TRADEDOUBLER_SITE_ID=3515357
 ```
 
 `/etc/amber.env` (root:amber, 0640):
 
 ```sh
-SITE_VERIFICATION="amber.nu:tradedoubler=AMBER_SITE_ID"
+SITE_VERIFICATION="amber.nu:tradedoubler=3515359"
+TRADEDOUBLER_SITE_ID=3515359
 ```
 
-Replace each placeholder with the numeric site ID issued for that exact domain.
+These numeric publisher site IDs are public identifiers, not API credentials.
+Use the corresponding ID only for its registered domain.
 If `SITE_VERIFICATION` already exists, merge its semicolon-separated host
 entries and comma-separated network entries rather than replacing them.
 Do not add unapproved hosts or enable affiliate tracking merely to prove
@@ -69,8 +72,8 @@ Restart the affected services serially under the normal release/host lock.
 From the development machine, check both public homepages without a session:
 
 ```zsh
-curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!--Tradedoubler site verification '
-curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!--Tradedoubler site verification '
+curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!-- TradeDoubler site verification '
+curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!-- TradeDoubler site verification '
 ```
 
 Confirm the returned comments contain the corresponding site IDs, then submit
