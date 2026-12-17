@@ -88,9 +88,9 @@ module Studio
         source = File.join(directory, "in.png")
         output = File.join(directory, "out.png")
         colour.pngsave(source)
-        ok = system(RbConfig.ruby, POSTPRO, "--input", source, "--output", output, "--preset", PRESET,
-                    out: File::NULL, err: File::NULL)
-        raise "postpro did not grade the frame" unless ok && File.file?(output)
+        _out, err, status = Studio::Subprocess.capture3(RbConfig.ruby, POSTPRO, "--input", source,
+                                                        "--output", output, "--preset", PRESET, timeout: 300)
+        raise "postpro did not grade the frame: #{err.lines.last.to_s.strip}" unless status.success? && File.file?(output)
 
         return Vips::Image.new_from_file(output, access: :random).extract_band(0, n: 3).copy_memory
       end
