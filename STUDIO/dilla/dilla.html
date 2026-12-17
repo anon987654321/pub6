@@ -2045,8 +2045,9 @@ masterHP.type="highpass";masterHP.frequency.value=24;masterHP.Q.value=.707;
 harsh.type="peaking";harsh.frequency.value=4100;harsh.Q.value=1.25;harsh.gain.value=-1.4;
 warm.type="lowshelf";warm.frequency.value=125;warm.gain.value=.8;
 matte.type="highshelf";matte.frequency.value=7800;matte.gain.value=-1.6;
+const body=ctx.createBiquadFilter();body.type="peaking";body.frequency.value=115;body.Q.value=.8;body.gain.value=0;
 updateMasterGlue(glue,aud);
-const monoBass=connectBassMono(ctx,outputGate,masteringInput);masteringInput.connect(masterHP);masterHP.connect(harsh);harsh.connect(warm);warm.connect(matte);matte.connect(hf);hf.connect(hfComp);hfComp.connect(hfRestore);const glueOut=ctx.createGain(),programmeGlue=createProgrammeGlue(ctx,hfRestore,glueOut,glue,aud);const makeup=ctx.createGain(),masterColor=createMasterColor(ctx,glueOut,makeup,aud);makeup.connect(finalDynamics);finalLimiter.connect(ctx.destination);
+const monoBass=connectBassMono(ctx,outputGate,masteringInput);masteringInput.connect(masterHP);masterHP.connect(harsh);harsh.connect(warm);warm.connect(body);body.connect(matte);matte.connect(hf);hf.connect(hfComp);hfComp.connect(hfRestore);const glueOut=ctx.createGain(),programmeGlue=createProgrammeGlue(ctx,hfRestore,glueOut,glue,aud);const makeup=ctx.createGain(),masterColor=createMasterColor(ctx,glueOut,makeup,aud);makeup.connect(finalDynamics);finalLimiter.connect(ctx.destination);
 revSend.connect(rev);
 dlySend.connect(dly);
 const roomTone=new Tone.Filter(5400,"lowpass");rev.connect(roomTone);roomTone.connect(masterG);
@@ -2133,7 +2134,9 @@ for(const [source,lane] of [[drumBus,'drum'],[bassBus,'bass'],[panners.keys,'key
 try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamLFO.insert(source):source,lane);recording.update(aud);const strip=createConsoleStrip(ctx,recording.output,masterG,lane,offline,duration);strip.update(aud);recordingStages.push(recording);consoleStrips.push(strip);}catch(error){Tone.connect(source,masterG);log('console0 '+lane+': '+error.message,'w');}
 }
 dreamLFO.update(aud);
-function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass");instruments.tune.setPatch(PIECE_VOICES[pat.k]?.[2]||"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);makeup.gain.value=clubMode?1.55:1.25;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?4:1);g(padsLift,clubMode?7:1);keysAir.wet.rampTo(clubMode?.45:0,.025);padsAir.wet.rampTo(clubMode?.6:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
+function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass");instruments.tune.setPatch(PIECE_VOICES[pat.k]?.[2]||"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);makeup.gain.value=clubMode?1.55:1.5;
+// Measured against dilla.rb's take of the same piece: hip-hop needs its top back and its weight above 70 Hz.
+matte.frequency.value=clubMode?7800:1700;matte.gain.value=clubMode?-1.6:8.5;body.gain.value=clubMode?0:4;warm.frequency.value=clubMode?125:62;warm.gain.value=clubMode?.8:-4;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?4:1);g(padsLift,clubMode?7:1);keysAir.wet.rampTo(clubMode?.45:0,.025);padsAir.wet.rampTo(clubMode?.6:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
 updateClub(aud,patches);
 let analog=null;
 try{{analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);
@@ -2318,7 +2321,7 @@ const drift=opts.applyTranspose?(randomAt(seed,tick,"b",11)-0.5)*2:0;
 const freq=noteHz(transpose("b",nt))*2**(drift/1200);
 const bassGate=club?sixteenth*.72:eighth;
 synths.bass.triggerAttackRelease(freq,bassGate*gate("b"),noteTime("b"),accent("b"));
-if(!club)synths.bassSub.triggerAttackRelease(freq/2,eighth*gate("b"),noteTime("b"),accent("b")*.7);
+if(!club)synths.bassSub.triggerAttackRelease(freq/2,eighth*gate("b"),noteTime("b"),accent("b")*.3);
 }
 let ch=laneNote("keys",index("keys"),pat,seq,tick);
 if(club&&!ch&&!detail("keys").off&&!detail("keys").note&&tick%32===27&&mutate("keys",75)&&pat.k==="club-stabs")ch=["Ab3","C4","Eb4"];

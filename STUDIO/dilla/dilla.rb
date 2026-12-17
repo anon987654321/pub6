@@ -3535,6 +3535,8 @@ module Dilla
   def master_mixdown(mixer, rig, plan, rng)
     mix = mixer.mixdown
     tone = rig.fetch("master", {})
+    # Measured against dilla.html, which spreads the same chords far wider.
+    tone = { "width" => 1.9, "reference_lufs" => -12.0 }.merge(tone) if plan[:progression]["source"] == "piece"
     Master.dc_block!(mix)
     Master.tilt!(mix, tone.fetch("tilt_db", 0.8))
     Master.wobble!(mix, rig.fetch("wobble", {}), rng)
