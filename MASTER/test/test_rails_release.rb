@@ -2190,6 +2190,14 @@ class TestRailsRelease < Minitest::Test
     refute fake.calls.any? { |argv| argv.first == "scp" }
   end
 
+  def test_bursts_on_an_idle_processor_do_not_hold_a_release
+    line = ->(idle) { [" r b w avm fre\n 2 111 1123M 109M 3474 0 47 3 0 122 138 192 2589 537 16 7 77\n 0 113 1123M 109M 413 0 0 0 0 0 0 14 231 89 #{100 - idle} 0 #{idle}\n", true] }
+    _, out = release(host(/vm\.loadavg/ => [busy], /vmstat/ => line.call(94)))
+    assert_includes out, "processor 94% idle"
+    error, = release(host(/vm\.loadavg/ => [busy], /vmstat/ => line.call(20)))
+    assert_includes error.message, "stayed busy"
+  end
+
   def test_failed_health_restores_the_previous_release
     fake = host
     error, out = release(fake, health: [false])

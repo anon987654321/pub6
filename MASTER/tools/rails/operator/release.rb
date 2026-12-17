@@ -52,6 +52,9 @@ module Deploy
     ADMIT = { one: 1.0, five: 1.0, fifteen: 1.0 }.freeze
     ADMISSION_WAIT = 900
     SAMPLE_GAP = 30
+    IDLE_WINDOW = 10
+    IDLE_ENOUGH = 60
+    BURST_LOAD = 3.0
     BANDWIDTH_KBIT = 8_000
     HOST_COMMAND_TIMEOUT = 900
     LOCK_ATTEMPTS = 7
@@ -605,6 +608,11 @@ module Deploy
           log "admission0: load #{second[:load].values.join(' ')}, swap #{second[:swap]} KB steady"
           return
         end
+        idle = idle_share if second[:swap] <= first[:swap] && second[:load].values.max < BURST_LOAD
+        if idle && idle >= IDLE_ENOUGH
+          log "admission0: load #{second[:load].values.join(' ')} comes from short bursts; processor #{idle}% idle, swap steady"
+          return
+        end
         remaining = [(deadline - @clock.call).ceil, 0].max
         log "admission0: waiting, load #{second[:load].values.join(' ')}, swap #{first[:swap]} -> #{second[:swap]} KB"
         log "admission0: #{reasons.join('; ')}; #{remaining}s remaining"
@@ -616,6 +624,16 @@ module Deploy
         # round trip taken immediately after it. The sampling gap stays fixed.
         first = second
       end
+    end
+
+    # Load counts everything that starts at once, and five cron jobs share one
+    # minute on this single processor. What is idle is the better witness.
+    # An unreadable answer is no evidence, so the wait continues.
+    def idle_share
+      fields = admission_read("vmstat -w #{IDLE_WINDOW} -c 2").lines.last.to_s.split
+      fields.size >= 17 && fields.last.match?(/\A\d{1,3}\z/) ? Integer(fields.last, 10) : nil
+    rescue Failure
+      nil
     end
 
     # One lightweight snapshot on timeout, never a polling process scan.
