@@ -15,7 +15,7 @@ class RadioStudioTest < ActionDispatch::IntegrationTest
   test "the front offers TRYM without fetching it, and the studio opens on it" do
     get "/"
     assert_select ".radio_studio[hidden] iframe[data-src='/studio/machine']:not([src])"
-    assert_select "button[data-action='click->radio-tunnel#playStudio']"
+    assert_select "button[data-action='click->radio-tunnel#play']"
 
     get "/studio"
     assert_response :success

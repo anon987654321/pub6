@@ -34,7 +34,6 @@
   <% unless local_assigns.fetch(:minimal, false) %>
   <nav class="radio_nav" tabindex="0" aria-label="<%= t("radio.navigation") %>">
     <%= link_to t("radio.browse_tracks"), hosted_tracks_path %>
-    <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#playStudio"><%= t("playlist.play_trym") %></button>
     <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#openStudio"><%= t("playlist.studio") %></button>
     <button type="button" class="radio_nav_button" aria-pressed="false" data-action="click->radio-tunnel#togglePicture"><%= t("playlist.pause_picture") %></button>
     <% if authenticated? %>

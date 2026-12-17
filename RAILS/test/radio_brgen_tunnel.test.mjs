@@ -189,6 +189,18 @@ test("TRYM and the queue never sound together, and the picture hears the one tha
   assert.equal(calls.at(-1), "queue")
 })
 
+test("play means TRYM when the queue holds only someone else's player", async () => {
+  const source = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")
+  const Radio = new Function("Controller", "window", source.replace(/^import .*$/gm, "").replace("export default class", "class RadioTunnel") + "\nreturn RadioTunnel")(class {}, {})
+  let played = 0
+  const controller = Object.assign(new Radio(), { hasStudioFrameTarget: true, studioFrameTarget: {
+    dataset: { src: "/studio/machine" }, contentWindow: { trym: { play: () => played++ } }, addEventListener: (_, loaded) => loaded() } })
+  controller.app = { audioEngine: { waitsForPress: true } }
+  await controller.play()
+  assert.equal(played, 1)
+  assert.equal(controller.studioFrameTarget.src, "/studio/machine")
+})
+
 test("the wireframe switch is gone and the picture can be paused", async () => {
   const view = await readFile(resolve(ROOT, "brgen/engines/radio/playlist/app/views/playlist/playlists/_radio_tunnel.html.erb"), "utf8")
   const controller = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")

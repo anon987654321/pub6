@@ -23,7 +23,8 @@ export default class extends Controller {
 
     if (this.app.audioEngine.waitsForPress) {
       this.app.audioEngine.updateTrackDisplay()
-      this.#showOutsideNote()
+      if (this.#opensWithTrym) this.trackDisplayTarget.textContent = "TRYM"
+      else this.#showOutsideNote()
     } else if (this.autoStartValue) {
       // Fire on next tick so iframe + canvas layout settle; mirrors MASTER face
       // embed autostart (no click-to-start overlay on first paint).
@@ -88,6 +89,7 @@ export default class extends Controller {
   // feed earlier today — a control that looks live and discards the click.
   play(event) {
     event?.preventDefault()
+    if (this.#opensWithTrym) return this.playStudio()
     this.app?.studio?.stop()
     this.#ensureStarted()
     this.#playIntro()
@@ -192,6 +194,12 @@ export default class extends Controller {
   openStudio() {
     this.#loadStudio()
     this.studioTarget.hidden = false
+  }
+
+  // The picture cannot hear another company's player, so where the queue has
+  // nothing of our own, play means TRYM. Next still reaches the queue.
+  get #opensWithTrym() {
+    return this.hasStudioFrameTarget && Boolean(this.app?.audioEngine?.waitsForPress)
   }
 
   async playStudio() {
