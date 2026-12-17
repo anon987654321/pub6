@@ -3,6 +3,7 @@
 require "digest"
 require "bigdecimal"
 require "cgi"
+require "json"
 require_relative "../MASTER/lib/master/production_host"
 require_relative "../MASTER/lib/master/process_runner"
 require_relative "../MASTER/lib/master/log"
@@ -10,6 +11,10 @@ require_relative "../MASTER/lib/master/log"
 module Master
   # Structural checks only; print and editorial acceptance require separate evidence.
   class BizVerify
+    CLAIM_REGISTER = "propulsion_claims.json"
+    CLAIM_FIELDS = %w[claim_id source claim adversarial_finding next_test]
+    CLAIM_ID_PATTERN = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
+
     def initialize(root: __dir__, io: $stdout, runner: ProcessRunner, compare: false)
       @root, @io, @runner, @compare = root, io, runner, compare
     end
@@ -32,10 +37,11 @@ module Master
       pairs = documents.group_by { |path| path.sub(/\.(?:html|pdf)\z/i, "") }
       baseline = document_snapshot(documents)
       results = pairs.map { |name, members| verify_pair(name, members) }
+      claims = verify_claims
       # A later document check must not invalidate an earlier observation.
       stable = stable_documents?(baseline)
       report("FAIL: document inventory or bytes changed during verification") unless stable
-      ok = links.empty? && !pairs.empty? && results.all? && stable
+      ok = links.empty? && !pairs.empty? && results.all? && stable && claims
       report("#{ok ? 'PASS' : 'FAIL'}: #{pairs.size} document pairs; visual, content and financial acceptance unverified")
       ok
     rescue SystemCallError => error
@@ -70,6 +76,78 @@ module Master
         return false
       end
       prose && financial && printed && compared
+    end
+
+    # The claim register separates hypothesis, consistency and null results.
+    # This checks its structure and that every claim still points at a
+    # working source in this checkout; it never grades the physics.
+    def verify_claims
+      return true unless owned_file?(CLAIM_REGISTER)
+
+      path = File.join(@root, CLAIM_REGISTER)
+      observed = Digest::SHA256.file(path).hexdigest
+      register = JSON.parse(File.read(path, encoding: "UTF-8"))
+      problems = claim_problems(register)
+      problems.each { |problem| report("FAIL: claim register: #{problem}") }
+      return false if problems.any?
+
+      if Digest::SHA256.file(path).hexdigest != observed
+        report("FAIL: claim register: changed during verification")
+        return false
+      end
+
+      report("claim register: #{register.fetch("claims").size} claims; adversarial findings retained; sources resolve")
+      true
+    rescue JSON::ParserError, SystemCallError => error
+      report("FAIL: claim register: #{error.class}: #{error.message}")
+      false
+    end
+
+    def claim_problems(register)
+      return ["schema must be 1"] unless register.is_a?(Hash) && register["schema"] == 1
+      claims = register["claims"]
+      return ["claims must be a non-empty array"] unless claims.is_a?(Array) && !claims.empty?
+
+      claims.each_with_index.flat_map { |claim, index| claim_problems_for(claim, index) }
+             .concat(claim_id_problems(claims))
+    end
+
+    def claim_problems_for(claim, index)
+      return ["claim #{index}: not an object"] unless claim.is_a?(Hash)
+
+      id = claim["claim_id"].is_a?(String) ? claim["claim_id"] : "claim #{index}"
+      missing = CLAIM_FIELDS.select { |field| !claim[field].is_a?(String) || claim[field].strip.empty? }
+      missing.map { |field| "#{id}: #{field} must be a non-empty string" }
+             .concat(evidence_problems(id, claim["evidence"]))
+             .concat(source_problems(id, claim["source"]))
+    end
+
+    def evidence_problems(id, evidence)
+      evidence.is_a?(Hash) ? [] : ["#{id}: evidence must be an object"]
+    end
+
+    def claim_id_problems(claims)
+      ids = claims.filter_map { |claim| claim.is_a?(Hash) && claim["claim_id"].is_a?(String) ? claim["claim_id"] : nil }
+      ids.reject { |id| id.match?(CLAIM_ID_PATTERN) }.map { |id| "#{id}: invalid claim_id" }
+         .concat(ids.group_by(&:itself).select { |_, group| group.size > 1 }.keys.map { |id| "#{id}: duplicate claim_id" })
+    end
+
+    # Sources resolve beside the register or beside the owning directory;
+    # a realpath-equal regular file keeps provenance inside the checkout.
+    def source_problems(id, source)
+      return [] if claim_source_path(source)
+
+      ["#{id}: unresolved claim source: #{source.inspect}"]
+    end
+
+    def claim_source_path(source)
+      return nil unless source.is_a?(String) && !source.empty? && !source.start_with?("/")
+
+      [File.join(@root, source), File.join(File.dirname(@root), source)].find do |candidate|
+        File.file?(candidate) && File.realpath(candidate) == candidate
+      rescue SystemCallError
+        nil
+      end
     end
 
     # Draft examples and raw text are not authored tables or headings.
@@ -327,7 +405,9 @@ module Master
     end
 
     def document_snapshot(paths)
-      paths.to_h { |path| [path, owned_file?(path) ? digest(path) : nil] }
+      snapshot = paths.to_h { |path| [path, owned_file?(path) ? digest(path) : nil] }
+      snapshot[CLAIM_REGISTER] = owned_file?(CLAIM_REGISTER) ? digest(CLAIM_REGISTER) : nil
+      snapshot
     end
 
     def owned_file?(path)

@@ -236,4 +236,82 @@ class TestBizVerify < Minitest::Test
   ensure
     ENV["MASTER_PRODUCTION"] = old
   end
+
+  def claim_register(overrides = {})
+    {
+      schema: 1,
+      claims: [
+        {
+          claim_id: "sample-null",
+          source: "plan.html",
+          claim: "A report claims anomalous thrust.",
+          adversarial_finding: "An independent null result exists.",
+          next_test: "Locate the primary record.",
+          evidence: {}
+        }
+      ]
+    }.merge(overrides)
+  end
+
+  def write_claim_register(register = claim_register)
+    File.write(File.join(@root, "propulsion_claims.json"), JSON.generate(register))
+    File.write(File.join(@root, "outside"), "source")
+    register
+  end
+
+  def test_claim_register_is_checked_against_working_sources
+    pair
+    write_claim_register
+    assert verify, @io.string
+    assert_includes @io.string, "claim register: 1 claims; adversarial findings retained; sources resolve"
+    # The register is part of the stable inventory: mutating it mid-run fails.
+    root = @root
+    @runner.define_singleton_method(:capture) do |*, **|
+      File.write(File.join(root, "propulsion_claims.json"), "{}")
+      ["Pages: 1\nEncrypted: no\n", 0]
+    end
+    refute verify
+    assert_includes @io.string, "document inventory or bytes changed during verification"
+  end
+
+  def test_claim_register_problems_fail_the_run
+    pair
+    variants = [
+      claim_register(schema: 2),
+      claim_register(claims: []),
+      claim_register(claims: ["string"]),
+      claim_register(claims: [claim_register[:claims].first.merge(claim_id: "UPPER")]),
+      claim_register(claims: [claim_register[:claims].first, claim_register[:claims].first]),
+      claim_register(claims: [claim_register[:claims].first.merge(adversarial_finding: "")]),
+      claim_register(claims: [claim_register[:claims].first.merge(evidence: "none")]),
+      claim_register(claims: [claim_register[:claims].first.merge(source: "missing.html")]),
+      claim_register(claims: [claim_register[:claims].first.merge(source: "/etc/passwd")])
+    ]
+    variants.each do |register|
+      @io.truncate(0)
+      @io.rewind
+      write_claim_register(register)
+      refute verify, @io.string
+      assert_includes @io.string, "FAIL: claim register:"
+    end
+    assert_equal variants.size, @calls.size, "independent PDF checks must still run"
+  end
+
+  def test_broken_or_symlinked_claim_register_fails_without_raising
+    pair
+    File.write(File.join(@root, "propulsion_claims.json"), "{not json")
+    refute verify
+    assert_includes @io.string, "FAIL: claim register: JSON::ParserError"
+    File.write(File.join(@root, "outside"), "target")
+    File.delete(File.join(@root, "propulsion_claims.json"))
+    File.symlink("outside", File.join(@root, "propulsion_claims.json"))
+    refute verify
+    assert_includes @io.string, "symbolic link"
+  end
+
+  def test_absent_claim_register_still_passes
+    pair
+    assert verify
+    refute_includes @io.string, "claim register:"
+  end
 end
