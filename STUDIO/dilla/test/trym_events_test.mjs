@@ -149,6 +149,22 @@ return {club:"passed",events:events.length};
 `);
 console.log(JSON.stringify(clubTest(assert),null,2));
 
+const concreteTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.seed=42;take.pat={d:"club-concrete",b:"concrete-bass",k:"concrete-motif",p:"concrete-air",keysVoice:"concrete_voice",drumMachine:"club909"};take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24};take.lengths={h:15};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const sixteenth=60/138/4,render=tick=>compileStep(tick%16,.05+tick*sixteenth,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,sixteenth});
+const events=Array.from({length:32},(_,tick)=>render(tick)).flat();
+assert(events.some(e=>e.voice==="keys"&&e.time<1),"early motif");
+assert(events.some(e=>e.voice==="bass"&&e.time<1),"early bass");
+assert(songBars(take.pat)===128&&songFrame(0,true,take.pat).lanes.includes("keys"),"full arrangement");
+assert(!songFrame(0,true,{d:"club-hypnotic"}).lanes.includes("keys"),"DJ intro preserved");
+const phrases=Array.from({length:8},(_,bar)=>JSON.stringify(Array.from({length:16},(_,i)=>render(bar*16+i)).flat().filter(e=>e.voice==="keys").map(e=>e.args[0])));
+assert(new Set(phrases).size>=3,"motivic development");
+take.seq.keys[1].off=true;assert(!render(1).some(e=>e.voice==="keys"),"explicit silence preserved");
+return {concrete:"passed",firstKeys:events.find(e=>e.voice==="keys").time,firstBass:events.find(e=>e.voice==="bass").time,phraseVariants:new Set(phrases).size};
+`);
+console.log(JSON.stringify(concreteTest(assert),null,2));
+
 const wearTest=new Function("assert",extract("function wearProcessor()","function createAnalogRig(")+`
 const processors={};
 class AudioWorkletProcessor{}
