@@ -145,7 +145,7 @@ module Master
       end
       File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
         stat = file.stat
-        raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+        raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
         # A no-overwrite publisher may still be unlinking its private temp name.
         settle = [deadline, Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1].min
         while stat.nlink > 1
@@ -155,7 +155,7 @@ module Master
           sleep [0.01, remaining].min
           stat = file.stat
         end
-        raise Error, "unsafe relay reply" unless stat.nlink == 1 && (stat.mode & 0o022).zero?
+        raise Error, "unsafe relay reply" unless stat.nlink == 1 && (stat.mode & 0o077).zero?
 
         JSON.parse(file.read)
       end
@@ -169,7 +169,7 @@ module Master
       end
 
       dir = File.realpath(dir)
-      raise Error, "relay requires a fresh empty directory" unless Dir.empty?(dir)
+      raise Error, "relay requires a fresh empty directory; after confirming no attended session owns #{dir}, remove its stale .session, request-* and reply-* files and retry" unless Dir.empty?(dir)
 
       File.open(File.join(dir, ".session"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.puts(Process.pid) }
       dir

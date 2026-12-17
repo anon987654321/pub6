@@ -22,8 +22,19 @@ module Master
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
       measured = scan.files.size - scan.skipped.size
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
-      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"
+      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \
+                "#{scan.skipped.size - gaps.size} intentional fixtures"
       Result.new(status: status, reason: [summary, detail].compact.join("; "), reply: "")
+    end
+
+    # The tally derives from the same gap map as the detailed lines above:
+    # one observation, two views, never a restated count.
+    def gap_tally(gaps)
+      return "" if gaps.empty?
+
+      tally = gaps.values.group_by { |reason| reason.start_with?("larger than") ? "oversized" : reason }
+                     .transform_values(&:size).sort_by { |reason, count| [-count, reason] }
+      " (#{tally.map { |reason, count| "#{count} #{reason}" }.join(", ")})"
     end
 
     HEAT_WINDOW = "14 days ago"

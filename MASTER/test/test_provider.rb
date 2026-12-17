@@ -192,7 +192,9 @@ class TestProvider < Minitest::Test
       refute relay.attended_repair?(env.reject { |key, _| key == "MASTER_RELAY_DIR" })
       answer = Thread.new do
         sleep 0.05 until File.file?(File.join(dir, "request-0001.json"))
-        File.write(File.join(dir, "reply-0001.json"), JSON.generate("choices" => [{ "message" => { "content" => "PASS" } }]))
+        reply = File.join(dir, "reply-0001.json")
+        File.write(reply, JSON.generate("choices" => [{ "message" => { "content" => "PASS" } }]))
+        File.chmod(0o600, reply)
       end
       assert_equal({ text: "PASS", calls: [] }, relay.chat(system: "S", history: HISTORY, tools: []))
       answer.join
@@ -256,6 +258,29 @@ class TestProvider < Minitest::Test
       assert_equal "{}", File.read(shared)
     ensure
       answer&.join
+    end
+  end
+
+  def test_relay_refuses_group_readable_reply
+    Dir.mktmpdir do |dir|
+      relay_dir = File.join(dir, "relay")
+      Dir.mkdir(relay_dir, 0o700)
+      reply = File.join(relay_dir, "reply-0001.json")
+      File.write(reply, '{"fixture":true}')
+      File.chmod(0o640, reply)
+      error = assert_raises(Master::Provider::Error) { Master::Provider.await_relay_reply(reply, 1) }
+      assert_equal "unsafe relay reply", error.message
+    end
+  end
+
+  def test_relay_claim_error_names_the_recovery
+    Dir.mktmpdir do |dir|
+      relay_dir = File.join(dir, "relay")
+      Dir.mkdir(relay_dir, 0o700)
+      File.write(File.join(relay_dir, ".session"), "#{Process.pid}\n")
+      error = assert_raises(Master::Provider::Error) { Master::Provider.claim_relay(relay_dir) }
+      assert_match(/fresh empty directory/, error.message)
+      assert_match(/remove its stale \.session/, error.message)
     end
   end
 

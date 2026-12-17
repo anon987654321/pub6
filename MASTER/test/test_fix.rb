@@ -1391,6 +1391,7 @@ class TestFix < Minitest::Test
         end
         response = File.join(dir, "reply-#{number}.json")
         File.write("#{response}.tmp", JSON.generate("choices" => [{ "message" => { "content" => "turn #{turn}" } }]))
+        File.chmod(0o600, "#{response}.tmp")
         File.rename("#{response}.tmp", response)
       end
     end

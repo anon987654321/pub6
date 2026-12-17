@@ -6,6 +6,15 @@ class TestInspectionHeat < Minitest::Test
   def setup
     @inspector = Object.new.extend(Master::InspectionCommands)
     @inspector.instance_variable_set(:@root, File.expand_path("..", __dir__))
+    @inspector.instance_variable_set(:@io, StringIO.new)
+  end
+
+  def scan_double(skipped, files: skipped.size + 3)
+    Object.new.tap do |scan|
+      scan.define_singleton_method(:skipped) { skipped }
+      scan.define_singleton_method(:files) { Array.new(files) }
+      scan.define_singleton_method(:findings) { [] }
+    end
   end
 
   def test_hot_paths_are_tagged_with_commit_count
@@ -36,10 +45,27 @@ class TestInspectionHeat < Minitest::Test
     assert_operator heat, :>=, 0
   end
 
+  def test_gap_tally_derives_from_the_detailed_gap_map
+    skipped = {
+      "a.jpg" => "binary", "b.jpg" => "binary", "c.mp3" => "binary",
+      "d.wav" => "larger than 1000000 bytes", "e.rb" => "not valid UTF-8"
+    }
+    result = @inspector.scan_result(scan_double(skipped))
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/5 unmeasured \(3 binary, 1 not valid UTF-8, 1 oversized\), 0 intentional fixtures/, result.reason)
+  end
+
+  def test_gap_tally_is_absent_without_gaps
+    result = @inspector.scan_result(scan_double({}))
+    assert_match(/0 findings; 3 measured, 0 unmeasured, 0 intentional fixtures/, result.reason)
+    assert_equal "PASS", result.status
+  end
+
   def test_law_flags_marked_small_extractions_only
     law = Master::Law::REGISTRY.fetch("ruby_over_eager_split")
     marked_small = "# Method under the review threshold; behavior unchanged.\ndef tiny\n  compute\nend\n"
     refute_empty law.check("x.rb", marked_small)
     assert_empty law.check("x.rb", marked_small.sub("# Method under the review threshold; behavior unchanged.\n", ""))
   end
+
 end
