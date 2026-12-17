@@ -2,45 +2,77 @@ import { Controller } from "@hotwired/stimulus"
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 
-// Deterministic ellipsoid shells, not a solid mesh. Negative space describes
-// the visor, joints and panel seams in the same language as MASTER's face.
+// Continuous cross-sections: y, centre x, half-width, half-depth, centre z.
+// One persistent field, with no visor, panels, seams or ornamental points.
 function mannequinPoints() {
   const points = []
-  function shell(count, x, y, rx, ry, rz, angle = 0, visor = false) {
-    const c = Math.cos(angle), s = Math.sin(angle)
+  function form(count, profile, side = 1) {
+    const spans = profile.slice(1).map((row, i) => {
+      const previous = profile[i]
+      return (row[0] - previous[0]) * (row[2] + row[3] + previous[2] + previous[3])
+    })
+    const total = spans.reduce((sum, span) => sum + span, 0)
+    let segment = 0, offset = 0
     for (let i = 0; i < count; i++) {
-      const v = 2 * (i + .5) / count - 1
-      const a = i * GOLDEN
-      const r = Math.sqrt(1 - v * v)
-      const u = r * Math.cos(a), z = r * Math.sin(a)
-      if (visor && z > .12 && v > -.28 && v < .42) continue
-      points.push({
-        x: x + rx * u * c - ry * v * s,
-        y: y + rx * u * s + ry * v * c,
-        z: rz * z,
-        light: .3 + .7 * Math.max(0, .65 * z - .35 * u - .25 * v)
-      })
+      const distance = (i + .5) / count * total
+      while (segment < spans.length - 1 && distance > offset + spans[segment]) offset += spans[segment++]
+      const a = profile[segment], b = profile[segment + 1]
+      const t = (distance - offset) / spans[segment]
+      const at = j => a[j] + (b[j] - a[j]) * t
+      const index = points.length, phase = index * GOLDEN
+      const seed = (Math.imul(index, 2654435761) >>> 0) / 4294967296
+      points.push({ x: side * (at(1) + at(2) * Math.cos(phase)), y: at(0),
+        z: at(4) + at(3) * Math.sin(phase), seed })
     }
   }
-
-  shell(480, 0, -.82, .108, .143, .105, 0, true)
-  shell(90, 0, -.65, .052, .032, .049)
-  shell(740, 0, -.43, .228, .197, .112)
-  shell(300, 0, -.205, .14, .07, .081)
-  shell(330, 0, -.07, .169, .069, .096)
-
+  form(1600, [
+    [-.95, 0, .002, .002, 0], [-.93, 0, .062, .060, 0],
+    [-.87, 0, .104, .088, 0], [-.79, 0, .108, .095, 0],
+    [-.71, 0, .077, .075, 0], [-.66, 0, .045, .044, 0],
+    [-.61, 0, .045, .046, 0], [-.56, 0, .086, .059, 0],
+    [-.51, 0, .208, .085, 0], [-.43, 0, .214, .105, 0],
+    [-.32, 0, .173, .091, 0], [-.19, 0, .133, .073, 0],
+    [-.11, 0, .148, .081, 0], [-.02, 0, .184, .096, 0],
+    [.055, 0, .175, .086, 0], [.12, 0, .080, .041, 0], [.14, 0, .002, .002, 0]
+  ])
   for (const side of [-1, 1]) {
-    shell(120, side * .242, -.52, .066, .069, .065)
-    shell(245, side * .29, -.36, .055, .144, .052, -side * .24)
-    shell(70, side * .325, -.205, .041, .038, .041)
-    shell(215, side * .35, -.079, .045, .119, .045, -side * .13)
-    shell(85, side * .367, .073, .038, .061, .024)
-    shell(320, side * .094, .147, .081, .193, .074, -side * .07)
-    shell(90, side * .11, .355, .057, .049, .054)
-    shell(270, side * .113, .553, .061, .178, .063)
-    shell(95, side * .115, .756, .071, .047, .099)
+    form(420, [
+      [-.52, .196, .022, .028, 0], [-.48, .226, .066, .059, 0],
+      [-.40, .247, .060, .057, 0], [-.28, .270, .044, .046, 0],
+      [-.17, .288, .040, .039, 0], [-.08, .312, .043, .041, 0],
+      [.035, .333, .029, .029, 0], [.10, .348, .024, .022, 0],
+      [.15, .350, .032, .018, 0], [.22, .354, .027, .014, 0],
+      [.255, .350, .006, .005, 0]
+    ], side)
+    form(680, [
+      [-.035, .088, .070, .079, 0], [.05, .096, .087, .089, 0],
+      [.17, .104, .078, .074, 0], [.29, .112, .060, .060, 0],
+      [.40, .116, .048, .050, 0], [.49, .119, .055, .057, 0],
+      [.58, .123, .047, .049, 0], [.70, .127, .032, .034, 0],
+      [.79, .128, .029, .032, 0], [.825, .132, .047, .064, .032],
+      [.865, .132, .055, .078, .044], [.88, .132, .040, .060, .044],
+      [.89, .132, .004, .006, .044]
+    ], side)
   }
   return points
+}
+
+function drawStipple(ctx, points, width, height, pixel, phase) {
+  const scale = Math.min(width / 1.02, height / 1.96)
+  const yaw = .035 * Math.sin(phase * .45), c = Math.cos(yaw), s = Math.sin(yaw)
+  const breath = .009 * Math.sin(phase * .8)
+  ctx.clearRect(0, 0, width, height)
+  for (const p of points) {
+    // MASTER's coherent compression wave; no frame-random displacement.
+    const wave = .002 * Math.sin(phase * .8) * Math.sin(4 * p.x + 6 * p.y + 2 * p.z - 1.7 * phase)
+    const x = p.x * (1 + breath) + .5 * wave, y = p.y + .8 * wave, z = p.z + .3 * wave
+    const depth = z * c - x * s, perspective = 1 / (1 - depth * .25)
+    const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) + .5))
+    ctx.globalAlpha = Math.max(.18, Math.min(.94, .57 + depth * 3.2))
+    ctx.fillRect(Math.floor(width / 2 + (x * c + z * s) * perspective * scale - dot / 2),
+      Math.floor(height / 2 + (y + .03) * perspective * scale - dot / 2), dot, dot)
+  }
+  ctx.globalAlpha = 1
 }
 
 export default class extends Controller {
@@ -132,21 +164,7 @@ export default class extends Controller {
       canvas.width = width
       canvas.height = height
     }
-    const ctx = this.ctx
-    const scale = Math.min(width / 1.02, height / 1.96)
-    const yaw = .035 * Math.sin(this.phase * .45)
-    const c = Math.cos(yaw), s = Math.sin(yaw)
-    const breath = Math.sin(this.phase * .8) * .018
-    ctx.clearRect(0, 0, width, height)
-    ctx.fillStyle = getComputedStyle(canvas).color
-    for (const point of this.points) {
-      const x = point.x * (1 + breath * Math.max(0, 1 - Math.abs(point.y + .4) * 3))
-      const z = point.z * c - x * s
-      const px = Math.round(width / 2 + (x * c + point.z * s) * scale)
-      const py = Math.round(height / 2 + (point.y + .08) * scale)
-      ctx.globalAlpha = Math.min(1, point.light * (.6 + Math.max(0, z) * 3))
-      ctx.fillRect(px, py, 1, 1)
-    }
-    ctx.globalAlpha = 1
+    this.ctx.fillStyle = getComputedStyle(canvas).color
+    drawStipple(this.ctx, this.points, width, height, pixel, this.phase)
   }
 }
