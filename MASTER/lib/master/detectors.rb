@@ -186,11 +186,26 @@ module Master
       /\bAKIA[0-9A-Z]{16}\b/,
       /\b(sk-ant-[\w-]{20,}|sk-(proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36}|github_pat_\w{40,}|xox[abp]-[\w-]{10,})/
     ]
-    assignment = /\b(password|passwd|secret|api_key|apikey|token)\b\s*[:=]\s*["'][^"'\s$\#{}]{8,}["']/i
+    # The name carries its own prefix or suffix in real code: client_secret,
+    # AWS_SECRET_ACCESS_KEY, DB_PASSWORD. The keyword must be a whole segment,
+    # so `tokenize`, `tokens` and `token_prefix` are not credential names.
+    name = /(?<![\w-])(?:[\w-]*[_-])?(?:password|passwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key)(?:[_-][\w-]*)*(?![\w-])\s*[:=]\s*/i
+    # A literal, quoted or bare, without spaces or path separators: `params[:password]`,
+    # `Rails.application.credentials.api_key` and `/oauth2/token` are references.
+    assignment = /#{name}(?:"([A-Za-z0-9_+=-]{8,})"|'([A-Za-z0-9_+=-]{8,})'|([A-Za-z0-9_+=-]{8,})(?=\s|\z))/
+    # A prefix (`ad-organ`), an identifier (`access_token`) or a name (`password`)
+    # has no entropy. A secret carries a digit, or is long and mixed case.
+    literal = ->(value) { value.match?(/\d/) || (value.length >= 20 && value.match?(/[a-z]/) && value.match?(/[A-Z]/)) }
+    message = "credential in source; read it from the environment or a secret store"
     local = File.basename(path.to_s).match?(/(_test|_spec|_test_case|_examples)\.rb\z|\Atest_\w*\.rb\z/) ||
             %r{(\A|/)config/locales/}.match?(path.to_s)
-    pattern = Regexp.union(*keys, *(assignment unless local))
-    Law.matching(text, pattern, "credential in source; read it from the environment or a secret store")
+    text.each_line.with_index(1).filter_map do |line, number|
+      next unless line.valid_encoding?
+      next [ number, message ] if keys.any? { |key| key.match?(line) }
+
+      candidates = line.scan(assignment).filter_map { |captures| captures.flatten.compact.first }
+      [ number, message ] if !local && candidates.any? { |candidate| literal.call(candidate) }
+    end
   end
 
   # ERB tags are code, not markup: blank them, keeping newlines, before reading HTML.
