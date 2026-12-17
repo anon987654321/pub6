@@ -18,6 +18,17 @@ class TestStudioLoraReview < Minitest::Test
     FileUtils.remove_entry(@root) if @root && File.directory?(@root)
   end
 
+  # The CLI never passes root, so the default argument is the only path an
+  # operator uses. Every other test here supplies root explicitly, which is how
+  # an unqualified IdeaPicture constant reached production unnoticed.
+  def test_default_root_resolves_to_the_declared_subject_root
+    skip "subject tree is absent" unless Dir.exist?(Studio::Visual::IdeaPicture::SUBJECTS)
+
+    builder = Studio::Lora::Review::Builder.new(subject: "johann")
+    assert_equal File.expand_path(Studio::Visual::IdeaPicture::SUBJECTS),
+                 builder.instance_variable_get(:@root)
+  end
+
   def test_render_inventory_selects_only_final_private_selfie_outputs
     4.times do |index|
       write_private(File.join(@root, "postpro_johann_selfie_#{index + 1}_v1.jpg"))

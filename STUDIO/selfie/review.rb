@@ -86,7 +86,7 @@ module Studio
       end
 
       class Builder
-        def initialize(subject:, root: IdeaPicture::SUBJECTS)
+        def initialize(subject:, root: Studio::Visual::IdeaPicture::SUBJECTS)
           @subject = subject.to_s
           raise ArgumentError, "unknown subject" unless SUBJECTS.include?(@subject)
 
