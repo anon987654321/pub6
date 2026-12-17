@@ -304,3 +304,37 @@ return "live reverb readiness during offline export: PASS";
 })();
 `);
 console.log(await reverbTest(assert));
+
+const finalCouncilTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.pat={d:"club-hypnotic",b:"club-pedal",k:"club-stabs",p:"club-air",keysVoice:"club_stab",drumMachine:"club909"};
+take.seed=20261217;take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24,performanceDensity:50};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const events=i=>compileStep(i%16,.1+i*.11,{session:take,tick:i,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,applyTranspose:true});
+for(let routing=0;routing<=3;routing++)for(let bag=0;bag<=3;bag++){
+take.aud.noteRouting=routing;take.aud.pitchRhythm=bag;
+take.seq.keys[0].off=true;take.seq.p[0].off=true;
+assert(!events(0).some(e=>["keys","pads"].includes(e.voice)),"disabled step must remain silent in all modes");
+take.seq.keys[2].note=["C5"];take.seq.keys[2].cutoffLock=1.5;
+const note=events(2).find(e=>e.voice==="keys");
+assert(note&&note.args[0].join()==="C5"&&note.articulation.cutoff===1.5,"explicit note and cutoff survive routing");
+}
+delete take.seq.keys[0].off;delete take.seq.p[0].off;delete take.seq.keys[2].note;delete take.seq.keys[2].cutoffLock;
+take.aud.noteRouting=take.aud.pitchRhythm=0;
+const second=Array.from({length:384},(_,i)=>events(1408+i)).flat();
+assert(second.some(e=>e.voice==="keys"&&e.args[0].includes("G4")),"second drop develops motif");
+assert(second.some(e=>e.voice==="pads"&&e.args[0].includes("C#4")),"independent pad movement");
+const count=density=>{take.aud.performanceDensity=density;const counts={};for(let i=0;i<2048;i++)for(const e of events(i))counts[e.voice]=(counts[e.voice]||0)+1;return counts;};
+const low=count(0),mid=count(50),high=count(100);
+for(const v of ["kick","bass"])assert(low[v]===mid[v]&&mid[v]===high[v],"core beat stable");
+for(const v of ["hat","snare","clap","open","keys","pads"])assert(high[v]>mid[v],"density develops "+v+" "+JSON.stringify({mid,high}));
+return {finalCouncil:"PASS",low,mid,high};
+`);console.log(JSON.stringify(finalCouncilTest(assert)));
+const stereoTest=new Function("assert",extract("function renderMetrics(","async function exportWAV(")+`
+const sampleRate=48000,left=Float32Array.from({length:4800},(_,i)=>.2*Math.sin(2*Math.PI*80*i/sampleRate)),right=left.map(x=>-x);
+const mono=stereoBandMetrics({sampleRate,numberOfChannels:2,getChannelData:()=>left});
+const anti=stereoBandMetrics({sampleRate,numberOfChannels:2,getChannelData:i=>i?right:left});
+assert(Math.abs(mono.stereoCorrelation-1)<1e-9&&Math.abs(mono.monoFoldDb)<1e-9,"mono reference");
+assert(anti.stereoCorrelation<-.999&&anti.monoFoldDb<=-100,"opposite phase reference");
+assert(Math.abs(mono.approxMonoBandShares.reduce((a,b)=>a+b,0)-1)<1e-9,"band shares");
+return "stereo and spectral reference: PASS";
+`);console.log(stereoTest(assert));
