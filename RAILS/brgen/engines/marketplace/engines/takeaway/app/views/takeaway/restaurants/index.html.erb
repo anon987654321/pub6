@@ -33,5 +33,16 @@
   </div>
 <% end %>
 
+<%# Wolt referral stock never enters the native menu, cart or payment flow. %>
+<% if request.host == "takeaway.brgen.no" && params[:q].blank? && params[:cuisine].blank? && params[:lat].blank? && params[:lng].blank? %>
+  <% wolt_program = Shared::AffiliateHelper::WOLT_NOR_PROGRAM %>
+  <% if ENV["TRADEDOUBLER_WOLT_PRODUCTS_APPROVED"] == "1" %>
+    <%= render "shared/affiliate_feed_unit", deals: affiliate_catalog_for(program_id: wolt_program, limit: 24),
+          title: t("affiliate.partner_offers"), surface: "takeaway_wolt" %>
+  <% end %>
+  <%= render "shared/affiliate_vouchers", vouchers: affiliate_catalog_vouchers(program_id: wolt_program),
+        surface: "takeaway_wolt_voucher" %>
+<% end %>
+
 <%= live_search_results frame_id: "takeaway-restaurants", results_partial: "takeaway/restaurants/live_search_results",
       label: t("search.restaurants_label"), target: StorefrontSearch::RESULTS, suggestions: StorefrontSearch::SUGGESTIONS %>
