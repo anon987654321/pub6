@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
+// PARTICLE_IDENTITY: same fixed count as MASTER face. Body 1600 + 2×(arm 420 + leg 680).
+const PARTICLE_COUNT = 3800
 
 // Continuous cross-sections: y, centre x, half-width, half-depth, centre z.
 // One persistent field, with no visor, panels, seams or ornamental points.
@@ -53,6 +55,9 @@ function mannequinPoints() {
       [.865, .132, .055, .078, .044], [.88, .132, .040, .060, .044],
       [.89, .132, .004, .006, .044]
     ], side, "leg")
+  }
+  if (points.length !== PARTICLE_COUNT) {
+    throw new Error(`Amber mannequin field is ${points.length} points; PARTICLE_COUNT is ${PARTICLE_COUNT}`)
   }
   return points
 }
