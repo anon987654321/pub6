@@ -10,7 +10,7 @@ module Master
     TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review photographic_selection].freeze
     STAGE_TOOL = "council_stage"
     SECTIONS = {
-      "proposals" => %w[proposals candidates roster],
+      "proposals" => %w[proposals candidates critique_proposals votes roster],
       "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
       "chats" => %w[chats chat],
@@ -214,6 +214,7 @@ module Master
       end
       dialogue_proposals(data, add)
       dialogue_critiques(data, add)
+      dialogue_critique_proposals(data, add)
       dialogue_synthesis(data, events)
       dialogue_votes(data, add)
       dialogue_ballots(data, add)
@@ -244,6 +245,15 @@ module Master
         round.each do |role, entries|
           entries.each { |id, content| add.call(index.zero? ? "peer critique" : "ballot", role, id, content) }
         end
+      end
+    end
+
+    def dialogue_critique_proposals(data, add)
+      data.fetch("critique_proposals", {}).each do |role, entries|
+        entries.each { |id, ideas| ideas.each { |idea| add.call("critique proposal", role, id, idea) } }
+      end
+      data.fetch("votes", {}).each do |role, vote|
+        Array(vote["critique_proposals"]).each { |idea| add.call("critique proposal", role, "final patch", idea) }
       end
     end
 

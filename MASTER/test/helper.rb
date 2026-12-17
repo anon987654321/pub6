@@ -44,7 +44,10 @@ module TestHelpers
 
   def council_critique(index)
     ids = (1..12).reject { |i| (i - 1) / 4 == index }
-    JSON.generate(ids.to_h { |i| ["c#{i}", "Critique #{index}: tradeoff for c#{i}"] })
+    JSON.generate(ids.to_h do |i|
+      ["c#{i}", { critique: "Critique #{index}: tradeoff for c#{i}",
+                 proposals: 3.times.map { |j| "Alternative #{index}:#{i}:#{j}" } }]
+    end)
   end
 
   def git_repo(dir)

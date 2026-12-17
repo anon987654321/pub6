@@ -349,15 +349,18 @@ module Master
       other_ids = SPECIALISTS.to_h { |role| [role, candidates.reject { |_, candidate| candidate.fetch(:role) == role }.keys] }
       replies = council_round do |role|
         "#{task}\nRound 1. Critique every other specialist's candidate (#{other_ids.fetch(role).join(', ')}). " \
-          "Return only a JSON object keyed by those IDs, with a concrete critique string for each. " \
+          "Return only a JSON object keyed by those IDs; each value has a critique string and a proposals array. #{Council::PROPOSAL_PROMPT} " \
           "Identify regressions, tradeoffs and evidence gaps. #{Council::SUBTRACTIVE_REVIEW}\n#{evidence}"
       end
-      critique = replies.to_h { |role, text| [role, Council.parse_critiques(text, other_ids.fetch(role))] }
+      exchanges = replies.to_h { |role, text| [role, Council.critique_exchange(text, other_ids.fetch(role))] }
+      critique = exchanges.transform_values(&:first)
+      alternatives = exchanges.transform_values(&:last)
       partial[:critiques] = [critique]
-      council_stage(partial, "peer critiques", critiques: [critique])
-      evidence = JSON.generate(candidates: candidates, prior_critiques: critique)
+      partial[:critique_proposals] = alternatives
+      council_stage(partial, "peer critiques", critiques: [critique], critique_proposals: alternatives)
+      evidence = JSON.generate(candidates: candidates, prior_critiques: critique, critique_proposals: alternatives)
       replies = council_round do
-        "#{task}\nRound 2. Address the candidate-specific objections in each ballot reason; explain why any remaining objection does not change your decision.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}"
+        "#{task}\nRound 2. Address candidate-specific objections and compare their follow-up alternatives in each ballot reason. Reject an original when a better revision is needed; follow-up proposals are advisory until reviewed as candidates or a verified patch.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}"
       end
       [critique, replies.transform_values { |text| Council.parse_votes(text, candidates.keys) }]
     end

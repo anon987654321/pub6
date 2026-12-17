@@ -478,6 +478,12 @@ write intents under the journal's exclusive lease, not by rereading them.
 
 ## Scoped repair and council
 
+Every peer critique returns three distinct repair alternatives. The next ballot
+compares them with the original candidate; alternatives are not approved merely
+because they were proposed. Rejected patch ballots feed their alternatives into
+the next bounded repair pass. Missing or invalid proposals are recorded as gaps,
+never as approval. Re-review changed bytes and run the usual verification gates.
+
 Repair changes are limited to admitted files, grouped by owner with named tests
 where present. Arbitrary model shell commands cannot bypass that repair boundary.
 Closing checks use runtime-owned commands. Managed writes ask for contextual

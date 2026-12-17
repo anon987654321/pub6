@@ -436,6 +436,9 @@ class TestAgent < Minitest::Test
     assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?(Master::Council::SUBTRACTIVE_REVIEW) } }
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
+    alternatives = result.fetch("critique_proposals")
+    assert_equal 72, alternatives.values.flat_map(&:values).flatten.size
+    assert_includes provider.requests[7][:history].first[:text], "Alternative 0:5:0"
     assert_equal %w[c5 c6 c7 c8 c9 c10 c11 c12].sort,
                  result.fetch("critiques").first.fetch(Master::Agent::SPECIALISTS.first).keys.sort
     assert_equal ["c1"], result.fetch("qualified")

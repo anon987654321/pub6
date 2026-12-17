@@ -23,7 +23,7 @@ class TestCouncilRevision < Minitest::Test
   def reviewers
     Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       first = i == 1 ? "REJECT" : "KEEP"
-      model = ScriptedProvider.new(say(JSON.generate(decision: first, reason: "fixture: use value 3")),
+      model = ScriptedProvider.new(say(JSON.generate(decision: first, reason: "fixture: use value 3", proposals: %w[delete correct reuse])),
                                    say(JSON.generate(decision: "KEEP", reason: "fixture: corrected")))
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
@@ -64,7 +64,7 @@ class TestCouncilRevision < Minitest::Test
     # One closing verification: the rejected intermediate patch is never
     # re-verified, only the accepted final bytes are.
     assert_equal 1, @ledger.receipts.count { |receipt| receipt.target == ".: rake test" && receipt.ok }
-    assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("fixture: use value 3") } }
+    assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("fixture: use value 3") && entry[:text].to_s.include?("critique_proposals") } }
   end
 
   def test_preexisting_consequential_change_cannot_bypass_council
@@ -81,7 +81,7 @@ class TestCouncilRevision < Minitest::Test
     model.define_singleton_method(:label) { "relay:lead" }
     model.define_singleton_method(:chat) do |**request|
       ballot = request[:history].first[:text].include?("decision KEEP, REJECT")
-      data = ballot ? { decision: decisions.size > 1 ? decisions.shift : decisions.first, reason: "use value 3" } : { observation: "Value drifts. Use value 3." }
+      data = ballot ? { decision: decisions.size > 1 ? decisions.shift : decisions.first, reason: "use value 3" } : { observation: "Value drifts. Use value 3.", proposals: %w[delete correct reuse] }
       { text: JSON.generate(data), calls: [] }
     end
     model

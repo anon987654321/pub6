@@ -31,7 +31,7 @@ class TestCouncil < Minitest::Test
       model.define_singleton_method(:label) { "fixture:#{i}" }
       model.define_singleton_method(:chat) do |**request|
         calls << request
-        { text: JSON.generate(observation: "observation #{calls.size}"), calls: [] }
+        { text: JSON.generate(observation: "observation #{calls.size}", proposals: %w[delete correct reuse]), calls: [] }
       end
       [i, model]
     end
@@ -47,6 +47,8 @@ class TestCouncil < Minitest::Test
     assert roster.fetch(:complete)
     assert_equal names, roster.fetch(:proposals).keys
     assert_equal names, roster.fetch(:critiques).first.keys
+    assert_equal names, roster.fetch(:critique_proposals).keys
+    assert roster.fetch(:critique_proposals).values.all? { |entries| entries.values == [%w[delete correct reuse]] }
     assert_equal 3, roster.fetch(:distinct_models)
     assert_equal 2 * names.size, calls.size
     assert_equal 1 + 2 * names.size, ledger.receipts.size
@@ -228,6 +230,14 @@ class TestCouncil < Minitest::Test
     assert_equal ["c1"], Master::Council.shortlist(candidates, ballots)
   end
 
+  def test_critique_proposals_require_three_distinct_nonempty_options
+    assert_equal %w[delete correct reuse], Master::Council.proposal_set(%w[delete correct reuse])
+    [%w[delete correct], ["delete", " DELETE ", "reuse"], ["delete", "", "reuse"]].each do |ideas|
+      assert_raises(Master::Provider::Error) { Master::Council.proposal_set(ideas) }
+    end
+    assert_raises(Master::Provider::Error) { Master::Council.critique_exchange('{"c1":{"critique":"risk","proposals":["a","b","c"]}}', %w[c1 c2]) }
+  end
+
   def test_critique_requires_complete_external_candidate_coverage
     ids = %w[c5 c6]
     valid = { "c5" => "Adds an unnecessary dependency", "c6" => "Needs a boundary test" }
@@ -264,6 +274,8 @@ class TestCouncil < Minitest::Test
       assert_equal JSON.parse(receipt.output).merge("receipt" => receipt.id), JSON.parse(output.string.delete_prefix("council0: "))
       assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "REJECT", "KEEP")))
       refute ledger.receipts.last.ok
+      rejected = JSON.parse(ledger.receipts.last.output).fetch("votes").values.find { |vote| vote["decision"] == "REJECT" }
+      assert_equal %w[delete correct reuse], rejected.fetch("critique_proposals")
       File.write(path, "x = 3\n")
       assert_match(/differs from repair receipt/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "KEEP", "KEEP")))
     end
@@ -414,7 +426,7 @@ class TestCouncil < Minitest::Test
 
   def reviewers(*decisions)
     Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
-      model = ScriptedProvider.new(say(JSON.generate(decision: decision, reason: "fixture reason")))
+      model = ScriptedProvider.new(say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse])))
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
     end
