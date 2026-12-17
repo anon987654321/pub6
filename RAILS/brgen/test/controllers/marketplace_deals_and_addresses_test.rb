@@ -89,8 +89,10 @@ end
 
     Shared::AffiliateProduct.create!(**base.merge(click_url: "https://pdt.tradedoubler.com/click?a(999)"), external_id: "partner-wrong-site", title: "Partner wrong site offer")
 
+    Shared::AffiliateProduct.create!(**base, external_id: "wolt-only", title: "Wolt food referral", program_id: "332863")
     get marketplace.deals_path
     assert_response :success
+    assert_select ".affiliate_feed_tile", text: /Wolt food referral/, count: 0
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
     assert_select "#partner-selection .affiliate_feed_tile", text: /Partner grid offer/, count: 7
     assert_select ".affiliate_gallery_intro .affiliate_gallery_wordmark"
