@@ -104,6 +104,27 @@ module Shared
         type = entry_type.to_s
         raise ArgumentError, "unknown ledger entry type" unless Shared::CommerceLedgerEntry::ENTRY_TYPES.include?(type)
 
+        attributes = entry_attributes(
+          entry_type: type,
+          user_id:, actor_id:, source:, entitlement:, expires_at:,
+          amount_minor:, currency:, metadata:
+        )
+
+        raise ArgumentError, "ledger entitlement is required" if attributes[:entitlement].blank?
+        raise ArgumentError, "credit grant needs an expiry" if attributes[:entry_type] == "credit_granted" && expires_at.blank?
+
+        entry = Shared::CommerceLedgerEntry.create_or_find_by!(idempotency_key: key) do |row|
+          row.assign_attributes(attributes)
+        end
+        assert_same_event!(entry, attributes)
+        entry
+      end
+
+      # Normalizes one admitted entry into ledger row attributes. Guards run in
+      # the order callers observe: source, amount, amount/currency pairing,
+      # currency format, then metadata.
+      def entry_attributes(entry_type:, user_id:, actor_id:, source:, entitlement:,
+                           expires_at:, amount_minor:, currency:, metadata:)
         source_type, source_id = source_identity(source)
         amount = amount_minor.nil? ? nil : Integer(amount_minor)
         raise ArgumentError, "ledger amount cannot be negative" if amount&.negative?
@@ -114,8 +135,8 @@ module Shared
         end
         raise ArgumentError, "invalid ledger currency" if currency_code && !currency_code.match?(/\A[A-Z]{3}\z/)
 
-        attributes = {
-          entry_type: type,
+        {
+          entry_type:,
           user_id: Integer(user_id),
           actor_id: actor_id.nil? ? nil : Integer(actor_id),
           source_type:,
@@ -126,16 +147,8 @@ module Shared
           currency: currency_code,
           metadata: normalize_metadata(metadata),
         }
-
-        raise ArgumentError, "ledger entitlement is required" if attributes[:entitlement].blank?
-        raise ArgumentError, "credit grant needs an expiry" if type == "credit_granted" && expires_at.blank?
-
-        entry = Shared::CommerceLedgerEntry.create_or_find_by!(idempotency_key: key) do |row|
-          row.assign_attributes(attributes)
-        end
-        assert_same_event!(entry, attributes)
-        entry
       end
+      private_class_method :entry_attributes
 
       def source_identity(source)
         return [ nil, nil ] if source.nil?

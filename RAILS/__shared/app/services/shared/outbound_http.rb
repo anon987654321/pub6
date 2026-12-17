@@ -180,6 +180,20 @@ module Shared
     def request(uri, method: :get, headers: {}, body: nil, max_body: MAX_BODY,
                 open_timeout: TIMEOUT, read_timeout: TIMEOUT, write_timeout: TIMEOUT,
                 total_timeout: nil)
+      total, cap = check_policy!(uri, max_body:, total_timeout:,
+                                 open_timeout:, read_timeout:, write_timeout:)
+      klass = REQUEST_CLASSES[method.to_s.downcase.to_sym] ||
+              raise(ArgumentError, "unsupported outbound HTTP method: #{method.inspect}")
+      response = execute(uri, klass, headers:, body:, cap:, total:,
+                         open_timeout:, read_timeout:, write_timeout:)
+      raise IOError, "outbound HTTP returned no response" unless response
+
+      response
+    end
+
+    # Every admission rule runs before any socket opens, in the order callers
+    # observe: origin, byte cap, then total deadline.
+    def check_policy!(uri, max_body:, total_timeout:, open_timeout:, read_timeout:, write_timeout:)
       raise URI::InvalidURIError, "HTTPS required" unless uri.is_a?(URI::HTTPS)
       raise URI::InvalidURIError, "non-standard HTTPS port" unless uri.port == 443
       raise URI::InvalidURIError, "URL credentials and fragments are refused" unless uri.userinfo.nil? && uri.fragment.nil?
@@ -191,8 +205,13 @@ module Shared
         raise ArgumentError, "total timeout must be finite and between 0 and #{MAX_TOTAL_TIMEOUT}s"
       end
 
-      klass = REQUEST_CLASSES[method.to_s.downcase.to_sym] ||
-              raise(ArgumentError, "unsupported outbound HTTP method: #{method.inspect}")
+      [total, cap]
+    end
+
+    # One bounded attempt: pin the address, open the connection, send, and cap
+    # the response body. The connection always finishes, including deadline
+    # expiry.
+    def execute(uri, klass, headers:, body:, cap:, total:, open_timeout:, read_timeout:, write_timeout:)
       response = nil
       http = nil
       Timeout.timeout(total, DeadlineExceeded, "outbound request exceeded its #{total}s total deadline") do
@@ -208,8 +227,6 @@ module Shared
         end
         response ||= returned
       end
-      raise IOError, "outbound HTTP returned no response" unless response
-
       response
     ensure
       begin

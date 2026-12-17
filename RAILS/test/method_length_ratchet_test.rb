@@ -111,7 +111,13 @@ class MethodLengthRatchetTest < Minitest::Test
     # step, not split — stands; 2/41 is the same debt measured again.
     # 2/37: check declared and streamed sizes together; request policy and
     # response consumption still run under the same deadline.
-    "shared" => [2, 37],
+    # 2/37 -> 0/0 on 2026-12-17: outbound_http#request split at its two
+    # responsibility bounds — check_policy! (admission) and execute (one
+    # bounded attempt) — and commerce#record! moved its row-attribute
+    # normalization into entry_attributes. The recorded one-protocol-step
+    # disposition now describes execute, which still opens, sends and caps
+    # under one deadline; request only admits and delegates.
+    "shared" => [0, 0],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.
