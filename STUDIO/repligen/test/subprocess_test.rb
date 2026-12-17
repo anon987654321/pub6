@@ -80,6 +80,66 @@ class TestStudioSubprocess < Minitest::Test
     assert_match(/environment supplied both positionally and by keyword/, error.message)
   end
 
+  def test_output_at_exact_limits_is_not_truncated
+    stdout, stderr, status = Studio::Subprocess.capture3(
+      RbConfig.ruby, "-e", '$stdout.write("a" * 4096); $stderr.write("b" * 1024)',
+      timeout: 2, stdout_limit: 4096, stderr_limit: 1024
+    )
+
+    assert status.success?
+    assert_equal "a" * 4096, stdout
+    assert_equal "b" * 1024, stderr
+  end
+
+  def test_stdout_overflow_terminates_the_group
+    error = assert_raises(Studio::Subprocess::OutputLimitError) do
+      Studio::Subprocess.capture3(
+        RbConfig.ruby, "-e", '$stdout.sync = true; loop { print "a" * 4096 }',
+        timeout: 5, stdout_limit: 4096
+      )
+    end
+
+    assert_match(/stdout exceeded 4096 bytes/, error.message)
+  end
+
+  def test_stderr_overflow_terminates_the_group
+    error = assert_raises(Studio::Subprocess::OutputLimitError) do
+      Studio::Subprocess.capture3(
+        RbConfig.ruby, "-e", '$stderr.sync = true; loop { warn "a" * 4096 }',
+        timeout: 5, stderr_limit: 4096
+      )
+    end
+
+    assert_match(/stderr exceeded 4096 bytes/, error.message)
+  end
+
+  def test_concurrent_output_does_not_deadlock
+    stdout, stderr, status = Studio::Subprocess.capture3(
+      RbConfig.ruby, "-e", 't = Thread.new { $stdout.write("a" * 65536) }; $stderr.write("b" * 65536); t.join',
+      timeout: 2
+    )
+
+    assert status.success?
+    assert_equal 65536, stdout.bytesize
+    assert_equal 65536, stderr.bytesize
+  end
+
+  def test_deadline_still_applies_after_pipes_close
+    assert_raises(Studio::Subprocess::TimeoutError) do
+      Studio::Subprocess.capture3(
+        RbConfig.ruby, "-e", '$stdout.close; $stderr.close; sleep 10', timeout: 0.2
+      )
+    end
+  end
+
+  def test_invalid_output_limits_are_rejected
+    [0, -1, nil, 1.5].each do |limit|
+      assert_raises(ArgumentError) do
+        Studio::Subprocess.capture3(RbConfig.ruby, "-e", "exit 0", timeout: 2, stdout_limit: limit)
+      end
+    end
+  end
+
   def test_deadline_covers_a_descendant_that_keeps_pipes_open
     child = "trap('TERM') {}; sleep 10"
     parent = "Process.spawn(#{RbConfig.ruby.dump}, '-e', #{child.dump}); puts 'leader exited'; exit 0"
