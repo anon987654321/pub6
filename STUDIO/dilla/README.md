@@ -42,8 +42,10 @@ These are synthesized approximations, not measured hardware emulations.
 The club engine now uses independent metallic percussion envelopes, a short
 bass voice, monophonic resonant acid with accent/glide, deterministic phrase
 movement and restrained mutations. Explicit step overrides take precedence.
-Next: broader per-lane timbre locks, independent dub send/feedback,
-recorded scene timelines and deeper DJ transition macros.
+Rumble has independent tuning and decay; dub send and feedback are separate.
+Generate adds seeded rhythmic and harmonic variants without changing locked lanes.
+Compare A/B swaps the current and previous generated takes.
+Next: broader per-lane timbre locks, recorded scene timelines and deeper DJ transition macros.
 
 Study [ringtone.tools](https://www.ringtone.tools/) for independent rhythm
 and pitch (MIDI Bag), terrain oscillators (wav_Map), multi-model synthesis
@@ -258,8 +260,8 @@ for the living review register; the repository remains the implementation owner.
 
 The output watchdog reports scheduled voices without measurable output after three seconds;
 it cannot establish speaker audibility. Offline WAV export logs sample peak, RMS,
-crest factor, clipping, nonfinite samples and a cubic intersample estimate (not a
-standards-compliant true-peak or LUFS meter).
+crest factor, clipping, nonfinite samples, a cubic intersample estimate and gated
+K-weighted integrated loudness estimate. These are not calibrated compliance meters.
 
 Acceptance requires actual narrow and wide browser renders, keyboard/touch and
 reduced-motion checks, an explicit user-gesture audio start, audible song playback,
