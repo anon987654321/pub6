@@ -98,6 +98,17 @@ end
     assert_select "#partner-selection.affiliate_feed_grid[tabindex='0']", count: 1
     assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
 
+    get marketplace.root_path
+    assert_response :success
+    assert_select "#marketplace-partner-selection .affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select ".affiliate_feed_tile", text: /Partner (example|stale|fake|wrong site) offer/, count: 0
+
+    get marketplace.listings_path(kind: "job")
+    assert_select "#marketplace-partner-selection", count: 0
+
+    get marketplace.listings_path(q: "unrelated")
+    assert_select "#marketplace-partner-selection", count: 0
+
     ENV["TRADEDOUBLER_APPROVED_HOSTS"] = "brgen.no"
     get marketplace.deals_path
     assert_select ".affiliate_feed_tile", count: 0
