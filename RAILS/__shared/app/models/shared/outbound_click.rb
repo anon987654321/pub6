@@ -20,6 +20,13 @@ module Shared
     validates :app, :url_host, presence: true
     validates :url_host, length: { maximum: 255 }
 
+    # The beacon is unauthenticated and CSRF-exempt, and SQLite does not enforce
+    # varchar limits, so these fields arrive unbounded. A dropped or clipped
+    # field beats measurement loss: clip to stated maxima and say so here.
+    EPI_MAX = 512
+    SURFACE_MAX = 255
+    MERCHANT_MAX = 255
+
     scope :since, ->(time) { where(created_at: time..) }
     scope :for_merchant, ->(merchant) { where(merchant:) }
 
@@ -41,12 +48,12 @@ module Shared
 
       create!(
         app: app.to_s,
-        surface: surface.presence&.to_s,
-        merchant: merchant.presence&.to_s,
+        surface: surface.presence&.to_s&.first(SURFACE_MAX),
+        merchant: merchant.presence&.to_s&.first(MERCHANT_MAX),
         url_host: host,
         subject_type: subject&.class&.name,
         subject_id: subject&.id,
-        epi: epi.presence,
+        epi: epi.presence&.to_s&.first(EPI_MAX),
         user_id: user&.id,
         guest: user.respond_to?(:guest?) ? !!user.guest? : false,
         created_at: Time.current,
