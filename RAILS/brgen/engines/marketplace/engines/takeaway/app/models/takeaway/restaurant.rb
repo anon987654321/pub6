@@ -7,6 +7,7 @@
 # dispatch — already handles nil, dispatch by leaving the order unassigned.
 class Takeaway::Restaurant < ApplicationRecord
   include CityTenantable
+  include CityDirectoryPlace
   include Shared::Sluggable # /restaurants/<name-slug>; from :name, unique per city
   sluggable_from :name
   include Shared::StrictSafeAssociations
@@ -24,7 +25,6 @@ class Takeaway::Restaurant < ApplicationRecord
 
   belongs_to :user
   belongs_to :marketplace_store, class_name: "Marketplace::Store", optional: true
-  belongs_to :place, optional: true
   has_one_attached :cover
   process_media_variants :cover, variants: {
     card: { resize_to_limit: [ 960, 640 ], format: :webp },
