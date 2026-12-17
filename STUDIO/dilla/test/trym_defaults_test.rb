@@ -137,6 +137,28 @@ class TestTrymDefaults < Minitest::Test
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 
+  def test_held_tune_notes_sit_with_their_chords
+    pitch = lambda do |name|
+      letter, sign = name.match(/([A-G])([b#]?)/).captures
+      ({ "C" => 0, "D" => 2, "E" => 4, "F" => 5, "G" => 7, "A" => 9, "B" => 11 }.fetch(letter) + { "#" => 1, "b" => -1, "" => 0 }.fetch(sign)) % 12
+    end
+    titles = { "evening-canon" => "Bach’s Slippers", "catalogue:astral_journey" => "Astral Journey", "catalogue:afterglow" => "Afterglow",
+               "choir-moped" => "Choir on a Moped", "drunk-trolley" => "Drunk Trolley" }
+    tunes = js[/const TUNES=Object\.fromEntries\(Object\.entries\(\{\n(.*?)\n\}\)/m, 1]
+    titles.each do |id, title|
+      row = js[/title:"#{title}.*?\n\]/m]
+      chords = row.scan(/bass"?:"([^"]+)","?keys"?:(\[[^\]]+\]).*?steps"?:(\d+)/).flat_map do |bass, keys, steps|
+        [[bass, *JSON.parse(keys)].map(&pitch)] * steps.to_i
+      end
+      notes = JSON.parse(tunes[/"#{id}":(\[\[.*\]\])/, 1])
+      assert_operator notes.map(&:first).max, :<, chords.size, id
+      notes.select { |_, _, length| length >= 4 }.each do |step, note, _|
+        chord = chords.fetch(step)
+        assert chord.include?(pitch[note]) || !chord.include?((pitch[note] - 1) % 12), "#{title}: #{note} at #{step} rubs"
+      end
+    end
+  end
+
   def test_drums_and_grooves_match_dilla
     { "laid-back" => %w[dusty_laid_back astral_pocket], "broken" => %w[dilla_broken_full dilla_shadow],
       "knock" => %w[flylo_knock los_angeles], "in-space" => %w[in_space in_space] }.each do |id, (drums, groove)|
