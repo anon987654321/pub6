@@ -336,7 +336,12 @@ def run_introspect
   elsif (name = argv_flag("--describe-preset"))
     puts describe_preset(name)
   elsif (scan = argv_flag("--fit-grain"))
-    puts fit_grain(scan)
+    report = fit_grain(scan)
+    unless report
+      $cli_logger.error "cannot read #{scan}"
+      exit 2
+    end
+    puts report
   elsif ARGV.include?("--map")
     warn "--map refused: source-map support is not part of this build"
     exit 2
