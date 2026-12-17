@@ -6,7 +6,7 @@ class HomeController < ApplicationController
   def index
     return render_master_guest_home!(title: "Amber") if params[:master].present? && master_guest_home?
 
-    @looks = Amber::HomeLooks.looks_for(Current.user)
+    @looks = Amber::HomeLooks.looks_for(authenticated? ? Current.user : nil)
     @frontpage_posts = Post.public_feed.includes(:outfit, :item, user: %i[profile privacy_setting]).limit(4)
 
     unless authenticated?
