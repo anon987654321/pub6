@@ -1,0 +1,18 @@
+<%# A feed without posts is not a city without anything in it. These are places
+    from the map, under their own heading, so nothing here reads as a post. %>
+<% places = city_places_today %>
+<% if places.any? %>
+  <section class="city_places" aria-labelledby="city-places-title">
+    <%= tag.h2 t("empty.city_places", city: city_name), id: "city-places-title" %>
+    <ul role="list">
+      <% places.each do |place| %>
+        <li>
+          <%= link_to place.name, maps.place_url(place, host: Current.domain, subdomain: "maps") %>
+          <span><%= [ t(place.kind, scope: "maps.kinds", default: place.kind.humanize), place.neighborhood&.name ].compact.join(" · ") %></span>
+        </li>
+      <% end %>
+    </ul>
+    <p><%= link_to t("empty.city_places_link"), maps.root_url(host: Current.domain, subdomain: "maps") %></p>
+    <%= render "maps/places/openstreetmap_credit" if places.any? { |place| place.source == Brgen::CityPlaces::SOURCE } %>
+  </section>
+<% end %>

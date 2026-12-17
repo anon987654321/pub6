@@ -66,4 +66,5 @@
          body: t("empty.be_first"),
          action: { label: t("empty.post_to_city", city: city_name), path: new_post_path } %>
  <% end %>
+ <%= render "home/city_places" if live_search_query.blank? && @neighborhood_id.blank? %>
 <% end %>

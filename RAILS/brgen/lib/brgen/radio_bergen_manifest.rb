@@ -6,7 +6,7 @@ require "pathname"
 Shared::Contracts.require_contract("studio")
 
 module Brgen
-  # Shared Radio Bergen manifest loader — pub2 index.html archaeology split into data + Rails.
+  # Shared Radio Bergen manifest loader.
   class RadioBergenManifest
     class << self
       # The front page asks once per radio slot and the tunnel about eight times a render; each
@@ -164,36 +164,6 @@ module Brgen
 
         Shared::LinkEmbed::Record.new(match:, status: "ok", title: "#{track[:artist]} – #{track[:title]}",
                                       author_name: "Radio Brgen", thumbnail_url: thumbnail)
-      end
-
-      def archaeology_lines
-        manifest = load
-        meta = manifest["meta"] || {}
-        pub2_head = lessons_pub2_head
-        youtube_count = youtube_tracks.size + whyp_tracks.size
-
-        [
-          "$ git dig --follow pub4/index.html",
-          "object: pub2 monolithic index.html → radio.brgen.no warp tunnel",
-          "archive: #{meta['source_archive'] || 'anon987654321/pub2'} @ #{pub2_head}",
-          # These two are rendered to the visitor on the playlist surface, so
-          # they name paths that exist. MASTER/tools/radio-bergen/ was removed in
-          # 41b20306d; the manifest moved into this app and the learnings into
-          # the dilla engine.
-          "manifest: RAILS/brgen/config/radio_bergen/tracks.yml",
-          "lesson: do_not_restore monolithic index.html — manifest + Rails vertical instead",
-          "catalogue: #{youtube_count} external references · no local source files",
-          "policy: #{manifest.dig('external_reference', 'policy') || 'reference_only_until_rights_review'}",
-          "surface: radio.brgen.no — tap to boot tunnel (pub4 matrix index.html lineage)",
-        ]
-      end
-
-      def lessons_pub2_head
-        path = lessons_path
-        return "ad05242c97ff" unless path
-
-        data = read_yaml(path)
-        data.dig("pub2", "head") || "ad05242c97ff"
       end
     end
   end

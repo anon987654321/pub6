@@ -41,6 +41,13 @@ class Conversation
         I18n.t("channels.blurb.#{slug}", default: CHANNELS.dig(slug, :blurb).to_s)
       end
 
+      # The room goes by the menu's own word for the place, in the reader's
+      # language. The stored name stays the IRC one.
+      def channel_name(slug)
+        slug = slug.to_s
+        I18n.t("channels.name.#{slug}", default: CHANNELS.dig(slug, :name).to_s)
+      end
+
       # Idempotently resolve a channel by slug, seeding its bots + a welcome line
       # the first time it is opened.
       # `includes(:city)` is load-bearing, not a query tweak: ApplicationRecord sets
@@ -118,7 +125,10 @@ class Conversation
     end
 
     # "#takeaway · Bergen" once a room is city-scoped; plain "#takeaway" otherwise.
-    def channel_title = city ? "#{name} · #{city.name}" : name
+    def channel_title
+      label = channel? ? self.class.channel_name(slug) : name
+      city ? "#{label} · #{city.name}" : label
+    end
 
     def channel? = slug.present?
 

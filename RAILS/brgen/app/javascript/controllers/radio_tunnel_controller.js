@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { RadioBrgen } from "radio_brgen_tunnel"
 
 export default class extends Controller {
-  static targets = ["canvas", "overlay", "trackDisplay", "sourceCredit", "youtubePlayer", "heading", "archaeology", "intro", "introFrame"]
+  static targets = ["canvas", "overlay", "trackDisplay", "sourceCredit", "youtubePlayer", "heading", "outsideNote", "intro", "introFrame"]
   static values = { tracks: Array, heading: String, autoStart: { type: Boolean, default: true } }
 
   connect() {
@@ -15,25 +15,14 @@ export default class extends Controller {
       youtubePlayer: this.hasYoutubePlayerTarget ? this.youtubePlayerTarget : null,
       heading: this.hasHeadingTarget ? this.headingTarget : null,
       headingText: this.headingValue || null,
-      tracks: this.hasTracksValue ? this.tracksValue : undefined,
-      onStart: () => this.revealArchaeology()
+      tracks: this.hasTracksValue ? this.tracksValue : undefined
     })
+    this.app.audioEngine.onWaiting = () => this.#showOutsideNote()
 
-    if (this.hasIntroTarget && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      this._introActive = true
-      this.introTarget.hidden = false
-      this.app.suspendAnimation = true
-      // Give the pen three seconds to load. A slow or blocked embed must not
-      // hold the music hostage; once loaded, give it five seconds on screen.
-      this._introLoaded = () => {
-        if (!this._introActive) return
-        window.clearTimeout(this._introTimer)
-        this._introTimer = window.setTimeout(() => this.skipIntro(), 5000)
-      }
-      this.introFrameTarget.addEventListener("load", this._introLoaded, { once: true })
-      this._introTimer = window.setTimeout(() => this.skipIntro(), 3000)
-      this.introFrameTarget.src = this.introFrameTarget.dataset.src
-    } else if (this.autoStartValue && this.app && !this.app.isStarted) {
+    if (this.app.audioEngine.waitsForPress) {
+      this.app.audioEngine.updateTrackDisplay()
+      this.#showOutsideNote()
+    } else if (this.autoStartValue) {
       // Fire on next tick so iframe + canvas layout settle; mirrors MASTER face
       // embed autostart (no click-to-start overlay on first paint).
       this._autoTimer = window.setTimeout(() => this.#tryAutoStart(), 0)
@@ -43,6 +32,8 @@ export default class extends Controller {
     // or key on the tunnel starts audio if auto-start was muted/blocked.
     this._onFirstGesture = (event) => {
       if (this._introActive || this._explicitStop || event.defaultPrevented || event.target.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
+      // A stray tap is not a press on play; only the button opens an outside player.
+      if (this.app?.audioEngine?.waitsForPress) return
       if (event.type === "keydown" && !["Enter", "Space"].includes(event.code)) return
       this.app?._bindTilt?.()
       if (!this.app?.isStarted || !this.app.audioEngine.isPlaying || this.app.audioEngine.audioContext?.state === "suspended") {
@@ -81,7 +72,6 @@ export default class extends Controller {
     if (!this._introActive) return
     this.#endIntro()
     if (event) this.#ensureStarted()
-    else if (this.autoStartValue) this.#tryAutoStart()
   }
 
   start(event) {
@@ -97,6 +87,7 @@ export default class extends Controller {
   play(event) {
     event?.preventDefault()
     this.#ensureStarted()
+    this.#playIntro()
   }
 
   stop(event) {
@@ -114,6 +105,7 @@ export default class extends Controller {
     if (!engine) return
     this._explicitStop = false
     this.#endIntro()
+    this.#allowOutside()
     if (!this.app.isStarted) this.#ensureStarted()
     else { engine.setUserInteracted(); engine.nextTrack() }
   }
@@ -143,6 +135,7 @@ export default class extends Controller {
     if (!this.app) return
     this._explicitStop = false
     this.#endIntro()
+    this.#allowOutside()
     if (this._fallbackTimer) window.clearTimeout(this._fallbackTimer)
     if (!this.app.isStarted) this.app.start()
     else {
@@ -154,8 +147,35 @@ export default class extends Controller {
     if (this.hasOverlayTarget) this.overlayTarget.hidden = true
   }
 
-  revealArchaeology() {
-    if (this.hasArchaeologyTarget) this.archaeologyTarget.hidden = false
+  #allowOutside() {
+    this.app?.audioEngine?.allowOutside()
+    if (this.hasOutsideNoteTarget) this.outsideNoteTarget.hidden = true
+  }
+
+  #showOutsideNote() {
+    const provider = this.app?.audioEngine?.outsideProvider
+    if (!provider || !this.hasOutsideNoteTarget) return
+    this.outsideNoteTarget.textContent = this.outsideNoteTarget.dataset.text.replace("{provider}", provider)
+    this.outsideNoteTarget.hidden = false
+  }
+
+  // The opening pen is an outside page too, so it follows the first press on
+  // play, over music that has already started.
+  #playIntro() {
+    if (!this.hasIntroTarget || this._introPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    this._introPlayed = true
+    this._introActive = true
+    this.introTarget.hidden = false
+    this.app.suspendAnimation = true
+    // Three seconds to load, then five on screen: a slow pen holds nothing up.
+    this._introLoaded = () => {
+      if (!this._introActive) return
+      window.clearTimeout(this._introTimer)
+      this._introTimer = window.setTimeout(() => this.skipIntro(), 5000)
+    }
+    this.introFrameTarget.addEventListener("load", this._introLoaded, { once: true })
+    this._introTimer = window.setTimeout(() => this.skipIntro(), 3000)
+    this.introFrameTarget.src = this.introFrameTarget.dataset.src
   }
 
   toggleWireframe(event) {

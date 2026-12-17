@@ -25,10 +25,11 @@
 #swipe-stack {
   display: grid;
   position: relative;
-  min-height: min(72dvh, 640px);
   max-width: min(100%, 420px);
   margin-inline: auto;
 }
+
+#swipe-stack:has(.swipe_card) { min-height: min(72dvh, 640px); }
 
 .swipe_card {
   grid-area: 1 / 1;

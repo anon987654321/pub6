@@ -558,6 +558,21 @@ body.vertical_marketplace .bol_market_hero_price {
   font-variant-numeric: tabular-nums;
 }
 
+body.vertical_marketplace .bol_market_hero:not(:has(.bol_market_hero_media)),
+body.vertical_marketplace .bol_catalog_layout__bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Without a featured listing the hero is its words, no taller. */
+body.vertical_marketplace .bol_market_hero:not(:has(.bol_market_hero_media)) {
+  min-height: 0;
+  margin-block: 16px;
+}
+
+body.vertical_marketplace .bol_market_hero:not(:has(.bol_market_hero_media)) .bol_market_hero_copy {
+  padding-block: 24px;
+}
+
 body.vertical_marketplace .bol_market_hero_media {
   min-width: 0;
   min-height: 360px;

@@ -107,11 +107,12 @@ export class AudioEngine {
     const actions = {
       play: () => {
         this.userInteracted = true
+        this.allowOutside()
         this.start()
       },
       pause: () => this.stop(),
-      nexttrack: () => this.nextTrack(),
-      previoustrack: () => this.previousTrack()
+      nexttrack: () => { this.allowOutside(); this.nextTrack() },
+      previoustrack: () => { this.allowOutside(); this.previousTrack() }
     }
     Object.entries(actions).forEach(([action, handler]) => {
       try {
@@ -141,6 +142,18 @@ export class AudioEngine {
   get currentIsLocal() {
     return Boolean(this.tracks[this.currentTrack]?.src)
   }
+
+  // SoundCloud, YouTube and whyp.it are other companies' pages. None of them is
+  // opened until the visitor presses play; loadCurrentTrack is the one gate.
+  get outsideProvider() {
+    const track = this.tracks[this.currentTrack]
+    if (!track || track.src) return null
+    return track.soundcloud_url ? "SoundCloud" : track.whyp_id ? "whyp.it" : "YouTube"
+  }
+
+  allowOutside() { this._outsideAllowed = true }
+
+  get waitsForPress() { return Boolean(this.outsideProvider) && !this._outsideAllowed }
 
   start() {
     if (!this.userInteracted) return false
@@ -212,6 +225,12 @@ export class AudioEngine {
     if (this.retryCount >= this.maxRetries) { this.stop(); this.updateTrackDisplay("Audio failed: tap to retry"); return }
     const track = this.tracks[this.currentTrack]
     if (!track) return
+    if (this.waitsForPress) {
+      this.stop()
+      this.updateTrackDisplay()
+      this.onWaiting?.()
+      return
+    }
     this.#clearEmbed()
     this._requested = true
     this.isPlaying = false

@@ -6,20 +6,21 @@
 <nav class="messenger_rail" aria-label="<%= t("messages.rooms_label") %>">
   <h2 class="visually_hidden"><%= t("messages.rooms_label") %></h2>
   <ul class="messenger_rail_list" role="list">
-    <% Conversation::CHANNELS.each do |slug, spec| %>
+    <% Conversation::CHANNELS.each_key do |slug| %>
+      <% room_name = Conversation.channel_name(slug) %>
       <li role="listitem">
         <%= link_to channel_path(slug), class: "messenger_rail_room",
                     data: { turbo_frame: "messenger-pane" },
-                    aria: { current: current_room&.slug == slug ? "page" : nil, label: spec[:name] },
-                    title: spec[:name] do %>
+                    aria: { current: current_room&.slug == slug ? "page" : nil, label: room_name },
+                    title: room_name do %>
           <%# Channel names are IRC-style ("#brgen"), so first&.upcase made every
               chip "#" and the rail read as seven identical empty rooms. The
               letter behind the hash is the chip; the hash stays only as the
               fallback for a nameless room. %>
-          <span class="messenger_rail_hash" aria-hidden="true"><%= spec[:name].to_s.delete_prefix("#").first&.upcase || "#" %></span>
+          <span class="messenger_rail_hash" aria-hidden="true"><%= room_name.delete_prefix("#").first&.upcase || "#" %></span>
           <%# Shown on a phone, where this rail is the list of rooms; the wide
               56px rail keeps the letter alone. %>
-          <span class="messenger_rail_name"><%= spec[:name] %></span>
+          <span class="messenger_rail_name"><%= room_name %></span>
         <% end %>
       </li>
     <% end %>

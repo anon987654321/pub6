@@ -4,7 +4,7 @@ class HomeController < ApplicationController
   include Shared::LiveSearchable
   include Shared::MasterGuestHome
 
-  helper_method :newest_post_id, :hidden_author_ids
+  helper_method :newest_post_id, :hidden_author_ids, :city_places_today
 
   def index
     return render_master_guest_home!(title: "Brgen") if params[:master].present? && master_guest_home?
@@ -43,6 +43,17 @@ class HomeController < ApplicationController
   # The high-water mark a reconnecting front page catches up from: the feed is
   # ranked, so the newest post need not be among the cards on screen.
   def newest_post_id = Post.maximum(:id).to_i
+
+  # Five real places for a city nobody has posted in yet, a new five each day.
+  # Only the ids are cached, so a place rejected since is not shown.
+  def city_places_today
+    city = ActsAsTenant.current_tenant
+    places = PlaceDirectory.for_city(city)
+    ids = Rails.cache.fetch("home/city_places/#{city&.id}/#{Date.current}", expires_in: 1.day) do
+      places.order(:id).ids.sample(5, random: Random.new(Date.current.jd))
+    end
+    places.where(id: ids).includes(:neighborhood).order(:name).to_a
+  end
 
   # People the reader has blocked, whose live cards feed_updates_controller
   # drops from the new-posts chip as HomeFeed drops their posts from the feed:

@@ -15,8 +15,8 @@ class MessengerRailNamesTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    Conversation::CHANNELS.each_value do |spec|
-      assert_select "nav.messenger_rail a.messenger_rail_room .messenger_rail_name", text: spec[:name]
+    Conversation::CHANNELS.each_key do |slug|
+      assert_select "nav.messenger_rail a.messenger_rail_room .messenger_rail_name", text: I18n.t("channels.name.#{slug}", locale: :nb)
     end
     assert_select "nav.messenger_rail .visually_hidden", text: "#brgen", count: 0
   end

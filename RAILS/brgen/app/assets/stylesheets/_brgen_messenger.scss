@@ -427,14 +427,16 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
   min-inline-size: 0;
 }
 
-.messenger_header_identity h1 {
+/* A name beside an avatar, not a page title: the shared page-title rule set it
+   at 58px in a box its own height and cut the descenders off. */
+body.vertical_messenger main#main-content .messenger_header_identity h1 {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-base);
+  font-size: var(--text-large);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-normal);
 }
 
 .messenger_header_meta {
@@ -785,11 +787,14 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
   .messenger_window {
     // 240px is Discord's rail, kept. The middle takes the rest — a conversation
     // has no ideal measure the way prose does, because a line of chat is short.
-    grid-template-columns: 56px 300px minmax(0, 1fr) 360px;
+    grid-template-columns: 56px 300px minmax(0, 1fr);
     // No block-size here either, for the same reason as above: the window is
     // 121px down the page, so a viewport-tall box ends 121px past the fold.
     // The panes cap themselves instead.
   }
+
+  // The shared-files column is reserved only where a room renders one.
+  .messenger_window:has(.messenger_artifact_pane) { grid-template-columns: 56px 300px minmax(0, 1fr) 360px; }
 
   // There is room for the persistent rail, inbox, thread and artifact pane here,
   // so mobile's master-detail switch is undone.

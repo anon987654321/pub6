@@ -132,12 +132,15 @@ body.vertical_dating .hotkey_coach {
 }
 
 .dating_discover_panel {
-  min-height: 100dvh;
   /* --space-16 (4rem) is the largest declared step and clears the tab bar plus
      composer. An undeclared step would invalidate the whole max(), and with it
      all of this panel's padding. */
   padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) max(var(--space-16), env(safe-area-inset-bottom));
 }
+
+/* Height is held for a card, not for the lack of one: the empty message used to
+   start 980px down, under a screen of nothing. */
+.dating_discover_panel:has(.swipe_card) { min-height: 100dvh; }
 
 .dating_discover_panel[hidden] {
   display: none;

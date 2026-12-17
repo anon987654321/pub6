@@ -150,3 +150,18 @@
   font: inherit;
   color: inherit;
 }
+
+/* A field, a filter and a button do not fit one pill on a phone: the field takes
+   its own line and the other two share the next. */
+@media (max-width: 767px) {
+  .search:has(.search_form > select) { border-radius: var(--radius-card); }
+
+  .search .search_form:has(> select) > input[type="search"] { flex: 1 1 100%; }
+
+  .search .search_form select {
+    flex: 1 1 8rem;
+    inline-size: 0;
+    max-inline-size: none;
+    min-block-size: var(--tap-min);
+  }
+}

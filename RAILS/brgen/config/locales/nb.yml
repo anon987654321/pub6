@@ -848,6 +848,8 @@ nb:
     no_posts_yet: Ingen innlegg ennå
     no_neighborhood_posts: Ingen innlegg fra nabolaget ditt ennå
     no_neighborhood_posts_body: Ingen har skrevet herfra ennå. Se hva resten av byen deler.
+    city_places: "Steder i %{city}"
+    city_places_link: Se alle på kartet
     be_first: Vær den første – gjester kan poste uten konto.
     post_to_city: Post til %{city}
     clear_search: Tøm søk
@@ -868,7 +870,8 @@ nb:
     no_stores_search: Ingen butikker matcher søket.
     no_places: Ingen steder
     no_places_search: Ingen steder matcher søket.
-    no_restaurants: Ingen restauranter ennå
+    no_restaurants: Ingen restauranter passer søket
+    no_kitchens: "Ingen kjøkken i %{city} er med ennå"
     no_menu: Ingen menyelementer ennå
     no_reviews: Ingen anmeldelser ennå
     no_channels: Ingen kanaler
@@ -898,8 +901,7 @@ nb:
     no_reports: Ingen rapporter ennå
     reports_clear: Moderasjonskøen er tom.
     create_playlist: Opprett en for å starte radioen.
-    first_restaurant: Legg til den første restauranten i området.
-    restaurants_appear: Restauranter dukker opp her.
+    no_kitchens_body: "Driver du et kjøkken her? Legg ut menyen og ta imot bestillinger selv."
     kitchen_no_food: Kjøkkenet har ikke lagt ut mat ennå.
     order_then_rate: Bestill, og gi naboene en vurdering etterpå.
     episodes_when_published: Episoder vises når de publiseres.
@@ -993,6 +995,14 @@ nb:
       one: "%{count} melding"
       other: "%{count} meldinger"
     topic: 'Emne: %{topic}'
+    name:
+      brgen: "#brgen"
+      marketplace: "#markedsplass"
+      dating: "#dating"
+      playlist: "#radio"
+      tv: "#tv"
+      takeaway: "#takeaway"
+      maps: "#kart"
     blurb:
       brgen: Byens felles lobby – alt er lov.
       marketplace: Kjøp, salg, prute og funn.
@@ -1094,8 +1104,7 @@ nb:
       recent: Aktiv nylig
       week: Sett denne uken
       older: Sist sett for en stund siden
-    empty_nearby_body: Utvid radius, kom tilbake senere, eller fullfør profilen din
-      så andre finner deg.
+    empty_nearby_body: "Ingen synlige profiler i nærheten akkurat nå. Fullfør din, så finner andre deg."
     verify_title: Bli verifisert
     verify_body: "Ta en selfie i posituren under. Et menneske sammenligner den med bildene dine – ingen ansiktsgjenkjenning, for den svikter nettopp dem den ikke burde."
     verify_selfie: Selfien din
@@ -1125,6 +1134,7 @@ nb:
     home_title: Spilleliste
     on_whyp: "på whyp.it"
     tap_to_start: trykk for å starte
+    outside_player: "Trykk play. Lyden kommer fra %{provider}, som da ser besøket ditt."
     next: Neste spor
     play: Spill av
     play_pause: Spill av eller pause
@@ -1272,7 +1282,6 @@ nb:
     hero_title: "Markedsplass %{city}"
     hero_lede: "Ting fra folk som bor i nærheten. Ingen frakt over hele landet, ingen mellomledd – bare det som finnes noen gater unna."
     hero_no_photo: "Bilde ikke lagt til"
-    hero_no_listing: "Ingen fremhevet annonse ennå"
     expiry_notice:
       title: "«%{title}» utløper snart"
       body: Annonsen forsvinner fra markedsplassen om %{days} dager. Forny den hvis
@@ -1552,8 +1561,8 @@ nb:
       local_services: Lokale tjenester
       other: Annet
   takeaway:
-    intro: Dette er en meny- og bestillingsdemo, ikke et levende restaurantnett. Betaling
-      avtales med kjøkkenet. Ingen registrering for å legge inn en prøvebestilling.
+    intro: Bestill rett fra kjøkken i byen. Du avtaler betalingen med kjøkkenet, og du trenger ikke konto.
+    add_kitchen: Legg til kjøkkenet ditt
     promo_headline: "God mat, like i nærheten"
     promo_body: "%{restaurant} har dagens meny klar for bestilling."
     promo_cta: "Se menyen"
@@ -2237,7 +2246,6 @@ nb:
     playlist_library: Spillelistebibliotek
     close_library: Lukk bibliotek
     timestamped_comments: Kommentarer med tidsstempel
-    git_archaeology_log: Git-arkeologilogg
     playlist_set_actions: Handlinger for settet
     collaborators: Medskapere
     dilla_sketches: Dilla-skisser

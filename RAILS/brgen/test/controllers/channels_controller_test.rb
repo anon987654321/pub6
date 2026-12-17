@@ -14,7 +14,7 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "channels_index"
     assert_includes response.body, "#brgen"
-    assert_includes response.body, "#marketplace"
+    assert_includes response.body, "#markedsplass"
     assert_includes response.body, channel_path("dating")
   end
 

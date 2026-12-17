@@ -42,12 +42,6 @@
       <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#openLibrary"><%= t("playlist.library") %></button>
     <% end %>
   </nav>
-
-  <aside class="radio_archaeology" data-radio-tunnel-target="archaeology" hidden aria-label="<%= t("aria.git_archaeology_log") %>">
-    <% radio_archaeology_lines.each do |line| %>
-      <div class="radio_archaeology_line"><%= line %></div>
-    <% end %>
-  </aside>
   <% end %>
 
   <%# Now-playing stays on for minimal home too — auto-start is useless if you
@@ -64,6 +58,10 @@
     <%# Shown while a whyp.it track plays; the tunnel sets its href. %>
     <%= link_to t("playlist.on_whyp"), "https://whyp.it", class: "radio_source_credit", hidden: true,
                 target: "_blank", rel: "noopener", data: { radio_tunnel_target: "sourceCredit" } %>
+    <%# Named before anything is fetched: pressing play is what opens an outside
+        player, and whoever runs it then sees the visitor's address. %>
+    <span class="radio_outside_note" data-radio-tunnel-target="outsideNote"
+          data-text="<%= t("playlist.outside_player", provider: "{provider}") %>" hidden></span>
   </div>
 
   <div

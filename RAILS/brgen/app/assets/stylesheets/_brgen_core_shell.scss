@@ -217,6 +217,10 @@ body.vertical_marketplace .store_results_head {
   margin-block: 8px 12px;
 }
 
+body.vertical_marketplace .deals_page {
+  padding-inline: var(--space-4);
+}
+
 body.vertical_marketplace .store_results_count {
   font-size: var(--text-small);
 }

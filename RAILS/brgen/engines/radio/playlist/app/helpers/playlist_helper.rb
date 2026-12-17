@@ -112,10 +112,6 @@ module PlaylistHelper
     ]
   end
 
-  def radio_archaeology_lines
-    Brgen::RadioBergenManifest.archaeology_lines
-  end
-
   def radio_track_from_source(track)
     id = youtube_id_from_url(track.source_url)
     return unless id

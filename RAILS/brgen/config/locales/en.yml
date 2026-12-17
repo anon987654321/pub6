@@ -841,6 +841,8 @@ en:
     no_posts_yet: No posts yet
     no_neighborhood_posts: No posts from your neighbourhood yet
     no_neighborhood_posts_body: Nobody has posted from here yet. See what the rest of the city is sharing.
+    city_places: "Places in %{city}"
+    city_places_link: See them all on the map
     be_first: Be the first — guests can post without an account.
     post_to_city: Post to %{city}
     clear_search: Clear search
@@ -862,7 +864,8 @@ en:
     no_stores_search: No stores match this search.
     no_places: No places
     no_places_search: No places match this search.
-    no_restaurants: No restaurants yet
+    no_restaurants: No restaurants match
+    no_kitchens: "No kitchens in %{city} have joined yet"
     no_menu: No menu items yet
     no_reviews: No reviews yet
     no_channels: No channels
@@ -892,8 +895,7 @@ en:
     no_reports: No reports yet
     reports_clear: Moderation queue is clear.
     create_playlist: Create one to start the radio.
-    first_restaurant: Add the first restaurant for this area.
-    restaurants_appear: Restaurants will appear here.
+    no_kitchens_body: "Do you run a kitchen here? Put your menu online and take orders yourself."
     kitchen_no_food: The kitchen has not listed food yet.
     order_then_rate: Order, then leave a rating for neighbours.
     episodes_when_published: Episodes will show up when published.
@@ -986,6 +988,14 @@ en:
       one: "%{count} message"
       other: "%{count} messages"
     topic: 'Topic: %{topic}'
+    name:
+      brgen: "#brgen"
+      marketplace: "#marketplace"
+      dating: "#dating"
+      playlist: "#radio"
+      tv: "#tv"
+      takeaway: "#takeaway"
+      maps: "#maps"
     blurb:
       brgen: The city-wide lobby — anything goes.
       marketplace: Buying, selling, haggling, and finds.
@@ -1088,8 +1098,7 @@ en:
       recent: Active recently
       week: Seen this week
       older: Last seen a while ago
-    empty_nearby_body: Widen the radius, come back later, or finish your profile so
-      others can find you.
+    empty_nearby_body: "No visible profiles near you right now. Finish yours and others can find you."
     verify_title: Get verified
     verify_body: "Take a selfie in the pose below. A person checks it against your photos — no face matching, because that fails on exactly the people it should not."
     verify_selfie: Your selfie
@@ -1119,6 +1128,7 @@ en:
     home_title: Playlist
     on_whyp: "on whyp.it"
     tap_to_start: tap to start
+    outside_player: "Press play. The sound comes from %{provider}, which then sees your visit."
     next: Next track
     play: Play
     play_pause: Play or pause
@@ -1264,7 +1274,6 @@ en:
     hero_title: "Marketplace %{city}"
     hero_lede: "Things from people who live nearby. No nationwide shipping, no middlemen — just what is a few streets away."
     hero_no_photo: "No photo added"
-    hero_no_listing: "No featured listing yet"
     expiry_notice:
       title: "%{title} expires soon"
       body: This listing leaves the marketplace in %{days} days. Renew it if you still
@@ -1544,8 +1553,8 @@ en:
       local_services: Local services
       other: Other
   takeaway:
-    intro: This is a menu and order demo, not a live restaurant network. Payment is
-      arranged with the kitchen. No signup to place a trial order.
+    intro: Order straight from kitchens in the city. You agree on payment with the kitchen, and you don't need an account.
+    add_kitchen: Add your kitchen
     promo_headline: "Fresh finds, close to home"
     promo_body: "%{restaurant} brings today's menu to your door."
     promo_cta: "View menu"
@@ -2226,7 +2235,6 @@ en:
     playlist_library: Playlist library
     close_library: Close library
     timestamped_comments: Timestamped comments
-    git_archaeology_log: Git archaeology log
     playlist_set_actions: Playlist set actions
     collaborators: Collaborators
     dilla_sketches: Dilla sketches

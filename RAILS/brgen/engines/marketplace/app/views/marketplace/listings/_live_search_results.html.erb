@@ -10,7 +10,7 @@
 <% end %>
 
 <% listing_filter_params = request.query_parameters.except("page", "format").merge("kind" => @kind.to_s) %>
-<% if @categories.any? %>
+<% if @categories.any? && (@listings.any? || @narrowed || params[:category_id].present?) %>
   <%# Kaufland.de's category shortcut rail: a 110px white well over each name.
       Categories carry no picture, so the well holds the name's initial rather
       than a stock photograph standing in for goods nobody listed.

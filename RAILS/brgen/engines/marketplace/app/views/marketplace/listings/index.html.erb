@@ -37,15 +37,15 @@
       <%= link_to t("marketplace.kind_empty_action.#{@kind}"), new_listing_path(kind: @kind), class: "bol_primary" %>
     <% end %>
   </div>
+  <% if promo_listing %>
   <div class="bol_market_hero_media<%= " bol_market_hero_media__empty" unless promo_photo %>">
     <% if promo_photo %>
       <%= responsive_image_tag promo_photo, alt: "", widths: [480, 800], sizes: "(max-width: 767px) 100vw, 42vw" %>
-    <% elsif promo_listing %>
-      <p class="bol_market_hero_empty"><%= t("marketplace.hero_no_photo") %></p>
     <% else %>
-      <p class="bol_market_hero_empty"><%= t("marketplace.hero_no_listing") %></p>
+      <p class="bol_market_hero_empty"><%= t("marketplace.hero_no_photo") %></p>
     <% end %>
   </div>
+  <% end %>
 </section>
 
 <nav class="listing_kinds bol_kind_tabs" aria-labelledby="listing-kinds-title">
@@ -71,7 +71,10 @@
         gallery_title: t("affiliate.city_centre", city: city_name.to_s.downcase) %>
 <% end %>
 
-<div class="bol_catalog_layout">
+<%# Nothing listed and nothing asked for: there is nothing to filter yet. %>
+<% unstocked = @listings.none? && !@narrowed && active_filters.zero? %>
+<div class="bol_catalog_layout<%= " bol_catalog_layout__bare" if unstocked %>">
+  <% unless unstocked %>
   <aside class="bol_filter_column">
     <%= fields do |f| %>
       <details class="listing_filters" <%= "open" if active_filters.positive? %>>
@@ -143,6 +146,7 @@
         </details>
     <% end %>
   </aside>
+  <% end %>
 
   <section class="bol_results_column">
     <%= live_search_results frame_id: "marketplace-listings", results_partial: "marketplace/listings/live_search_results",

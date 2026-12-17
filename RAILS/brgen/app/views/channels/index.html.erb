@@ -8,11 +8,11 @@
   </header>
 
   <ul class="channel_list" role="list">
-    <% Conversation::CHANNELS.each do |slug, spec| %>
+    <% Conversation::CHANNELS.each_key do |slug| %>
       <% room = @channels[slug] %>
       <li class="channel_card" role="listitem">
         <%= link_to channel_path(slug), class: "channel_card_link" do %>
-          <span class="channel_name"><%= spec[:name] %></span>
+          <span class="channel_name"><%= Conversation.channel_name(slug) %></span>
           <span class="channel_blurb"><%= Conversation.channel_blurb(slug) %></span>
           <span class="channel_meta">
             <% if room %>

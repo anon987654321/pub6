@@ -1,5 +1,8 @@
 <%= turbo_frame_tag "takeaway-restaurants-list", target: "_top" do %>
 <% restaurant_filter_params = request.query_parameters.except("page", "format") %>
+<%# Ranking, sorting and cuisines describe a list. With no kitchen at all there
+    is no list, only a way to become the first. %>
+<% if @restaurants.any? || live_search_query.present? || params[:cuisine].present? || params[:lat].present? %>
 <%# The cuisines are the category shortcut rail: a white square well with the
     cuisine's initial above its name, "Alle" first. %>
 <nav class="deal_cats" tabindex="0" aria-label="<%= t("actions.all_cuisines") %>">
@@ -33,18 +36,18 @@
         <%= render "takeaway/restaurants/card", restaurant: r, open_status: open_status[r.id] %>
       <% end %>
     </div>
-  <% elsif authenticated? %>
-    <%= render "shared/empty_state",
-          title: t("empty.no_restaurants"),
-          body: t("empty.first_restaurant"),
-          action: { label: t("actions.add_one"), path: new_restaurant_path } %>
   <% else %>
     <%= render "shared/empty_state",
           title: t("empty.no_restaurants"),
-          body: t("empty.restaurants_appear"),
-          action: { label: t("empty.city_feed"), path: root_path } %>
+          action: { label: t("empty.clear_search"), path: restaurants_path } %>
   <% end %>
 </section>
+<% else %>
+  <%= render "shared/empty_state",
+        title: t("empty.no_kitchens", city: city_name),
+        body: t("empty.no_kitchens_body"),
+        action: { label: t("takeaway.add_kitchen"), path: new_restaurant_path } %>
+<% end %>
 
 <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "takeaway-restaurants-grid",
                                                 sentinel_id: "takeaway-restaurants-sentinel" %>
