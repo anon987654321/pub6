@@ -125,9 +125,10 @@ class HomeLookTrackTest < ApplicationSystemTestCase
   # dispatching an untrusted JavaScript WheelEvent.
   def wheel_over(element, dx, dy)
     x, y = evaluate_script(<<~JS, element)
-      const rect = arguments[0].getBoundingClientRect();
-      return [Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
-              Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2)];
+      ((rect) => [
+        Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
+        Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2)
+      ])(arguments[0].getBoundingClientRect())
     JS
     browser.execute_cdp("Input.dispatchMouseEvent", type: "mouseWheel", x:, y:, deltaX: dx, deltaY: dy)
   end
