@@ -1874,38 +1874,95 @@
   }
   // /module: amber_dressing_room
   // pages: organize
-  // A dark photographic plate, independent of the wardrobe's paper surface.
   .amber_mannequin {
-    position: relative;
     margin: 0 auto var(--space-5);
+    text-align: center;
+    background: var(--on-media);
+    color: var(--cinema-backdrop);
+  }
+
+  .amber_mannequin_stage {
+    position: relative;
+    width: min(100%, 18rem, 34svh);
+    aspect-ratio: 1.02 / 1.96;
+    margin-inline: auto;
+  }
+
+  .amber_mannequin canvas,
+  .amber_mannequin_carousel {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    background: var(--cinema-backdrop);
-    color: var(--on-media);
+    height: 100%;
   }
 
   .amber_mannequin canvas {
+    color: color-mix(in srgb, var(--cinema-backdrop) 55%, var(--on-media));
+  }
+
+  .amber_mannequin_carousel {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .amber_mannequin_carousel .swiper-wrapper,
+  .amber_mannequin_outfit {
+    height: 100%;
+  }
+
+  .amber_mannequin_outfit {
+    position: relative;
+  }
+
+  .amber_mannequin_garment {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .amber_mannequin_garment picture,
+  .amber_mannequin_garment img {
     display: block;
     width: 100%;
-    height: clamp(18rem, 60svh, 35rem);
-    color: inherit;
+    height: 100%;
+    object-fit: contain;
   }
 
-  .amber_mannequin_toggle {
-    position: absolute;
-    inset-inline-end: var(--space-2);
-    inset-block-end: var(--space-2);
-    min-width: var(--tap-min);
+  .amber_mannequin_garment--torso { inset: 22% 16% 49%; }
+  .amber_mannequin_garment--legs { inset: 47% 31% 8%; }
+  .amber_mannequin_garment--dress { inset: 22% 21% 16%; }
+  .amber_mannequin_garment--feet { inset: 88% 30% 4%; }
+  .amber_mannequin_garment--hand { inset: 48% 4% 25% 70%; }
+  .amber_mannequin_garment--crown { inset: 0 37% 87%; }
+  .amber_mannequin_garment--eyes { inset: 7% 39% 88%; }
+  .amber_mannequin_garment--ears { inset: 9% 34% 85%; }
+
+  .amber_mannequin_controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+  }
+
+  .amber_mannequin_controls button {
     min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    border: 1px solid currentColor;
+    min-width: var(--tap-min);
+    padding-inline: var(--space-2);
     background: transparent;
     color: inherit;
-    font-size: var(--text-extra-small);
+    border: 0;
+    font-size: var(--text-small);
   }
 
-  .amber_mannequin_toggle:focus-visible {
+  .amber_mannequin_controls button:focus-visible,
+  .amber_mannequin_carousel .swiper-wrapper:focus-visible {
     outline: 2px solid currentColor;
-    outline-offset: 2px;
+    outline-offset: -2px;
+  }
+
+  .amber_mannequin_details > summary {
+    min-height: var(--tap-min);
+    cursor: pointer;
   }
 
   // module: amber_looks
