@@ -180,6 +180,30 @@ class Marketplace::WebhooksControllerTest < ActionDispatch::IntegrationTest
     ENV["DINTERO_HOOK_SECRET"] = prior
   end
 
+  test "a payout destination deleted at dintero stops being payable, whatever status it carries" do
+    prior = ENV.values_at("DINTERO_HOOK_SECRET", "DINTERO_ACCOUNT_ID")
+    ENV["DINTERO_HOOK_SECRET"] = "dintero_hook"
+    ENV["DINTERO_ACCOUNT_ID"] = "P12345678"
+    store = Marketplace::Store.create!(owner: @seller, name: "Payout probe", slug: "payout-#{SecureRandom.hex(4)}",
+                                       dintero_payout_destination_id: "seller-1",
+                                       dintero_payout_destination_status: "ACTIVE")
+    body = {
+      account_id: "P12345678",
+      event: "account_payout_destination_delete",
+      event_delivery: SecureRandom.uuid,
+      payout_destination: { payout_destination_id: "seller-1", status: "ACTIVE" },
+    }.to_json
+
+    post "/webhooks/dintero", params: body,
+         headers: { "CONTENT_TYPE" => "application/json",
+                    "event-signature" => OpenSSL::HMAC.hexdigest("SHA1", "dintero_hook", body) }
+
+    assert_response :ok
+    assert_equal "DELETED", store.reload.dintero_payout_destination_status
+  ensure
+    ENV["DINTERO_HOOK_SECRET"], ENV["DINTERO_ACCOUNT_ID"] = prior
+  end
+
   private
 
   def with_secret

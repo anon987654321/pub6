@@ -20,7 +20,7 @@ class Marketplace::Question < ApplicationRecord
   scope :unanswered, -> { where(answered_at: nil) }
   # Answered first, because an answered question is the thing a reader came for;
   # newest within each half.
-  scope :for_display, -> { order(Arel.sql("answered_at IS NULL, created_at DESC")) }
+  scope :for_display, -> { where(removed_at: nil).order(Arel.sql("answered_at IS NULL, created_at DESC")) }
 
   def answered? = answered_at.present?
 

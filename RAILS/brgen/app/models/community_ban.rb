@@ -13,10 +13,6 @@ class CommunityBan < ApplicationRecord
   belongs_to :user
   belongs_to :banned_by, class_name: "User"
 
-  # An expired ban still holds the one row a person has here, and refused the
-  # next ban as a duplicate. The audit log keeps what it said.
-  before_validation :clear_expired_ban, on: :create
-
   validates :user_id, uniqueness: { scope: :community_id }
   validates :reason, length: { maximum: 280 }
   validate :not_a_moderator
@@ -31,13 +27,9 @@ class CommunityBan < ApplicationRecord
 
   private
 
-  def clear_expired_ban
-    self.class.where(community_id:, user_id:).where(expires_at: ..Time.current).delete_all
-  end
-
   # A ban that has run out keeps its row, and one row per person is the rule, so
   # somebody banned for a week could not be banned again until a moderator
-  # lifted a ban that no longer held.
+  # lifted a ban that no longer held. The audit log keeps what it said.
   def clear_expired_ban
     CommunityBan.where(community_id:, user_id:, expires_at: ..Time.current).delete_all
   end

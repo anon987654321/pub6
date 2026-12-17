@@ -47,10 +47,7 @@ class Marketplace::ListingFacets
     facet_scope = scope
     facet_scope = facet_scope.where(category_id: params[:category_id]) if params[:category_id].present? && except != :category_id
     facet_scope = facet_scope.where(condition: params[:condition]) if params[:condition].present? && except != :condition
-    if except != :price
-      facet_scope = facet_scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
-      facet_scope = facet_scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
-    end
+    facet_scope = facet_scope.priced_between(params[:min_price], params[:max_price]) if except != :price
     facet_scope
   end
 end

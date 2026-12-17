@@ -220,7 +220,7 @@ class Marketplace::Order < ApplicationRecord
     listed = association(:listing).loaded? ? listing : Marketplace::Listing.find_by(id: listing_id)
     return false unless listed
 
-    listed.goods? && listed.status == "active" && !listed.expired? && quantity_available? &&
+    listed.goods? && listed.status == "active" && listed.removed_at.nil? && !listed.expired? && quantity_available? &&
       User.where(id: listed.user_id, deleted_at: nil, deletion_scheduled_at: nil).exists?
   end
 
@@ -237,9 +237,6 @@ class Marketplace::Order < ApplicationRecord
     Marketplace::Listing.where(id: listing_id).where.not(store_id: nil).exists?
   end
 
-  # The item is back on the shelf, and the order says so. Called when the seller
-  # confirms receipt, not when the return is approved: an approved return that
-  # never arrives would put a thing back in stock that is still in the post.
   def enqueue_store_payout!
     # Dintero allocations are already attached to the transaction. Creating the
     # legacy Stripe payout row as well would give an operator a second way to
@@ -259,6 +256,9 @@ class Marketplace::Order < ApplicationRecord
     )
   end
 
+  # The item is back on the shelf, and the order says so. Called when the seller
+  # confirms receipt, not when the return is approved: an approved return that
+  # never arrives would put a thing back in stock that is still in the post.
   def restock_returned!
     with_lock do
       return if fulfilment_status == "returned"

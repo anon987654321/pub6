@@ -142,8 +142,10 @@ class Marketplace::WebhooksController < ActionController::Base
       process_payout_destination_case(payload["payout_destination_case"] || {})
     when "approval_payout_destination_delete"
       process_payout_destination_case(payload["payout_destination_case"] || {}, deleted: true)
-    when "account_payout_destination_add", "account_payout_destination_update", "account_payout_destination_delete"
+    when "account_payout_destination_add", "account_payout_destination_update"
       process_payout_destination(payload["payout_destination"] || {})
+    when "account_payout_destination_delete"
+      process_payout_destination(payload["payout_destination"] || {}, deleted: true)
     when "settlement_add"
       true
     else
@@ -201,7 +203,7 @@ class Marketplace::WebhooksController < ActionController::Base
     )
   end
 
-  def process_payout_destination(data)
+  def process_payout_destination(data, deleted: false)
     destination = data["payout_destination_id"].to_s
     return if destination.empty?
 
@@ -209,8 +211,7 @@ class Marketplace::WebhooksController < ActionController::Base
     return unless store
 
     store.update!(
-      dintero_payout_destination_status: data["case_status"].presence ||
-        data["status"].presence || data["state"].presence || "UNKNOWN"
+      dintero_payout_destination_status: deleted ? "DELETED" : data.values_at("case_status", "status", "state").find(&:present?) || "UNKNOWN"
     )
   end
 end

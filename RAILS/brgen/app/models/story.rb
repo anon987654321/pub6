@@ -45,7 +45,7 @@ class Story < ApplicationRecord
   before_validation :inherit_user_location, on: :create
   before_validation :coarsen_location
 
-  scope :alive, -> { where("expires_at > ?", Time.current) }
+  scope :alive, -> { where(removed_at: nil).where("expires_at > ?", Time.current) }
   scope :newest_first, -> { order(created_at: :desc) }
 
   # Whose stories to show, in the order a reader wants them: people you follow,

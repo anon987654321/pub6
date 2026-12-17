@@ -139,7 +139,7 @@ class Marketplace::Listing < ApplicationRecord
   # `live` is what every public surface should read: active AND not expired.
   # `active` stays as it was, because seller-facing pages legitimately want
   # their own expired listings back.
-  scope :active, -> { where(status: "active") }
+  scope :active, -> { where(status: "active", removed_at: nil) }
   scope :live, -> { active.where("expires_at IS NULL OR expires_at > ?", Time.current) }
   scope :publicly_visible, -> { live.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
   scope :expired, -> { active.where("expires_at IS NOT NULL AND expires_at <= ?", Time.current) }
@@ -159,6 +159,12 @@ class Marketplace::Listing < ApplicationRecord
     end
   }
   scope :popular, -> { order(views_count: :desc) }
+  # Prices as a buyer types them, in kroner; an unreadable bound is no bound.
+  scope :priced_between, lambda { |low, high|
+    low, high = [ low, high ].map { |kroner| kroner.to_f if kroner.present? && kroner.to_f.finite? }
+    priced = low ? where(price_cents: (low * 100).to_i..) : all
+    high ? priced.where(price_cents: ..(high * 100).to_i) : priced
+  }
   scope :from_store, ->(store) { where(store: store) }
   # No store = a person selling a chair. The storefront already stores that;
   # these scopes are the chrome the index was missing.
@@ -311,7 +317,7 @@ class Marketplace::Listing < ApplicationRecord
 
   def expired? = expires_at.present? && expires_at <= Time.current
   def expires_in_days = expires_at.nil? ? nil : ((expires_at - Time.current) / 1.day).ceil
-  def buyable? = goods? && status == "active" && !expired? && in_stock?
+  def buyable? = goods? && status == "active" && removed_at.nil? && !expired? && in_stock?
 
   # Renewing restarts the window from now rather than extending the old one, so
   # a listing renewed a week late does not immediately expire again.
@@ -369,11 +375,9 @@ class Marketplace::Listing < ApplicationRecord
   end
 
   # Whitespace and punctuation out, case folded: "Sofa! 3-seat" and
-  # "sofa 3 seat" are one listing posted twice. Kept ASCII-alphanumeric on
-  # purpose — Norwegian titles keep their digits and letters, and anything
-  # more clever starts splitting genuine re-postings of the same sofa.
+  # "sofa 3 seat" are one listing posted twice.
   def self.normalize_title(title)
-    title.to_s.downcase.gsub(/[^a-z0-9]+/, " ").strip
+    title.to_s.downcase.gsub(/[^[:alnum:]]+/, " ").strip
   end
 
   # GTIN-8/12/13/14 are the same identifier when left padded to 14 digits.
@@ -410,13 +414,14 @@ class Marketplace::Listing < ApplicationRecord
     return false if account.blank? || account == user
     return false if reviews.exists?(user: account)
 
-    orders.where(buyer: account, status: %w[accepted completed]).exists?
+    orders.where(buyer: account, status: Marketplace::Review::BOUGHT_STATUSES).exists?
   end
 
   def update_rating!
     # updated_at with it -- the rating is on every listing card, and skipping the
     # timestamp leaves [listing] fragment caches serving the pre-review score.
-    update_columns(rating: reviews.average(:rating)&.round(2) || 0, updated_at: Time.current)
+    kept = reviews.kept
+    update_columns(rating: kept.average(:rating)&.round(2) || 0, reviews_count: kept.count, updated_at: Time.current)
   end
 
   private

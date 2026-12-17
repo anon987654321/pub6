@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # A shop is public, its payouts are the owner's, and releasing one moves money,
 # so each of those lines is pinned from the outside.
@@ -130,6 +131,39 @@ class MarketplaceStoresTest < ActionDispatch::IntegrationTest
     assert_predicate payout.reload, :pending?
   ensure
     ENV["STRIPE_SECRET_KEY"] = prior if prior
+  end
+
+  test "a refusal or a timeout from Stripe leaves the payout pending and says so" do
+    payout = payout_for_delivery(20.days.ago)
+    sign_in_as(@owner)
+
+    [ Marketplace::Payments::ProviderError.new("restricted account"), Net::ReadTimeout.new ].each do |failure|
+      Marketplace::Payments::StripeTransfer.stub(:submit!, ->(**) { raise failure }) do
+        post marketplace.shop_payouts_path(@store), params: { payout_id: payout.id }
+      end
+      assert_redirected_to marketplace.shop_path(@store.slug)
+      assert_equal I18n.t("marketplace.payout_failed"), flash[:alert]
+      assert_predicate payout.reload, :pending?
+    end
+  end
+
+  # Every restaurant starts unpublished, and its owner sets it up from here.
+  test "an owner reaches their unpublished shop and nobody else does" do
+    @store.update_columns(active: false)
+    sign_in_as(@stranger)
+    get marketplace.shop_path(@store)
+    assert_response :not_found
+    patch marketplace.shop_path(@store), params: { store: { name: "Kapret" } }
+    assert_response :not_found
+
+    sign_in_as(@owner)
+    get marketplace.shop_path(@store)
+    assert_response :success
+    get marketplace.edit_shop_path(@store)
+    assert_response :success
+    patch marketplace.shop_path(@store), params: { store: { stripe_connect_id: "acct_new1" } }
+    assert_equal "acct_new1", @store.reload.stripe_connect_id
+    assert_not @store.active
   end
 
   # Payouts block the deletion; the page said "deleted" anyway.

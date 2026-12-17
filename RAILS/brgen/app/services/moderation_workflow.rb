@@ -113,6 +113,8 @@ class ModerationWorkflow
 
   def flag_for(report, status:)
     subject = subject_for(report)
+    return unless subject
+
     user = accountable_user(subject) || report.user
     flag = ModerationFlag.where(
       flaggable: subject,
@@ -124,12 +126,13 @@ class ModerationWorkflow
     flag.save!
   end
 
+  # By type and id: a report can outlive what it was about, a story above all.
   def close_flags(report, status:)
     subject = subject_for(report)
-    user = accountable_user(subject) || report.user
-    ModerationFlag.where(flaggable: subject, user: user, kind: report.reason)
-      .where(status: %w[open reviewing])
-      .update_all(status: status, updated_at: Time.current)
+    flags = ModerationFlag.where(flaggable_type: report.reportable_type, flaggable_id: report.reportable_id,
+                                 kind: report.reason, status: %w[open reviewing])
+    flags = flags.where(user: accountable_user(subject) || report.user) if subject
+    flags.update_all(status: status, updated_at: Time.current)
   end
 
   # Resolving a report takes the content down. update_columns (not update!) so a
@@ -140,8 +143,9 @@ class ModerationWorkflow
     return unless content.respond_to?(:removed_at) && content.removed_at.nil?
 
     content.update_columns(removed_at: Time.current, updated_at: Time.current)
-    # No callback ran, so the open pages are told here.
+    # No callback ran, so the open pages and a listing's rating are told here.
     content.try(:broadcast_removal)
+    content.try(:refresh_listing_rating)
   end
 
   # Resolving in error was final: nothing in the app could bring the post back.
@@ -158,6 +162,7 @@ class ModerationWorkflow
     return if ModerationReport.where(reportable: content, status: "resolved").where.not(id: report.id).exists?
 
     content.update_columns(removed_at: nil, updated_at: Time.current)
+    content.try(:refresh_listing_rating)
   end
 
   def penalize_owner(report)
@@ -181,7 +186,7 @@ class ModerationWorkflow
   end
 
   def accountable_user(record)
-    return record if record.is_a?(User)
+    return record if record.nil? || record.is_a?(User)
 
     # The reported record arrives from a signed GlobalID with nothing
     # preloaded, and ApplicationRecord sets strict_loading_by_default. Asking

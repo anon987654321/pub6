@@ -8,7 +8,8 @@ class ModerationReport < ApplicationRecord
   # These are the public report controls' real targets. A signed GlobalID proves
   # integrity, not that a model is safe to expose to the moderation workflow.
   # Marketplace::Listing: duplicate-listing detection files reports on listings.
-  REPORTABLE_TYPES = %w[Post Comment Message User Tv::Video Playlist::Track Marketplace::Listing].freeze
+  REPORTABLE_TYPES = %w[Post Comment Message User Story Tv::Video Playlist::Track Marketplace::Listing
+                        Marketplace::Store Marketplace::Question Marketplace::Review].freeze
   STATUSES = %w[open reviewing resolved dismissed].freeze
   # What the report picker offers; a caller's own default joins them.
   PICKER_REASONS = %w[spam abuse illegal other].freeze

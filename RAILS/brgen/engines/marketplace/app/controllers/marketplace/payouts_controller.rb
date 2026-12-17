@@ -14,6 +14,10 @@ module Marketplace
       redirect_to shop_path(@store.slug), alert: t("marketplace.payout_not_configured")
     rescue ArgumentError => error
       redirect_to shop_path(@store.slug), alert: payout_alert(error)
+    # A timeout may have paid; the payout's idempotency key makes a retry safe.
+    rescue *CheckoutsController::PAYMENT_ERRORS => error
+      Rails.logger.warn("[stripe] payout=#{payout.id}: #{error.class}: #{error.message}")
+      redirect_to shop_path(@store.slug), alert: t("marketplace.payout_failed")
     end
 
     private

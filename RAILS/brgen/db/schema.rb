@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_17_020000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -885,6 +885,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
     t.integer "fulfilment_method", default: 0, null: false
     t.float "ranking_score", default: 0.0, null: false
     t.float "seller_score", default: 0.8, null: false
+    t.datetime "removed_at"
     t.index ["category_id"], name: "index_marketplace_listings_on_category_id"
     t.index ["city_id", "buy_box_key"], name: "index_marketplace_listings_on_city_and_buy_box_key", where: "buy_box_key IS NOT NULL"
     t.index ["city_id", "kind", "category_id"], name: "index_marketplace_listings_on_city_id_and_kind_and_category_id"
@@ -965,6 +966,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
     t.integer "listing_id", null: false
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.datetime "removed_at"
     t.index ["answered_by_id"], name: "index_marketplace_questions_on_answered_by_id"
     t.index ["listing_id", "answered_at"], name: "index_marketplace_questions_on_listing_id_and_answered_at"
     t.index ["listing_id"], name: "index_marketplace_questions_on_listing_id"
@@ -996,6 +998,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
     t.decimal "reviewer_lng", precision: 10, scale: 7
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.datetime "removed_at"
     t.index ["listing_id", "created_at"], name: "index_marketplace_reviews_on_listing_id_and_created_at"
     t.index ["listing_id"], name: "index_marketplace_reviews_on_listing_id"
     t.index ["user_id", "listing_id"], name: "index_marketplace_reviews_on_user_id_and_listing_id", unique: true
@@ -1034,6 +1037,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
     t.datetime "updated_at", null: false
     t.boolean "verified", default: false, null: false
     t.string "vertical"
+    t.datetime "removed_at"
     t.index ["city_id"], name: "index_marketplace_stores_on_city_id"
     t.index ["dintero_payout_destination_id"], name: "index_marketplace_stores_on_dintero_payout_destination_id", unique: true
     t.index ["owner_id"], name: "index_marketplace_stores_on_owner_id"
@@ -1727,6 +1731,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_15_120000) do
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
     t.integer "views_count", default: 0, null: false
+    t.datetime "removed_at"
     t.index ["city_id"], name: "index_stories_on_city_id"
     t.index ["expires_at"], name: "index_stories_on_expires_at"
     t.index ["user_id", "expires_at"], name: "index_stories_on_user_id_and_expires_at"

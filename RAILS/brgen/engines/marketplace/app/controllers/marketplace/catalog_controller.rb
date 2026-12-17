@@ -47,8 +47,7 @@ module Marketplace
       scope = scope.casual if params[:from] == "person"
       scope = scope.from_shops if params[:from] == "shop"
       scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
-      scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
-      scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+      scope = scope.priced_between(params[:min_price], params[:max_price])
       scope
     end
 

@@ -15,17 +15,10 @@ class Marketplace::Review < ApplicationRecord
 
   after_commit :refresh_listing_rating, on: %i[create update destroy]
 
-  private
+  # An order in one of these has been bought, so its buyer may review it.
+  BOUGHT_STATUSES = %w[accepted completed paid].freeze
 
-  def buyer_has_completed_interaction
-    return if listing&.orders&.where(buyer: user, status: %w[accepted completed paid])&.exists?
-
-    errors.add(:base, :requires_completed_order)
-  end
-
-  def seller_cannot_review_own_listing
-    errors.add(:user, :own_listing) if listing&.user_id == user_id
-  end
+  scope :kept, -> { where(removed_at: nil) }
 
   # after_commit fires on destroy too, and a review being destroyed was found by
   # id with nothing preloaded — so this raised StrictLoadingViolation *after*
@@ -39,5 +32,17 @@ class Marketplace::Review < ApplicationRecord
   def refresh_listing_rating
     listing = strict_safe(:listing)
     listing.update_rating! if listing && !listing.destroyed?
+  end
+
+  private
+
+  def buyer_has_completed_interaction
+    return if listing&.orders&.where(buyer: user, status: BOUGHT_STATUSES)&.exists?
+
+    errors.add(:base, :requires_completed_order)
+  end
+
+  def seller_cannot_review_own_listing
+    errors.add(:user, :own_listing) if listing&.user_id == user_id
   end
 end

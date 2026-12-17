@@ -54,7 +54,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
       @seller_performance = Marketplace::SellerPerformance.new(owner || @listing.user).summary
     end
     @order = Marketplace::Order.new if Current.user.present?
-    @reviews = @listing.reviews.includes(:user).order(created_at: :desc)
+    @reviews = @listing.reviews.kept.includes(:user).order(created_at: :desc)
     @review = Marketplace::Review.new if Current.user.present? && @listing.reviewable_by?(Current.user)
     @nearby_listings = nearby_listings_for(@listing)
     @co_purchases = @listing.frequently_bought_together.to_a
@@ -164,8 +164,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
       scope = scope.near(@search_lat, @search_lng, @radius_km)
     end
     # Price + sort facets (Amazon/Craigslist-style browsing, was recency only).
-    scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
-    scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+    scope = scope.priced_between(params[:min_price], params[:max_price])
     @sort = Marketplace::Listing::SORTS.include?(params[:sort]) ? params[:sort] : "rank"
     if @sort == "rank"
       @search_ranker = Marketplace::SearchRanker.new(scope, query: live_search_query, viewer: Current.user)
@@ -189,9 +188,6 @@ class Marketplace::ListingsController < Marketplace::BaseController
     )
   end
 
-  # Only the detail block for the kind being listed. Permitting all three would
-  # let a job advert arrive carrying rent, and the row would sit there with
-  # nothing rendering it.
   def listing_form_options
     [ Marketplace::Category.all, Marketplace::Store.active.where(owner: Current.user).order(:name) ]
   end
@@ -209,6 +205,9 @@ class Marketplace::ListingsController < Marketplace::BaseController
     end
   end
 
+  # Only the detail block for the kind being listed. Permitting all three would
+  # let a job advert arrive carrying rent, and the row would sit there with
+  # nothing rendering it.
   def listing_params_for_kind(kind)
     permitted = listing_params
     %w[job housing gig].each do |other_kind|

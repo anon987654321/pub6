@@ -82,8 +82,11 @@ module Marketplace
       newest.includes(:user, :category, :variants)
     end
 
+    # A restaurant's shop stays unpublished until its kitchen opens; its owner
+    # reaches it meanwhile.
     def set_store
-      @store = Marketplace::Store.publicly_visible.find_by!(slug: params[:id])
+      stores = Marketplace::Store.where(slug: params[:id])
+      @store = stores.publicly_visible.first || stores.find_by!(owner_id: Current.user&.id)
     end
 
     # owner_id, not owner: set_store finds by slug with nothing preloaded, and
