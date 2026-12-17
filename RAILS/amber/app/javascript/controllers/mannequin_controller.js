@@ -44,7 +44,7 @@ function mannequinPoints() {
 }
 
 export default class extends Controller {
-  static targets = ["canvas", "toggle"]
+  static targets = ["canvas", "toggle", "carousel"]
   static values = { pause: String, resume: String }
 
   connect() {
@@ -64,6 +64,8 @@ export default class extends Controller {
     })
     this.intersection.observe(this.element)
     this.sync = this.sync.bind(this)
+    this.focus = () => { this.paused = true; this.sync() }
+    this.carouselTarget.addEventListener("focusin", this.focus)
     this.motion.addEventListener("change", this.sync)
     document.addEventListener("visibilitychange", this.sync)
     this.sync()
@@ -75,11 +77,25 @@ export default class extends Controller {
     this.intersection?.disconnect()
     this.motion?.removeEventListener("change", this.sync)
     document.removeEventListener("visibilitychange", this.sync)
+    this.carouselTarget.removeEventListener("focusin", this.focus)
+    this.swiper?.autoplay?.stop()
   }
 
   toggle() {
     this.paused = !this.paused
     this.sync()
+  }
+
+  get swiper() { return this.carouselTarget.swiper }
+
+  previous() { this.step(-1) }
+  next() { this.step(1) }
+
+  step(direction) {
+    this.paused = true
+    this.sync()
+    if (!this.swiper) return
+    direction > 0 ? this.swiper.slideNext() : this.swiper.slidePrev()
   }
 
   sync() {
@@ -89,11 +105,17 @@ export default class extends Controller {
     this.toggleTarget.textContent = this.paused ? this.resumeValue : this.pauseValue
     if (still) this.phase = 0
     this.draw()
-    if (!still && !this.paused && this.visible && !document.hidden) this.tick()
+    const running = !still && !this.paused && this.visible && !document.hidden
+    if (this.swiper) {
+      this.swiper.params.speed = still ? 0 : 800
+      if (!running) this.swiper.autoplay?.stop()
+    }
+    if (running) this.tick()
   }
 
   tick() {
     this.timer = setTimeout(() => {
+      if (this.swiper && !this.swiper.autoplay?.running) this.swiper.autoplay?.start()
       this.phase += .083
       this.draw()
       this.tick()
@@ -112,7 +134,7 @@ export default class extends Controller {
     }
     const ctx = this.ctx
     const scale = Math.min(width / 1.02, height / 1.96)
-    const yaw = .12 + .045 * Math.sin(this.phase * .45)
+    const yaw = .035 * Math.sin(this.phase * .45)
     const c = Math.cos(yaw), s = Math.sin(yaw)
     const breath = Math.sin(this.phase * .8) * .018
     ctx.clearRect(0, 0, width, height)
