@@ -176,7 +176,10 @@ jQuery or archived credentials. Amber retains its own quieter catalogue.
 
 Verify each publisher site with Tradedoubler and join advertiser programmes.
 Use the actual publisher site ID and exact approved hostnames; never assume
-that approval for one site covers another. Set `TRADEDOUBLER_SITE_ID`,
+that approval for one site covers another. Include `markedsplass.brgen.no`
+only once explicitly approved; its goods landing page and deals gallery read
+the same fresh tracked catalogue. Local listings and checkout stay separate.
+Set `TRADEDOUBLER_SITE_ID`,
 `TRADEDOUBLER_APPROVED_HOSTS` (comma-separated) and `TRADEDOUBLER_MARKET`
 in the corresponding app environment. Keep PRODUCTS and VOUCHERS system
 tokens off-host. Amber and Brgen may need separate publisher tokens.
@@ -229,6 +232,24 @@ on its own app. Configure a distinct `TRADEDOUBLER_WEBHOOK_SECRET` per app,
 include `siteId`, `transactionId`, `orderNumber`, `messageTypeId`, `epi`,
 `currencyId` and `publisherCommission` in the subscription, and verify a real
 conversion before treating the attribution report as revenue evidence.
+
+### Takeaway menu sources
+
+`takeaway.brgen.no` is the compatibility host for Marketplace food.
+[Wolf's restaurant API](https://developers.wolf.ooo/partner-api/introduction)
+documents a per-place menu read, not a public Norway-wide catalogue or
+consumer order-placement API. Its [terms](https://wolf.ooo/terms) require
+written permission for commercial reuse. Do not scrape or publish its menus
+or images without that permission.
+
+After a provider confirms Bergen coverage and grants the relevant rights,
+import restaurant-scoped menu snapshots off-host. Bind each source venue to
+a verified restaurant and city; retain stable source product IDs, currency,
+availability, modifier constraints, provenance and freshness. Unknown
+allergens remain unknown. Do not map external dishes into native orderable
+menu items until fulfilment, payment, modifier and order contracts are
+verified. Use authorized external checkout links for referral-only stock.
+No live import or provider credentials are admitted yet.
 
 ## Check or repair
 
