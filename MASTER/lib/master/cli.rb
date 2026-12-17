@@ -474,9 +474,14 @@ module Master
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
     def browser_turn(line, allow_check: true, session: nil, upstream: false, control: nil, file_tools: false)
-      if line.start_with?("/") && !BROWSER_RUNTIME_COMMANDS.include?(line.delete_prefix("/").split.first)
-        return Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
-      end
+      return browser_command(line, allow_check, upstream, session, file_tools) if line.start_with?("/")
+
+      browser_conversation(line, session, control, file_tools)
+    end
+
+    # A slash command reaches only the surface the browser face already owns.
+    def browser_command(line, allow_check, upstream, session, file_tools)
+      return local_cli_only unless BROWSER_RUNTIME_COMMANDS.include?(line.delete_prefix("/").split.first)
 
       case line
       when "/status"
@@ -498,11 +503,13 @@ module Master
         Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
         browser_help(allow_check, upstream, file_tools)
-      when %r{\A/}
-        Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
-        browser_conversation(line, session, control, file_tools)
+        local_cli_only
       end
+    end
+
+    def local_cli_only
+      Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
     end
 
     # A visitor's question goes to the free routes even before any was looked up.
