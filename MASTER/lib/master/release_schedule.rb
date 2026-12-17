@@ -20,7 +20,7 @@ module Deploy
 
     def install
       raise ArgumentError, "production host: scheduling prohibited" if Master::ProductionHost.detected?(env: @env)
-      raise ArgumentError, "requires an unprivileged macOS login" unless RUBY_PLATFORM.include?("darwin") && !Process.euid.zero?
+      raise ArgumentError, "requires an unprivileged macOS login" unless macos_login?
 
       owned_directory!(@state_dir, 0o077, "schedule state")
       path = File.join(owned_directory!(File.join(Dir.home, "Library", "LaunchAgents"), 0o022, "LaunchAgents directory"), "#{label}.plist")
@@ -75,6 +75,8 @@ module Deploy
     end
 
     private
+
+    def macos_login? = RUBY_PLATFORM.include?("darwin") && !Process.euid.zero?
 
     def owned_directory!(path, forbidden, name)
       FileUtils.mkdir_p(path, mode: 0o700)
