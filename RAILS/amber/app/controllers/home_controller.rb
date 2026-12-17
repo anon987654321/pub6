@@ -6,10 +6,10 @@ class HomeController < ApplicationController
   def index
     return render_master_guest_home!(title: "Amber") if params[:master].present? && master_guest_home?
 
-    @looks = Amber::HomeLooks.looks_for(authenticated? ? Current.user : nil)
     @frontpage_posts = Post.public_feed.includes(:outfit, :item, user: %i[profile privacy_setting]).limit(4)
 
     unless authenticated?
+      @looks = Amber::HomeLooks.looks_for
       @demo_items = Amber::DemoWardrobe.preview_items if Amber::DemoWardrobe.available?
       return
     end
@@ -43,5 +43,6 @@ class HomeController < ApplicationController
     # Weather is passed in rather than fetched again: StyleAssistant does no
     # network I/O, so the daily suggestion costs one wardrobe read.
     @today_look = StyleAssistant.new(Current.user, weather: @weather).suggest
+    @looks = Amber::HomeLooks.looks_for(Current.user, suggestion: @today_look)
   end
 end
