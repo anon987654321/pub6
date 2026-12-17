@@ -5,6 +5,15 @@ require_relative "helper"
 
 class TestCouncil < Minitest::Test
   include TestHelpers
+  def test_trym_uses_six_musical_lenses_and_engineering
+    names = Master::Council.repair_personas("STUDIO/dilla/trym/trym.html")
+    ["Röyksopp Production Lens", "J Dilla Theorist", "Flying Lotus Production Lens",
+     "HATE Podcast Curation Lens", "Warp Records A&R Lens", "Brainfeeder A&R Lens",
+     "Sound Engineer", "Sound Designer"].each { |name| assert_includes names, name }
+    assert_empty names - Master::Council::PERSONAS.keys
+    assert_equal names.uniq, names
+  end
+
   def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
     assert_equal 51, names.size
