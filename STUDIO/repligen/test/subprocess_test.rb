@@ -17,6 +17,19 @@ class TestStudioSubprocess < Minitest::Test
     assert_equal "err", stderr
   end
 
+  def test_capture3_preserves_binary_streams
+    child = '$stdout.binmode; $stderr.binmode; $stdout.write([0, 13, 10, 128, 255].pack("C*")); $stderr.write([255, 10].pack("C*"))'
+    stdout, stderr, status = Studio::Subprocess.capture3(
+      RbConfig.ruby, "-e", child, timeout: 2, binmode: true
+    )
+
+    assert status.success?
+    assert_equal [0, 13, 10, 128, 255], stdout.bytes
+    assert_equal [255, 10], stderr.bytes
+    assert_equal Encoding::BINARY, stdout.encoding
+    assert_equal Encoding::BINARY, stderr.encoding
+  end
+
   def test_capture3_strips_malloc_stack_logging_without_mutating_parent
     previous = ENV["MallocStackLogging"]
     ENV["MallocStackLogging"] = "1"

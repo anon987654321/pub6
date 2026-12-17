@@ -38,7 +38,7 @@ module Studio
     # and the clearer env: keyword (used by the suite runner). Open3 only accepts
     # the environment as a leading positional argument; forwarding env: through
     # **options raises "wrong exec option symbol: env" before the child starts.
-    def capture3(*command, timeout:, env: nil, **options)
+    def capture3(*command, timeout:, env: nil, binmode: false, **options)
       limit = Float(timeout)
       raise ArgumentError, "timeout must be finite and positive" unless limit.finite? && limit.positive?
       raise ArgumentError, "command must not be empty" if command.empty?
@@ -57,15 +57,16 @@ module Studio
       deadline = monotonic + limit
       output = error_output = status = nil
       Open3.popen3(*command, pgroup: true, **options) do |stdin, stdout, stderr, waiter|
-        output, error_output, status = collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
+        output, error_output, status = collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit, binmode:)
       end
       [output, error_output, status]
     end
 
-    def collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit)
+    def collect_popen_output(command, waiter, stdin, stdout, stderr, deadline, limit, binmode:)
       readers = []
       completed = false
       begin
+        [stdin, stdout, stderr].each(&:binmode) if binmode
         stdin.close
         readers = [Thread.new { stdout.read }, Thread.new { stderr.read }]
 
