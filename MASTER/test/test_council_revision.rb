@@ -24,7 +24,7 @@ class TestCouncilRevision < Minitest::Test
     Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       first = i == 1 ? "REJECT" : "KEEP"
       model = ScriptedProvider.new(say(JSON.generate(decision: first, reason: "fixture: use value 3", proposals: %w[delete correct reuse])),
-                                   say(JSON.generate(decision: "KEEP", reason: "fixture: corrected")))
+                                   say(revision_ballot), say(JSON.generate(decision: "KEEP", reason: "fixture: corrected")))
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
     end
@@ -61,6 +61,7 @@ class TestCouncilRevision < Minitest::Test
     votes = @ledger.receipts.select { |receipt| receipt.tool == "council_patch" }
     assert_equal [false, true], votes.map(&:ok)
     refute_equal votes.first.before, votes.last.before
+    assert_equal ["r2"], JSON.parse(votes.first.output).dig("alternative_review", "qualified")
     # One closing verification: the rejected intermediate patch is never
     # re-verified, only the accepted final bytes are.
     assert_equal 1, @ledger.receipts.count { |receipt| receipt.target == ".: rake test" && receipt.ok }
@@ -138,7 +139,7 @@ class TestCouncilRevision < Minitest::Test
     outcome = repair(ScriptedProvider.new(*review_steps, *review_steps), council)
     assert_equal "INCONCLUSIVE", outcome.status
     assert_includes outcome.reason, "no revised patch"
-    assert council.values.all? { |model| model.requests.size == 1 }
+    assert council.values.all? { |model| model.requests.size == 2 }
     assert council.values.all? { |model| model.requests.first[:history].first[:text].include?("+VALUE = 2") }
     assert_empty @ledger.writes
   end
@@ -159,6 +160,6 @@ class TestCouncilRevision < Minitest::Test
     assert_equal "INCONCLUSIVE", outcome.status
     assert_match(/no revised patch/, outcome.reason)
     assert_equal "VALUE = 2\n", File.read(File.join(@dir, "auth.rb"))
-    assert council.values.all? { |model| model.requests.size == 1 }
+    assert council.values.all? { |model| model.requests.size == 2 }
   end
 end

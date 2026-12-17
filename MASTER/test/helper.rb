@@ -60,6 +60,10 @@ module TestHelpers
     4.times.map { |batch| say(council_ballot(batch, keep: %w[c1 c13])) }
   end
 
+  def revision_ballot
+    JSON.generate((1..3).to_h { |i| ["r#{i}", { decision: i == 2 ? "KEEP" : "REJECT", reason: "fixture remedy #{i}" }] })
+  end
+
   def git_repo(dir)
     system("git", "-C", dir, "init", "-q", exception: true)
     # Detached Git maintenance can race teardown of this temporary repository.

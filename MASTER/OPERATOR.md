@@ -481,8 +481,9 @@ write intents under the journal's exclusive lease, not by rereading them.
 Every peer critique returns three distinct repair alternatives with stable IDs.
 Three reviewers vote on every original and follow-up in bounded groups. A
 qualified alternative may enter synthesis or scoped repair; no proposal is
-implementation proof. Rejected patch ballots feed their alternatives into
-the next bounded repair pass. Missing or invalid proposals are recorded as gaps,
+implementation proof. Rejected patch ballots trigger one comparative review of their remedies.
+Qualified remedies, objections and incomplete ballots feed the next bounded
+repair pass; they cannot approve the rejected bytes. Missing or invalid proposals are recorded as gaps,
 never as approval. Re-review changed bytes and run the usual verification gates.
 
 Repair changes are limited to admitted files, grouped by owner with named tests

@@ -10,10 +10,10 @@ module Master
     TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review photographic_selection].freeze
     STAGE_TOOL = "council_stage"
     SECTIONS = {
-      "proposals" => %w[proposals candidates critique_proposals followup_candidates votes roster],
-      "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster],
+      "proposals" => %w[proposals candidates critique_proposals followup_candidates votes roster alternative_review],
+      "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster alternative_review],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
-      "chats" => %w[chats chat],
+      "chats" => %w[chats chat alternative_review],
       "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster chats chat]
     }.freeze
 
@@ -217,6 +217,7 @@ module Master
       dialogue_critique_proposals(data, add)
       dialogue_synthesis(data, events)
       dialogue_votes(data, add)
+      dialogue_patch_alternatives(data, add)
       dialogue_ballots(data, add)
       dialogue_views(data, events, add)
       dialogue_photographs(data, events, add)
@@ -271,6 +272,17 @@ module Master
 
     def dialogue_votes(data, add)
       data.fetch("votes", {}).each { |role, vote| add.call("ballot", role, data["basis"] || "final patch", vote) }
+    end
+
+    def dialogue_patch_alternatives(data, add)
+      review = data["alternative_review"]
+      return unless review.is_a?(Hash)
+
+      review.fetch("candidates", {}).each { |id, idea| add.call("revision proposal", idea.fetch("role"), id, idea) }
+      review.fetch("ballots", {}).each do |role, votes|
+        votes.each { |id, vote| add.call("revision ballot", role, id, vote) }
+      end
+      add.call("revision shortlist", nil, nil, review.fetch("qualified", []))
     end
 
     def dialogue_ballots(data, add)

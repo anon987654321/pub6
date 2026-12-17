@@ -56,6 +56,10 @@ class TestCouncil < Minitest::Test
     names.each_with_index do |name, i|
       assert_persona_exchange(roster, name, calls.fetch(i), calls.fetch(i + names.size))
     end
+    assert_roster_chats(ledger, calls)
+  end
+
+  def assert_roster_chats(ledger, calls)
     # Every persona stage publishes its verbatim chat log with the parsed text.
     stages = ledger.receipts.select { |receipt| receipt.tool == "council_stage" }[1..]
     assert_equal calls.size, stages.size
@@ -274,8 +278,15 @@ class TestCouncil < Minitest::Test
       assert_equal JSON.parse(receipt.output).merge("receipt" => receipt.id), JSON.parse(output.string.delete_prefix("council0: "))
       assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "REJECT", "KEEP")))
       refute ledger.receipts.last.ok
-      rejected = JSON.parse(ledger.receipts.last.output).fetch("votes").values.find { |vote| vote["decision"] == "REJECT" }
+      evidence = JSON.parse(ledger.receipts.last.output)
+      rejected = evidence.fetch("votes").values.find { |vote| vote["decision"] == "REJECT" }
       assert_equal %w[delete correct reuse], rejected.fetch("critique_proposals")
+      review = evidence.fetch("alternative_review")
+      assert review.fetch("complete")
+      assert_equal ["r2"], review.fetch("qualified")
+      assert_equal 3, review.fetch("ballots").size
+      assert_equal "correct", review.dig("candidates", "r2", "proposal")
+      assert_equal rejected.fetch("reason"), review.dig("candidates", "r2", "critique")
       File.write(path, "x = 3\n")
       assert_match(/differs from repair receipt/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "KEEP", "KEEP")))
     end
@@ -337,7 +348,11 @@ class TestCouncil < Minitest::Test
       assert_equal "INCONCLUSIVE", votes.values.first.fetch("decision")
       assert_equal false, votes.values.first.fetch("observed")
       assert_equal %w[INCONCLUSIVE KEEP REJECT], votes.values.map { |vote| vote.fetch("decision") }
-      assert specialists.values.drop(1).all? { |reviewer| reviewer.requests.size == 1 }
+      assert specialists.values.drop(1).all? { |reviewer| reviewer.requests.size == 2 }
+      review = JSON.parse(receipt.output).fetch("alternative_review")
+      refute review.fetch("complete")
+      assert_empty review.fetch("qualified")
+      assert_equal 2, review.fetch("ballots").size
       chats = JSON.parse(receipt.output).fetch("chats")
       assert_equal specialists.keys.drop(1).sort, chats.keys.sort
       refute chats.key?(specialists.keys.first)
@@ -426,7 +441,9 @@ class TestCouncil < Minitest::Test
 
   def reviewers(*decisions)
     Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
-      model = ScriptedProvider.new(say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse])))
+      replies = [say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse]))]
+      replies << say(revision_ballot) if decisions.include?("REJECT")
+      model = ScriptedProvider.new(*replies)
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
     end
