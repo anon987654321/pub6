@@ -163,9 +163,12 @@ module DesignTokens
     ink = data.fetch("vertical_accent_ink")
     lines = ["/* BEGIN:generated-vertical-accents - ruby MASTER/tools/design_tokens.rb sync_dialect_tokens */", "$vertical-accents: ("]
     # The fourth value is the ink painted on the accent: the vertical's own, or the shared one.
+    # The fifth is the accent's text grade, for ink on a paper rather than a fill;
+    # the sixth is that grade for the dark paper, where the accent lightens instead.
     accents.each do |name, values|
       lines << "  #{name}: (#{values.fetch('accent')}, #{values.fetch('hover')}, #{values.fetch('light')}, " \
-               "#{values.fetch('ink', ink)}),"
+               "#{values.fetch('ink', ink)}, #{values.fetch('text', values.fetch('light'))}, " \
+               "#{values.fetch('text_dark', values.fetch('accent'))}),"
     end
     lines << ");"
     lines << "$vertical-accent-ink: #{ink};"
