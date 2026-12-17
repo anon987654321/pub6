@@ -2,6 +2,9 @@
 <div class="amber_mannequin" hidden data-controller="mannequin"
      data-mannequin-pause-value="<%= t("home.mannequin.pause") %>"
      data-mannequin-resume-value="<%= t("home.mannequin.resume") %>">
+  <% if authenticated? %>
+    <%= turbo_stream_from "amber:stylist:#{Current.user.id}" %>
+  <% end %>
   <div class="amber_mannequin_stage">
     <canvas aria-hidden="true" data-mannequin-target="canvas"></canvas>
     <div class="swiper amber_mannequin_carousel" data-controller="carousel"
@@ -22,6 +25,9 @@
         <% end %>
       </div>
     </div>
+    <% if authenticated? %>
+      <%= render "home/stylist_look", garments: Amber::HomeLooks.stylist_garments(Current.user, @stylist_recommendation) %>
+    <% end %>
   </div>
   <div class="amber_mannequin_controls">
     <%= tag.button t("home.looks.previous"), type: "button", data: { action: "mannequin#previous" } %>
@@ -30,7 +36,20 @@
     <%= tag.button t("home.looks.next"), type: "button", data: { action: "mannequin#next" } %>
   </div>
   <% if authenticated? %>
-    <%= button_to t("home.mannequin.ask"), invite_master_messages_path(stylist: 1), method: :post, class: "button button_ghost" %>
+    <div class="amber_stylist">
+      <p id="amber-stylist-answer" aria-live="polite"><%= @stylist_recommendation&.reason %></p>
+      <%= form_with url: stylist_messages_path, method: :post do %>
+        <%= label_tag :question, t("home.mannequin.ask"), class: "visually_hidden" %>
+        <%= text_area_tag :question, nil, rows: 2, maxlength: 1993, required: true,
+              placeholder: t("home.mannequin.ask") %>
+        <div>
+          <%= check_box_tag :wardrobe_consent, "1", false, required: true %>
+          <%= label_tag :wardrobe_consent, t("home.mannequin.share_wardrobe") %>
+        </div>
+        <%= submit_tag t("actions.send"), class: "button button_ghost" %>
+      <% end %>
+      <p id="amber-stylist-status" role="status"></p>
+    </div>
   <% else %>
     <%= link_to t("home.mannequin.ask"), root_path(master: 1), class: "button button_ghost" %>
   <% end %>
