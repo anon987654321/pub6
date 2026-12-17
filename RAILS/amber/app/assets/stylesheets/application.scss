@@ -1889,11 +1889,31 @@
   }
 
   .amber_mannequin canvas,
-  .amber_mannequin_carousel {
+  .amber_mannequin_carousel,
+  .amber_stylist_look {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+
+  .amber_mannequin_carousel[hidden],
+  .amber_stylist_look[hidden] {
+    display: none;
+  }
+
+  .amber_stylist {
+    max-width: var(--measure);
+    margin-inline: auto;
+    text-align: start;
+  }
+
+  .amber_stylist textarea {
+    width: 100%;
+  }
+
+  .amber_stylist p {
+    white-space: pre-wrap;
   }
 
   .amber_mannequin canvas {
