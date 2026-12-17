@@ -130,6 +130,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#today-look-title"
+    assert_select ".amber_mannequin_outfit:first-child[aria-label*=\"Linen shirt\"]", 1
     # Cold and snowy, so the assistant reaches for the coat.
     assert_select ".today_look_pick", text: /Wool coat/
     # Saving posts to the same endpoint the dressing room uses.
