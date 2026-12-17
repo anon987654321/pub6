@@ -117,7 +117,7 @@ class TestTerminalBoot < Minitest::Test
     assert_equal 0, launch(input: "/help\n/quit\n")
     assert_match(/\Amaster0: \d+\.\d+\.\d+ \(\h+\); \/help\n/, @output.string)
     assert_includes @output.string, "\npublic % "
-    assert_includes @output.string, "Full list: /help all"
+    assert_includes @output.string, "/help all. Releases and host tools: /help operator"
     refute_includes @output.string, "agent-contracts"
     refute_includes @output.string, "route0"
     refute_includes @output.string, "pub6/MASTER main"

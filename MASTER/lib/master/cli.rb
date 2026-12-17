@@ -23,6 +23,39 @@ module Master
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
         read PATH print one tracked UTF-8 file locally; no model, no changes
+        lint scan explicitly named files, including external build outputs
+        prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
+        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF
+        help operator releases, certificates, models and host tools
+        status show constitution, model, voice and detector state
+        voice render PATH [cli|web] render the original Lysbue WAV off-host
+        voice speech PATH [en|nb] render spoken stdin through the historical house DSP
+        voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
+        /chime play the original Lysbue sound locally
+        dilla render a short local beat and repeat it until Ctrl-C
+        research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
+        research claims FILE inspect a local cumulative evidence register
+        research history [WORDS] recall local public metadata; no network
+        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
+        photo-review PNG PNG ... compare explicitly selected local photographs
+        capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
+        council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
+        probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
+        grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
+        affected test commands the working change most likely touches; not proof
+        web start the authenticated local browser face
+      MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
+      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
+      Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow
+      A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
+      MASTER_YES=1 approves non-destructive commands without asking
+      MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
+      MASTER_COMPACT=0 restores detailed startup and prompt; /status shows details on demand
+    HELP
+
+    # Releases and host tools have their own page; most people never need them.
+    OPERATOR_HELP = <<~HELP
+      usage: master COMMAND, or /COMMAND in a session
         redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness|cutover] [--migrate] follow the clean main release off-host
         dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
@@ -41,49 +74,24 @@ module Master
         deploy cutover --release [--migrate] coordinate changed Rails ingress and relayd
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
-        lint scan explicitly named files, including external build outputs
-        prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
-        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF
-        status show constitution, model, voice and detector state
-        voice render PATH [cli|web] render the original Lysbue WAV off-host
-        voice speech PATH [en|nb] render spoken stdin through the historical house DSP
-        voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
-        /chime play the original Lysbue sound locally
-        dilla render a short local beat and repeat it until Ctrl-C
         agent-contracts --check | --write verify or regenerate native agent instructions
         sandbox [--images] [--json] inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL] local model readiness
-        research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
-        research claims FILE inspect a local cumulative evidence register
-        research history [WORDS] recall local public metadata; no network
         browsers plan|prepare|verify [lightpanda] [obscura] native browser readiness
-        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
-        photo-review PNG PNG ... compare explicitly selected local photographs
-        capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
-        council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
-        probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         completion zsh print native shell completion from the current command registry
         snapshot OUTPUT.tgz [TREE] verify and export committed source off-host
-        grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
-        affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
-        web start the authenticated local browser face
-      MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
-      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
-      Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow
-      A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
-      MASTER_YES=1 approves non-destructive commands without asking
-      MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
-      MASTER_COMPACT=0 restores detailed startup and prompt; /status shows details on demand
     HELP
 
     QUICK_HELP = <<~HELP
-      Talk: type a message; /ask TEXT sends one public message without tools.
-      Read the web: /browse HTTPS_URL, /research SOURCE WORDS
-      Work locally: /work DIRECTORY TASK, /check, /fix
-      Play locally: /dilla loops a rendered beat until Ctrl-C.
-      Session: /status, /tts, /new, /quit. Full list: /help all
+      Type a message to talk. Five commands cover the rest:
+      /check [PATH] finds problems and changes nothing
+      /fix [PATH] repairs them in your files; each change is tested and shown, and nothing is pushed
+      /work DIRECTORY TASK does one task in that folder
+      /status shows the model, voice and unfinished repairs
+      /quit leaves
+      More: /help all. Releases and host tools: /help operator
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
@@ -165,7 +173,7 @@ module Master
       case command
       when nil then repl
       when "status" then terminal_status
-      when "help", "-h", "--help" then show(HELP)
+      when "help", "-h", "--help" then show(paths.first == "operator" ? OPERATOR_HELP : HELP)
       else dispatch_finished(command, paths)
       end
     end
@@ -755,6 +763,7 @@ module Master
       when "/listen" then listen
       when "/help" then show(QUICK_HELP)
       when "/help all", "/help --all" then show(HELP)
+      when "/help operator" then show(OPERATOR_HELP)
       when %r{\A/} then refused("master", "unknown command; see /help all")
       else converse(line)
       end
@@ -964,7 +973,11 @@ module Master
     # what is absent says "not configured" instead of vanishing.
     def boot_ready
       if compact_terminal?
-        Log.out("production", "inference, repair and scans refused", io: @io) if production?
+        if production?
+          Log.out("production", "inference, repair and scans refused", io: @io)
+        elsif lane == "offline"
+          Log.out("model", "none connected; /auth claude connects one, /check works without", io: @io)
+        end
         return
       end
 

@@ -14,7 +14,7 @@ limited by a separate 300-second read timeout.
 ## Terminal
 
 The prompt shows where ordinary text goes: public, local, relay, remote or
-offline. Use /help for common commands, /help all for the full list and
+offline. Use /help for common commands, /help all for the full list, /help operator for releases and
 /status for checkout, routes, repair and last-turn details.
 Set MASTER_COMPACT=0 to see the detailed startup and prompt.
 
