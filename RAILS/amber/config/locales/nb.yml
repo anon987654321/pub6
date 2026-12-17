@@ -108,6 +108,9 @@ nb:
     empty_title: "Ingen varsler ennå"
     empty_body: "Oppdateringer vises her."
   home:
+    mannequin:
+      pause: "Sett bevegelse på pause"
+      resume: "Fortsett bevegelse"
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"
