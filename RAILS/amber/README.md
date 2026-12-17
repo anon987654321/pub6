@@ -231,6 +231,7 @@ All under `app/services/`.
 |---|---|
 | `CapsuleBuilder` | Builds a capsule wardrobe and explains why each item earned its place |
 | `DuplicateDetector` | Groups near-identical garments, ranks them, names a keeper and release candidates |
+| `WearsWellWith` | Nearest neighbours over typed tokens (category, colour, material, season, mood, life phase, occasion), each match naming the fields it shares |
 | `WardrobeGap` | Finds missing categories and connectors; writes `Recommendation` rows |
 | `OutfitCompatibility` | Scores a combination on category balance, color balance, occasion fit |
 | `OutfitGeneration` | Generates outfits from scoped items, layer-aware, biased toward least-worn |
