@@ -1340,7 +1340,7 @@ drumG.connect(graph.drumMeter);
 graph.masterMeter=new Tone.Analyser({type:'waveform',size:256});
 masterG.connect(graph.masterMeter);
 reverbReady=false;
-graph.ready.then(ok=>{if(liveGraph!==graph||Tone.getContext().rawContext!==context)return;reverbReady=ok;applyFX();}).catch(error=>console.error('reverb update:',error));
+graph.ready.then(ok=>{if(liveGraph!==graph)return;reverbReady=ok;if(Tone.getContext().rawContext===context)applyFX();}).catch(error=>console.error('reverb update:',error));
 st_.randomizeFxPending=false;
 applyFX();log("audio0: shared graph ready","k");
 }
@@ -2573,6 +2573,7 @@ $id('progress-wrap').style.display='none';
 }finally{
 if(context&&Tone.getContext()!==context)Tone.setContext(context);
 st_.exporting=false;st_.offlineRendering=false;document.body.inert=false;$id("export").disabled=false;
+if(context&&liveGraph)applyFX();
 if(resume){await startPlayback().catch(reportAudioStartupFailure);}
 }
 }

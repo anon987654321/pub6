@@ -280,3 +280,27 @@ assert(Math.abs(stereo-mono-3.0103)<.01,"stereo energy sum");
 assert(estimateIntegratedLoudness({sampleRate,numberOfChannels:1,getChannelData:()=>new Float32Array(sampleRate)})===null,"silence gated");
 return {loudness:"PASS",mono,stereo};
 `);console.log(JSON.stringify(loudnessTest(assert)));
+
+const readinessSource=extract("graph.ready.then(ok=>","\nst_.randomizeFxPending=false;");
+const exportCleanup=extract("}finally{\nif(context&&Tone.getContext()!==context)","\nif(resume)").slice("}finally{\n".length);
+const reverbTest=new Function("assert",`
+return (async()=>{
+let resolve,applied=0,reverbReady=false;
+const context={},live={rawContext:context},offline={rawContext:{}};
+let current=offline;
+const Tone={getContext:()=>current,setContext:x=>current=x};
+const graph={ready:new Promise(r=>resolve=r)};let liveGraph=graph;
+const st_={exporting:true,offlineRendering:true},document={body:{inert:true}},$id=()=>({disabled:true});
+const applyFX=()=>{assert(!st_.offlineRendering,"no live FX updates during export");applied++;};
+${readinessSource}
+resolve(true);await Promise.resolve();await Promise.resolve();
+assert(reverbReady,"live readiness survives offline context");
+assert.equal(applied,0,"defer live updates during export");
+{const context=live;${exportCleanup}}
+assert.equal(current,live,"restore live context");
+assert.equal(applied,1,"apply deferred readiness after export");
+assert(!st_.offlineRendering,"clear export state");
+return "live reverb readiness during offline export: PASS";
+})();
+`);
+console.log(await reverbTest(assert));
