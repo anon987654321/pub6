@@ -155,6 +155,12 @@ module Postpro
       data = table(:look)
       raise Error, "missing look table" unless data
       space = data.fetch(:dimensions).last == 1 ? :linear : encoding(:look)
+      look_pixel_transform(data, space, curve, gamut)
+    end
+
+    # The per-pixel lambda: sample the look table in HSV space, re-encode and
+    # admit or repair the result against the sRGB gamut policy.
+    def look_pixel_transform(data, space, curve, gamut)
       lambda do |rgb|
         working = self.class.to_prophoto(rgb).map { |v| v.clamp(0.0, 1.0) }
         h, s, v = self.class.rgb_to_hsv(working)

@@ -149,6 +149,28 @@ module Studio
       raise ArgumentError, "promo needs an audio track" if audio.to_s.empty?
 
       width, height = size
+      filters, current = video_filters(segments, width, height, fps, crossfade, look)
+      audio_index = segments.length
+      filters << "[#{audio_index}:a]loudnorm=I=#{format_num(LOUDNESS_TARGET)}:TP=-1.5:LRA=11[aout]"
+      inputs = clip_inputs(segments, fps)
+
+      [
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        *inputs,
+        "-i", audio,
+        "-filter_complex", filters.join(";"),
+        "-map", "[#{current}]", "-map", "[aout]",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-pix_fmt", "yuv420p", "-r", fps.to_s,
+        "-c:a", "aac", "-b:a", "192k",
+        "-movflags", "+faststart", "-shortest",
+        out,
+      ]
+    end
+
+    # Per-segment video chains joined by crossfades; returns the filters and
+    # the label the final map must reference.
+    def video_filters(segments, width, height, fps, crossfade, look)
       filters = []
       labels = []
 
@@ -171,11 +193,11 @@ module Studio
                    ":duration=#{format_num(crossfade)}:offset=#{format_num(offsets[index])}[#{out_label}]"
         current = out_label
       end
+      [filters, current]
+    end
 
-      audio_index = segments.length
-      filters << "[#{audio_index}:a]loudnorm=I=#{format_num(LOUDNESS_TARGET)}:TP=-1.5:LRA=11[aout]"
-
-      inputs = segments.flat_map do |segment|
+    def clip_inputs(segments, fps)
+      segments.flat_map do |segment|
         if segment.fetch(:kind) == "clip"
           # A clip is already motion: no loop, no still duration, just a trim to
           # the length the cut was planned around.
@@ -185,19 +207,6 @@ module Studio
            "-i", segment.fetch(:path)]
         end
       end
-
-      [
-        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-        *inputs,
-        "-i", audio,
-        "-filter_complex", filters.join(";"),
-        "-map", "[#{current}]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-        "-pix_fmt", "yuv420p", "-r", fps.to_s,
-        "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart", "-shortest",
-        out,
-      ]
     end
 
     # Clips lead and stills fill: motion carries the piece, a portrait holds it.
@@ -329,16 +338,7 @@ module Studio
       raise ArgumentError, "segment not found: #{missing.first}" unless missing.empty?
 
       postpro_preset = (postpro || postpro_for(look))&.to_s
-      if postpro_preset
-        expected = (segments.sum { |segment| segment.fetch(:seconds) } * fps).round
-        if expected > MAX_POSTPRO_FRAMES
-          raise ArgumentError,
-                "postpro grades #{expected} frames; the full chain costs about " \
-                "#{POSTPRO_SECONDS_PER_FRAME}s per 1080x1920 frame, so the cut is " \
-                "over the #{MAX_POSTPRO_FRAMES}-frame ceiling. Use a LUT look " \
-                "(dilla_print) for long pieces, or raise the ceiling deliberately."
-        end
-      end
+      admit_postpro_frames!(postpro_preset, segments, fps)
       final = File.expand_path(out)
       cut = postpro_preset ? final.sub(/\.mp4\z/, ".ungraded.mp4") : final
       FileUtils.mkdir_p(File.dirname(final))
@@ -355,6 +355,19 @@ module Studio
       write_sidecar(final, segments:, audio:, look:, size:, fps:, still_seconds:, clip_seconds:,
                     crossfade:, args:, postpro: postpro_preset)
       final
+    end
+
+    def admit_postpro_frames!(postpro_preset, segments, fps)
+      return unless postpro_preset
+
+      expected = (segments.sum { |segment| segment.fetch(:seconds) } * fps).round
+      return if expected <= MAX_POSTPRO_FRAMES
+
+      raise ArgumentError,
+            "postpro grades #{expected} frames; the full chain costs about " \
+            "#{POSTPRO_SECONDS_PER_FRAME}s per 1080x1920 frame, so the cut is " \
+            "over the #{MAX_POSTPRO_FRAMES}-frame ceiling. Use a LUT look " \
+            "(dilla_print) for long pieces, or raise the ceiling deliberately."
     end
 
     # The same per-frame chain a still gets, applied to the finished cut. The

@@ -189,22 +189,26 @@ module Studio
             next
           end
 
-          model = step.fetch("model")
-          uploaded = upload_inputs(client, inputs, subject)
-          budget&.consume!(estimate_step(step))
-          output = client.predict(model, uploaded, timeout: Integer(step["timeout"] || 600))
-          path = File.join(directory, graph_name(step, output))
-          client.download_url(first_url(output), path)
-          File.chmod(0o600, path)
-          outputs[step["id"]] = path
-          records << {
-            "id" => step["id"],
-            "model" => model,
-            "inputs" => step["inputs"].select { |name, _| RECORDABLE.include?(name) },
-            "output" => File.basename(path)
-          }
+          records << run_remote_step(client, step, inputs, subject, directory, outputs, budget)
         end
         { "path" => outputs.values.last, "steps" => records, "outputs" => outputs }
+      end
+
+      def run_remote_step(client, step, inputs, subject, directory, outputs, budget)
+        model = step.fetch("model")
+        uploaded = upload_inputs(client, inputs, subject)
+        budget&.consume!(estimate_step(step))
+        output = client.predict(model, uploaded, timeout: Integer(step["timeout"] || 600))
+        path = File.join(directory, graph_name(step, output))
+        client.download_url(first_url(output), path)
+        File.chmod(0o600, path)
+        outputs[step["id"]] = path
+        {
+          "id" => step["id"],
+          "model" => model,
+          "inputs" => step["inputs"].select { |name, _| RECORDABLE.include?(name) },
+          "output" => File.basename(path)
+        }
       end
 
       # A ceiling cannot bound a step whose price nobody knows. Refuse before the

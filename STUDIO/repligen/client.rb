@@ -220,30 +220,13 @@ module Studio
           version: nil,
           subject:
         )
-          subject_name = subject.to_s
-          raise ArgumentError, "subject must be a simple directory name" unless
-            subject_name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/)
-          subject_directory = File.join(File.expand_path("../selfie/lora", __dir__), subject_name)
-          Studio::Lora::Consent.require!(subject: subject_name, subject_directory:, action: :training)
+          subject_name, subject_directory = training_subject!(subject)
 
           timeout = operation_timeout!(timeout, "training timeout")
           photos_zip_url = training_zip_url!(photos_zip_url)
-          standards = TRAINING_STANDARDS.fetch("replicate")
-          expected_steps = TRAINING_STANDARDS.dig("subject_overrides", subject_name, "training_steps") ||
-                           standards.fetch("training_steps")
-          trigger_word = training_trigger_for_subject(subject_directory, trigger_word)
-          training_steps = expected_steps if training_steps.nil?
-          lora_type = standards.fetch("lora_type") if lora_type.nil?
-          seed = standards.fetch("seed") if seed.nil?
-          raise ArgumentError, "training_steps must match the shared standard (#{expected_steps})" unless training_steps == expected_steps
-          raise ArgumentError, "lora_type must be #{standards.fetch("lora_type").inspect}" unless lora_type == standards.fetch("lora_type")
-          raise ArgumentError, "seed must match the shared standard (#{standards.fetch("seed")})" unless seed == standards.fetch("seed")
-          positive_integer!(training_steps, "training_steps")
-          positive_integer!(seed, "seed")
-          raise ArgumentError, "wait must be true or false" unless wait == true || wait == false
-          trainer_pin = trainer_version
-          requested_trainer = resource_id!(version || trainer_pin, "trainer version")
-          raise ArgumentError, "trainer version must match the shared immutable standard" unless requested_trainer == trainer_pin
+          trigger_word, training_steps, lora_type, seed =
+            training_standards!(subject_name, subject_directory, trigger_word, training_steps, lora_type, seed)
+          trainer_pin = training_pin!(version, wait)
 
           owner, model_name, pinned = model_reference!(destination)
           raise ArgumentError, "training destination must be owner/model without a version" if pinned
@@ -264,6 +247,41 @@ module Studio
 
           training = post(trainings_uri, body)
           wait ? wait_for_training(training["id"], timeout:) : training
+        end
+
+        # The LoRA subject is a simple directory name whose consent boundary is
+        # enforced before any provider contact.
+        def training_subject!(subject)
+          subject_name = subject.to_s
+          raise ArgumentError, "subject must be a simple directory name" unless
+            subject_name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/)
+          subject_directory = File.join(File.expand_path("../selfie/lora", __dir__), subject_name)
+          Studio::Lora::Consent.require!(subject: subject_name, subject_directory:, action: :training)
+          [subject_name, subject_directory]
+        end
+
+        def training_standards!(subject_name, subject_directory, trigger_word, training_steps, lora_type, seed)
+          standards = TRAINING_STANDARDS.fetch("replicate")
+          expected_steps = TRAINING_STANDARDS.dig("subject_overrides", subject_name, "training_steps") ||
+                           standards.fetch("training_steps")
+          trigger_word = training_trigger_for_subject(subject_directory, trigger_word)
+          training_steps = expected_steps if training_steps.nil?
+          lora_type = standards.fetch("lora_type") if lora_type.nil?
+          seed = standards.fetch("seed") if seed.nil?
+          raise ArgumentError, "training_steps must match the shared standard (#{expected_steps})" unless training_steps == expected_steps
+          raise ArgumentError, "lora_type must be #{standards.fetch("lora_type").inspect}" unless lora_type == standards.fetch("lora_type")
+          raise ArgumentError, "seed must match the shared standard (#{standards.fetch("seed")})" unless seed == standards.fetch("seed")
+          positive_integer!(training_steps, "training_steps")
+          positive_integer!(seed, "seed")
+          [trigger_word, training_steps, lora_type, seed]
+        end
+
+        def training_pin!(version, wait)
+          raise ArgumentError, "wait must be true or false" unless wait == true || wait == false
+          trainer_pin = trainer_version
+          requested_trainer = resource_id!(version || trainer_pin, "trainer version")
+          raise ArgumentError, "trainer version must match the shared immutable standard" unless requested_trainer == trainer_pin
+          trainer_pin
         end
 
         def training_trigger_for_subject(directory, supplied)

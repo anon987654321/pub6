@@ -128,6 +128,32 @@ module Studio
       def write(words, film: true, duration: 5, output_stem: nil, grade_seed: nil, preset: nil, compiled: false,
                 prediction_budget: nil, chain_presets: [], discard_raw: false, chain: nil, seed: nil)
         lint_prompt!(words)
+        grade_seed = admit_picture_arguments!(preset, chain_presets, grade_seed)
+        preset, chain_presets = Studio::Lora::Craft.development(chain:, preset:, chain_presets:)
+        validate_model!
+        if film
+          validate_film_model!
+          film_resolution if film_engine == "minimax/h3-lite"
+        end
+        reset_capture_state!(compiled, prediction_budget)
+        stamp = Time.now.utc.strftime("%Y%m%dT%H%M%S%6N")
+        default_stem = preset ? "#{@subject}_selfie_shot" : @subject
+        stem = [safe_stem(output_stem || default_stem), stamp, SecureRandom.hex(3)].join("_")
+        grade_seed ||= SecureRandom.random_number(2_147_483_647) if preset
+        still = render_still(words, stem, grade_seed:, preset:, chain:, seed:)
+        still, intermediates = grade_chain(still, chain_presets, grade_seed)
+        result = { "still" => still, "intermediates" => intermediates }
+        result["capture"] = @capture_receipt if @capture_receipt
+        discard_raw_renders(result) if discard_raw
+        @compiled_capture = false
+        result["clip"] = render_film(words, still, stem, duration) if film
+        result
+      ensure
+        @compiled_capture = false
+        @prediction_budget = nil
+      end
+
+      def admit_picture_arguments!(preset, chain_presets, grade_seed)
         if preset && !Studio::Lora::Craft::LABORATORY.include?(preset)
           raise ArgumentError, "unknown laboratory preset"
         end
@@ -138,41 +164,27 @@ module Studio
           grade_seed = Integer(grade_seed)
           raise ArgumentError, "grade seed out of range" unless grade_seed.between?(0, 2_147_483_647)
         end
-        preset, chain_presets = Studio::Lora::Craft.development(
-          chain:, preset:, chain_presets:
-        )
-        validate_model!
-        if film
-          validate_film_model!
-          film_resolution if film_engine == "minimax/h3-lite"
-        end
+        grade_seed
+      end
+
+      def reset_capture_state!(compiled, prediction_budget)
         FileUtils.mkdir_p(@directory)
-        stamp = Time.now.utc.strftime("%Y%m%dT%H%M%S%6N")
-        default_stem = preset ? "#{@subject}_selfie_shot" : @subject
-        stem = [safe_stem(output_stem || default_stem), stamp, SecureRandom.hex(3)].join("_")
         @compiled_capture = compiled
         @prediction_budget = prediction_budget
         @capture_receipt = nil
         @last_capture_model = @last_capture_input = nil
         @chain_steps = nil
         @chain_intermediates = []
-        grade_seed ||= SecureRandom.random_number(2_147_483_647) if preset
-        still = render_still(words, stem, grade_seed:, preset:, chain:, seed:)
+      end
+
+      def grade_chain(still, chain_presets, grade_seed)
         intermediates = Array(@chain_intermediates)
         Array(chain_presets).each do |extra|
           intermediates << still
           still = grade_named(still, extra, seed: grade_seed)
           File.chmod(0o600, still)
         end
-        result = { "still" => still, "intermediates" => intermediates }
-        result["capture"] = @capture_receipt if @capture_receipt
-        discard_raw_renders(result) if discard_raw
-        @compiled_capture = false
-        result["clip"] = render_film(words, still, stem, duration) if film
-        result
-      ensure
-        @compiled_capture = false
-        @prediction_budget = nil
+        [still, intermediates]
       end
 
       # Explicit structured shots use the same inference and consent boundary
@@ -215,14 +227,7 @@ module Studio
         model = engine
         lora = @lora_only || model == "$subject_lora"
         model = still_model if model == "$subject_lora"
-        if lora
-          raise "merethe: ambiguous legacy wenche-flux model; verify training provenance before use" if @subject == "merethe" && model.split(":").first.end_with?("/wenche-flux")
-          reviewed_version = subject_env["LIKELINESS_REVIEWED_VERSION"].to_s.strip
-          unless @allow_unreviewed_likeness && candidate_review_directory?
-            raise "LoRA likeness is not approved for #{@subject}: set LIKELINESS_REVIEWED_VERSION after full-size holdout review" unless reviewed_version == model
-            verify_lora_approval!
-          end
-        end
+        admit_likeness!(model, lora) if lora
         return model if @validated_still_model == model
 
         if reference_engine?(engine) && !references_available?
@@ -246,6 +251,15 @@ module Studio
         @validated_still_inputs = names.freeze
         @validated_still_model = model
         model
+      end
+
+      def admit_likeness!(model, lora)
+        raise "merethe: ambiguous legacy wenche-flux model; verify training provenance before use" if @subject == "merethe" && model.split(":").first.end_with?("/wenche-flux")
+        reviewed_version = subject_env["LIKELINESS_REVIEWED_VERSION"].to_s.strip
+        unless @allow_unreviewed_likeness && candidate_review_directory?
+          raise "LoRA likeness is not approved for #{@subject}: set LIKELINESS_REVIEWED_VERSION after full-size holdout review" unless reviewed_version == model
+          verify_lora_approval!
+        end
       end
 
       def lora_configured?

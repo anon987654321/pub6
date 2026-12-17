@@ -240,6 +240,32 @@ module Studio
     def publish_prepared_artifacts!(staged_dataset:, staged_zip:, staging_root:,
                                        dataset_path: DATASET_ROOT, zip_path: ZIP_PATH,
                                        archive_root_parent: CACHE_ROOT)
+      admit_prepared_targets!(staged_dataset, staged_zip, dataset_path, zip_path)
+
+      archive_root = nil
+      archived = {}
+      published = []
+      begin
+        archive_root, archived = archive_previous_pair!(dataset_path, zip_path, archive_root_parent)
+        File.rename(staged_dataset, dataset_path)
+        published << dataset_path
+        File.chmod(0o700, dataset_path)
+        File.rename(staged_zip, zip_path)
+        published << zip_path
+        File.chmod(0o600, zip_path)
+      rescue StandardError => error
+        raise Error, publication_details(archive_root, archived, published, staged_dataset, staged_zip, error)
+      end
+
+      {
+        "dataset_path" => dataset_path,
+        "zip_path" => zip_path,
+        "archive_root" => archive_root,
+        "archived" => archived
+      }
+    end
+
+    def admit_prepared_targets!(staged_dataset, staged_zip, dataset_path, zip_path)
       unless File.directory?(staged_dataset) && !File.symlink?(staged_dataset) &&
              File.file?(staged_zip) && !File.symlink?(staged_zip) && File.size(staged_zip).positive?
         raise Error, "staged dataset and non-empty training ZIP are required"
@@ -254,52 +280,38 @@ module Studio
       if File.exist?(zip_path) && !File.file?(zip_path)
         raise Error, "existing training ZIP path is not a regular file"
       end
+    end
 
-      archive_root = nil
+    def archive_previous_pair!(dataset_path, zip_path, archive_root_parent)
       archived = {}
-      published = []
-      begin
-        if File.exist?(dataset_path) || File.exist?(zip_path)
-          raise Error, "archive parent must already exist" unless File.directory?(archive_root_parent) && !File.symlink?(archive_root_parent)
+      return [nil, archived] unless File.exist?(dataset_path) || File.exist?(zip_path)
 
-          archive_root = Dir.mktmpdir("prepared-archive-", archive_root_parent)
-          if File.exist?(dataset_path)
-            archived_dataset = File.join(archive_root, "dataset")
-            File.rename(dataset_path, archived_dataset)
-            archived["dataset"] = archived_dataset
-          end
-          if File.exist?(zip_path)
-            archived_zip = File.join(archive_root, "merethe_training.zip")
-            File.rename(zip_path, archived_zip)
-            archived["zip"] = archived_zip
-          end
-        end
+      raise Error, "archive parent must already exist" unless File.directory?(archive_root_parent) && !File.symlink?(archive_root_parent)
 
-        File.rename(staged_dataset, dataset_path)
-        published << dataset_path
-        File.chmod(0o700, dataset_path)
-        File.rename(staged_zip, zip_path)
-        published << zip_path
-        File.chmod(0o600, zip_path)
-      rescue StandardError => error
-        retained = (archived.values + published + [staged_dataset, staged_zip]).select do |path|
-          File.exist?(path) || File.symlink?(path)
-        end
-        details = [
-          "publication incomplete; no prepared assets were deleted",
-          "archive=#{archive_root || "none"}",
-          "retained=#{retained.join(", ")}",
-          "cause=#{error.class}: #{error.message}"
-        ].join("; ")
-        raise Error, details
+      archive_root = Dir.mktmpdir("prepared-archive-", archive_root_parent)
+      if File.exist?(dataset_path)
+        archived_dataset = File.join(archive_root, "dataset")
+        File.rename(dataset_path, archived_dataset)
+        archived["dataset"] = archived_dataset
       end
+      if File.exist?(zip_path)
+        archived_zip = File.join(archive_root, "merethe_training.zip")
+        File.rename(zip_path, archived_zip)
+        archived["zip"] = archived_zip
+      end
+      [archive_root, archived]
+    end
 
-      {
-        "dataset_path" => dataset_path,
-        "zip_path" => zip_path,
-        "archive_root" => archive_root,
-        "archived" => archived
-      }
+    def publication_details(archive_root, archived, published, staged_dataset, staged_zip, error)
+      retained = (archived.values + published + [staged_dataset, staged_zip]).select do |path|
+        File.exist?(path) || File.symlink?(path)
+      end
+      [
+        "publication incomplete; no prepared assets were deleted",
+        "archive=#{archive_root || "none"}",
+        "retained=#{retained.join(", ")}",
+        "cause=#{error.class}: #{error.message}"
+      ].join("; ")
     end
 
     def migrate_legacy_local_data!

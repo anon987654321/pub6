@@ -219,65 +219,58 @@ module Dilla
 
   def apply_subcommand_mode(opts, args)
     case args.first
-    when "reference"
-      opts.mode = :reference
-      args.shift
-      opts.source = args.shift or abort "dilla reference: provide a YouTube URL or local audio file"
-    when "concrete"
-      opts.mode = :concrete
-      args.shift
-    when "industrial-techno"
-      opts.mode = :industrial_techno
-      args.shift
-    when "audit"
-      opts.mode = :audit
-      args.shift
-      opts.source = args.shift or abort "audit: provide the rendered WAV path"
-    when "battle"
-      opts.mode = :battle
-      args.shift
-      opts.extra["paths"] = args.dup
-      args.clear
-    when "compare"
-      opts.mode = :compare
-      args.shift
-      opts.extra["paths"] = args.dup
-      args.clear
+    when "reference" then apply_source_subcommand(opts, args, :reference, "dilla reference: provide a YouTube URL or local audio file")
+    when "concrete" then apply_mode_subcommand(opts, args, :concrete)
+    when "industrial-techno" then apply_mode_subcommand(opts, args, :industrial_techno)
+    when "audit" then apply_source_subcommand(opts, args, :audit, "audit: provide the rendered WAV path")
+    when "battle" then apply_paths_subcommand(opts, args, :battle)
+    when "compare" then apply_paths_subcommand(opts, args, :compare)
     end
+  end
+
+  def apply_source_subcommand(opts, args, mode, message)
+    opts.mode = mode
+    args.shift
+    opts.source = args.shift or abort message
+  end
+
+  def apply_mode_subcommand(opts, args, mode)
+    opts.mode = mode
+    args.shift
+  end
+
+  def apply_paths_subcommand(opts, args, mode)
+    opts.mode = mode
+    args.shift
+    opts.extra["paths"] = args.dup
+    args.clear
   end
 
   def apply_query_mode(opts, args)
     first = args.first
     case first
-    when "review"
-      opts.mode = :review
-      args.shift
-      opts.source = args.shift or abort "review: provide a rendered WAV"
-    when "reproduce"
-      opts.mode = :reproduce
-      args.shift
-      opts.source = args.shift or abort "reproduce: provide the original .provenance.json path"
-    when "output-path"
-      opts.mode = :output_path
-      args.shift
-      opts.source = args.shift or abort "output-path: name dilla-render-directory or reference-root"
-      # MASTER's contract appends the query time after the kind
-      # (Contracts::Studio.output_path). Thread it into the path
-      # authority, which scopes the default render root one folder per UTC
-      # day -- the date the output-path contract test pins. The timestamp
-      # stays optional: a bare query keeps the flat default directory.
-      if args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
-        opts.output_at = Time.iso8601(args.shift)
-      end
-    when "mirror"
-      opts.mode = :mirror
-      args.shift
-    when "demo-each"
-      opts.mode = :demo_each
-      args.shift
+    when "review" then apply_source_subcommand(opts, args, :review, "review: provide a rendered WAV")
+    when "reproduce" then apply_source_subcommand(opts, args, :reproduce, "reproduce: provide the original .provenance.json path")
+    when "output-path" then apply_output_path_query(opts, args)
+    when "mirror" then apply_mode_subcommand(opts, args, :mirror)
+    when "demo-each" then apply_mode_subcommand(opts, args, :demo_each)
     when "--help", "-h", nil
       opts.mode = (first == "--help" || first == "-h") ? :help : :showcase
       args.shift if first
+    end
+  end
+
+  def apply_output_path_query(opts, args)
+    opts.mode = :output_path
+    args.shift
+    opts.source = args.shift or abort "output-path: name dilla-render-directory or reference-root"
+    # MASTER's contract appends the query time after the kind
+    # (Contracts::Studio.output_path). Thread it into the path
+    # authority, which scopes the default render root one folder per UTC
+    # day -- the date the output-path contract test pins. The timestamp
+    # stays optional: a bare query keeps the flat default directory.
+    if args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
+      opts.output_at = Time.iso8601(args.shift)
     end
   end
 
@@ -2023,22 +2016,34 @@ module Dilla
       out.length.times do |i|
         seconds = i.to_f / SAMPLE_RATE
         if (i % 32).zero?
-          frequency = seconds < glide ? origin * (target / origin)**(seconds / glide) : target
-          frequency *= 2.0**(@voice.fetch("sway", 0).to_f * Math.sin(2.0 * Math::PI * @voice.fetch("swayRate", 0).to_f * seconds) / 1200.0)
-          cutoff = filter_cutoff(target, vel, seconds)
-          coefficients = stages.map { |stage| lowpass_coefficients(cutoff, stage[0]) }
+          frequency, coefficients = control_update(target, origin, glide, seconds, vel, stages)
         end
         sample = Math.tanh(oscillator_sum(layers, frequency) * drive) / Math.tanh(drive)
-        stages.each_with_index do |stage, n|
-          b0, b1, a1, a2 = coefficients[n]
-          filtered = b0 * sample + stage[1]
-          stage[1] = b1 * sample - a1 * filtered + stage[2]
-          stage[2] = b0 * sample - a2 * filtered
-          sample = filtered
-        end
+        sample = filter_chain(stages, coefficients, sample)
         out[i] = sample * amp_envelope(seconds, dur_s, release) * vel * @voice.fetch("level").to_f
       end
       out
+    end
+
+    # The control-rate phase runs every 32 samples: glide/sway pitch and the
+    # per-stage lowpass coefficients are re-derived from the current velocity.
+    def control_update(target, origin, glide, seconds, vel, stages)
+      frequency = seconds < glide ? origin * (target / origin)**(seconds / glide) : target
+      frequency *= 2.0**(@voice.fetch("sway", 0).to_f * Math.sin(2.0 * Math::PI * @voice.fetch("swayRate", 0).to_f * seconds) / 1200.0)
+      cutoff = filter_cutoff(target, vel, seconds)
+      coefficients = stages.map { |stage| lowpass_coefficients(cutoff, stage[0]) }
+      [frequency, coefficients]
+    end
+
+    def filter_chain(stages, coefficients, sample)
+      stages.each_with_index do |stage, n|
+        b0, b1, a1, a2 = coefficients[n]
+        filtered = b0 * sample + stage[1]
+        stage[1] = b1 * sample - a1 * filtered + stage[2]
+        stage[2] = b0 * sample - a2 * filtered
+        sample = filtered
+      end
+      sample
     end
 
     def oscillator_sum(layers, frequency)
@@ -3555,17 +3560,9 @@ module Dilla
   def render_drum_events!(mixer, events, drum_kit, kit)
     blasts = nil
     events.fetch(:drum).each do |ev|
-      samples = case ev.lane
-                when :kick then drum_kit.kick(ev.vel)
-                when :snare, :ghost then drum_kit.snare(ev.vel)
-                when :hats then drum_kit.hat(ev.vel)
-                when :open_hat then drum_kit.hat(ev.vel, open: true)
-                when :ride then drum_kit.ride(ev.vel)
-                when :perc then drum_kit.perc(ev.vel)
-                when :soulclap then drum_kit.soulclap(ev.vel)
-                when *industrial_voices.keys then industrial_voice(ev)
-                else next
-                end
+      samples = drum_lane_samples(ev, drum_kit)
+      next unless samples
+
       pan = pan_for_lane(ev.lane, kit)
       offset = (ev.time * SAMPLE_RATE).round
       mixer.bus(:drums).add_mono!(offset, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
@@ -3575,6 +3572,23 @@ module Dilla
       end
     end
     plate_into!(blasts, mixer.bus(:drums), 0.65) if blasts
+    render_sub_events!(mixer, events, drum_kit)
+  end
+
+  def drum_lane_samples(ev, drum_kit)
+    case ev.lane
+    when :kick then drum_kit.kick(ev.vel)
+    when :snare, :ghost then drum_kit.snare(ev.vel)
+    when :hats then drum_kit.hat(ev.vel)
+    when :open_hat then drum_kit.hat(ev.vel, open: true)
+    when :ride then drum_kit.ride(ev.vel)
+    when :perc then drum_kit.perc(ev.vel)
+    when :soulclap then drum_kit.soulclap(ev.vel)
+    when *industrial_voices.keys then industrial_voice(ev)
+    end
+  end
+
+  def render_sub_events!(mixer, events, drum_kit)
     events.fetch(:drum).each do |ev|
       next unless ev.lane == :kick
 
@@ -4409,86 +4423,105 @@ module Dilla
     base, opts, plan, performer, wav_path, session, quality, seed: nil, midi_path: nil, mp3_path: nil
   )
     sample_source = opts.sample_loop || ENV["SAMPLE_LOOP"]
-    sample_record = if sample_source.to_s.empty?
-                      { "status" => "not_used" }
-                    else
-                      sample_path = File.expand_path(sample_source.to_s)
-                      if File.file?(sample_path) && !File.symlink?(sample_path)
-                        {
-                          "status" => "present",
-                          "path" => sample_path,
-                          "bytes" => File.size(sample_path),
-                          "sha256" => Digest::SHA256.file(sample_path).hexdigest
-                        }
-                      else
-                        { "status" => "unavailable", "path" => sample_path }
-                      end
-                    end
-    theory_path = File.join(DATA_DIR, "music_theory.json")
-    engine_sources = [
-      SCRIPT_PATH,
-      File.join(ENGINE_ROOT, "analog_core.rb"),
-      *Dir[File.join(DATA_DIR, "*.json")].sort
-    ].uniq
     data = {
       "engine" => "dilla", "version" => VERSION,
       "created_at" => Time.now.utc.iso8601,
       "ruby" => RUBY_VERSION,
       "ruby_engine" => RUBY_ENGINE,
       "ruby_platform" => RUBY_PLATFORM,
-      "execution" => {
-        "mode" => opts.mode.to_s,
-        "style" => opts.style.to_s,
-        "renderer_path" => SCRIPT_PATH,
-        "renderer_sha256" => Digest::SHA256.file(SCRIPT_PATH).hexdigest,
-        "music_theory_path" => theory_path,
-        "music_theory_sha256" => Digest::SHA256.file(theory_path).hexdigest,
-        "engine_sources" => engine_sources.to_h do |source_path|
-          [source_path.delete_prefix("#{ENGINE_ROOT}/"), {
-            "path" => source_path,
-            "sha256" => Digest::SHA256.file(source_path).hexdigest
-          }]
-        end
-      },
+      "execution" => execution_record(opts),
       "seed" => seed || opts.seed || "random",
       "performer" => performer["id"],
-      "source" => {
-        "progression_id" => plan[:progression]["id"],
-        "progression_tier" => plan[:progression]["source"] || "engine",
-        "sample_rights_status" => sample_source.to_s.empty? ? "not_used" : "operator_attestation_required",
-        "sample" => sample_record
-      },
+      "source" => source_record(opts, plan, sample_source, sample_record(sample_source)),
       "human_acceptance" => {
         "listening" => "not_reviewed",
         "reviewer" => nil,
         "reviewed_at" => nil
       },
-      "flags" => {
-        "out" => opts.out, "progression" => opts.progression, "drums" => opts.drums,
-        "midi" => opts.midi, "midi_out" => opts.midi_out, "mp3" => opts.mp3,
-        "video" => opts.video, "foley" => opts.foley,
-        "profile" => opts.profile, "groove" => opts.groove, "bpm" => opts.bpm, "bars" => opts.bars, "form" => opts.form,
-        "kit" => opts.kit, "voice" => opts.voice, "rig" => opts.rig, "sonitex" => opts.sonitex,
-        "sonitex_instances" => opts.sonitex_instances, "vcs" => opts.vcs,
-        "drum_balance" => opts.drum_balance, "chord_balance" => opts.chord_balance,
-        "sample_loop" => sample_source,
-        "sample_vol" => opts.sample_vol || ENV["SAMPLE_LOOP_VOL"],
-        "sample_weight" => opts.sample_weight || ENV["SAMPLE_LOOP_WEIGHT"],
-        "sample_slices" => opts.sample_slices
-      },
+      "flags" => flags_record(opts, sample_source),
       "render" => {
         "wav" => wav_path, "duration_s" => quality["duration_s"], "lufs" => quality["lufs_estimate"],
         "bytes" => File.size(wav_path), "sha256" => Digest::SHA256.file(wav_path).hexdigest
       },
-      "files" => {
-        "quality" => artifact_record("#{base}.quality.json"),
-        "session" => artifact_record("#{base}.session.json"),
-        "midi" => artifact_record(midi_path),
-        "mp3" => artifact_record(mp3_path)
-      }.compact
+      "files" => artifact_files(base, midi_path, mp3_path)
     }
     Dilla.atomic_write("#{base}.provenance.json", JSON.pretty_generate(data))
     data
+  end
+
+  def artifact_files(base, midi_path, mp3_path)
+    {
+      "quality" => artifact_record("#{base}.quality.json"),
+      "session" => artifact_record("#{base}.session.json"),
+      "midi" => artifact_record(midi_path),
+      "mp3" => artifact_record(mp3_path)
+    }.compact
+  end
+
+  def sample_record(sample_source)
+    if sample_source.to_s.empty?
+      { "status" => "not_used" }
+    else
+      sample_path = File.expand_path(sample_source.to_s)
+      if File.file?(sample_path) && !File.symlink?(sample_path)
+        {
+          "status" => "present",
+          "path" => sample_path,
+          "bytes" => File.size(sample_path),
+          "sha256" => Digest::SHA256.file(sample_path).hexdigest
+        }
+      else
+        { "status" => "unavailable", "path" => sample_path }
+      end
+    end
+  end
+
+  def execution_record(opts)
+    theory_path = File.join(DATA_DIR, "music_theory.json")
+    engine_sources = [
+      SCRIPT_PATH,
+      File.join(ENGINE_ROOT, "analog_core.rb"),
+      *Dir[File.join(DATA_DIR, "*.json")].sort
+    ].uniq
+    {
+      "mode" => opts.mode.to_s,
+      "style" => opts.style.to_s,
+      "renderer_path" => SCRIPT_PATH,
+      "renderer_sha256" => Digest::SHA256.file(SCRIPT_PATH).hexdigest,
+      "music_theory_path" => theory_path,
+      "music_theory_sha256" => Digest::SHA256.file(theory_path).hexdigest,
+      "engine_sources" => engine_sources.to_h do |source_path|
+        [source_path.delete_prefix("#{ENGINE_ROOT}/"), {
+          "path" => source_path,
+          "sha256" => Digest::SHA256.file(source_path).hexdigest
+        }]
+      end
+    }
+  end
+
+  def source_record(opts, plan, sample_source, sample_record)
+    {
+      "progression_id" => plan[:progression]["id"],
+      "progression_tier" => plan[:progression]["source"] || "engine",
+      "sample_rights_status" => sample_source.to_s.empty? ? "not_used" : "operator_attestation_required",
+      "sample" => sample_record
+    }
+  end
+
+  def flags_record(opts, sample_source)
+    {
+      "out" => opts.out, "progression" => opts.progression, "drums" => opts.drums,
+      "midi" => opts.midi, "midi_out" => opts.midi_out, "mp3" => opts.mp3,
+      "video" => opts.video, "foley" => opts.foley,
+      "profile" => opts.profile, "groove" => opts.groove, "bpm" => opts.bpm, "bars" => opts.bars, "form" => opts.form,
+      "kit" => opts.kit, "voice" => opts.voice, "rig" => opts.rig, "sonitex" => opts.sonitex,
+      "sonitex_instances" => opts.sonitex_instances, "vcs" => opts.vcs,
+      "drum_balance" => opts.drum_balance, "chord_balance" => opts.chord_balance,
+      "sample_loop" => sample_source,
+      "sample_vol" => opts.sample_vol || ENV["SAMPLE_LOOP_VOL"],
+      "sample_weight" => opts.sample_weight || ENV["SAMPLE_LOOP_WEIGHT"],
+      "sample_slices" => opts.sample_slices
+    }
   end
 
   # Re-render only the lossless WAV master from a pinned provenance record.
@@ -4929,33 +4962,37 @@ module Dilla
       breakdown = bars >= 16 && position.between?(48, 63)
       outro = bars >= 16 && position >= 112
       full = position >= 16 && !breakdown && !outro
-      phrase = bar % 8
-      16.times do |step|
-        tick = bar * 16 + step
-        at = tick * step_s
-        add = ->(lane, midi, vel, dur = 0.0, offset = 0.0) do
-          events << Event.new([at + offset, 0.0].max, dur, lane, midi, vel, nil)
-        end
-        add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
-        hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
-        add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.004) if hat.positive?
-        add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
-        add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.006) if (full || position.between?(4, 15)) && [4, 12].include?(step)
-        bass = { 2 => 41, 6 => 41, 8 => 44, 10 => 41, 14 => (phrase == 7 ? 48 : 39) }[step]
-        add.call(:bass, bass, 0.7, step_s * 0.72) if bass && !breakdown
-        motif = CONCRETE_MOTIF[step]
-        motif = [56, 65] if step == 5 && phrase >= 4
-        motif = [55, 63] if step == 13 && phrase % 4 == 3
-        motif = [60, 67] if step == 15 && phrase == 7
-        if motif && !outro && (!breakdown || [1, 13].include?(step))
-          motif.each { |note| add.call(:melody, note, 0.45, step_s * (breakdown ? 2.2 : 0.65)) }
-        end
-        if step.zero? && (full || breakdown)
-          (phrase >= 4 ? [68, 72, 79] : [65, 72, 75]).each { |note| add.call(:chords, note, 0.20, step_s * 12) }
-        end
-      end
+      concrete_bar_events(events, bar, position, breakdown, outro, full, step_s, rng)
     end
     events.sort_by(&:time)
+  end
+
+  def concrete_bar_events(events, bar, position, breakdown, outro, full, step_s, rng)
+    phrase = bar % 8
+    16.times do |step|
+      tick = bar * 16 + step
+      at = tick * step_s
+      add = ->(lane, midi, vel, dur = 0.0, offset = 0.0) do
+        events << Event.new([at + offset, 0.0].max, dur, lane, midi, vel, nil)
+      end
+      add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
+      hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
+      add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.004) if hat.positive?
+      add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
+      add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.006) if (full || position.between?(4, 15)) && [4, 12].include?(step)
+      bass = { 2 => 41, 6 => 41, 8 => 44, 10 => 41, 14 => (phrase == 7 ? 48 : 39) }[step]
+      add.call(:bass, bass, 0.7, step_s * 0.72) if bass && !breakdown
+      motif = CONCRETE_MOTIF[step]
+      motif = [56, 65] if step == 5 && phrase >= 4
+      motif = [55, 63] if step == 13 && phrase % 4 == 3
+      motif = [60, 67] if step == 15 && phrase == 7
+      if motif && !outro && (!breakdown || [1, 13].include?(step))
+        motif.each { |note| add.call(:melody, note, 0.45, step_s * (breakdown ? 2.2 : 0.65)) }
+      end
+      if step.zero? && (full || breakdown)
+        (phrase >= 4 ? [68, 72, 79] : [65, 72, 75]).each { |note| add.call(:chords, note, 0.20, step_s * 12) }
+      end
+    end
   end
 
   def concrete_kick
@@ -5000,30 +5037,47 @@ module Dilla
     events.each do |ev|
       lane = ev.lane
       bus = %i[bass melody chords].include?(lane) ? lane : :drums
-      samples = case lane
-                when :kick then kick
-                when :hat, :open_hat then drum.hat(ev.vel, open: lane == :open_hat)
-                when :snare then drum.snare(ev.vel)
-                else concrete_tone(ev)
-                end
-      offset = (ev.time * SAMPLE_RATE).round
-      mixer.bus(bus).add_mono!(offset, samples, lane == :hat ? 0.76 : 1.0, lane == :hat ? 1.0 : 1.0)
-      # Rumble is derived from the kick tail rather than another oscillator.
-      if lane == :kick
-        tail = kick.drop((0.08 * SAMPLE_RATE).round)
-        mixer.bus(:sub).add_mono!(offset + (60.0 / bpm * 0.32 * SAMPLE_RATE).round, tail, 0.7, 0.7)
-      elsif lane == :melody
-        delay = (45.0 / bpm * SAMPLE_RATE).round
-        mixer.bus(:melody).add_mono!(offset + delay, samples, 0.15, 0.30)
-        mixer.bus(:melody).add_mono!(offset + delay * 2, samples, 0.13, 0.07)
-      end
+      samples = concrete_lane_samples(ev, lane, kick, drum)
+      render_concrete_event!(mixer, ev, lane, bus, samples, kick, bpm)
     end
+    mix = concrete_master_chain!(mixer, events)
+    concrete_outputs(opts, mix, mixer, duration, bpm, bars, rng)
+  end
+
+  def concrete_lane_samples(ev, lane, kick, drum)
+    case lane
+    when :kick then kick
+    when :hat, :open_hat then drum.hat(ev.vel, open: lane == :open_hat)
+    when :snare then drum.snare(ev.vel)
+    else concrete_tone(ev)
+    end
+  end
+
+  def render_concrete_event!(mixer, ev, lane, bus, samples, kick, bpm)
+    offset = (ev.time * SAMPLE_RATE).round
+    mixer.bus(bus).add_mono!(offset, samples, lane == :hat ? 0.76 : 1.0, lane == :hat ? 1.0 : 1.0)
+    # Rumble is derived from the kick tail rather than another oscillator.
+    if lane == :kick
+      tail = kick.drop((0.08 * SAMPLE_RATE).round)
+      mixer.bus(:sub).add_mono!(offset + (60.0 / bpm * 0.32 * SAMPLE_RATE).round, tail, 0.7, 0.7)
+    elsif lane == :melody
+      delay = (45.0 / bpm * SAMPLE_RATE).round
+      mixer.bus(:melody).add_mono!(offset + delay, samples, 0.15, 0.30)
+      mixer.bus(:melody).add_mono!(offset + delay * 2, samples, 0.13, 0.07)
+    end
+  end
+
+  def concrete_master_chain!(mixer, events)
     duck = mixer.sidechain_curve!(events, 0.62, 140)
     %i[sub bass].each { |bus| mixer.duck!(bus, duck) }
     mix = mixer.mixdown
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
+    mix
+  end
+
+  def concrete_outputs(opts, mix, mixer, duration, bpm, bars, rng)
     base = File.expand_path(opts.out || File.join(ENGINE_ROOT, "concrete")).sub(/\.(wav|mp3)\z/, "")
     refuse_existing_outputs!(["#{base}.wav", "#{base}.quality.json"], overwrite: opts.overwrite)
     FileUtils.mkdir_p(File.dirname(base))

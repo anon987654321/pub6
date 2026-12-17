@@ -336,12 +336,7 @@ def run_introspect
   elsif (name = argv_flag("--describe-preset"))
     puts describe_preset(name)
   elsif (scan = argv_flag("--fit-grain"))
-    report = fit_grain(scan)
-    unless report
-      $cli_logger.error "cannot read #{scan}"
-      exit 2
-    end
-    puts report
+    puts introspect_fit_grain(scan)
   elsif ARGV.include?("--map")
     warn "--map refused: source-map support is not part of this build"
     exit 2
@@ -352,6 +347,15 @@ def run_introspect
   elsif (name = argv_flag("--export-lut"))
     export_lut(name.to_sym, introspect_lut_output(name), (argv_flag("--size") || "17").to_i)
   end
+end
+
+def introspect_fit_grain(scan)
+  report = fit_grain(scan)
+  unless report
+    $cli_logger.error "cannot read #{scan}"
+    exit 2
+  end
+  report
 end
 
 def introspect_lut_output(name)

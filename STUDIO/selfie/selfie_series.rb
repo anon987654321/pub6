@@ -267,28 +267,37 @@ module Studio
           path = result.fetch("still")
           likeness = Studio::Lora::Judge.likeness(reference: reference, candidate: path)
           quality = Studio::Lora::Judge.assess(candidate: path, original: result.dig("capture", "original"), likeness:)
-          record("render", series_id:, index: index, scene: scene, path: path, likeness: likeness,
-                 recipe: recipe, recipe_fingerprint: fingerprint, grade_seed: grade_seed, inference_seed: inference_seed,
-                 review: "NOT_REVIEWED",
-                 quality: quality, refinement: Studio::Lora::Judge.refinement(quality),
-                 grade_sha256: result.dig("capture", "grade_sha256"))
+          record_sitting_success(series_id:, index:, scene:, recipe:, fingerprint:, grade_seed:,
+                                 inference_seed:, result:, path:, likeness:, quality:)
           rendered << path unless quality["delivery"] == "REJECTED_CANDIDATE"
         rescue Studio::Lora::Consent::Error => error
           # A consent refusal is a policy decision, not a lost take. Record it
           # and stop the sitting loop rather than retrying a subject whose
           # authorization is not in place.
-          record("render_attempt", series_id:, index: index, scene: scene,
-                 error: "#{error.class}: #{error.message[0, 200]}")
+          record_render_attempt(series_id:, index:, scene:, error:)
           raise
         rescue StandardError => error
-          record("render_attempt", series_id:, index: index, scene: scene,
-                 error: "#{error.class}: #{error.message[0, 200]}")
+          record_render_attempt(series_id:, index:, scene:, error:)
         ensure
           # The original is read for the grade delta first; an operator who
           # asked for developed frames only still gets the raw discarded when
           # the assessment itself fails.
           @series.discard_raw_renders(result) if @discard_raw && result
         end
+      end
+
+      def record_sitting_success(series_id:, index:, scene:, recipe:, fingerprint:, grade_seed:,
+                                 inference_seed:, result:, path:, likeness:, quality:)
+        record("render", series_id:, index: index, scene: scene, path: path, likeness: likeness,
+               recipe: recipe, recipe_fingerprint: fingerprint, grade_seed: grade_seed, inference_seed: inference_seed,
+               review: "NOT_REVIEWED",
+               quality: quality, refinement: Studio::Lora::Judge.refinement(quality),
+               grade_sha256: result.dig("capture", "grade_sha256"))
+      end
+
+      def record_render_attempt(series_id:, index:, scene:, error:)
+        record("render_attempt", series_id:, index: index, scene: scene,
+               error: "#{error.class}: #{error.message[0, 200]}")
       end
 
       def write_sitting_render(sitting, scene, recipe, grade_seed:, inference_seed:)

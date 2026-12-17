@@ -26,40 +26,54 @@ module Studio
         candidates = images(generated)
         raw = measure(dataset, candidates)
         rows = raw.fetch("rows")
-        scored = rows.select { |row| row["r_facesim"] }
-        values = scored.map { |row| row["r_facesim"].to_f }
-        mean = values.empty? ? 0.0 : values.sum / values.length
-        std = if values.length < 2
-                0.0
-              else
-                Math.sqrt(values.sum { |value| (value - mean)**2 } / (values.length - 1))
-              end
-        copied = scored.empty? ? 0.0 : scored.count { |row| row["max_training"].to_f > copycat }.to_f / scored.length
-        counts = scored.group_by { |row| row["nearest"] }.transform_values(&:length)
-        top_image, top_count = counts.max_by { |_, count| count } || [nil, 0]
-        share = scored.empty? ? 0.0 : top_count.to_f / scored.length
-
-        problems = []
-        problems << "r_facesim_mean #{mean.round(3)} < #{threshold}" if mean < threshold
-        problems << "copycat_ratio #{copied.round(3)} > 0" if copied.positive?
-        problems << "blackhole_share #{share.round(3)} > #{blackhole}" if share > blackhole
-        problems << "r_facesim_std #{std.round(3)} < #{collapse}" if std < collapse
-
+        stats = similarity_stats(rows, copycat)
+        problems = similarity_problems(stats, threshold, blackhole, collapse)
         {
           "subject" => subject.to_s,
           "dataset" => root,
           "generated" => generated,
           "dataset_faces" => raw.fetch("dataset_faces"),
-          "evaluated" => scored.length,
-          "r_facesim_mean" => mean.round(4),
-          "r_facesim_std" => std.round(4),
-          "copycat_ratio" => copied.round(4),
-          "blackhole_image" => top_image && File.basename(top_image),
-          "blackhole_share" => share.round(4),
+          "evaluated" => stats[:scored].length,
+          "r_facesim_mean" => stats[:mean].round(4),
+          "r_facesim_std" => stats[:std].round(4),
+          "copycat_ratio" => stats[:copied].round(4),
+          "blackhole_image" => stats[:top_image] && File.basename(stats[:top_image]),
+          "blackhole_share" => stats[:share].round(4),
           "verdict" => problems.empty? ? "PASS" : "FAIL",
           "problems" => problems,
           "rows" => rows.map { |row| row.merge("path" => File.basename(row["path"])) }
         }
+      end
+
+      def similarity_stats(rows, copycat)
+        scored = rows.select { |row| row["r_facesim"] }
+        values = scored.map { |row| row["r_facesim"].to_f }
+        mean = values.empty? ? 0.0 : values.sum / values.length
+        counts = scored.group_by { |row| row["nearest"] }.transform_values(&:length)
+        top_image, top_count = counts.max_by { |_, count| count } || [nil, 0]
+        {
+          scored: scored,
+          mean: mean,
+          std: sample_std(values, mean),
+          copied: scored.empty? ? 0.0 : scored.count { |row| row["max_training"].to_f > copycat }.to_f / scored.length,
+          top_image: top_image,
+          share: scored.empty? ? 0.0 : top_count.to_f / scored.length
+        }
+      end
+
+      def sample_std(values, mean)
+        return 0.0 if values.length < 2
+
+        Math.sqrt(values.sum { |value| (value - mean)**2 } / (values.length - 1))
+      end
+
+      def similarity_problems(stats, threshold, blackhole, collapse)
+        problems = []
+        problems << "r_facesim_mean #{stats[:mean].round(3)} < #{threshold}" if stats[:mean] < threshold
+        problems << "copycat_ratio #{stats[:copied].round(3)} > 0" if stats[:copied].positive?
+        problems << "blackhole_share #{stats[:share].round(3)} > #{blackhole}" if stats[:share] > blackhole
+        problems << "r_facesim_std #{stats[:std].round(3)} < #{collapse}" if stats[:std] < collapse
+        problems
       end
 
       def rank(subject:, generated:, **options)
