@@ -200,6 +200,10 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "store_promo_art"
     assert_includes response.body, "Smoke Kitchen"
+
+    restaurant.update!(demo: true)
+    get "/"
+    refute_includes response.body, "Smoke Kitchen", "a demo kitchen is not advertised"
   end
 
   test "vertical roots render" do

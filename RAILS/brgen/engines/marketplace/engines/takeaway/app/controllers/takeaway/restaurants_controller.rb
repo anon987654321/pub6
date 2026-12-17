@@ -200,7 +200,7 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
   end
 
   def promotional_menu_feature
-    restaurant = Takeaway::Restaurant.publicly_visible
+    restaurant = Takeaway::Restaurant.indexable
       .joins(menu_items: :photo_attachment)
       .merge(Takeaway::MenuItem.available)
       .includes(menu_items: { photo_attachment: :blob })
