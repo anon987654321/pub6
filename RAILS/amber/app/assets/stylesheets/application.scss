@@ -1874,6 +1874,40 @@
   }
   // /module: amber_dressing_room
   // pages: organize
+  // A dark photographic plate, independent of the wardrobe's paper surface.
+  .amber_mannequin {
+    position: relative;
+    margin: 0 auto var(--space-5);
+    width: 100%;
+    background: var(--cinema-backdrop);
+    color: var(--on-media);
+  }
+
+  .amber_mannequin canvas {
+    display: block;
+    width: 100%;
+    height: clamp(18rem, 60svh, 35rem);
+    color: inherit;
+  }
+
+  .amber_mannequin_toggle {
+    position: absolute;
+    inset-inline-end: var(--space-2);
+    inset-block-end: var(--space-2);
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+    padding-inline: var(--space-3);
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-size: var(--text-extra-small);
+  }
+
+  .amber_mannequin_toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
   // module: amber_looks
   // pages: organize
 
