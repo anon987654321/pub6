@@ -50,6 +50,9 @@ module Master
                  ["Reliability", "Performance", "Maintainer"]
                when /BIZ\/|business plan|budget|funding/i
                  ["Product Strategist", "Data Steward", "Ethics & Policy"]
+               when /\bMASTER\b|constitution.yml|council/i
+                 ["Maintainer", "Reliability",
+                  "Spock", "Sherlock Holmes", "HAL 9000", "Marie Kondo", "Gordon Ramsay", "Yoda"]
                else
                  ["QA Engineer", "Maintainer", "Pragmatist"]
                end

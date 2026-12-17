@@ -103,6 +103,17 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_master_tree_roster_includes_pop_culture_icons
+    names = Master::Council.repair_personas("council critique session over MASTER")
+    assert_includes names, "Architect"
+    assert_includes names, "Skeptic"
+    ["Spock", "Sherlock Holmes", "HAL 9000", "Marie Kondo", "Gordon Ramsay", "Yoda"].each do |icon|
+      assert_includes names, icon
+    end
+    assert_empty names - Master::Council::PERSONAS.keys
+    assert_equal names.uniq, names
+  end
+
   def test_advisory_failure_retains_observation_and_reports_inconclusive
     calls = 0
     model = Object.new
