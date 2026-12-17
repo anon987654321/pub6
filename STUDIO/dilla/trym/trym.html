@@ -1040,6 +1040,23 @@ function instrumentLocked(lane){return !!document.querySelector(`.lock_btn[data-
 function styleRespectsLocks(style,pat,locked){
 return [["drum","d"],["bass","b"],["keys","k"],["pads","p"]].every(([lane,key])=>!locked(lane)||style[key]===pat[key]);
 }
+// Factory presets start a new arrangement; locked lanes retain their edits.
+function resetFactorySong(state,seq,locked){
+Object.assign(state,{song:true,sceneCapture:false,scenePlan:null,queuedScene:null,songEndAt:null,tick:-1,idx:-1,visualIdx:-1,barCount:0,bank:0,visualQueue:[]});
+for(const lane of LANES){
+const instrument=DRUM_LANES.includes(lane)?"drum":{b:"bass",keys:"keys",p:"pads"}[lane];
+if(locked(instrument))continue;
+state.muteState[lane]=0;
+delete state.laneLengths[lane];
+seq[lane]=Array.from({length:64},()=>({v:.92,t:0,p:100,r:1,g:1,cond:1,pitch:0}));
+}
+if(!["drum","bass","keys","pads"].some(locked))state.stepCount=16;
+}
+function prepareFactorySong(){
+if(st_.playing||st_.booting)$id('stop').click();
+resetFactorySong(st_,seq_,instrumentLocked);
+if(fxSeed!==null){fxSeed=null;st_.randomizeFxPending=false;refreshLaneFX();}
+}
 function applyMood(m){
 if(!m)return;
 if(!styleRespectsLocks(m,pat_,instrumentLocked)){st("Unlock conflicting instruments to change mood");return;}
@@ -1047,7 +1064,7 @@ pushHistory();
 pat_.d=m.d;pat_.b=m.b;pat_.k=m.k;pat_.p=m.p;
 if(m.bpm)aud_.bpm=m.bpm[0]+Math.random()*(m.bpm[1]-m.bpm[0]);
 if(m.sw!==undefined)aud_.swing=m.sw[0]+Math.random()*(m.sw[1]-m.sw[0]);
-setStylePocket(m);st_.song=true;st_.sceneCapture=false;st_.scenePlan=null;st_.queuedScene=null;st_.songEndAt=null;if(m.d==='hate-pummel'||m.d==='hate-grind'){aud_.drive=m.d==='hate-grind'?88:75;aud_.tape=30;aud_.reverb=18;}
+setStylePocket(m);prepareFactorySong();if(m.d==='hate-pummel'||m.d==='hate-grind'){aud_.drive=m.d==='hate-grind'?88:75;aud_.tape=30;aud_.reverb=18;}
 syncUIFromState();saveSession();
 log('mood applied','k');
 }
@@ -3114,7 +3131,7 @@ aud_.bpm=s.bpm[0]+Math.random()*(s.bpm[1]-s.bpm[0]);
 aud_.swing=s.sw[0]+Math.random()*(s.sw[1]-s.sw[0]);
 aud_.drive=s.dr[0]+Math.random()*(s.dr[1]-s.dr[0]);
 aud_.tape=s.tm[0]+Math.random()*(s.tm[1]-s.tm[0]);
-setStylePocket(s);st_.song=true;st_.sceneCapture=false;st_.scenePlan=null;st_.queuedScene=null;st_.songEndAt=null;syncUIFromState();saveSession();
+setStylePocket(s);prepareFactorySong();syncUIFromState();saveSession();
 log(`style: ${s.n}`,"k");
 });
 styles_c.appendChild(chip);
@@ -3596,7 +3613,7 @@ syncUIFromState();saveSession();log("all tracks unmuted; default mixer restored"
 });
 $id('club-preset').addEventListener('click',()=>{
 const chip=[...$id('styles').querySelectorAll('.style-chip')].find(c=>c.textContent==="Concrete");
-if(chip){if(["drum","bass","keys","pads"].some(instrumentLocked)){st("Unlock instruments before resetting to Concrete");return;}if(st_.playing)$id('stop').click();chip.click();st_.sceneCapture=false;st_.scenePlan=null;for(const lane of LANES){st_.muteState[lane]=0;seq_[lane]=Array.from({length:64},()=>({v:.92,t:0,p:100,r:1,g:1,cond:1,pitch:0}));}st_.song=true;st_.stepCount=16;st_.bank=0;st_.laneLengths={};fxSeed=null;refreshLaneFX();syncUIFromState();saveSession();}
+if(chip){if(["drum","bass","keys","pads"].some(instrumentLocked)){st("Unlock instruments before resetting to Concrete");return;}chip.click();}
 showView("studio");
 });
 $id('random').addEventListener('click',randomize);
