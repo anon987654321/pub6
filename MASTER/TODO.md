@@ -1019,17 +1019,17 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX001` — Immediate acknowledgement
 - [ ] `UX002` — Preserve an unsent draft
 - [ ] `UX003` — Intentional multiline entry
-- [ ] `UX004` — Bracketed paste safety
+- [x] `UX004` — Bracketed paste safety. Native PTY: pasted `/help` and `/quit` on separate lines remained one rejected command; the session stayed usable.
 - [ ] `UX005` — Stable input while streaming
 - [ ] `UX006` — Duplicate-submit prevention
-- [ ] `UX007` — Command history navigation
-- [ ] `UX008` — Searchable history
+- [x] `UX007` — Command history navigation. Native PTY: Up restored and executed the preceding help command.
+- [x] `UX008` — Searchable history. Native PTY: Ctrl-R recalled a previous misspelled command, which was refused again.
 - [ ] `UX009` — Filesystem path completion
-- [ ] `UX010` — Command completion
+- [x] `UX010` — Command completion. Native PTY: `/he` plus Tab completed `/help` and Enter displayed help.
 - [ ] `UX011` — Visible interaction mode
 - [ ] `UX012` — Empty-input guard
-- [ ] `UX013` — Unicode editing safety
-- [ ] `UX014` — Explicit end-of-input behavior
+- [x] `UX013` — Unicode editing safety. Native PTY: Backspace removed `æ` intact from the command being edited.
+- [x] `UX014` — Explicit end-of-input behavior. Native PTY: Ctrl-D at an empty prompt exited successfully.
 - [ ] `UX015` — Recovery after command exception
 
 ### terminal
@@ -1044,7 +1044,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX023` — Bounded status text
 - [ ] `UX024` — Narrow terminal layout
 - [ ] `UX025` — Face never intercepts prompt authority
-- [ ] `UX026` — Monochrome operability
+- [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
 - [ ] `UX027` — No decorative banners
 - [ ] `UX028` — Repository context visibility
 - [ ] `UX029` — Canonical prompt vocabulary
@@ -1070,9 +1070,9 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ### command_help
 
-- [ ] `UX046` — Registry-generated completions
+- [x] `UX046` — Registry-generated completions. Shell command choices match native dispatch; the interactive editor uses the session registry.
 - [ ] `UX047` — Canonical command spellings
-- [ ] `UX048` — Helpful unknown-command suggestions
+- [x] `UX048` — Helpful unknown-command suggestions. Native CLI and PTY return a bounded suggestion from their own command registries; no suggested command executes and invalid input is not echoed by the diagnostic.
 - [ ] `UX049` — Explicit read/write boundary
 - [ ] `UX050` — Target preview before mutation
 - [ ] `UX051` — Normalized flags
@@ -1082,7 +1082,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX055` — Copyable paths
 - [ ] `UX056` — Machine-readable output schema
 - [ ] `UX057` — Stdout and stderr ownership
-- [ ] `UX058` — Useful command listing
+- [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
 - [ ] `UX059` — Risk-aware confirmation
 - [ ] `UX060` — Conservative natural-language routing
 

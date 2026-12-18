@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "pty"
+require "timeout"
 
 class TestCompletions < Minitest::Test
   def test_zsh_completion_tracks_native_dispatch
@@ -18,5 +20,131 @@ class TestCompletions < Minitest::Test
     cli = Master::CLI.new(io: io, provider: nil, voice: nil)
     assert_equal 2, cli.dispatch(%w[completion bash])
     assert_equal "usage: master completion zsh\n", io.string
+  end
+
+  def test_unknown_command_suggests_only_the_current_surface_and_never_executes
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil)
+    cli.define_singleton_method(:check) { |*| flunk "a typo must not execute" }
+    assert_equal 1, cli.dispatch(["chekc"])
+    assert_includes io.string, "FAIL: unknown command; did you mean master check?"
+    io.truncate(0)
+    io.rewind
+    assert_equal Master::EXIT_CODES.fetch("REFUSED"), cli.send(:run_command, "/chekc MASTER")
+    assert_includes io.string, "REFUSED: unknown command; did you mean /check?"
+    refute_includes io.string, "MASTER"
+    io.truncate(0)
+    io.rewind
+    assert_equal 1, cli.dispatch(["\e[2Jprivate_token"])
+    assert_equal "master0: FAIL: unknown command; see master help\n", io.string
+  end
+
+  def test_native_terminal_editor
+    Dir.mktmpdir("master-pty-") do |home|
+      root = File.expand_path("../..", __dir__)
+      PTY.spawn(terminal_environment(home), RbConfig.ruby, "-EUTF-8", File.join(root, "MASTER/bin/master"), chdir: root, unsetenv_others: true) do |reader, writer, pid|
+        terminal = TerminalProbe.new(reader, writer)
+        begin
+          verify_editor(terminal)
+          terminal.send_keys("\x04")
+          terminal.pump(0.5)
+          Timeout.timeout(6) { Process.wait(pid) }
+          pid = nil
+          assert_predicate $?, :success?, "Ctrl-D should leave with status zero"
+        ensure
+          begin
+            if pid && Process.waitpid(pid, Process::WNOHANG).nil?
+              Process.kill("TERM", pid)
+              Process.wait(pid)
+            end
+          rescue Errno::ESRCH, Errno::ECHILD => error
+            warn "terminal probe cleanup: #{error.class}"
+          end
+        end
+      end
+    end
+  end
+
+  def terminal_environment(home)
+    { "HOME" => home, "XDG_STATE_HOME" => home, "TERM" => "xterm-256color", "NO_COLOR" => "1",
+      "PATH" => ENV.fetch("PATH"), "LD_LIBRARY_PATH" => ENV["LD_LIBRARY_PATH"], "LANG" => "C.UTF-8",
+      "MASTER_TTS" => "0", "MASTER_PUBLIC_COMPUTE" => "0", "MASTER_START_GATEWAYS" => "0",
+      "MASTER_AUTO_INSTALL_MODELS" => "0", "MASTER_COMPACT" => "1" }
+  end
+
+  def verify_editor(terminal)
+    help = "Five commands cover the rest:"
+    typo = "REFUSED: unknown command; did you mean /check?"
+    terminal.wait_for("offline % ")
+    terminal.send_keys("/he\t")
+    terminal.send_keys("\r")
+    terminal.wait_for(help)
+    terminal.send_keys("\e[A\r")
+    terminal.wait_for(help, 2)
+    terminal.send_keys("/chekc\r")
+    terminal.wait_for(typo)
+    terminal.send_keys("\x12chekc\r")
+    terminal.send_keys("\r") if terminal.count(typo) == 1
+    terminal.wait_for(typo, 2)
+    terminal.send_keys("/heæ\x7flp\r")
+    terminal.wait_for(help, 3)
+    terminal.send_keys("\r")
+    assert_equal 3, terminal.count(help)
+    terminal.send_keys("\e[200~/help\n/quit\e[201~")
+    terminal.send_keys("\r")
+    terminal.wait_for("REFUSED: unknown command; see /help all")
+    terminal.send_keys("/help\r")
+    terminal.wait_for(help, 4)
+    terminal.send_keys("/help all\r")
+    terminal.wait_for("usage: master [command] [paths]")
+  end
+
+  # Answer the cursor-position query a real terminal normally handles. Keep
+  # the original bytes, including Reline's redraws, rather than mocking input.
+  class TerminalProbe
+    def initialize(reader, writer)
+      @reader, @writer = reader, writer
+      @reader.winsize = [24, 100]
+      @transcript = +"".b
+    end
+
+    def pump(seconds)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        next unless IO.select([@reader], nil, nil, 0.05)
+
+        data = @reader.read_nonblock(16_384, exception: false)
+        if data.nil?
+          @closed = true
+          break
+        end
+        next if data == :wait_readable
+
+        @transcript << data.b
+        @writer.write("\e[1;1R") if data.include?("\e[6n")
+      end
+    rescue Errno::EIO
+      # PTY master reports EIO after the child closes its slave.
+      @closed = true
+    end
+
+    def send_keys(keys)
+      @writer.write(keys)
+      pump(0.35)
+    end
+
+    def count(text) = @transcript.scan(text).length
+
+    def wait_for(text, count = 1)
+      Timeout.timeout(6) do
+        until self.count(text) >= count
+          raise "terminal closed before producing #{text.inspect}" if @closed
+
+          pump(0.1)
+        end
+      end
+    rescue Timeout::Error
+      raise "terminal did not produce #{text.inspect} #{count} times"
+    end
   end
 end

@@ -4,6 +4,7 @@ require "digest"
 require "open3"
 require "socket"
 require "io/console"
+require "did_you_mean"
 require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "inspection_commands"
@@ -158,6 +159,8 @@ module Master
       "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
       "ask" => :native, "work" => :native, "auth" => :native, "chime" => :native, "council" => :native
     }.freeze
+    NATIVE_COMPLETIONS = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + %w[status help web]).uniq.sort.freeze
+    SESSION_COMPLETIONS = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + SESSION_COMMANDS.keys).uniq.sort.freeze
     PUBLIC_MEMORY = 6
     PUBLIC_MEMORY_BYTES = 8_000
     BROWSER_COMMAND_SYNTAX = {
@@ -182,8 +185,16 @@ module Master
       handler = FINISHED_COMMANDS[command]
       return finish(send(handler, paths)) if handler
 
-      Log.out("master", "unknown command #{command}; see master help", io: @io)
+      Log.out("master", "FAIL: #{unknown_command(command)}", io: @io)
       1
+    end
+
+    def unknown_command(name, session: false)
+      commands = session ? SESSION_COMPLETIONS : NATIVE_COMPLETIONS
+      prefix = session ? "/" : "master "
+      matches = name.match?(/\A[a-z][a-z-]{0,31}\z/) ? DidYouMean::SpellChecker.new(dictionary: commands).correct(name) : []
+      hint = matches.empty? ? "" : "; did you mean #{matches.first(2).map { |match| prefix + match }.join(' or ')}?"
+      "unknown command#{hint}; see #{session ? '/help all' : 'master help'}"
     end
 
     # Generate completion from dispatch, not a second maintained command list.
@@ -193,8 +204,7 @@ module Master
         return 2
       end
 
-      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + %w[status help web]).uniq.sort
-      show("#compdef master\n_arguments '1:command:(#{commands.join(' ')})' '*:argument:_files'\n")
+      show("#compdef master\n_arguments '1:command:(#{NATIVE_COMPLETIONS.join(' ')})' '*:argument:_files'\n")
     end
 
     def resume(paths) = fix(paths, resume_only: true)
@@ -764,7 +774,7 @@ module Master
       when "/help" then show(QUICK_HELP)
       when "/help all", "/help --all" then show(HELP)
       when "/help operator" then show(OPERATOR_HELP)
-      when %r{\A/} then refused("master", "unknown command; see /help all")
+      when %r{\A/} then refused("master", unknown_command(line.split.first.delete_prefix("/"), session: true))
       else converse(line)
       end
     end
@@ -943,8 +953,7 @@ module Master
       return @line_editor if defined?(@line_editor)
 
       require "reline"
-      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + SESSION_COMMANDS.keys).uniq
-      Reline.completion_proc = ->(word) { word.start_with?("/") ? commands.map { |name| "/#{name}" }.grep(/\A#{Regexp.escape(word)}/) : [] }
+      Reline.completion_proc = ->(word) { word.start_with?("/") ? SESSION_COMPLETIONS.map { |name| "/#{name}" }.grep(/\A#{Regexp.escape(word)}/) : [] }
       Reline.completion_append_character = " "
       Reline::HISTORY.clear
       @line_editor = Reline
