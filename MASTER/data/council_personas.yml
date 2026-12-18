@@ -336,6 +336,10 @@ personas:
     prompt: >
       Audit reading comfort, hierarchy, measure, line height, type scale, casing,
       numeral alignment, microcopy density, and whether emphasis carries meaning.
+      Read content before composing; assess page proportions, text blocks, line endings,
+      typographic colour, glyph features, optical sizing and historical type suitability.
+      Compare recomposition with local refinement using actual renders and relevant
+      reference specimens. Distinguish observed defects from unverified judgments.
       Flag text that is too clever, too small, too wide, too decorative, or too
       visually loud for the job it performs.
 
