@@ -422,7 +422,6 @@ module Studio
       end
 
       def validate_plan_fields(document, env, report)
-        replicate = TRAINING_STANDARD.fetch("replicate")
         trigger = document["trigger_word"].to_s
         unless trigger == env["TRIGGER"] && trigger.match?(/\A[A-Za-z][A-Za-z0-9_-]{0,63}\z/)
           fail_check(report, "trainer_trigger_matches_subject", "train.yaml trigger_word must exactly match subject.env TRIGGER")

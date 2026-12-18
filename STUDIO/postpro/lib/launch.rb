@@ -169,10 +169,9 @@ def auto_launch
   end
 
   $cli_logger.info "Processing #{files.count} files..."
-  total_processed, total_variations = process_batch(files, variations, config)
+  _, total_variations = process_batch(files, variations, config)
 
-  return unless REPLICATE_PRESENT && total_variations > 0
-    $cli_logger.info "Tip: Run 'ruby replicate.rb' to generate more content!"
+  $cli_logger.info "Tip: Run 'ruby replicate.rb' to generate more content!" if REPLICATE_PRESENT && total_variations > 0
 
 end
 

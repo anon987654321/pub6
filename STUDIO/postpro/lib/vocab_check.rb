@@ -25,7 +25,7 @@ def vocab_check
   vocab_grain_pool_problems(valid_presets, problems, notes)
   vocab_grain_table_problems(problems, notes)
   vocab_flicker_problems(source, problems)
-  camera_ready = vocab_environment_notes(notes)
+  vocab_environment_notes(notes)
   vocab_smoke_problems(valid_presets, problems)
   vocab_report(problems, notes, implemented)
 end

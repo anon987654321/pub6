@@ -199,8 +199,7 @@ module Studio
 
       def render_dual_slit(first, second, out:)
         size = [(WIDTH * ASSEMBLY).round, (HEIGHT * ASSEMBLY).round]
-        width, height = size
-        steps = (width.to_f / STRIP).ceil
+        steps = (size.first.to_f / STRIP).ceil
 
         Dir.mktmpdir("dual") do |tmp|
           left = extract_frames(first, tmp, size)

@@ -1346,7 +1346,6 @@ module Dilla
                else
                  voicer.voice(parsed, @rng)
                end
-      feel = @progress["feel"] || {}
       out = { chord: [], bass: [], melody: [] }
 
       plan.each do |slot|
@@ -1821,7 +1820,7 @@ module Dilla
     i = 0
     while i < len
       env_val = tone_envelope_value(i, attack, sustain, decay_coef)
-      s = tone_partial_sum(phase, inc, partials, decay_coef, i, attack) * env_val * vel
+      s = tone_partial_sum(phase, partials, decay_coef, i, attack) * env_val * vel
       if lp_coef
         lp_state = lp_state.nil? ? s : lp_state + (s - lp_state) * (1.0 - lp_coef)
         s = lp_state
@@ -1841,10 +1840,9 @@ module Dilla
     end
   end
 
-  def tone_partial_sum(phase, inc, partials, decay_coef, i, attack)
+  def tone_partial_sum(phase, partials, decay_coef, i, attack)
     s = 0.0
     partials.each do |ratio, amp, dscale|
-      pinc = inc * ratio
       pphase = (phase * ratio) % 65_536
       s += Dilla.sine(pphase.round) * amp * (decay_coef**((i - attack) * dscale))
     end
@@ -2515,7 +2513,6 @@ module Dilla
     def chroma(samples, offset, length)
       step = 8 # decimate for speed
       n = (length / step).to_i
-      base = { 0 => 65.41 } # C2
       chroma = Array.new(12, 0.0)
       12.times do |pc|
         chroma[pc] = goertzel_energy(samples, offset, n, step, pc)
@@ -2655,8 +2652,9 @@ module Dilla
     # Vinyl bed: filtered noise plus deterministic crackle spikes. Level from
     # the rig, scaled by --vcs (vinyl-crackle saturation, 0..1).
     def render_vinyl(vcs)
+      # Rigs declare vinyl.crackle, but nothing reads it: the spike amplitude
+      # below is fixed, so a rig's crackle value changes nothing yet.
       level = @rig.dig("vinyl", "level").to_f * (0.35 + 0.65 * vcs.to_f.clamp(0.0, 1.0))
-      crackle = @rig.dig("vinyl", "crackle").to_f
       @gain[:vinyl] = level
       [0, 1].each do |ch|
         b = ch.zero? ? @buses[:vinyl].l : @buses[:vinyl].r
@@ -3338,7 +3336,6 @@ module Dilla
     def write_16bit(path, mix, sample_rate: SAMPLE_RATE)
       n = mix.l.length
       data = String.new(capacity: n * 4)
-      pack_buf = Array.new(2)
       i = 0
       while i < n
         l = (mix.l[i].clamp(-1.0, 1.0) * 32_767).round
@@ -3888,7 +3885,6 @@ module Dilla
     samples = SampleFlip.decode(File.expand_path(source))
     return nil if samples.nil? || samples.length < SAMPLE_RATE
 
-    theory_keys = theory.fetch("keys")
     slice_data, chop_plan = sample_chop_plan(samples, slices, plan)
     crusher = DrumKit.new(catalogue.fetch("kits").fetch(plan[:kit]), rng: Random.new(rng.seed ^ 0x51A7))
     mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)

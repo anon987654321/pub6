@@ -72,7 +72,7 @@ module Postpro
     # the same observer and reference white; this method does not adapt whites.
     def self.delta_e_2000(lab1, lab2)
       left, right = validated_cielab_pair(lab1, lab2)
-      l1, a1, b1, l2, a2, b2, c1p, c2p, h1p, h2p = cielab_geometry(left, right)
+      l1, _a1, _b1, l2, _a2, _b2, c1p, c2p, h1p, h2p = cielab_geometry(left, right)
 
       delta_l = l2 - l1
       delta_c = c2p - c1p
@@ -83,7 +83,7 @@ module Postpro
       mean_c = (c1p + c2p) / 2.0
       mean_h = cie_mean_hue(c1p, c2p, h1p, h2p)
 
-      t, rotation_c, scale_l, scale_c, scale_h, rotation_t = cie_adjustments(mean_l, mean_c, mean_h)
+      _t, _rotation_c, scale_l, scale_c, scale_h, rotation_t = cie_adjustments(mean_l, mean_c, mean_h)
 
       l_term = delta_l / scale_l
       c_term = delta_c / scale_c

@@ -162,7 +162,6 @@ module Studio
       end
 
       def clip_timing(clip)
-        loop_node = descendants(clip, "Loop").first
         loop_start = value_for(clip, "LoopStart")
         loop_end = value_for(clip, "LoopEnd")
         content_start = value_for(clip, "CurrentStart")

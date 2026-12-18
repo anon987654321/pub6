@@ -907,15 +907,15 @@ module Studio
 
       def self.historical_preset(stock)
         case stock.downcase
-                 when /tri-x|trix/ then "silver_gelatin"
-                 when /hp5/ then "reportage"
-                 when /cinestill|vision3/ then "neon_night"
-                 when /400h|superia/ then "pastel_portrait"
-                 when /gold|ektar/ then "golden_age"
-                 when /kodachrome/ then "aged_kodachrome"
-                 when /polaroid|instax/ then "instant_pack"
-                 else "house"
-                 end
+          when /tri-x|trix/ then "silver_gelatin"
+          when /hp5/ then "reportage"
+          when /cinestill|vision3/ then "neon_night"
+          when /400h|superia/ then "pastel_portrait"
+          when /gold|ektar/ then "golden_age"
+          when /kodachrome/ then "aged_kodachrome"
+          when /polaroid|instax/ then "instant_pack"
+          else "house"
+        end
       end
 
       # Same numbered draws as the recovered composer; no provider calls.
