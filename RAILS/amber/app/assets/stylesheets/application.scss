@@ -1340,6 +1340,19 @@
     padding-block-end: calc(var(--tap-min) + var(--space-4));
   }
 
+  /* The styled button opens the picker, so the native input only has to exist.
+     Left in the flow it draws the browser's own "Choose Files" control beside
+     the styled one: two picker buttons on a phone, one of them unstyled and
+     carrying the browser's wording. The camera input keeps its hidden
+     attribute and is not affected. */
+  .media_picker > input[type="file"]:not([hidden]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* Taking a photo is one thumb reach from the photos themselves, so the
      camera sits in the picker's corner rather than in the row of controls
      above the preview. */
