@@ -2,8 +2,8 @@
 
 require "minitest/autorun"
 
-# bsdports subclasses the shared social controllers (ReactionsController <
-# Shared::ReactionsController) but its schema has none of the tables those
+# bsdports loads the shared engine's social controllers (ReactionsController
+# and its siblings) but its schema has none of the tables those
 # controllers query. The route that would reach them is deliberately behind
 # `if ENV["BSDPORTS_SOCIAL"] == "1"`, so on the running box (the flag is unset in
 # every /etc/*.env) nothing dispatches there and there is no live 500.

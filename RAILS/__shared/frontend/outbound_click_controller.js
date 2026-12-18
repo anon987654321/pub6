@@ -12,7 +12,7 @@
 // The href stays the merchant URL. Pointing it at our own host would hide it from
 // TradeDoubler's Link Converter script, which rewrites outbound anchors in the
 // browser, and would take attribution to zero — measurement that destroys the
-// thing it measures. See Shared::OutboundClicksController for the same reasoning
+// thing it measures. See OutboundClicksController for the same reasoning
 // on why this is not a redirect.
 import { Controller } from "@hotwired/stimulus"
 

@@ -118,7 +118,7 @@ class ControllerCoverageContractTest < Minitest::Test
   end
 
   def test_brgen_sso_and_internal_status
-    sso = read_app("brgen", "app/controllers/sso_controller.rb")
+    sso = read_app("__shared", "app/controllers/sso_controller.rb")
     internal = read_app("brgen", "app/controllers/internal_controller.rb")
     routes = read_app("brgen", "config/routes.rb")
     assert_includes sso, "Shared::SsoConsume"
@@ -137,7 +137,7 @@ class ControllerCoverageContractTest < Minitest::Test
   end
 
   def test_amber_sso_and_internal
-    sso = read_app("amber", "app/controllers/sso_controller.rb")
+    sso = read_app("__shared", "app/controllers/sso_controller.rb")
     internal = read_app("amber", "app/controllers/internal_controller.rb")
     assert_includes sso, "Shared::SsoConsume"
     assert_includes internal, "def status"
@@ -186,7 +186,7 @@ class ControllerCoverageContractTest < Minitest::Test
   # someone builds it and this test says to update the docs with it.
   def test_bsdports_ports_and_sso
     ports = read_app("bsdports", "app/controllers/ports_controller.rb")
-    sso = read_app("bsdports", "app/controllers/sso_controller.rb")
+    sso = read_app("__shared", "app/controllers/sso_controller.rb")
     internal = read_app("bsdports", "app/controllers/internal_controller.rb")
     assert_includes ports, "class PortsController"
     assert_includes sso, "Shared::SsoConsume"
