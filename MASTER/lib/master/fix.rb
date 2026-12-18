@@ -129,6 +129,13 @@ module Master
       - Prose: order independent material by importance; shorten comments, help, logs
         and documentation without losing reasons, commands, caveats or references.
         Follow STRUNK_WHITE and DMESG_TRANSCRIPT. Do not edit protected law or projections.
+      - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
+        TYPE_SYSTEM_FIT and EDITORIAL_GRID as composition requirements, not just lint rules.
+        Read the content; compare page architecture, text blocks, lines, words, glyphs and meaning.
+        For consequential redesign compare distinct compositions through the existing visual
+        candidate and council gates. Inspect actual-size renders and detail crops, font features,
+        fallback, rag, typographic colour and optical alignment; preserve behavior and accessibility.
+        Record reference specimens and reasons for selection; missing rendered evidence is INCONCLUSIVE.
       - Surfaces: compare typography, rhythm, spacing, hierarchy, neutral colors, controls,
         borders, images and motion. Prefer the smallest effective difference. Preserve
         contrast, focus, keyboard/touch interaction, reduced motion and product dialects.
