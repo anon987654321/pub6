@@ -91,8 +91,9 @@ module Master
         build_gem(dir, File.join(source, "gems", "two-part-1.2.gem"))
         BootstrapRuby.restore_stdlib(source, home)
         BootstrapRuby.restore_gems(source, home)
-        assert File.file?(File.join(home, "lib/ruby/3.3.0/fixture.rb"))
-        gems = File.join(home, "lib/ruby/gems/3.3.0")
+        abi = Master::BootstrapRuby::ABI
+        assert File.file?(File.join(home, "lib/ruby/#{abi}/fixture.rb"))
+        gems = File.join(home, "lib/ruby/gems/#{abi}")
         assert File.file?(File.join(gems, "gems/two-part-1.2/lib/part.rb"))
         spec = File.read(File.join(gems, "specifications/two-part-1.2.gemspec"))
         assert_includes spec, 's.name = "two-part"'

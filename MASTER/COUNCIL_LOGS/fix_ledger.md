@@ -112,3 +112,24 @@ was run alone and every one asserts; the totals match the aggregate run exactly,
 1,206 runs and 14,797 assertions. The RAILS runner already refuses the same
 failure mode in code, turning zero assertions into a non-pass and requiring
 `assertions.positive?` in its ledger row.
+
+## Pass 4, 2026-12-18, the pin was below the contract's floor
+
+`RAILS/.rubocop.yml` targets Ruby 3.4 and `rails_stack_contract_test.rb` refuses
+a runner older than that target, while `script/bootstrap-ruby` pinned 3.3.8. The
+pinned lane therefore could never pass the contract it ships: the gap was
+structural, not a missing package, and it surfaced every run as the one
+INCONCLUSIVE the suite carried.
+
+Repaired at the owner: the pin is now 3.4.13 with the published digest
+`d0d3bf3d…`, the same version an earlier offline receipt in `TODO.md` already
+ran. `test_run_suite.rb` no longer hardcodes `3.3.0` for the ABI directory; it
+reads `BootstrapRuby::ABI`, so the next pin moves one constant instead of a test.
+Measured under a user-space 3.4.13: MASTER 1,206 runs and 14,848 assertions, 0
+failures, 0 errors, 0 skips, and the contracts 145 files and 722 runs with 0 red
+and no inconclusive. Under the system 3.3.14 the same contracts report the one
+INCONCLUSIVE, which is the evidence that the pin was the cause.
+
+Remaining BLOCK with no fix in this lane: `/fix` needs a model and none is
+configured, so `bin/master status` reports "model none configured". The attended
+relay is the authorized route and the host agent is the only model available.

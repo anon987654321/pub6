@@ -367,13 +367,13 @@ Facts worth knowing before spending an afternoon on this:
 
 ## Building the pinned toolchain in a fresh sandbox
 
-`script/bootstrap-toolchain` owns every pin — libyaml 0.2.5, LibreSSL 4.4.1, Ruby 3.3.8 (shared with `script/bootstrap-ruby`, whose stdlib restore runs against this script's prefix), highway 1.4.0, libvips 8.19.0, the gems, and the pip tools — and builds them idempotently into `~/.toolchain`, verifying each tarball's SHA-256 before configure. The pins have no second copy in these notes. Run it before anything else; it ends by printing the PATH, LD_LIBRARY_PATH and PKG_CONFIG_PATH exports and by proving the TLS library and the vips binding itself.
+`script/bootstrap-toolchain` owns every pin — libyaml 0.2.5, LibreSSL 4.4.1, Ruby 3.4.13 (shared with `script/bootstrap-ruby`, whose stdlib restore runs against this script's prefix), highway 1.4.0, libvips 8.19.0, the gems, and the pip tools — and builds them idempotently into `~/.toolchain`, verifying each tarball's SHA-256 before configure. The pins have no second copy in these notes. Run it before anything else; it ends by printing the PATH, LD_LIBRARY_PATH and PKG_CONFIG_PATH exports and by proving the TLS library and the vips binding itself.
 
 Verify the loaded TLS library, never the extension name (LIBRESSL_FIRST):
 
 ```console
 $ ruby -ryaml -ropenssl -e 'puts RUBY_DESCRIPTION; puts OpenSSL::OPENSSL_LIBRARY_VERSION'
-ruby 3.3.8 (2025-04-09 revision b200bad6cd) [x86_64-linux]
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]
 LibreSSL 4.4.1
 ```
 
@@ -445,6 +445,12 @@ in six cases and fails one more on an expected `ArgumentError`; without `ferrum`
 pinned lane cannot, because a packaged shell needs no ncurses build. The pinned
 build stays the reproducible lane; this list is the shortest path to a green
 suite on a disposable host.
+
+The apt Ruby is enough for `rake test` and not for the contracts: `RAILS/.rubocop.yml`
+targets Ruby 3.4 and `rails_stack_contract_test.rb` refuses a runner older than
+its target, which is why the pin moved to 3.4.13. Under a user-space 3.4.13 the
+same 145 contract files run 722 tests with 0 red and no inconclusive, measured
+2026-12-18; under 3.3.14 that one file reports INCONCLUSIVE instead.
 
 Two host facts the suite now states instead of flaking on. `Master::ParserBinding`
 probes CSS translation at load and `test_parser_binding.rb` fails when it is
