@@ -76,6 +76,8 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Takeaway::MenuItem.count } do
       get takeaway.restaurants_path
       assert_response :success
+      assert_select ".affiliate_feed_unit--collage", minimum: 1
+      assert_select ".affiliate_feed_unit--brgen", count: 0
       assert_select ".affiliate_feed_tile", text: /Wolt food referral/
       assert_select ".affiliate_feed_tile", text: /Unrelated retail offer|Stale Wolt food/, count: 0
     end

@@ -285,7 +285,7 @@ class Marketplace::Order < ApplicationRecord
 
     amount = quantity.presence || 1
     available = bought.available_quantity
-    raise OutOfStockError, "listing is not in stock" unless bought.in_stock? && amount.positive? && (available.nil? || available >= amount)
+    raise Marketplace::OutOfStockError, "listing is not in stock" unless bought.in_stock? && amount.positive? && (available.nil? || available >= amount)
 
     bought.consume_stock!(amount)
   end

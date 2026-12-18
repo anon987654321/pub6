@@ -94,6 +94,7 @@ end
     assert_response :success
     assert_select ".affiliate_feed_tile", text: /Wolt food referral/, count: 0
     assert_select ".affiliate_feed_tile", text: /Partner fresh offer/
+    assert_select ".affiliate_feed_unit--brgen.affiliate_feed_unit--collage", minimum: 1
     assert_select "#partner-selection .affiliate_feed_tile", text: /Partner grid offer/, count: 7
     assert_select ".affiliate_gallery_intro .affiliate_gallery_wordmark"
     assert_select ".affiliate_gallery_enter[href='#partner-selection']"

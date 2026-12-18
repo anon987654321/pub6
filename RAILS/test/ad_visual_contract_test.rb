@@ -86,6 +86,12 @@ class AdVisualContractTest < Minitest::Test
            "_ad_slot must label the surface as an advertisement"
   end
 
+  def test_brgen_gallery_class_stays_with_brgen_surface
+    text = read("_affiliate_feed_unit.html.erb")
+    assert_includes text, '("affiliate_feed_unit--brgen" if brgen_surface && collage)'
+    assert_includes text, '("affiliate_feed_unit--collage" if collage)'
+  end
+
   def test_ad_partials_carry_no_hard_coded_hex_colors
     %w[_ad_slot.html.erb _affiliate_feed_unit.html.erb _affiliate_disclosure.html.erb].each do |partial|
       hexes = read(partial).scan(/#[0-9a-fA-F]{3,8}\b/)

@@ -5,7 +5,8 @@
 - **Inventory:** `apps.yml` (active); wardrobe horizon items in
   `apps.horizon.yml` (ignore).
 - **Operations:** `RAILS/amber/README.md` (deployment, queue and backup contract).
-- **Golden checks:** `OPENBSD/bin/check-rails --profile=contributor`.
+- **Golden checks (off-host, repository root):** `ruby RAILS/test/run_all.rb`;
+  `ruby MASTER/bin/master check RAILS/amber`.
 - **VPS:** `MASTER/bin/operator vps deploy amber --remote`.
 - **Honesty:** photo polish ≠ ML segment/matting; fingerprint ≠ embedding; tips
   = rules; live_streams = style sessions (no video).

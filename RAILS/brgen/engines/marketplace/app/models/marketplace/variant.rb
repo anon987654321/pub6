@@ -50,7 +50,7 @@ class Marketplace::Variant < ApplicationRecord
   end
 
   def consume_stock!(quantity = 1)
-    raise OutOfStockError, "variant is not in stock" unless in_stock?
+    raise Marketplace::OutOfStockError, "variant is not in stock" unless in_stock?
     return if unlimited_stock?
 
     update_columns(stock: [ stock.to_i - quantity.to_i, 0 ].max, updated_at: Time.current)

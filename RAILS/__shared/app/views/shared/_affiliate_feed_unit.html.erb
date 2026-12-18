@@ -32,7 +32,8 @@
   ] %>
   <% cache_if Rails.env.production?, cache_key do %>
   <% unit_classes = ["affiliate_feed_unit",
-                     ("affiliate_feed_unit--brgen affiliate_feed_unit--collage" if collage),
+                     ("affiliate_feed_unit--brgen" if brgen_surface && collage),
+                     ("affiliate_feed_unit--collage" if collage),
                      ("affiliate_feed_unit--post" if post_feed),
                      ("affiliate_feed_unit--in_grid" if local_assigns[:in_grid]),
                      ("affiliate_feed_unit--gallery" if gallery_id),
