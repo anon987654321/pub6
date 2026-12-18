@@ -15,12 +15,14 @@ module Marketplace
     end
 
     # Rounded to the nearest cent. A half cent rounds up, which favours the
-    # marketplace by one cent rather than the seller by one cent.
+    # marketplace by one cent rather than the seller by one cent. Integer
+    # arithmetic throughout: a Float half-cent can land on either side of .5
+    # depending on the binary representation, which is not a rounding rule.
     def self.take_cents(total_cents, bps: rate_bps)
       total = total_cents.to_i
       return 0 if total <= 0
 
-      (total * bps.to_i.clamp(0, FULL_BPS) / FULL_BPS.to_f).round
+      (total * bps.to_i.clamp(0, FULL_BPS) + FULL_BPS / 2) / FULL_BPS
     end
 
     def self.net_cents(total_cents, bps: rate_bps)

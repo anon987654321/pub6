@@ -90,7 +90,18 @@ module Shared
     def sync!(object)
       metadata = object["metadata"] || {}
       user = ::User.find_by(id: metadata["user_id"])
-      return unless user && Shared::BillingPlan.find(metadata["plan"])
+      plan = Shared::BillingPlan.find(metadata["plan"])
+      # handle already answered true, so Stripe will not redeliver: a sync
+      # dropped here takes money without granting the entitlement, and silence
+      # would leave nothing to reconcile from. Name what was missing.
+      unless user && plan
+        Rails.logger.warn(
+          "[stripe_billing] dropped subscription sync: subscription=#{object[:id].inspect} " \
+          "user_id=#{metadata['user_id'].inspect} plan=#{metadata['plan'].inspect} " \
+          "user_found=#{!user.nil?} plan_found=#{!plan.nil?}"
+        )
+        return
+      end
 
       row = Shared::BillingSubscription.find_or_initialize_by(stripe_subscription_id: object.fetch("id"))
       row.update!(user:, plan_key: metadata["plan"], status: object["status"].to_s,

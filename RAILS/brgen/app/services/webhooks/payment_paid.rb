@@ -78,15 +78,15 @@ module Webhooks
     # Out of stock gives the money back: the buyer paid for the last one after
     # someone else did, and a log line left them charged for nothing. A refund
     # the provider refuses is raised, so the redelivered event tries it again.
+    # The typed error is the contract; matching message text used to make the
+    # refund path hostage to any rewording of the three consume_stock! raises.
     def mark_paid!(payable, reference:)
       return payable unless payable.payable?
 
       payable.mark_paid!(reference: reference)
       enqueue_s2s_conversion(payable, reference:)
       payable
-    rescue RuntimeError => e
-      raise unless e.message.include?("not in stock")
-
+    rescue Marketplace::OutOfStockError
       Rails.logger.warn("[webhooks] #{payable.class.name}##{payable.id} paid while out of stock, refunding")
       payable = payable.class.strict_loading(false).find(payable.id)
       payable.payment_reference = reference if reference.present?
