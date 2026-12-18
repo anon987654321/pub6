@@ -29,6 +29,9 @@ Measured after the change: five trees, `PASS 0 findings, 0 unmeasured`; RAILS
 contracts `145 file(s), 721 runs, 0 red, 1 inconclusive (toolchain required)`;
 MASTER suite `1202 runs, 14770 assertions, 0 failures`.
 
+A fresh clone of `d0e95be` repeats every figure above on its own copy, so the
+coverage is a property of the tree and not of this working directory.
+
 ## What still cannot be measured here
 
 - The Rails app suites need `simplecov` and a database. No brgen, amber or
