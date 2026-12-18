@@ -739,37 +739,51 @@ module Master
     end
 
     def critique(bytes, page, viewport, photograph: false, model: @model, instruction: nil)
-      task = if photograph
-               "Review this actual photograph at #{viewport.join('x')}. Assess composition, gesture, light, " \
-                 "tonal separation, skin texture where visible, and purposeful restraint. " \
-                 "Distinguish intentional white backgrounds from lost subject highlights. " \
-                 "Do not infer identity, consent, personality or unseen provenance. "
-             else
-               "Review this actual screenshot of #{page} at #{viewport.join('x')}. " \
-                 "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
-                 "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
-             end
       document = !photograph && document_page?(page)
-      if document
-        task += "For documents apply these review lenses to visible details. " \
-                "Judicial typographer: can a busy reader find the main point before metadata? " \
-                "Magazine art director: check density and reading sequence. " \
-                "Swiss designer: check shared anchors and optical alignment. " \
-                "Book designer: check measure, leading and paragraph rhythm. " \
-                "Japanese minimalist: identify what can disappear without loss. "
-        task += "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
-                "competing emphasis and editor chrome. Return document_checks with hierarchy, " \
-                "spacing, legibility and restraint, each PASS, FAIL or INCONCLUSIVE. " \
-                "Judge visible evidence only. Do not infer font identity or print results. "
-      end
-      task += "#{instruction} " if instruction
-      task += "Return JSON with status PASS, FAIL (concrete visible defect), or INCONCLUSIVE (insufficient evidence), " \
-              "and a nonempty observations array of specific strings. For FAIL, list only concrete defects and their locations. " \
-              "Also return critique_proposals as an object keyed o1, o2, etc., matching each observation in order. " \
-              "Each value is an array of three alternatives. #{Council::PROPOSAL_PROMPT}"
+      task = critique_task(page, viewport, photograph, document, instruction)
       reply = model.chat(system: Constitution.load.system_prompt(full: false),
                           history: [{ role: :user, text: task, image_png: Base64.strict_encode64(bytes) }], tools: [])
       visual_reply(reply, document: document).merge(viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes))
+    end
+
+    def critique_task(page, viewport, photograph, document, instruction)
+      task = photograph ? photograph_task(viewport) : screenshot_task(page, viewport)
+      task += document_task if document
+      task += "#{instruction} " if instruction
+      task + critique_reply_contract
+    end
+
+    def photograph_task(viewport)
+      "Review this actual photograph at #{viewport.join('x')}. Assess composition, gesture, light, " \
+        "tonal separation, skin texture where visible, and purposeful restraint. " \
+        "Distinguish intentional white backgrounds from lost subject highlights. " \
+        "Do not infer identity, consent, personality or unseen provenance. "
+    end
+
+    def screenshot_task(page, viewport)
+      "Review this actual screenshot of #{page} at #{viewport.join('x')}. " \
+        "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
+        "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
+    end
+
+    def document_task
+      "For documents apply these review lenses to visible details. " \
+        "Judicial typographer: can a busy reader find the main point before metadata? " \
+        "Magazine art director: check density and reading sequence. " \
+        "Swiss designer: check shared anchors and optical alignment. " \
+        "Book designer: check measure, leading and paragraph rhythm. " \
+        "Japanese minimalist: identify what can disappear without loss. " \
+        "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
+        "competing emphasis and editor chrome. Return document_checks with hierarchy, " \
+        "spacing, legibility and restraint, each PASS, FAIL or INCONCLUSIVE. " \
+        "Judge visible evidence only. Do not infer font identity or print results. "
+    end
+
+    def critique_reply_contract
+      "Return JSON with status PASS, FAIL (concrete visible defect), or INCONCLUSIVE (insufficient evidence), " \
+        "and a nonempty observations array of specific strings. For FAIL, list only concrete defects and their locations. " \
+        "Also return critique_proposals as an object keyed o1, o2, etc., matching each observation in order. " \
+        "Each value is an array of three alternatives. #{Council::PROPOSAL_PROMPT}"
     end
 
     def visual_reply(reply, document: false)
