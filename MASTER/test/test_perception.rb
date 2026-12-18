@@ -554,4 +554,32 @@ class TestPerception < Minitest::Test
     assert_equal files, perception.unresolved(files, review)
     refute @ledger.receipts.last.ok
   end
+# Convention, not configuration: a script is a surface when something serves
+# it, and a changed view photographs the test named after its controller.
+def test_a_script_is_a_surface_when_something_serves_it
+  File.write(File.join(@dir, "index.html"), "<html></html>")
+  File.write(File.join(@dir, "feed.js"), "")
+  FileUtils.mkdir_p(File.join(@dir, "lib"))
+  File.write(File.join(@dir, "lib/lonely.js"), "")
+
+  assert_equal ["feed.js"], Master::Perception.targets(%w[feed.js lib/lonely.js], root: @dir)
+  assert_equal ["app/assets/javascripts/x.js"],
+               Master::Perception.targets(%w[app/assets/javascripts/x.js], root: @dir)
+  assert_empty Master::Perception.targets(%w[lib/lonely.js], root: @dir)
+end
+
+def test_a_changed_view_photographs_the_test_named_after_its_controller
+  system = File.join(@dir, "RAILS/brgen/test/system")
+  FileUtils.mkdir_p(system)
+  %w[public_navigation_test.rb dating_swipe_test.rb feed_compose_media_test.rb].each do |name|
+    File.write(File.join(system, name), "")
+  end
+  perception = Master::Perception.allocate
+  perception.instance_variable_set(:@root, @dir)
+
+  tests = perception.send(:rails_tests_for, "RAILS/brgen",
+                          ["RAILS/brgen/app/views/dating/index.html.erb"])
+
+  assert_equal ["test/system/public_navigation_test.rb", "test/system/dating_swipe_test.rb"], tests
+end
 end

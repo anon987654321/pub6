@@ -336,6 +336,8 @@ Facts worth knowing before spending an afternoon on this:
 - The relay is an attended session directory: MASTER writes `request-NNNN.json` and blocks for `reply-NNNN.json`. It raises `stale relay reply` if a reply from a previous run is still present, so clear the directory before reusing it. Do not delete `.session` — a daemon owns that marker.
 - The agent runtime's own credential is **not** reusable here. `OH_LLM_API_KEY_REFRESH_URL` (`https://app.all-hands.dev/api/keys/llm/managed/current`) returns 401 to a sandbox shell even with its own `X-Session-API-Key` header. That is the authentication boundary working; do not route around it. Give MASTER a key that belongs to the tool.
 - The three-model council and the perceptual critique need three *distinct* models. One provider satisfies `fix` and nothing else.
+- Perceptual coverage follows convention, not configuration: markup, styles, images and media by extension; a script when something serves it (an asset or frontend directory, or a directory holding an `index.html`); and for Rails, the app's front-door system test plus any system test named after a changed `app/views/<controller>/`. Nothing else needs naming.
+
 - `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage — `check` already measured it.
 - `fix` is aggressive by budget, not by permission: 64 passes, 16 files per write scope, 160 agent steps, and a bare `fix` owns every tree as its own mission. `MASTER_FIX_MAX_PASSES` raises the pass budget further. A larger budget can find more work; it cannot admit more evidence, so PRESERVE_FIRST and the verification rules are untouched.
 - The default roster is a working set:

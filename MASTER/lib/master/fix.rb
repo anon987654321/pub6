@@ -448,7 +448,7 @@ module Master
     # a visual surface. An infrastructure-only repair need not probe vision.
     def self.mission_perception(model, journal, root:, env:, ledger:, io:, council:, discover:)
       requested = mission_scopes(root, journal.args).first
-      visual_work = !Perception.targets(journal.scope || Scan.files(root, requested)).empty?
+      visual_work = !Perception.targets(journal.scope || Scan.files(root, requested), root: root).empty?
       Perception.from_env(root: root, ledger: ledger, env: env, council: council,
                           council_io: io, discover: discover && visual_work)
     end
@@ -1176,7 +1176,7 @@ module Master
     # defect reuses the closing gate's rejection plumbing; the closing review
     # still re-observes fresh bytes.
     def perceptual_critique(writes, measured)
-      targets = Perception.targets(writes.map(&:target))
+      targets = Perception.targets(writes.map(&:target), root: @root)
       return if targets.empty?
 
       unless @perception
@@ -1212,7 +1212,7 @@ module Master
     end
 
     def rendered_context(chunk)
-      return "" unless @perception && Perception.targets(chunk).any?
+      return "" unless @perception && Perception.targets(chunk, root: @root).any?
 
       reviews = @perception.review_pages(chunk)
       context = "\nRendered observations (model review, not independent proof): #{JSON.generate(reviews)}"
@@ -1385,7 +1385,7 @@ module Master
     def unresolved_surfaces(files)
       @journal&.checkpoint("perceptual review")
       capture_rails(files)
-      return Perception.targets(files) unless @perception
+      return Perception.targets(files, root: @root) unless @perception
 
       reviews = @perception.review_pages(files)
       @visual_rejections = reviews.select { |_, review| review[:status] == "FAIL" }.keys

@@ -31,8 +31,26 @@ module Master
     FACE_FILES = %w[RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js].freeze
     SURFACE = /\.(?:html?|erb|haml|slim|css|scss|sass|svg|pdf|png|jpe?g|webp|wav|mp3|ogg|flac|mp4|webm)\z/i
 
-    def self.targets(files)
-      files.select { |path| SURFACE.match?(path) || FACE_FILES.include?(path) || rails_ui?(path) }
+    SERVED_SCRIPT = %r{(?:^|/)(?:assets/javascripts|frontend|public|static|js)/[^/]+\.m?js\z}i
+
+    def self.targets(files, root: nil)
+      files.select do |path|
+        SURFACE.match?(path) || FACE_FILES.include?(path) || rails_ui?(path) || served_script?(path, root)
+      end
+    end
+
+    # Convention, not configuration: a script is a surface when something
+    # serves it — an asset or frontend directory, or a directory that holds an
+    # index.html. A script nobody serves has nothing to look at.
+    def self.served_script?(path, root)
+      return false unless path.match?(/\.m?js\z/i)
+      return true if SERVED_SCRIPT.match?(path)
+      return false unless root
+
+      dir = File.join(root, File.dirname(path))
+      File.file?(File.join(dir, "index.html")) || File.file?(File.join(dir, "index.html.erb"))
+    rescue SystemCallError
+      false
     end
 
     def self.rails_ui?(path)
@@ -124,9 +142,14 @@ module Master
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
       reviews = pages.to_h { |page| [page, review(page)] }
       targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
-      RAILS_HOME_TESTS.each do |app, test|
+      RAILS_HOME_TESTS.each_key do |app|
         scope = targets.select { |path| self.class.rails_ui?(path) && path.start_with?("#{app}/", "RAILS/__shared/") }
-        reviews["#{app}:home"] = review_rails_home(app, test, scope) unless scope.empty?
+        next if scope.empty?
+
+        rails_tests_for(app, scope).each do |test|
+          label = test == RAILS_HOME_TESTS[app] ? "#{app}:home" : "#{app}:#{File.basename(test, '_test.rb')}"
+          reviews[label] = review_rails_page(app, test, scope, label)
+        end
       end
       reviews
     end
@@ -181,13 +204,28 @@ module Master
       true
     end
 
-    def review_rails_home(app, test, scope)
+    # The front door is always photographed. A changed view also photographs the
+    # system test named after its controller, because that is the test that
+    # renders it: app/views/dating/x.erb → test/system/dating_*_test.rb.
+    def rails_tests_for(app, scope)
+      base = File.join(@root, app)
+      tests = Dir.glob(File.join(base, "test/system/*_test.rb")).sort
+                 .map { |test| test.delete_prefix("#{base}/") }
+      controllers = scope.filter_map { |path| path[%r{app/views/([^/]+)/}, 1] }.uniq
+      matched = tests.select do |test|
+        name = File.basename(test, "_test.rb")
+        controllers.any? { |controller| name == controller || name.start_with?("#{controller}_") }
+      end
+      ([RAILS_HOME_TESTS[app]] + matched).compact.uniq
+    end
+
+    def review_rails_page(app, test, scope, label)
       before = rails_scope_digest(scope)
       views = Dir.mktmpdir("master-rails-view-") do |dir|
         dir = File.realpath(dir)
         run_home_capture(app, test, dir)
         captures = VIEWPORTS.map { |width, height| read_home_capture(dir, width, height) }
-        captures.zip(VIEWPORTS).map { |bytes, viewport| review_capture(bytes, "#{app}:home", viewport) }
+        captures.zip(VIEWPORTS).map { |bytes, viewport| review_capture(bytes, label, viewport) }
       end
       raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
 
@@ -195,13 +233,13 @@ module Master
       # certify the application. Never promote a clean home to release PASS.
       status = visual_status(views) == "FAIL" ? "FAIL" : "INCONCLUSIVE"
       evidence = { status: status, model: @model.label, views: views,
-                   reason: "home observations only; route and dependency coverage not established" }
-      receipt = @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false,
+                   reason: "#{label} observations only; route and dependency coverage not established" }
+      receipt = @ledger.record(tool: "perceptual_review", target: label, ok: false,
                                before: before, output: JSON.generate(evidence))
       Council.emit_receipt(@council_io, receipt, fields: %w[status model views reason])
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
-      @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false, output: e.message)
+      @ledger.record(tool: "perceptual_review", target: label, ok: false, output: e.message)
       { status: "INCONCLUSIVE", reason: e.message }
     end
 
