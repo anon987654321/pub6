@@ -6,19 +6,15 @@ require "yaml"
 class SharedWiringCheckTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
-  def test_shared_controller_shims_remain_thin_adapters
-    expected = {
-      "reactions_controller.rb" => "ReactionsController < Shared::ReactionsController",
-      "outbound_clicks_controller.rb" => "OutboundClicksController < Shared::OutboundClicksController",
-    }
-
-    expected.each do |name, signature|
-      %w[amber brgen bsdports].each do |app|
-        source = File.read(File.join(ROOT, app, "app/controllers", name))
-        assert_equal "# frozen_string_literal: true\n\nclass #{signature}\nend\n",
-                     source,
-                     "#{app}/#{name} drifted from its shared implementation adapter"
-      end
+  # The shared engine owns these controllers outright. A copy in an app would
+  # shadow the engine through Zeitwerk and drift unseen.
+  def test_apps_carry_no_copy_of_an_engine_owned_controller
+    owned = %w[sessions passwords sso reactions outbound_clicks].map { |name| "app/controllers/#{name}_controller.rb" } +
+            %w[app/models/session.rb]
+    owned.each { |path| assert File.file?(File.join(ROOT, "__shared", path)), "__shared lost #{path}" }
+    %w[amber brgen bsdports].each do |app|
+      shadowing = owned.select { |path| File.exist?(File.join(ROOT, app, path)) }
+      assert_empty shadowing, "#{app} shadows the shared engine with #{shadowing.join(", ")}"
     end
   end
 

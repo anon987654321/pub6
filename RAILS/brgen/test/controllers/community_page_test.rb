@@ -104,7 +104,7 @@ class CommunityPageTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get community_path(community)
 
-    assert_select "title", text: "Mat & drikke — Bergen"
-    assert_includes response.body, "<title>Mat &amp; drikke — Bergen</title>"
+    assert_select "title", text: "Mat & drikke – Bergen"
+    assert_includes response.body, "<title>Mat &amp; drikke – Bergen</title>"
   end
 end

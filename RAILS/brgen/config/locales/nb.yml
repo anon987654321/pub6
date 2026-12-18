@@ -1083,7 +1083,8 @@ nb:
     open_messages: Åpne meldinger
     current_photos: Bilder du har nå
     more_details: Flere detaljer
-    vipps_required: For å bli med på dating må du logge inn med Vipps, slik at alle her er ekte personer.
+    identity_required: For å bli med på dating må du logge inn med %{provider}, slik at alle her er ekte personer.
+    identity_unavailable: Dating åpner når identitetskontroll er på plass, slik at alle her er ekte personer.
     splash:
       start: "sveip for å begynne"
       title: "dating"

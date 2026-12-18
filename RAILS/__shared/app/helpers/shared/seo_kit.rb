@@ -21,7 +21,7 @@ module Shared
     # after it. content_for answers with escaped text, and joining it into a
     # string had every tab on a page with an "&" read "&amp;".
     def document_title(site_name)
-      safe_join([ content_for(:title).presence, ERB::Util.html_escape(site_name) ].compact.uniq, " — ")
+      safe_join([ content_for(:title).presence, ERB::Util.html_escape(site_name) ].compact.uniq, " – ")
     end
 
     # The one canonical: rel=canonical, og:url and the last breadcrumb all read

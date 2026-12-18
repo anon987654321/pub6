@@ -59,7 +59,7 @@
       <% handle = Current.user.channel_handle %>
       <%= render "channels/composer", conversation: @conversation, message: @message, reply_to: @reply_to %>
       <p>
-        <%= t("chat.posting_as") %> <%= tag.strong handle %><% if Current.user.guest? %> — <%= t("chat.no_signup") %><% end %>.
+        <%= t("chat.posting_as") %> <%= tag.strong handle %><% if Current.user.guest? %> – <%= t("chat.no_signup") %><% end %>.
       </p>
     <% else %>
       <%# Soft guest should already exist; if not, one round-trip mints it. A full

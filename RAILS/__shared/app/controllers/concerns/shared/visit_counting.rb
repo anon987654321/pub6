@@ -53,7 +53,7 @@ module Shared
         request.headers["Sec-Purpose"].to_s.include?("prefetch")
     end
 
-    # The fleet's idiom, used the same way by Shared::OutboundClicksController,
+    # The fleet's idiom, used the same way by OutboundClicksController,
     # DomainEvent and LiveSearchable. Worth knowing what it actually returns:
     # brgen and amber are both `module App`, so this is the constant "app" in
     # every row. It does not separate the apps and does not need to — each app

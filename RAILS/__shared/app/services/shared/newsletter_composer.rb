@@ -39,7 +39,7 @@ module Shared
 
       edition(
         kind: :daily, city_name:, lede:, hero:, artworks:,
-        subject: "#{city_name} — #{lede_subject(lede)}",
+        subject: "#{city_name} – #{lede_subject(lede)}",
         preheader: preheader_for(curated, city_name),
         hero_alt: city_name,
         stories: curated.map { |story| story_struct(story) }, deals: [],

@@ -49,7 +49,7 @@ class CommunityBan < ApplicationRecord
     deliver_notification(
       user,
       title: -> { I18n.t("community.banned_notification", community: strict_safe(:community)&.name) },
-      body: -> { [ reason.presence, expiry_line ].compact.join(" — ") },
+      body: -> { [ reason.presence, expiry_line ].compact.join(" – ") },
       source: strict_safe(:community),
       kind: "alert"
     )

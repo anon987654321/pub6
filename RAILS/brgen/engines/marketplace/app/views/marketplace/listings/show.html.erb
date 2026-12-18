@@ -133,7 +133,7 @@
           <div class="field">
             <%= f.label :variant_id, t("marketplace.choose_variant") %>
             <%= f.select :variant_id,
-                  @variants.map { |variant| [ "#{variant.label} — #{variant.price_display}", variant.id ] },
+                  @variants.map { |variant| [ "#{variant.label} – #{variant.price_display}", variant.id ] },
                   { include_blank: t("marketplace.choose_variant_blank") } %>
           </div>
         <% end %>

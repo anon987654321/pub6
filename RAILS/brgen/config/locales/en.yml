@@ -1077,7 +1077,8 @@ en:
     open_messages: Open messages
     current_photos: Current photos
     more_details: More details
-    vipps_required: Joining dating needs a Vipps sign-in, so everyone here is a real person.
+    identity_required: Joining dating needs a %{provider} sign-in, so everyone here is a real person.
+    identity_unavailable: Dating opens once identity checks are in place, so everyone here is a real person.
     splash:
       start: "swipe to begin"
       title: "dating"

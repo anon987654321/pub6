@@ -39,11 +39,11 @@
         <dt><%= t("marketplace.seller_center.purchases") %></dt>
         <dd><%= @seller_summary[:purchases] %></dd>
         <dt><%= t("marketplace.seller_center.delivery_rate") %></dt>
-        <dd><%= @seller_summary[:delivery_completion_rate] ? number_to_percentage(@seller_summary[:delivery_completion_rate] * 100, precision: 1) : "—" %></dd>
+        <dd><%= @seller_summary[:delivery_completion_rate] ? number_to_percentage(@seller_summary[:delivery_completion_rate] * 100, precision: 1) : "–" %></dd>
         <dt><%= t("marketplace.seller_center.return_rate") %></dt>
-        <dd><%= @seller_summary[:return_rate] ? number_to_percentage(@seller_summary[:return_rate] * 100, precision: 1) : "—" %></dd>
+        <dd><%= @seller_summary[:return_rate] ? number_to_percentage(@seller_summary[:return_rate] * 100, precision: 1) : "–" %></dd>
         <dt><%= t("marketplace.seller_center.rating") %></dt>
-        <dd><%= @seller_summary[:average_rating] || "—" %></dd>
+        <dd><%= @seller_summary[:average_rating] || "–" %></dd>
       </dl>
     </section>
   <% end %>

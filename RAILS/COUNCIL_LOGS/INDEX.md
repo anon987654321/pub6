@@ -17,6 +17,7 @@ records.
 | `master_face_057c4f7a.md` | mission receipt | `057c4f7a` @ `4c0e0ea4`, PASS | master-face repair mission |
 | `rails_council_critique_20261218.md` | council critique | 2026-12-18 | Grok session over the particle surfaces |
 | `rails_council_critique_91f25a7b.md` | council critique | `91f25a7b` | single-model advisory critique at the sweep head |
+| `rails_council_critique_claude_20261218.md` | council critique | `db89894` to `6669175` | Claude /fix across all trees plus single-model council: shared controller ownership, dating gate truth, Norwegian dashes and their template law; capture state leak recorded |
 | `rails_council_critique_e43854fc.md` | council critique | `e43854fc` | GLM advisory over the affiliate stack |
 | `rails_council_critique_glm_54121ef0.md` | council critique | `54121ef0` | GLM advisory: deploy lane, identity gates, money, motion |
 | `rails_council_critique_glm_cd3a46e7.md` | council critique | `cd3a46e7` | GLM advisory: delta review of the fix batch and disposition re-verification; two mechanical repairs landed |

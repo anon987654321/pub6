@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
-class SessionsController < ApplicationController
+class SessionsController < ::ApplicationController
   include Shared::SessionsActions
 end

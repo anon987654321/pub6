@@ -23,5 +23,5 @@ get "link_embeds/thumbnails/:digest", to: "link_previews#thumbnail",
 # Outbound affiliate/partner clicks. A beacon, not a redirect: this endpoint never
 # receives a URL it will send anyone to, so it cannot become an open redirect, and
 # the anchor keeps the merchant URL so the Link Converter script can still rewrite
-# it. See Shared::OutboundClicksController.
+# it. See OutboundClicksController.
 resources :outbound_clicks, only: :create

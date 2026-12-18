@@ -155,4 +155,19 @@ class FederatedIdentityContractTest < Minitest::Test
     assert_includes sign_in_failure, "test \"password sign-in preserves the guest session when history transfer fails\""
     assert_includes sign_in_failure, "refute Session.exists?(user_id: member.id)"
   end
+
+  # The dating gate once told every reader to sign in with Vipps, even on hosts
+  # where Vipps was not configured and the sign-in page offered no such button.
+  def test_dating_identity_gate_names_only_a_configured_verifier
+    gate = read("RAILS/brgen/engines/dating/app/controllers/dating/base_controller.rb")
+    refute_includes gate, "vipps_required"
+    assert_includes gate, %(t("dating.identity_required", provider:)) + ") if provider"
+    assert_includes gate, %(redirect_to main_app.root_path, alert: t("dating.identity_unavailable"))
+    %w[nb en].each do |locale|
+      copy = read("RAILS/brgen/config/locales/#{locale}.yml")
+      assert_match(/identity_required: .*%\{provider\}/, copy, "#{locale} names a fixed verifier")
+      assert_includes copy, "identity_unavailable:"
+      refute_includes copy, "vipps_required:"
+    end
+  end
 end
