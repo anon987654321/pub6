@@ -4,6 +4,15 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 // PARTICLE_IDENTITY: same fixed count as MASTER face. Body 1600 + 2×(arm 420 + leg 680).
 const PARTICLE_COUNT = 3800
 
+// The same seed function the MASTER face uses, kept identical on purpose: one
+// hash means a particle index means the same thing in both bundles. Wang-style
+// integer mix; no frame randomness, so a reload draws the same dots.
+function hash01(i) {
+  let n = Math.imul(i + 1, 0x45d9f3b)
+  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
+
 // Continuous cross-sections: y, centre x, half-width, half-depth, centre z.
 // One persistent field, with no visor, panels, seams or ornamental points.
 function mannequinPoints() {
@@ -22,7 +31,7 @@ function mannequinPoints() {
       const t = (distance - offset) / spans[segment]
       const at = j => a[j] + (b[j] - a[j]) * t
       const index = points.length, phase = index * GOLDEN
-      const seed = (Math.imul(index, 2654435761) >>> 0) / 4294967296
+      const seed = hash01(index)
       points.push({ x: side * (at(1) + at(2) * Math.cos(phase)), y: at(0),
         z: at(4) + at(3) * Math.sin(phase), seed, part })
     }

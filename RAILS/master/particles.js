@@ -1,15 +1,24 @@
 "use strict";
 
+// One seed function for every particle on the face and on the mannequin: the
+// same index gives the same particle, on every load, in both bundles. A
+// Wang-style integer mix (0x45d9f3b) rather than gradient noise, because the
+// stipple wants hard-edged, pixel-aligned dots; coherent noise would smooth
+// exactly what PARTICLE_IDENTITY requires to stay sharp.
+function hash01(i) {
+  let n = Math.imul(i + 1, 0x45d9f3b);
+  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
 // A second destination for the same particles, inspired by the supplied mask.
 // Two broad lobes, hollow eyes, a central ridge and an open oval mouth.
 function maskTargets() {
   const targets = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const random = i => {
-    let n = Math.imul(i + 1, 0x45d9f3b);
-    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-  };
+  // The mask geometry keeps its historical call sites, so the approved
+  // silhouette stays bit-identical: same indices, same function, same dots.
+  const random = hash01;
   function add(x, y, z, shade) { targets.push({ x, y, z, shade }); }
   function loop(count, cx, cy, rx, ry, angle, tube, depth, fill) {
     const c = Math.cos(angle), s = Math.sin(angle);
