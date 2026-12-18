@@ -11,5 +11,6 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `dilla_surface_81f7b4e.md` | session log | `81f7b4e` | dilla surface session, triggered by an operator report of a dark grey background |
 | `master_self_82c623e2.md` | relay-seat roster ledger | review run `r3` | advisory roster critique, `/fix MASTER` |
 | `master_self_bba80bd5.md` | relay-seat roster ledger | review run `r1` | advisory roster critique; 23 receipts recorded by the council machinery |
+| `sweep_critique_02203f7.md` | session log | `02203f7` | seven-seat sweep critique over the measured tree, with three findings withdrawn on evidence |
 | `studio_critique_303044c.md` | session log | `303044c` | STUDIO critique session |
 | `studio_fix2_c445d87.md` | session log | `c445d87` | STUDIO fix pass two critique, over the first pass landed as `c445d87` |

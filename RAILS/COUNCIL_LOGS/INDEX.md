@@ -22,6 +22,7 @@ records.
 | `rails_council_critique_glm_cd3a46e7.md` | council critique | `cd3a46e7` | GLM advisory: delta review of the fix batch and disposition re-verification; two mechanical repairs landed |
 | `rails_council_critique_grok_20261218_session2.md` | council critique | 2026-12-18 | Grok session 2: plateaued particle, ownership and contract review; no source changes |
 | `rails_council_critique_openhands_20261218.md` | council critique | 2026-12-18 | OpenHands relay-seat session; relay admission failure and gate measurements |
+| `rails_council_critique_openhands_20261218_session2.md` | council critique | 2026-12-18 | second OpenHands session; 145 contract files, 1 red named as the runner's Ruby version, gate unweakened |
 | `rails_council_critique_openhands_303044c.md` | council critique | `303044c` | OpenHands relay-seat session |
 | `rails_council_critique_perplexity_20261218.md` | council critique | 2026-12-18 | Perplexity relay-seat session |
 | `rails_field_state_a9d4d51c.md` | mission ledger | `a9d4d51c` | rejected-field state (owner `__shared`, consumer amber) |
