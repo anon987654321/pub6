@@ -13,7 +13,7 @@ class FaceTest < ActionDispatch::IntegrationTest
       root: File.realpath(Rails.root.join("../..")), state_dir: @state,
       public_origin: "https://ai.brgen.no", env: {
         "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no",
-        "XDG_STATE_HOME" => @state
+        "XDG_STATE_HOME" => @state,
       })
     Rails.application.config.x.master_runtime = -> { runtime }
     host! "ai.brgen.no"
@@ -24,12 +24,13 @@ class FaceTest < ActionDispatch::IntegrationTest
     FileUtils.remove_entry(@state)
   end
 
-  test "Rails serves the original face and scripts without rewriting bytes" do
+  test "Rails serves the face with shared tokens and preserves script bytes" do
     get "/"
     assert_response :success
     expected = File.read(Rails.root.join("index.html")).sub(
+      "<style>", "<style>\n#{Master::Web.tokens_block}").sub(
       'name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
-    assert_equal expected, response.body
+    assert_equal expected.b, response.body.b
     assert_includes response.headers.fetch("content-security-policy"), "frame-ancestors 'none'"
     refute_includes response.body, @token
 
@@ -58,7 +59,7 @@ class FaceTest < ActionDispatch::IntegrationTest
     assert_equal "font/woff2", response.media_type
     assert_equal File.binread(Master::Web::FONT), response.body.b
     assert_nil response.headers["access-control-allow-origin"]
-    ["https://ai.brgen.no", "null", "https://other.example"].each do |origin|
+    [ "https://ai.brgen.no", "null", "https://other.example" ].each do |origin|
       get "/fonts/#{Master::Web::FONT_NAME}", headers: { "Origin" => origin }
       assert_response :success
       assert_includes response.headers.fetch("vary").split(/,\s*/), "Origin"

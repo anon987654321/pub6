@@ -120,8 +120,10 @@ class RepoHygieneContractTest < Minitest::Test
     ].each do |rel|
       assert File.file?(File.join(REPO_ROOT, rel)), "missing #{rel}"
     end
+    # The Ruby selector is sourced by the deploy and weekly integrity scripts.
     assert_empty git_files("OPENBSD").reject { |path|
-      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab].include?(path) || path.start_with?("OPENBSD/mirror/")
+      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab OPENBSD/lib/ruby_select.sh].include?(path) ||
+        path.start_with?("OPENBSD/mirror/")
     }, "operator tooling belongs in MASTER, not the host image"
   end
 
@@ -173,7 +175,7 @@ class RepoHygieneContractTest < Minitest::Test
     # which is how _deploy.sh reaches the OPENBSD tree. Both forms resolve.
     helpers = script.lines.filter_map do |line|
       match = line.match(/^\s*\.\s+"\$\{_deploy_sh_dir\}(:h)?\/([^"]+)"\s*$/)
-      match && [match[2], match[1] ? REPO_ROOT : ROOT]
+      match && [ match[2], match[1] ? REPO_ROOT : ROOT ]
     end
 
     refute_empty helpers, "deploy orchestrator must declare its helper dependencies"

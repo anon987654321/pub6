@@ -59,8 +59,8 @@ class AdVisualContractTest < Minitest::Test
     assert_includes text, 't("affiliate.more_options")'
     assert_includes text, 't("affiliate.cta.view_offer")'
     assert_includes text, 'class: "affiliate_feed_post_cta"'
-    assert_includes text, 'deal.price.present?'
-    assert_includes text, 'affiliate_product_content_allowed?(deal)'
+    assert_includes text, "deal.price.present?"
+    assert_includes text, "affiliate_product_content_allowed?(deal)"
     assert_includes text, 'render "shared/affiliate_disclosure"'
     assert_includes text, 'rel: "noopener sponsored"'
   end
@@ -70,7 +70,8 @@ class AdVisualContractTest < Minitest::Test
     assert_includes text, "affiliate_feed_tile_action"
     assert_includes text, "affiliate_feed_post_card--text"
     refute_includes text, "affiliate_feed_post_media__empty"
-    assert_includes text, "if brgen_surface && !post_feed"
+    # Default Brgen surfaces collage; an explicit post layout does not.
+    assert_includes text, 'collage = requested_layout == "collage" || (requested_layout.blank? && brgen_surface && !post_feed)'
     voucher = read("_affiliate_vouchers.html.erb")
     assert_includes voucher, "affiliate_voucher_list"
     assert_includes voucher, "affiliate_voucher_link"

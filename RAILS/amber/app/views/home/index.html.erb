@@ -12,10 +12,9 @@
     MASTER face is not embedded: its iframe points at ai.brgen.no, and a
     document load waits on its frames, so the page never reached readyState
     "complete" while MASTER was slow or down. ?master=1 still opens it. %>
-<%# The heading is what orients a first visitor now that the guest hero is
-    gone; it is visually hidden because the mannequin below it is the visible
-    top of the page and the title is already in the document title. %>
-<h1 class="visually_hidden"><%= t("home.looks.title") %></h1>
+<%# The walkthrough validator uses this orientation marker. The mannequin
+    leads visually; the heading names the page for assistive technology. %>
+<h1 class="visually_hidden" data-visitor-orientation><%= t("home.looks.title") %></h1>
 <%= render "mannequin", looks: @looks %>
 <details class="amber_mannequin_details">
   <summary><%= t("home.looks.grid_summary") %></summary>

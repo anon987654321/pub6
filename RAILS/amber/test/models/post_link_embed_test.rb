@@ -50,4 +50,11 @@ class PostLinkEmbedTest < ActiveSupport::TestCase
 
     assert_nil Post.create!(user: @author, body: "<p>https://soundcloud.com.evil.test/kygo/x</p>").link_embed
   end
+
+  test "the refresh sweep rejects invalid model names explicitly" do
+    [ "Nope::Nope", "String", "" ].each do |name|
+      error = assert_raises(ArgumentError) { Shared::LinkEmbedRefreshJob.new.perform(name) }
+      assert_equal "link embed model is not an ActiveRecord model: #{name}", error.message
+    end
+  end
 end

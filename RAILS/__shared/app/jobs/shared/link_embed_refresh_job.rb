@@ -13,7 +13,11 @@ module Shared
     BATCH = 200
 
     def perform(model_name)
-      model = model_name.constantize
+      model = model_name.to_s.safe_constantize
+      unless model.is_a?(Class) && model < ActiveRecord::Base
+        raise ArgumentError, "link embed model is not an ActiveRecord model: #{model_name}"
+      end
+
       embedded = model.where.not(link_embed: nil)
       queued = 0
       embedded.find_each do |record|

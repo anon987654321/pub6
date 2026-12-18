@@ -36,6 +36,10 @@ class TvFeedControllerTest < Minitest::Test
     globalThis.requestAnimationFrame = (fn) => fn()
     globalThis.window = { location: { origin: "https://tv.brgen.no" }, matchMedia: () => ({ matches: calm }) }
     globalThis.document = { querySelector: () => null }
+    // Node may expose a read-only navigator. Model an unmetered connection.
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true, value: { connection: { saveData: false }, sendBeacon: () => true }
+    })
 
     const feed = (count) => {
       const controller = new TvFeed()
@@ -79,6 +83,14 @@ class TvFeedControllerTest < Minitest::Test
 
   CALM = <<~JS
     calm = true
+    const controller = feed(1)
+    const [only] = controller.itemTargets
+    controller.visibility.callback([{ target: only, isIntersecting: true }])
+    console.log(JSON.stringify({ played: only.video.played, controls: only.video.controls }))
+  JS
+
+  METERED = <<~JS
+    navigator.connection.saveData = true
     const controller = feed(1)
     const [only] = controller.itemTargets
     controller.visibility.callback([{ target: only, isIntersecting: true }])
@@ -137,10 +149,14 @@ class TvFeedControllerTest < Minitest::Test
   end
 
   def test_only_playback_creates_a_view_and_scrolling_away_stops_tracking
-    assert_equal({ "blocked" => 0, "timers" => 0, "reports" => [["/views/1", "4"]] }, run_page(PLAYBACK))
+    assert_equal({ "blocked" => 0, "timers" => 0, "reports" => [ [ "/views/1", "4" ] ] }, run_page(PLAYBACK))
   end
 
   def test_a_reader_asking_for_less_motion_gets_a_play_button_not_autoplay
     assert_equal({ "played" => 0, "controls" => true }, run_page(CALM))
+  end
+
+  def test_a_reader_saving_data_gets_a_play_button_not_autoplay
+    assert_equal({ "played" => 0, "controls" => true }, run_page(METERED))
   end
 end

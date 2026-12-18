@@ -24,7 +24,7 @@ class AppDuplicationTest < Minitest::Test
     by_path.flat_map do |relative, paths|
       paths.group_by { |path| File.read(path) }
            .select { |_body, same| same.size > 1 }
-           .map { |body, same| [relative, body.lines.size, same.size] }
+           .map { |body, same| [ relative, body.lines.size, same.size ] }
     end
   end
 
@@ -33,6 +33,17 @@ class AppDuplicationTest < Minitest::Test
 
     assert_empty offenders.map { |relative, lines, count| "#{relative} (#{lines} lines x#{count})" },
                  "identical in more than one app and big enough to extract into RAILS/__shared"
+  end
+
+  def test_no_identical_partial_is_copied_between_apps
+    partials = APPS.flat_map do |app|
+      Dir.glob(File.join(ROOT, app, "app/views/**/_*.erb")).map { |path| [ app, path ] }
+    end
+    offenders = partials.group_by { |_, path| File.binread(path) }.values.select do |copies|
+      copies.map(&:first).uniq.size > 1
+    end
+    assert_empty offenders.map { |copies| copies.map(&:last).join(" = ") },
+                 "identical app partials belong in RAILS/__shared"
   end
 
   def test_equivalent_turbo_stream_actions_reuse_the_canonical_template
