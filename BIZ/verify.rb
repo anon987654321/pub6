@@ -385,7 +385,8 @@ module Master
       body = document.at_xpath("//*[local-name()='body']")
       raise ArgumentError, "missing HTML body" unless body
 
-      body.css("script, style, template, noscript, svg, [hidden]").remove
+      body.xpath(".//*[local-name()='script' or local-name()='style' or local-name()='template' " \
+                 "or local-name()='noscript' or local-name()='svg' or @hidden]").remove
       authored = edition_words(body.xpath(".//text()").map(&:text).join(" ")).tally
       extracted, status = @runner.capture([{ "LC_ALL" => "C" }, "pdftotext", "-layout", File.join(@root, pdf), "-"], cwd: @root, timeout: 30)
       printed = edition_words(extracted).tally
