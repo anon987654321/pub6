@@ -65,6 +65,27 @@ class TestVisualCandidates < Minitest::Test
     view(**options).compare_candidates(page: PAGE, alternatives: alternatives, scope: scope)
   end
 
+  def test_document_profiles_compare_pixels_without_changing_votes
+    require "vips"
+    mark = Vips::Image.black(4, 2)
+    samples = [1, 3].map { |x| mark.embed(x, 2, 8, 8, extend: :white).pngsave_buffer }
+    captures = { "control" => [samples.first], "c1" => [samples.last], "c2" => [png(8, 8, 255)] }
+    reviewer = view
+    assert_empty reviewer.send(:composition_evidence, PAGE, captures)
+    profiles = reviewer.send(:composition_evidence, "klage.html", captures).fetch(:composition)
+    original = profiles.fetch("control").first
+    assert_equal 12.5, original[:ink_pct]
+    assert_equal [3.0, 3.0], original[:centre_px]
+    assert_equal 6, original[:blank_rows]
+    assert_equal({ top: 2, left: 1, bottom: 4, right: 3 }, original[:margins_px])
+    assert_equal [2.0, 0.0], profiles["c1"].first[:shift_px]
+    assert_equal 0.0, profiles["c1"].first[:density_change_pp]
+    assert_equal "blank viewport", profiles["c2"].first[:gap]
+    assert reviewer.send(:ink_profile, "invalid")[:gap]
+  rescue LoadError
+    skip "libvips unavailable"
+  end
+
   def test_blind_editor_maps_anonymous_pairs_without_disclosing_history
     reviewer = view
     reviewer.define_singleton_method(:candidate_reply) do |_model, task, images|

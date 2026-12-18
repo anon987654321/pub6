@@ -29,6 +29,7 @@ module Master
       raise ArgumentError, "candidate screenshots must differ from each other and the control" unless fingerprints.values.uniq.size == fingerprints.size
 
       comparison = compare_rendered(captures, page)
+      comparison.merge!(composition_evidence(page, captures))
       raise ArgumentError, "source changed during candidate comparison" unless inputs(page) == owned
 
       evidence = comparison.merge(status: "INCONCLUSIVE", source_sha256: fingerprint(owned),
@@ -112,7 +113,7 @@ module Master
 
     def emit_candidate_review(receipt)
       Council.emit_receipt(@council_io, receipt,
-                           fields: %w[status reason source_sha256 candidates screenshots shortlist selected ballots models editor basis parents])
+                           fields: %w[status reason source_sha256 candidates screenshots composition shortlist selected ballots models editor basis parents])
     end
 
     def candidate_application_inputs(receipt, scope)
@@ -159,11 +160,11 @@ module Master
       variants["synthesis"] = candidate_variant(owned, synthesis["edits"], scope, face)
       raise ArgumentError, "synthesis repeats an existing source" unless variants.values.map { |files| fingerprint(files) }.uniq.size == variants.size
 
-      screenshots, ballots = synthesis_comparison(page, owned, variants, ["control", selected, *parents].uniq)
+      screenshots, ballots, composition = synthesis_comparison(page, owned, variants, ["control", selected, *parents].uniq)
       unless ballots.values.all? { |rounds| rounds.fetch(:final).values.all? { |vote| vote.fetch("decision") == "KEEP" } }
         evidence = { status: "INCONCLUSIVE", reason: "synthesis not unanimously preferred; previous selection retained",
                      basis: receipt.id, parents: parents, source_sha256: fingerprint(variants.fetch("synthesis")),
-                     screenshots: screenshots, ballots: ballots,
+                     **composition, screenshots: screenshots, ballots: ballots,
                      models: Perception::SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h }
         receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, output: JSON.generate(evidence))
         emit_candidate_review(receipt)
@@ -172,7 +173,7 @@ module Master
 
       evidence = { status: "INCONCLUSIVE", source_sha256: fingerprint(owned),
         candidates: variants.transform_values { |files| fingerprint(files) }, screenshots: screenshots,
-        shortlist: ["synthesis"], selected: { "selected" => "synthesis", "reason" => "unanimous comparative visual votes" },
+        **composition, shortlist: ["synthesis"], selected: { "selected" => "synthesis", "reason" => "unanimous comparative visual votes" },
         ballots: ballots, basis: receipt.id, parents: parents,
         models: Perception::SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h,
         reason: "synthesis recommendation only; apply scoped changes and verify final source" }
@@ -210,7 +211,7 @@ module Master
         [id, candidate_ballots(page, "synthesis", captures.fetch(id) + captures.fetch("synthesis"), baseline: id)]
       end
       raise ArgumentError, "source changed during synthesis comparison" unless inputs(page) == owned
-      [screenshots, ballots]
+      [screenshots, ballots, composition_evidence(page, captures)]
     end
 
     def candidate_sources(owned, alternatives, scope, face)
@@ -236,6 +237,49 @@ module Master
       raise ArgumentError, "candidate adds unsupported render dependencies" unless face || self_contained?(files.values.first)
 
       files
+    end
+
+    # Read the same pixels after blind voting. Ink includes all visible marks.
+    # These describe a viewport, never a print proof or a ranking.
+    def composition_evidence(page, captures)
+      return {} unless document_page?(page)
+
+      require "vips"
+      profiles = captures.transform_values { |images| images.map { |png| ink_profile(png) } }
+      baseline = profiles.fetch("control")
+      profiles.each do |id, views|
+        next if id == "control"
+
+        views.zip(baseline).each do |sample, control|
+          next if sample[:gap] || control[:gap] || sample[:viewport] != control[:viewport]
+
+          sample[:density_change_pp] = (sample[:ink_pct] - control[:ink_pct]).round(3)
+          sample[:shift_px] = sample[:centre_px].zip(control[:centre_px]).map { |a, b| (a - b).round(1) }
+        end
+      end
+      { composition: profiles }
+    rescue LoadError
+      { composition: { gap: "libvips unavailable" } }
+    end
+
+    def ink_profile(png)
+      image = Vips::Image.pngload_buffer(png)
+      image = image.flatten(background: [255]) if image.has_alpha?
+      ink = image.colourspace(:b_w).cast(:uchar).invert
+      columns, rows = ink.project.map { |axis| axis.to_a.flatten }
+      mass = columns.sum
+      extent = { viewport: [image.width, image.height] }
+      return extent.merge(gap: "blank viewport") if mass.zero?
+
+      centre = [columns, rows].map do |axis|
+        (axis.each_with_index.sum { |weight, i| weight * (i + 0.5) } / mass).round(1)
+      end
+      extent.merge(ink_pct: (100.0 * mass / (255 * image.width * image.height)).round(3),
+                   centre_px: centre, blank_rows: rows.count(0),
+                   margins_px: { top: rows.index(&:positive?), left: columns.index(&:positive?),
+                                 bottom: rows.reverse.index(&:positive?), right: columns.reverse.index(&:positive?) })
+    rescue Vips::Error
+      { gap: "screenshot measurement unavailable" }
     end
 
     def candidate_capture(page, files)
