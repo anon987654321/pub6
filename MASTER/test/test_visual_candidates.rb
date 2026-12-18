@@ -98,7 +98,11 @@ class TestVisualCandidates < Minitest::Test
     result = reviewer.send(:candidate_editor, "BIZ/private.html", options, {})
     order = result.fetch("display_order")
     assert_equal options.keys.sort, order.values.sort
-    assert_equal(order["v1"] == "control" ? nil : "c1", result.fetch("selected"))
+    if order.fetch("v1") == "control"
+      assert_nil result.fetch("selected")
+    else
+      assert_equal "c1", result.fetch("selected")
+    end
   end
 
   def test_control_and_all_alternatives_are_rendered_before_selection

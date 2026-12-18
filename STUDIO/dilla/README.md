@@ -750,3 +750,19 @@ of the run (`8a14f414`). All 14 IDs from `engine_v2.rb --list` produced
 nonempty RIFF/WAVE files with `--bars 8 --seed 42` in a temporary directory.
 Listening, comparison with the original renderer and catalogue discovery
 require separate evidence.
+
+### Shared scores and audition
+
+`dilla.rb` owns the authored scores and restored studies. Run
+`ruby STUDIO/dilla/dilla.rb mirror` after editing them. The generated HTML
+still plays by itself, without Ruby or a network connection.
+
+```sh
+ruby STUDIO/dilla/dilla.rb audition pressure-print --out /tmp/pressure-print.wav
+ruby STUDIO/dilla/dilla.rb audition archive-slum_village --out /tmp/slum-village-glow.wav
+ruby STUDIO/dilla/dilla.rb audition flying_lotus --out /tmp/flying-lotus.wav
+```
+
+Audition renders four bars against a −17 LUFS reference, with a −2 dBFS ceiling
+and no sampled record. The two engines share score data, not identical DSP.
+For strict replay of a pre-consolidation take, use its original repository revision.

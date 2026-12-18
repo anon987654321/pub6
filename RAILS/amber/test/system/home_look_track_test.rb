@@ -5,6 +5,20 @@ require "application_system_test_case"
 # A home look's track is a focusable scroll group. It steps one slide at a
 # time from the arrow keys and from the previous/next buttons under it.
 class HomeLookTrackTest < ApplicationSystemTestCase
+  test "the first outfit starts in the initial viewport" do
+    visit root_path
+    assert_selector ".amber_masthead__home .amber_logo_home"
+    assert_selector ".amber_mannequin_outfit.swiper-slide-active img"
+    position = page.evaluate_script(<<~JS)
+      (() => {
+        const stage = document.querySelector(".amber_mannequin_stage");
+        return { top: stage.getBoundingClientRect().top, height: window.innerHeight };
+      })()
+    JS
+    assert_operator position.fetch("top") + 96, :<=, position.fetch("height"),
+                    "the first screen should show at least the start of the outfit"
+  end
+
   test "home looks give every outfit an editorial media frame" do
     visit root_path
     unfold_looks

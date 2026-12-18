@@ -7,6 +7,7 @@ require_relative "production_host"
 require_relative "verification"
 require_relative "perception"
 require_relative "repair_journal"
+require_relative "repair_publication"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -271,18 +272,9 @@ module Master
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
-      integration = nil
-      results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
-        route.prepare(active, io)
-        outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
-        log_mission(active, outcome, io)
-        next outcome unless closes_sequence?(root, active)
-
-        active.checkpoint("integration review")
-        integration = integration_review(root, ledger, io)
-        integration_outcome(outcome, integration)
-      end
-      sequence_result(journal, results, integration)
+      execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
+    rescue RepairPublication::Error => error
+      Verdict.result("INCONCLUSIVE", "publication stopped: #{error.message}")
     rescue ScopeError => error
       Verdict.result("REFUSED", error.message)
     rescue Interrupt
@@ -290,6 +282,27 @@ module Master
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
     end
+
+    def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
+      integration = nil
+      results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
+        route.prepare(active, io)
+        outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
+        log_mission(active, outcome, io)
+        if closes_sequence?(root, active)
+          active.checkpoint("integration review")
+          integration = integration_review(root, ledger, io)
+          outcome = integration_outcome(outcome, integration)
+        end
+        if outcome.status == "PASS" && env["MASTER_FIX_PUSH"] != "0"
+          pushed = RepairPublication.new(File.realpath(root), active, ledger).publish
+          Log.out("fix", "pushed #{pushed}", io: io) if pushed
+        end
+        outcome
+      end
+      sequence_result(journal, results, integration)
+    end
+    private_class_method :execute_sequence
 
     def self.log_mission(journal, outcome, io)
       return unless journal.state["prior_missions"] || journal.state["remaining_groups"]
@@ -500,7 +513,7 @@ module Master
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
                     perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model, indexed_rehearsal: indexed,
                     speak_council: io.respond_to?(:tty?) && io.tty? ? env : nil,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
@@ -582,7 +595,7 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false, lead: nil, speak_council: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false, lead: nil, speak_council: nil, indexed_rehearsal: false)
       @root = root
       @capture = capture
       @captured = {}
@@ -593,6 +606,7 @@ module Master
       @council = council
       @council_io = council_io
       @full_roster = full_roster
+      @indexed_rehearsal = indexed_rehearsal
       @lead = lead
       @speak_council = speak_council
       @journal = journal
@@ -820,7 +834,7 @@ module Master
     # Every revision shares the original pass budget. Do not poll the
     # council for a different vote on unchanged bytes.
     def close_plateau(files, outcomes, pass, measured)
-      @log.out("fix", "plateau at pass #{pass + 1}")
+      @log.out("fix", "unchanged at pass #{pass + 1}; checking convergence")
       if @council_feedback && @council_feedback[:state] == measured
         return result("INCONCLUSIVE", "council objections unresolved; no revised patch: #{@council_feedback[:reason]}")
       end
@@ -845,6 +859,7 @@ module Master
       end
 
       receipt = @ledger.since(first).receipts.last
+      @log.out("fix", "verified plateau at pass #{pass + 1}") if closing.status == "PASS"
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.cause == :council_review
 
@@ -902,10 +917,25 @@ module Master
       # Resume the interrupted owner first. Critique objections and detector
       # findings are both affected work; neither outranks the other.
       affected = (current.findings.map(&:path) + @critique_paths.to_a).to_set
+      structural = structural_priorities(@architecture)
       chunks.sort_by!.with_index do |chunk, index|
-        [pending && (chunk & pending).any? ? 0 : 1, chunk.any? { |path| affected.include?(path) } ? 0 : 1, index]
+        [pending && (chunk & pending).any? ? 0 : 1, chunk.any? { |path| affected.include?(path) } ? 0 : 1,
+         chunk.map { |path| structural.fetch(path, 3) }.min, index]
       end
       chunks.flat_map { |chunk| repair_chunk(chunk, current) }
+    end
+
+    # Prioritize investigation without treating similarity as proof of a defect.
+    def structural_priorities(observation)
+      priorities = {}
+      Array(observation[:late_requires]).each { |path, *| priorities[path] = 2 }
+      Array(observation[:identical_content]).flatten.each { |path| priorities[path] = 1 }
+      Array(observation[:method_clones]).each do |group|
+        group.each { |path, *| priorities[path] = 1 }
+      end
+      Array(observation[:dependency_cycles]).flatten.each { |path| priorities[path] = 0 }
+      Array(observation[:missing_local_dependencies]).each { |path, *| priorities[path] = 0 }
+      priorities
     end
 
     def repair_chunk(chunk, current)
@@ -940,7 +970,7 @@ module Master
       failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
       return provider_failure_response(chunk, current, events, failure) if failure
 
-      stall = events.find { |r| r.tool == "agent_stop" && !r.ok }
+      stall = events.find { |r| %w[agent_stop unresolved_findings].include?(r.tool) && !r.ok }
       return stall_response(chunk, current, events, stall) if stall
 
       nil
@@ -969,7 +999,7 @@ module Master
       # Retry only observation-only turns, including repeated failed reads.
       # Side effects must be reconciled, never blindly replayed.
       key = blocker_key(chunk)
-      safe = events.all? { |event| %w[read list search law law_coverage context_reuse agent_stop].include?(event.tool) }
+      safe = events.all? { |event| %w[read list search law law_coverage context_reuse agent_stop repair_findings unresolved_findings].include?(event.tool) }
       attempted = @ledger.receipts.any? { |event| event.tool == "blocker_retry" && event.target == key }
       if safe && !attempted
         diagnostics = events.reject(&:ok).map { |event| [event.tool, event.target, event.output] }
@@ -1212,8 +1242,7 @@ module Master
       remaining.each { |finding| @log.out("law", finding) }
       if evidence.writes.empty? && remaining.any? && remaining == before.map(&:to_s).sort
         reason += "; no repair writes or finding resolution"
-        @journal&.pause(reason, cause: :task_blocked)
-        raise Paused, reason
+        @ledger.record(tool: "unresolved_findings", target: chunk.join(" "), ok: false, output: reason)
       end
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
     end
@@ -1234,16 +1263,17 @@ module Master
     # diff, plus the advisory persona roster. Only a recorded rejection turns
     # into revision feedback; an unavailable review stays a receipt.
     def council_critique(first, writes, measured)
-      unless @council
+      unless @council || (@lead && !@indexed_rehearsal)
         Council.record_stage(@ledger, target: "per-pass critique", stage: "council critique unavailable",
                              reason: "independent reviewer seats not configured")
         return
       end
       objection = Council.review_patch(root: File.realpath(@root), writes: writes, paths: writes.map(&:target),
                                        specialists: @council, ledger: @ledger, constitution: @constitution,
-                                       io: @council_io, full_roster: @full_roster, required: true)
+                                       io: @council_io, full_roster: @full_roster, lead: @lead, required: true)
       receipt = @ledger.since(first).receipts.reverse.find { |event| event.tool == "council_patch" }
       accepted = objection.nil? && receipt&.ok
+      @advisory_digest = receipt&.before if objection&.include?(Council::INDEPENDENCE_GAP)
       @pass_critique_digest = receipt&.before if accepted
       @pass_critique_accepted = accepted
       # The latest patch carries no outstanding objection once its critique accepted.
@@ -1422,6 +1452,10 @@ module Master
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
       return nil if final_patch_already_reviewed?(changed, evidence)
+      if @advisory_digest && Council.consequential?(changed)
+        patch = Council.current_patch(File.realpath(@root), evidence.latest_writes, paths: changed)
+        return Council::INDEPENDENCE_GAP if Digest::SHA256.hexdigest(patch) == @advisory_digest
+      end
 
       first = @ledger.receipts.size
       gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,

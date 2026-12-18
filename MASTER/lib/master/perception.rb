@@ -812,25 +812,27 @@ module Master
         raise Provider::Error, "invalid visual review response"
       end
       result = { status: status, observations: observations }
-      if document
-        checks = data["document_checks"]
-        checks = {} unless checks.is_a?(Hash)
-        references = data["document_evidence"]
-        references = {} unless references.is_a?(Hash)
-        evidence = document_evidence(observations, references)
-        result[:document_evidence] = evidence
-        result[:document_checks] = DOCUMENT_CHECKS.to_h do |key|
-          value = checks[key]
-          supported = value == "FAIL" || (value == "PASS" && evidence.key?(key))
-          [key, supported ? value : "INCONCLUSIVE"]
-        end
-        states = [status, *result[:document_checks].values]
-        status = result[:status] = visual_status(states.map { |state| { status: state } })
-      end
-      result[:critique_proposals] = visual_proposals(observations, data["critique_proposals"]) if status == "FAIL"
+      apply_document_checks(result, data) if document
+      result[:critique_proposals] = visual_proposals(observations, data["critique_proposals"]) if result[:status] == "FAIL"
       result
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid visual review response"
+    end
+
+    def apply_document_checks(result, data)
+      checks = data["document_checks"]
+      checks = {} unless checks.is_a?(Hash)
+      references = data["document_evidence"]
+      references = {} unless references.is_a?(Hash)
+      evidence = document_evidence(result[:observations], references)
+      result[:document_evidence] = evidence
+      result[:document_checks] = DOCUMENT_CHECKS.to_h do |key|
+        value = checks[key]
+        supported = value == "FAIL" || (value == "PASS" && evidence.key?(key))
+        [key, supported ? value : "INCONCLUSIVE"]
+      end
+      states = [result[:status], *result[:document_checks].values]
+      result[:status] = visual_status(states.map { |state| { status: state } })
     end
 
     # A missing remedy cannot erase a concrete visible objection.

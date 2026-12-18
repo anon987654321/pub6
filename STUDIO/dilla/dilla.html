@@ -204,7 +204,7 @@ output,#song-position,.step-number,.track-ruler span{font-variant-numeric:tabula
 #random,#install-app{background:var(--panel);color:var(--txt)}
 #player{display:grid;gap:16px}
 #player>*{margin:0;padding:0;border:0;background:transparent}
-#player .track_presets{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}#player .track_presets label,#player .track_presets small{grid-column:1/-1}
+#player .track_presets{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px}#player .track_presets label,#player .track_presets small{grid-column:1/-1}#track-preview-status:empty{display:none}
 #track-preset{font-size:var(--head);font-weight:700;min-height:56px;padding-inline:12px}#track-load{min-height:56px}
 #player .transport_primary{gap:8px;flex-wrap:nowrap}#player .transport_primary button{min-height:56px;padding-inline:16px;font-size:var(--body)}#play{flex:1}#panic{margin-inline-start:0}
 .song_heading select,#harmony-pat{font-weight:400;font-size:var(--body);padding-inline:12px;border:1px solid var(--brd)}.song_heading{align-items:end}.song_heading #song-position{min-height:44px;display:flex;align-items:center}
@@ -261,7 +261,7 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
   
 <button id="install-app" type="button" hidden>Install</button><button id="studio-menu" type="button" aria-label="Session settings">···</button></header>
 
-<section id="player" aria-label="Player"><div class="track_presets"><label for="track-preset">Track</label><select id="track-preset"><option value="">Choose a preset</option></select><button type="button" id="track-load">Load</button><small id="track-description">Techno and hip-hop</small></div><div class="transport transport_primary" role="group" aria-label="Playback"><button id="play" data-kind="primary" aria-label="Play sequencer" aria-pressed="false" title="Play or pause (Space)">▶ Play</button><button id="stop" type="button" aria-label="Stop" title="Stop (S)">■ Stop</button><button id="record" data-kind="danger" title="Record">Record</button><button id="panic" data-kind="danger" title="Panic (Esc)">Panic</button><span id="pos-display" aria-hidden="true">●</span></div><div class="song_heading"><label>Harmony<select id="harmony-pat"><option value="">Independent patterns</option></select></label><div id="song-position" aria-live="off"></div></div><div id="harmony-timeline" aria-label="Chord progression"></div><canvas id="viz" width="400" height="28" title="Waveform" aria-label="Audio waveform visualizer" role="img"></canvas><div class="tempo_row"><label class="ctrl_bpm">BPM <input id="bpm" type="range" min="60" max="170" value="138"> <output id="bpm-o">138</output></label><output id="root-display" aria-label="Current chord"></output><button id="random" title="Randomize (R)">Generate</button></div><div class="level_meter_row"><span class="hardware_label">Output</span><div class="vu_meter" id="vu" aria-label="VU Meter"></div><span class="meter_scale">−12 · −6 · 0 dB</span></div><p id="status" role="status" aria-live="polite">Ready</p></section><button id="quick-audio-test" type="button" hidden>Test audio output</button>
+<section id="player" aria-label="Player"><div class="track_presets"><label for="track-preset">Track</label><select id="track-preset"><option value="">Choose a preset</option></select><button type="button" id="track-preview" aria-pressed="false" aria-describedby="track-preview-status" disabled>Audition</button><button type="button" id="track-load">Load</button><small id="track-description">Techno and hip-hop</small><small id="track-preview-status" role="status"></small></div><div class="transport transport_primary" role="group" aria-label="Playback"><button id="play" data-kind="primary" aria-label="Play sequencer" aria-pressed="false" title="Play or pause (Space)">▶ Play</button><button id="stop" type="button" aria-label="Stop" title="Stop (S)">■ Stop</button><button id="record" data-kind="danger" title="Record">Record</button><button id="panic" data-kind="danger" title="Panic (Esc)">Panic</button><span id="pos-display" aria-hidden="true">●</span></div><div class="song_heading"><label>Harmony<select id="harmony-pat"><option value="">Independent patterns</option></select></label><div id="song-position" aria-live="off"></div></div><div id="harmony-timeline" aria-label="Chord progression"></div><canvas id="viz" width="400" height="28" title="Waveform" aria-label="Audio waveform visualizer" role="img"></canvas><div class="tempo_row"><label class="ctrl_bpm">BPM <input id="bpm" type="range" min="60" max="170" value="138"> <output id="bpm-o">138</output></label><output id="root-display" aria-label="Current chord"></output><button id="random" title="Randomize (R)">Generate</button></div><div class="level_meter_row"><span class="hardware_label">Output</span><div class="vu_meter" id="vu" aria-label="VU Meter"></div><span class="meter_scale">−12 · −6 · 0 dB</span></div><p id="status" role="status" aria-live="polite">Ready</p></section><button id="quick-audio-test" type="button" hidden>Test audio output</button>
 
 <nav class="studio_nav" aria-label="Studio views"><button type="button" data-studio-view="studio" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>Studio</button><button type="button" data-studio-view="library" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7l2 2h9v13H3z"/></svg>Library</button><button type="button" data-studio-view="fx" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M12 3v18M19 3v18M2 8h6M9 15h6M16 6h6"/></svg>FX</button><button type="button" data-studio-view="dream" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></svg>Dream</button><button type="button" data-studio-view="song" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18c0 3-6 3-6 0s6-3 6 0M21 16c0 3-6 3-6 0s6-3 6 0"/></svg>Song</button></nav>
 <main id="main-content" tabindex="-1">
@@ -310,7 +310,7 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
     <button id="export" title="Export WAV (E)">WAV</button><button id="export-midi">MIDI</button>
     
     <button id="shareBtn" title="Copy share link">Share</button><button id="save-session">Save</button><button id="load-session">Load</button><input id="session-file" type="file" accept="application/json,.json" hidden>
-    <button id="audio-test" type="button" title="Test direct sound and report mixer diagnostics">Audio test</button><button id="reset-mix" type="button" title="Restore all eight tracks and default mixer levels">Reset mix</button><button id="club-preset" type="button" title="Select Concrete techno patterns and mix">Techno</button><button id="layout" type="button" aria-label="Switch to compact sequencer spacing" title="Switch to compact spacing">Compact layout</button>
+    <button id="audio-test" type="button" title="Test direct sound and report mixer diagnostics">Audio test</button><button id="reset-mix" type="button" title="Restore all eight tracks and default mixer levels">Reset mix</button><button id="club-preset" type="button" title="Load Pressure Print, the default techno track">Techno</button><button id="layout" type="button" aria-label="Switch to compact sequencer spacing" title="Switch to compact spacing">Compact layout</button>
     
     
   </div>
@@ -630,7 +630,8 @@ function oscillator(type,ratio,level,cents=0,dest=filter){
 const osc=ctx.createOscillator(),amp=gain(level);osc.type=type;osc.frequency.value=freq*ratio;osc.detune.value=cents;
 osc.connect(amp);amp.connect(dest);sources.push(osc);nodes.push(amp);return {osc,amp};
 }
-const type=patch.type,decay=patch.decay||2,attack=patch.attack??(lane==="p"?.65:type==="pad"?.4:.005);
+const type=patch.type,decay=patch.decay||2;
+const attack=Math.max(lane==="p"?.09:lane==="keys"?.012:.003,patch.attack??(lane==="p"?.65:type==="pad"?.4:.005));
 let sustain=.58,release=Math.min(2.4,Math.max(.12,decay*.25));
 switch(type){
 case "vector":{
@@ -711,10 +712,10 @@ case "juno":oscillator("sawtooth",1,.36,-7);oscillator("square",1,.18,5);oscilla
 case "club_stab":{
 if(patch.variant===1){
 const carrier=oscillator("sine",1,.67),mod=oscillator("sine",2.01,0,0,carrier.osc.frequency);
-mod.amp.gain.setValueAtTime(freq*.78,at);mod.amp.gain.exponentialRampToValueAtTime(.001,at+.09);
-oscillator("triangle",1,.18);oscillator("sine",3.013,.07);filter.Q.value=2.8;
-}else{oscillator("sawtooth",1,.52);oscillator("square",1,.18,5);oscillator("sine",2,.11);filter.Q.value=2.2;}
-filter.frequency.setValueAtTime(Math.min(9000,(1100+freq*7)*(articulation.cutoff??1)),at);filter.frequency.exponentialRampToValueAtTime(Math.max(300,freq*1.7),at+.13);sustain=.1;release=.09;break;
+mod.amp.gain.setValueAtTime(freq*.52,at);mod.amp.gain.exponentialRampToValueAtTime(.001,at+.09);
+oscillator("triangle",1,.18);oscillator("sine",3.013,.07);filter.Q.value=1.55;
+}else{oscillator("sawtooth",1,.52);oscillator("square",1,.18,5);oscillator("sine",2,.11);filter.Q.value=1.35;}
+filter.frequency.setValueAtTime(Math.min(6900,(950+freq*6)*(articulation.cutoff??1)),at);filter.frequency.exponentialRampToValueAtTime(Math.max(300,freq*1.7),at+.13);sustain=.1;release=.09;break;
 }
 case "club_bass":{
 oscillator("triangle",1,.66);oscillator("sine",1,.27);oscillator("sawtooth",1,.12);filter.Q.value=.85;filter.frequency.setValueAtTime(540,at);filter.frequency.exponentialRampToValueAtTime(180,at+.075);sustain=.46;release=.045;break;
@@ -724,7 +725,7 @@ oscillator("sawtooth",1,.68);filter.Q.value=6+3*Math.min(1,velocity||.8);filter.
 }
 case "analog":{
 // Subtractive pads written as data: layers of [wave, octave ratio, level, cents], an optional vibrato and an optional slow filter swell.
-const parts=patch.layers.map(([wave,ratio,level,cents])=>oscillator(wave,ratio,level,cents));filter.Q.value=patch.resonance;sustain=patch.sustain;release=patch.release;
+const parts=patch.layers.map(([wave,ratio,level,cents])=>oscillator(wave,ratio,level,cents));filter.Q.value=patch.resonance??.65;sustain=patch.sustain??.72;release=patch.release??2.8;
 if(patch.sway){const lfo=ctx.createOscillator(),wow=gain(patch.sway);lfo.frequency.value=patch.swayRate;lfo.connect(wow);for(const part of parts)wow.connect(part.osc.detune);sources.push(lfo);nodes.push(wow);}
 if(patch.swell){const rest=filter.frequency.value;filter.frequency.setValueAtTime(rest*.4,at);filter.frequency.linearRampToValueAtTime(rest,at+.9);filter.frequency.linearRampToValueAtTime(rest*.6,at+3.2);}
 break;
@@ -740,7 +741,8 @@ sustain=.15;release=.2;break;
 }
 default:oscillator("sawtooth",1,.34,-9);oscillator("triangle",1,.34,7);oscillator("sine",2,.18);sustain=.65;
 }
-if(lane==="p"){sustain=Math.max(.72,sustain);release=Math.max(2.8,release);}
+if(lane==="p"){sustain=Math.max(.72,sustain);release=Math.min(Math.max(.55,duration*.7),patch.release??Math.max(1.2,release));}
+if(lane==="keys"&&type==="club_stab")release=.13;
 const amp=Math.max(.001,Math.min(1,velocity||.8)),end=at+Math.max(.01,duration),rise=Math.min(attack,Math.max(.003,duration*.65)),fall=Math.min(end,at+rise+Math.max(.03,decay*.35));
 envelope.gain.setValueAtTime(0,at);envelope.gain.linearRampToValueAtTime(amp,at+rise);
 envelope.gain.linearRampToValueAtTime(amp*sustain,fall);
@@ -753,7 +755,7 @@ return {connect:dest=>connect(output,dest),triggerAttackRelease(notes,duration,t
 // A persistent oscillator keeps phase continuous across monophonic acid slides.
 function createClubAcid(ctx){
 const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),shape=ctx.createWaveShaper(),amp=ctx.createGain(),output=ctx.createGain();
-osc.type="sawtooth";osc.frequency.value=130.81;filter.type="lowpass";filter.Q.value=9;filter.frequency.value=400;
+osc.type="sawtooth";osc.frequency.value=130.81;filter.type="lowpass";filter.Q.value=5.8;filter.frequency.value=400;
 shape.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh(1.6*(i/1024-1))*.72);shape.oversample="2x";
 amp.gain.value=0;output.gain.value=.42;osc.connect(filter);filter.connect(shape);shape.connect(amp);amp.connect(output);osc.start(ctx.currentTime);
 let lastHz=130.81,lastEnd=-Infinity;
@@ -767,7 +769,7 @@ osc.frequency.cancelScheduledValues(at);osc.frequency.setValueAtTime(slide?lastH
 if(slide)osc.frequency.exponentialRampToValueAtTime(hz,at+glide);
 const floor=Math.max(130,hz*.92),top=Math.max(floor+20,Math.min(9000,(900+hz*5+accent*1800)*(articulation.cutoff??1)));
 filter.frequency.cancelScheduledValues(at);filter.frequency.setValueAtTime(top,at);filter.frequency.exponentialRampToValueAtTime(floor,at+Math.min(.22,Math.max(.045,duration*.9)));
-amp.gain.cancelScheduledValues(at);amp.gain.setValueAtTime(slide?peak*.36:0,at);amp.gain.linearRampToValueAtTime(peak,at+.003);amp.gain.linearRampToValueAtTime(peak*.36,end);amp.gain.linearRampToValueAtTime(0,end+.045);
+amp.gain.cancelScheduledValues(at);amp.gain.setValueAtTime(slide?peak*.36:0,at);amp.gain.linearRampToValueAtTime(peak,at+.008);amp.gain.linearRampToValueAtTime(peak*.36,end);amp.gain.linearRampToValueAtTime(0,end+.045);
 lastHz=hz;lastEnd=end;
 },releaseAll(time){const at=Math.max(ctx.currentTime,time);amp.gain.cancelScheduledValues(at);amp.gain.setValueAtTime(0,at);lastEnd=-Infinity;}};
 }
@@ -838,6 +840,8 @@ return base+(Number(control)||0)/100*20+20*Math.log10(Math.max(.001,Number(amoun
 }
 
 const DRUM_PATTERNS={
+// pub3 b9e3eb8: syncopated broken-beat cell. Rim goes to the clap lane.
+'archive-broken':tpP({k:[1,0,0,0,0,.76,0,0,0,0,.9,0,0,0,.65,0],s:[0,0,0,0,1,0,0,0,0,0,0,.81,0,0,0,0],c:[0,0,0,0,0,0,0,0,.36,0,0,0,0,0,0,0],h:[.58,.31,0,.44,0,.37,0,.45,0,.39,0,.49,0,.32,0,.42],o:0}),
 'club-concrete':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,.51,0,0,0,0,0,0,0,.68,0,0,0],c:[0,0,0,0,.18,0,0,0,0,0,0,0,.26,0,0,0],h:[0,.25,0,.44,0,.19,.11,.37,0,.29,0,.46,0,.24,0,.39],o:[0,0,.57,0,0,0,.43,0,0,0,.61,0,0,0,.48,0]}),
 'eth-mulatu':tpP({k:[1,0,0,.5,0,0,.7,0,0,1,0,0,.5,0,.6,0],s:[0,0,0,0,.8,0,0,.3,0,0,0,0,.9,0,0,.3],c:[0,0,0,0,0,0,0,0,0,0,.4,0,0,0,0,0],h:[.6,.3,.5,.3,.6,.3,.5,.3,.6,.3,.5,.3,.6,.3,.5,.3],o:[0,0,0,0,0,0,0,.4,0,0,0,0,0,0,0,.3]}),
 'eth-funk':tpP({k:[1,0,0,0,.6,0,1,0,0,.5,0,0,1,0,.5,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,.4],c:[0,0,.3,0,0,0,.3,0,0,0,.3,0,0,0,.3,0],h:[.7,.5,.7,.5,.7,.5,.7,.5,.7,.5,.7,.5,.7,.5,.7,.5],o:[0,0,0,0,0,0,0,.5,0,0,0,0,0,0,0,.5]}),
@@ -868,6 +872,7 @@ const DRUM_PATTERNS={
 'bluehour':tpP({k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],c:[0,0,0,0,.32,0,0,0,0,0,0,0,.36,0,0,0],h:[.5,0,.34,0,.5,0,.34,.24,.5,0,.34,0,.5,0,.34,.24],o:[0,0,.44,0,0,0,.44,0,0,0,.44,0,0,0,.44,.32]})
 };
 const BASS_PATS={
+'archive-gospel':'C2,,G2,,A1,,E2,,F1,,C2,,G1,,B1,',
 'descseq':'C3,,B2,,A2,,G2,,F2,,E2,,D2,,G2,',
 'concrete-bass':',,F2,,,,F2,,Ab2,,F2,,,,Eb2,',
 'ethiobass':'C2,,Eb2,,G2,,Ab2,,G2,,Eb2,,C2,,,',
@@ -981,7 +986,7 @@ const inRadio=location.pathname==="/studio/machine";
 if(inRadio)for(let i=HARMONY_CATALOGUE.length;i--;)if(/unverified|chart_reference/.test(HARMONY_CATALOGUE[i].status))HARMONY_CATALOGUE.splice(i,1);
 const HARMONY_PREFIX="catalogue:";
 // The slow piece TRYM opens on. The bass walks down under common tones, as in a Bach prelude; the chords are Dilla's.
-// pieces:begin — written by `ruby dilla.rb mirror` from data/pieces.json; edit that file, not this block.
+// pieces:begin — written by `ruby dilla.rb mirror`; edit dilla.rb, not this block.
 const MIRROR={"voices":{"voyager_bass":{"name":"Voyager · round bass","type":"ladder","layers":[["triangle",1,0.5,0],["sawtooth",1,0.3,-5],["square",0.5,0.24,3]],"drive":1.5,"resonance":1.15,"floor":150,"hold":2.2,"sweep":5,"attack":0.006,"decay":0.2,"sustain":0.72,"release":0.07,"glide":0.045,"sway":2,"swayRate":0.21,"level":0.62},"voyager_lead":{"name":"Voyager · singing lead","type":"ladder","layers":[["sawtooth",1,0.4,-6],["triangle",1,0.34,4],["square",0.5,0.14,0]],"drive":1.3,"resonance":1.5,"floor":500,"hold":1.9,"sweep":2.6,"attack":0.02,"decay":0.5,"sustain":0.7,"release":0.28,"glide":0.07,"sway":7,"swayRate":4.9,"level":0.3},"virus_lead":{"name":"Virus · liquid lead","type":"ladder","layers":[["sawtooth",1,0.26,-17],["sawtooth",1,0.3,0],["sawtooth",1,0.26,16],["square",2,0.08,5]],"drive":1.8,"resonance":3.2,"floor":420,"hold":1.5,"sweep":4.5,"attack":0.01,"decay":0.34,"sustain":0.6,"release":0.3,"glide":0.11,"sway":16,"swayRate":5.6,"level":0.26},"microkorg_pad":{"name":"MicroKorg · warm pad","type":"analog","layers":[["sawtooth",1,0.26,-8],["square",1,0.14,7],["triangle",2,0.08,3]],"attack":0.45,"decay":6,"sustain":0.75,"release":2.2,"resonance":1.1,"brightness":0.16,"sway":4,"swayRate":4.6,"level":0.72},"ob6_pad":{"name":"OB-6 · slow swell","type":"analog","layers":[["sawtooth",1,0.3,-11],["sawtooth",1,0.3,10],["square",0.5,0.12,-3]],"attack":0.5,"decay":7,"sustain":0.82,"release":2.6,"resonance":1.9,"swell":true,"brightness":0.24,"level":0.7}},"industrial":{"ghostKick":{"ruby":"ghost_kick","lane":"k","midi":35,"sound":[0.105,0.001,0.62,0],"cycles":[{"period":16,"hits":[[3,0.3],[11,0.3]]}]},"lowTom":{"ruby":"low_tom","lane":"k","midi":45,"sound":[0.16,0.002,0.63,0],"cycles":[{"period":16,"hits":[[7,0.43],[15,0.43]]},{"period":64,"hits":[[53,0.43]]}]},"steelRim":{"ruby":"steel_rim","lane":"h","midi":37,"sound":[0.095,0.001,0.45,-0.22],"cycles":[{"period":3,"phase":1,"hits":[[0,0.36]]}],"downbeat":0.19},"relayHit":{"ruby":"relay_hit","lane":"c","midi":56,"sound":[0.12,0.001,0.42,0.24],"cycles":[{"period":20,"phase":4,"hits":[[5,0.46]]}]},"noiseBlast":{"ruby":"noise_blast","lane":"s","midi":49,"sound":[0.46,0.008,0.38,0.12],"cycles":[{"period":16,"hits":[[8,0.42]]},{"period":32,"hits":[[31,0.26]]}]}},"pieces":[
 {"id":"bachs-slippers","title":"Bach’s Slippers","harmony":"evening-canon","bpm":66,"swing":52,"drums":"evening_canon","browser_drums":"evening-canon","groove":"dilla_shadow","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"figure":[0,1,2,3,1,2,3,2],"segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["G3","Bb3","D4","F4"],"pads":["Eb3","G3","D4"],"steps":16},{"symbol":"Bb9/D","bass":"D2","keys":["F3","Bb3","C4","F4"],"pads":["D3","F3","C4"],"steps":16},{"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},{"symbol":"Bbm11","bass":"Bb1","keys":["F3","Ab3","Db4","Eb4"],"pads":["Bb2","F3","Db4"],"steps":16},{"symbol":"Abmaj9","bass":"Ab1","keys":["G3","Bb3","C4","Eb4"],"pads":["Ab2","G3","C4"],"steps":16},{"symbol":"Gm11","bass":"G1","keys":["F3","Bb3","C4","D4"],"pads":["G2","F3","C4"],"steps":16},{"symbol":"Fm9","bass":"F1","keys":["Eb3","G3","Ab3","C4"],"pads":["F2","Eb3","Ab3"],"steps":16},{"symbol":"Bb13sus","bass":"Bb1","keys":["Ab3","C4","Eb4","G4"],"pads":["Bb2","Ab3","Eb4"],"steps":16},{"symbol":"Ebmaj9/G","bass":"G1","keys":["G3","Bb3","D4","F4"],"pads":["G2","G3","D4"],"steps":16},{"symbol":"Abmaj7#11","bass":"Ab1","keys":["G3","C4","D4","G4"],"pads":["Ab2","G3","D4"],"steps":16},{"symbol":"Am7b5","bass":"A1","keys":["G3","C4","Eb4","A4"],"pads":["A2","G3","Eb4"],"steps":16},{"symbol":"Bbsus9","bass":"Bb1","keys":["F3","Ab3","C4","Eb4"],"pads":["Bb2","F3","C4"],"steps":16},{"symbol":"G7b9/B","bass":"B1","keys":["F3","Ab3","D4","G4"],"pads":["B2","F3","D4"],"steps":16},{"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},{"symbol":"F13","bass":"F1","keys":["G3","A3","D4","Eb4"],"pads":["F2","G3","D4"],"steps":16},{"symbol":"Bbsus9","bass":"Bb1","keys":["Ab3","C4","Eb4","F4"],"pads":["Bb2","Ab3","Eb4"],"steps":16}],"tune":[[4,"G4",6],[12,"Bb4",4],[16,"D5",10],[28,"C5",4],[32,"Eb5",8],[40,"D5",6],[48,"Db5",12],[68,"C5",6],[76,"Bb4",4],[80,"Bb4",6],[88,"D5",6],[96,"C5",12],[120,"C5",4],[124,"D5",3],[128,"F5",8],[136,"D5",6],[144,"C5",6],[152,"D5",6],[160,"C5",6],[168,"Eb5",6],[176,"F5",8],[184,"Eb5",6],[192,"F5",6],[200,"D5",6],[208,"Eb5",8],[218,"D5",4],[224,"C5",8],[232,"A4",6],[240,"C5",6],[248,"Ab4",6]]},
 {"id":"moon-parking","title":"Moon Parking","harmony":"catalogue:astral_journey","bpm":82,"swing":54,"drums":"dusty_laid_back","browser_drums":"laid-back","groove":"astral_pocket","voices":{"keys":"rhodes_mark1","pads":"ob6_pad","tune":"voyager_lead","bass":"voyager_bass"},"segments":[{"symbol":"Dm9","bass":"D2","keys":["C4","E4","F4","A4"],"pads":["D3","A3","C4","E4","F4"],"steps":32},{"symbol":"G13sus","bass":"G2","keys":["C4","E4","F4","A4"],"pads":["G3","C4","E4","F4","A4"],"steps":32},{"symbol":"Cmaj9","bass":"C2","keys":["D4","E4","G4","B4"],"pads":["C3","G3","B3","D4","E4"],"steps":32},{"symbol":"Fmaj9#11","bass":"F2","keys":["B3","E4","G4","A4"],"pads":["F3","A3","C4","E4","B4"],"steps":32},{"symbol":"Bm7b5","bass":"B1","keys":["B3","D4","F4","A4"],"pads":["B2","F3","A3","D4"],"steps":32},{"symbol":"E7b9","bass":"E2","keys":["B3","D4","F4","Ab4"],"pads":["E3","G#3","D4","F4"],"steps":32},{"symbol":"Am9","bass":"A1","keys":["B3","C4","E4","G4"],"pads":["A3","C4","E4","G4","B4"],"steps":32},{"symbol":"Abmaj7#11","bass":"Ab1","keys":["C4","D4","Eb4","G4"],"pads":["Ab3","C4","Eb4","G4","D5"],"steps":32},{"symbol":"Gm9","bass":"G2","keys":["Bb3","D4","F4","A4"],"pads":["G3","Bb3","D4","F4","A4"],"steps":32},{"symbol":"C13","bass":"C2","keys":["Bb3","D4","E4","A4"],"pads":["C3","E3","Bb3","D4","A4"],"steps":32},{"symbol":"Fmaj9","bass":"F2","keys":["A3","C4","E4","G4"],"pads":["F3","A3","C4","E4","G4"],"steps":32},{"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","C4","Eb4","G4"],"steps":32},{"symbol":"Em7","bass":"E2","keys":["B3","D4","E4","G4"],"pads":["E3","G3","B3","D4"],"steps":32},{"symbol":"A7b13","bass":"A1","keys":["Db4","E4","F4","G4"],"pads":["A3","C#4","G4","F5"],"steps":32},{"symbol":"Dm9/F","bass":"F2","keys":["C4","E4","F4","A4"],"pads":["D3","F3","A3","C4","E4"],"steps":32},{"symbol":"A7sus4","bass":"A1","keys":["B3","D4","E4","G4"],"pads":["A3","D4","E4","G4","B4"],"steps":32}],"tune":[[8,"A4",4],[14,"C5",2],[16,"E5",10],[40,"D5",4],[46,"C5",2],[48,"A4",10],[72,"G4",4],[78,"B4",2],[80,"D5",10],[104,"A4",4],[110,"B4",2],[112,"G4",10],[136,"A4",4],[142,"B4",2],[144,"D5",10],[168,"F5",4],[174,"D5",2],[176,"B4",10],[200,"C5",4],[206,"B4",2],[208,"E5",12],[232,"Eb5",4],[238,"D5",2],[240,"C5",10],[264,"Bb4",4],[270,"D5",2],[272,"F5",10],[296,"E5",4],[302,"D5",2],[304,"A4",10],[328,"C5",4],[334,"E5",2],[336,"G5",10],[360,"G5",4],[366,"Eb5",2],[368,"C5",10],[392,"B4",4],[398,"D5",2],[400,"E5",10],[424,"F5",4],[430,"E5",2],[432,"Db5",10],[456,"D5",4],[462,"E5",2],[464,"F5",10],[488,"E5",4],[494,"D5",2],[496,"B4",8]]},
@@ -996,6 +1001,9 @@ const MIRROR={"voices":{"voyager_bass":{"name":"Voyager · round bass","type":"l
 {"id":"angry-toaster","title":"Angry Toaster","browser":{"d":"track:black-current","b":"track:black-current","k":"track:black-current","p":"track:black-current"},"kit":"kit_break","rig":"club","steps":64,"tag":"Acid hypnosis · F minor","bpm":146,"swing":0,"seed":202612176,"voice":"club_acid","pad":"juno_106","bars":[8,16,24,8,8,32,8],"audio":{"drive":46,"kickTune":50,"kickDecay":34,"rumble":20,"rumbleTune":50,"rumbleDecay":24,"clubCutoff":39,"resonance":58,"delay":12,"dubFeedback":14,"reverb":10,"width":54,"phraseMotion":30,"mutation":0,"acidAccent":56,"acidSlide":43,"duck":36,"comp":22,"performanceDensity":50},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.37],[3,0.51],[7,0.57],[11,0.54],[15,0.6]],"o":[[2,0.56],[6,0.49],[10,0.56],[14,0.48]]},"bass":[[2,"F2"],[10,"F2"],[18,"F2"],[26,"F2"],[34,"Db2"],[42,"Db2"],[50,"F2"],[58,"F2"]],"keys":[[1,["F3"]],[5,["Ab3"]],[7,["C4"]],[13,["Eb4"]],[17,["F3"]],[21,["Ab3"]],[23,["C4"]],[29,["G4"]],[33,["Db4"]],[37,["Ab3"]],[39,["C4"]],[45,["Db4"]],[49,["F3"]],[53,["Ab3"]],[55,["C4"]],[61,["Eb4"]]],"pads":[[32,["Ab4","Eb5"]],[48,["C4","F4"]]],"reply":["C4","Eb4","Ab4","F4"],"turn":"C3","industrial":{"phase":1,"weight":0.92}}
 ]};
 // pieces:end
+// restored:begin — written by ruby dilla.rb mirror.
+const RESTORED_SCORE={"opening":{"title":"Pressure Print","tag":"Dub techno","browser":{"d":"track:pressure-print","b":"track:pressure-print","k":"track:pressure-print","p":"track:pressure-print"},"bpm":128,"swing":0,"seed":1349675374,"steps":64,"bars":[4,8,12,8,8,16,8],"voice":"rose_brass","pad":"pearl_chorus","reply":["F4","Ab4","C5","G4"],"audio":{"drive":33,"kickTune":38,"kickDecay":30,"rumble":16,"duck":48,"clubCutoff":47,"resonance":49,"delay":58,"dubFeedback":57,"reverb":40,"width":62,"phraseMotion":48,"mutation":0,"performanceDensity":50},"mix":{"drum":76,"bass":53,"keys":54,"pads":25,"master":74},"drums":{"k":[[0,1],[4,0.93],[8,0.96],[12,0.94]],"s":[[12,0.5]],"c":[[4,0.52],[12,0.62]],"h":[[1,0.28],[3,0.49],[7,0.22],[9,0.3],[11,0.45],[15,0.43]],"o":[[2,0.37],[6,0.43],[10,0.52],[14,0.4]]},"bass":[[2,"F2"],[10,"C3"],[14,"F2"],[18,"F2"],[23,"Ab2"],[30,"F2"],[34,"Db2"],[42,"Ab2"],[46,"C3"],[50,"Eb2"],[55,"Bb2"],[62,"Gb2"]],"keys":[[1,["Ab3","C4","G4"]],[10,["Eb4","G4"]],[21,["Ab3","C4","Eb4"]],[29,["C4","G4"]],[35,["Ab3","C4","F4"]],[43,["C4","F4","Ab4"]],[53,["Bb3","Db4","F4"]],[61,["Db4","Gb4"]]],"pads":[[0,["C4","Eb4","G4"]],[32,["Ab3","C4","F4"]],[48,["Bb3","Db4","F4"]]],"id":"pressure-print","kit":"kit_basement","rig":"club_dub","industrial":{"phase":0,"weight":0}},"harmony":[{"id":"dilla_life","title":"J Dilla 'Life' Progression","bpm":90,"fx":"dilla_butter","voice":"rhodes_dusty","segments":[{"symbol":"Bbm9","bass":"Bb1","keys":["Bb2","F3","A3","C4","E4"],"pads":["Bb2","F3","A3","C4","E4"],"steps":12},{"symbol":"C7","bass":"C2","keys":["C3","E3","G3","Bb3","D4"],"pads":["C3","E3","G3","Bb3","D4"],"steps":12},{"symbol":"Fm9","bass":"F2","keys":["F3","Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","C4","Eb4","G4"],"steps":12},{"symbol":"Bbm9","bass":"Bb1","keys":["Bb2","F3","A3","C4","E4"],"pads":["Bb2","F3","A3","C4","E4"],"steps":12}]},{"id":"dilla_dreamscape","title":"Dilla Dreamscape","bpm":85,"fx":"lofi_dream","voice":"rhodes_dusty","segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["Eb3","G3","Bb3","D4","F#4"],"pads":["Eb3","G3","Bb3","D4","F#4"],"steps":14},{"symbol":"Cm9","bass":"C2","keys":["C3","Eb3","G3","Bb3","D4"],"pads":["C3","Eb3","G3","Bb3","D4"],"steps":14},{"symbol":"Abmaj13","bass":"Ab2","keys":["Ab3","C4","Eb4","Ab4","C5"],"pads":["Ab3","C4","Eb4","Ab4","C5"],"steps":14},{"symbol":"Bb13sus","bass":"Bb2","keys":["Bb3","Eb4","F4","Bb4","D5"],"pads":["Bb3","Eb4","F4","Bb4","D5"],"steps":14}]},{"id":"soulquarians_butter","title":"Soulquarians Butter","bpm":96,"fx":"dilla_butter","voice":"rhodes_dusty","segments":[{"symbol":"Fmaj9","bass":"F2","keys":["F3","A3","C4","E4","A4"],"pads":["F3","A3","C4","E4","A4"],"steps":13},{"symbol":"Dm11","bass":"D2","keys":["D3","A3","D4","F4","A4"],"pads":["D3","A3","D4","F4","A4"],"steps":13},{"symbol":"Bbmaj13","bass":"Bb2","keys":["Bb3","D4","F4","Bb4","D5"],"pads":["Bb3","D4","F4","Bb4","D5"],"steps":13},{"symbol":"C13","bass":"C2","keys":["C3","E3","G3","B3","E4"],"pads":["C3","E3","G3","B3","E4"],"steps":13}]},{"id":"slum_village","title":"Slum Village Glow","bpm":98,"fx":"warm_tape","voice":"rhodes_dusty","segments":[{"symbol":"Gmaj9","bass":"G2","keys":["G3","B3","D4","F#4","B4"],"pads":["G3","B3","D4","F#4","B4"],"steps":13},{"symbol":"Em11","bass":"E2","keys":["E3","B3","E4","G4","B4"],"pads":["E3","B3","E4","G4","B4"],"steps":13},{"symbol":"Cmaj13","bass":"C2","keys":["C3","E3","G3","C4","F4"],"pads":["C3","E3","G3","C4","F4"],"steps":13},{"symbol":"D13sus","bass":"D2","keys":["D3","G3","A3","D4","F#4"],"pads":["D3","G3","A3","D4","F#4"],"steps":13}]},{"id":"organic_dilla","title":"Organic Dilla (Randomized Per Render)","bpm":90,"fx":"dilla_magic_organic","voice":"rhodes_mark1","organic":true,"segments":[{"symbol":"Cm7","bass":"C2","keys":["C3","Eb3","G3","Bb3"],"pads":["C3","Eb3","G3","Bb3"],"steps":12},{"symbol":"F7","bass":"F1","keys":["F2","Ab2","C3","Eb3","G3"],"pads":["F2","Ab2","C3","Eb3","G3"],"steps":12},{"symbol":"Bbmaj7","bass":"Bb1","keys":["Bb2","D3","F3","A3"],"pads":["Bb2","D3","F3","A3"],"steps":12},{"symbol":"Gm7","bass":"G1","keys":["G2","Bb2","D3","F3"],"pads":["G2","Bb2","D3","F3"],"steps":12}]},{"id":"flylo_space","title":"Flying Lotus Cosmic","bpm":140,"fx":"flylo_cosmic","voice":"fm_glass","segments":[{"symbol":"C#m11","bass":"C#2","keys":["C#3","E3","Ab3","B3","Eb4"],"pads":["C#3","E3","Ab3","B3","Eb4"],"steps":17},{"symbol":"F#7#9","bass":"F#1","keys":["F#2","Bb2","C#3","F3","A3"],"pads":["F#2","Bb2","C#3","F3","A3"],"steps":17},{"symbol":"Amaj9","bass":"A1","keys":["A2","C#3","E3","Ab3","C#4"],"pads":["A2","C#3","E3","Ab3","C#4"],"steps":17},{"symbol":"E7sus4","bass":"E1","keys":["E2","B2","E3","Ab3"],"pads":["E2","B2","E3","Ab3"],"steps":17}]},{"id":"industrial_techno_dilla","title":"Industrial Techno x Dilla Soul","bpm":130,"fx":"sp1200_authentic","voice":"pearl_chorus","segments":[{"symbol":"Am9","bass":"A1","keys":["A2","C3","E3","G3","B3"],"pads":["A2","C3","E3","G3","B3"],"steps":13},{"symbol":"Dm7b5","bass":"D1","keys":["D2","F2","Ab2","C3"],"pads":["D2","F2","Ab2","C3"],"steps":13},{"symbol":"Em7","bass":"E1","keys":["E2","G2","B2","D3"],"pads":["E2","G2","B2","D3"],"steps":13},{"symbol":"Fmaj7#11","bass":"F1","keys":["F2","A2","C#3","E3","A3"],"pads":["F2","A2","C#3","E3","A3"],"steps":13}]},{"id":"flylo_ethereal","title":"Flying Lotus Ethereal Voicings","bpm":85,"fx":"dilla_butter","voice":"fm_glass","segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["Eb3","G3","Bb3","D4","F4"],"pads":["Eb3","G3","Bb3","D4","F4"],"steps":14},{"symbol":"Cm9","bass":"C2","keys":["C3","E3","G3"],"pads":["C3","E3","G3"],"steps":14},{"symbol":"Abmaj13","bass":"Ab2","keys":["Ab3","C4","Eb4","G4","Bb4","F5"],"pads":["Ab3","C4","Eb4","G4","Bb4","F5"],"steps":14},{"symbol":"Bb13sus","bass":"Bb2","keys":["Bb3","D4","F4"],"pads":["Bb3","D4","F4"],"steps":14}]}],"drums":{"dilla_classic":{"k":[[0,0.9],[6,0.7],[12,0.85]],"s":[[4,1],[12,0.95]],"h":[[0,0.6],[2,0.4],[4,0.65],[6,0.5],[8,0.6],[10,0.4],[12,0.7],[14,0.5]],"o":[[7,0.8],[15,0.75]]},"flylo_broken":{"k":[[0,1],[5,0.6],[10,0.8],[14,0.7]],"s":[[4,0.95],[11,0.9]],"h":[[0,0.5],[1,0.3],[3,0.6],[5,0.4],[7,0.5],[9,0.3],[11,0.7],[13,0.4],[15,0.5]],"c":[[8,0.6]]},"dilla_shadow_full":{"k":[[0,1],[6,0.82],[10,0.9],[13,0.4]],"s":[[4,0.98],[7,0.26],[9,0.24],[12,1],[15,0.22]],"c":[[4,0.3],[12,0.34]],"h":[[0,0.58],[2,0.46],[4,0.58],[6,0.46],[7,0.32],[8,0.62],[10,0.46],[12,0.56],[14,0.46],[15,0.3]],"o":[[7,0.42],[14,0.3]]},"flylo_knock":{"k":[[0,1],[3,0.75],[10,0.95],[13,0.7]],"s":[[4,0.9],[5,0.3],[7,0.35],[11,0.42],[12,0.78],[14,0.6],[15,0.3]],"c":[[1,0.45],[4,0.3],[9,0.4],[11,0.5],[12,0.22],[14,0.16]],"h":[[0,0.9],[2,0.72],[4,0.76],[6,0.7],[8,0.9],[10,0.6],[12,0.8],[14,0.6]],"o":[[6,0.5]]}},"prints":{"dilla_butter":{"drumRecording":5,"tape":62,"console":65,"reverb":39,"delay":24,"vinyl":20},"warm_tape":{"drumRecording":2,"tape":68,"wobble":28,"reverb":33},"lofi_dream":{"drumRecording":9,"tape":64,"sampler":52,"reverb":53,"delay":35},"dilla_magic_organic":{"drumRecording":6,"tape":67,"phase":55,"motion":63,"wobble":36,"labChaos":12},"flylo_cosmic":{"drumRecording":6,"tape":57,"phase":62,"motion":61,"reverb":58,"delay":46},"sp1200_authentic":{"drumRecording":4,"tape":54,"sampler":70,"drumSonitex":72,"reverb":37},"dilla_night":{"drumRecording":5,"tape":57,"drumSonitex":46,"duck":14,"delay":32,"dubFeedback":34,"reverb":44,"vinyl":24,"crackle":13,"wobble":26},"dub_stairs":{"drumRecording":6,"tape":64,"drumSonitex":62,"duck":18,"delay":53,"dubFeedback":48,"reverb":58,"vinyl":27,"crackle":19,"wobble":33}}};
+// restored:end
 const INDUSTRIAL_VOICES=MIRROR.industrial,INDUSTRIAL_NAMES=Object.keys(INDUSTRIAL_VOICES);
 const DRUM_VOICES=["kick","kickSub","kickClk","kickBody","snare","snareRng","clap","hat","open",...INDUSTRIAL_NAMES];
 // dilla.rb plays these same notes on these same synth designs; only the sound of the two engines differs.
@@ -1007,7 +1015,10 @@ const names=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"],[,letter,sign
 const midi=names.indexOf(letter)+(sign==="#"?1:sign==="b"?-1:0)+12*(Number(octave)+1)-1;
 return names[midi%12]+(Math.floor(midi/12)-1);
 }
-const HARMONIES=Object.fromEntries([...HARMONY_CATALOGUE.map(row=>[HARMONY_PREFIX+row.id,row]),...MIRROR.pieces.map(piece=>[piece.harmony,{...piece,status:"engine_original"}]),...MIRROR.techno.filter(piece=>piece.segments).map(piece=>[piece.harmony,{...piece,status:"engine_original"}])]);
+// pub3 09663f7: pitches follow the stored frequencies, not the chord labels.
+// Durations are quantized to sixteenths at each preset’s original tempo.
+const LEGACY_HARMONIES=RESTORED_SCORE.harmony;
+const HARMONIES=Object.fromEntries([...HARMONY_CATALOGUE.map(row=>[HARMONY_PREFIX+row.id,row]),...LEGACY_HARMONIES.map(row=>["legacy:"+row.id,row]),...MIRROR.pieces.map(piece=>[piece.harmony,{...piece,status:"engine_original"}]),...MIRROR.techno.filter(piece=>piece.segments).map(piece=>[piece.harmony,{...piece,status:"engine_original"}])]);
 for(const [id,row] of Object.entries(HARMONIES)){
 const bass=[],keys=[],pads=[];
 for(const [n,chord] of row.segments.entries()){
@@ -1028,10 +1039,12 @@ const DILLA_GROOVES={
 'knock':{k:[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],s:[44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44],c:[36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36],h:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],o:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]},
 'in-space':{k:[12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12],s:[-2,-2,16,-2,-2,-2,-2,-2,-2,-2,16,-2,-2,-2,-2,-2],c:[-10,-10,8,-10,-10,-10,-10,-10,-10,-10,8,-10,-10,-10,-10,-10],h:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0],o:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0]}
 };
-const TRACK_SCORES=MIRROR.techno.filter(piece=>piece.bars).map(piece=>({...piece,id:piece.browser.d,name:piece.title}));
+// Browser-native opening cut: short dub chords answer the offbeat bass.
+const OPENING_TRACK=RESTORED_SCORE.opening;
+const TRACK_SCORES=[OPENING_TRACK,...MIRROR.techno].filter(piece=>piece.bars).map(piece=>({...piece,id:piece.browser.d,name:piece.title}));
 const clubPreset=id=>TRACK_SCORES.find(p=>p.id===id);
 const presetPattern=(pairs,length,empty)=>{const pattern=Array(length).fill(empty);for(const [i,value] of pairs)pattern[i]=value;return pattern;};
-for(const {browser,steps,drums,bass,keys,pads} of MIRROR.techno){
+for(const {browser,steps,drums,bass,keys,pads} of [OPENING_TRACK,...MIRROR.techno]){
 DRUM_PATTERNS[browser.d]=Object.fromEntries(["k","s","c","h","o"].map(lane=>[lane,presetPattern(drums[lane]||[],16,0)]));
 if(bass)BASS_PATS[browser.b]=presetPattern(bass,steps,"").join(",");
 if(keys)KEYS_PATS[browser.k]=presetPattern(keys,steps,0);
@@ -1069,20 +1082,69 @@ Object.assign(PATCH_CATALOGUE,{"rhodes_mark_ii":{"name":"Rhodes Mark II","type":
 Object.assign(PATCH_CATALOGUE,{concrete_voice:{name:"Concrete · resonant FM",type:"club_stab",variant:1,brightness:.55,attack:.003,decay:.2,level:.96},club_bass:{name:"Club bass · short pulse",type:"club_bass",brightness:.25,attack:.003,decay:.11,level:1},club_stab:{name:"Club stab · resonant analogue",type:"club_stab",brightness:.65,attack:.003,decay:.16,level:.94},club_acid:{name:"Acid · resonant saw",type:"club_acid",brightness:.8,attack:.002,decay:.18,level:.9}});
 // Dilla's own Minimoog Voyager and MicroKorg; the Voyager, Virus, OB-6, Rhodes and Wurlitzer seen in Flying Lotus's studio.
 Object.assign(PATCH_CATALOGUE,MIRROR.voices);
+// pub3 ff5e37c: the recorded ratio is 1.0091 (about 16 cents), not 8.
+PATCH_CATALOGUE.archive_dark_pad={name:"Archive · dark two-saw",type:"analog",layers:[["sawtooth",1,.48,0],["sawtooth",1,.38,15.68]],attack:3,decay:4,release:4,cutoff:600,brightness:.18,sustain:.82,level:.62};
 const patchName=id=>id==="original"?"Original TRYM3000":PATCH_CATALOGUE[id]?.name||"Original TRYM3000";
 const validPatch=id=>Object.hasOwn(PATCH_CATALOGUE,id)?id:"original";
-// Two kinds of music and nothing else.
+// Reassemble playable studies from the older RG-69 palette (pub5 beb2424).
+const ARCHIVE_PRESETS=[
+{n:"Sunday Upstairs",m:["Gospel","Dusty"],d:"dusty1",b:"archive-gospel",k:"gospel",p:"gospelwash",bpm:[80,80],sw:[31,31],dr:[16,16],voice:["rhodes_dusty","archive_dark_pad"],breaks:true},
+{n:"Night Window",m:["Tender soul","Slow"],d:"ambient-click",b:"ambientbass",k:"tender",p:"tenderwash",bpm:[68,68],sw:[21,21],dr:[8,8],voice:["wurlitzer_200a","archive_dark_pad"]},
+{n:"The Late Bus",m:["Broken beat","Off-grid"],d:"archive-broken",b:"brokenbass",k:"neosoul",p:"souldrone",bpm:[85,85],sw:[34,34],dr:[21,21],voice:["rhodes_mark1","archive_dark_pad"],breaks:true},
+{n:"Soundcheck Below",m:["Dub","One drop"],d:"reg-dub",b:"dubbass",k:"dubchord",p:"dubwash",bpm:[73,73],sw:[17,17],dr:[20,20],voice:["rhodes_dusty","archive_dark_pad"]}
+];
+const archiveStyle=drums=>ARCHIVE_PRESETS.find(style=>style.d===drums);
+
+// The five browser drum lanes fold ghosts into snare, percussion into clap,
+// and ride into hats. The two pub3 patterns retain every hit and velocity.
+const LEGACY_DRUM_ROWS=RESTORED_SCORE.drums;
+for(const [id,row] of Object.entries(LEGACY_DRUM_ROWS))DRUM_PATTERNS[id]=Object.fromEntries(["k","s","c","h","o"].map(lane=>[lane,presetPattern(row[lane]||[],16,0)]));
+DRUM_PATTERNS["legacy-dilla-classic"]=structuredClone(DRUM_PATTERNS.dilla_classic);
+DRUM_PATTERNS["legacy-flylo-broken"]=structuredClone(DRUM_PATTERNS.flylo_broken);
+for(const id of ["dilla_shadow_full","flylo_knock"])DILLA_GROOVES[id]=DILLA_GROOVES.knock;
+
+function legacyPreset(n,d,h,bpm,sw,voice,print,extra={}){
+return {n,m:["Archive study"],d,b:h,k:h,p:h,bpm:[bpm,bpm],sw:[sw,sw],dr:[16,16],voice,print,...extra};
+}
+const legacyVoices={
+dilla:["rhodes_mark1","archive_dark_pad"],flylo:["prophet_5","pearl_chorus"]
+};
+const legacyHarmonyPresets=LEGACY_HARMONIES.map(row=>{
+const lotus=row.id.startsWith("flylo"),air=lotus||["lofi_dream","warm_tape"].includes(row.fx);
+return legacyPreset(row.title,lotus?"flylo_broken":"dilla_classic","legacy:"+row.id,row.bpm,lotus?75:50,[row.voice,air?"pearl_chorus":"archive_dark_pad"],row.fx,{organic:row.organic});
+});
+// pub5 beb2424: use the original profile’s groove, score, keys voice and BPM.
+// Rig controls and drum kit are mapped to the browser desk, not SoX effects.
+const legacyProductionPresets=inRadio?[]:[
+legacyPreset("J Dilla","dilla_shadow_full","catalogue:players",93,19,legacyVoices.dilla,"dilla_night"),
+legacyPreset("Flying Lotus","flylo_knock","catalogue:coltrane_soup",96,19,legacyVoices.flylo,"dub_stairs")
+];
+const legacyReferences=inRadio?[]:[
+["fall_in_love",92],["get_dis_money",94],["time_donut",90],["time_donut_extended",90],
+["selfish_g",94],["two_way_d",91],["so_far_to_go",91],["look_of_love",94],["accordion_dm",85],
+["thelonious_eb",94],["fantastic_herbie_flip",92],["climax_slum_village",95],["never_catch_me_flylo",92]
+].flatMap(([id,bpm])=>{
+const h="catalogue:"+id,row=HARMONIES[h],lotus=id==="never_catch_me_flylo";
+return row?[legacyPreset(row.title,lotus?"flylo_knock":"dilla_shadow_full",h,bpm,lotus?44:36,lotus?legacyVoices.flylo:legacyVoices.dilla,lotus?"dub_stairs":"dilla_night")]:[];
+});
+const LEGACY_PRESETS=[
+...legacyProductionPresets,...legacyHarmonyPresets,
+legacyPreset("J Dilla Classic Boom-Bap","legacy-dilla-classic","legacy:dilla_life",90,50,legacyVoices.dilla,"dilla_butter"),
+legacyPreset("Flying Lotus Broken Beat","legacy-flylo-broken","legacy:flylo_ethereal",85,75,legacyVoices.flylo,"flylo_cosmic"),
+...legacyReferences
+];
 const TECHNO_PRESETS=[
-{n:'Haunted Fridge',m:['Techno','Hypnotic','Dark'],d:'club-hypnotic',b:'club-pedal',k:'club-stabs',p:'club-air',bpm:[138,138],sw:[8,8],dr:[38,38],tm:[14,14]},
-{n:'Dentist at 4 AM',m:['Aggressive','Dark'],d:'hate-grind',b:'dentist',k:'dentist',p:'dentist',bpm:[150,165],sw:[0,5],dr:[80,98],tm:[28,48]},
-...TRACK_SCORES.map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],tm:[0,0],preset:p.id}))
+{n:'Haunted Fridge',m:['Techno','Hypnotic','Dark'],d:'club-hypnotic',b:'club-pedal',k:'club-stabs',p:'club-air',bpm:[138,138],sw:[8,8],dr:[38,38]},
+{n:'Dentist at 4 AM',m:['Aggressive','Dark'],d:'hate-grind',b:'dentist',k:'dentist',p:'dentist',bpm:[150,165],sw:[0,5],dr:[80,98]},
+...TRACK_SCORES.map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],preset:p.id}))
 ];
 const HIPHOP_PRESETS=[
-{n:'Bach’s Slippers',m:['Calm','Spiritual'],d:'evening-canon',b:'evening-canon',k:'evening-canon',p:'evening-canon',bpm:[66,66],sw:[30,30],dr:[12,12],tm:[78,78]},
-{n:'Moon Parking',m:['Lush','Spiritual'],d:'laid-back',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24],tm:[32,42]},
-{n:'Buttered Stairs',m:['Lush','Groovy','Spiritual'],d:'broken',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25],tm:[35,45]},
-{n:'Drunk Trolley',m:['Complex','Mysterious'],d:'knock',b:'drunk-trolley',k:'drunk-trolley',p:'drunk-trolley',bpm:[90,105],sw:[20,35],dr:[25,45],tm:[10,25]},
-{n:'Choir on a Moped',m:['Spiritual','Lush'],d:'in-space',b:'choir-moped',k:'choir-moped',p:'choir-moped',bpm:[72,88],sw:[20,35],dr:[18,28],tm:[35,45]}
+{n:'Bach’s Slippers',m:['Calm','Spiritual'],d:'evening-canon',b:'evening-canon',k:'evening-canon',p:'evening-canon',bpm:[66,66],sw:[30,30],dr:[12,12]},
+{n:'Moon Parking',m:['Lush','Spiritual'],d:'laid-back',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24]},
+{n:'Buttered Stairs',m:['Lush','Groovy','Spiritual'],d:'broken',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25]},
+{n:'Drunk Trolley',m:['Complex','Mysterious'],d:'knock',b:'drunk-trolley',k:'drunk-trolley',p:'drunk-trolley',bpm:[90,105],sw:[20,35],dr:[25,45]},
+{n:'Choir on a Moped',m:['Spiritual','Lush'],d:'in-space',b:'choir-moped',k:'choir-moped',p:'choir-moped',bpm:[72,88],sw:[20,35],dr:[18,28]},
+...LEGACY_PRESETS,...ARCHIVE_PRESETS
 ];
 const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];
 
@@ -1092,21 +1154,47 @@ const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string
 const DESK={console:92,phase:72,sampler:58,motion:60,drumRecording:5,drumSonitex:82,drumVcs:85,tape:78,wobble:40,vinyl:34,crackle:18};
 // Everything is on. The hum filters stay shallow, because 50 Hz is where the kick lives.
 const LAB={labSpace:24,labMorph:18,labChaos:10,labGrain:20,labFreeze:15,labSpatial:20,labNotch:10,labAdaptive:12,labDenoise:15};
-const CLUB_TEXTURE={...DESK,console:24,phase:8,sampler:12,motion:22,drumSonitex:5,drumVcs:12,tape:8,wobble:2,vinyl:0,crackle:0,duck:72};
-const SOUL_AUDIO={...DESK,...LAB,duck:34,comp:32,width:70,reverb:58,delay:30,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20};
+// Same desk as hip-hop, with tighter low end and different wear per cut.
+const CLUB_TEXTURE={...DESK,console:64,phase:36,sampler:41,motion:44,drumRecording:11,drumSonitex:51,drumVcs:59,tape:53,wobble:23,vinyl:14,crackle:8,duck:56};
+const CLUB_PRINTS={
+"track:pressure-print":{console:73,phase:50,motion:61,drumRecording:3,drumSonitex:55,tape:66,wobble:36,vinyl:24,crackle:15},
+"track:sublevel":{console:58,drumRecording:2,tape:47,wobble:18},
+"track:meridian":{phase:44,drumRecording:10,drumVcs:71,tape:60,wobble:29},
+"track:black-current":{console:77,sampler:53,drumRecording:8,drumSonitex:62,drumVcs:74,tape:58,wobble:17},
+"hate-grind":{console:76,drumRecording:8,drumSonitex:61,drumVcs:70,tape:57,wobble:17}
+};
+const clubPrint=id=>({...CLUB_TEXTURE,...CLUB_PRINTS[id]});
+const SOUL_AUDIO={...DESK,...LAB,duck:34,comp:32,width:70,reverb:58,delay:30,dubFeedback:30,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20};
+// Different recording chains, not different names for the same desk.
+const SOUL_PRINTS={
+"evening-canon":{drumRecording:5,tape:54,sampler:35,phase:46,vinyl:14,crackle:6,reverb:49,delay:27,duck:19},
+"laid-back":{drumRecording:6,tape:69,console:72,phase:51,wobble:28,vinyl:24,crackle:12,reverb:43},
+"broken":{drumRecording:4,tape:60,sampler:63,phase:52,reverb:33,delay:16,duck:22},
+"knock":{drumRecording:10,tape:52,sampler:42,drumVcs:72,reverb:24,delay:20,vinyl:11,crackle:7},
+"in-space":{drumRecording:0,tape:67,motion:66,phase:56,wobble:29,reverb:66,delay:38},
+"dusty1":{drumRecording:4,sampler:65,tape:59,reverb:34,delay:20,vinyl:29,crackle:13},
+"ambient-click":{drumRecording:9,sampler:39,tape:64,drumSonitex:54,drumVcs:52,reverb:64,delay:27},
+"archive-broken":{drumRecording:6,sampler:59,tape:61,reverb:29,delay:22,duck:21},
+"reg-dub":{drumRecording:0,tape:72,motion:57,wobble:31,reverb:53,delay:53,dubFeedback:51}
+};
+const LEGACY_PRINTS=RESTORED_SCORE.prints;
 const SOUL_MIX={drum:78,bass:64,keys:70,pads:70,master:75};
 const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70};
 const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19};
-function setStylePocket(style){
-const priorVoices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice},priorMix={...mix_};
-aud_.pocket=isTechno(style.d)?0:TUNES[style.k]?88:68;
+function styleDesk(style){
 if(isTechno(style.d)){
-Object.assign(aud_,CLUB_AUDIO,{swing:0,pocket:0,labChaos:0,drumSonitex:5,mutation:0,performanceDensity:50});
-Object.assign(pat_,{keysVoice:["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab",padsVoice:"juno_106",drumMachine:"club909"});
-Object.assign(mix_,CLUB_MIX);
+const keysVoice=["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab";
+return {aud:{...CLUB_AUDIO,...clubPrint(style.d),swing:0,pocket:0,labChaos:0,mutation:0,performanceDensity:50},
+voices:{keysVoice,padsVoice:"juno_106",drumMachine:"club909"},mix:CLUB_MIX};
 }
-// Every hip-hop piece brings its own desk, or it inherits the club mix and its pumping.
-if(!isTechno(style.d)){const [keysVoice,padsVoice]=PIECE_VOICES[style.k]||["rhodes_mark1","juno_106"];Object.assign(pat_,{keysVoice,padsVoice,drumMachine:"mpc60"});Object.assign(aud_,{...SOUL_AUDIO,tape:aud_.tape,...(HARMONIES[style.k]?.figure?{reverb:78,delay:42}:{})});Object.assign(mix_,SOUL_MIX);}
+const [keysVoice,padsVoice]=PIECE_VOICES[style.k]||style.voice||["rhodes_mark1","juno_106"];
+return {aud:{...SOUL_AUDIO,...SOUL_PRINTS[style.d],...LEGACY_PRINTS[style.print],pocket:style.print?100:TUNES[style.k]?88:68,performanceDensity:50},
+voices:{keysVoice,padsVoice,drumMachine:"mpc60"},mix:SOUL_MIX};
+}
+const middle=([lo,hi])=>(lo+hi)*.5;
+function setStylePocket(style){
+const priorVoices={drumMachine:pat_.drumMachine,keysVoice:pat_.keysVoice,padsVoice:pat_.padsVoice},priorMix={...mix_},settings=styleDesk(style);
+Object.assign(aud_,settings.aud);Object.assign(pat_,settings.voices);Object.assign(mix_,settings.mix);
 preserveStyleLocks(priorVoices,priorMix);
 }
 function preserveStyleLocks(voices,levels){
@@ -1136,14 +1224,14 @@ if(fxSeed!==null){fxSeed=null;st_.randomizeFxPending=false;refreshLaneFX();}
 }
 // Radio keeps its own drive and tape under the slow pieces.
 function loadPreset(s,desk=true){
-if(!s)return;
+if(!s||st_.offlineRendering)return;
+stopPresetPreview();
 if(s.preset){loadClubPreset(clubPreset(s.preset));return;}
 if(!styleRespectsLocks(s,pat_,instrumentLocked)){st("Unlock conflicting instruments to change preset");return;}
 pushHistory();
 pat_.d=s.d;pat_.b=s.b;pat_.k=s.k;pat_.p=s.p;
-for(const [key,range] of [["bpm",s.bpm],["swing",s.sw],...(desk?[["drive",s.dr],["tape",s.tm]]:[])])aud_[key]=range[0]+Math.random()*(range[1]-range[0]);
-aud_.tape=Math.max(aud_.tape,DESK.tape);
-setStylePocket(s);prepareFactorySong();syncUIFromState();saveSession();
+for(const [key,range] of [["bpm",s.bpm],["swing",s.sw],...(desk?[["drive",s.dr]]:[])])aud_[key]=middle(range);
+setStylePocket(s);prepareFactorySong();if(s.organic)sessionSeed=newSeed();syncUIFromState();saveSession();
 log(`preset: ${s.n}`,"k");
 }
 const bootStyleCandidates=PRESETS.filter(style=>{
@@ -1153,7 +1241,7 @@ const keys=KEYS_PATS[style.k]||[];
 const pads=PAD_PATS[style.p]||[];
 return drums&&Object.values(drums).some(pattern=>pattern.some(hit=>hit>0))&&bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0);
 });
-const bootStyle=PRESETS.find(style=>style.n==="Bach’s Slippers");
+const bootStyle=bootStyleCandidates.find(style=>style.preset===OPENING_TRACK.browser.d);
 let st_={song:true,started:false,playing:false,idx:-1,timer:null,density:'comfortable',heartbeat:null,paintMode:false,tapTimes:[],history:[],historyIdx:-1,stepCount:16,bank:0,laneLengths:{},theme:'dark',rafId:null,peakL:0,peakR:0,muteState:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0},randomizeFxPending:false};
 const textureDefaults={...CLUB_TEXTURE};
 const CLUB_START={pocket:0,bpm:138,swing:0,drive:38};
@@ -1240,9 +1328,22 @@ const EVENING_SECTIONS=[
 {name:"Second drop",bars:24,lanes:LANES,level:1,transpose:0},
 {name:"Outro",bars:12,lanes:["k","h","keys","p"],level:.8,transpose:0}
 ];
+const ARCHIVE_SECTIONS=[
+{name:"Intro",bars:4,lanes:["k","h","b","keys"],level:.83,transpose:0},
+{name:"Build",bars:4,lanes:["k","s","h","b","keys","p"],level:.92,transpose:0},
+{name:"First drop",bars:8,lanes:LANES,level:1,transpose:0},
+{name:"Breakdown",bars:8,lanes:["h","keys","p"],level:.76,transpose:0},
+{name:"Rebuild",bars:4,lanes:["k","h","b","keys","p"],level:.89,transpose:0},
+{name:"Second drop",bars:12,lanes:LANES,level:1,transpose:0},
+{name:"Outro",bars:8,lanes:["k","h","b","p"],level:.82,transpose:0}
+];
 function songSections(pat){
 if(pat.d==="evening-canon")return EVENING_SECTIONS;
 if(pat.d==="club-concrete")return CONCRETE_SECTIONS;
+if(pat.k==="legacy:slum_village")return ARCHIVE_SECTIONS.map(section=>section.name==="Intro"
+?{...section,lanes:["k","s","h","keys"]}
+:section.name==="Second drop"?{...section,level:.94}:section);
+if(archiveStyle(pat.d)||LEGACY_PRESETS.some(p=>p.d===pat.d))return ARCHIVE_SECTIONS;
 const p=clubPreset(pat.d);
 if(!p)return isTechno(pat.d)?CLUB_SECTIONS:SONG_SECTIONS;
 return CLUB_SECTIONS.map((s,i)=>({...s,bars:p.bars[i],lanes:i===0?["k","h","b","keys"]:s.lanes}));
@@ -1297,6 +1398,8 @@ if(section.name==="Rebuild")lanes=local<4?["k","h","b","keys","p"]:LANES;
 if((section.name==="Build"||section.name==="Rebuild")&&local===section.bars-1)lanes=lanes.filter(lane=>lane!=="k");
 if(section.name==="Outro")lanes=local<4?["k","h","o","b","keys","p"]:local<8?["k","h","o","b","p"]:local<12?["k","h","b"]:["k","h"];
 }
+if(pat.d==="track:pressure-print"&&section.name==="Breakdown")lanes=local<4?["keys","p"]:["h","keys","p"];
+if(pat.k==="legacy:slum_village"&&section.name==="Second drop"&&local<2)lanes=lanes.filter(lane=>lane!=="o"&&lane!=="c");
 return {...section,lanes,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
 }
 offset+=section.bars;
@@ -1314,7 +1417,7 @@ let sessionSeed=20261217,fxSeed=null;
 const SESSION_KEY="trym_session_evening";
 function buildClubPreset(p,base){
 const fresh=lane=>Array.from({length:64},()=>({v:lane==="h"?.86:lane==="keys"?.83:.92,t:0,p:100,r:1,g:lane==="p"?.65:lane==="keys"&&p.voice!=="club_acid"?.85:1,cond:1,pitch:0}));
-return {...base,seed:p.seed,fxSeed:null,pat:{d:p.id,b:p.id,k:p.id,p:p.id,drumMachine:"club909",keysVoice:p.voice,padsVoice:p.pad},aud:{...base.aud,...p.audio,bpm:p.bpm,swing:0,pocket:0,labChaos:0,drumSonitex:5},mix:{...p.mix},seq:Object.fromEntries(LANES.map(lane=>[lane,fresh(lane)])),drums:{[p.id]:deepClone(DRUM_PATTERNS[p.id])},sample:{...base.sample,pattern:Array(64).fill(null)},mute:Object.fromEntries(LANES.map(lane=>[lane,0])),steps:64,lengths:{},bank:0,song:true,scenePlan:null};
+return {...base,seed:p.seed,fxSeed:null,pat:{d:p.id,b:p.id,k:p.id,p:p.id,drumMachine:"club909",keysVoice:p.voice,padsVoice:p.pad},aud:{...base.aud,...clubPrint(p.id),...p.audio,bpm:p.bpm,swing:p.swing??0,pocket:0,labChaos:0},mix:{...p.mix},seq:Object.fromEntries(LANES.map(lane=>[lane,fresh(lane)])),drums:{[p.id]:deepClone(DRUM_PATTERNS[p.id])},sample:{...base.sample,pattern:Array(64).fill(null)},mute:Object.fromEntries(LANES.map(lane=>[lane,0])),steps:64,lengths:{},bank:0,song:true,scenePlan:null};
 }
 function loadClubPreset(p){
 if(!p||st_.exporting||st_.offlineRendering||st_.booting)return;
@@ -1421,7 +1524,7 @@ if(!st_.redo?.length)return;st_.history.push(session());restoreSession(st_.redo.
 const describePreset=s=>(clubPreset(s.preset)?.tag||s.m.join(", "))+" · "+Math.round(s.bpm[0])+" BPM · "+songBars(s)+" bars";
 function highlightActiveChip(){
 const match=PRESETS.find(s=>s.d===pat_.d&&s.b===pat_.b&&s.k===pat_.k&&s.p===pat_.p);
-const p=clubPreset(match?.preset);$id("track-preset").value=match?.n||"";$id("track-description").textContent=match?describePreset(match):"Techno and hip-hop · select and load";
+const p=clubPreset(match?.preset);$id("track-preset").value=match?.n||"";$id("track-preview").disabled=!match;$id("track-description").textContent=match?describePreset(match):"Techno and hip-hop · select and load";
 }
 
 function showSongPosition(tick=-1){
@@ -1982,6 +2085,19 @@ feedback.gain.value=.32;level.gain.value=0;duck.gain.value=1;delay.delayTime.val
 input.channelCount=1;input.channelCountMode="explicit";kick.connect(input);input.connect(delay);delay.connect(hp);hp.connect(lp);lp.connect(body);body.connect(shape);shape.connect(feedback);feedback.connect(delay);shape.connect(duck);duck.connect(level);Tone.connect(level,destination);
 return {update(settings,club){const at=ctx.currentTime,center=43.65*2**(((settings.rumbleTune??50)-50)*.12/12);level.gain.setTargetAtTime(club?(settings.rumble??34)/100*.58:0,at,.025);delay.delayTime.setTargetAtTime(60/settings.bpm*.32,at,.06);body.frequency.setTargetAtTime(center,at,.06);lp.frequency.setTargetAtTime(Math.min(110,center*1.75),at,.06);feedback.gain.setTargetAtTime(.18+.45*(settings.rumbleDecay??42)/100,at,.06);},hit(at,settings){const p=duck.gain,beat=60/settings.bpm;p.cancelScheduledValues(at);p.setValueAtTime(.03,at);p.linearRampToValueAtTime(.03,at+beat*.22);p.linearRampToValueAtTime(1,at+beat*.52);}};
 }
+// After lane distortion and chorus, before both the desk and effects sends.
+function createMusicalFinish(ctx,lane){
+const pads=lane==="pads",presence=ctx.createBiquadFilter(),air=ctx.createBiquadFilter();
+const emphasis=ctx.createBiquadFilter(),soften=ctx.createDynamicsCompressor(),restore=ctx.createBiquadFilter(),trim=ctx.createGain();
+trim.gain.value=pads?.67:.72;
+for(const filter of [emphasis,restore]){filter.type="peaking";filter.frequency.value=pads?2550:3100;filter.Q.value=1;}
+emphasis.gain.value=5;restore.gain.value=-5;
+soften.threshold.value=pads?-18:-16;soften.knee.value=12;soften.ratio.value=2;soften.attack.value=.007;soften.release.value=.09;
+presence.type="peaking";presence.frequency.value=pads?2550:3100;presence.Q.value=.85;presence.gain.value=pads?-2.8:-3.5;
+air.type="highshelf";air.frequency.value=pads?4200:5200;air.gain.value=pads?-5:-3.8;
+emphasis.connect(soften);soften.connect(restore);restore.connect(presence);presence.connect(air);air.connect(trim);
+return {input:emphasis,output:trim};
+}
 function createAudioGraph(aud,mix,seed,{offline=false,duration=0,patches={}}={}){
 const toneProfile=trymAudioProfile.tone,kitProfile=trymAudioProfile.kit,voiceProfile=trymAudioProfile.voice;
 // Create isolated audio graph for offline rendering - never touch global synth variables
@@ -2075,14 +2191,15 @@ const kickSat=new Tone.Chebyshev(2);
 const kickComp=new Tone.Compressor(-18,2.5);kickComp.attack.value=.018;kickComp.release.value=.09;
 const keysChorus=new Tone.Chorus(.62,5.5,.65).start();keysChorus.wet.value=.32;
 const keysTrem=new Tone.Tremolo({frequency:toneProfile.keys.tremolo_frequency,depth:toneProfile.keys.tremolo_depth,wet:toneProfile.keys.tremolo_wet,spread:toneProfile.keys.tremolo_spread});keysTrem.start();
-const keysDrive=new Tone.Distortion(toneProfile.keys.drive_amount);keysDrive.wet.value=toneProfile.keys.drive_wet;
-const keysTexture=new Tone.Distortion(toneProfile.keys.texture_amount);keysTexture.wet.value=toneProfile.keys.texture_wet;
+const keysDrive=new Tone.Distortion(toneProfile.keys.drive_amount);keysDrive.wet.value=toneProfile.keys.drive_wet*.6;
+const keysTexture=new Tone.Distortion(toneProfile.keys.texture_amount);keysTexture.wet.value=toneProfile.keys.texture_wet*.6;
 const keysLP=new Tone.Filter(toneProfile.keys.filter_base_hz+voiceProfile.brightness*toneProfile.keys.filter_brightness_span_hz,'lowpass');
 const padsFlt=new Tone.Filter(toneProfile.pads.filter_base_hz+voiceProfile.brightness*toneProfile.pads.filter_brightness_span_hz,'lowpass');
 const padsLFO=new Tone.LFO(0.12,900,2400);padsLFO.start();padsLFO.connect(padsFlt.frequency);
 const padsBW=new Tone.Filter(toneProfile.pads.lowpass_hz,'lowpass');
-const padsSat=new Tone.Chebyshev(toneProfile.pads.saturation_order);padsSat.wet.value=toneProfile.pads.saturation_wet;
+const padsSat=new Tone.Chebyshev(toneProfile.pads.saturation_order);padsSat.wet.value=toneProfile.pads.saturation_wet*.55;
 const panners=createTRYMPanners();
+const keysFinish=createMusicalFinish(ctx,"keys"),padsFinish=createMusicalFinish(ctx,"pads");
 // A permanent clean drum feed preserves the transients and fundamental under saturation.
 const drumClean=new Tone.Gain(.6),legacyDrum=new Tone.Gain(1),clubDrum=new Tone.Gain(0);
 for(const name of ["kick","snare","clap","hat","open",...INDUSTRIAL_NAMES])instruments[name].connect(clubDrum);
@@ -2107,15 +2224,15 @@ keysN.connect(legacyKeysInput);legacyKeysInput.connect(keySat);tuneN.connect(leg
 keysDrive.connect(keysDuck);keysDuck.connect(keysG);keysG.connect(keysTexture);keysTexture.connect(keysLP);
 // Club keys and pads were buried under the kick and dead centre: lift and widen them.
 const keysLift=new Tone.Gain(1),padsLift=new Tone.Gain(1),keysAir=new Tone.Chorus(.31,7,.5).start(),padsAir=new Tone.Chorus(.17,11,.6).start();keysAir.wet.value=padsAir.wet.value=0;keysAir.spread=padsAir.spread=180;
-keysLP.connect(keysLift);keysLift.connect(keysAir);keysAir.connect(panners.keys);panners.keys.connect(revSend);panners.keys.connect(dlySend);
+keysLP.connect(keysLift);keysLift.connect(keysAir);Tone.connect(keysAir,keysFinish.input);Tone.connect(keysFinish.output,panners.keys);panners.keys.connect(revSend);panners.keys.connect(dlySend);
 padsN.connect(padsFlt);padsFlt.connect(padsDuck);padsDuck.connect(padsG);padsG.connect(padsBW);padsBW.connect(padsSat);
-padsSat.connect(padsLift);padsLift.connect(padsAir);padsAir.connect(panners.pads);panners.pads.connect(revSend);panners.pads.connect(dlySend);
+padsSat.connect(padsLift);padsLift.connect(padsAir);Tone.connect(padsAir,padsFinish.input);Tone.connect(padsFinish.output,panners.pads);panners.pads.connect(revSend);panners.pads.connect(dlySend);
 const drumColor=createDrumColor(ctx,drumG);drumColor.update(aud);
 const drumFXSend=new Tone.Gain(.2),bassFXSend=new Tone.Gain(.15),clubDrumOut=new Tone.Gain(0),legacyDrumOut=new Tone.Gain(1),legacyBassOut=new Tone.Gain(1);
 const clubDrive=new Tone.Distortion(.42);clubDrive.wet.value=0;
 const drumBus=new Tone.Gain(1),bassBus=new Tone.Gain(1);legacyDrumOut.connect(drumBus);legacyBassOut.connect(bassBus);clubBass.connect(bassBus);
-// The clean kick keeps its weight; the worn copy lies beside it.
-drumG.connect(clubDrumOut);Tone.connect(drumColor.output,clubDrumOut);clubDrumOut.connect(clubDrive);clubDrive.connect(drumBus);Tone.connect(drumColor.output,legacyDrumOut);bassG.connect(legacyBassOut);
+// Drum color already blends dry and worn audio; do not sum a second dry feed.
+Tone.connect(drumColor.output,clubDrumOut);clubDrumOut.connect(clubDrive);clubDrive.connect(drumBus);Tone.connect(drumColor.output,legacyDrumOut);bassG.connect(legacyBassOut);
 legacyDrumOut.connect(drumFXSend);legacyBassOut.connect(bassFXSend);
 const routes={drum:[drumFXSend,masterG,revSend,dlySend],bass:[bassFXSend,masterG,revSend,dlySend],keys:[keysG,keysTexture],pads:[padsG,padsBW]};
 const effects=seed==null?createDefaultFX(aud.bpm):createRandomFX(seed,aud.bpm);
@@ -2129,7 +2246,7 @@ try{const recording=createRecordingStage(ctx,lane==="keys"||lane==="pads"?dreamL
 dreamLFO.update(aud);
 function updateClub(settings,pat){clubMode=isTechno(pat.d);instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass");instruments.tune.setPatch(PIECE_VOICES[pat.k]?.[2]||"original");const g=(node,value)=>node.gain.rampTo(value,.025);g(clubMaster,clubMode?1:0);makeup.gain.value=clubMode?1.55:1.5;
 // Measured against dilla.rb's take of the same piece: hip-hop needs its top back and its weight above 70 Hz.
-matte.frequency.value=clubMode?4200:1700;matte.gain.value=clubMode?-1.5:8.5;body.gain.value=clubMode?0:4;warm.frequency.value=clubMode?125:62;warm.gain.value=clubMode?.8:-4;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?2.6:1);g(padsLift,clubMode?2.4:1);keysAir.wet.rampTo(clubMode?.25:0,.025);padsAir.wet.rampTo(clubMode?.35:0,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(24,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*6,.04);rumble.update(settings,clubMode);}
+matte.frequency.value=clubMode?4200:1700;matte.gain.value=clubMode?-1.5:8.5;body.gain.value=clubMode?0:4;warm.frequency.value=clubMode?125:62;warm.gain.value=clubMode?.8:-4;g(masterPath,clubMode?0:1);g(clubDrum,clubMode?1:0);g(legacyDrum,clubMode?0:1);g(clubDrumOut,clubMode?1:0);g(legacyDrumOut,clubMode?0:1);g(clubBass,clubMode?2.2:0);g(legacyBassOut,clubMode?0:1);g(clubKeysInput,clubMode?1:0);g(legacyKeysInput,clubMode?0:1);g(keysLift,clubMode?2.6:1);g(padsLift,clubMode?2.4:1);keysAir.wet.rampTo((clubMode?.18:.025)+settings.wobble*.002,.025);padsAir.wet.rampTo((clubMode?.27:.05)+settings.wobble*.0024,.025);clubMasterFilter.frequency.rampTo(45+15955*settings.filter/100,.04);clubWidth.width.value=settings.width/100;for(const strip of consoleStrips)strip.balance(clubMode);clubDrive.wet.rampTo(settings.drive/100*.35,.025);clubKeysFilter.frequency.rampTo(400*Math.pow(19,(settings.clubCutoff??58)/100),.04);clubKeysFilter.Q.rampTo(.7+(settings.resonance??45)/100*2.4,.04);rumble.update(settings,clubMode);}
 updateClub(aud,patches);
 let analog=null;
 try{{analog=createAnalogRig(ctx,masterG,mixSum,dryMaster,wetMaster,trymAudioProfile,aud,mix,offline,duration);
@@ -2197,6 +2314,26 @@ let at=tick%row.segments.reduce((sum,chord)=>sum+chord.steps,0);
 for(const chord of row.segments){if(at<chord.steps)return chord;at-=chord.steps;}
 return null;
 }
+// pub4 4cfe988: take the kick out of a phrase before the drummer answers.
+const ARCHIVE_BREAKS=[
+{s:{8:.8,10:.7,12:.9,13:.6,14:.95,15:.7}},
+{k:{10:.9,11:.8},s:{12:.9,14:.95}},
+{s:{10:.75,11:.7,12:.85,13:.8,14:.9,15:.85}}
+];
+// Compact variation on pub4 cfa9f71's chord-constrained arpeggio walk.
+function archiveArp(pattern,tick,seed){
+const step=tick%16,slot=[7,11,14].indexOf(step);
+if(slot<0)return [];
+let chord;
+for(let i=1;i<=16&&!chord;i++){
+const notes=pattern?.[(step+16-i)%16];
+if(Array.isArray(notes)&&notes.length>1)chord=notes;
+}
+if(!chord)return [];
+const reverse=randomAt(seed,Math.floor(tick/32),"keys",154)<.5;
+const tone=n=>chord[reverse?chord.length-1-n:n];
+return slot===2?[tone(2%chord.length),tone(1)]:[tone(slot%chord.length)];
+}
 function pitchBagHit(mode,tick){
 const rhythms=[[],[0,3,6],[0,3,6,10,13],[2,6,10,14]];
 const cycle=mode===1?8:16,positions=rhythms[mode]||[];
@@ -2226,6 +2363,9 @@ function triggerNotes(stepIdx,baseTime,synths,opts){
 const take=opts.session,pat=take?.pat||pat_,seq=take?.seq||seq_,aud=take?.aud||aud_;
 const seed=take?.seed??sessionSeed,tick=opts.tick??stepIdx;
 const frame=songFrame(tick,take?take.song:st_.song,pat),club=isTechno(pat.d),authored=clubPreset(pat.d);
+const archive=archiveStyle(pat.d);
+const breakFill=archive?.breaks&&frame?.fill&&frame.name!=="Intro"&&tick%16>=8
+  ? ARCHIVE_BREAKS[Math.floor(randomAt(seed,frame.bar,"s",153)*ARCHIVE_BREAKS.length)] : null;
 const allowed=lane=>!opts.muteMap?.[lane]&&(!frame||frame.lanes.includes(lane));
 const phrase=lane=>!frame?1:frame.level*(frame.name==='Outro'?Math.max(.14,1-frame.progress*.86):1)*(frame.name==='Intro'&&lane==='h'?.7:1);
 const sixteenth=opts.sixteenth||60/aud.bpm/4;
@@ -2267,11 +2407,12 @@ if(allowed(hit.lane)&&!detail(hit.lane).off&&detail(hit.lane).hit!==0&&chance(hi
 ['k','s','c','h','o'].forEach(v=>{
 if(!allowed(v)||!keepNote(v))return;
 const fill=frame?.fill&&tick%16>=12&&(!authored||frame.local%16===15);
-const extra=fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
+const extra=!breakFill&&fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
 const reply=club&&density>.5&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
 const ghost=(pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27?.19:0;
 const ornament=club&&v==="h"&&detail(v).hit==null&&((tick%32===31&&mutate(v,67))||(tick%16===10&&density>.5&&randomAt(seed,tick,v,106)<(density-.5)*2))?.26:0;
-const vel=detail(v).hit!=null?drumHit(v,index(v),dp,seq):Math.max(drumHit(v,index(v),dp,seq),extra,ghost,ornament,reply);
+const hit=drumHit(v,index(v),dp,seq),breakHit=breakFill?.[v]?.[tick%16]||0;
+const vel=detail(v).hit!=null?hit:Math.max(breakFill&&v==="k"?0:hit,extra,ghost,ornament,reply,breakHit);
 if(vel>0&&chance(v)){
 const drift=opts.applyTranspose&&!club?(randomAt(seed,tick,v,11)-0.5)*5:0;
 const t=noteTime(v);
@@ -2346,7 +2487,7 @@ if(frame?.name==="Breakdown"&&tick%16!==1&&tick%16!==13)ch=null;
 }
 if(pat.p==="concrete-air"&&pad&&unedited("p")&&phraseBar>=4)pad=["Ab4","C5","G5"];
 if(authored&&pat.k===authored.id&&unedited("keys")&&frame?.name==="Second drop"&&motion>.25){
-if(!ch&&tick%7===4&&frame.local%8===7&&density>=.5)ch=[authored.reply[Math.floor(tick/7)%authored.reply.length]];
+if(!ch&&authored.reply?.length&&tick%7===4&&frame.local%8===7&&density>=.5)ch=[authored.reply[Math.floor(tick/7)%authored.reply.length]];
 if(ch&&tick%16===13&&frame.local%4===3)ch=null;
 }
 const routing=Math.round(aud.noteRouting??0),bag=Math.round(aud.pitchRhythm??0);
@@ -2367,7 +2508,22 @@ if(!ch&&tick%16===12&&enrich("keys",109))ch=["Eb4","G4"];
 const keysAllowed=allowed("keys")&&chance("keys")&&keepNote("keys"),padsAllowed=allowed("p")&&chance("p")&&keepNote("p");
 if(!routing&&!bag){
 if(ch&&keysAllowed){const notes=[ch].flat().map(n=>transpose("keys",n));if(club){const acid=pat.keysVoice==="club_acid",accented=(tick%8===1||tick%16===13),slide=acid&&tick%8===5&&randomAt(seed,tick,"keys",82)<(aud.acidSlide??48)/100;const art={cutoff:detail("keys").cutoffLock??cutoffMotion,accent:accented?(aud.acidAccent??64)/100:0,slide};synths.keys.triggerAttackRelease(notes,acid?sixteenth*1.8*gate("keys"):sixteenth*(concrete&&frame?.name==="Breakdown"?2.2:.65)*gate("keys"),noteTime("keys"),accent("keys"),art);}else synths.keys.triggerAttackRelease(notes,harmonyDuration("keys"),noteTime("keys"),accent("keys"));}
-else if(keysAllowed&&expressive&&!TUNES[pat.k]&&!HARMONIES[pat.k]?.figure&&!detail("keys").off){const chord=harmonyAt(HARMONIES[pat.k],tick),pos=tick%32;if(chord&&(pos===11||pos===23||pos===28)){const motif=pos===11?chord.keys.slice(1):pos===23?[chord.keys.at(-1)]:[chord.keys.at(-2),chord.keys.at(-1)];synths.keys.triggerAttackRelease(motif.map(n=>transpose("keys",n)),sixteenth*(pos===28?3:5),noteTime("keys"),accent("keys")*(pos===23?.28:.45));}}
+else if(keysAllowed&&!club&&unedited("keys")&&density>=.5){
+const row=HARMONIES[pat.k],pos=tick%32;
+// Let the keys answer only where the score has no lead or written figure.
+const chord=row?.figure||TUNES[pat.k]?.size?null:harmonyAt(row,tick);
+if(archive&&frame&&frame.name!=="Intro"){
+const at=noteTime("keys"),level=accent("keys")*.36;
+archiveArp(KEYS_PATS[pat.k],tick,seed).forEach((note,i)=>{
+const time=i?Math.min(at+sixteenth*.32,baseTime+sixteenth*.72):at;
+synths.keys.triggerAttackRelease([transpose("keys",note)],sixteenth*(i?.65:1.3)*gate("keys"),time,level*(i?.73:1));
+});
+}else if(chord&&(pos===11||pos===23||pos===28)){
+const motif=pos===11?chord.keys.slice(-3):pos===23?chord.keys.slice(-1):chord.keys.slice(-2);
+const duration=Math.min(harmonyDuration("keys"),sixteenth*(pos===28?3:4)*gate("keys"));
+synths.keys.triggerAttackRelease(motif.map(n=>transpose("keys",n)),duration,noteTime("keys"),accent("keys")*(pos===23?.28:.45));
+}
+}
 const sung=TUNES[pat.k]?.get(tick%HARMONIES[pat.k].segments.reduce((sum,chord)=>sum+chord.steps,0));
 if(sung&&keysAllowed&&!detail("keys").off&&frame?.name!=="Intro")synths.tune.triggerAttackRelease(transpose("keys",sung.note),sixteenth*sung.length*.95,noteTime("keys"),accent("keys")*.9);
 if(Array.isArray(pad)&&padsAllowed)synths.pads.triggerAttackRelease(pad.map(n=>transpose("p",n)),harmonyDuration("p")+sixteenth*.3,noteTime("p"),accent("p")*.95);
@@ -2662,7 +2818,6 @@ setStylePocket(style);
 aud_.bpm=style.bpm[0]+randomAt(seed,0,"k",37)*(style.bpm[1]-style.bpm[0]);
 aud_.swing=isTechno(pat_.d)?0:style.sw[0]+randomAt(seed,1,"k",37)*(style.sw[1]-style.sw[0]);
 aud_.drive=style.dr[0]+randomAt(seed,2,"k",37)*(style.dr[1]-style.dr[0]);
-aud_.tape=isTechno(pat_.d)?8:style.tm[0]+randomAt(seed,3,"k",37)*(style.tm[1]-style.tm[0]);
 }
 sessionSeed=seed;
 const club=isTechno(pat_.d),key=["bass","keys","pads"].some(locked)?0:Math.floor(randomAt(seed,0,"keys",79)*7)-3;
@@ -2831,7 +2986,65 @@ Tone.setContext(context);
 try{await schedule(context);const rendering=context.render();Tone.setContext(previous);return await rendering;}
 finally{if(Tone.getContext()===context)Tone.setContext(previous);}
 }
+// Render the same score and desk as Play in isolation. Never load the take
+// into the editor, touch history, or sync the browser session as a preview.
+function presetPreviewTake(style){
+const p=clubPreset(style.preset),base={aud:FACTORY_AUDIO,sample:{pattern:[]}};
+if(p)return buildClubPreset(p,base);
+const desk=styleDesk(style),state={muteState:{},laneLengths:{}},seq={};
+resetFactorySong(state,seq,()=>false);
+return {seed:20261217,fxSeed:null,song:true,steps:16,lengths:{},mute:state.muteState,seq,drums:{},
+pat:{d:style.d,b:style.b,k:style.k,p:style.p,...desk.voices},
+aud:{...base.aud,bpm:middle(style.bpm),swing:middle(style.sw),drive:middle(style.dr),...desk.aud},mix:{...desk.mix},sample:base.sample};
+}
+function presetPreviewGain(metrics){
+if(metrics.invalid||!Number.isFinite(metrics.estimatedLufs)||metrics.peakDb<-65)throw Error("Preset produced no usable audio");
+return 10**(Math.min(8,-17-metrics.estimatedLufs,-2-metrics.estimatedIntersampleDb)/20);
+}
+let previewSound=null;
+function stopPresetPreview(){
+if(!previewSound)return false;
+const {source,gain,ctx}=previewSound;
+previewSound=null;
+gain.gain.setTargetAtTime(0,ctx.currentTime,.012);
+source.stop(ctx.currentTime+.05);
+$id("track-preview").setAttribute("aria-pressed","false");$id("track-preview").textContent="Audition";
+$id("track-preview-status").textContent="";
+return true;
+}
+async function auditionPreset(style){
+if(stopPresetPreview()||!style)return;
+const status=$id("track-preview-status"),button=$id("track-preview");
+if(st_.playing||st_.booting||st_.offlineRendering||st_.exporting||mediaRecorder){status.textContent="Pause playback or finish recording before auditioning.";return;}
+try{
+const activation=startToneFromGesture(),ctx=Tone.getContext().rawContext;
+st_.offlineRendering=true;document.body.inert=true;
+status.textContent="Preparing four bars…";
+await activation;
+const take=presetPreviewTake(style),sixteenth=60/take.aud.bpm/4,lead=.05,len=64*sixteenth,tail=.65;
+const rendered=await renderNativeOffline(async()=>{
+const graph=createAudioGraph(take.aud,take.mix,take.fxSeed,{offline:true,duration:lead+len,patches:take.pat});
+await graph.ready;
+for(let i=0;i<64;i++)playStep(i%take.steps,lead+i*sixteenth,graph.instruments,{
+session:take,tick:i,stepCount:take.steps,muteMap:take.mute,sampleGraph:graph,
+applyProb:true,applyRatchet:true,addSwing:true,applyTranspose:true,sixteenth});
+},lead+len+tail,2,ctx.sampleRate);
+const buf=rendered.get(),volume=presetPreviewGain(renderMetrics(buf)),source=ctx.createBufferSource(),gain=ctx.createGain(),at=ctx.currentTime+.02;
+source.buffer=buf;source.connect(gain);gain.connect(ctx.destination);
+gain.gain.setValueAtTime(volume,at);gain.gain.setValueAtTime(volume,at+lead+len);
+gain.gain.linearRampToValueAtTime(0,at+buf.duration);
+previewSound={source,gain,ctx};
+source.onended=()=>{source.disconnect();gain.disconnect();if(previewSound?.source!==source)return;
+previewSound=null;button.setAttribute("aria-pressed","false");button.textContent="Audition";status.textContent="";};
+source.start(at);button.setAttribute("aria-pressed","true");button.textContent="Stop audition";status.textContent=style.n+" · four bars";
+}catch(error){
+previewSound=null;button.setAttribute("aria-pressed","false");button.textContent="Audition";
+status.textContent="Couldn’t audition this preset.";log("preview0: "+error.message,"w");
+}finally{st_.offlineRendering=false;document.body.inert=false;}
+}
 async function exportWAV(){
+if(st_.offlineRendering)return;
+stopPresetPreview();
 if(st_.exporting||mediaRecorder){log('Finish the current recording/export first','w');return;}
 st_.exporting=true;
 let context=null,resume=false;
@@ -2897,6 +3110,8 @@ if(resume){await startPlayback().catch(reportAudioStartupFailure);}
 
 let mediaRecorder=null;
 async function toggleRecord(){
+if(st_.offlineRendering)return;
+stopPresetPreview();
 try{
 if(!st_.started){log("start engine first","w");return;}
 if(mediaRecorder){if(mediaRecorder.state==="recording")mediaRecorder.stop();return;}
@@ -3285,8 +3500,9 @@ sel_k.addEventListener('change',e=>{pushHistory();pat_.k=e.target.value;refreshS
 sel_p.addEventListener('change',e=>{pushHistory();pat_.p=e.target.value;refreshStepGrid();updateRootDisplay();highlightActiveChip();saveSession();log(`pads: ${pat_.p}`)});
 const trackSelect=$id("track-preset"),presetNamed=name=>PRESETS.find(s=>s.n===name);
 for(const [label,list] of [["Techno",TECHNO_PRESETS],["Hip-hop",HIPHOP_PRESETS]]){const group=document.createElement("optgroup");group.label=label;for(const s of list)group.append(new Option(s.n,s.n));trackSelect.append(group);}
-trackSelect.addEventListener("change",()=>{const s=presetNamed(trackSelect.value);$id("track-description").textContent=s?describePreset(s):"Techno and hip-hop · select and load";});
+trackSelect.addEventListener("change",()=>{stopPresetPreview();const s=presetNamed(trackSelect.value);$id("track-preview").disabled=!s;$id("track-description").textContent=s?describePreset(s):"Techno and hip-hop · select and load";});
 $id("track-load").addEventListener("click",()=>loadPreset(presetNamed(trackSelect.value)));
+$id("track-preview").addEventListener("click",()=>auditionPreset(presetNamed(trackSelect.value)));
 const tracks_c=$id('tracks');
 const ruler=document.createElement('div');
 ruler.className='track-ruler';
@@ -3547,6 +3763,7 @@ log(`${trackKey} ${muted?'muted':'unmuted'}`);
 }
 
 function handleKeys(e){
+if(st_.offlineRendering)return;
 if(st_.exporting)return;
 const target=e.target;
 const tag=target?.tagName?.toUpperCase();
@@ -3593,7 +3810,8 @@ Promise.resolve(Tone.start()).then(()=>{clearTimeout(timeout);if(context.state==
 }
 
 async function startPlayback(activationPromise){
-if(st_.exporting)return;
+if(st_.exporting||st_.offlineRendering)return;
+stopPresetPreview();
 const request=st_.playRequest=(st_.playRequest||0)+1;
 if(!st_.started){
 if(!st_.booting){
@@ -3646,6 +3864,7 @@ function reportAudioStartupFailure(error) {
 }
 
 $id('play').addEventListener('click',async()=>{
+  if(st_.offlineRendering)return;
   const playButton = $id("play");
   if (!st_.playing) {
     playButton.disabled = true;
@@ -3680,6 +3899,7 @@ syncUIFromState();saveSession();
 });
 $id('song-mode').addEventListener('click',()=>{pushHistory();st_.song=!st_.song;st_.sceneCapture=false;st_.queuedScene=null;st_.songEndAt=null;st_.tick=-1;st_.idx=-1;showSongPosition();saveSession();});
 $id('stop').addEventListener('click',()=>{
+stopPresetPreview();
 st_.playing=false;
 clearInterval(st_.heartbeat);st_.heartbeat=null;releaseOwner();
 pauseClock();if(st_.started)outputGate.gain.rampTo(0,.015);
@@ -3743,7 +3963,7 @@ for(const lane of LANES)st_.muteState[lane]=0;
 syncUIFromState();saveSession();log("all tracks unmuted; default mixer restored","k");
 });
 $id('club-preset').addEventListener('click',()=>{
-loadPreset(PRESETS[0]);
+loadPreset(bootStyle);
 showView("studio");
 });
 $id('random').addEventListener('click',randomize);
@@ -3823,9 +4043,9 @@ applyLayout(st_.density);
 resizeVizCanvas();
 buildUI();
 buildStudio();
-try{const saved=readStorage(SESSION_KEY);if(location.hash.length>1)decodeState(location.hash.slice(1));else if(saved)restoreSession(JSON.parse(saved));}catch(e){log('session restore: '+e.message,'w');}
+try{const saved=readStorage(SESSION_KEY);if(location.hash.length>1)decodeState(location.hash.slice(1));else if(saved)restoreSession(JSON.parse(saved));else restoreSession(buildClubPreset(clubPreset(bootStyle.preset),{...session(),aud:FACTORY_AUDIO}));}catch(e){log('session restore: '+e.message,'w');}
 syncUIFromState();document.addEventListener('change',saveSession);window.addEventListener('pagehide',saveSession);
-log(`TRYM3000 ready — ${bootStyle.n} · type help in terminal`,"k");
+log(`TRYM3000 ready · ${harmonyPatternName(pat_.k)} · type help in terminal`,"k");
 
 // Audio is deliberately gesture-gated. Do not call Tone.start() or touch
 // Tone.Transport during page initialization; Chrome may create/resume the
