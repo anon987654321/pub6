@@ -18,11 +18,11 @@
               aria: { describedby: "listing_price_help" } %>
         <%= tag.p t("marketplace.price_help"), class: "form_help", id: "listing_price_help" %>
       </div>
-      <div class="field"><%= f.label :condition, t("marketplace.condition") %><%= f.select :condition, Marketplace::Listing::CONDITIONS.map { |value| [t("marketplace.conditions.#{value}"), value] }, include_blank: "—" %></div>
+      <div class="field"><%= f.label :condition, t("marketplace.condition") %><%= f.select :condition, Marketplace::Listing::CONDITIONS.map { |value| [t("marketplace.conditions.#{value}"), value] }, include_blank: "–" %></div>
     <% else %>
       <%= render "marketplace/listings/kind_fields", f:, kind: @listing.kind %>
     <% end %>
-    <div class="field"><%= f.label :category_id, t("marketplace.category") %><%= f.collection_select :category_id, @categories, :id, :label, { include_blank: "—" } %></div>
+    <div class="field"><%= f.label :category_id, t("marketplace.category") %><%= f.collection_select :category_id, @categories, :id, :label, { include_blank: "–" } %></div>
     <% if @listing.goods? %>
       <div class="field"><span class="field_label"><%= t("marketplace.source") %></span>
         <div class="listing_source_choice">

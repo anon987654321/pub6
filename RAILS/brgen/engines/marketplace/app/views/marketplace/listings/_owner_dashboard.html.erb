@@ -52,7 +52,7 @@
       <% listing.orders.includes(:buyer).each do |order| %>
         <article>
           <%= tag.strong order.buyer&.display_name || t("chat.anon") %>
-           — <%= t("marketplace.order_statuses.#{order.status}", default: order.status.to_s.humanize) %>
+           – <%= t("marketplace.order_statuses.#{order.status}", default: order.status.to_s.humanize) %>
           <% if order.message.present? %><%= tag.p order.message %><% end %>
           <% if order.status == "pending" %>
             <div class="cluster mt_8 listing_offer_actions">

@@ -120,7 +120,7 @@ class TvShowsAndNotesTest < ActionDispatch::IntegrationTest
     assert_response :success
     line = I18n.t("tv.episode_line", number: 3, title: "Tredje")
     assert_select "[data-controller=tv-player] video[controls][data-tv-player-target=video][aria-label=?]", line
-    assert_select "h1", text: "Byliv — #{line}"
+    assert_select "h1", text: "Byliv – #{line}"
   end
 
   test "a note posts as Current.user, and an empty one is refused rather than a 500" do

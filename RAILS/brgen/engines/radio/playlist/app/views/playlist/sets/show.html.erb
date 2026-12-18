@@ -73,7 +73,7 @@
     >
       <div> <%# scan: intentional — an anonymous text block; the flex row is the layout and a name here would have no reader %>
         <%= tag.strong set_track.track.title %>
-        <% if set_track.track.artist.present? %> — <%= set_track.track.artist %><% end %>
+        <% if set_track.track.artist.present? %> – <%= set_track.track.artist %><% end %>
          · <%= set_track.track.duration_formatted %>
       </div>
       <% if authenticated? && (Current.user == set_track.user || Current.user == @set.user || @set.collaborations.exists?(user: Current.user, role: %w[owner editor])) %>

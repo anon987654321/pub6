@@ -92,7 +92,7 @@
         <% @recent_check_ins.each do |check_in| %>
           <li>
             <%= check_in.user.display_name %>
-            <% if check_in.note.present? %> — <%= check_in.note %><% end %>
+            <% if check_in.note.present? %> – <%= check_in.note %><% end %>
             · <time datetime="<%= check_in.checked_in_at.iso8601 %>"><%= time_ago(check_in.checked_in_at) %></time>
           </li>
         <% end %>

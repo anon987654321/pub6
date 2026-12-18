@@ -88,6 +88,6 @@ class NewsletterEditionBuilderTest < ActiveSupport::TestCase
 
     NewsletterEditionBuilder.new(city: @city.slug).send(:merge_vouchers!, record, [ voucher ], locale: "nb")
 
-    assert_equal "20 % av — Kode: BYSKO20", record.reload.deals.last["description"]
+    assert_equal "20 % av – Kode: BYSKO20", record.reload.deals.last["description"]
   end
 end
