@@ -240,8 +240,22 @@ module Shared
       require_real_user
     end
 
+    # The cookie is signed and permanent, so client-side it never expires —
+    # the session's real life is this row's age. Thirty days matches
+    # REMEMBER_DURATION in UserAuthExtensions: a member who keeps signing in
+    # never notices, while an abandoned session stops being a live
+    # credential after a month regardless of what the cookie says.
+    SESSION_MAX_AGE = 30.days
+
     def find_session_by_cookie
-      ::Session.includes(:user).find_by(id: cookies.signed[:session_id])
+      session = ::Session.includes(:user).find_by(id: cookies.signed[:session_id])
+      return if session.nil?
+      if session.created_at < SESSION_MAX_AGE.ago
+        session.destroy!
+        cookies.delete(:session_id, domain: :all)
+        return
+      end
+      session
     end
 
     def supports_guests?

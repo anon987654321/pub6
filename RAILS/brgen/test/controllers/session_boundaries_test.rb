@@ -42,6 +42,27 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = original
   end
 
+  test "a session older than SESSION_MAX_AGE stops resuming and its row is destroyed" do
+    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    assert_response :redirect
+    session_row = @user.sessions.reload.sole
+    session_row.update_columns(created_at: (Shared::Authentication::SESSION_MAX_AGE + 1.day).ago)
+
+    get account_path
+    # account renders for a soft guest; the boundary is the row, not the page.
+    assert_response :success
+    assert_nil ::Session.find_by(id: signed_session_id), "the expired session row survived"
+  end
+
+  test "a fresh session inside SESSION_MAX_AGE still resumes" do
+    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    assert_response :redirect
+
+    get account_path
+    assert_response :success
+    assert_equal @user.sessions.reload.sole.id, signed_session_id
+  end
+
   # RI-012: login transfers the persisted guest, rotates browser state and survives refresh.
   # A guest is persisted by a write, never by a page view (ensure_guest_user! skips
   # GET and HEAD), so the visitor votes before signing in, as in guest_session_cost_test.
