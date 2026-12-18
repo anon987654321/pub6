@@ -806,31 +806,38 @@ module Master
       data = Council.parse_json(reply.fetch(:text))
       observations = data.fetch("observations")
       status = data.fetch("status")
-      unless %w[PASS FAIL INCONCLUSIVE].include?(status) && observations.is_a?(Array) &&
-             observations.any? && observations.all? { |entry| entry.is_a?(String) && !entry.strip.empty? } &&
-             reply.fetch(:calls) == []
-        raise Provider::Error, "invalid visual review response"
-      end
+      validate_visual_reply!(status, observations, reply)
       result = { status: status, observations: observations }
-      if document
-        checks = data["document_checks"]
-        checks = {} unless checks.is_a?(Hash)
-        references = data["document_evidence"]
-        references = {} unless references.is_a?(Hash)
-        evidence = document_evidence(observations, references)
-        result[:document_evidence] = evidence
-        result[:document_checks] = DOCUMENT_CHECKS.to_h do |key|
-          value = checks[key]
-          supported = value == "FAIL" || (value == "PASS" && evidence.key?(key))
-          [key, supported ? value : "INCONCLUSIVE"]
-        end
-        states = [status, *result[:document_checks].values]
-        status = result[:status] = visual_status(states.map { |state| { status: state } })
-      end
+      status = apply_document_checks(result, data) if document
       result[:critique_proposals] = visual_proposals(observations, data["critique_proposals"]) if status == "FAIL"
       result
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid visual review response"
+    end
+
+    def validate_visual_reply!(status, observations, reply)
+      return if %w[PASS FAIL INCONCLUSIVE].include?(status) && observations.is_a?(Array) &&
+                observations.any? && observations.all? { |entry| entry.is_a?(String) && !entry.strip.empty? } &&
+                reply.fetch(:calls) == []
+
+      raise Provider::Error, "invalid visual review response"
+    end
+
+    # A document check counts only when its evidence names a distinct observation.
+    def apply_document_checks(result, data)
+      checks = data["document_checks"]
+      checks = {} unless checks.is_a?(Hash)
+      references = data["document_evidence"]
+      references = {} unless references.is_a?(Hash)
+      evidence = document_evidence(result.fetch(:observations), references)
+      result[:document_evidence] = evidence
+      result[:document_checks] = DOCUMENT_CHECKS.to_h do |key|
+        value = checks[key]
+        supported = value == "FAIL" || (value == "PASS" && evidence.key?(key))
+        [key, supported ? value : "INCONCLUSIVE"]
+      end
+      states = [result.fetch(:status), *result[:document_checks].values]
+      result[:status] = visual_status(states.map { |state| { status: state } })
     end
 
     # A missing remedy cannot erase a concrete visible objection.
