@@ -421,6 +421,31 @@ There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. 
 
 `rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the first four installed the suite is 1,150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17; the fifth is needed by the layout harness, not by `rake test`.
 
+### A host with no Ruby at all
+
+`script/bootstrap-toolchain` is itself Ruby, so a bare image needs one Ruby before
+that script can start. Measured on Debian 13 with no Ruby, no zsh, no libvips
+runtime and no ferrum, this sequence reached a green suite:
+
+```console
+$ sudo apt-get install -y ruby ruby-minitest rake ruby-nokogiri ruby-webrick \
+    ruby-dev build-essential libssl-dev zsh ksh libvips42
+$ sudo gem install --no-document ferrum sass-embedded ruby-vips
+$ ruby -v
+ruby 3.3.14 (2026-11-19 revision f4c37f481b) [x86_64-linux-gnu]
+```
+
+`rake test` then reports 1,206 runs, 14,797 assertions, 0 failures, 0 errors, 0
+skips, measured 2026-12-18. Three attributions were proved by removing the
+package and rerunning the file: without `zsh`, `test_tools.rb` fails 4 of 40 and
+`test_tool_gates.rb` fails 1 of 24 on the shell the tool contract names; without
+`libvips42`, `test_rails_capture.rb` raises `Could not open library 'vips.so.42'`
+in six cases and fails one more on an expected `ArgumentError`; without `ferrum`,
+`test_probe.rb` cannot resolve a host. The apt `zsh` also clears the gap the
+pinned lane cannot, because a packaged shell needs no ncurses build. The pinned
+build stays the reproducible lane; this list is the shortest path to a green
+suite on a disposable host.
+
 Two host facts the suite now states instead of flaking on. `Master::ParserBinding`
 probes CSS translation at load and `test_parser_binding.rb` fails when it is
 broken, so a libxml2 older than Nokogiri's build is one line rather than one red

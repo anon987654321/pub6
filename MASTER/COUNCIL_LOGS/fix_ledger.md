@@ -86,3 +86,29 @@ Refused: consolidating RAILS. It is 3,840 files, 738 of whose tests need Rails, 
 database and simplecov, none of which this host provisions. A consolidation
 cannot be verified here; the gate and the 145-file contract suite already hold
 what can be measured.
+
+## Pass 3, 2026-12-18, host replaced under head a5c82e3
+
+The sandbox was rebuilt between passes and came back with no Ruby, no zsh, no
+ksh, no libvips runtime and no ferrum. The suite read 6 failures and 8 errors,
+none of them code: each was a package the old image had. The attributions were
+proved by removing the package again and rerunning the file. Without `zsh`,
+`test_tools.rb` fails 4 of 40 and `test_tool_gates.rb` 1 of 24. Without
+`libvips42`, `test_rails_capture.rb` raises `Could not open library 'vips.so.42'`
+in six cases and fails one more on an expected `ArgumentError`. Without `ferrum`,
+`test_probe.rb` cannot resolve a host. With `ruby ruby-minitest rake
+ruby-nokogiri ruby-webrick ruby-dev build-essential libssl-dev zsh ksh libvips42`
+and `ferrum sass-embedded ruby-vips`, the suite is 1,206 runs and 14,797
+assertions with 0 failures, 0 errors and 0 skips, and the contracts are 145 files
+and 722 runs with 0 red and the one toolchain inconclusive.
+
+The recipe is now in `MASTER/AGENTS.md`. The document already described the
+pinned lane, but its first step is a Ruby script and it assumed a system libvips
+that a bare Debian 13 does not have, so the gap between "fresh image" and "green
+suite" had no written path.
+
+Audited and left alone: no test file is green on nothing. Each of the 72 files
+was run alone and every one asserts; the totals match the aggregate run exactly,
+1,206 runs and 14,797 assertions. The RAILS runner already refuses the same
+failure mode in code, turning zero assertions into a non-pass and requiring
+`assertions.positive?` in its ledger row.
