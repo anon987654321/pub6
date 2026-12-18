@@ -26,6 +26,7 @@ function element() {
     appendChild(child) { this.children.push(child) },
     set innerHTML(_) { this.children = [] },
     addEventListener(name, fn) { this.handlers[name] = fn },
+    dispatchEvent(event) { this.announced = event.type },
     setAttribute() {}, toggleAttribute() {}
   }
 }

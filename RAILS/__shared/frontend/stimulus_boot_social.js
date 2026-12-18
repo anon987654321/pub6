@@ -13,6 +13,8 @@ import LinkPreview from "shared/link_preview"
 import VisualSurface from "shared/visual_surface"
 import OutboundClick from "shared/outbound_click"
 import ConversationLog from "shared/conversation_log"
+import CameraBurst from "shared/camera_burst"
+import PhotoLightbox from "shared/photo_lightbox"
 export function bootSocialStimulus(application) {
   application.register("media-exclusive", MediaExclusive)
   application.register("browser-fingerprint", BrowserFingerprint)
@@ -26,5 +28,7 @@ export function bootSocialStimulus(application) {
   application.register("visual-field", VisualSurface)
   application.register("outbound-click", OutboundClick)
   application.register("conversation-log", ConversationLog)
+  application.register("camera-burst", CameraBurst)
+  application.register("photo-lightbox", PhotoLightbox)
 
 }

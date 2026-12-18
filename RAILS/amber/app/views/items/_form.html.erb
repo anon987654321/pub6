@@ -41,7 +41,10 @@
     <%= f.select :life_phase, amber_life_phase_options, include_blank: t("items.not_set") %>
   </div>
   <%= render "shared/photo_set_fields", f:, record: item %>
-  <div class="field media_picker" data-controller="media-picker direct-upload" data-action="dragover->media-picker#dragover dragleave->media-picker#dragleave drop->media-picker#drop">
+  <div class="field media_picker" data-controller="media-picker direct-upload camera-burst"
+       data-camera-burst-input-value="#item_photos"
+       data-camera-burst-count-label-value="<%= t("items.burst_taken") %>"
+       data-action="dragover->media-picker#dragover dragleave->media-picker#dragleave drop->media-picker#drop">
     <%= f.label :photos %>
     <%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
     <button type="button" class="button button_ghost" data-action="click->media-picker#trigger"><%= t("items.choose_or_drop") %></button>
@@ -53,11 +56,32 @@
            aria-label="<%= t("items.take_photo") %>"
            data-media-picker-target="camera" data-action="change->media-picker#capture">
     <%= tag.button type: "button", class: "media_picker_camera",
-                   data: { action: "click->media-picker#takePhoto" } do %>
+                   data: { action: "click->camera-burst#open" } do %>
       <%= icon :camera, size: 20 %>
       <span><%= t("items.take_photo") %></span>
     <% end %>
-    <div class="media_picker_preview" data-media-picker-target="preview"></div>
+    <%# A phone's camera app takes one frame per shutter, so the burst happens
+        here: a live rear-camera preview whose shutter takes the set and hands
+        it to the gallery input above. Escape and the backdrop come from the
+        dialog element; the stream stops when it closes. %>
+    <dialog class="camera_burst" aria-labelledby="camera_burst_title"
+            data-camera-burst-target="dialog" data-action="close->camera-burst#closed">
+      <h2 id="camera_burst_title" class="visually_hidden"><%= t("items.take_photo") %></h2>
+      <video class="camera_burst_view" data-camera-burst-target="video" playsinline muted autoplay></video>
+      <p class="camera_burst_count" data-camera-burst-target="count" role="status" aria-live="polite"></p>
+      <div class="camera_burst_actions">
+        <button type="button" class="button" data-action="click->camera-burst#burst">
+          <%= t("items.burst_shutter") %>
+        </button>
+        <button type="button" class="button button_ghost" data-action="click->camera-burst#close">
+          <%= t("items.burst_done") %>
+        </button>
+      </div>
+    </dialog>
+    <%# The picker re-renders this grid on every change; the gallery refreshes
+        with it, so a burst opens as one set rather than as stale URLs. %>
+    <div class="media_picker_preview" data-media-picker-target="preview"
+         data-controller="photo-lightbox"></div>
     <p><%= t("items.photo_processing_html") %></p>
   </div>
   <div class="actions">

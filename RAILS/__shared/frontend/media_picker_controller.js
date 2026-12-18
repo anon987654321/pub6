@@ -133,6 +133,7 @@ export default class extends Controller {
     if (!files?.length) {
       this.previewTarget.innerHTML = ""
       this.#syncPresets(false)
+      this.#announcePreview()
       return
     }
     this.previewTarget.innerHTML = ""
@@ -166,6 +167,8 @@ export default class extends Controller {
       const url = URL.createObjectURL(file)
       this.objectUrls.push(url)
       img.src = url
+      // The lightbox reads data-src; src is what the grid shows.
+      img.dataset.src = url
 
       const controls = document.createElement("div")
       controls.className = "media_thumb_controls"
@@ -195,6 +198,14 @@ export default class extends Controller {
       wrap.append(img, controls)
       this.previewTarget.appendChild(wrap)
     })
+
+    this.#announcePreview()
+  }
+
+  // The thumbnails exist and carry fresh object URLs only now, so anything
+  // holding them — the lightbox — is told after the render, not before it.
+  #announcePreview() {
+    this.previewTarget.dispatchEvent(new CustomEvent("media-picker:preview", { bubbles: true }))
   }
 
   #moveFile(from, to) {

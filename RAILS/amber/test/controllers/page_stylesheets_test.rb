@@ -19,6 +19,12 @@ class PageStylesheetsTest < ActionDispatch::IntegrationTest
     assert_select "head link[href='/lightgallery.css']", 0
   end
 
+  test "the item form loads the lightbox stylesheet once" do
+    get new_item_path
+    assert_response :success
+    assert_select "head link[rel=stylesheet][href='/lightgallery.css']", 1
+  end
+
   test "the item page loads the lightbox stylesheet once" do
     item = Item.strict_loading(false).create!(user: @user, title: "Frakk", category: "outerwear",
                                               times_worn: 0, price_cents: 0)

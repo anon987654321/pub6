@@ -1366,6 +1366,47 @@
     outline-offset: 2px;
   }
 
+  /* The burst overlay: a live rear-camera preview and one shutter for the
+     whole set. The dialog element supplies the backdrop, the focus trap and
+     Escape, so this rule only shapes the box. */
+  .camera_burst {
+    inline-size: min(100% - 2rem, 30rem);
+    padding: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-small);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .camera_burst::backdrop {
+    background: rgb(0 0 0 / 55%);
+  }
+
+  .camera_burst_view {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: var(--radius-extra-small);
+    background: #000;
+  }
+
+  /* The count line keeps its height while empty, so the shutter does not move
+     under a thumb between presses. */
+  .camera_burst_count {
+    min-block-size: 1.25rem;
+    margin-block: var(--space-2) 0;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+
+  .camera_burst_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
   .media_picker.is_dragging {
     border-color: var(--accent, var(--color-accent));
     background: var(--hover-subtle);
@@ -1383,6 +1424,7 @@
     object-fit: contain;
     background: var(--surface);
     border-radius: var(--radius-small);
+    cursor: zoom-in;
   }
   // /module: amber_item_forms
   // pages: dashboard

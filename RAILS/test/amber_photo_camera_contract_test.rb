@@ -14,6 +14,9 @@ class AmberPhotoCameraContractTest < Minitest::Test
   FORM = ROOT.join("amber/app/views/items/_form.html.erb")
   SHEET = ROOT.join("amber/app/assets/stylesheets/application.scss")
   PICKER = ROOT.join("__shared/frontend/media_picker_controller.js")
+  BURST = ROOT.join("__shared/frontend/camera_burst_controller.js")
+  BOOT = ROOT.join("__shared/frontend/stimulus_boot_social.js")
+  PINS = ROOT.join("__shared/config/importmap_baseline.rb")
   JOB = ROOT.join("amber/app/jobs/wardrobe_media_job.rb")
   PROCESSOR = ROOT.join("__shared/app/services/shared/postpro_processor.rb")
   ICON = ROOT.join("__shared/app/views/shared/icons/_camera.html.erb")
@@ -24,7 +27,7 @@ class AmberPhotoCameraContractTest < Minitest::Test
     assert ICON.file?, "the shared camera outline icon is gone"
     assert_includes form, 'class: "media_picker_camera"'
     assert_includes form, "icon :camera"
-    assert_includes form, 'data: { action: "click->media-picker#takePhoto" }'
+    assert_includes form, 'data: { action: "click->camera-burst#open" }'
   end
 
   def test_the_camera_input_takes_a_burst_and_uploads_nothing_itself
@@ -34,6 +37,48 @@ class AmberPhotoCameraContractTest < Minitest::Test
                  "the camera input is not asking for the rear camera and a burst")
     refute_match(/id="item_photo_camera"[^\n]*\bname=/, form,
                  "the camera input must not upload on its own; the gallery input does")
+  end
+
+  def test_the_corner_camera_opens_the_burst_overlay
+    form = FORM.read
+
+    assert_includes form, 'data-controller="media-picker direct-upload camera-burst"'
+    assert_includes form, 'data-camera-burst-target="video"'
+    assert_includes form, 'data-camera-burst-target="count"'
+    assert_includes form, 'data-action="click->camera-burst#burst"'
+    assert_includes form, 'aria-labelledby="camera_burst_title"'
+  end
+
+  def test_the_burst_controller_is_registered_and_pinned
+    assert_includes BOOT.read, 'application.register("camera-burst", CameraBurst)'
+    assert_includes PINS.read, 'pin "shared/camera_burst", to: "camera_burst_controller.js"'
+    assert BURST.file?, "the burst controller is gone"
+  end
+
+  def test_a_browser_without_a_camera_falls_back_to_the_file_input
+    source = BURST.read
+
+    assert_includes source, "getUserMedia"
+    assert_includes source, "getControllerForElementAndIdentifier"
+    assert_includes source, "takePhoto"
+  end
+
+  def test_the_preview_opens_in_the_shared_light_gallery
+    form = FORM.read
+
+    assert_includes form, 'data-controller="photo-lightbox"'
+    assert_includes PICKER.read, "img.dataset.src = url"
+    assert_includes PICKER.read, 'new CustomEvent("media-picker:preview"'
+    assert_includes BOOT.read, 'application.register("photo-lightbox", PhotoLightbox)'
+    assert_includes PINS.read, 'pin "shared/photo_lightbox", to: "photo_lightbox_controller.js"'
+    assert_includes PINS.read, 'pin "lightgallery", to: "lightgallery.js"'
+  end
+
+  def test_the_form_pages_load_the_lightbox_stylesheet
+    %w[new edit].each do |view|
+      sheet = ROOT.join("amber/app/views/items/#{view}.html.erb").read
+      assert_includes sheet, 'href: "/lightgallery.css"', "the #{view} form would open an unstyled lightbox"
+    end
   end
 
   def test_the_picker_keeps_every_frame_the_camera_returns
