@@ -164,6 +164,14 @@ module Master
     code = text.lines.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.join
     next [] if code.match?(/\A(?:\w+\(\) \{\n(?:[ \t]+[^\n]*\n)*\}\n)+\z/)
 
+    # This sourced platform runtime has a top-level body; strict options belong
+    # to its callers. A guarded exit alone does not exempt an executable script.
+    selector = path.to_s == "OPENBSD/lib/ruby_select.sh" &&
+               header.include?("sourced by sh, ksh and zsh") &&
+               code.match?(/^\w+\(\)\s*\{/) &&
+               code.match?(/\breturn\s+1\s+2>\/dev\/null\s*\|\|\s*exit\s+1/)
+    next [] if selector
+
     # Strict mode must precede the first command, however long the header comment.
     head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(15).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/

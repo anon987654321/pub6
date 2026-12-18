@@ -142,6 +142,15 @@ class TestLaws < Minitest::Test
     refute_empty law.check("library.ksh", "#!/bin/ksh\nfirst() {\n  run\n}; first\n")
   end
 
+  def test_shell_strict_mode_spares_only_the_named_ruby_selector
+    law = Master::Law::REGISTRY.fetch("shell_strict_mode")
+    path = "OPENBSD/lib/ruby_select.sh"
+    source = File.read(File.join(Master::ROOT, "..", path))
+    assert_empty law.check(path, source)
+    refute_empty law.check("OPENBSD/lib/other.sh", source)
+    refute_empty law.check(path, source.sub("sourced by sh, ksh and zsh", "executed"))
+  end
+
   def test_native_rcd_contract_and_named_status_capture
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     native = "#!/bin/ksh\n. /etc/rc.d/rc.subr\nrc_cmd $1\n"
