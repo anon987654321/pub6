@@ -855,7 +855,10 @@ terminal.addEventListener("submit", async event => {
     append(shown.join("\n"), true, promptLabel.textContent + " " + (secret ? "[operator token]" : line));
     if (result.reply) {
       if (speechLanguage && speech.enabled() && speechLanguage === (preferences.language === "nb-NO" ? "nb" : "en")) {
-        if (typeof result.spoken === "string") speech.speak(result.spoken, resumeListening);
+        if (typeof result.spoken === "string") speech.speak(result.spoken, () => {
+          tts.setAttribute("aria-pressed", String(speech.enabled()));
+          resumeListening();
+        });
         else note("Speech unavailable for this reply; transcript preserved.");
       }
     }

@@ -9,7 +9,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   const synthesis = environment.speechSynthesis;
   const Recognition = environment.SpeechRecognition || environment.webkitSpeechRecognition;
   // Replies are spoken unless the visitor turns speech off.
-  let enabled = !!synthesis, recognition = null, generation = 0, handsFree = false, reply = 0, busy = false;
+  let enabled = canSpeak(), recognition = null, generation = 0, handsFree = false, reply = 0, busy = false;
   const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
     const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
@@ -22,6 +22,9 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       (v.lang.toLowerCase() === language.toLowerCase() ? 1 : 0) -
       (/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Ralph|Junior|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/.test(v.name) ? 8 : 0);
     return spoken.sort((a, b) => rank(b) - rank(a))[0];
+  }
+  function canSpeak() {
+    return !!synthesis && (!synthesis.getVoices().length || !!voice());
   }
   // Browsers load their voices after the page; wait for them once.
   async function settledVoice() {
@@ -39,7 +42,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       note("Speech off.");
       return false;
     }
-    enabled = !!synthesis && (!synthesis.getVoices().length || !!voice());
+    enabled = canSpeak();
     note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
@@ -61,7 +64,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     if (!selected) { enabled = false; note("No installed local " + languageName() + " voice, so replies are shown only."); finish(); return; }
     synthesis.cancel();
     // Split at whitespace without dropping any content, including long words.
-    const parts = text.match(/[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
+    const parts = text.match(/\s*[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
     if (!parts.length) { finish(); return; }
     parts.forEach((part, index) => {
       const utterance = new environment.SpeechSynthesisUtterance(part);
@@ -82,6 +85,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     if (!["en-US", "nb-NO"].includes(value)) return enabled;
     stop();
     language = value;
+    enabled = enabled && canSpeak();
     note("Speech language: " + languageName() + (voice() ? "." : "; local voice unavailable."));
     return enabled;
   }

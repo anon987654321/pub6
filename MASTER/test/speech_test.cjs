@@ -6,9 +6,9 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../../RAILS/master/speech.js"), "utf8");
-const make = vm.runInNewContext(source + "\nlocalSpeech");
+const make = vm.runInNewContext(source + "\nlocalSpeech", { setTimeout });
 
-test("remote speech voices are refused and local voices retain the full text", () => {
+test("remote speech voices are refused and local voices retain the full text", async () => {
   const spoken = [];
   const notes = [];
   const voices = [{ lang: "en-US", localService: false }];
@@ -17,15 +17,17 @@ test("remote speech voices are refused and local voices retain the full text", (
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
   };
   const speech = make(env, msg => notes.push(msg), () => {});
-  assert.equal(speech.toggle(), false);
   assert.equal(speech.enabled(), false);
-  speech.speak("Not sent");
+  assert.equal(speech.toggle(), false);
+  assert.match(notes.at(-1), /No installed local/);
+  assert.equal(speech.enabled(), false);
+  await speech.speak("Not sent");
   assert.equal(spoken.length, 0);
   voices.push({ lang: "en-US", localService: true });
   assert.equal(speech.toggle(), true);
   assert.equal(speech.enabled(), true);
-  const text = Array.from({ length: 90 }, (_, i) => "word" + i).join(" ");
-  speech.speak(text);
+  const text = "  " + Array.from({ length: 90 }, (_, i) => "word" + i).join(" \n") + "\t";
+  await speech.speak(text);
   assert.equal(spoken.map(u => u.text).join(""), text);
   assert.ok(spoken.every(u => u.voice.localService));
 });
@@ -55,7 +57,7 @@ test("only installed on-device recognizers start and return editable text", asyn
   assert.deepEqual(values, ["draft only"]);
 });
 
-test("Norwegian selection uses only local Norwegian voices and stops prior speech", () => {
+test("Norwegian selection uses only local Norwegian voices and stops prior speech", async () => {
   const spoken = [];
   const notes = [];
   let stopped = 0;
@@ -65,9 +67,9 @@ test("Norwegian selection uses only local Norwegian voices and stops prior speec
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
   };
   const speech = make(env, msg => notes.push(msg), () => {});
-  assert.equal(speech.toggle(), true);
+  assert.equal(speech.enabled(), true);
   assert.equal(speech.setLanguage("nb-NO"), true);
-  speech.speak("Hei MASTER.");
+  await speech.speak("Hei MASTER.");
   assert.equal(spoken[0].voice.lang, "no-NO");
   assert.equal(spoken[0].voice.localService, true);
   assert.ok(stopped > 0);
@@ -75,9 +77,12 @@ test("Norwegian selection uses only local Norwegian voices and stops prior speec
   voices.pop();
   assert.equal(speech.setLanguage("nb-NO"), false);
   assert.match(notes.at(-1), /local voice unavailable/);
+  assert.equal(speech.enabled(), false);
+  await speech.speak("No local voice");
+  assert.equal(spoken.length, 1);
 });
 
-test("a spoken reply reports done once, after its last part", () => {
+test("a spoken reply reports done once, after its last part", async () => {
   const spoken = [];
   const env = {
     speechSynthesis: { getVoices: () => [{ lang: "en-US", localService: true }], cancel() {}, speak: u => spoken.push(u) },
@@ -85,15 +90,46 @@ test("a spoken reply reports done once, after its last part", () => {
   };
   const speech = make(env, () => {}, () => {});
   let done = 0;
-  speech.speak("nothing yet", () => done++);
+  assert.equal(speech.enabled(), true);
+  assert.equal(speech.toggle(), false);
+  await speech.speak("nothing yet", () => done++);
   assert.equal(done, 1, "speech off is done at once");
-  speech.toggle();
-  speech.speak(Array.from({ length: 70 }, () => "word").join(" "), () => done++);
+  assert.equal(speech.toggle(), true);
+  await speech.speak(Array.from({ length: 70 }, () => "word").join(" "), () => done++);
   assert.equal(spoken.length, 3);
   assert.equal(spoken[0].onend, undefined);
   spoken.at(-1).onend();
   spoken.at(-1).onerror({ error: "interrupted" });
   assert.equal(done, 2);
+});
+
+test("stopping a reply before asynchronous voice selection queues no stale speech", async () => {
+  const spoken = [];
+  let loaded, voices = [];
+  const env = {
+    speechSynthesis: {
+      getVoices: () => voices,
+      addEventListener: (_, callback) => { loaded = callback; },
+      cancel() {},
+      speak: u => spoken.push(u)
+    },
+    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
+  };
+  const speech = make(env, () => {}, () => {});
+  let done = 0;
+  const stale = speech.speak("stale", () => done++);
+  assert.equal(speech.busy(), true);
+  speech.stop();
+  voices = [{ lang: "en-US", localService: true }];
+  loaded();
+  await stale;
+  assert.equal(speech.busy(), false);
+  assert.equal(spoken.length, 0);
+  assert.equal(done, 0);
+  await speech.speak("current", () => done++);
+  assert.equal(spoken[0].text, "current");
+  spoken[0].onend();
+  assert.equal(done, 1);
 });
 
 test("hands-free dictation listens again after silence but never after a refusal", async () => {
