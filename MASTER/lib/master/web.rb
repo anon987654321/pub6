@@ -26,6 +26,7 @@ module Master
     TOKEN_LINE = /\A[0-9a-f]{64}\z/
     PERMISSIONS = %w[camera microphone on-device-speech-recognition accelerometer gyroscope magnetometer].freeze
     FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
+    TOKENS = File.join(File.dirname(FACE_ROOT), "__shared", "public", "styles", "tokens.css")
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
     SPEECH = File.join(FACE_ROOT, "speech.js")
@@ -200,8 +201,21 @@ module Master
       @upstream = WebUpstream.new(origin: upstream_origin, token: upstream_token)
     end
 
+    # The face keeps no palette of its own. The engine's token block is inlined
+    # ahead of the face's rules, so one file owns the colours both faces draw.
+    def self.tokens_block(path = TOKENS)
+      # The light-mode block is a preference for readers of the engine's pages.
+      # This face is dark by declaration, so it takes the dark palette and the
+      # measurements, and leaves the light override behind.
+      css = File.read(path, encoding: "UTF-8").gsub(/@media[^{]*\{.*?^\}/m, "")
+      blocks = css.scan(/:root\s*\{.*?\}/m)
+      raise ArgumentError, "tokens.css has no :root block" if blocks.empty?
+
+      blocks.join("\n")
+    end
+
     def load_assets(env)
-      source = File.read(FACE, encoding: "UTF-8")
+      source = File.read(FACE, encoding: "UTF-8").sub("<style>", "<style>\n#{self.class.tokens_block}")
       @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
       @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
       @offline = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="offline"')
@@ -254,7 +268,12 @@ module Master
       heading = CGI.escapeHTML(page.fetch("heading"))
       paragraphs = page.fetch("paragraphs").values.map { |text| "<p>#{CGI.escapeHTML(text)}</p>" }.join
       description = CGI.escapeHTML(page.fetch("paragraphs").values.first)
-      style = "html{color-scheme:dark}body{background:#080808;color:#eee;font:1rem/1.6 system-ui,sans-serif;margin:3rem auto;padding:0 1rem;max-width:42rem}a{color:inherit;display:inline-flex;align-items:center;min-height:44px;min-width:44px}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
+      style = "#{self.class.tokens_block}" \
+              "html{color-scheme:dark}" \
+              "body{background:var(--bg);color:var(--text);font:1rem/1.6 var(--font);margin:3rem auto;" \
+              "padding:0 1rem calc(3rem + env(safe-area-inset-bottom));max-width:42rem}" \
+              "a{color:inherit;display:inline-flex;align-items:center;min-height:var(--tap-min);min-width:var(--tap-min)}" \
+              "nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = "default-src 'none'; style-src 'sha256-#{Digest::SHA256.base64digest(style)}'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       response["Permissions-Policy"] = permissions_policy(preview: true)

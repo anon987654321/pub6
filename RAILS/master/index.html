@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#080808">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="master-runtime" content="preview">
@@ -12,35 +12,35 @@
 <style>
   * { box-sizing: border-box; }
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
-  :root { color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: #080808; color: #dedede; }
+  :root { color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: #dedede; text-rendering: optimizeLegibility; }
+  h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: var(--text); text-rendering: optimizeLegibility; }
   nav { display: flex; align-items: center; gap: 12px; }
-  #mic { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 0; color: #a8a8a8; }
-  #mic[aria-pressed="true"] { color: #dedede; }
-  #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid #969696; border-radius: 50%; }
-  #mic[aria-pressed="true"]::before { border-color: #d2d2d2; }
-  #mic[data-hearing]::before { border: 2px solid #fff; }
-  #mic[data-delivered]::before { background: #ef5149; border-color: #ef5149; }
+  #mic { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 0; color: var(--text-secondary); }
+  #mic[aria-pressed="true"] { color: var(--text); }
+  #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid var(--text-secondary); border-radius: 50%; }
+  #mic[aria-pressed="true"]::before { border-color: var(--text-secondary); }
+  #mic[data-hearing]::before { border: 2px solid var(--text); }
+  #mic[data-delivered]::before { background: var(--danger); border-color: var(--danger); }
   main { display: grid; place-items: center; min-width: 0; min-height: 0; }
   canvas { width: min(100%, 960px); height: 100%; max-height: 860px; min-height: 0; display: block; }
   footer { position: relative; justify-self: center; display: grid; gap: 4px; width: min(100%, 72ch); font-size: clamp(14px, 1.25vw, 19px); }
   #terminal { display: grid; gap: 4px; min-width: 0; }
-  .prompt { display: flex; align-items: center; gap: 8px; color: #dedede; white-space: nowrap; }
+  .prompt { display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; }
   input, textarea { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
   textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 10px 0; overflow-y: auto; }
   .prompt { align-items: end; }
   .prompt label { align-self: start; padding-top: 10px; }
-  .asked { color: #a8a8a8; }
-  .prompt label.failed { color: #ff8a80; }
-  input::placeholder, textarea::placeholder { color: #969696; opacity: 1; }
+  .asked { color: var(--text-secondary); }
+  .prompt label.failed { color: var(--danger); }
+  input::placeholder, textarea::placeholder { color: var(--text-secondary); opacity: 1; }
   #command:placeholder-shown + #send { display: none; }
   input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   /* The caret and the underline show where typing goes. */
   #command:focus-visible { outline: 0; }
   .prompt { border-bottom: 1px solid transparent; }
-  .prompt:focus-within { border-bottom-color: #969696; }
+  .prompt:focus-within { border-bottom-color: var(--text-secondary); }
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   .turn { display: block; }
   .turn + .turn { margin-top: 1lh; }
@@ -54,18 +54,18 @@
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }
-  button { background: none; color: #dedede; border: 0; min-width: 44px; min-height: 44px; padding: 10px; display: grid; place-items: center; cursor: pointer; font: inherit; }
-  button[aria-pressed="true"], button[aria-expanded="true"] { color: #fff; }
+  button { background: none; color: var(--text); border: 0; min-width: 44px; min-height: 44px; padding: 10px; display: grid; place-items: center; cursor: pointer; font: inherit; }
+  button[aria-pressed="true"], button[aria-expanded="true"] { color: var(--text); }
   button:disabled { opacity: .4; cursor: default; }
   #language-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; }
-  select { min-height: 44px; max-width: 100%; background: #080808; color: inherit; border: 1px solid #777; font: inherit; }
+  select { min-height: 44px; max-width: 100%; background: var(--bg); color: inherit; border: 1px solid var(--border); font: inherit; }
   select:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-  #status { margin: 0; color: #bcbcbc; overflow-wrap: anywhere; }
+  #status { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
   #open-master, #info-panel a { color: inherit; min-height: 44px; display: grid; align-items: center; }
-  .panel { width: 100%; max-height: 46svh; overflow: auto; padding: 12px; background: #080808; border: 1px solid #444; }
+  .panel { width: 100%; max-height: 46svh; overflow: auto; padding: 12px; background: var(--bg); border: 1px solid var(--border); }
   .panel p { margin: 0; }
-  #info, #settings { color: #a8a8a8; justify-items: start; padding-inline: 0; }
+  #info, #settings { color: var(--text-secondary); justify-items: start; padding-inline: 0; }
   #settings-panel { display: grid; gap: 4px; }
   #settings-panel button { justify-items: start; text-align: left; }
   #settings-panel button:has(svg) { grid-template-columns: 22px 1fr; gap: 12px; }
