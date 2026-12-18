@@ -112,7 +112,8 @@ class MasterWebFaceContractTest < Minitest::Test
     refute_includes page, "<h1>MASTER</h1>"
     assert_includes page, 'font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif'
     assert_includes page, "letter-spacing: -.025em"
-    assert_includes page, "background: #080808"
+    assert_includes page, "background: var(--bg)"
+    refute_includes page, "#080808", "the face paints its own background beside the token file"
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"
     assert_includes page, "#command:placeholder-shown + #send { display: none; }"
@@ -128,7 +129,7 @@ class MasterWebFaceContractTest < Minitest::Test
     refute_includes particles, "function headSurface(y, angle)"
     assert_includes particles, "Math.floor(width / 2"
     assert_includes particles, "gl_PointSize = dotSize"
-    assert_includes particles, "gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1)"
+    assert_includes particles, "gl.clearColor(0, 0, 0, 1)"
     refute_includes particles, "const grooves"
   end
 

@@ -216,7 +216,7 @@ function webgl(canvas, points) {
     const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal", "mask", "pitch"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1);
+    gl.clearColor(0, 0, 0, 1);
     return { draw(width, height, pixel, scale, state) {
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT);

@@ -87,7 +87,7 @@ module LayoutHarness
     File.write(page, html)
     out, = Master::ProcessRunner.capture(
       [CHROMIUM, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
-       "--user-data-dir=#{File.join(dir, "profile")}", "--virtual-time-budget=3000",
+       "--user-data-dir=#{File.join(dir, "profile-#{width}")}", "--virtual-time-budget=3000",
        "--window-size=#{width},900", "--dump-dom", "file://#{page}"],
       cwd: ROOT, timeout: 60
     )
@@ -97,20 +97,40 @@ module LayoutHarness
     JSON.parse(CGI.unescapeHTML(body)).first
   end
 
+  # A probe that reads the same count at every width has not seen the grid: the
+  # fixture is missing the ancestor that makes it a grid, or the selector never
+  # matched. Such a probe would "confirm" any conversion by staying still, so it
+  # is an error, not a row of ones.
+  def check!(name, rows)
+    counts = rows.map { |_width, row| row.fetch("tracks") }.uniq
+    return rows if counts.size > 1
+
+    raise "probe #{name} read #{counts.first} column(s) at every width; " \
+          "it cannot see the grid it was written for"
+  end
+
   def run(names)
     raise ArgumentError, "CSS measurement prohibited on production" if Master::ProductionHost.detected?
 
+    blind = []
     css = nil
     Dir.mktmpdir("layout-harness") do |dir|
       names.each do |name|
         probe = PROBES.fetch(name)
         css ||= stylesheet(probe.fetch(:app))
         html = fixture(css, probe)
-        rows = WIDTHS.map { |width| [width, measure(html, width, dir)] }
+        rows = begin
+          check!(name, WIDTHS.map { |width| [width, measure(html, width, dir)] })
+        rescue RuntimeError => e
+          blind << e.message
+          next
+        end
         rows.each { |width, row| puts format("%-12s %5dpx  %d col  %s", name, width, row.fetch("tracks"), row.fetch("template")) }
         puts
       end
     end
+
+    raise "blind probes: #{blind.join("; ")}" unless blind.empty?
   end
 end
 
