@@ -656,3 +656,4 @@ voice_profiles:
   "HATE Podcast Curation Lens": {"voice":"en-US-AndrewNeural","rate":"-4%","pitch":"-2Hz","style":"analytical","vocabulary":"rhythm, texture, contrast","cadence":"measured","pauses":1}
   "Warp Records A&R Lens": {"voice":"en-US-AndrewNeural","rate":"-4%","pitch":"-2Hz","style":"analytical","vocabulary":"rhythm, texture, contrast","cadence":"measured","pauses":1}
   "Brainfeeder A&R Lens": {"voice":"en-US-AndrewNeural","rate":"-4%","pitch":"-2Hz","style":"analytical","vocabulary":"rhythm, texture, contrast","cadence":"measured","pauses":1}
+  "Subtraction Critic": {"voice":"en-US-AndrewNeural","rate":"-6%","pitch":"-3Hz","style":"dry and exacting","vocabulary":"reduction, boundary, affordance, evidence","cadence":"sparse","pauses":2}
