@@ -50,6 +50,7 @@ module LayoutHarness
       out.id = "measure"
       out.textContent = JSON.stringify(report)
       document.body.append(out)
+      parent.postMessage({ report: JSON.stringify(report), viewport: window.innerWidth }, "*")
     </script>
   JS
 
@@ -71,6 +72,10 @@ module LayoutHarness
     Sass.compile(entry, load_paths: paths, style: :expanded).css
   end
 
+  # Headless Chromium will not open a window narrower than 500 pixels, so a
+  # window-sized page cannot show a 320px phone. The fixture therefore runs in
+  # an iframe of the requested width: media queries inside a frame answer to the
+  # frame, and the frame's own script posts its measurement out.
   def fixture(css, probe)
     <<~HTML
       <!doctype html>
@@ -81,17 +86,42 @@ module LayoutHarness
     HTML
   end
 
-  def measure(html, width, dir)
-    page = File.join(dir, "probe-#{width}.html")
-    File.write(page, html)
+  def frame(width, height = 900)
+    <<~HTML
+      <!doctype html>
+      <html><head><meta charset="utf-8"><style>html,body{margin:0}</style></head><body>
+      <iframe src="probe.html" style="width:#{width}px;height:#{height}px;border:0"></iframe>
+      <pre id="measure"></pre><pre id="viewport"></pre>
+      <script>
+        addEventListener("message", (event) => {
+          document.getElementById("measure").textContent = event.data.report
+          document.getElementById("viewport").textContent = String(event.data.viewport)
+        })
+      </script></body></html>
+    HTML
+  end
+
+  # Headless Chromium will not open a window narrower than 500 pixels, so a
+  # request for 375 came back 500 wide and every phone row was a desktop row
+  # wearing a phone's label. The window opens at twice the width and the scale
+  # factor halves it; measure() then checks the viewport it got.
+
+  def measure(css, probe, width, dir)
+    File.write(File.join(dir, "probe.html"), fixture(css, probe))
+    page = File.join(dir, "frame-#{width}.html")
+    File.write(page, frame(width))
     out, = Master::ProcessRunner.capture(
       [chromium, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+       "--allow-file-access-from-files",
        "--user-data-dir=#{File.join(dir, "profile-#{width}")}", "--virtual-time-budget=3000",
-       "--window-size=#{width},900", "--dump-dom", "file://#{page}"],
+       "--window-size=1200,1000", "--dump-dom", "file://#{page}"],
       cwd: ROOT, timeout: 60
     )
     body = out[%r{<pre id="measure">(.*?)</pre>}m, 1]
-    raise "chromium measured nothing at #{width}px" unless body
+    raise "chromium measured nothing at #{width}px" unless body && !body.strip.empty?
+
+    actual = out[%r{<pre id="viewport">(\d+)</pre>}m, 1]
+    raise "the frame opened #{actual}px for a #{width}px row" unless actual.to_i == width
 
     JSON.parse(CGI.unescapeHTML(body)).first
   end
@@ -117,9 +147,8 @@ module LayoutHarness
       names.each do |name|
         probe = PROBES.fetch(name)
         css ||= stylesheet(probe.fetch(:app))
-        html = fixture(css, probe)
         rows = begin
-          check!(name, WIDTHS.map { |width| [width, measure(html, width, dir)] })
+          check!(name, WIDTHS.map { |width| [width, measure(css, probe, width, dir)] })
         rescue RuntimeError => e
           blind << e.message
           next

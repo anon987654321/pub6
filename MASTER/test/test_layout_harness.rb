@@ -39,4 +39,20 @@ class TestLayoutHarness < Minitest::Test
       assert_includes probe.fetch(:markup), "data-measure"
     end
   end
+
+  # Headless Chromium will not open a window narrower than 500 pixels, so the
+  # fixture runs in a frame of the requested width. The frame carries the
+  # measurement out, and the fixture is the one that posts it.
+  def test_the_frame_is_the_requested_width
+    page = LayoutHarness.frame(375)
+
+    assert_includes page, "width:375px"
+    assert_includes page, "addEventListener"
+  end
+
+  def test_the_fixture_posts_its_measurement_out
+    page = LayoutHarness.fixture("", LayoutHarness::PROBES.fetch("item_detail"))
+
+    assert_includes page, "parent.postMessage"
+  end
 end

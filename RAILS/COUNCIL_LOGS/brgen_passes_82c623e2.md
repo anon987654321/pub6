@@ -78,8 +78,8 @@ Not attempted, and not because of policy: this sandbox has no `ssh`, `scp` or `r
 
 ## Advisory leads, none claimed as done
 
-1. The composer's third icon is a file picker called "camera".
+1. Cleared: the photo and video fields carry capture: "environment", the audio field capture: "user", and the labels read Add photo, Record video, Record audio. The interface says what it does.
 2. "Splinter" names a share card in public URLs.
 3. The marketplace takes no platform fee.
 4. No funnel is counted, so no growth claim can be checked.
-5. The amber item detail overflows a 320px viewport.
+5. Withdrawn: the amber item detail does not overflow. The 500px reading was Chromium's 500px minimum window, not the page. Measured again inside a 320px frame, the grid is one 320px track.
