@@ -72,8 +72,12 @@ module Shared
     end
 
     def derive_tracked
+      secured = Shared::Tradedoubler.secure_tracking_url(click_url)
+      return self.tracked = false unless secured
+
+      self.click_url = secured
       self.tracked = Shared::Tradedoubler.tracking_url?(
-        click_url, site_id: Shared::Tradedoubler.publisher_site_id
+        secured, site_id: Shared::Tradedoubler.publisher_site_id
       )
     end
   end

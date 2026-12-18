@@ -85,6 +85,16 @@ class AffiliateProductTest < ActiveSupport::TestCase
     refute fake.tracked?
   end
 
+  test "tracked normalizes legacy http tracking URLs" do
+    legacy = build_product(
+      external_id: "legacy", click_url: "http://pdt.tradedoubler.com/click?a(1)"
+    )
+    legacy.save!
+
+    assert legacy.tracked?
+    assert legacy.click_url.start_with?("https://")
+  end
+
   test "inventory_version is a stable number for cache keys" do
     assert_kind_of Integer, Shared::AffiliateProduct.inventory_version
 

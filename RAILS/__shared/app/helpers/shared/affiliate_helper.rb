@@ -51,7 +51,11 @@ module Shared
     end
 
     def affiliate_deals_digest(deals)
-      Digest::SHA256.hexdigest(Array(deals).map(&:click_url).join("|"))
+      parts = Array(deals).map do |deal|
+        [ deal.click_url, deal.title, deal.description, deal.image_url,
+          deal.price, deal.currency, deal.merchant, deal.source, deal.placeholder ].join("\u0000")
+      end
+      Digest::SHA256.hexdigest(parts.join("|"))
     end
 
     # New catalogue surfaces use approved, local inventory only.

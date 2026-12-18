@@ -17,7 +17,8 @@ class AddTrackedToAffiliateProducts < ActiveRecord::Migration[8.1]
       UPDATE affiliate_products
       SET tracked = 1
       WHERE source = 'tradedoubler'
-        AND click_url LIKE 'https://%.tradedoubler.com/%'
+        AND (click_url LIKE 'https://%.tradedoubler.com/%'
+             OR click_url LIKE 'https://tradedoubler.com/%')
     SQL
   end
 

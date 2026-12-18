@@ -35,7 +35,7 @@ module Shared
 
     def export!(path)
       metadata = identity
-      products = rows(AffiliateProduct.sellable.real, PRODUCTS, MAX_PRODUCTS, "click_url")
+      products = rows(AffiliateProduct.sellable.real.tracked, PRODUCTS, MAX_PRODUCTS, "click_url")
       vouchers = rows(AffiliateVoucher.live, VOUCHERS, MAX_VOUCHERS, "track_url")
       raise ArgumentError, "no fresh tracked inventory" if products.empty? && vouchers.empty?
 

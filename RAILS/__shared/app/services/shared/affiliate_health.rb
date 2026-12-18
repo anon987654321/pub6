@@ -14,7 +14,8 @@ module Shared
     def snapshot(now: Time.current)
       return unavailable unless AffiliateProduct.table_exists?
 
-      scope = AffiliateProduct.sellable.real.where(source: "tradedoubler")
+      market = Shared::Tradedoubler.market.to_s.upcase
+      scope = AffiliateProduct.sellable.real.tracked.where(source: "tradedoubler", market:)
       count = scope.count
       newest = scope.maximum(:last_seen_at)
       age = newest ? now - newest : nil
@@ -25,7 +26,7 @@ module Shared
       else
         :ok
       end
-      { state:, count:, newest:, age: }
+      { state:, count:, newest:, age:, market: }
     rescue ActiveRecord::StatementInvalid
       unavailable
     end
@@ -37,17 +38,17 @@ module Shared
     def message(app:, snapshot: snapshot())
       case snapshot.fetch(:state)
       when :empty
-        "#{app} affiliate catalogue is empty: no fresh TradeDoubler products"
+        "#{app} affiliate catalogue is empty: no fresh tracked TradeDoubler products for #{snapshot[:market]}"
       when :stale
         hours = (snapshot.fetch(:age).to_i / 1.hour).round
-        "#{app} affiliate catalogue is stale: newest product is #{hours}h old"
+        "#{app} affiliate catalogue is stale: newest product for #{snapshot[:market]} is #{hours}h old"
       else
         "#{app} affiliate catalogue is unavailable"
       end
     end
 
     def unavailable
-      { state: :unavailable, count: 0, newest: nil, age: nil }
+      { state: :unavailable, count: 0, newest: nil, age: nil, market: nil }
     end
   end
 end
