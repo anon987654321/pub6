@@ -1,0 +1,300 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Idempotent pinned toolchain bootstrap for a disposable lane without root.
+# Builds libyaml, LibreSSL and Ruby (linked against LibreSSL per
+# LIBRESSL_FIRST) into a sandbox-local prefix, then the image and media
+# tools (libvips without ImageMagick via ruby-vips, yt-dlp, demucs on CPU
+# torch) and the gems MASTER's suite needs.
+#
+#   script/bootstrap-toolchain [TOOLCHAIN_HOME]
+#
+# Every version and digest lives here and nowhere else; MASTER/AGENTS.md
+# points at this file instead of restating the pins. The Ruby pin is shared
+# with script/bootstrap-ruby, whose stdlib restore runs against this
+# script's prefix after this script builds the binary. Each component is
+# skipped when its marker exists, so reruns are cheap. All system() calls
+# are checked; nothing is retried silently. Requires gcc, make, curl, tar,
+# python3 with pip3, and the ncurses headers this lane still lacks (zsh
+# cannot build without them; the gap is named in MASTER/AGENTS.md).
+#
+# Prints the environment exports the toolchain needs afterwards.
+
+require "digest"
+require "etc"
+require "fileutils"
+require "open3"
+require "tmpdir"
+# bootstrap-ruby has no .rb extension and runs its restore only as $PROGRAM_NAME,
+# so load (not require) brings its pins and BootstrapRuby helper in safely.
+load File.expand_path("bootstrap-ruby", __dir__)
+
+module Master
+  module BootstrapToolchain
+    # Each pin: URL plus the SHA-256 of the exact tarball, verified before
+    # configure. Digests are measured against the upstream-published values
+    # where upstream publishes them (LibreSSL's SHA256 file, ruby-lang's
+    # index); the rest are measured from the fetched bytes and recorded here.
+    PINS = {
+      yaml: {
+        version: "0.2.5",
+        url: "https://pyyaml.org/download/libyaml/yaml-0.2.5.tar.gz",
+        sha256: "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4"
+      },
+      libressl: {
+        version: "4.4.1",
+        url: "https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/libressl-4.4.1.tar.gz",
+        sha256: "290cdf1b53c086255dc302f118b98602a444e9ae6d11e9bfdd8c9b1b60aa3a22"
+      },
+      highway: {
+        version: "1.4.0",
+        url: "https://github.com/google/highway/archive/refs/tags/1.4.0.tar.gz",
+        sha256: "e72241ac9524bb653ae52ced768b508045d4438726a303f10181a38f764a453c"
+      },
+      libvips: {
+        version: "8.19.0",
+        url: "https://github.com/libvips/libvips/archive/refs/tags/v8.19.0.tar.gz",
+        sha256: "d2709ccbd714869f4a3a2843a80ff2dbf14eef69a0812137ee14bd0ac142fab5"
+      }
+    }.freeze
+
+    # Ruby's pin is bootstrap-ruby's: one owner, no restatement.
+    RUBY_VERSION = BootstrapRuby::RUBY_VERSION_PIN
+
+    GEMS = {
+      "ruby-vips" => "2.3.0",
+      "sass-embedded" => "2.1.0",
+      "ferrum" => nil,
+      "webrick" => nil,
+      "nokogiri" => nil
+    }.freeze
+
+    PIP_TOOLS = {
+      "yt-dlp" => "2026.12.12",
+      "meson" => nil,
+      "ninja" => nil,
+      "cmake" => nil
+    }.freeze
+
+    # demucs pulls CUDA wheels by default and exhausts a small sandbox disk;
+    # the CPU torch index keeps the lane lean. Its runtime deps are named
+    # because the install is deliberately split around the index switch.
+    TORCH_CPU = "2.9.1+cpu"
+    TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
+    DEMUCS = "4.1.0"
+    DEMUCS_DEPS = %w[julius lameenc safetensors sphn dora-search einops openunmix submitit].freeze
+
+    # libvips options: every optional dependency this lane does not have is
+    # disabled by name, and magick stays disabled outright (VIPS_FIRST: no
+    # ImageMagick, MiniMagick or Python imaging).
+    VIPS_FLAGS = [
+      "-Dmagick=disabled", "-Dintrospection=disabled", "-Dmodules=disabled",
+      "-Ddocs=false", "-Dcpp-docs=false", "-Dvapi=false", "-Dexamples=false",
+      "-Dman=false", "-Dpo=false", "-Dtests=false", "-Dtools=true",
+      "-Dcplusplus=false", "-Dfuzz=false",
+      "-Dcfitsio=disabled", "-Dopenexr=disabled", "-Dopenslide=disabled",
+      "-Dopenslide-module=disabled", "-Dpdfium=disabled", "-Dpoppler=disabled",
+      "-Dpoppler-module=disabled", "-Darchive=disabled", "-Dheif=disabled",
+      "-Dheif-module=disabled", "-Djpeg-xl=disabled", "-Djpeg-xl-module=disabled",
+      "-Drsvg=disabled", "-Dpangocairo=disabled", "-Dfontconfig=disabled",
+      "-Dmatio=disabled", "-Dnifti=disabled", "-Duhdr=disabled", "-Dorc=disabled",
+      "-Dopenjpeg=disabled"
+    ].freeze
+
+    module_function
+
+    def home(override = nil)
+      override || ENV["TOOLCHAIN_HOME"] || File.expand_path(".toolchain", "~")
+    end
+
+    def yaml_home(root) = File.join(root, "yaml-#{PINS[:yaml][:version]}")
+    def libressl_home(root) = File.join(root, "libressl-#{PINS[:libressl][:version]}")
+    def ruby_home(root) = File.join(root, "ruby-#{RUBY_VERSION}")
+    def vips_home(root) = File.join(root, "libvips-#{PINS[:libvips][:version]}")
+
+    def jobs = Etc.nprocessors.to_s
+
+    def run(override = nil)
+      abort "bootstrap0: production host: dependency installation prohibited" if Master::ProductionHost.detected?
+
+      root = home(override)
+      FileUtils.mkdir_p(root)
+      build_libyaml(root)
+      build_libressl(root)
+      build_ruby(root)
+      install_gems(root)
+      install_pip_tools
+      build_libvips(root)
+      verify(root)
+      print_exports(root)
+    end
+
+    # -- shared helpers ------------------------------------------------------
+
+    def pinned_source(name, work)
+      pin = PINS.fetch(name)
+      tarball = File.join(work, "#{name}-#{pin[:version]}.tar.gz")
+      system("curl", "-fsSL", "-o", tarball, pin[:url]) || raise("download failed: #{pin[:url]}")
+      digest = Digest::SHA256.file(tarball).hexdigest
+      raise "checksum mismatch for #{name}: got #{digest}, want #{pin[:sha256]}" unless digest == pin[:sha256]
+
+      system("tar", "xzf", tarball, "-C", work) || raise("unpack failed: #{name}")
+      source = Dir.children(work).find { |entry| entry.start_with?("#{name}-#{pin[:version]}") }
+      raise "no unpacked source for #{name}" unless source
+
+      File.join(work, source)
+    end
+
+    def run!(command, label, chdir: nil)
+      ok = chdir ? system(*command, chdir: chdir) : system(*command)
+      raise "#{label} failed: #{command.join(' ')}" unless ok
+    end
+
+    # -- components ----------------------------------------------------------
+
+    def build_libyaml(root)
+      prefix = yaml_home(root)
+      if File.exist?(File.join(prefix, "include", "yaml.h"))
+        puts "yaml intact: #{prefix}"
+        return
+      end
+
+      Dir.mktmpdir("yaml-") do |work|
+        source = pinned_source(:yaml, work)
+        run!([File.join(source, "configure"), "--prefix=#{prefix}", "--disable-shared", "--enable-static"], "yaml configure")
+        run!(["make", "-j", jobs], "yaml make", chdir: source)
+        run!(["make", "install"], "yaml install", chdir: source)
+      end
+    end
+
+    def build_libressl(root)
+      prefix = libressl_home(root)
+      if File.exist?(File.join(prefix, "include", "openssl", "opensslv.h"))
+        puts "libressl intact: #{prefix}"
+        return
+      end
+
+      Dir.mktmpdir("libressl-") do |work|
+        source = pinned_source(:libressl, work)
+        run!([File.join(source, "configure"), "--prefix=#{prefix}"], "libressl configure")
+        run!(["make", "-j", jobs], "libressl make", chdir: source)
+        run!(["make", "install"], "libressl install", chdir: source)
+      end
+    end
+
+    def build_ruby(root)
+      prefix = ruby_home(root)
+      if BootstrapRuby.intact?(prefix)
+        puts "ruby intact: #{prefix}"
+        return
+      end
+
+      tarball_url = BootstrapRuby::TARBALL
+      Dir.mktmpdir("ruby-") do |work|
+        tarball = File.join(work, "ruby-#{RUBY_VERSION}.tar.gz")
+        system("curl", "-fsSL", "-o", tarball, tarball_url) || raise("download failed: #{tarball_url}")
+        digest = Digest::SHA256.file(tarball).hexdigest
+        raise "checksum mismatch for ruby: got #{digest}, want #{BootstrapRuby::TARBALL_SHA256}" unless digest == BootstrapRuby::TARBALL_SHA256
+
+        system("tar", "xzf", tarball, "-C", work) || raise("unpack failed: ruby")
+        source = File.join(work, "ruby-#{RUBY_VERSION}")
+        run!([File.join(source, "configure"), "--prefix=#{prefix}", "--disable-install-doc",
+              "--without-gmp",
+              "--with-openssl-dir=#{libressl_home(root)}",
+              "--with-libyaml-dir=#{yaml_home(root)}"], "ruby configure")
+        run!(["make", "-j", jobs], "ruby make", chdir: source)
+        run!(["make", "install"], "ruby install", chdir: source)
+      end
+      # Restore the stdlib files and default gems a sandbox may have stripped
+      # from this prefix; bootstrap-ruby owns that repair.
+      BootstrapRuby.run(prefix)
+    end
+
+    def install_gems(root)
+      gem = File.join(ruby_home(root), "bin", "gem")
+      GEMS.each do |name, version|
+        args = [gem, "install", name, "--no-document"]
+        args += ["--version", version] if version
+        run!(args, "gem install #{name}")
+      end
+    end
+
+    def install_pip_tools
+      PIP_TOOLS.each do |name, version|
+        spec = version ? "#{name}==#{version}" : name
+        run!(["pip3", "install", "-q", spec], "pip install #{name}")
+      end
+      run!(["pip3", "install", "-q", "--index-url", TORCH_INDEX, "torch==#{TORCH_CPU}"], "install cpu torch")
+      run!(["pip3", "install", "-q", "--no-deps", "demucs==#{DEMUCS}"], "install demucs")
+      run!(["pip3", "install", "-q", *DEMUCS_DEPS], "install demucs runtime deps")
+    end
+
+    def build_libvips(root)
+      prefix = vips_home(root)
+      if Dir.glob(File.join(prefix, "lib", "*", "libvips.so.42*")).any?
+        puts "libvips intact: #{prefix}"
+        return
+      end
+
+      Dir.mktmpdir("libvips-") do |work|
+        source = pinned_source(:libvips, work)
+        write_highway_wrap(source)
+        run!(["meson", "setup", "build", "--prefix=#{prefix}", *VIPS_FLAGS], "libvips configure", chdir: source)
+        run!(["ninja", "-j", jobs], "libvips build", chdir: File.join(source, "build"))
+        run!(["ninja", "install"], "libvips install", chdir: File.join(source, "build"))
+      end
+      # ruby-vips's ffi also probes the soname vips.so.42; sandbox lanes often
+      # refuse symlinks, so place a real copy next to the library.
+      libvips = Dir.glob(File.join(prefix, "lib", "*", "libvips.so.42")).first
+      raise "libvips installed no libvips.so.42 under #{prefix}" unless libvips
+
+      FileUtils.cp(libvips, File.join(File.dirname(libvips), "vips.so.42"))
+    end
+
+    def write_highway_wrap(source)
+      pin = PINS.fetch(:highway)
+      subprojects = File.join(source, "subprojects")
+      FileUtils.mkdir_p(subprojects)
+      File.write(File.join(subprojects, "highway.wrap"), <<~WRAP)
+        [wrap-file]
+        directory = highway-#{pin[:version]}
+        source_url = #{pin[:url]}
+        source_filename = highway-#{pin[:version]}.tar.gz
+        source_hash = #{pin[:sha256]}
+      WRAP
+    end
+
+    def verify(root)
+      ruby = File.join(ruby_home(root), "bin", "ruby")
+      out, status = Open3.capture2({ "LD_LIBRARY_PATH" => vips_libdir(root) }, ruby,
+                                   "-rvips", "-ropenssl", "-e",
+                                   "puts OpenSSL::OPENSSL_LIBRARY_VERSION; " \
+                                   "i = Vips::Image.gaussnoise 200, 120, mean: 128, sigma: 20; " \
+                                   "b = i.write_to_buffer('.jpg'); " \
+                                   "r = Vips::Image.new_from_buffer(b, ''); " \
+                                   "print \"vips buffer \#{b.bytesize} bytes; avg \#{r.avg.round(3)}\"")
+      raise "toolchain verification failed" unless status.success?
+
+      puts out
+    rescue SystemCallError, IOError => e
+      raise "toolchain verification failed: #{e.message}"
+    end
+
+    def vips_libdir(root)
+      dir = Dir.glob(File.join(vips_home(root), "lib", "*")).find { |entry| File.directory?(entry) && Dir.glob(File.join(entry, "libvips.so.42*")).any? }
+      raise "no libvips library directory under #{vips_home(root)}" unless dir
+
+      dir
+    end
+
+    def print_exports(root)
+      puts "export PATH=#{File.join(ruby_home(root), 'bin')}:$PATH"
+      puts "export LD_LIBRARY_PATH=#{vips_libdir(root)}:#{ENV.fetch('LD_LIBRARY_PATH', '')}"
+      puts "export PKG_CONFIG_PATH=#{File.join(libressl_home(root), 'lib', 'pkgconfig')}:#{File.join(yaml_home(root), 'lib', 'pkgconfig')}"
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  Master::BootstrapToolchain.run(ARGV[0])
+end
