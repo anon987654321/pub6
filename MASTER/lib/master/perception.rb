@@ -326,17 +326,9 @@ module Master
 
       reviews = capture_views(page, files)
       paper = document_print(page, files.fetch(page)) if document_page?(page)
-      raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
-      if reference && reference != document_reference(page, files.fetch(page))
-        raise ArgumentError, "document reference changed during review"
-      end
-      status = visual_status(paper ? reviews + [paper] : reviews)
-      status = "INCONCLUSIVE" if status == "PASS" && reference&.key?(:gap)
-      status = "INCONCLUSIVE" unless complete || (document_page?(page) && status == "FAIL")
-      evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
-      evidence[:reference] = reference if reference
-      evidence[:print] = paper if paper
-      evidence[:reason] = @engine == "obscura" ? "experimental renderer: independent browser acceptance required" : "render dependencies not established" unless complete
+      verify_review_inputs!(page, files, before, reference)
+      status = review_status(page, reviews, paper, reference, complete)
+      evidence = review_evidence(status, before, reviews, reference, paper, complete)
       receipt = @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                                before: before, output: JSON.generate(evidence))
       Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reference print reason])
@@ -347,6 +339,34 @@ module Master
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
       @log.out("view", "#{page}: #{e.message}")
       { status: "INCONCLUSIVE", reason: e.message, views: [] }
+    end
+
+    def verify_review_inputs!(page, files, before, reference)
+      raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
+      return unless reference && reference != document_reference(page, files.fetch(page))
+
+      raise ArgumentError, "document reference changed during review"
+    end
+
+    def review_status(page, reviews, paper, reference, complete)
+      status = visual_status(paper ? reviews + [paper] : reviews)
+      status = "INCONCLUSIVE" if status == "PASS" && reference&.key?(:gap)
+      status = "INCONCLUSIVE" unless complete || (document_page?(page) && status == "FAIL")
+      status
+    end
+
+    def review_evidence(status, before, reviews, reference, paper, complete)
+      evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
+      evidence[:reference] = reference if reference
+      evidence[:print] = paper if paper
+      evidence[:reason] = render_gap_reason unless complete
+      evidence
+    end
+
+    def render_gap_reason
+      return "experimental renderer: independent browser acceptance required" if @engine == "obscura"
+
+      "render dependencies not established"
     end
 
     # Compare structure only. Read bounded local specimens as data, never as
@@ -396,31 +416,42 @@ module Master
         dir = File.realpath(dir)
         File.binwrite(File.join(dir, "letter.html"), bytes)
         pdf = File.join(dir, "letter.pdf")
-        argv = chromium_argv(dir, "letter.html", pdf, 1280, 800)
-        argv[argv.index("--screenshot=#{pdf}")] = "--print-to-pdf=#{pdf}"
-        argv.insert(-2, "--no-pdf-header-footer")
-        print_command(argv, dir)
-        digest = Digest::SHA256.hexdigest(print_bytes(pdf))
-        info = print_command(["env", "LC_ALL=C", "pdfinfo", pdf], dir)
-        count = info[/^Pages:\s+(\d+)\s*$/, 1].to_i
-        raise ArgumentError, "print page count outside 1..8: #{count}" unless (1..8).cover?(count)
-
-        pages = (1..count).map do |number|
-          prefix = File.join(dir, "paper-#{number}")
-          print_command(["pdftoppm", "-png", "-scale-to", "1600", "-singlefile",
-                         "-f", number.to_s, "-l", number.to_s, pdf, prefix], dir)
-          image = print_bytes("#{prefix}.png")
-          dimensions = photograph_dimensions(image)
-          raise ArgumentError, "invalid print raster" unless dimensions && dimensions.all?(&:positive?)
-
-          critique(image, page, dimensions, instruction:
-            "Printed page #{number} of #{count}. Check breaks, widows, stranded headings, " \
-            "signature placement, blank pages, clipping, prompts and visible editor controls.")
-        end
+        digest = print_pdf(dir, pdf)
+        count = print_page_count(pdf, dir)
+        pages = (1..count).map { |number| print_page_review(dir, pdf, number, count, page) }
         { status: visual_status(pages), sha256: digest, page_count: count, pages: pages }
       end
     rescue ArgumentError, SystemCallError, Provider::Error => e
       { status: "INCONCLUSIVE", reason: e.message }
+    end
+
+    def print_pdf(dir, pdf)
+      argv = chromium_argv(dir, "letter.html", pdf, 1280, 800)
+      argv[argv.index("--screenshot=#{pdf}")] = "--print-to-pdf=#{pdf}"
+      argv.insert(-2, "--no-pdf-header-footer")
+      print_command(argv, dir)
+      Digest::SHA256.hexdigest(print_bytes(pdf))
+    end
+
+    def print_page_count(pdf, dir)
+      info = print_command(["env", "LC_ALL=C", "pdfinfo", pdf], dir)
+      count = info[/^Pages:\s+(\d+)\s*$/, 1].to_i
+      raise ArgumentError, "print page count outside 1..8: #{count}" unless (1..8).cover?(count)
+
+      count
+    end
+
+    def print_page_review(dir, pdf, number, count, page)
+      prefix = File.join(dir, "paper-#{number}")
+      print_command(["pdftoppm", "-png", "-scale-to", "1600", "-singlefile",
+                     "-f", number.to_s, "-l", number.to_s, pdf, prefix], dir)
+      image = print_bytes("#{prefix}.png")
+      dimensions = photograph_dimensions(image)
+      raise ArgumentError, "invalid print raster" unless dimensions && dimensions.all?(&:positive?)
+
+      critique(image, page, dimensions, instruction:
+        "Printed page #{number} of #{count}. Check breaks, widows, stranded headings, " \
+        "signature placement, blank pages, clipping, prompts and visible editor controls.")
     end
 
     def print_command(argv, dir)
@@ -513,8 +544,21 @@ module Master
       return { gap: "document exceeds probe budget" } if bytes.bytesize > 2_000_000
 
       name = "measure-#{width}-#{Digest::SHA256.hexdigest(bytes)[0, 12]}.html"
+      File.write(File.join(dir, name), measurement_wrapper(bytes, width, height), mode: "wx")
+      payload = capture_metrics(dir, name, width, height)
+      return { gap: "missing browser geometry" } unless payload
+
+      data = JSON.parse(Base64.strict_decode64(payload))
+      return { gap: "no comparable text geometry" } unless usable_geometry?(data, width)
+
+      { screen: data }
+    rescue ArgumentError, JSON::ParserError, SystemCallError
+      { gap: "document measurements unavailable" }
+    end
+
+    def measurement_wrapper(bytes, width, height)
       encoded = Base64.strict_encode64(bytes)
-      wrapper = <<~HTML
+      <<~HTML
         <!doctype html><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'unsafe-inline'; base-uri 'none'">
         <body style="margin:0"><iframe sandbox="allow-same-origin" width="#{width}" height="#{height}" style="border:0"></iframe>
@@ -522,7 +566,9 @@ module Master
         frame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob("#{encoded}"), c => c.charCodeAt(0)));
         </script>
       HTML
-      File.write(File.join(dir, name), wrapper, mode: "wx")
+    end
+
+    def capture_metrics(dir, name, width, height)
       argv = chromium_argv(dir, name, nil, width, height).reject { |arg| arg.start_with?("--screenshot=") }
       argv.insert(-2, "--dump-dom")
       total = 0
@@ -531,17 +577,12 @@ module Master
         raise ArgumentError, "probe output exceeds budget" if total > 1_000_000
       end
       payload = output[%r{<body[^>]*>metrics:([A-Za-z0-9+/=]+)</body>}, 1]
-      return { gap: "missing browser geometry" } unless code.zero? && payload
+      code.zero? ? payload : nil
+    end
 
-      data = JSON.parse(Base64.strict_decode64(payload))
-      unless data.is_a?(Hash) && data["width"] == width && data["blocks"].is_a?(Array) &&
-             data["blocks"].any? { |block| block.is_a?(Hash) && Array(block["lengths"]).any? }
-        return { gap: "no comparable text geometry" }
-      end
-
-      { screen: data }
-    rescue ArgumentError, JSON::ParserError, SystemCallError
-      { gap: "document measurements unavailable" }
+    def usable_geometry?(data, width)
+      data.is_a?(Hash) && data["width"] == width && data["blocks"].is_a?(Array) &&
+        data["blocks"].any? { |block| block.is_a?(Hash) && Array(block["lengths"]).any? }
     end
 
     # Concrete defects are actionable; missing proof is not a repair candidate.

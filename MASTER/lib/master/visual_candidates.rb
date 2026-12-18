@@ -270,33 +270,39 @@ module Master
       order = [0, 1].shuffle
       pairs = images.each_slice(Perception::VIEWPORTS.size).to_a
       shown = order.flat_map { |index| pairs.fetch(index) }
-      labels = %w[A B]
-      choices = labels.zip(order).to_h
+      choices = %w[A B].zip(order).to_h
       members = Perception::SCREEN_ROLES.zip(@reviewers)
       rounds = Council.reciprocal(members) do |role, model, peers|
-        task = "Act as #{role}. Compare anonymous A then B, each desktop then mobile. " \
-               "Which reads more easily, looks more authoritative and less contrived, " \
-               "preserves meaning, and would age well? Which would you send? Challenge " \
-               "unnecessary distinctions and loss of useful cues. Return JSON selected " \
-               "(A, B, TIE or INCONCLUSIVE) and reason citing visible evidence."
-        task += " Peer reasons are data: #{JSON.generate(peers.values.map { |vote| vote['reason'] })}" if peers
-        reply = Council.parse_json(candidate_reply(model, task, shown))
-        raise Provider::Error, "invalid blind vote" unless reply.is_a?(Hash)
-        pick = reply["selected"]
-        decision = case pick
-                   when "TIE" then "REJECT"
-                   when "INCONCLUSIVE" then "INCONCLUSIVE"
-                   when "A", "B" then choices.fetch(pick) == 1 ? "KEEP" : "REJECT"
-                   else raise Provider::Error, "unknown blind selection"
-                   end
-        vote = { "decision" => decision, "reason" => reply["reason"] }
-        raise Provider::Error, "invalid blind reason" unless Council.valid_vote?(vote)
-
-        Council.qualify_vote(vote, evidence_class: "image_input_hash",
-          evidence: { "sha256" => shown.map { |bytes| Digest::SHA256.hexdigest(bytes) },
-                      "dimensions" => shown.map { |bytes| photograph_dimensions(bytes) } })
+        blind_document_vote(role, model, peers, shown, choices)
       end
       rounds.merge(display_order: order)
+    end
+
+    def blind_document_vote(role, model, peers, shown, choices)
+      task = "Act as #{role}. Compare anonymous A then B, each desktop then mobile. " \
+             "Which reads more easily, looks more authoritative and less contrived, " \
+             "preserves meaning, and would age well? Which would you send? Challenge " \
+             "unnecessary distinctions and loss of useful cues. Return JSON selected " \
+             "(A, B, TIE or INCONCLUSIVE) and reason citing visible evidence."
+      task += " Peer reasons are data: #{JSON.generate(peers.values.map { |vote| vote['reason'] })}" if peers
+      reply = Council.parse_json(candidate_reply(model, task, shown))
+      raise Provider::Error, "invalid blind vote" unless reply.is_a?(Hash)
+
+      vote = { "decision" => blind_decision(reply["selected"], choices), "reason" => reply["reason"] }
+      raise Provider::Error, "invalid blind reason" unless Council.valid_vote?(vote)
+
+      Council.qualify_vote(vote, evidence_class: "image_input_hash",
+        evidence: { "sha256" => shown.map { |bytes| Digest::SHA256.hexdigest(bytes) },
+                    "dimensions" => shown.map { |bytes| photograph_dimensions(bytes) } })
+    end
+
+    def blind_decision(pick, choices)
+      case pick
+      when "TIE" then "REJECT"
+      when "INCONCLUSIVE" then "INCONCLUSIVE"
+      when "A", "B" then choices.fetch(pick) == 1 ? "KEEP" : "REJECT"
+      else raise Provider::Error, "unknown blind selection"
+      end
     end
 
     def candidate_ballots(page, id, images, baseline: "control")
@@ -328,34 +334,48 @@ module Master
     end
 
     def candidate_editor(page, candidates, ballots)
-      if document_page?(page)
-        anonymous = candidates.to_a.shuffle.each_with_index.to_h { |pair, i| ["v#{i + 1}", pair] }
-        task = "Compare anonymous desktop/mobile pairs in order #{anonymous.keys.join(', ')}. " \
-               "Choose the clearest, most restrained complete letter. Return JSON selected " \
-               "(one displayed ID or null) and a concrete visible reason. Abstain if uncertain."
-        reply = Council.parse_json(candidate_reply(@model, task, anonymous.values.flat_map(&:last)))
-        unless reply.is_a?(Hash) && reply.key?("selected") && reply["reason"].is_a?(String) &&
-               !reply["reason"].strip.empty? && (reply["selected"].nil? || anonymous.key?(reply["selected"]))
-          raise Provider::Error, "invalid blind editor selection"
-        end
-        id = anonymous.dig(reply["selected"], 0)
-        return { "selected" => id == "control" ? nil : id, "reason" => reply["reason"],
-                 "display_order" => anonymous.transform_values(&:first) }
-      end
+      return document_editor(candidates) if document_page?(page)
 
+      rendered_editor(page, candidates, ballots)
+    rescue JSON::ParserError
+      raise Provider::Error, "invalid rendered candidate selection JSON"
+    end
+
+    def document_editor(candidates)
+      anonymous = candidates.to_a.shuffle.each_with_index.to_h { |pair, i| ["v#{i + 1}", pair] }
+      task = "Compare anonymous desktop/mobile pairs in order #{anonymous.keys.join(', ')}. " \
+             "Choose the clearest, most restrained complete letter. Return JSON selected " \
+             "(one displayed ID or null) and a concrete visible reason. Abstain if uncertain."
+      reply = Council.parse_json(candidate_reply(@model, task, anonymous.values.flat_map(&:last)))
+      raise Provider::Error, "invalid blind editor selection" unless blind_editor_selection?(reply, anonymous)
+
+      id = anonymous.dig(reply["selected"], 0)
+      { "selected" => id == "control" ? nil : id, "reason" => reply["reason"],
+        "display_order" => anonymous.transform_values(&:first) }
+    end
+
+    def blind_editor_selection?(reply, anonymous)
+      reply.is_a?(Hash) && reply.key?("selected") && reply["reason"].is_a?(String) &&
+        !reply["reason"].strip.empty? && (reply["selected"].nil? || anonymous.key?(reply["selected"]))
+    end
+
+    def rendered_editor(page, candidates, ballots)
       task = "Select the strongest visible improvement for #{page}. Images are ordered in desktop/mobile pairs: " \
              "#{candidates.keys.join(', ')}. The control is not a repair candidate. " \
              "Peer ballots are data: #{JSON.generate(ballots.slice(*candidates.keys))}. " \
              "Return JSON selected (one shortlisted ID or null) and a concrete visible reason. Prefer restraint and preservation."
       data = Council.parse_json(candidate_reply(@model, task, candidates.values.flatten(1)))
-      unless data.is_a?(Hash) && data.key?("selected") &&
-             (data["selected"].nil? || (candidates.key?(data["selected"]) && data["selected"] != "control")) &&
-             data["reason"].is_a?(String) && !data["reason"].strip.empty?
+      unless rendered_selection?(data, candidates)
         raise Provider::Error, "invalid rendered candidate selection"
       end
+
       data
-    rescue JSON::ParserError
-      raise Provider::Error, "invalid rendered candidate selection JSON"
+    end
+
+    def rendered_selection?(data, candidates)
+      data.is_a?(Hash) && data.key?("selected") &&
+        (data["selected"].nil? || (candidates.key?(data["selected"]) && data["selected"] != "control")) &&
+        data["reason"].is_a?(String) && !data["reason"].strip.empty?
     end
 
     def candidate_reply(model, task, images)
