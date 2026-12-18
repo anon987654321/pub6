@@ -1,0 +1,4 @@
+# Oversized text the scan measures by digest instead of reading. Each row names
+# the file and the reason its text is not the tree's to lint. A row whose file
+# is missing, small enough to read, or binary is stale and fails the suite.
+RAILS/brgen/vendor/javascript/maplibre-gl.js: "vendored MapLibre bundle, minified third-party build"

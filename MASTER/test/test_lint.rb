@@ -13,7 +13,9 @@ class TestLint < Minitest::Test
       assert_equal "PASS", cli.check(["a.rb"]).status
       assert_equal "INCONCLUSIVE", cli.check(%w[a.rb absent.rb]).status
       assert_includes io.string, "absent.rb"
-      assert_equal "INCONCLUSIVE", cli.check(%w[a.rb image.png]).status
+      measured = cli.check(%w[a.rb image.png])
+      assert_equal "PASS", measured.status
+      assert_includes measured.reason, "1 at binary level"
       assert_equal "INCONCLUSIVE", cli.check([]).status
       assert_equal "REFUSED", cli.check(["../outside"]).status
     end

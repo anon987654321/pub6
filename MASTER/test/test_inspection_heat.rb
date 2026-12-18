@@ -9,10 +9,12 @@ class TestInspectionHeat < Minitest::Test
     @inspector.instance_variable_set(:@io, StringIO.new)
   end
 
-  def scan_double(skipped, files: skipped.size + 3)
+  def scan_double(skipped, files: skipped.size + 3, binaries: {})
     Object.new.tap do |scan|
       scan.define_singleton_method(:skipped) { skipped }
       scan.define_singleton_method(:files) { Array.new(files) }
+      scan.define_singleton_method(:binaries) { binaries }
+      scan.define_singleton_method(:declared) { {} }
       scan.define_singleton_method(:findings) { [] }
     end
   end
@@ -53,6 +55,13 @@ class TestInspectionHeat < Minitest::Test
     result = @inspector.scan_result(scan_double(skipped))
     assert_equal "INCONCLUSIVE", result.status
     assert_match(/5 unmeasured \(3 binary, 1 not valid UTF-8, 1 oversized\), 0 intentional fixtures/, result.reason)
+  end
+
+  def test_binaries_are_measured_at_binary_level
+    binaries = { "shot.png" => { type: "png", bytes: 16, sha256: "ab" } }
+    result = @inspector.scan_result(scan_double({}, binaries: binaries))
+    assert_equal "PASS", result.status
+    assert_match(/3 measured \(1 at binary level\), 0 unmeasured, 0 intentional fixtures/, result.reason)
   end
 
   def test_gap_tally_is_absent_without_gaps

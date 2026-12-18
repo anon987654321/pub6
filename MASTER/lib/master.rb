@@ -16,6 +16,9 @@ rescue LoadError
   nil
 end
 
+require_relative "master/parser_binding"
+Master::ParserBinding.verify!
+
 require_relative "master/log"
 require_relative "master/constitution"
 require_relative "master/receipts"

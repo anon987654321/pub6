@@ -22,9 +22,16 @@ module Master
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
       measured = scan.files.size - scan.skipped.size
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
-      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \
+      summary = "#{scan.findings.size} findings; #{measured} measured#{binary_note(scan)}, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \
                 "#{scan.skipped.size - gaps.size} intentional fixtures"
       Result.new(status: status, reason: [summary, detail].compact.join("; "), reply: "")
+    end
+
+    def binary_note(scan)
+      parts = []
+      parts << "#{scan.binaries.size} at binary level" if scan.binaries.any?
+      parts << "#{scan.declared.size} by declared allowance" if scan.declared.any?
+      parts.empty? ? "" : " (#{parts.join(", ")})"
     end
 
     # The tally derives from the same gap map as the detailed lines above:

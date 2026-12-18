@@ -22,6 +22,12 @@ class TestBudget < Minitest::Test
     assert_empty roots - projects - native, "unexpected repository root entries"
   end
 
+  def test_the_root_proposal_cannot_return
+    root = File.expand_path("..", Master::ROOT)
+    refute File.exist?(File.join(root, "SWEEP.md")),
+           "the sweep disposition lives in MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md, not at the root"
+  end
+
   def test_runtime_has_no_gem_dependencies
     refute File.exist?(File.join(Master::ROOT, "Gemfile")), "the runtime uses only Ruby's standard library"
   end

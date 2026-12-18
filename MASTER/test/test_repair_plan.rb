@@ -57,8 +57,8 @@ class TestRepairPlan < Minitest::Test
       cli = Master::CLI.new(root:, io: output, provider: nil, voice: nil)
       result = cli.plan(%w[image.png missing.rb])
       assert_equal "INCONCLUSIVE", result.status
-      assert_includes result.reason, "0 measured, 2 unmeasured"
-      assert_includes output.string, "not scanned image.png: binary"
+      assert_includes result.reason, "1 measured (1 at binary level), 1 unmeasured"
+      refute_includes output.string, "image.png"
       assert_includes output.string, "not scanned missing.rb: missing or not a regular file"
     end
   end

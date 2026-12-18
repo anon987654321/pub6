@@ -39,6 +39,24 @@ class ContractRunnerContractTest < Minitest::Test
     Operator::ContractSuite.new.send(:build, "synthetic_test.rb", output, status)
   end
 
+  def test_a_toolchain_red_is_inconclusive_and_asks_for_no_ledger_entry
+    output = <<~REPORT
+      8 runs, 87 assertions, 1 failures, 0 errors, 0 skips
+      contract runner Ruby is older than the lint target.
+      Expected #<Gem::Version "3.4"> to be <= #<Gem::Version "3.3.14">.
+    REPORT
+    outcome = build_outcome(output, success: false)
+    assert_equal :fail, outcome.status
+    assert Operator::ContractSuite.toolchain_gap?(outcome)
+    assert_empty Operator::RedLedger.violations([outcome])
+  end
+
+  def test_a_red_without_a_toolchain_reason_still_asks_for_a_ledger_entry
+    outcome = build_outcome("8 runs, 87 assertions, 1 failures, 0 errors, 0 skips\n", success: false)
+    refute Operator::ContractSuite.toolchain_gap?(outcome)
+    assert_equal 1, Operator::RedLedger.violations([outcome]).size
+  end
+
   def test_failed_report_cannot_hide_missing_or_invalid_contracts
     Dir.mktmpdir do |dir|
       dir = File.realpath(dir)

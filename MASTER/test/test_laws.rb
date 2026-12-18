@@ -275,12 +275,13 @@ class TestLaws < Minitest::Test
     end
   end
 
-  def test_scan_reports_skipped_files_instead_of_dropping_them
+  def test_scan_measures_binaries_at_binary_level_instead_of_skipping_them
     Dir.mktmpdir do |dir|
       File.binwrite(File.join(dir, "logo.png"), "\x89PNG\0\0")
       File.write(File.join(dir, "ok.rb"), "x = 1\n")
       scan = Master::Scan.new(%w[logo.png ok.rb], root: dir).run
-      assert_equal({ "logo.png" => "binary" }, scan.skipped)
+      assert_empty scan.skipped
+      assert_equal "png", scan.binaries.fetch("logo.png").fetch(:type)
       assert_empty scan.findings
     end
   end

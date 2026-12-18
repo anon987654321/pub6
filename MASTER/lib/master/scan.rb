@@ -11,12 +11,15 @@ module Master
   # population silently: binaries, oversized files and fixtures are reported.
   class Scan
     MAX_BYTES = 1_000_000
+    # Bytes read to tell a binary from text before the full read is refused.
+    PROBE_BYTES = 4096
+    ALLOWANCES = "MASTER/scan_allowances.yml"
     FIXTURE_DIR = "test/fixtures/laws/"
     FIXTURE_REASON = "law fixture, written to be caught"
 
     def self.fixture?(path) = path.start_with?(FIXTURE_DIR, "MASTER/#{FIXTURE_DIR}")
 
-    attr_reader :findings, :skipped, :files, :detector_laws
+    attr_reader :findings, :skipped, :files, :detector_laws, :binaries, :declared
 
     # Files under the given paths: git's view (tracked plus unignored) when
     # inside a work tree, the filesystem otherwise.
@@ -46,14 +49,28 @@ module Master
       (list + unmatched).sort.uniq
     end
 
-    def initialize(files, root:, removed: [])
+    # Paths the scan measures by digest only, each with the reason it cannot
+    # read the text. A row is a declaration in the tree, not a silent skip.
+    def self.allowances(root)
+      path = File.join(root, ALLOWANCES)
+      return {} unless File.file?(path)
+
+      YAML.safe_load_file(path, aliases: false).to_h { |path_name, reason| [path_name, reason.to_s] }
+    rescue Psych::SyntaxError => e
+      raise ArgumentError, "#{ALLOWANCES}: #{e.message}"
+    end
+
+    def initialize(files, root:, removed: [], allowances: nil)
       @root = root
       @files = files
       @removed = removed
       @findings = []
       @skipped = {}
+      @binaries = {}
       @detector_laws = {}
       @structure = {}
+      @allowances = allowances || self.class.allowances(root)
+      @declared = {}
     end
 
     # Only path-and-content detectors may use a mission-local cache.
@@ -398,15 +415,53 @@ module Master
       return skip(path, FIXTURE_REASON) if self.class.fixture?(path)
       return skip(path, "missing or not a regular file") unless File.file?(full)
       return skip(path, "outside checkout") unless File.realpath(full).start_with?("#{File.realpath(@root)}/")
-      return skip(path, "larger than #{MAX_BYTES} bytes") if File.size(full) > MAX_BYTES
+      if File.size(full) > MAX_BYTES
+        probe = File.binread(full, PROBE_BYTES)
+        return observe_binary(path, probe, full) if probe.include?("\0")
+        return observe_declared(path, full) if @allowances.key?(path)
+
+        return skip(path, "larger than #{MAX_BYTES} bytes")
+      end
 
       bytes = File.binread(full)
-      return skip(path, "binary") if bytes.include?("\0")
+      return observe_binary(path, bytes) if bytes.include?("\0")
 
       text = bytes.force_encoding(Encoding::UTF_8)
       text.valid_encoding? ? text : skip(path, "not valid UTF-8")
     rescue SystemCallError => e
       skip(path, "#{e.class}: #{e.message}")
+    end
+
+    # A binary is measured at the level a gate may measure it: its type, its
+    # size and its digest. Its bytes are never parsed, and the summary says so
+    # instead of leaving the file unmeasured.
+    def observe_binary(path, bytes, full = nil)
+      @binaries[path] = { type: self.class.binary_type(bytes),
+                          bytes: full ? File.size(full) : bytes.bytesize,
+                          sha256: full ? Digest::SHA256.file(full).hexdigest : Digest::SHA256.hexdigest(bytes) }
+      nil
+    end
+
+    # An oversized text file the tree has declared unreadable is measured by
+    # digest. The allowance names the reason; nothing is skipped silently.
+    def observe_declared(path, full)
+      @declared[path] = { type: "declared", bytes: File.size(full),
+                          sha256: Digest::SHA256.file(full).hexdigest, reason: @allowances.fetch(path) }
+      nil
+    end
+
+    BINARY_TYPES = [
+      ["%PDF", "pdf"], ["\x89PNG", "png"], ["\xFF\xD8\xFF", "jpeg"], ["GIF8", "gif"],
+      ["RIFF", "riff"], ["OggS", "ogg"], ["ID3", "mp3"], ["PK\x03\x04", "zip"],
+      ["\x1F\x8B", "gzip"]
+    ].freeze
+
+    def self.binary_type(bytes)
+      BINARY_TYPES.each { |magic, name| return name if bytes.start_with?(magic.b) }
+      return "mp4" if bytes[4, 4] == "ftyp"
+      return "mp3" if bytes.getbyte(0) == 0xFF && (bytes.getbyte(1).to_i & 0xE0) == 0xE0
+
+      "binary"
     end
 
     def skip(path, reason)

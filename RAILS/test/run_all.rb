@@ -259,6 +259,24 @@ module Operator
     end
     MARK = { pass: "PASS", fail: "FAIL", timeout: "HUNG", flake: "FLAKE" }.freeze
 
+    # A red whose own assertion names the runner's Ruby is not debt the tree can
+    # pay. It is a toolchain the host provisions, so it reads as inconclusive
+    # rather than as an unregistered red asking for a ledger entry.
+    TOOLCHAIN_GAP = "contract runner Ruby is older than the lint target"
+
+    def self.toolchain_gap?(outcome)
+      outcome.status != :pass && outcome.output.include?(TOOLCHAIN_GAP)
+    end
+
+    # The lint target is the one declaration of the Ruby the runner needs, so
+    # the inconclusive line reads it rather than restating a version.
+    def self.toolchain_requirement
+      config = YAML.safe_load_file(File.join(RAILS_ROOT, ".rubocop.yml"), aliases: false)
+      "Ruby #{config.fetch("AllCops").fetch("TargetRubyVersion")} (runner #{RUBY_VERSION})"
+    rescue SystemCallError, Psych::SyntaxError, KeyError, TypeError
+      "the lint target (runner #{RUBY_VERSION})"
+    end
+
     def report(outcome)
       @io.puts("contracts: #{MARK.fetch(outcome.status)} #{outcome.file.sub("test/", "")}: #{outcome.runs} runs, #{outcome.assertions} assertions")
       @io.puts(outcome.output) unless outcome.status == :pass
@@ -267,11 +285,15 @@ module Operator
 
     def summarise(outcomes)
       red = outcomes.reject { |o| o.status == :pass }
+      toolchain, debt = red.partition { |o| ContractSuite.toolchain_gap?(o) }
       totals = outcomes.sum(&:runs)
-      @io.puts("contracts: #{outcomes.size} file(s), #{totals} runs, #{red.size} red")
-      return if red.empty?
-
-      @io.puts("contracts: #{red.map { |o| o.file.sub("test/", "") }.join(', ')}")
+      line = "contracts: #{outcomes.size} file(s), #{totals} runs, #{debt.size} red"
+      line += ", #{toolchain.size} inconclusive (toolchain required)" if toolchain.any?
+      @io.puts(line)
+      toolchain.each do |outcome|
+        @io.puts("contracts: INCONCLUSIVE #{outcome.file.sub("test/", "")} — provision #{ContractSuite.toolchain_requirement}, then rerun")
+      end
+      @io.puts("contracts: #{debt.map { |o| o.file.sub("test/", "") }.join(', ')}") if debt.any?
     end
   end
 
@@ -304,6 +326,8 @@ module Operator
       env = environment
       lines = []
       outcomes.reject { |o| o.status == :pass }.each do |outcome|
+        next if ContractSuite.toolchain_gap?(outcome)
+
         spec = entries[outcome.file]
         next if spec && applies?(spec, env)
 
@@ -425,7 +449,9 @@ if __FILE__ == $PROGRAM_NAME
       violations.each { |line| warn "contracts: #{line}" }
       write_json.call(json_path, outcomes, violations)
       red = outcomes.count { |o| o.status != :pass }
-      puts("contracts: #{outcomes.size} file(s) across #{jobs} workers, #{red} red, #{violations.size} ledger violation(s)")
+      toolchain = outcomes.count { |o| Operator::ContractSuite.toolchain_gap?(o) }
+      puts("contracts: #{outcomes.size} file(s) across #{jobs} workers, #{red - toolchain} red, " \
+           "#{toolchain} inconclusive (toolchain required), #{violations.size} ledger violation(s)")
       (red + violations.size).clamp(0, 255)
     else
       suite = Operator::ContractSuite.new(filter:, slice:)

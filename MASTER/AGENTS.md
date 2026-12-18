@@ -393,6 +393,20 @@ When a critique session's seats all answer from one model (`distinct_models` is 
 - If the seats add nothing beyond one model's structured review, write one advisory review with area labels instead of a roster. Rosters earn their length only when the seats are genuinely distinct weights.
 - Historical logs keep the shape they were written in; this convention applies to new sessions only. Never rewrite a past log to match.
 
+## Council records: one ledger per subject
+
+A new file is a new subject, not a new session. When a critique revisits ground an
+earlier log already covers, append to that log and add the commit that carries the
+new evidence; the index then keeps one row per subject. Twenty-three logs for five
+subjects bury the decisions the logs exist to preserve, and every re-merge has to
+reconcile them again.
+
+A root proposal file (`SWEEP.md` and its kin) is not a council record. The
+surviving disposition lives in `MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md`,
+the gate rejects an unexpected root entry, and `test_budget.rb` names that
+decision so a re-added proposal fails the suite instead of arriving as a merge
+conflict.
+
 ## Running the suite in a fresh sandbox
 
 There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. Five gems the suite and its layout harness need are not declared anywhere, and their absence reads as code failures rather than as setup:
@@ -406,6 +420,14 @@ There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. 
 | `sass-embedded` | `tools/rails/layout_harness.rb` cannot compile any app stylesheet, so every layout question dies at setup instead of measuring. |
 
 `rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the first four installed the suite is 1,150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17; the fifth is needed by the layout harness, not by `rake test`.
+
+Two host facts the suite now states instead of flaking on. `Master::ParserBinding`
+probes CSS translation at load and `test_parser_binding.rb` fails when it is
+broken, so a libxml2 older than Nokogiri's build is one line rather than one red
+run in three. The contract runner reads its Ruby requirement from
+`RAILS/.rubocop.yml`'s `TargetRubyVersion`, which is the only place the target is
+declared; a host below it reports `INCONCLUSIVE ... provision Ruby 3.4 (runner
+3.3.14)` instead of asking for a ledger entry it should not make.
 
 The Rails app suites are a separate matter. They need `simplecov` and a database, and this sandbox has neither, so no brgen, amber or bsdports view test runs here. Do not claim one; the failure reads as `cannot load such file -- simplecov`.
 

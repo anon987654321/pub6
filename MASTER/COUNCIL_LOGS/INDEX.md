@@ -7,6 +7,7 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | log | kind | head / run | subject |
 | --- | --- | --- | --- |
 | `comfort_backlog.md` | status ledger | per commit | companion to the 110 proposals; an item is `landed` only when its behavior is proven |
+| `evidence_coverage.md` | status ledger | per commit | what the gate measures, what it refuses to guess, and the declared allowances |
 | `flake_1d49564.md` | session log | `1d49564` | suite flake session: libvips binds the system libxml2 before Nokogiri and CSS translation breaks |
 | `dilla_surface_81f7b4e.md` | session log | `81f7b4e` | dilla surface session, triggered by an operator report of a dark grey background |
 | `master_self_82c623e2.md` | relay-seat roster ledger | review run `r3` | advisory roster critique, `/fix MASTER` |
