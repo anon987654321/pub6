@@ -58,7 +58,7 @@ module Partner
     end
 
     def edit
-      nil unless require_owner_of!(@program.store)
+      return unless require_owner_of!(@program.store)
     end
 
     def update

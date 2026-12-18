@@ -260,7 +260,7 @@ apps:
         - { name: "Tv::Show", status: done, notes: "tv_shows migration + ShowsController" }
         - { name: "Tv::Episode", status: done, notes: "tv_episodes migration + belongs_to show/video" }
         - { name: video upload + Active Storage variants,                  status: done, notes: "Tv::Video video_file + thumbnail; webp poster/thumb variants via MediaProcessable" }
-        - { name: live stream infrastructure,                              status: planned, notes: "Stageable now: provider-neutral ingest/delivery contract, local loopback adapter, readiness checks, failure states and runbook. Production live ingest/transcoding/viewer delivery remain gated on a selected media server and host delivery tier. Tv::Broadcast already models stream_key/go_live!/end_live!." }
+        - { name: live stream infrastructure,                              status: planned, agent: ignore }
         - { name: VideoPublished / BroadcastScheduled events,             status: done, notes: "VideoPublished on status=published; BroadcastScheduled via tracks_activity + BroadcastStarted/Ended" }
         - { name: "Tv::Sound (reusable audio, per-sound feed)", status: done, notes: "a video carries a sound and a sound lists its videos, which is the TikTok loop; videos_count moves with update! because a counter cache does not move on update_column" }
       subapp_dating:
@@ -300,11 +300,11 @@ apps:
         - { name: seller payouts, status: done, notes: "pending payout on mark_delivered! for shop orders; release! is owner-initiated Stripe Transfer to stripe_connect_id, held until Return::WINDOW after delivery. Without STRIPE_SECRET_KEY or a Connect id the row stays pending. Solidus payouts remain a Postgres-first question." }
         - { name: "listing card fragment caching + bounded ranking sweep", status: done, notes: "media and stars cache on [listing, media]/[listing, stars]; viewer-owned state (favourite, distance, rank reasons, buy box) stays outside the fragments; RankingService#recalculate! writes only rows whose score moved, so the every-2-hours sweep stops rewriting every live row and flushing the card caches it just warmed; pinned by test/services/marketplace/ranking_service_test.rb" }
         - { name: "first controller tests (carts, checkout, listings, orders, stores, Dintero webhooks)", status: done, notes: "engine controller suite runs under the host test run; checkout pins the fail-closed answer for an unconfigured PSP, webhooks pin signature rejection with zero deliveries, carts/listings/orders/stores cover the buyer and seller request flows plus sign-in and non-owner refusals" }
-        - { name: solidus core mount (catalog/cart/checkout/admin),         status: planned, notes: "Gemfile + initializer + /solidus mount stub ready; solidus:install remains staging-only on a database supported by the target Solidus deployment. Native Marketplace::* stays public until an explicit cutover." }
-        - { name: solidus_starter_frontend storefront,                     status: planned, notes: "Amazon-like PDP/cart/checkout UI after solidus:install" }
-        - { name: Solidus native marketplace features,                   status: planned, notes: "Evaluate against BRGEN seller/order domain; do not install the legacy solidus_marketplace gem." }
-        - { name: Dintero split checkout,                                 status: planned, notes: "Signed callback/webhook verification, replay-safe event deliveries, seller ACTIVE payout check, Shopping draft/order/session adapter, inline per-line splits, seller capture and refund routes, and conversion tracking. Enable checkout only after Dintero staging validation." }
-        - { name: Amazon feature parity map,                               status: planned, notes: "PDP, search facets, cart, multi-seller, reviews, order history — see SOLIDUS_MARKETPLACE.md" }
+        - { name: solidus core mount (catalog/cart/checkout/admin),         status: planned, agent: ignore }
+        - { name: solidus_starter_frontend storefront,                     status: planned, agent: ignore }
+        - { name: Solidus native marketplace features,                   status: planned, agent: ignore }
+        - { name: Dintero split checkout,                                 status: planned, agent: ignore }
+        - { name: Amazon feature parity map,                               status: planned, agent: ignore }
         - { name: AI recommendations,                                       status: planned, agent: ignore }
       subapp_playlist:
         - { name: "Playlist::Set (name, description, user)", status: done }

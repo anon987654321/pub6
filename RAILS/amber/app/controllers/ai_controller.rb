@@ -42,7 +42,12 @@ class AiController < ApplicationController
   def tag_item
     item = Current.user.items.find(params[:id])
     result = WardrobeAi.new(Current.user).enclothed_cognition_tag(item)
-    item.update!(mood_effect: result["mood_effect"], life_phase: result["life_phase"])
+    # The sibling write whitelists its one flag; the two enums get the same
+    # treatment against the model's own lists. An off-list LLM string used to
+    # persist verbatim, and no Item scope would ever match it again.
+    mood = result["mood_effect"].presence_in(Item::MOOD_EFFECTS) || item.mood_effect
+    phase = result["life_phase"].presence_in(Item::LIFE_PHASES) || item.life_phase
+    item.update!(mood_effect: mood, life_phase: phase)
     respond_to do |format|
       format.turbo_stream { render turbo_stream: turbo_stream.replace("item_#{item.id}_tags", partial: "ai/item_tags", locals: { item: item.reload, result: result }) }
       format.html { redirect_to item }

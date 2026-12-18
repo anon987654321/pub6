@@ -7,32 +7,6 @@ bundle_exec() {
   "$BUNDLE" "$@"
 }
 
-add_gem() {
-  local gem=$1 ver=${2:-}
-  if ! grep -q "\"${gem}\"" Gemfile 2>/dev/null; then
-    if [[ -n $ver ]]; then
-      print "gem \"${gem}\", \"${ver}\"" >> Gemfile
-    else
-      print "gem \"${gem}\"" >> Gemfile
-    fi
-    log_ok "gem ${gem} added"
-  else
-    log_ok "gem ${gem} already present"
-  fi
-}
-
-add_gem_group() {
-  local groups=$1; shift
-  local -a gems=("$@")
-  if ! grep -q "gem \"${gems[1]}\"" Gemfile 2>/dev/null; then
-    {
-      print "group :${groups//,/, :} do"
-      for g in "${gems[@]}"; do print "  gem \"$g\""; done
-      print "end"
-    } >> Gemfile
-  fi
-}
-
 # ensure_npm_cache APP_NAME — sass-embedded native build must not write /root/.npm via doas.
 ensure_npm_cache() {
   local app_name=$1
