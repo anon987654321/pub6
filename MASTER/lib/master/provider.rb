@@ -534,39 +534,51 @@ module Master
         raise Error, "provider stopped before completing its reply: #{choice["finish_reason"]}"
       end
       message = choice.fetch("message")
-      calls = Array(message["tool_calls"]).map do |c|
-        fn = c.fetch("function")
-        { id: c["id"], name: fn["name"], args: arguments(fn["arguments"]) }
-      end
+      calls = Array(message["tool_calls"]).map { |call| openai_call(call) }
       content = message["content"].to_s
-      # Ollama's OpenAI-compatible endpoint returns tool calls in `content`
-      # as JSON strings when `tool_calls` is absent. Recover them only when
-      # tools were actually offered; a model must not fabricate calls for
-      # tools that were not provided. When no tools are offered, strip
-      # tool-like JSON lines from content so any actual text (e.g. "status:
-      # PASS") survives as the reply text.
-      if @name == "ollama" && message["content"].is_a?(String)
-        if calls.empty? && !tools.empty?
-          offered = tools.map { |t| t[:name] }.to_set
-          content = content.each_line.map(&:strip).reject(&:empty?).map do |line|
-            parsed = JSON.parse(line) rescue nil
-            next line unless parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["arguments"]
-            next line unless offered.include?(parsed["name"])
-
-            calls << { id: SecureRandom.hex(8), name: parsed["name"], args: arguments(parsed["arguments"]) }
-            nil
-          end.compact.join("\n")
-        elsif calls.empty? && tools.empty?
-          content = content.each_line.map(&:strip).reject(&:empty?).reject do |line|
-            parsed = JSON.parse(line) rescue nil
-            parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["arguments"]
-          end.join("\n")
-        end
-      end
+      content, calls = recover_embedded_calls(content, calls, tools) if ollama_content?(message)
       { text: content, calls: calls }
     end
 
     private
+
+    def openai_call(call)
+      function = call.fetch("function")
+      { id: call["id"], name: function["name"], args: arguments(function["arguments"]) }
+    end
+
+    def ollama_content?(message)
+      @name == "ollama" && message["content"].is_a?(String)
+    end
+
+    # Ollama's OpenAI-compatible endpoint returns tool calls in `content` as
+    # JSON lines when `tool_calls` is absent. Recover them only when tools were
+    # offered; without tools, strip the lines so any real text survives.
+    def recover_embedded_calls(content, calls, tools)
+      return [content, calls] unless calls.empty?
+
+      lines = content.each_line.map(&:strip).reject(&:empty?)
+      return [lines.reject { |line| embedded_call(line) }.join("\n"), calls] if tools.empty?
+
+      offered = tools.map { |tool| tool[:name] }.to_set
+      kept = lines.filter_map do |line|
+        call = embedded_call(line)
+        next line unless call && offered.include?(call[:name])
+
+        calls << call
+        nil
+      end
+      [kept.join("\n"), calls]
+    end
+
+    def embedded_call(line)
+      parsed = JSON.parse(line)
+      return unless parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["arguments"]
+
+      { id: SecureRandom.hex(8), name: parsed["name"], args: arguments(parsed["arguments"]) }
+    rescue JSON::ParserError
+      nil
+    end
 
     # Ask the selected server to render and tokenize the entire text request.
     # No estimated token counts, source omission or automatic context shifting.
