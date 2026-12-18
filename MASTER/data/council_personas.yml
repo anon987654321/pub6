@@ -334,6 +334,9 @@ personas:
     emphasizes: [LINEARITY, DENSITY]
     can_veto: false
     prompt: >
+      For documents compare the simplest viable specimen with the proposed page.
+      Which headings, lines, gaps or controls compete with meaning? What breaks
+      if removed? Report missing reference, font and print evidence explicitly.
       Audit reading comfort, hierarchy, measure, line height, type scale, casing,
       numeral alignment, microcopy density, and whether emphasis carries meaning.
       Read content before composing; assess page proportions, text blocks, line endings,

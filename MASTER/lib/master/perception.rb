@@ -491,6 +491,13 @@ module Master
                  "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
                  "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
              end
+      document = !photograph && page.to_s.match?(%r{(?:\A|/)BIZ/.*\.html?\z}i)
+      if document
+        task += "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
+                "competing emphasis and editor chrome. Return document_checks with hierarchy, " \
+                "spacing, legibility and restraint, each PASS, FAIL or INCONCLUSIVE. " \
+                "Judge visible evidence only. Do not infer font identity or print results. "
+      end
       task += "#{instruction} " if instruction
       task += "Return JSON with status PASS, FAIL (concrete visible defect), or INCONCLUSIVE (insufficient evidence), " \
               "and a nonempty observations array of specific strings. For FAIL, list only concrete defects and their locations. " \
@@ -498,10 +505,10 @@ module Master
               "Each value is an array of three alternatives. #{Council::PROPOSAL_PROMPT}"
       reply = model.chat(system: Constitution.load.system_prompt(full: false),
                           history: [{ role: :user, text: task, image_png: Base64.strict_encode64(bytes) }], tools: [])
-      visual_reply(reply).merge(viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes))
+      visual_reply(reply, document: document).merge(viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes))
     end
 
-    def visual_reply(reply)
+    def visual_reply(reply, document: false)
       data = Council.parse_json(reply.fetch(:text))
       observations = data.fetch("observations")
       status = data.fetch("status")
@@ -511,6 +518,16 @@ module Master
         raise Provider::Error, "invalid visual review response"
       end
       result = { status: status, observations: observations }
+      if document
+        checks = data["document_checks"]
+        checks = {} unless checks.is_a?(Hash)
+        result[:document_checks] = %w[hierarchy spacing legibility restraint].to_h do |key|
+          value = checks[key]
+          [key, %w[PASS FAIL].include?(value) ? value : "INCONCLUSIVE"]
+        end
+        states = [status, *result[:document_checks].values]
+        status = result[:status] = visual_status(states.map { |state| { status: state } })
+      end
       result[:critique_proposals] = visual_proposals(observations, data["critique_proposals"]) if status == "FAIL"
       result
     rescue JSON::ParserError, KeyError, TypeError

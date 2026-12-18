@@ -58,7 +58,7 @@ class TestFix < Minitest::Test
     paths = %w[RAILS/amber/app/views/layouts/application.html.erb BIZ/letter.html RAILS/amber/app/assets/stylesheets/application.css]
     assert_equal paths, Master::Perception.targets(paths)
     assert Master::Perception.rails_ui?(paths.first)
-    %w[BRINGHURST OPTICAL_TYPESETTING TYPE_SYSTEM_FIT EDITORIAL_GRID].each do |law|
+    %w[BRINGHURST OPTICAL_TYPESETTING TYPE_SYSTEM_FIT EDITORIAL_GRID SUBTRACTION_FIRST DOCUMENT_ACCEPTANCE REFERENCE_FIDELITY].each do |law|
       assert_includes Master::Fix::EXHAUSTIVE, law
     end
     assert_includes Master::Fix::EXHAUSTIVE, "missing rendered evidence is INCONCLUSIVE"

@@ -415,3 +415,36 @@ MOTION:
 AUTH:
   types: [mechanical, perceptual]
   criterion: "Exercise sign-in paste, password manager and one-time-code autofill behavior."
+SUBTRACTION_FIRST:
+  types: [semantic, mechanical]
+  criterion: "Before adding, try deletion, consolidation and reuse."
+DOCUMENT_IDENTITY:
+  types: [semantic, perceptual]
+  criterion: "Identify audience, purpose and medium before composing."
+DOCUMENT_ESSENTIALISM:
+  types: [semantic, perceptual]
+  criterion: "Compare the complete composition with a simpler specimen."
+ZEN_RESTRAINT:
+  types: [semantic, perceptual]
+  criterion: "Apply Okakura\u2019s The Book of Tea, kanso, ma and shibui."
+TYPOGRAPHIC_TRANSPARENCY:
+  types: [semantic, perceptual]
+  criterion: "Set the body first under BRINGHURST."
+TYPOGRAPHIC_ECONOMY:
+  types: [semantic, perceptual]
+  criterion: "Start with one family, weight and size."
+SPATIAL_DISCIPLINE:
+  types: [semantic, perceptual]
+  criterion: "Derive vertical intervals from leading and horizontal intervals from glyphs and measure."
+STRUCTURE_WITHOUT_ORNAMENT:
+  types: [semantic, perceptual]
+  criterion: "Prefer unruled black text on white for formal letters."
+REFERENCE_FIDELITY:
+  types: [semantic, perceptual]
+  criterion: "Inspect applicable operator specimens, including BIZ/__templates for correspondence."
+AUTHORITATIVE_CORRESPONDENCE:
+  types: [semantic, perceptual]
+  criterion: "Use precise facts and concrete requests."
+DOCUMENT_ACCEPTANCE:
+  types: [semantic, perceptual]
+  criterion: "Reject concrete defects in hierarchy, spacing, legibility, reference fidelity or print output."

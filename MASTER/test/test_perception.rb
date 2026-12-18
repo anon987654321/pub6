@@ -271,6 +271,20 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_document_checks_cannot_hide_missing_evidence_or_visible_defects
+    view = perception
+    checks = %w[hierarchy spacing legibility restraint].to_h { |key| [key, "PASS"] }
+    review = lambda do |values|
+      reply = say(JSON.generate(status: "PASS", observations: ["paragraph spacing"], document_checks: values))
+      view.send(:visual_reply, reply, document: true).fetch(:status)
+    end
+    assert_equal "PASS", review.call(checks)
+    assert_equal "INCONCLUSIVE", review.call(nil)
+    assert_equal "INCONCLUSIVE", review.call(checks.except("spacing"))
+    assert_equal "INCONCLUSIVE", review.call(checks.merge("spacing" => true))
+    assert_equal "FAIL", review.call({ "spacing" => "FAIL" })
+  end
+
   def test_visual_proposals_preserve_every_defect_and_record_invalid_remedies
     view = perception
     data = { status: "FAIL", observations: ["clipped header", "unreadable label", "overlap"],

@@ -51,6 +51,21 @@ module Master
       a fleet-wide rewrite merely because an unrelated finding is visible.
 
       FOR EVERY FILE IN SCOPE (listed below):
+      - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
+        TYPE_SYSTEM_FIT and EDITORIAL_GRID as composition requirements, not just lint rules.
+        Read the content; compare page architecture, text blocks, lines, words, glyphs and meaning.
+        For consequential redesign compare distinct compositions through the existing visual
+        candidate and council gates. Inspect actual-size renders and detail crops, font features,
+        fallback, rag, typographic colour and optical alignment; preserve behavior and accessibility.
+        Record reference specimens and reasons for selection; missing rendered evidence is INCONCLUSIVE.
+      - Apply SUBTRACTION_FIRST. For documents run DOCUMENT_IDENTITY and REFERENCE_FIDELITY
+        before styling. Inspect relevant BIZ/__templates. Apply STRUNK_WHITE and
+        AUTHORITATIVE_CORRESPONDENCE, then DOCUMENT_ESSENTIALISM and ZEN_RESTRAINT.
+        Compare a simpler composition under TYPOGRAPHIC_TRANSPARENCY, TYPOGRAPHIC_ECONOMY,
+        SPATIAL_DISCIPLINE and STRUCTURE_WITHOUT_ORNAMENT. Preserve required controls.
+        Apply DOCUMENT_ACCEPTANCE before closure. Record semantic comparison, specimens,
+        removals, actual fonts, optical review and applicable screen and print evidence.
+        A screenshot alone cannot establish print layout or actual font use.
       - Read each whole file; batch independent reads. Read final versions again.
         After removal, observe absence. Remove only proven redundancy after transferring required
         behavior; tests and council must pass.
@@ -129,13 +144,6 @@ module Master
       - Prose: order independent material by importance; shorten comments, help, logs
         and documentation without losing reasons, commands, caveats or references.
         Follow STRUNK_WHITE and DMESG_TRANSCRIPT. Do not edit protected law or projections.
-      - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
-        TYPE_SYSTEM_FIT and EDITORIAL_GRID as composition requirements, not just lint rules.
-        Read the content; compare page architecture, text blocks, lines, words, glyphs and meaning.
-        For consequential redesign compare distinct compositions through the existing visual
-        candidate and council gates. Inspect actual-size renders and detail crops, font features,
-        fallback, rag, typographic colour and optical alignment; preserve behavior and accessibility.
-        Record reference specimens and reasons for selection; missing rendered evidence is INCONCLUSIVE.
       - Surfaces: compare typography, rhythm, spacing, hierarchy, neutral colors, controls,
         borders, images and motion. Prefer the smallest effective difference. Preserve
         contrast, focus, keyboard/touch interaction, reduced motion and product dialects.
