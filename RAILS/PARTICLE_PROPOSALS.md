@@ -24,10 +24,11 @@ Source: [PARTICLE_CRITIQUE.md](PARTICLE_CRITIQUE.md) (2026-12-17).
 `--heart-trail-duration`, static mask for unupgraded doodle, no soft blur.
 Rendered capture still optional under 5.1.
 
-## Finding 4 — Constitution v1.6.11
+## Finding 4 — Constitution expansion
 
-### Proposal 4.1 — Land expansion — **REQUIRED / open**
-Operator: `git apply constitution_v1.6.11.patch` (artifact from session).
+### Proposal 4.1 — Land expansion — **DONE**
+Landed as constitution v1.6.12, which carries PARTICLE_IDENTITY and the field
+rules the critique asked for.
 ### Proposal 4.2 — Connector payload note — open
 
 ## Finding 5 — Live acceptance
@@ -37,9 +38,8 @@ Operator: `git apply constitution_v1.6.11.patch` (artifact from session).
 
 ## Wiring
 
-### W.1 documented · W.2 open: **4.1**, **2.2** · W.3 not built
+### W.1 documented · W.2 open: **2.2** · W.3 not built
 
 ## Priority remaining
 
-1. **4.1** Land constitution v1.6.11 (operator)
-2. **2.2** Amber reduced-motion system test when Amber CI is next touched
+1. **2.2** Amber reduced-motion system test when Amber CI is next touched
