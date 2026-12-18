@@ -64,7 +64,7 @@
         here: a live rear-camera preview whose shutter takes the set and hands
         it to the gallery input above. Escape and the backdrop come from the
         dialog element; the stream stops when it closes. %>
-    <dialog class="camera_burst" aria-labelledby="camera_burst_title"
+    <dialog class="camera_burst" aria-labelledby="camera_burst_title" closedby="any"
             data-camera-burst-target="dialog" data-action="close->camera-burst#closed">
       <h2 id="camera_burst_title" class="visually_hidden"><%= t("items.take_photo") %></h2>
       <video class="camera_burst_view" data-camera-burst-target="video" playsinline muted autoplay></video>

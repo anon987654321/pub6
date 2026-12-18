@@ -138,3 +138,58 @@ test("without a camera API the corner camera hands off to the file input", async
     setNavigator(cameraAPI())
   }
 })
+
+// A modal dialog's backdrop is part of the dialog's own box, so a tap that
+// lands outside its rectangle is a tap on the backdrop. People expect that tap
+// to put the camera away, and nothing was listening for it.
+function backdrop({ open = true } = {}) {
+  const handlers = new Map()
+  const dialog = {
+    open,
+    showModal() { this.open = true },
+    close() { this.open = false },
+    addEventListener(name, fn) { handlers.set(name, fn) },
+    removeEventListener(name) { handlers.delete(name) },
+    getBoundingClientRect: () => ({ left: 100, top: 100, right: 700, bottom: 900 })
+  }
+  const controller = new Burst()
+  controller.element = { querySelector: () => null }
+  controller.dialogTarget = dialog
+  controller.hasVideoTarget = false
+  controller.connect()
+  return { controller, dialog, handlers }
+}
+
+const tap = (target, clientX, clientY) => ({ target, clientX, clientY, preventDefault() {} })
+
+test("a tap on the backdrop puts the camera away", () => {
+  const { dialog, handlers } = backdrop()
+
+  handlers.get("click")(tap(dialog, 20, 20))
+
+  assert.equal(dialog.open, false)
+})
+
+test("a tap inside the dialog leaves it open", () => {
+  const { dialog, handlers } = backdrop()
+
+  handlers.get("click")(tap(dialog, 400, 500))
+
+  assert.equal(dialog.open, true, "a tap on the dialog's own padding is not a dismissal")
+})
+
+test("a tap on the shutter is not a dismissal", () => {
+  const { dialog, handlers } = backdrop()
+
+  handlers.get("click")(tap({ tagName: "BUTTON" }, 400, 500))
+
+  assert.equal(dialog.open, true)
+})
+
+test("disconnecting drops the backdrop listener", () => {
+  const { controller, handlers } = backdrop()
+
+  controller.disconnect()
+
+  assert.equal(handlers.has("click"), false)
+})

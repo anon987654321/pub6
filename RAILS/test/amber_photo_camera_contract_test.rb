@@ -21,6 +21,14 @@ class AmberPhotoCameraContractTest < Minitest::Test
   PROCESSOR = ROOT.join("__shared/app/services/shared/postpro_processor.rb")
   ICON = ROOT.join("__shared/app/views/shared/icons/_camera.html.erb")
 
+  def test_the_overlay_can_be_dismissed_by_tapping_outside_it
+    form = FORM.read
+    burst = BURST.read
+
+    assert_includes form, 'closedby="any"', "the dialog leaves dismissal to the browser it knows"
+    assert_includes burst, "#backdropTap", "nothing closes the overlay on a backdrop tap"
+  end
+
   def test_the_corner_button_wears_the_shared_outline_icon
     form = FORM.read
 

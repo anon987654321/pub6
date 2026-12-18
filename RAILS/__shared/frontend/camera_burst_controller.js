@@ -23,9 +23,12 @@ export default class extends Controller {
     this.stream = null
     this.shooting = false
     this.taken = 0
+    this.backdropTap = (event) => this.#backdropTap(event)
+    this.dialogTarget?.addEventListener?.("click", this.backdropTap)
   }
 
   disconnect() {
+    this.dialogTarget?.removeEventListener?.("click", this.backdropTap)
     this.#release()
   }
 
@@ -76,6 +79,19 @@ export default class extends Controller {
 
   closed() {
     this.#release()
+  }
+
+  // A modal dialog's backdrop is part of the dialog's own box, so a click that
+  // lands outside its rectangle is a click on the backdrop. On a phone that tap
+  // is how people put a camera away; the closedby attribute only reaches
+  // browsers new enough to know it, and this covers the rest.
+  #backdropTap(event) {
+    if (event.target !== this.dialogTarget) return
+    const rect = this.dialogTarget.getBoundingClientRect?.()
+    if (!rect) return
+    const outside = event.clientX < rect.left || event.clientX > rect.right ||
+                    event.clientY < rect.top || event.clientY > rect.bottom
+    if (outside) this.close(event)
   }
 
   // The gallery input is the one input that uploads; adding to it and letting
