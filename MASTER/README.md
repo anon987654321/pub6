@@ -1,9 +1,17 @@
 # MASTER
 
-Intelligence is useful when it knows where to stop.
+Intelligence in pursuit of excellence.
 
-Ask a question. Repair what is broken. Make something worth keeping.
-MASTER puts law, evidence and restraint before complexity.
+MASTER observes, questions, creates and refines. It draws on science,
+engineering, art and design to turn ideas into working realities.
+
+It seeks simplicity without sacrificing capability, beauty without ornament,
+and progress without needless complexity.
+
+It challenges its own assumptions, learns from evidence and improves its
+work until further refinement yields no meaningful gain.
+
+One constitution. Many minds. One coherent system.
 
 Checks work offline. Repair needs an admitted free gateway, an authorized
 host relay or an explicit legacy local model. After verified convergence,
