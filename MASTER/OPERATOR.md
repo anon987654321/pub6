@@ -33,6 +33,11 @@ For committed Rails changes, run `BASE=origin/main rake rails_lint` from
 `MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
 separate. No hosted CI or automatic dependency installation is required.
 
+`/fix` edits tracked files by default. After each passing mission on pub6
+main, it commits verified edits to a separate review branch and pushes it
+to origin. Your checkout and staging area stay in place. Set
+`MASTER_FIX_PUSH=0` to keep edits local without committing.
+
 Ctrl-C interrupts the native turn. Incomplete tool exchanges reset rather
 than replay; earlier writes and receipts remain. Provider cancellation
 is unproved.
