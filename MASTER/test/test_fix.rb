@@ -65,6 +65,19 @@ class TestFix < Minitest::Test
     assert Master::Perception::SCREEN_ROLES.any? { |role| role.include?("typographic colour") }
   end
 
+  def test_letter_review_reaches_the_repair_provider
+    File.write(File.join(@dir, "letter.html"), "<html lang='nb'><body>Til styret</body></html>")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(say("status: REFUSED"))
+    fix(provider).run(["letter.html"])
+    task = provider.requests.first.fetch(:history).first.fetch(:text)
+    ["Times New Roman", "Century Schoolbook", "EB Garamond", "Source Serif 4", "Sabon", "Bembo",
+     "plain-text baseline", "blind before revealing names", "12/16 pt", "thumbnail density",
+     "every line ending", "actual A4 print", "evidence-gap: INCONCLUSIVE"].each do |requirement|
+      assert_includes task.split.join(" "), requirement
+    end
+  end
+
   def test_noncosmetic_source_change_invalidates_route_capture
     repair = fix
     captured = repair.instance_variable_get(:@captured)

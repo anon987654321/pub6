@@ -69,6 +69,26 @@ module Master
         Record its path, digest and reasons for differences. Never send private references
         to reviewers without authority. Reproduce rejected patterns with synthetic text
         in existing regression tests, never with identifiable case material.
+      - For formal letters, tighten language first. Remove repetition and emotional
+        overstatement. Preserve evidence, uncertainty, deadlines and concrete requests.
+        For substantial redesign compare identical approved wording against a plain-text
+        baseline. Proof these six directions side by side, blind before revealing names:
+        Absolute (Times New Roman, no display hierarchy), Judicial (Century Schoolbook,
+        restrained subject), Humanist (EB Garamond, continuous prose), Norwegian
+        (Source Serif 4, compact address), Tschichold (Sabon, classical proportions),
+        Tea (Bembo, asymmetric margins). Include direct correction, subtraction and reuse
+        in the comparison. Respect required templates and access needs. Use available
+        licensed fonts only. Record substitutions and never credit an unrendered face.
+        Start Absolute with one regular face, weight and size at 12/16 pt, black on white,
+        one left axis, no display enlargement, bold, italics, rules or ornaments. Start
+        flush, then indent 1em without paragraph gaps. Try generous margins and 60–66
+        actual characters per full line. Aim for one A4 page without cutting facts or
+        shrinking text. Test these defaults against the language, specimen and output.
+        Inspect thumbnail density, baseline rhythm, every line ending and the actual A4
+        print at reading size. Remove each optional element in turn. Restore only proven
+        benefits. Reject increased reading effort versus plain text. Record blind votes,
+        measured gains and exceptions. Report missing proof as evidence-gap: INCONCLUSIVE.
+        Stop at plateau within budget. Keep the last verified version if no gain remains.
       - Investigate decorative dividers, redundant headings, excessive font variation,
         arbitrary whitespace, unnecessary containers, competing axes, ornamental hierarchy,
         excessive weight, form-like letters, instructional clutter, redundant metadata,
