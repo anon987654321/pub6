@@ -308,14 +308,19 @@ STUDIO/selfie/selfies/dilla.mp3
 
 # Legacy MASTER/tools/lora data: the tool now lives at STUDIO/selfie.
 
+# Recovered subject material waiting in the staging tree is private too:
+# identifiable photographs, consent records and weights, plus the notes that
+# describe them. The tree keeps its own .gitignore on disk as well, so a copy
+# carries the rule.
+STUDIO/__TMP_SOURCE/
+
 # STUDIO/selfie subject data
 #
 # Raw subject data is local by default: source photographs, reference images,
 # descriptors, consent and evidence must not be added by reflex. Sources are
 # low-quality generation inputs, kept only until the curated set is made and
-# then discarded. The captioned dataset/ is the reviewed training set and is
-# tracked. These rules protect future files; they do NOT untrack the copies
-# already in Git history.
+# then discarded. These rules protect future files; they do NOT untrack the
+# copies already in Git history.
 STUDIO/selfie/lora/*/sources/
 STUDIO/selfie/lora/*/references/
 STUDIO/selfie/lora/*/subject.env

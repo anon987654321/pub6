@@ -2,9 +2,10 @@
 # Audio is reproducible from a seed and the repo is not where takes belong;
 # provenance, quality and session sidecars ARE the record worth keeping.
 #
-# dilla.wav is the one exception, on the operator's instruction: the reference
-# take stays in the repository beside its sidecars, so a checkout can audition
-# the engine without rendering anything first. Re-render it with --overwrite.
+# dilla.wav is the one exception, on the operator's instruction: when present,
+# the reference take may be committed beside its sidecars so a checkout can
+# audition the engine without rendering first. Build it with the command in
+# README.md; re-render it with --overwrite.
 out/
 samples/
 crate/

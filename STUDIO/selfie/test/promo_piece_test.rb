@@ -17,6 +17,7 @@ class TestPromoPiece < Minitest::Test
       @still = still
       @rendered = rendered
       @asked = nil
+      @run_count = 0
     end
 
     def latest_still = @still
@@ -71,26 +72,55 @@ class TestPromoPiece < Minitest::Test
     end
   end
 
-  def test_a_subject_without_a_still_renders_one_first
+  # The bed is local and free to check; a still is a paid render. Check the
+  # cheap input first so a missing soundtrack never costs a render.
+  def test_a_missing_bed_is_refused_before_a_still_is_rendered
     series = FakeSeries.new(still: nil, rendered: ["/tmp/probe_selfie_01.jpg"])
 
     error = assert_raises(ArgumentError) do
       Studio::Visual::PromoPiece.new(subject: "probe", audio: "/tmp/none.wav", series:).run
     end
 
-    assert_equal 1, series.run_count
+    assert_equal 0, series.run_count, "the series must not be asked for a still"
     assert_match(/audio not found/, error.message)
-    assert_equal "/tmp/probe_selfie_01.jpg", series.asked.fetch(:still)
+    assert_match(%r{STUDIO/dilla/dilla\.wav}, error.message)
+  end
+
+  def test_a_subject_without_a_still_renders_one_first
+    Dir.mktmpdir do |dir|
+      audio = File.join(dir, "tone.wav")
+      Open3.capture2e("ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+                      "-i", "sine=frequency=220:duration=2", audio) if ffmpeg?
+      FileUtils.touch(audio) unless File.file?(audio)
+      rendered = File.join(dir, "probe_selfie_01.jpg")
+      series = FakeSeries.new(still: nil, rendered: [rendered])
+      series.define_singleton_method(:film_piece) do |clips:, seconds:, still:|
+        @asked = { clips:, seconds:, still: }
+        raise "stop after the still"
+      end
+
+      error = assert_raises(RuntimeError) do
+        Studio::Visual::PromoPiece.new(subject: "probe", audio:, series:).run
+      end
+
+      assert_equal "stop after the still", error.message
+      assert_equal 1, series.run_count
+      assert_equal rendered, series.asked.fetch(:still)
+    end
   end
 
   def test_a_subject_with_nothing_to_show_is_refused
-    series = FakeSeries.new(still: nil, rendered: [])
+    Dir.mktmpdir do |dir|
+      audio = File.join(dir, "tone.wav")
+      FileUtils.touch(audio)
+      series = FakeSeries.new(still: nil, rendered: [])
 
-    error = assert_raises(RuntimeError) do
-      Studio::Visual::PromoPiece.new(subject: "probe", audio: "/tmp/none.wav", series:).run
+      error = assert_raises(RuntimeError) do
+        Studio::Visual::PromoPiece.new(subject: "probe", audio:, series:).run
+      end
+
+      assert_match(/no developed still/, error.message)
     end
-
-    assert_match(/no developed still/, error.message)
   end
 
   # Motion is the expensive half. A second run on the same still reuses the

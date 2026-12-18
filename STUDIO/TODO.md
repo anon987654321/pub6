@@ -11,7 +11,7 @@ Current source review: `d9b741e7` on `main`, 2026-12-18. Offline on hosted Linux
 3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
 4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.
 5. At `6c16f37`, suite receipts reported Dilla 171/2314, selfie 299/1340, postpro 67/251, repligen 142/878; one existing skip and 136 advisory BOUNDED_LOAD leads remained. Recheck current source with scoped per-file review; no mass-refactor, no production processing. Preserve all approved takes and atomic export semantics.
-6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. [STUDIO README](README.md) links the pipelines.
+6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. The pipeline READMEs ([dilla](dilla/README.md), [postpro](postpro/README.md), [repligen](repligen/README.md), [selfie](selfie/README.md)) are the owners of their own guidance.
 
 ## Historical proposal acceptance
 

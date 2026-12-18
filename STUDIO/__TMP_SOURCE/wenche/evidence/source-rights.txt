@@ -1,9 +1,0 @@
-Subject: WENCHE
-Date: 2026-12-17
-Source sets: subject_sources, training_dataset, evaluation_photographs
-Scopes: generation_use, provider_processing, training_use, review_use, model_publication, model_distribution
-Granted by: the operator, by direct instruction in this session.
-
-The photographs recovered into sources/ may be used for generation, provider
-processing, training, likeness review, publication and distribution of the
-resulting model. An operator attestation, not a subject signature.

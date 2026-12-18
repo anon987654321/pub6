@@ -378,11 +378,18 @@ On 2026-11-24 the operator approved publication and distribution of the
 Merethe/Wenche, Johann and Ragnhild likeness records: the 29 source
 photographs, the 18-image captioned training dataset and ZIP, the consent and
 evidence records, the Replicate weight manifest, the 15 graded selfies with
-their raw stills, the contact sheets and the gallery manifest. Those files are
-tracked in this tree. The consent records set `model_publication` and
-`model_distribution` true. The destination model stays private on Replicate;
-its 164 MB weight archive is published as the `wenche-flux-lora-2026-11-24`
-release asset.
+their raw stills, the contact sheets and the gallery manifest. The consent
+records set `model_publication` and `model_distribution` true. The destination
+model stays private on Replicate; its 164 MB weight archive is published as
+the `wenche-flux-lora-2026-11-24` release asset.
+
+That approval names the files it covers. It does not make them tracked, and
+today the index does not carry them: `STUDIO/selfie/lora/` tracks eight files,
+all documentation, training configuration or preparation code, and no source
+photograph, captioned dataset, consent record, weight manifest or contact
+sheet; `selfies/manifest.js` is generated and ignored. What the index does
+carry is fifteen final renders — twelve `SELFIE_*` stills and three `PROMO_*`
+cuts. Publication and tracking are separate decisions.
 
 New subject data remains private by default. Adding photographs, consent
 records or weights requires a new recorded publication approval; the existing
@@ -406,7 +413,8 @@ generation, consent check or gallery rebuild from a checkout, run:
     chmod 600 STUDIO/selfie/*/subject.env STUDIO/selfie/*/consent.yml \
       STUDIO/selfie/*/evidence/* STUDIO/selfie/lora/merethe/weights/merethe/replicate_training.json
 
-The committed renders and `selfies/manifest.js` are static and need no gate.
+The gallery assets (`selfies/selfies.html`, `selfies.css`, `selfies.js`) are
+static and need no gate.
 
 ## Structured capture and laboratory
 

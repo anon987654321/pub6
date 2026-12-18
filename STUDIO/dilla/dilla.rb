@@ -516,8 +516,8 @@ module Dilla
   def default_render_directory
     require_relative "../repligen/output_paths"
     Studio::OutputPaths.dilla_render_directory
-  rescue StandardError
-    "."
+  rescue ArgumentError => error
+    raise UsageError, error.message
   end
 
   def output_path(opts)

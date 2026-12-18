@@ -41,6 +41,19 @@ class TestStudioApparatus < Minitest::Test
     assert_equal 48, probe(pieces["slit_scan"], "nb_frames").first.to_i, "two seconds at 24 fps"
   end
 
+  def test_a_missing_bed_is_refused_before_any_piece_is_rendered
+    error = assert_raises(ArgumentError) do
+      Studio::Visual::Apparatus.new(subject: "probe", directory: @dir,
+                                    audio: File.join(@dir, "absent.wav"),
+                                    seconds: 1, shear: 4).run
+    end
+
+    assert_match(/audio not found/, error.message)
+    pieces = %w[slit_scan dual_slit motion_draw chronophoto envelope_cut depth_warp]
+    assert_empty Dir.glob(File.join(@dir, "probe_{#{pieces.join(',')}}.*")),
+                 "no piece may be rendered without its bed"
+  end
+
   def test_the_cut_takes_its_lengths_from_the_bed_and_keeps_audio
     pieces = Studio::Visual::Apparatus.new(subject: "probe", directory: @dir, audio: @audio,
                                            seconds: 2, shear: 4).run

@@ -77,6 +77,10 @@ module Studio
       end
 
       def run
+        unless File.file?(@audio)
+          raise ArgumentError, "audio not found: #{@audio}; build STUDIO/dilla/dilla.wav first"
+        end
+
         clips = source_clips
         raise "no filmed clips for #{@subject} in #{@directory}" if clips.empty?
 

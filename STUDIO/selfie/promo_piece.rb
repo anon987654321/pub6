@@ -30,6 +30,10 @@ module Studio
       end
 
       def run(clips: CLIPS, seconds: SECONDS, look: LOOK)
+        unless File.file?(@audio)
+          raise ArgumentError, "audio not found: #{@audio}; build STUDIO/dilla/dilla.wav first"
+        end
+
         still = @series.latest_still || Array(@series.run(count: 1)).first
         raise "no developed still for #{@subject}" unless still
 

@@ -241,13 +241,12 @@ under `$XDG_DATA_HOME/dilla-renders/`, falling back to `~/Downloads/dilla-render
 reference-root` answer the same policy for MASTER. `out/`, `samples/` and
 `crate/` inside this directory are yours; none of it is tracked.
 
-One take is the exception: `dilla.wav` sits beside `dilla.rb` with its
-`.provenance.json`, `.quality.json` and `.session.json` sidecars, so a fresh
-checkout can audition the engine before rendering anything. It is the only
-audio file tracked in the repository, and it is a canon-checked take: the
-`j_dilla` style (players, Ebm, 93 BPM, 24 bars), measured 6/6 inside the
-canon envelope in `render_evidence/render_vs_canon_20261124.json`. Rebuild it
-deliberately with `--overwrite`; the seed reproduces it byte for byte:
+No take is committed. `dilla.wav` and its `.provenance.json`,
+`.quality.json` and `.session.json` sidecars stay local, like every other
+render. Build the canon-checked reference take once so a checkout can audition
+the engine: the `j_dilla` style (players, Ebm, 93 BPM, 24 bars), measured 6/6
+inside the canon envelope in `render_evidence/render_vs_canon_20261124.json`.
+The seed reproduces it byte for byte:
 
     ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 \
       --out STUDIO/dilla/dilla.wav --overwrite
@@ -669,8 +668,9 @@ Machine-readable record: `render_evidence/render_vs_canon_20261124.json`.
 Take identity: progression `players` (recovered), Ebm, 93 BPM, 24 bars, seed
 20261124, style `j_dilla` (drums `dilla_shadow_full`, kit `kit_dust`, voice
 `rhodes_mark1`, rig `dilla_night`, groove `los_angeles`, sonitex subtle).
-Wav SHA-256 `6361988…` is the file committed at `STUDIO/dilla/dilla.wav`, so
-these numbers describe the audio a checkout actually carries.
+Wav SHA-256 `6361988…` identifies the reference take built at
+`STUDIO/dilla/dilla.wav`; the take is not committed, so build it with the
+command in "Where renders go" to carry the audio these numbers describe.
 
 | metric | render | canon median | canon range | verdict |
 |---|---|---|---|---|

@@ -306,6 +306,21 @@ class TestDillaCliContract < Minitest::Test
     end
   end
 
+  # The wizard offers this value as its default. A refused override must reach
+  # the operator as a named fault, never as "." with the take landing in the
+  # checkout.
+  def test_the_wizard_default_does_not_turn_a_refusal_into_the_checkout
+    root = Studio::OutputPaths::REPOSITORY_ROOT
+    previous = ENV["DILLA_OUTPUT_DIR"]
+    begin
+      ENV["DILLA_OUTPUT_DIR"] = File.join(root, "STUDIO", "dilla")
+      error = assert_raises(Dilla::UsageError) { Dilla.default_render_directory }
+      assert_match(/resolves inside the checkout/, error.message)
+    ensure
+      previous ? ENV["DILLA_OUTPUT_DIR"] = previous : ENV.delete("DILLA_OUTPUT_DIR")
+    end
+  end
+
   def test_unknown_flags_are_rejected
     _out, err, status = run_dilla("--frobnicate")
     refute status.success?

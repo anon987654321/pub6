@@ -218,6 +218,26 @@ class TestStudioDoctor < Minitest::Test
     assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/selfie/**/*.jpg"
   end
 
+  # The staging tree is the one place recovered subject material waits before
+  # installation. Its own .gitignore keeps it out of the index; a forced add
+  # must still be counted here, and in the history scan.
+  def test_staged_subject_material_counts_as_private
+    doctor = Studio::Doctor.new
+
+    assert doctor.send(:private_path?, "STUDIO/__TMP_SOURCE/johann/sources/johann-20260725-015451.jpg")
+    assert doctor.send(:private_path?, "STUDIO/__TMP_SOURCE/ragnhild/consent.yml")
+    assert doctor.send(:private_path?,
+                       "STUDIO/__TMP_SOURCE/ragnhild/weights/ragnhild_legacy_sdxl/ragnhild_legacy.safetensors")
+    assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/__TMP_SOURCE/**"
+
+    history = "STUDIO/__TMP_SOURCE/wenche/sources/wenche-outdoor-wide.jpg\n"
+    checks = run_private_media_check_with_stubbed_git(history)
+    history_check = checks.find { |check| check.fetch("id") == "private_subject_history" }
+    assert_equal "BLOCKED", history_check.fetch("state")
+    assert_includes history_check.fetch("detail"), "1 subject-private path(s)"
+    refute_includes JSON.generate(checks), "wenche"
+  end
+
   def test_shallow_checkout_does_not_report_private_history_clean
     doctor = Studio::Doctor.new
     checks = []
