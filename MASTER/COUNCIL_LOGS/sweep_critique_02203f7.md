@@ -1,4 +1,4 @@
-# Council critique — tree0 and the sweep proposal
+# Council critique — tree0 and the reorganisation plan
 
 - Date: 2026-12-18
 - Main model: this session's own LLM (OpenHands agent), seated as `relay:openhands`
@@ -6,7 +6,7 @@
 - `distinct_models`: 1. Advisory only; no ballot here closes a consequential repair.
 - Constitution: v1.6.13, blob 57ed6d96, sha256 0cca5d49
 - Head measured: 02203f7. Method: full directory walk, digest comparison, reference grep. `git ls-files` not used, so untracked-but-present files are included.
-- Subject: the repository tree as rendered in tree0, and `SWEEP.md`, which owns the reorganisation plan.
+- Subject: the repository tree as rendered in tree0, and the reorganisation plan, which the operator withdrew from the root on 2026-12-18 and whose surviving figures and leads live here.
 
 ## Measured
 
@@ -25,16 +25,20 @@ proj0: 5 agent projections, 1,072 lines, every one carrying the generated marker
 ci0: .github/workflows/constitutional runs on workflow_dispatch only; steps are rake verify in MASTER and node --test RAILS/test/*.test.mjs
 ```
 
-## Corrections to SWEEP.md at this head
+## The withdrawn plan
 
-`SWEEP.md` was written at `91f25a7b` and its Wave 1 total is 187.7 MB. Two of its lines do not match the tree I measured:
+A proposal lived at the repository root as `SWEEP.md`, written at `91f25a7b`, and the operator removed it on 2026-12-18. Its still-true figures and the leads worth keeping stay here, because the file no longer exists to own them.
+
+Its Wave 1 total was 187.7 MB. Two lines did not match the tree I measured:
 
 - `STUDIO/__TMP_SOURCE/`, listed at 22.3 MB, does not exist at 02203f7.
-- It says 71 Markdown files; I count 66.
+- It counted 71 Markdown files; I count 66.
 
-Its other figures hold: demo_media 10.1 MB, BIZ PDFs 2.9 MB, 15 `.keep` files, 247 screenshots at 13.6 MB. Removing the stale line, the removable set is 165.4 MB and the checkout lands at 38.4 MB, which is the same end state by a shorter path.
+The rest held: demo_media 10.1 MB, BIZ PDFs 2.9 MB, 15 `.keep` files, 247 screenshots at 13.6 MB. Without the stale line the removable set is 165.4 MB and the checkout lands at 38.4 MB, the same end state by a shorter path.
 
-SWEEP is weaker than the tree allows on one point. It proposes pruning screenshots "whose route no longer exists" and expects 5 to 8 MB. I checked every one of the 247 names against `RAILS/test/**/*.rb`, `MASTER/**/*.rb`, `RAILS/TODO.md` and `MASTER/TODO.md`: none is referenced. Either the capture lane writes them for a reader outside the repository, or they are 13.6 MB of orphaned evidence. That is a question for the operator, not a licence to delete.
+Leads from its later waves, measured at 02203f7: 8 font files at 2.3 MB, two of them Nerd Font cuts of 1.0 MB each; 15 `.keep` files; 66 Markdown files at 1.0 MB; `RAILS/brgen/engines` at 574 files and 4.7 MB across five engines; `MASTER/lib/master/council_report.rb` at 354 lines.
+
+It was weaker than the tree allows on one point. It proposed pruning screenshots "whose route no longer exists" and expected 5 to 8 MB. I checked every one of the 247 names against `RAILS/test/**/*.rb`, `MASTER/**/*.rb`, `RAILS/TODO.md` and `MASTER/TODO.md`: none is referenced. Either the capture lane writes them for a reader outside the repository, or they are 13.6 MB of orphaned evidence. That is a question for the operator, not a licence to delete.
 
 ## Seats
 
@@ -68,7 +72,7 @@ solve5: keep the 5 projections only while agent-contracts --check runs somewhere
 - Accept as proposals: solve1, solve2, solve3, solve5.
 - Accept with operator consent: solve0. I will not untrack personal media on my own judgement, and I will not delete it to hit a target.
 - Open question, not a repair: whether the 247 screenshots have a reader outside the repository.
-- Refused: executing the sweep in one pass. `SWEEP.md` itself calls it a proposal, and PRESERVE_FIRST requires per-target manifests and before and after checks.
+- Refused: executing the reorganisation in one pass. The withdrawn proposal said the same, and PRESERVE_FIRST requires per-target manifests and before and after checks.
 - Refused: rewriting history to shrink the pack. That is a separate decision with a separate blast radius.
 
 ## Status

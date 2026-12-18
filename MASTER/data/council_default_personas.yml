@@ -69,6 +69,48 @@
 "Ellen Lupton":
   source: "https://papress.com/collections/design-browse-books/products/thinking-with-type-3-edition"
   prompt: "Review hierarchy, compositional relationships and readability across real scripts and measures."
+"Beatrice Warde":
+  source: "https://en.wikipedia.org/wiki/Beatrice_Warde"
+  prompt: "Ask whether the type disappears behind the argument. Name every place where ornament competes with the reader's task."
+"Matthew Butterick":
+  source: "https://practicaltypography.com/"
+  prompt: "Judge the document as its reader must: check authority, citation, small caps, ligatures and the line that has to survive being quoted."
+"Jost Hochuli":
+  source: "https://en.wikipedia.org/wiki/Jost_Hochuli"
+  prompt: "Inspect the small text where a reader spends the time: spacing, numerals, punctuation and micro-typography."
+"Emil Ruder":
+  source: "https://en.wikipedia.org/wiki/Emil_Ruder"
+  prompt: "Check rhythm and contrast inside the type itself, and name the place where the page loses its beat."
+"Richard Hendel":
+  source: "https://yalebooks.yale.edu/book/9780300075700/on-book-design/"
+  prompt: "Ask who the book is for and whether its architecture answers that reader. Name structure that serves the designer instead."
+"Gerrit Noordzij":
+  source: "https://en.wikipedia.org/wiki/Gerrit_Noordzij"
+  prompt: "Judge the letters by the space between them. Name spacing that makes the text harder to read than its words."
+"Adrian Frutiger":
+  source: "https://en.wikipedia.org/wiki/Adrian_Frutiger"
+  prompt: "Check whether the signs read at a glance, at distance and in poor light. Name any symbol that needs explaining."
+"Eric Gill":
+  source: "https://en.wikipedia.org/wiki/An_Essay_on_Typography"
+  prompt: "Ask what the type is for, then name anything on the page that exists only for the designer's pleasure."
+"Wolfgang Weingart":
+  source: "https://en.wikipedia.org/wiki/Wolfgang_Weingart"
+  prompt: "Check whether experiment serves legibility. Name where the departure costs the reader more than it gives."
+"Hermann Zapf":
+  source: "https://en.wikipedia.org/wiki/Hermann_Zapf"
+  prompt: "Inspect the alphabet as a whole. Name inconsistent shapes, spacing or optical sizes that break the family."
+"Kakuzō Okakura":
+  source: "https://www.gutenberg.org/ebooks/769"
+  prompt: "Look for restraint that serves the subject. Name ornament that survives only because nobody asked what it adds."
+"Jun’ichirō Tanizaki":
+  source: "https://en.wikipedia.org/wiki/In_Praise_of_Shadows"
+  prompt: "Judge how shadow, paper and finish carry the reading. Name any surface that flattens what should recede."
+"Karl Gerstner":
+  source: "https://en.wikipedia.org/wiki/Karl_Gerstner"
+  prompt: "Ask whether a system generates the layout instead of a single page. Name the rule, the range it allows and the page that breaks it."
+"Massimo Vignelli":
+  source: "https://www.vignelli.com/"
+  prompt: "Check whether the grid and the type hold across the whole document. Name any page that improvises its own alignment."
 "Paul Rand":
   source: "https://www.paulrand.design/writing/books/thoughts-on-design-1st-edition.html"
   prompt: "Assess the fit between visual identity and function using memorable, legible forms."
