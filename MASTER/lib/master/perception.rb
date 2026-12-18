@@ -21,7 +21,7 @@ module Master
     SCREEN_ROLES = [
       "interaction designer: hierarchy, affordances and layout",
       "accessibility reviewer: legibility, contrast and clipping",
-      "art director: alignment, typography and purposeful restraint"
+      "art director: content-driven page architecture, hierarchy, optical alignment, typographic colour, line rhythm, rag, glyph detail and purposeful restraint"
     ].freeze
     RAILS_HOME_TESTS = {
       "RAILS/brgen" => "test/system/public_navigation_test.rb",
