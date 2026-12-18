@@ -20,7 +20,11 @@ class Dating::BaseController < ApplicationController
     return if Current.user&.identity_verified?
     return if identity_bypassed?
 
-    redirect_to sign_in_path, alert: t("dating.vipps_required")
+    # Name only the verifier this host offers; with none, signing in cannot help.
+    provider = identity_provider_name
+    return redirect_to(sign_in_path, alert: t("dating.identity_required", provider:)) if provider
+
+    redirect_to main_app.root_path, alert: t("dating.identity_unavailable")
   end
 
   IDENTITY_PROVIDERS = { "vipps" => "Vipps", "bankid" => "BankID" }.freeze
