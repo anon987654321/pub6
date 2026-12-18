@@ -61,6 +61,21 @@ class TestInspectionHeat < Minitest::Test
     assert_equal "PASS", result.status
   end
 
+  def test_combined_scan_output_keeps_verdict_after_details
+    Tempfile.create("master-scan") do |detail|
+      detail.sync = false
+      summary = detail.dup
+      summary.sync = true
+      cli = Master::CLI.new(io: detail, provider: nil, voice: nil)
+      detail.puts("law0: not scanned image.png: binary")
+      result = Master::Result.new(status: "INCONCLUSIVE", reason: "1 unmeasured", reply: "")
+      cli.send(:finish, result, io: summary)
+      summary.close
+      detail.rewind
+      assert_equal "law0: not scanned image.png: binary\nmaster0: INCONCLUSIVE 1 unmeasured\n", detail.read
+    end
+  end
+
   def test_law_flags_marked_small_extractions_only
     law = Master::Law::REGISTRY.fetch("ruby_over_eager_split")
     marked_small = "# Method under the review threshold; behavior unchanged.\ndef tiny\n  compute\nend\n"

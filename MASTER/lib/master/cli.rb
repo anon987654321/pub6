@@ -1126,6 +1126,9 @@ module Master
     end
 
     def finish(outcome, io: $stderr)
+      # Keep buffered scan details ahead of the verdict when stdout and stderr
+      # are redirected to the same transcript.
+      @io.flush
       Log.out("master", "#{outcome.status} #{outcome.reason}", io:)
       @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
