@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 #
 # Law: TRUTHFUL_STATUS — a funnel that is not counted cannot be claimed.
 
@@ -17,12 +18,12 @@ class ReferralFunnelTest < Minitest::Test
   def routes = File.read(ROUTES)
 
   def test_an_invitation_seen_is_counted
-    assert_includes controller, %(count_visit("referral_show"))
+    assert_includes controller, %(count_referral_visit("referral_show"))
     assert_includes controller, %(Shared::VisitCount.record(app: "brgen", host: request.host, route:))
   end
 
   def test_an_invitation_accepted_is_counted
-    assert_includes controller, %(count_visit("referral_redeem"))
+    assert_includes controller, %(count_referral_visit("referral_redeem"))
   end
 
   def test_a_failed_count_does_not_stop_the_page

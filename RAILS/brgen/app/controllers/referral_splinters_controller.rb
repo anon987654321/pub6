@@ -7,6 +7,8 @@ class ReferralSplintersController < ApplicationController
   rate_limit to: 5, within: 1.hour, only: :create, name: "referral_splinter_create",
     with: -> { head :too_many_requests }
   before_action :set_token, only: %i[show redeem]
+  # The funnel rows below replace the generic page view for these actions.
+  skip_after_action :count_visit, only: %i[show redeem]
 
   def create
     vertical = params.require(:vertical).to_s
@@ -23,12 +25,12 @@ class ReferralSplintersController < ApplicationController
   def show
     @vertical = @splinter.vertical
     @share_url = invitation_url(params[:token])
-    count_visit("referral_show")
+    count_referral_visit("referral_show")
   end
 
   def redeem
     Shared::ReferralSplinter.redeem!(token: params[:token], user: Current.user)
-    count_visit("referral_redeem")
+    count_referral_visit("referral_redeem")
     redirect_to root_path, notice: t("growth.referral_redeemed")
   rescue ArgumentError
     redirect_to invitation_path(params[:token]), alert: t("growth.referral_invalid")
@@ -39,7 +41,7 @@ class ReferralSplintersController < ApplicationController
   # A referral that is not counted cannot be judged: an invitation seen and an
   # invitation accepted are the two ends of the funnel. Counting is best effort;
   # a failed write must never keep a reader off the page.
-  def count_visit(route)
+  def count_referral_visit(route)
     return unless defined?(Shared::VisitCount)
 
     Shared::VisitCount.record(app: "brgen", host: request.host, route:)
