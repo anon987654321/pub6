@@ -261,7 +261,8 @@ module Master
     end
 
     def document_page?(page)
-      page.to_s.match?(%r{(?:\A|/)BIZ/.*\.html?\z}i)
+      page.to_s.match?(%r{(?:\A|/)BIZ/.*\.html?\z}i) ||
+        page.to_s.match?(/\A(?:\.\/)?(?:anmeldelse|klage|letter|brev)\.html?\z/i)
     end
 
     # Keep the display order stable through both rounds. Only the coordinator

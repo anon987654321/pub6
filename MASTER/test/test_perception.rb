@@ -315,9 +315,11 @@ class TestPerception < Minitest::Test
   def test_document_geometry_is_scoped_bounded_and_fail_closed
     view = perception
     assert view.send(:document_page?, "BIZ/letter.html")
+    %w[anmeldelse.html klage.html ./brev.htm letter.html].each { |path| assert view.send(:document_page?, path) }
     refute view.send(:document_page?, "STUDIO/letter.html")
+    refute view.send(:document_page?, "newsletter.html")
     fixture = "<p>Example</p><hr><p>Example</p>"
-    payload = Base64.strict_encode64(JSON.generate(width: 390, blocks: [{ lengths: [7] }], boundaries: 1))
+    payload = Base64.strict_encode64(JSON.generate(width: 390, overflow: false, blocks: [{ lengths: [7] }], boundaries: 1))
     @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
       raise unless argv.include?("--dump-dom") && argv.none? { |arg| arg.start_with?("--screenshot=") }
       ["<body>metrics:#{payload}</body>", 0]
@@ -325,6 +327,10 @@ class TestPerception < Minitest::Test
     Dir.mktmpdir do |dir|
       result = view.send(:document_metrics, dir, fixture, 390, 844)
       assert_equal 1, result.dig(:screen, "boundaries")
+      payload = Base64.strict_encode64(JSON.generate(result[:screen].merge("overflow" => true)))
+      assert_match(/overflow/, view.send(:document_metrics, dir, fixture + "<hr>", 390, 844)[:gap])
+      refute view.send(:usable_geometry?, result[:screen].except("overflow"), 390)
+      refute view.send(:usable_geometry?, result[:screen].merge("blocks" => [{ "lengths" => [0] }]), 390)
       assert view.send(:document_metrics, dir, fixture, 1280, 800)[:gap]
       assert view.send(:document_metrics, dir, "x" * 2_000_001, 390, 844)[:gap]
     end
@@ -346,11 +352,19 @@ class TestPerception < Minitest::Test
   def test_document_checks_cannot_hide_missing_evidence_or_visible_defects
     view = perception
     checks = %w[hierarchy spacing legibility restraint].to_h { |key| [key, "PASS"] }
-    review = lambda do |values|
-      reply = say(JSON.generate(status: "PASS", observations: ["paragraph spacing"], document_checks: values))
+    refs = checks.keys.each_with_index.to_h { |key, i| [key, "o#{i + 1}"] }
+    notes = ["Subject precedes details", "Indent separates paragraphs", "Body has clear contrast", "No competing rules"]
+    review = lambda do |values, evidence = refs, observations = notes|
+      reply = say(JSON.generate(status: "PASS", observations: observations, document_checks: values,
+                                 document_evidence: evidence))
       view.send(:visual_reply, reply, document: true).fetch(:status)
     end
     assert_equal "PASS", review.call(checks)
+    assert_equal "INCONCLUSIVE", review.call(checks, nil)
+    assert_equal "INCONCLUSIVE", review.call(checks, refs.merge("spacing" => "o9"))
+    assert_equal "INCONCLUSIVE", review.call(checks, refs.merge("spacing" => "o1"))
+    assert_equal "INCONCLUSIVE", review.call(checks, refs, ["OK", " ok ", *notes.last(2)])
+    assert_equal "FAIL", review.call(checks.merge("spacing" => "FAIL"), nil)
     assert_equal "INCONCLUSIVE", review.call(nil)
     assert_equal "INCONCLUSIVE", review.call(checks.except("spacing"))
     assert_equal "INCONCLUSIVE", review.call(checks.merge("spacing" => true))

@@ -551,6 +551,8 @@ module Master
       data = JSON.parse(Base64.strict_decode64(payload))
       return { gap: "no comparable text geometry" } unless usable_geometry?(data, width)
 
+      return { screen: data, gap: "horizontal overflow requires inspection" } if data["overflow"]
+
       { screen: data }
     rescue ArgumentError, JSON::ParserError, SystemCallError
       { gap: "document measurements unavailable" }
@@ -581,8 +583,10 @@ module Master
     end
 
     def usable_geometry?(data, width)
-      data.is_a?(Hash) && data["width"] == width && data["blocks"].is_a?(Array) &&
-        data["blocks"].any? { |block| block.is_a?(Hash) && Array(block["lengths"]).any? }
+      data.is_a?(Hash) && data["width"] == width && [true, false].include?(data["overflow"]) &&
+        data["blocks"].is_a?(Array) &&
+        data["blocks"].any? { |block| block.is_a?(Hash) && block["lengths"].is_a?(Array) &&
+          block["lengths"].any? { |count| count.is_a?(Integer) && count.positive? } }
     end
 
     # Concrete defects are actionable; missing proof is not a repair candidate.
@@ -766,6 +770,8 @@ module Master
         "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
     end
 
+    DOCUMENT_CHECKS = %w[hierarchy spacing legibility restraint].freeze
+
     def document_task
       "For documents apply these review lenses to visible details. " \
         "Judicial typographer: can a busy reader find the main point before metadata? " \
@@ -773,9 +779,11 @@ module Master
         "Swiss designer: check shared anchors and optical alignment. " \
         "Book designer: check measure, leading and paragraph rhythm. " \
         "Japanese minimalist: identify what can disappear without loss. " \
-        "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
-        "competing emphasis and editor chrome. Return document_checks with hierarchy, " \
-        "spacing, legibility and restraint, each PASS, FAIL or INCONCLUSIVE. " \
+        "For document surfaces assess reading order, spacing, arbitrary rules, " \
+        "competing emphasis and editor chrome. Return document_checks with #{DOCUMENT_CHECKS.join(', ')}, " \
+        "each PASS, FAIL or INCONCLUSIVE. Include document_evidence with the same keys. " \
+        "Each value is a distinct observation ID (o1, o2, etc.) identifying the visible " \
+        "element and the effect on reading for that check. Keep observations in ID order. " \
         "Judge visible evidence only. Do not infer font identity or print results. "
     end
 
@@ -784,6 +792,14 @@ module Master
         "and a nonempty observations array of specific strings. For FAIL, list only concrete defects and their locations. " \
         "Also return critique_proposals as an object keyed o1, o2, etc., matching each observation in order. " \
         "Each value is an array of three alternatives. #{Council::PROPOSAL_PROMPT}"
+    end
+
+    # A repeated observation cannot independently support several judgments.
+    def document_evidence(observations, references)
+      by_id = observations.each_with_index.to_h { |line, i| ["o#{i + 1}", line.downcase.split.join(" ")] }
+      cited = references.slice(*DOCUMENT_CHECKS)
+      counts = cited.values.map { |id| by_id[id] }.tally
+      cited.select { |_, id| by_id.key?(id) && counts[by_id[id]] == 1 }
     end
 
     def visual_reply(reply, document: false)
@@ -799,9 +815,14 @@ module Master
       if document
         checks = data["document_checks"]
         checks = {} unless checks.is_a?(Hash)
-        result[:document_checks] = %w[hierarchy spacing legibility restraint].to_h do |key|
+        references = data["document_evidence"]
+        references = {} unless references.is_a?(Hash)
+        evidence = document_evidence(observations, references)
+        result[:document_evidence] = evidence
+        result[:document_checks] = DOCUMENT_CHECKS.to_h do |key|
           value = checks[key]
-          [key, %w[PASS FAIL].include?(value) ? value : "INCONCLUSIVE"]
+          supported = value == "FAIL" || (value == "PASS" && evidence.key?(key))
+          [key, supported ? value : "INCONCLUSIVE"]
         end
         states = [status, *result[:document_checks].values]
         status = result[:status] = visual_status(states.map { |state| { status: state } })
