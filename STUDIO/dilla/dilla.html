@@ -1992,7 +1992,7 @@ const padsG=new Tone.Gain(mix.pads/100*trymAudioProfile.voice.level);
 const masterG=new Tone.Gain(mix.master/100);
 const flt=new Tone.Filter(50+aud.filter/100*15950,'lowpass');
 const tape=new Tone.Distortion(0.08);
-const drumDrive=new Tone.Distortion(.65);drumDrive.wet.value=aud.drive/100*.75;
+const drumDrive=new Tone.Distortion(.65);drumDrive.wet.value=aud.drive/100*.75;drumDrive.oversample="4x";
 const comp=new Tone.Compressor(-10,1+aud.comp/100*2);comp.attack.value=.03;comp.release.value=Math.min(.5,60/aud.bpm*.5);
 const widener=new Tone.StereoWidener(aud.width/100);
 const limiter=new Tone.Gain(1);

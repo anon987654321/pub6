@@ -2649,33 +2649,41 @@ module Dilla
       end
     end
 
-    # Vinyl bed: filtered noise plus deterministic crackle spikes. Level from
-    # the rig, scaled by --vcs (vinyl-crackle saturation, 0..1).
-    def render_vinyl(vcs)
-      # Rigs declare vinyl.crackle, but nothing reads it: the spike amplitude
-      # below is fixed, so a rig's crackle value changes nothing yet.
-      level = @rig.dig("vinyl", "level").to_f * (0.35 + 0.65 * vcs.to_f.clamp(0.0, 1.0))
-      @gain[:vinyl] = level
-      [0, 1].each do |ch|
-        b = ch.zero? ? @buses[:vinyl].l : @buses[:vinyl].r
-        off = @rng.rand(NOISE.length / 2)
-        i = 0
-        n = b.length
-        lp = 0.0
-        coef = Math.exp(-2.0 * Math::PI * 6200.0 / SAMPLE_RATE)
-        next_spike = 2205 + @rng.rand(30_000)
-        while i < n
-          lp += (NOISE[(i + off) % NOISE.length] - lp) * (1.0 - coef)
-          s = lp * 0.6
-          if i >= next_spike
-            s += (NOISE[(i * 5 + off) % NOISE.length]) * (0.35 + 0.4 * @rng.rand)
-            next_spike = i + 1100 + @rng.rand(34_000)
-          end
-          b[i] = s
-          i += 1
-        end
-      end
+# Vinyl bed: filtered noise plus deterministic crackle spikes. Level from
+# the rig, scaled by --vcs (vinyl-crackle saturation, 0..1). The rig's
+# crackle value scales spike amplitude and density, and the spikes are
+# high-passed at 200 Hz so they sit above the kick rather than inside it.
+def render_vinyl(vcs)
+  level = @rig.dig("vinyl", "level").to_f * (0.35 + 0.65 * vcs.to_f.clamp(0.0, 1.0))
+  crackle = @rig.dig("vinyl", "crackle").to_f.clamp(0.0, 1.0)
+  @gain[:vinyl] = level
+  [@buses[:vinyl].l, @buses[:vinyl].r].each { |channel| vinyl_channel!(channel, crackle) }
+end
+
+# Noise bed plus high-passed crackle spikes, written in place.
+def vinyl_channel!(channel, crackle)
+  off = @rng.rand(NOISE.length / 2)
+  n = channel.length
+  lp = 0.0
+  hp = 0.0
+  coef = Math.exp(-2.0 * Math::PI * 6200.0 / SAMPLE_RATE)
+  hp_coef = Math.exp(-2.0 * Math::PI * 200.0 / SAMPLE_RATE)
+  next_spike = 2205 + @rng.rand(30_000)
+  i = 0
+  while i < n
+    lp += (NOISE[(i + off) % NOISE.length] - lp) * (1.0 - coef)
+    s = lp * 0.6
+    if i >= next_spike
+      spike = NOISE[(i * 5 + off) % NOISE.length] * (0.35 + 0.4 * @rng.rand) * (0.5 + crackle)
+      hp += (spike - hp) * (1.0 - hp_coef)
+      s += spike - hp
+      next_spike = i + ((1100 + @rng.rand(34_000)) * (1.15 - 0.6 * crackle)).to_i
     end
+    channel[i] = s
+    i += 1
+  end
+  channel
+end
 
     # Dub delay on a send: tempo-synced, low-passed in the loop, feedback.
     def apply_delay(send_bus, into, time_div, feedback, lowpass, throw_prob, rng)
@@ -2703,47 +2711,60 @@ module Dilla
       end
     end
 
-    # Small plate: two combs and one allpass per channel on a send.
+# Freeverb-shaped plate: eight damped combs and four allpasses per channel.
+# Two combs and one allpass ring at fixed frequencies, which is the grain
+# that makes a small room read as a box rather than a space.
+    COMB_TUNING = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617].freeze
+    ALLPASS_TUNING = [556, 441, 341, 225].freeze
+    REVERB_SPREAD = 23
+
     def apply_reverb(send_bus, into, size, level)
       b = @buses.fetch(send_bus)
       d = @buses.fetch(into)
-      combs, combs_r, ap, ap_r, fb = reverb_networks(size)
+      combs, combs_r, aps, aps_r, fb = reverb_networks(size)
       i = 0
       n = d.l.length
       while i < n
         s = (b.l[i] + b.r[i]) * 0.5
-        l = comb_bank_sum(combs, s, fb) * 0.22
-        r = comb_bank_sum(combs_r, s, fb) * 0.22
-        l = allpass_step(ap, l)
-        r = allpass_step(ap_r, r)
+        l = comb_bank_sum(combs, s, fb) * 0.45
+        r = comb_bank_sum(combs_r, s, fb) * 0.45
+        aps.each { |ap| l = allpass_step(ap, l) }
+        aps_r.each { |ap| r = allpass_step(ap, r) }
         d.l[i] += l * level
         d.r[i] += r * level
         advance_delay_indices!(combs)
         advance_delay_indices!(combs_r)
-        ap[:idx] += 1; ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
-        ap_r[:idx] += 1; ap_r[:idx] = 0 if ap_r[:idx] >= ap_r[:buf].length
+        advance_allpass_indices!(aps)
+        advance_allpass_indices!(aps_r)
         i += 1
       end
     end
 
     def reverb_networks(size)
-      sizes = [1116, 1397].map { |s| (s * (0.6 + size)).to_i }
-      ap_size = (331 * (0.6 + size)).to_i
-      combs = sizes.map { |s| { buf: Array.new(s, 0.0), idx: 0 } }
-      combs_r = sizes.map { |s| { buf: Array.new((s * 1.013).to_i, 0.0), idx: 0 } }
-      ap = { buf: Array.new(ap_size, 0.0), idx: 0 }
-      ap_r = { buf: Array.new(ap_size + 23, 0.0), idx: 0 }
-      [combs, combs_r, ap, ap_r, 0.62 + size * 0.3]
+      scale = 0.6 + size.to_f.clamp(0.0, 1.0)
+      combs = COMB_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
+      combs_r = COMB_TUNING.map { |t| { buf: Array.new(((t + REVERB_SPREAD) * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
+      aps = ALLPASS_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0 } }
+      aps_r = ALLPASS_TUNING.map { |t| { buf: Array.new(((t + REVERB_SPREAD) * scale).to_i, 0.0), idx: 0 } }
+      [combs, combs_r, aps, aps_r, 0.70 + size.to_f.clamp(0.0, 1.0) * 0.25]
     end
 
-    def comb_bank_sum(bank, s, fb)
+    def comb_bank_sum(bank, s, fb, damp = 0.25)
       sum = 0.0
-      bank.each_with_index do |c, _|
+      bank.each do |c|
         out = c[:buf][c[:idx]]
-        c[:buf][c[:idx]] = s + out * fb
+        c[:damp] = out * (1.0 - damp) + c[:damp] * damp
+        c[:buf][c[:idx]] = s + c[:damp] * fb
         sum += out
       end
-      sum
+      sum / bank.length
+    end
+
+    def advance_allpass_indices!(bank)
+      bank.each do |ap|
+        ap[:idx] += 1
+        ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
+      end
     end
 
     def allpass_step(state, input)
@@ -2956,6 +2977,72 @@ module Dilla
       mix
     end
 
+# Feed-forward peak limiter with two blocks of lookahead. The gain follows
+# the loudest sample in the coming window, so the reduction arrives before
+# the transient, and it is smoothed with a fast attack and a slow release so
+# the gain never steps. normalize! alone pins one sample to the ceiling and
+# leaves every other peak at whatever relationship it happened to have.
+def limit!(mix, ceiling: 0.94, lookahead_ms: 5.0, release_ms: 120.0)
+  n = mix.l.length
+  return mix if n.zero?
+
+  block = [(lookahead_ms / 1000.0 * SAMPLE_RATE).round, 1].max
+  bmax = block_peaks(mix, block)
+  attack = Math.exp(-1.0 / [block / 4.0, 1.0].max)
+  release = Math.exp(-1.0 / [(release_ms / 1000.0 * SAMPLE_RATE), 1.0].max)
+  gain = 1.0
+  i = 0
+  while i < n
+    b = i / block
+    window = b + 1 < bmax.length && bmax[b + 1] > bmax[b] ? bmax[b + 1] : bmax[b]
+    target = window > ceiling ? ceiling / window : 1.0
+    gain = target + (gain - target) * (target < gain ? attack : release)
+    mix.l[i] = (mix.l[i] * gain).clamp(-ceiling, ceiling)
+    mix.r[i] = (mix.r[i] * gain).clamp(-ceiling, ceiling)
+    i += 1
+  end
+  mix
+end
+
+# Peak per lookahead block. A sample reads its own block and the next one,
+# which is the lookahead the gain envelope follows.
+def block_peaks(mix, block)
+  peaks = Array.new((mix.l.length.to_f / block).ceil, 0.0)
+  i = 0
+  n = mix.l.length
+  while i < n
+    b = i / block
+    p = mix.l[i].abs
+    p = mix.r[i].abs if mix.r[i].abs > p
+    peaks[b] = p if p > peaks[b]
+    i += 1
+  end
+  peaks
+end
+
+    # Sample peak in dBFS. Linear interpolation cannot exceed the samples it
+    # joins, so this is not an inter-sample meter; a band-limited oversampler
+    # would be needed for that, and is queued rather than claimed.
+    def peak_db(mix)
+      peak = 0.0
+      n = mix.l.length
+      i = 0
+      while i < n - 1
+        [mix.l, mix.r].each do |ch|
+          a = ch[i]
+          d = ch[i + 1] - a
+          k = 0
+          while k < 4
+            v = (a + d * (k / 4.0)).abs
+            peak = v if v > peak
+            k += 1
+          end
+        end
+        i += 1
+      end
+      20.0 * Math.log10([peak, 1e-9].max)
+    end
+
     def fades!(mix, fade_in_s = 0.02, fade_out_s = 1.4)
       n = mix.l.length
       fi = (fade_in_s * SAMPLE_RATE).to_i
@@ -2994,12 +3081,23 @@ module Dilla
     end
 
     # Preserve the mono sum; change only the stereo difference.
-    def width!(mix, amount = 1.08)
-      return if amount == 1.0
+# Mid/side width. `mono_below` folds the side channel's low end to the
+# centre: a wide sub is a phase problem on every club system, and the ear
+# cannot localise it anyway.
+    def width!(mix, amount = 1.08, mono_below: 0.0)
+      cutoff = mono_below.to_f
+      return if amount == 1.0 && cutoff <= 0.0
 
+      coef = cutoff.positive? ? Math.exp(-2.0 * Math::PI * cutoff / SAMPLE_RATE) : 0.0
+      side_lp = 0.0
       mix.l.each_index do |i|
         mid = (mix.l[i] + mix.r[i]) * 0.5
-        side = (mix.l[i] - mix.r[i]) * 0.5 * amount
+        side = (mix.l[i] - mix.r[i]) * 0.5
+        if cutoff.positive?
+          side_lp += (side - side_lp) * (1.0 - coef)
+          side -= side_lp
+        end
+        side *= amount
         mix.l[i] = mid + side
         mix.r[i] = mid - side
       end
@@ -3676,7 +3774,7 @@ module Dilla
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
-    Master.width!(mix, tone.fetch("width", 1.08))
+    Master.width!(mix, tone.fetch("width", 1.08), mono_below: 110.0)
     Master.air!(mix, tone.fetch("air_db", 2.2))
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
@@ -3685,6 +3783,7 @@ module Dilla
     Master.normalize!(mix)
     Master.fades!(mix)
     lufs = Master.steer_to_reference!(mix, reference: tone.fetch("reference_lufs", -9.5))
+    Master.limit!(mix, ceiling: 0.94)
     [mix, lufs]
   end
 
@@ -5064,11 +5163,16 @@ module Dilla
   end
 
   def concrete_master_chain!(mixer, events)
-    duck = mixer.sidechain_curve!(events, 0.62, 140)
+    # A sixteenth at this tempo, not a fixed 140 ms: the duck breathes with
+    # the groove instead of against it.
+    release_ms = (60.0 / mixer.bpm / 4.0 * 1000.0).round.clamp(90, 260)
+    duck = mixer.sidechain_curve!(events, 0.62, release_ms)
     %i[sub bass].each { |bus| mixer.duck!(bus, duck) }
     mix = mixer.mixdown
     Master.dc_block!(mix)
+    Master.width!(mix, 1.08, mono_below: 110.0)
     Master.normalize!(mix)
+    Master.limit!(mix, ceiling: 0.94)
     Master.fades!(mix)
     mix
   end
@@ -5180,7 +5284,9 @@ module Dilla
     Master.warmth!(mix, 0.12)
     Master.saturate!(mix, 1.12, knee: 0.70)
     Sonitex.apply!(mix, "subtle", 1, rng)
+    Master.width!(mix, 1.08, mono_below: 110.0)
     Master.normalize!(mix)
+    Master.limit!(mix, ceiling: 0.94)
     Master.fades!(mix)
     mix
   end
