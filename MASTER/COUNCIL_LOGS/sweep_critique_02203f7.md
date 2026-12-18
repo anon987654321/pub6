@@ -48,11 +48,11 @@ Three of those leads died on measurement.
 
 What survives from those waves is the one-file namespace test, the five-engine question in brgen, and the 66 Markdown files.
 
-It was weaker than the tree allows on one point. It proposed pruning screenshots "whose route no longer exists" and expected 5 to 8 MB. I checked every one of the 247 names against `RAILS/test/**/*.rb`, `MASTER/**/*.rb`, `RAILS/TODO.md` and `MASTER/TODO.md`: none is referenced. Either the capture lane writes them for a reader outside the repository, or they are 13.6 MB of orphaned evidence. That is a question for the operator, not a licence to delete.
+It was right about the screenshots and I was wrong. My reference grep found none of the 247 names in any test or TODO, and I called them 13.6 MB of orphaned evidence. The owner is `MASTER/tools/rails/operator/capture.rb`: it crawls each app's public GET routes and photographs every route shape, and `test_rails_capture.rb` asserts how the lane marks stale and duplicate files. The names are never written down, because the lane globs the directory. So the set has a reader, the only honest pruning lever is a fresh capture diff, and no screenshot leaves without that run. The open question is withdrawn.
 
 ## Seats
 
-**Architect.** The tree is one product split five ways, and the split is sound: MASTER owns law and tooling, RAILS owns applications, the other three own their domains. The structural debt is not the five roots; it is depth inside them. OPENBSD/mirror is a vendored root filesystem of 69 files at 260 KB whose paths reach six segments, and it produces most of the 10-level maximum. Flatten it to `OPENBSD/etc` and `OPENBSD/rc.d`; the deploy scripts that read those paths must change in the same commit. Second lead: 240 thin leaf directories out of 459. A directory holding one file is a namespace that has not earned a name, unless it is a fixture or an intentional empty namespace.
+**Architect.** The tree is one product split five ways, and the split is sound: MASTER owns law and tooling, RAILS owns applications, the other three own their domains. The structural debt is not the five roots; it is depth inside them. OPENBSD/mirror is a vendored root filesystem of 69 files at 260 KB whose paths reach six segments, and it produces most of the 10-level maximum. The flattening I first proposed does not survive: the mirror path is the deployment destination and five tools pin it, so the depth is the specification. What remains is the one-file namespace test. Second lead: 240 thin leaf directories out of 459. A directory holding one file is a namespace that has not earned a name, unless it is a fixture or an intentional empty namespace.
 
 **Maintainer.** The five agent projections are correct as generated artifacts, and they are also 1,072 lines that drift the moment nobody verifies them. `agent-contracts --check` proves them today because I ran it. Nothing runs it on push. That is the same defect as every other gate in this repository: the checks exist, the enforcement does not.
 
@@ -82,7 +82,7 @@ solve5: keep the 5 projections only while agent-contracts --check runs somewhere
 - Accept as proposals: solve1, solve3, solve5.
 - Withdrawn: solve2, on the evidence in "Tested and refused at this head".
 - Accept with operator consent: solve0. I will not untrack personal media on my own judgement, and I will not delete it to hit a target.
-- Open question, not a repair: whether the 247 screenshots have a reader outside the repository.
+- Answered: the capture lane reads the 247 screenshots; prune only through a fresh capture diff.
 - Refused: executing the reorganisation in one pass. The withdrawn proposal said the same, and PRESERVE_FIRST requires per-target manifests and before and after checks.
 - Refused: rewriting history to shrink the pack. That is a separate decision with a separate blast radius.
 
