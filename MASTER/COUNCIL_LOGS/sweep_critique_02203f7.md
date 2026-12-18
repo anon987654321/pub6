@@ -38,6 +38,16 @@ The rest held: demo_media 10.1 MB, BIZ PDFs 2.9 MB, 15 `.keep` files, 247 screen
 
 Leads from its later waves, measured at 02203f7: 8 font files at 2.3 MB, two of them Nerd Font cuts of 1.0 MB each; 15 `.keep` files; 66 Markdown files at 1.0 MB; `RAILS/brgen/engines` at 574 files and 4.7 MB across five engines; `MASTER/lib/master/council_report.rb` at 354 lines.
 
+## Tested and refused at this head
+
+Three of those leads died on measurement.
+
+- Flattening `OPENBSD/mirror` would break five pinned readers. `MASTER/tools/openbsd/static_dns.rb` names three paths, and `readiness.rb`, `cutover.rb` and `mirror.rb` resolve `OPENBSD/mirror#{path}` against a git tree. The mirror path is the deployment destination, so its depth is the specification, not debt. `solve2` is withdrawn.
+- The 15 `.keep` files each sit alone in their directory. Nothing to clean, and each keeps an empty log, storage or queue namespace alive.
+- `JetBrainsMonoNerdFont-Bold.woff2` at 1003K is declared at weight 700 in `_fonts.scss` and copied by `build_all_css.rb`. It is used. The legacy `lg.ttf` and `lg.woff` total 9.5K, too small to buy anything.
+
+What survives from those waves is the one-file namespace test, the five-engine question in brgen, and the 66 Markdown files.
+
 It was weaker than the tree allows on one point. It proposed pruning screenshots "whose route no longer exists" and expected 5 to 8 MB. I checked every one of the 247 names against `RAILS/test/**/*.rb`, `MASTER/**/*.rb`, `RAILS/TODO.md` and `MASTER/TODO.md`: none is referenced. Either the capture lane writes them for a reader outside the repository, or they are 13.6 MB of orphaned evidence. That is a question for the operator, not a licence to delete.
 
 ## Seats
@@ -69,7 +79,8 @@ solve5: keep the 5 projections only while agent-contracts --check runs somewhere
 
 ## Disposition
 
-- Accept as proposals: solve1, solve2, solve3, solve5.
+- Accept as proposals: solve1, solve3, solve5.
+- Withdrawn: solve2, on the evidence in "Tested and refused at this head".
 - Accept with operator consent: solve0. I will not untrack personal media on my own judgement, and I will not delete it to hit a target.
 - Open question, not a repair: whether the 247 screenshots have a reader outside the repository.
 - Refused: executing the reorganisation in one pass. The withdrawn proposal said the same, and PRESERVE_FIRST requires per-target manifests and before and after checks.
