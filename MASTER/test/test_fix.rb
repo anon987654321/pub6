@@ -54,6 +54,17 @@ class TestFix < Minitest::Test
     Master::Ledger.new(dir: File.join(state, "repair", current), resume: true)
   end
 
+  def test_typographic_review_covers_rails_and_standalone_markup
+    paths = %w[RAILS/amber/app/views/layouts/application.html.erb BIZ/letter.html RAILS/amber/app/assets/stylesheets/application.css]
+    assert_equal paths, Master::Perception.targets(paths)
+    assert Master::Perception.rails_ui?(paths.first)
+    %w[BRINGHURST OPTICAL_TYPESETTING TYPE_SYSTEM_FIT EDITORIAL_GRID].each do |law|
+      assert_includes Master::Fix::EXHAUSTIVE, law
+    end
+    assert_includes Master::Fix::EXHAUSTIVE, "missing rendered evidence is INCONCLUSIVE"
+    assert Master::Perception::SCREEN_ROLES.any? { |role| role.include?("typographic colour") }
+  end
+
   def test_noncosmetic_source_change_invalidates_route_capture
     repair = fix
     captured = repair.instance_variable_get(:@captured)
