@@ -10,7 +10,7 @@ module Master
   # receipt for it, repeat until the model answers without a call.
   class Agent
     DEFAULT_MAX_STEPS = 40
-    FIX_MAX_STEPS = 80
+    FIX_MAX_STEPS = 160
     REPEATED_FAILURE_LIMIT = 3
     LAW_LOOKUP = Tools.spec("law", "Retrieve one complete governing law from the current canonical snapshot. Read-only.", [:id], id: "Exact UPPER_SNAKE law ID from the index").freeze
     COUNCIL = Tools.spec("council", "Generate 12 proposals and reciprocal ballots, or review a synthesis of the latest council's proposals. Read-only.", [:task],

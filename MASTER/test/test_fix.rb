@@ -439,8 +439,11 @@ class TestFix < Minitest::Test
       local_dependencies: paths.drop(5).map { |path| [path, paths.first] }
     })
     scopes = runner.send(:repair_scopes, paths)
-    assert_includes scopes.map(&:sort), paths.take(5).sort
+    # The cycle stays whole while it fits in one write scope; nothing is dropped
+    # or duplicated when the budget is larger than the evidence.
+    assert(scopes.any? { |group| (paths.take(5) - group).empty? })
     assert_equal paths.sort, scopes.flatten.sort
+    assert_equal paths.sort, scopes.flatten.uniq.sort
     assert scopes.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
   end
 
@@ -585,7 +588,7 @@ class TestFix < Minitest::Test
 
   def test_product_mission_scopes_are_normalized_and_ordered
     product_tree_fixture
-    assert_equal [["MASTER"]], Master::Fix.mission_scopes(@dir, [])
+    assert_equal Master::Fix::TREES.map { |tree| [tree] }, Master::Fix.mission_scopes(@dir, [])
     assert_equal Master::Fix::TREES.map { |tree| [tree] }, Master::Fix.mission_scopes(@dir, ["all"])
     assert_equal [["RAILS/unit.rb", "RAILS"], ["OPENBSD"]], Master::Fix.mission_scopes(@dir,
       ["RAILS/../RAILS/unit.rb", "OPENBSD", "./RAILS", "OPENBSD"])
@@ -607,10 +610,15 @@ class TestFix < Minitest::Test
     assert_equal "STUDIO", fix.send(:discovery_root, ["STUDIO/unit.rb"])
   end
 
-  def test_bare_product_fix_ignores_other_tree_changes
+  # Bare fix now owns every tree, one mission each. A named tree still keeps a
+  # run narrow, and a narrow run leaves another tree's work untouched.
+  def test_bare_product_fix_owns_every_tree_and_a_named_tree_stays_narrow
     product_tree_fixture
     File.write(File.join(@dir, "RAILS/unit.rb"), "x = 2\n")
-    fix.run
+
+    assert_equal Master::Fix::TREES.map { |tree| [tree] }, Master::Fix.mission_scopes(@dir, [])
+
+    fix.run(["MASTER"])
     assert_includes @log.lines, "fix0: scope 2 files from arguments"
     assert_equal "x = 2\n", File.read(File.join(@dir, "RAILS/unit.rb"))
     assert_empty @ledger.writes

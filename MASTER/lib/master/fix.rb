@@ -14,8 +14,11 @@ module Master
     Paused = Class.new(StandardError)
     ScopeError = Class.new(ArgumentError)
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
-    DEFAULT_MAX_PASSES = 32
-    MAX_SCOPE_FILES = 8
+    # Aggression is budget, not permission: more passes and more files per
+    # pass, so a run covers a tree instead of sampling it. Evidence rules are
+    # unchanged; a bigger budget can only find more work, never admit more.
+    DEFAULT_MAX_PASSES = 64
+    MAX_SCOPE_FILES = 16
     CORE_PATHS = %w[
       MASTER
       constitution.yml
@@ -298,7 +301,9 @@ module Master
       root = File.realpath(root)
       return [paths] unless product_layout?(root)
 
-      return [["MASTER"]] if paths.empty?
+      # Bare fix repairs every tree, each as its own mission. Naming a tree
+      # still narrows the run; naming nothing no longer means MASTER only.
+      return TREES.map { |tree| [tree] } if paths.empty?
       return TREES.map { |tree| [tree] } if paths == ["all"]
 
       normalized = paths.map do |path|

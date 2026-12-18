@@ -42,6 +42,21 @@ module Master
     RELAY_DEADLINE = 3600
     RosterDeadline = Class.new(StandardError)
 
+    # Seated on every run. Ten seats cover prose, type, colour, data,
+    # interaction, access, information and systems; three producers cover
+    # reuse, layering and timing. The remaining researched seats wait to be
+    # named, because sixty-five voices on every task is noise, not counsel.
+    BENCH = ["William Strunk Jr.", "E. B. White", "Robert Bringhurst", "Josef Albers",
+             "Edward Tufte", "Don Norman", "Steve Krug", "W3C WCAG", "Claude Shannon",
+             "Donella Meadows", "J Dilla Theorist", "Flying Lotus Production Lens",
+             "Madlib Production Lens"].freeze
+
+    # MASTER_COUNCIL_BENCH=all seats every researched source, for the review
+    # that wants the whole shelf rather than the working set.
+    def bench
+      ENV["MASTER_COUNCIL_BENCH"] == "all" ? DEFAULT_PERSONAS.keys : BENCH
+    end
+
     def repair_personas(task)
       core = %w[Architect Security Skeptic]
       domain = case task
@@ -68,7 +83,8 @@ module Master
                else
                  ["QA Engineer", "Maintainer", "Pragmatist"]
                end
-      (core + domain + DEFAULT_PERSONAS.keys).uniq
+      (core + domain + bench).uniq
+
     end
 
     # Personas advise; the existing independent ballots own admission.

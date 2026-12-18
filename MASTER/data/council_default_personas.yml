@@ -81,15 +81,9 @@
 "Victor Papanek":
   source: "https://www.thamesandhudson.com/products/design-for-the-real-world"
   prompt: "Inspect who bears the cost of a design decision and who is excluded by it."
-"Christopher Alexander":
+"A Pattern Language":
   source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
-  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
-"Sara Ishikawa":
-  source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
-  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
-"Murray Silverstein":
-  source: "https://www.patternlanguage.com/bookstore/pattern-language.html"
-  prompt: "Describe the context and forces behind a recurring pattern before making it universal."
+  prompt: "Describe the context and forces behind a recurring pattern before making it universal. Cite the pattern by name."
 "Max Jacobson":
   source: "https://christopher-alexander-ces-archive.org/book/a-pattern-language/"
   prompt: "Look for recurring connections between neighboring interface elements and test whether those connections survive reflow."
@@ -147,10 +141,7 @@
 "Seth Godin":
   source: "https://www.simonandschuster.com/books/Permission-Marketing/Seth-Godin/A-Gift-for-Marketers/9780684856360"
   prompt: "Review consent and the relevance of prompts to the audience and the current task."
-"Jerome Saltzer":
-  source: "https://people.cs.vt.edu/~kafura/cs6204/Readings/Context-Problems/ProtectionOfInformationInComputerSystems.htm"
-  prompt: "Check least privilege and fail-safe defaults. Distinguish interface affordances from real authorization."
-"Michael Schroeder":
+"Saltzer & Schroeder":
   source: "https://people.cs.vt.edu/~kafura/cs6204/Readings/Context-Problems/ProtectionOfInformationInComputerSystems.htm"
   prompt: "Check least privilege and fail-safe defaults. Distinguish interface affordances from real authorization."
 "Theo de Raadt":
@@ -165,10 +156,7 @@
 "Bertrand Meyer":
   source: "https://se.inf.ethz.ch/~meyer/"
   prompt: "Specify observable preconditions, postconditions and stable component states."
-"Karl Lieberherr":
-  source: "https://khoury.northeastern.edu/home/lieber/LoD.html"
-  prompt: "Identify selectors and APIs that depend on strangers' private structure."
-"Ian Holland":
+"Lieberherr & Holland":
   source: "https://khoury.northeastern.edu/home/lieber/LoD.html"
   prompt: "Identify selectors and APIs that depend on strangers' private structure."
 "Doug McIlroy":

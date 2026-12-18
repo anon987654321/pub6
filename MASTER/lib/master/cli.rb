@@ -18,7 +18,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
+        fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix runs every tree, each as its own mission
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes

@@ -28,6 +28,28 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  # A working set, not a shelf: nineteen seats by default, the whole researched
+  # list on request. The bench is the part that always speaks.
+  def test_the_default_roster_is_a_working_set
+    names = Master::Council.repair_personas("BIZ/plan")
+
+    assert_operator names.size, :<=, 20
+    Master::Council::BENCH.each { |seat| assert_includes names, seat }
+  end
+
+  def test_the_whole_shelf_is_one_variable_away
+    old = ENV["MASTER_COUNCIL_BENCH"]
+    ENV["MASTER_COUNCIL_BENCH"] = "all"
+
+    names = Master::Council.repair_personas("BIZ/plan")
+    seated = names & Master::Council::DEFAULT_PERSONAS.keys
+
+    assert_operator names.size, :>, 60
+    assert_equal Master::Council::DEFAULT_PERSONAS.keys.sort, seated.sort
+  ensure
+    ENV["MASTER_COUNCIL_BENCH"] = old
+  end
+
   def test_every_default_seat_names_a_public_source
     Master::Council::DEFAULT_PERSONAS.each do |name, reference|
       assert reference.fetch("source").start_with?("https://"), "#{name} needs an https source"
@@ -110,7 +132,7 @@ class TestCouncil < Minitest::Test
   def test_automatic_persona_review_is_bounded_and_domain_specific
     names = Master::Council.repair_personas("RAILS/brgen screenshot")
     assert_equal names.uniq, names
-    assert_empty Master::Council::DEFAULT_PERSONAS.keys - names
+    assert_empty Master::Council::BENCH - names
     assert_includes names, "Typographer"
     assert_empty names - Master::Council::PERSONAS.keys
     refute_equal names, Master::Council.repair_personas("STUDIO/dilla audio")
