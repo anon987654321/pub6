@@ -159,3 +159,28 @@ bypass actor, so the pull-request route that MAIN_PUBLICATION_AUTHORITY prescrib
 cannot be taken here: only `main` accepts a push. The operator's PAT authorizes
 that push for this session, and the change it carries was written and measured by
 the operator, not by the relay model, whose only write attempt was refused.
+
+## Pass 6, 2026-12-18, the duplicate metrics are not defects
+
+The admitted architecture reports 62 identical groups, 98 excess paths and 62
+method clones over RAILS. Every group was enumerated and read. They divide into
+three kinds and none is a repair target:
+
+Per-app configuration and migrations. `.rubocop.yml`, `bin/rake`, `bin/ci`,
+`config/storage.yml`, `config/cache.yml` and each app's own migration history are
+owned by that app's deploy root. brgen, amber and bsdports deploy separately, so
+sharing one file would couple their releases and break PRESERVE_FIRST.
+
+Visitor-visible capture artefacts. `MASTER/tools/rails/operator/capture.rb` crawls
+public GET links from the domain root as a visitor. Three authenticated bsdports
+routes therefore photograph the sign-in gate, byte for byte, and the read of
+`screenshot_bsdports_account.png` shows "Logg inn for å fortsette". The identity
+is the capture working as designed, not stale evidence, and deleting those files
+would remove the record that a visitor meets a gate there.
+
+Real duplication, repaired. The three service tests copied `with_env`; that
+extraction is pass 5.
+
+Nine identical screenshot groups, eleven cross-app groups and fifty-one same-app
+groups are accounted for above. A future session that sees the same counts should
+read this entry before deleting anything.

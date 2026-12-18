@@ -429,14 +429,17 @@ runtime and no ferrum, this sequence reached a green suite:
 
 ```console
 $ sudo apt-get install -y ruby ruby-minitest rake ruby-nokogiri ruby-webrick \
-    ruby-dev build-essential libssl-dev zsh ksh libvips42
+    ruby-dev build-essential libssl-dev libyaml-dev zlib1g-dev libffi-dev \
+    libreadline-dev zsh ksh libvips42
 $ sudo gem install --no-document ferrum sass-embedded ruby-vips
 $ ruby -v
 ruby 3.3.14 (2026-11-19 revision f4c37f481b) [x86_64-linux-gnu]
 ```
 
-`rake test` then reports 1,206 runs, 14,797 assertions, 0 failures, 0 errors, 0
-skips, measured 2026-12-18. Three attributions were proved by removing the
+`rake test` then reports 1,206 runs, 0 failures, 0 errors, 0 skips, measured
+2026-12-18 under both 3.3.14 and 3.4.13. The assertion count follows what the host
+provides: 14,797 on the pinned-lane tools alone, 14,848 once ferrum, vips and
+sass-embedded are all present. Three attributions were proved by removing the
 package and rerunning the file: without `zsh`, `test_tools.rb` fails 4 of 40 and
 `test_tool_gates.rb` fails 1 of 24 on the shell the tool contract names; without
 `libvips42`, `test_rails_capture.rb` raises `Could not open library 'vips.so.42'`
@@ -451,6 +454,11 @@ targets Ruby 3.4 and `rails_stack_contract_test.rb` refuses a runner older than
 its target, which is why the pin moved to 3.4.13. Under a user-space 3.4.13 the
 same 145 contract files run 722 tests with 0 red and no inconclusive, measured
 2026-12-18; under 3.3.14 that one file reports INCONCLUSIVE instead.
+
+Building that 3.4 from source needs `libssl-dev` and `libyaml-dev` too, not just
+`build-essential`. Measured 2026-12-18: a build without them compiles and
+installs, then `gem` stops at "OpenSSL is not available" and `require "psych"`
+fails, so the contracts cannot start.
 
 Two host facts the suite now states instead of flaking on. `Master::ParserBinding`
 probes CSS translation at load and `test_parser_binding.rb` fails when it is
