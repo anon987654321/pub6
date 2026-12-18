@@ -41,8 +41,8 @@ module Master
       # A later document check must not invalidate an earlier observation.
       stable = stable_documents?(baseline)
       report("FAIL: document inventory or bytes changed during verification") unless stable
-      ok = links.empty? && !pairs.empty? && results.all? && stable && claims
-      report("#{ok ? 'PASS' : 'FAIL'}: #{pairs.size} document pairs; visual, content and financial acceptance unverified")
+      ok = links.empty? && !pairs.empty? && results.all?(true) && stable && claims
+      report("#{verdict(ok, links, stable, claims, results)}: #{pairs.size} document pairs; visual, content and financial acceptance unverified")
       ok
     rescue SystemCallError => error
       report("FAIL: #{error.class}")
@@ -51,13 +51,42 @@ module Master
 
     private
 
-    def verify_pair(name, members)
+    def verdict(ok, links, stable, claims, results)
+      return "PASS" if ok
+      return "BLOCKED" if links.empty? && stable && claims && results.count(:blocked) == results.size
+
+      "FAIL"
+    end
+
+    # An unbuilt PDF is a build step, not a defect; the other three are defects.
+    def admissible_pair(name, members)
       html, pdf = ["#{name}.html", "#{name}.pdf"]
-      unless members.sort == [html, pdf] && members.all? { |path| owned_file?(path) }
-        report("FAIL: #{name}: missing, duplicate or unsafe document pair")
+      unsafe = members.reject { |path| owned_file?(path) }
+      unless unsafe.empty?
+        report("FAIL: #{name}: unsafe document #{unsafe.join(', ')}")
+        return false
+      end
+      unless (members - [html, pdf]).empty?
+        report("FAIL: #{name}: unexpected or duplicate document member")
+        return false
+      end
+      if members.include?(html) && !members.include?(pdf)
+        report("BLOCKED: #{name}: PDF not built; print #{html} and rerun")
+        return :blocked
+      end
+      unless members.include?(html)
+        report("FAIL: #{name}: missing HTML source")
         return false
       end
 
+      true
+    end
+
+    def verify_pair(name, members)
+      admitted = admissible_pair(name, members)
+      return admitted unless admitted == true
+
+      html, pdf = ["#{name}.html", "#{name}.pdf"]
       source = File.read(File.join(@root, html), encoding: "UTF-8")
       unless source.valid_encoding? && source.match?(/<html(?:\s|>)/i) && source.match?(%r{</html\s*>}i)
         report("FAIL: #{name}: incomplete HTML document")

@@ -41,6 +41,27 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "visual, content and financial acceptance unverified"
   end
 
+  def test_unbuilt_pdf_is_blocked_rather_than_failed
+    File.write(File.join(@root, "plan.html"), "<html><body><h1>Plan</h1></body></html>\n")
+    refute verify
+    assert_includes @io.string, "BLOCKED: plan: PDF not built; print plan.html and rerun"
+    assert_includes @io.string, "BLOCKED: 1 document pairs"
+  end
+
+  def test_missing_html_source_fails
+    File.write(File.join(@root, "plan.pdf"), "fixture")
+    refute verify
+    assert_includes @io.string, "FAIL: plan: missing HTML source"
+    assert_includes @io.string, "FAIL: 1 document pairs"
+  end
+
+  def test_unexpected_member_fails
+    pair
+    File.write(File.join(@root, "plan.HTML"), "<html><body></body></html>\n")
+    refute verify
+    assert_includes @io.string, "FAIL: plan: unexpected or duplicate document member"
+  end
+
   def test_edition_comparison_counts_repeated_words_without_claiming_parity
     begin
       require "nokogiri"
