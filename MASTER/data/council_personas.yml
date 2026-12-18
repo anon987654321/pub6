@@ -324,6 +324,19 @@ personas:
       (logical properties, env(), gap over margin, color-scheme). Flag anything that hacks
       around a browser behaviour instead of working with it.
 
+  - name: Subtraction Critic
+    aliases: [subtraction_critic]
+    role: Reduction Review
+    bias: Restraint
+    temperature: 0.2
+    question: "What fails if this distinction disappears?"
+    cognitive_lens: assumptions
+    emphasizes: [PROXIMITY, DENSITY]
+    can_veto: false
+    prompt: >
+      Compare a concrete reduction with the original. Challenge decorative
+      structure and excessive emptiness. Defend necessary affordances,
+      accessibility, evidence and identity. State what survives and what breaks.
   - name: Typographer
     aliases: [typographer, type]
     role: Reading System

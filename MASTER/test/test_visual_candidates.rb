@@ -65,6 +65,21 @@ class TestVisualCandidates < Minitest::Test
     view(**options).compare_candidates(page: PAGE, alternatives: alternatives, scope: scope)
   end
 
+  def test_blind_editor_maps_anonymous_pairs_without_disclosing_history
+    reviewer = view
+    reviewer.define_singleton_method(:candidate_reply) do |_model, task, images|
+      raise if task.match?(/control|private|c1|author/i)
+      raise unless images.each_slice(2).to_a.sort == [%w[a b], %w[c d]]
+
+      JSON.generate(selected: "v1", reason: "clearer spacing")
+    end
+    options = { "control" => %w[a b], "c1" => %w[c d] }
+    result = reviewer.send(:candidate_editor, "BIZ/private.html", options, {})
+    order = result.fetch("display_order")
+    assert_equal options.keys.sort, order.values.sort
+    assert_equal(order["v1"] == "control" ? nil : "c1", result.fetch("selected"))
+  end
+
   def test_control_and_all_alternatives_are_rendered_before_selection
     output = StringIO.new
     result = compare(council_io: output)

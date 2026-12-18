@@ -280,6 +280,18 @@ method:
     .github, .cursor and .githooks for native integration, not project tooling
     or hidden project trees.
 
+  SUBTRACTION_CHALLENGE: >-
+    Challenge each distinction. Show a reduced alternative and name any lost
+    meaning, access, capability or identity. Adopt the reduction if equally
+    effective. Preserve useful redundancy and explicit operator choices.
+  AESTHETIC_CONVERGENCE: >-
+    For consequential redesign compare the original with preservation,
+    subtraction and recomposition candidates under identical conditions.
+    Record reference, semantic, functional, perceptual and editorial evidence.
+    Collect independent judgments before discussion. Conceal authorship and
+    revision order. Prefer the simpler equally effective result. Stop at verified
+    convergence when further edits harm the work or exchange preferences.
+    Unresolved defects yield FAIL and missing proof yields INCONCLUSIVE.
   SUBTRACTION_FIRST: >-
     Before adding, try deletion, consolidation and reuse. When meaning, capability, accessibility and deliberate identity survive equally well, choose the solution with fewer elements, distinctions and demands on attention.
 
@@ -740,6 +752,18 @@ craft_sources:
     elements_typographic_style:
       work: "Robert Bringhurst, The Elements of Typographic Style"
       laws: [BRINGHURST, MEASURE, RHYTHM, SCALE, OPTICAL_TYPESETTING, TYPE_SYSTEM_FIT]
+    transparent_type:
+      work: "Beatrice Warde, The Crystal Goblet"
+      laws: [TYPOGRAPHIC_TRANSPARENCY, TYPOGRAPHIC_ECONOMY]
+    legal_typography:
+      work: "Matthew Butterick, Typography for Lawyers"
+      laws: [AUTHORITATIVE_CORRESPONDENCE, DOCUMENT_IDENTITY, DOCUMENT_ACCEPTANCE]
+    tea:
+      work: "Kakuzō Okakura, The Book of Tea"
+      laws: [ZEN_RESTRAINT, MA, SUBTRACTION_CHALLENGE]
+    shadows:
+      work: "Jun’ichirō Tanizaki, In Praise of Shadows"
+      laws: [MATERIAL_AND_SPACE, ZEN_RESTRAINT, COLOR_RELATIONSHIPS]
     typographic_craft:
       work: "Jost Hochuli, Detail in Typography; Jan Tschichold, The Form of the Book; Emil Ruder, Typography; Richard Hendel, On Book Design; Gerrit Noordzij, The Stroke; Adrian Frutiger, Signs and Symbols; Eric Gill, An Essay on Typography; Wolfgang Weingart, My Way to Typography; Hermann Zapf, About Alphabets"
       laws: [BRINGHURST, OPTICAL_TYPESETTING, TYPE_SYSTEM_FIT, EDITORIAL_GRID, RHYTHM]

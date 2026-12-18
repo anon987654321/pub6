@@ -448,3 +448,9 @@ AUTHORITATIVE_CORRESPONDENCE:
 DOCUMENT_ACCEPTANCE:
   types: [semantic, perceptual]
   criterion: "Reject concrete defects in hierarchy, spacing, legibility, reference fidelity or print output."
+SUBTRACTION_CHALLENGE:
+  types: [semantic, mechanical]
+  criterion: "Compare a reduction and record the capability or meaning lost by each disputed deletion."
+AESTHETIC_CONVERGENCE:
+  types: [semantic, perceptual, mechanical]
+  criterion: "Retain blind comparisons, preservation checks, rendered reference differences and the stopping reason."

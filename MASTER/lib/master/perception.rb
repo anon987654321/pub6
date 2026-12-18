@@ -141,6 +141,16 @@ module Master
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
       reviews = pages.to_h { |page| [page, review(page)] }
+      # Only compare specimens already admitted to the same review.
+      specimens = pages.grep(%r{\ABIZ/__templates/})
+      (pages - specimens).select { |path| document_page?(path) }.each do |path|
+        references = specimens.to_h do |name|
+          specimen = reviews.fetch(name)
+          [name, { digest: specimen[:source_sha256], status: specimen[:status],
+                   viewports: specimen.fetch(:views).map { |view| view.slice(:viewport, :sha256) } }]
+        end
+        reviews[path] = reviews.fetch(path).merge(reference_specimens: references)
+      end
       targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
       RAILS_HOME_TESTS.each_key do |app|
         scope = targets.select { |path| self.class.rails_ui?(path) && path.start_with?("#{app}/", "RAILS/__shared/") }
@@ -305,7 +315,8 @@ module Master
       reviews = capture_views(page, files)
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
 
-      status = complete ? visual_status(reviews) : "INCONCLUSIVE"
+      status = visual_status(reviews)
+      status = "INCONCLUSIVE" unless complete || (document_page?(page) && status == "FAIL")
       evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
       evidence[:reason] = @engine == "obscura" ? "experimental renderer: independent browser acceptance required" : "render dependencies not established" unless complete
       receipt = @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
@@ -323,8 +334,104 @@ module Master
     def capture_views(page, files)
       Dir.mktmpdir("master-view-") do |dir|
         files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
-        VIEWPORTS.map { |width, height| capture_review(dir, page, width, height) }
+        VIEWPORTS.map do |width, height|
+          review = capture_review(dir, page, width, height)
+          next review unless document_page?(page)
+
+          metrics = document_metrics(dir, files.fetch(page), width, height)
+          review[:status] = "INCONCLUSIVE" if metrics[:gap] && review[:status] == "PASS"
+          review.merge(typography: metrics)
+        end
       end
+    end
+
+    # Measure a passive copy. Never execute document scripts or log the text.
+    # CSS stacks and loaded faces cannot establish the font used for each glyph.
+    DOCUMENT_PROBE = <<~'JS'.freeze
+      const frame = document.querySelector("iframe");
+      frame.onload = async () => {
+        const doc = frame.contentDocument;
+        await doc.fonts.ready;
+        const elements = [...doc.body.querySelectorAll("*")];
+        if (elements.length > 2000 || doc.body.textContent.length > 16000) return;
+        const fonts = new Set(), sizes = new Set(), weights = new Set(), axes = new Set();
+        const blocks = [];
+        let boundaries = 0, bottom;
+        for (const element of elements) {
+          const box = element.getBoundingClientRect();
+          if (!box.width || !box.height) continue;
+          const style = frame.contentWindow.getComputedStyle(element);
+          if (style.visibility !== "visible") continue;
+          if (element.matches("hr") || style.boxShadow !== "none" ||
+              ["Top","Right","Bottom","Left"].some(side => parseFloat(style["border"+side+"Width"]))) boundaries++;
+          if ([...element.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
+            fonts.add(style.fontFamily); sizes.add(style.fontSize); weights.add(style.fontWeight);
+          }
+          if (!element.matches("p,h1,h2,h3,li,address,footer")) continue;
+          if (blocks.length >= 96) return;
+          const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const range = doc.createRange(), lines = new Map();
+          let node;
+          while ((node = walker.nextNode())) {
+            for (let i = 0; i < node.length; i++) {
+              range.setStart(node, i); range.setEnd(node, i+1);
+              const rect = range.getBoundingClientRect();
+              if (!rect.width) continue;
+              const y = Math.round(rect.top);
+              lines.set(y, (lines.get(y) || 0) + 1);
+            }
+          }
+          const tops = [...lines.keys()], lengths = [...lines.values()];
+          axes.add(Math.round(box.left));
+          blocks.push({tag: element.localName, left: Math.round(box.left),
+            gap: bottom === undefined ? null : Math.round(box.top-bottom),
+            lengths, shortEnding: lengths.length > 1 && lengths.at(-1) < 10,
+            steps: tops.slice(1).map((y,i) => y-tops[i])});
+          bottom = box.bottom;
+        }
+        const result = {width: frame.contentWindow.innerWidth, blocks, boundaries,
+          axes: [...axes], stacks: [...fonts], sizes: [...sizes], weights: [...weights],
+          faces: [...doc.fonts].map(f => [f.family, f.status]),
+          overflow: doc.documentElement.scrollWidth > frame.contentWindow.innerWidth};
+        const bytes = new TextEncoder().encode(JSON.stringify(result));
+        if (bytes.length <= 60000) document.body.textContent = "metrics:" + btoa(String.fromCharCode(...bytes));
+      };
+    JS
+
+    def document_metrics(dir, bytes, width, height)
+      return { gap: "Chromium geometry unavailable" } unless @engine == "chromium"
+      return { gap: "document exceeds probe budget" } if bytes.bytesize > 2_000_000
+
+      name = "measure-#{width}-#{Digest::SHA256.hexdigest(bytes)[0, 12]}.html"
+      encoded = Base64.strict_encode64(bytes)
+      wrapper = <<~HTML
+        <!doctype html><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'unsafe-inline'; base-uri 'none'">
+        <body style="margin:0"><iframe sandbox="allow-same-origin" width="#{width}" height="#{height}" style="border:0"></iframe>
+        <script>#{DOCUMENT_PROBE}
+        frame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob("#{encoded}"), c => c.charCodeAt(0)));
+        </script>
+      HTML
+      File.write(File.join(dir, name), wrapper, mode: "wx")
+      argv = chromium_argv(dir, name, nil, width, height).reject { |arg| arg.start_with?("--screenshot=") }
+      argv.insert(-2, "--dump-dom")
+      total = 0
+      output, code = @runner.capture(argv, cwd: dir, timeout: 45) do |chunk|
+        total += chunk.bytesize
+        raise ArgumentError, "probe output exceeds budget" if total > 1_000_000
+      end
+      payload = output[%r{<body[^>]*>metrics:([A-Za-z0-9+/=]+)</body>}, 1]
+      return { gap: "missing browser geometry" } unless code.zero? && payload
+
+      data = JSON.parse(Base64.strict_decode64(payload))
+      unless data.is_a?(Hash) && data["width"] == width && data["blocks"].is_a?(Array) &&
+             data["blocks"].any? { |block| block.is_a?(Hash) && Array(block["lengths"]).any? }
+        return { gap: "no comparable text geometry" }
+      end
+
+      { screen: data, print: "requires separate pagination review" }
+    rescue ArgumentError, JSON::ParserError, SystemCallError
+      { gap: "document measurements unavailable" }
     end
 
     # Concrete defects are actionable; missing proof is not a repair candidate.
@@ -491,7 +598,7 @@ module Master
                  "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
                  "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
              end
-      document = !photograph && page.to_s.match?(%r{(?:\A|/)BIZ/.*\.html?\z}i)
+      document = !photograph && document_page?(page)
       if document
         task += "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
                 "competing emphasis and editor chrome. Return document_checks with hierarchy, " \

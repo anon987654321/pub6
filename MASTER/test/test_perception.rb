@@ -271,6 +271,24 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_document_geometry_is_scoped_bounded_and_fail_closed
+    view = perception
+    assert view.send(:document_page?, "BIZ/letter.html")
+    refute view.send(:document_page?, "STUDIO/letter.html")
+    fixture = "<p>Example</p><hr><p>Example</p>"
+    payload = Base64.strict_encode64(JSON.generate(width: 390, blocks: [{ lengths: [7] }], boundaries: 1))
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      raise unless argv.include?("--dump-dom") && argv.none? { |arg| arg.start_with?("--screenshot=") }
+      ["<body>metrics:#{payload}</body>", 0]
+    end
+    Dir.mktmpdir do |dir|
+      result = view.send(:document_metrics, dir, fixture, 390, 844)
+      assert_equal 1, result.dig(:screen, "boundaries")
+      assert view.send(:document_metrics, dir, fixture, 1280, 800)[:gap]
+      assert view.send(:document_metrics, dir, "x" * 2_000_001, 390, 844)[:gap]
+    end
+  end
+
   def test_document_checks_cannot_hide_missing_evidence_or_visible_defects
     view = perception
     checks = %w[hierarchy spacing legibility restraint].to_h { |key| [key, "PASS"] }

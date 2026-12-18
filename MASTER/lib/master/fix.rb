@@ -58,6 +58,22 @@ module Master
         candidate and council gates. Inspect actual-size renders and detail crops, font features,
         fallback, rag, typographic colour and optical alignment; preserve behavior and accessibility.
         Record reference specimens and reasons for selection; missing rendered evidence is INCONCLUSIVE.
+      - Run SUBTRACTION_CHALLENGE across all admitted files. For consequential designs,
+        require AESTHETIC_CONVERGENCE. Render the original and at least three alternatives:
+        c1 preservation by direct correction, c2 subtraction, c3 recomposition by reuse.
+        Record the strongest reduced alternative even when another wins. Compare meaning,
+        behavior, access, reference fidelity and reading effort. Preserve blind first votes.
+        Missing comparisons or unverified print breaks require an evidence-gap.
+      - For correspondence inspect the closest authorized BIZ/__templates specimen locally.
+        Compare rendered heading, measure, margins, address and signature with the draft.
+        Record its path, digest and reasons for differences. Never send private references
+        to reviewers without authority. Reproduce rejected patterns with synthetic text
+        in existing regression tests, never with identifiable case material.
+      - Investigate decorative dividers, redundant headings, excessive font variation,
+        arbitrary whitespace, unnecessary containers, competing axes, ornamental hierarchy,
+        excessive weight, form-like letters, instructional clutter, redundant metadata,
+        unnecessary colour, imitation materials, generic styling, forced symmetry and
+        excessive minimalism. Metrics are leads. Identify a real defect before repair.
       - Apply SUBTRACTION_FIRST. For documents run DOCUMENT_IDENTITY and REFERENCE_FIDELITY
         before styling. Inspect relevant BIZ/__templates. Apply STRUNK_WHITE and
         AUTHORITATIVE_CORRESPONDENCE, then DOCUMENT_ESSENTIALISM and ZEN_RESTRAINT.
