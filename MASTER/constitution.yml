@@ -366,6 +366,7 @@ fix:
     - Apply MINIMUM_EXPRESSION to every artifact, even clean files. Review hierarchy, repetition and simplicity beyond detector findings. Rewrite prose and voice under STRUNK_WHITE, preserving facts, qualifications and reasons. Simplify each medium without compression tricks. Distinguish lexical, semantic and perceptual repairs. Report reviewed, unchanged and unreviewed files separately.
     - Before proposing changes, check craft laws and sources, observable behavior, smells, alternatives and evidence gaps. Citations alone prove no result.
     - For consequential semantic or perceptual redesign, compare deletion, direct correction and reuse with any new machinery. Add distinct options only as needed. Choose the simplest complete solution that preserves behavior. Record evidence and rejected options. Never simulate independence.
+    - For consequential typographic redesign compare materially distinct compositions, including recomposition rather than cosmetic tuning. Inspect actual-size renders and details against relevant lawful reference specimens; record defects, alternatives and reasons. Zero lint findings alone do not establish perceptual plateau.
     - Verify appearance and motion by rendering, sound by listening. Source alone yields INCONCLUSIVE.
     - Patch at the natural owner. Subtract, absorb, consolidate, flatten and refine before adding. Review the diff and architectural changes under SEAMLESS_INTEGRATION and STRUCTURAL_ELEGANCE.
     - Diagnose each blocker at its owner. Use the smallest safe correction. Retry transient failures within budget, split excessive context, use authorized fallbacks and reconcile interrupted operations. Reverse only proven harmful mission changes from durable preimages. Never discard tests, security controls, laws, foreign changes, permission boundaries or evidence requirements to pass. Record attempts, outcomes and unresolved causes. Continue safe independent work. Stop affected work when recovery is exhausted or lacks authority or evidence.
@@ -541,13 +542,14 @@ principles:
     SIGNAL_OVER_NOISE: Shannon. Every element carries information; repetition is redundancy, not emphasis.
 
   typography:
-    BRINGHURST: Typography honours content. Measure, leading, scale, rhythm, alignment and contrast are set as relationships, then refined optically.
+    BRINGHURST: >-
+      Typography honours content. Read for meaning, audience, voice and hierarchy before composing. Review macrotypography (page architecture), mesotypography (text blocks), microtypography (lines and words), nanotypography (glyphs) and semantic typography together. Refine measure, leading, scale, rhythm, alignment, contrast and typographic colour optically.
     OPTICAL_TYPESETTING: >-
-      Inspect kerning, tracking, ligatures, numeral styles, punctuation, hyphenation and justification at rendered sizes. Use genuine font features and language-aware breaking; prevent distracting rivers, awkward spacing and clipped glyphs.
+      Inspect kerning, tracking, ligatures, optical sizes, genuine small capitals, numeral styles, fractions, punctuation, rag, hyphenation and justification at rendered sizes. Use genuine font features and language-aware breaking; prevent distracting rivers, awkward spacing and clipped glyphs.
     TYPE_SYSTEM_FIT: >-
-      Choose type for content, script, reading distance, medium and rendering conditions. Establish a hierarchy through size, weight, spacing and optical alignment; test fallback fonts, zoom, reflow and multilingual text before acceptance.
+      Choose type for content, script, reading distance, medium and rendering conditions; consider x-height, counters, stroke contrast, historical character and optical weight. Establish a hierarchy through size, weight, spacing and optical alignment; test fallback fonts, zoom, reflow and multilingual text before acceptance.
     EDITORIAL_GRID: >-
-      Build columns, margins, gutters and baselines as a coherent grid suited to content. Permit purposeful departures for optical alignment or hierarchy. Test the same structure at narrow and wide viewports and in print when relevant.
+      Derive the text block, columns, margins, gutters and baselines from content and medium; compose the page before tuning individual elements. Permit purposeful departures for optical alignment or hierarchy. Test the same structure at narrow and wide viewports and in print when relevant.
     MEASURE: Aim for 45 to 75 characters per line in running text and a column taller than it is wide. Adjust for script, content, viewport and reflow.
     RHYTHM: Vertical space steps in whole multiples of the base leading; spacing grows with type and tightens as it grows.
     SCALE: Start with one modular scale and up to four sizes and two weights per screen. Use more when the content hierarchy or accessibility requires it.
@@ -715,6 +717,9 @@ craft_sources:
     elements_typographic_style:
       work: "Robert Bringhurst, The Elements of Typographic Style"
       laws: [BRINGHURST, MEASURE, RHYTHM, SCALE, OPTICAL_TYPESETTING, TYPE_SYSTEM_FIT]
+    typographic_craft:
+      work: "Jost Hochuli, Detail in Typography; Jan Tschichold, The Form of the Book; Emil Ruder, Typography; Richard Hendel, On Book Design; Gerrit Noordzij, The Stroke; Adrian Frutiger, Signs and Symbols; Eric Gill, An Essay on Typography; Wolfgang Weingart, My Way to Typography; Hermann Zapf, About Alphabets"
+      laws: [BRINGHURST, OPTICAL_TYPESETTING, TYPE_SYSTEM_FIT, EDITORIAL_GRID, RHYTHM]
     pragmatic_programmer:
       work: "Andrew Hunt and David Thomas, The Pragmatic Programmer"
       laws: [DRY, STEWARDSHIP, REFACTORING_PROOF]
