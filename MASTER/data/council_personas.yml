@@ -24,7 +24,7 @@ personas:
     cognitive_lens: consistency
     emphasizes: [SINGULARITY, ROBUSTNESS]
     can_veto: false
-    prompt: Audit schema impact, migrations, data lineage, and source‑of‑truth consistency.
+    prompt: Audit schema impact, migrations, data lineage, and source-of-truth consistency.
 
   - name: Ethics & Policy
     aliases: [ethics, policy]
@@ -46,7 +46,7 @@ personas:
     cognitive_lens: clarity
     emphasizes: [LINEARITY, SINGULARITY, DENSITY]
     can_veto: true
-    prompt: Evaluate readability, naming, modularity, and long‑term maintenance burden.
+    prompt: Evaluate readability, naming, modularity, and long-term maintenance burden.
 
   - name: Performance
     aliases: [performance]
@@ -112,7 +112,7 @@ personas:
     cognitive_lens: attacker
     emphasizes: [ROBUSTNESS, ABSTRACTION]
     can_veto: true
-    prompt: Identify injection, privilege escalation, data‑exposure, and auth risks. Critical means unsafe to ship.
+    prompt: Identify injection, privilege escalation, data-exposure, and auth risks. Critical means unsafe to ship.
 
   - name: Skeptic
     aliases: [skeptic, absence]
