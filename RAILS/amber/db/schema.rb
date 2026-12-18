@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -172,6 +172,15 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
     t.index ["stripe_subscription_id"], name: "index_billing_subscriptions_on_stripe_subscription_id", unique: true
     t.index ["user_id", "status"], name: "index_billing_subscriptions_on_user_id_and_status"
     t.index ["user_id"], name: "index_billing_subscriptions_on_user_id"
+  end
+
+  create_table "billing_sync_drops", force: :cascade do |t|
+    t.string "stripe_subscription_id", null: false
+    t.string "reason", null: false
+    t.json "object", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["stripe_subscription_id"], name: "index_billing_sync_drops_on_subscription_id", unique: true
   end
 
   create_table "comments", force: :cascade do |t|
@@ -858,6 +867,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
   add_foreign_key "affiliate_links", "items"
   add_foreign_key "billing_subscriptions", "users"
   add_foreign_key "comments", "users"
+  add_foreign_key "commerce_ledger_entries", "users"
+  add_foreign_key "commerce_ledger_entries", "users", column: "actor_id"
   add_foreign_key "connections", "users", column: "addressee_id"
   add_foreign_key "connections", "users", column: "requester_id"
   add_foreign_key "consent_events", "users"
@@ -925,6 +936,4 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
   add_foreign_key "wear_logs", "items"
   add_foreign_key "wear_logs", "outfits"
   add_foreign_key "wear_logs", "users"
-  add_foreign_key "commerce_ledger_entries", "users", column: "actor_id"
-  add_foreign_key "commerce_ledger_entries", "users"
 end

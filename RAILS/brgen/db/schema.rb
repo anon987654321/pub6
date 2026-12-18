@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -197,6 +197,15 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
     t.index ["stripe_subscription_id"], name: "index_billing_subscriptions_on_stripe_subscription_id", unique: true
     t.index ["user_id", "status"], name: "index_billing_subscriptions_on_user_id_and_status"
     t.index ["user_id"], name: "index_billing_subscriptions_on_user_id"
+  end
+
+  create_table "billing_sync_drops", force: :cascade do |t|
+    t.string "stripe_subscription_id", null: false
+    t.string "reason", null: false
+    t.json "object", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["stripe_subscription_id"], name: "index_billing_sync_drops_on_subscription_id", unique: true
   end
 
   create_table "blocks", force: :cascade do |t|

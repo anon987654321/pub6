@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module Shared
   module UserAuthExtensions
     extend ActiveSupport::Concern
@@ -12,6 +14,14 @@ module Shared
     end
 
     class_methods do
+      # The mail carries the raw token; the row keeps only its SHA-256 digest.
+      # A leaked database copy cannot be replayed as a sign-in, and the digest
+      # is deterministic, so the unique index on the column still serves the
+      # lookup by digest.
+      def magic_link_digest(token)
+        Digest::SHA256.hexdigest(token.to_s)
+      end
+
       def find_departing(token)
         user = find_signed(token.to_s, purpose: :keep_account)
         user if user&.deletion_pending?
@@ -44,7 +54,8 @@ module Shared
     def generate_magic_link_token!
       ensure_auth_column!(:magic_link_token, :magic_link_expires_at)
       token = SecureRandom.urlsafe_base64(32)
-      update!(magic_link_token: token, magic_link_expires_at: MAGIC_LINK_DURATION.from_now)
+      update!(magic_link_token: self.class.magic_link_digest(token),
+              magic_link_expires_at: MAGIC_LINK_DURATION.from_now)
       token
     end
 

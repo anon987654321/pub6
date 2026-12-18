@@ -43,7 +43,7 @@ class Marketplace::VariantTest < ActiveSupport::TestCase
 
     assert_equal 0, variant.reload.stock
     assert_not variant.in_stock?
-    assert_raises(RuntimeError) { variant.consume_stock! }
+    assert_raises(Marketplace::OutOfStockError) { variant.consume_stock! }
   end
 
   test "a variant with no stock count is one of a kind and never runs out" do

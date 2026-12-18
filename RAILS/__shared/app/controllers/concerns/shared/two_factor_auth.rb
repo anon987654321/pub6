@@ -6,10 +6,32 @@ module Shared
 
     private
 
+    # A verified code stays replayable for ±1 step (±90 s) unless the step it
+    # verified is consumed. The marker lives in the app's shared cache store
+    # (Solid Cache in this stack), so it is server-side and process-wide: a
+    # code intercepted and replayed from another device or session fails. The
+    # TTL covers the window's remaining life with margin — a marker evicted
+    # early only re-opens a window that has all but closed.
+    TOTP_STEP_TTL = 5.minutes
+    # ROTP's drift arguments are SECONDS, not steps: the literal 1 this file
+    # used for years read as "one second of drift", which accepts only the
+    # current step and rejects every member whose authenticator clock is
+    # skewed by half a minute — exactly the case drift exists for. One step
+    # is 30 seconds (RFC 6238; ROTP's interval).
+    TOTP_DRIFT_SECONDS = 30
+
     def verify_totp(user, code)
       return false if user.blank? || code.blank? || user.otp_secret.blank?
 
-      ROTP::TOTP.new(user.otp_secret).verify(code.to_s.strip, drift_behind: 1, drift_ahead: 1)
+      step = ROTP::TOTP.new(user.otp_secret)
+                       .verify(code.to_s.strip, drift_behind: TOTP_DRIFT_SECONDS,
+                               drift_ahead: TOTP_DRIFT_SECONDS)
+      return false if step.nil?
+
+      key = "shared/totp/#{user.id}/step/#{step}"
+      return false if Rails.cache.exist?(key)
+      Rails.cache.write(key, true, expires_in: TOTP_STEP_TTL)
+      true
     end
 
     # The issuer is display metadata in authenticator apps, not security

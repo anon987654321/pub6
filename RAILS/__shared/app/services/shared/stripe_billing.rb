@@ -93,13 +93,22 @@ module Shared
       plan = Shared::BillingPlan.find(metadata["plan"])
       # handle already answered true, so Stripe will not redeliver: a sync
       # dropped here takes money without granting the entitlement, and silence
-      # would leave nothing to reconcile from. Name what was missing.
+      # would leave nothing to reconcile from. Name what was missing, and keep
+      # the raw object in Shared::BillingSyncDrop so reconciliation can replay
+      # it once the missing side exists; the warn line remains the floor.
       unless user && plan
+        reason = [user ? nil : "user", plan ? nil : "plan"].compact.join("_and_") + "_missing"
         Rails.logger.warn(
           "[stripe_billing] dropped subscription sync: subscription=#{object["id"].inspect} " \
           "user_id=#{metadata['user_id'].inspect} plan=#{metadata['plan'].inspect} " \
           "user_found=#{!user.nil?} plan_found=#{!plan.nil?}"
         )
+        begin
+          drop = Shared::BillingSyncDrop.find_or_initialize_by(stripe_subscription_id: object["id"].to_s)
+          drop.update!(reason:, object:)
+        rescue StandardError => e
+          Rails.logger.warn("[stripe_billing] drop record failed: #{e.class}: #{e.message}")
+        end
         return
       end
 
