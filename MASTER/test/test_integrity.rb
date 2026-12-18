@@ -130,6 +130,32 @@ class IntegrityTest < Minitest::Test
     end
   end
 
+  def test_precache_checks_content_not_just_checkout_times
+    Dir.mktmpdir do |app|
+      public_root = File.join(app, "public")
+      FileUtils.mkdir_p(public_root)
+      path = File.join(public_root, "icon.svg")
+      File.write(path, "original icon")
+      entries = [{ revision: Digest::MD5.file(path).hexdigest, url: "icon.svg" },
+                 { revision: "offline-v1", url: "/offline" }]
+      worker = JSON.generate(entries)
+      check = Deploy::GeneratedAssetCheck.new
+      result = Deploy::CheckResult.new
+      check.send(:precache_freshness, app, worker, result, "app")
+      assert_empty result.failures
+
+      File.write(path, "updated icon")
+      File.utime(Time.at(0), Time.at(0), path)
+      check.send(:precache_freshness, app, worker, result, "app")
+      assert_includes result.failures.first, "stale or unsafe precache entry icon.svg"
+
+      result = Deploy::CheckResult.new
+      check.send(:precache_freshness, app, JSON.generate([{ revision: "a" * 32, url: "/" }]), result, "app")
+      assert_equal 2, result.failures.size
+      assert_includes result.failures.first, "lacks the offline precache entry"
+    end
+  end
+
   def test_a_result_that_recorded_nothing_is_inconclusive
     previous = ENV.delete("CHECK_STRICT_INCONCLUSIVE")
     assert_equal :inconclusive, Deploy::CheckResult.new.outcome

@@ -4,6 +4,8 @@ require_relative "../../support/check_result"
 require_relative "../../support/shared_engine"
 require_relative "../../../tools/rails/operator/brgen_vertical_surfaces"
 require "set"
+require "digest/md5"
+require "json"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/production_host"
 
@@ -39,6 +41,8 @@ module Deploy
       result = CheckResult.new
       inventory = Inventory.new(root: ROOT)
       return result.inconclusive!("generated_asset: the inventory lists no apps - no build was compared") if inventory.apps.empty?
+
+      result.fail("missing MASTER/tools/rails/build_workbox.mjs") unless File.file?(File.join(ROOT, "MASTER/tools/rails/build_workbox.mjs"))
 
       inventory.apps.each do |app|
         app_dir = File.join(RAILS_ROOT, app.name)
@@ -224,12 +228,13 @@ module Deploy
         return
       end
 
-      unless File.read(sw_build).include?("workbox:core")
-        result.warn("#{app_name}: service-worker.js is hand-rolled, not built - and is no longer in " \
-                    "build_workbox.mjs's APPS, so npm run build:pwa leaves it alone")
+      worker = File.read(sw_build)
+      unless worker.include?("workbox:core")
+        result.fail("#{app_name}: service-worker.js is not the shared Workbox build")
         return
       end
 
+      precache_freshness(app_dir, worker, result, app_name)
       return unless File.mtime(sw_source) > File.mtime(sw_build)
 
       # git checkout writes files in path order, so shared/ lands after the app
@@ -241,6 +246,34 @@ module Deploy
 
       result.fail("#{app_name}: stale service-worker.js relative to shared/pwa/service_worker.js " \
                   "- run npm run build:pwa")
+    end
+
+    # Workbox emits MD5 cache revisions for the public shell. Compare bytes,
+    # not checkout times: a stale manifest can survive a clean Git checkout.
+    def precache_freshness(app_dir, worker, result, app_name)
+      entries = worker.scan(/\{"revision":"[^"]+","url":"[^"]+"\}/).map { |entry| JSON.parse(entry) }
+      unless entries.any? { |entry| entry["url"] == "/offline" }
+        result.fail("#{app_name}: service worker lacks the offline precache entry")
+      end
+
+      public_root = File.realpath(File.join(app_dir, "public"))
+      entries.reject { |entry| entry["url"] == "/offline" }.each do |entry|
+        url = entry.fetch("url")
+        unless precache_file_matches?(public_root, url, entry.fetch("revision"))
+          result.fail("#{app_name}: stale or unsafe precache entry #{url} - run npm run build:pwa")
+        end
+      end
+    rescue SystemCallError, JSON::ParserError => error
+      result.fail("#{app_name}: unable to verify precache manifest (#{error.class})")
+    end
+
+    def precache_file_matches?(root, url, revision)
+      return false if url.start_with?("/", "assets/") || !revision.match?(/\A[0-9a-f]{32}\z/)
+
+      path = File.realpath(File.join(root, url))
+      path.start_with?(root + File::SEPARATOR) && File.file?(path) && Digest::MD5.file(path).hexdigest == revision
+    rescue SystemCallError
+      false
     end
   end
 end
