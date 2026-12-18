@@ -169,14 +169,16 @@ class RepoHygieneContractTest < Minitest::Test
 
   def test_deploy_script_sources_only_existing_local_helpers
     script = File.read(File.join(ROOT, "_deploy.sh"), encoding: "UTF-8")
+    # `${_deploy_sh_dir}` is RAILS itself; its `:h` form is the repository root,
+    # which is how _deploy.sh reaches the OPENBSD tree. Both forms resolve.
     helpers = script.lines.filter_map do |line|
-      match = line.match(/^\s*\.\s+"\$\{_deploy_sh_dir\}\/([^"]+)"\s*$/)
-      match && match[1]
+      match = line.match(/^\s*\.\s+"\$\{_deploy_sh_dir\}(:h)?\/([^"]+)"\s*$/)
+      match && [match[2], match[1] ? REPO_ROOT : ROOT]
     end
 
     refute_empty helpers, "deploy orchestrator must declare its helper dependencies"
-    helpers.each do |helper|
-      assert File.file?(File.join(ROOT, helper)),
+    helpers.each do |helper, base|
+      assert File.file?(File.join(base, helper)),
              "_deploy.sh sources missing local helper #{helper}"
     end
   end

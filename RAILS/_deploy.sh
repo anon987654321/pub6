@@ -40,8 +40,10 @@ deploy_tracked_app() {
     return 1
   }
 
-
-  [[ -d $SRC_DIR ]] || { log_err "missing source tree: $SRC_DIR"; exit 1; }
+  # The legacy pipeline supplied SRC_DIR from the app scripts; the tracked
+  # pipeline deploys from this checkout, whose existence the SHA attestation
+  # above already proves. Same guard, the variable this function can know.
+  [[ -d $repo_root ]] || { log_err "missing source tree: $repo_root"; return 1; }
   [[ -d /home && ! -L /home ]] || { log_err "unsafe /home directory"; return 1; }
 
   log "${app_name} - deploying tracked tree -> ${APP_DIR}"
