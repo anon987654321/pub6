@@ -60,8 +60,11 @@ module Master
                when /BIZ\/|business plan|budget|funding/i
                  ["Product Strategist", "Data Steward", "Ethics & Policy"]
                when /\bMASTER\b|constitution.yml|council/i
-                 ["Maintainer", "Reliability",
-                  "Spock", "Sherlock Holmes", "HAL 9000", "Marie Kondo", "Gordon Ramsay", "Yoda"]
+                 # The seats that replaced the pop-culture icons carry the same
+                 # duties from a body of work: subtraction, small reversible
+                 # change, verified versus compiled, and inference from evidence.
+                 ["Maintainer", "Reliability", "Ruthless Editor", "Pragmatist",
+                  "Theo de Raadt", "Investigative Journalist"]
                else
                  ["QA Engineer", "Maintainer", "Pragmatist"]
                end

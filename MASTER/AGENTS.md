@@ -337,6 +337,8 @@ Facts worth knowing before spending an afternoon on this:
 - The agent runtime's own credential is **not** reusable here. `OH_LLM_API_KEY_REFRESH_URL` (`https://app.all-hands.dev/api/keys/llm/managed/current`) returns 401 to a sandbox shell even with its own `X-Session-API-Key` header. That is the authentication boundary working; do not route around it. Give MASTER a key that belongs to the tool.
 - The three-model council and the perceptual critique need three *distinct* models. One provider satisfies `fix` and nothing else.
 - `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage — `check` already measured it.
+- The default roster is `core` (Architect, Security, Skeptic) plus the task's domain seats plus every researched seat in `data/council_default_personas.yml`. The producers sit in that last group — J Dilla Theorist (timing), Flying Lotus Production Lens (layering), Madlib Production Lens (reuse) — so they are seated whatever the task is. Their charges are not music-only: reuse, layering and timing are the same questions as ONE_OWNER, z-order and latency. Theo de Raadt sits in the same group with the bluntest charge of all: say whether the thing was verified or only compiled.
+- A researched seat needs two fields and a test enforces both: an `https` `source` and a `prompt` charge. Adding a seat is a YAML entry; adding a *registered* seat (one with its own voice) is an entry in `council_personas.yml` and a matching voice, or `council.rb` raises `council persona and voice registry mismatch` at load.
 
 ## Measuring contrast without `master capture`
 

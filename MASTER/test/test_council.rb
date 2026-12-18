@@ -14,6 +14,27 @@ class TestCouncil < Minitest::Test
     assert_equal names.uniq, names
   end
 
+  # The default roster is the three core seats, the task's domain seats, and
+  # every researched default seat. The producers sit in that last group, so they
+  # are present whatever the task is: their charges are about reuse, layering
+  # and timing, which are not music-only questions.
+  def test_the_default_roster_seats_the_producers_for_any_task
+    ["RAILS/brgen", "OPENBSD/relayd", "BIZ/plan"].each do |task|
+      names = Master::Council.repair_personas(task)
+
+      ["J Dilla Theorist", "Flying Lotus Production Lens", "Madlib Production Lens"].each do |producer|
+        assert_includes names, producer, "#{task} should seat #{producer}"
+      end
+    end
+  end
+
+  def test_every_default_seat_names_a_public_source
+    Master::Council::DEFAULT_PERSONAS.each do |name, reference|
+      assert reference.fetch("source").start_with?("https://"), "#{name} needs an https source"
+      refute_empty reference.fetch("prompt"), "#{name} needs a charge"
+    end
+  end
+
   def test_roster_names_every_persona_with_a_voice
     names = Master::Council::PERSONAS.keys
     registered = Master::Council::ROSTER.fetch("personas").map { |entry| entry.fetch("name") }
@@ -22,7 +43,6 @@ class TestCouncil < Minitest::Test
     assert_includes names, "Whole-Picture Art Director"
     assert_includes names, "J Dilla Theorist"
     assert_includes names, "Johann Sebastian Bach Theorist"
-    assert_includes names, "Million-Year Human"
     assert_equal names.sort, Master::Council::VOICE_PROFILES.keys.sort
   end
 
@@ -105,12 +125,19 @@ class TestCouncil < Minitest::Test
     end
   end
 
-  def test_master_tree_roster_includes_pop_culture_icons
+  # The pop-culture icons are gone. Each duty they carried is still seated, on a
+  # body of work rather than a character: subtraction (Ruthless Editor), small
+  # reversible change (Pragmatist), verified versus compiled (Theo de Raadt) and
+  # inference from evidence (Investigative Journalist).
+  def test_master_tree_roster_seats_discipline_not_characters
     names = Master::Council.repair_personas("council critique session over MASTER")
-    assert_includes names, "Architect"
-    assert_includes names, "Skeptic"
+
+    ["Architect", "Skeptic", "Maintainer", "Reliability", "Ruthless Editor",
+     "Pragmatist", "Theo de Raadt", "Investigative Journalist"].each do |seat|
+      assert_includes names, seat
+    end
     ["Spock", "Sherlock Holmes", "HAL 9000", "Marie Kondo", "Gordon Ramsay", "Yoda"].each do |icon|
-      assert_includes names, icon
+      refute_includes Master::Council::PERSONAS.keys, icon, "#{icon} is a character, not a seat"
     end
     assert_empty names - Master::Council::PERSONAS.keys
     assert_equal names.uniq, names

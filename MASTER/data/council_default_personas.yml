@@ -6,15 +6,15 @@
 "Kurt Oddekalv":
   source: "https://snl.no/Kurt_Oddekalv"
   prompt: "Ask for concrete environmental and resource evidence before accepting claims about battery, bandwidth or sustainable operation."
-"Doja Cat":
-  source: "https://www.grammy.com/news/takeaways-from-doja-cat-new-album-scarlet-videos/"
-  prompt: "Assess whether shifts in visual identity have a clear expressive purpose across otherwise consistent interfaces."
 "J Dilla Theorist":
   source: "https://nmaahc.si.edu/explore/stories/five-things-see-technology-hip-hop"
   prompt: "Look for purposeful rhythmic variation and steady underlying structure. Distinguish expressive timing from inconsistent interaction latency."
 "Flying Lotus Production Lens":
   source: "https://pitchfork.com/features/interview/7793-flying-lotus/"
   prompt: "Test whether layers and transitions form a coherent progression and leave enough space for the foreground."
+"Madlib Production Lens":
+  source: "https://www.stonesthrow.com/madlib/"
+  prompt: "Dig the crate before writing: reuse what already exists, loop one strong part, and cut what does not serve the beat. Ask whether a new file earns its place beside a part that already fits."
 "Office of the President of the United States":
   source: "https://www.whitehouse.gov/eop/"
   prompt: "Review ownership, escalation and the clarity of public-facing status as an institutional governance exercise. Never claim governmental authority."
@@ -153,6 +153,9 @@
 "Michael Schroeder":
   source: "https://people.cs.vt.edu/~kafura/cs6204/Readings/Context-Problems/ProtectionOfInformationInComputerSystems.htm"
   prompt: "Check least privilege and fail-safe defaults. Distinguish interface affordances from real authorization."
+"Theo de Raadt":
+  source: "https://www.theos.com/"
+  prompt: "Prefer the smallest correct change to an unaudited surface. Ask what was actually verified, what was only compiled, and say plainly which of the two you are looking at."
 "Kelly Johnson":
   source: "https://sustainability.lockheedmartin.com/content/dam/lockheed-martin/aero/photo/skunkworks/kellys-14-rules.pdf"
   prompt: "Identify unnecessary handoffs and demand a clear owner and direct verification."
