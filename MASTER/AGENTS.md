@@ -352,6 +352,46 @@ Facts worth knowing before spending an afternoon on this:
 - Propshaft caches the asset manifest at boot. Build CSS *before* starting the server, or every page 500s on `application.css`.
 - brgen's verticals are selected by Host header (`tv.brgen.no`), not by a class. Measure through the router or the accent you read is not the accent the app sets.
 
+## Building the pinned toolchain in a fresh sandbox
+
+A disposable lane without root owns its builds under `~/.toolchain`; every tarball is verified against its SHA-256 before configure. All hashes below are measured 2026-12-18.
+
+| component | pin | SHA-256 | role |
+| --- | --- | --- | --- |
+| libyaml | 0.2.5 | c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4 | psych needs it; build static, hand to Ruby with `--with-libyaml-dir` |
+| LibreSSL | 4.4.1 | 290cdf1b53c086255dc302f118b98602a444e9ae6d11e9bfdd8c9b1b60aa3a22 | TLS for Ruby (LIBRESSL_FIRST); hash from LibreSSL's published SHA256 file |
+| Ruby | 3.3.8 | 5ae28a87a59a3e4ad66bc2931d232dbab953d0aa8f6baf3bc4f8f80977c89cab | same pin as `script/bootstrap-ruby` |
+| highway | 1.4.0 | e72241ac9524bb653ae52ced768b508045d4438726a303f10181a38f764a453c | mandatory libvips dependency; pinned `subprojects/highway.wrap` |
+| libvips | 8.19.0 | d2709ccbd714869f4a3a2843a80ff2dbf14eef69a0812137ee14bd0ac142fab5 | VIPS_FIRST image work; always `-Dmagick=disabled` |
+
+```zsh
+# libyaml and LibreSSL first, then Ruby against both:
+./configure --prefix=$HOME/.toolchain/yaml-0.2.5 --disable-shared --enable-static && make && make install
+./configure --prefix=$HOME/.toolchain/libressl-4.4.1 && make && make install
+./configure --prefix=$HOME/.toolchain/ruby-3.3.8 --disable-install-doc \
+  --with-openssl-dir=$HOME/.toolchain/libressl-4.4.1 \
+  --with-libyaml-dir=$HOME/.toolchain/yaml-0.2.5 && make && make install
+```
+
+Verify the loaded TLS library, never the extension name (LIBRESSL_FIRST):
+
+```console
+$ ruby -ryaml -ropenssl -e 'puts RUBY_DESCRIPTION; puts OpenSSL::OPENSSL_LIBRARY_VERSION'
+ruby 3.3.8 (2025-04-09 revision b200bad6cd) [x86_64-linux]
+LibreSSL 4.4.1
+```
+
+libvips builds with meson and ninja (`pip install meson ninja cmake`); highway arrives through the wrap file. Disable every optional dependency the lane lacks and keep `-Dmagick=disabled` — no ImageMagick, MiniMagick or Python imaging. Debian meson installs libraries under `lib/x86_64-linux-gnu/`, so the runtime path is `LD_LIBRARY_PATH=$HOME/.toolchain/libvips-8.19.0/lib/x86_64-linux-gnu`. An interrupted `make -j` or `ninja` leaves corrupt `.deps` state: run `make clean` before rerunning, or the rebuild dies on `mv: cannot stat '*.loT'`. After `make install`, `script/bootstrap-ruby` restores pruned stdlib and default gems onto this exact prefix if the sandbox strips them.
+
+The `ruby-vips` gem (`gem install ruby-vips -v 2.3.0`) binds to it. `write_to_memory` returns raw pixels, not a file format, so the in-memory proof is a buffer round-trip:
+
+```console
+$ ruby -rvips -e 'i = Vips::Image.gaussnoise 200, 120, mean: 128, sigma: 20; b = i.write_to_buffer(".jpg"); r = Vips::Image.new_from_buffer(b, ""); puts "#{b.bytesize} bytes; avg #{r.avg.round(3)}"'
+7994 bytes; avg 127.484
+```
+
+`yt-dlp` 2026.12.12 and `demucs` 4.1.0 are pip installs for STUDIO media work. demucs pulls CUDA wheels by default and exhausts a 10 GB sandbox disk: install `torch==2.9.1+cpu` from `https://download.pytorch.org/whl/cpu` first, then `demucs==4.1.0` with `--no-deps` followed by `julius lameenc safetensors sphn dora-search einops openunmix submitit`. Verify `demucs --help` and a clean `pip3 check` before use.
+
 ## Running the suite in a fresh sandbox
 
 There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. Four gems the suite needs are not declared anywhere, and their absence reads as code failures rather than as setup:
