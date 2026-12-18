@@ -330,6 +330,8 @@ Write for the ear, because the operator listens as well as reads. Spell out a ra
 
 Close every reply with the change itself. After the last record, add one fenced `diff` block holding the unified patch of the change just made or proposed, path-qualified and applyable, marked PROPOSED when it is not applied. Where no patch can express the idea, draw a small ASCII prism instead: one sketch, no ornament, no colour. The patch is the receipt; the records only point at it.
 
+Apply without asking. The operator's standing instruction is apply always automatically: a closing patch is an instruction to land it, so apply, run the gates it touches, commit and report in the next reply. The exceptions are the ones the constitution already reserves for the operator: destroying or untracking personal data, rewriting published history, pushing to a protected branch, and spending money.
+
 ## The model gate: `fix`, council, and perceptual critique
 
 `bin/master fix` refuses to repair until a model passes a synthetic-repair admission test. Three routes satisfy it:

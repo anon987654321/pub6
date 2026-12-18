@@ -1,6 +1,9 @@
 # Off-host verification only. The repository's existing runners own the checks.
 name: constitutional
 "on":
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       base:
@@ -38,6 +41,26 @@ jobs:
         shell: ruby {0}
         run: |
           system("node", "--test", *Dir.glob("RAILS/test/*.test.mjs").sort, exception: true)
+      - name: Constitutional gates, passing trees
+        if: always()
+        shell: ruby {0}
+        run: |
+          %w[MASTER OPENBSD].each do |tree|
+            system("ruby", "bin/master", "check", tree, chdir: "MASTER", exception: true)
+          end
+      - name: Constitutional gates, unmeasured trees (advisory)
+        if: always()
+        continue-on-error: true
+        shell: ruby {0}
+        run: |
+          %w[RAILS BIZ STUDIO].each do |tree|
+            system("ruby", "bin/master", "check", tree, chdir: "MASTER", exception: true)
+          end
+      - name: Projections match the constitution
+        if: always()
+        shell: ruby {0}
+        run: |
+          system("ruby", "bin/master", "agent-contracts", "--check", chdir: "MASTER", exception: true)
       - name: Committed Rails diff lint
         if: ${{ always() && inputs.base != '' }}
         env:
