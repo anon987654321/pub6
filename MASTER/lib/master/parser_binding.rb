@@ -13,6 +13,8 @@ module Master
 
     def broken?
       require "nokogiri"
+      return false unless defined?(Nokogiri::HTML5)
+
       Nokogiri::HTML5.parse(PROBE).css("p").empty?
     rescue LoadError
       false

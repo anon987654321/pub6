@@ -32,6 +32,24 @@ class TestScanBinaries < Minitest::Test
     end
   end
 
+  def test_an_empty_or_misshapen_allowance_file_is_refused_not_crashed
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "MASTER"))
+      path = File.join(dir, Master::Scan::ALLOWANCES)
+      assert_empty Master::Scan.allowances(dir)
+
+      File.write(path, "")
+      assert_empty Master::Scan.allowances(dir)
+
+      File.write(path, "- not\n- a mapping\n")
+      error = assert_raises(ArgumentError) { Master::Scan.allowances(dir) }
+      assert_includes error.message, "expected a mapping"
+
+      File.write(path, "a: [unclosed\n")
+      assert_raises(ArgumentError) { Master::Scan.allowances(dir) }
+    end
+  end
+
   def test_types_are_named_from_magic_bytes
     assert_equal "pdf", Master::Scan.binary_type("%PDF-1.7\0".b)
     assert_equal "jpeg", Master::Scan.binary_type("\xFF\xD8\xFF\xE0\0".b)

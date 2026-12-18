@@ -20,6 +20,27 @@ class TestFix < Minitest::Test
 
   def teardown = FileUtils.rm_r(@dir)
 
+  # The prompt names principles by id. A rename in the constitution would leave
+  # a dead reference, and the model would be told to apply something that no
+  # longer exists. Words that are not principle ids are declared here.
+  PROMPT_WORDS = %w[CANDIDATE_LABEL EVERY INCONCLUSIVE LAW_ID RAILS SCOPE SELECTOR].freeze
+
+  def test_every_principle_the_prompt_names_exists_in_the_constitution
+    ids = Master::Constitution.load.law_ids
+    refs = Master::Fix::EXHAUSTIVE.scan(/\b[A-Z][A-Z0-9_]{4,}\b/).uniq - PROMPT_WORDS
+    missing = refs.reject { |ref| ids.include?(ref) }
+
+    assert_empty missing, "prompt names principles the constitution does not define: #{missing.inspect}"
+    assert_operator refs.size, :>, 20, "the prompt should name the principles it applies"
+  end
+
+  def test_the_prompt_repeats_no_line_verbatim
+    lines = Master::Fix::EXHAUSTIVE.lines.map(&:strip).reject(&:empty?)
+    repeated = lines.tally.select { |_, count| count > 1 }.keys
+
+    assert_empty repeated, "the prompt repeats these lines: #{repeated.inspect}"
+  end
+
   def fix(provider = nil)
     agent = provider && -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)

@@ -55,7 +55,10 @@ module Master
       path = File.join(root, ALLOWANCES)
       return {} unless File.file?(path)
 
-      YAML.safe_load_file(path, aliases: false).to_h { |path_name, reason| [path_name, reason.to_s] }
+      rows = YAML.safe_load_file(path, aliases: false) || {}
+      raise ArgumentError, "#{ALLOWANCES}: expected a mapping of path to reason" unless rows.is_a?(Hash)
+
+      rows.to_h { |path_name, reason| [path_name.to_s, reason.to_s] }
     rescue Psych::SyntaxError => e
       raise ArgumentError, "#{ALLOWANCES}: #{e.message}"
     end
