@@ -4,6 +4,8 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
+Open weekly-health repair: `mirror/usr/local/bin/vps_weekly_integrity.sh` still sources the deleted `OPENBSD/lib/ci_lock.sh` and invokes the deleted `OPENBSD/checks/health_check.rb` (removal attributed to `f1ef8602`). The scheduled job cannot complete from the current source tree. Admit a replacement health-only contract or retire the redundant schedule only after verifying the monitoring coverage and installed preimage. No vm23 changes made.
+
 Current source review: `0b6f6157` on `main`, 2026-12-18. Offline on hosted Linux (dash 0.5.x, bash 5.2, Ruby 3.4.13): `check OPENBSD` PASS, 0 findings across 72 measured files. First Linux parse receipt for the mirror: every `/bin/sh`-shebang script passes `sh -n` under dash (stricter than OpenBSD pdksh for POSIX form); every `/bin/ksh`-shebang script passes a bash `posix`+`extglob` approximate parse; no ksh-family shell exists on this host, so the authoritative `ksh -n` receipt remains the Darwin one at `8a14f414`. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
 
 1. PRs [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Uptime inventory, relayd failure propagation and bounded exact-revision off-host verification have source repairs. `b628eb0` also recognizes installed relayd match routes. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
