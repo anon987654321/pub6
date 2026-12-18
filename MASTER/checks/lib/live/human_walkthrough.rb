@@ -11,13 +11,14 @@ module Deploy
     RAILS_ROOT = File.join(ROOT, "RAILS")
 
     # Labels may appear as English literals *or* i18n keys (default_locale :nb).
+    SIGN_IN_NAV = [/Sign\s*in|t\(["']nav\.sign_in["']\)|t\(["']auth\.sign_in["']\)/i, "Sign in"].freeze
     APP_FILES = {
       "amber" => {
         layout: "app/views/layouts/application.html.erb",
         home: "app/views/home/index.html.erb",
         nav_partials: ["app/views/shared/_sidebar_nav.html.erb"],
         nav: [
-          [/Sign\s*in|t\(["']nav\.sign_in["']\)|t\(["']auth\.sign_in["']\)/i, "Sign in"],
+          SIGN_IN_NAV,
           [/Sign\s*up|t\(["']nav\.sign_up["']\)|t\(["']auth\.create_account["']\)/i, "Sign up"],
         ],
       },
@@ -30,7 +31,7 @@ module Deploy
           [/Home|t\(["']nav\.home["']\)/i, "Home"],
           [/Explore|t\(["']nav\.explore["']\)/i, "Explore"],
           [/Search|t\(["']nav\.search["']\)/i, "Search"],
-          [/Sign\s*in|t\(["']nav\.sign_in["']\)|t\(["']auth\.sign_in["']\)/i, "Sign in"],
+          SIGN_IN_NAV,
         ],
         # Mobile tab aria: either English literal or t("nav.*")
         mobile_tabs: [
@@ -50,7 +51,7 @@ module Deploy
           [/Ports|t\(["']nav\.ports["']\)/i, "Ports"],
           [/Categories|t\(["']nav\.categories["']\)/i, "Categories"],
           [/Maintainers|t\(["']nav\.maintainers["']\)/i, "Maintainers"],
-          [/Sign\s*in|t\(["']nav\.sign_in["']\)|t\(["']auth\.sign_in["']\)/i, "Sign in"],
+          SIGN_IN_NAV,
         ],
       },
     }.freeze
