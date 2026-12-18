@@ -71,7 +71,7 @@
      without taking the horizontal centring with it. */
   inset-inline: 0;
   margin-inline: auto;
-  margin-block: 10vh auto;
+  margin-block: 10dvh auto;
 }
 
 .composer::backdrop {
@@ -261,12 +261,12 @@
     max-width: none;
     /* As tall as its text; auto would stretch between the UA's insets. */
     height: fit-content;
-    max-height: min(90vh, 760px);
+    max-height: min(90dvh, 760px);
 
   border: 0;
     inset-inline: 0;
     margin-inline: auto;
-    margin-block: 10vh auto;
+    margin-block: 10dvh auto;
   }
 }
 

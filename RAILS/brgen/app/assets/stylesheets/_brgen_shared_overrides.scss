@@ -1366,7 +1366,7 @@ body.vertical_marketplace .storefront_bol_mega {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   width: auto;
-  max-height: min(65vh, calc(100dvh - var(--bol-compact-mega-top) - var(--space-4)));
+  max-height: min(65dvh, calc(100dvh - var(--bol-compact-mega-top) - var(--space-4)));
   overflow: auto;
   padding: 24px;
   border: 1px solid var(--bol-rule);
@@ -1530,7 +1530,7 @@ body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_action
     inset-block-start: 48px;
     grid-template-columns: repeat(4, minmax(150px, 1fr));
     width: min(980px, calc(100vw - 32px));
-    max-height: min(70vh, 680px);
+    max-height: min(70dvh, 680px);
   }
 }
 // ---- /brgen_shared_marketplace_header ----

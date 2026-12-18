@@ -18,7 +18,8 @@
      distance from the screen edge should not scale with the reading size. This
      one is a different measurement — it aligns to the bar, so it follows the bar. */
   --chrome-inset-block: var(--space-2);
-  --tap-min: 44px;
+  /* --tap-min is declared once, in _dialect_tokens: a floor with two owners
+     is a floor that can disagree with itself. */
   /* The nav link's box is line-height + padding (47.25px) against the fixed
      chrome's 44px tap boxes, same top — centres 1.6px apart, which
      measured as a band misalignment on every surface. The

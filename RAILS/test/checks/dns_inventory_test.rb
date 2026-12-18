@@ -11,7 +11,7 @@ class DnsInventoryTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   INVENTORY = File.join(ROOT, "apps.yml")
   CHECK = File.join(ROOT, "..", "MASTER", "checks", "lib", "source", "domain_alignment.rb")
-  STATIC_DNS = File.join(ROOT, "..", "MASTER", "tools", "openbsd", "dns.rb")
+  STATIC_DNS = File.join(ROOT, "..", "MASTER", "tools", "openbsd", "static_dns.rb")
 
   def apps
     @apps ||= YAML.safe_load_file(INVENTORY, aliases: false).fetch("apps")

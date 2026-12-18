@@ -529,7 +529,7 @@ archived_subsystems:
       it from the commits above. Never a production deploy target here.
 
   aight_production_ai:
-    recovery_source: MASTER/lib/io/
+    recovery_source: MASTER/lib/outbound/
     notes: Absorbed — semantic cache + scrape in MASTER io; shared Scrape service in rails-shared.
 
   ai3_assistants:

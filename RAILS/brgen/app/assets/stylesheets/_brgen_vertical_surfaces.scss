@@ -1903,7 +1903,7 @@ body.vertical_tv main {
 body.vertical_tv .tv_media,
 body.vertical_tv .video_player {
   width: 100%;
-  max-height: min(72vh, 720px);
+  max-height: min(72dvh, 720px);
   border-radius: var(--radius-small);
   background: var(--tv-stage);
 }

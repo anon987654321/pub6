@@ -4,7 +4,7 @@
   display: grid;
   align-content: start;
   gap: var(--space-6);
-  min-height: 60vh;
+  min-height: 60dvh;
   min-height: 60dvh;
   padding: clamp(24px, 6vw, 48px);
   max-width: 42rem;
@@ -90,3 +90,4 @@
 .offline_page_item a:hover {
   background: var(--hover);
 }
+

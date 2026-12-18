@@ -114,7 +114,7 @@ class RepoHygieneContractTest < Minitest::Test
     %w[
       MASTER/bin/master
       MASTER/lib/master/release_plan.rb
-      MASTER/lib/master/master_release.rb
+      MASTER/tools/rails/operator/release/master_source.rb
       MASTER/checks/integrity.rb
       MASTER/data/operator.yml
     ].each do |rel|

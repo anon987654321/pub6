@@ -50,7 +50,7 @@
   border: 0;
   background: var(--face-canvas); // scan: intentional — the MASTER face renders on black in every theme
   aspect-ratio: 4 / 3;
-  max-block-size: min(70vh, 560px);
+  max-block-size: min(70dvh, 560px);
 
   @media (min-width: 40rem) {
     aspect-ratio: 16 / 9;
@@ -68,11 +68,11 @@
 
 .ai_embed__bare .ai_embed_frame {
   aspect-ratio: 1 / 1;
-  max-block-size: min(78vh, 720px);
+  max-block-size: min(78dvh, 720px);
 
   @media (min-width: 40rem) {
     aspect-ratio: 21 / 9;
-    max-block-size: min(72vh, 760px);
+    max-block-size: min(72dvh, 760px);
   }
 }
 
@@ -81,7 +81,7 @@
    job inside the frame. */
 @media (prefers-reduced-motion: reduce) {
   .ai_embed_frame {
-    max-block-size: min(50vh, 420px);
+    max-block-size: min(50dvh, 420px);
   }
 }
 

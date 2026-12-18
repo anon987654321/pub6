@@ -351,7 +351,7 @@ module Master
     def deploy_master(args)
       return unless args.first == "master" && %w[--stage --verify-stage].include?(args[1])
 
-      require_relative "master_release"
+      require_relative "../../tools/rails/operator/release/master_source"
       release = Deploy::MasterRelease.new(root: @root)
       if args[1] == "--stage" && args.size == 3
         directory = release.stage(args.last)
