@@ -1,0 +1,29 @@
+# Council log index — RAILS
+
+One row per critique ledger, mission receipt or disposition in this directory.
+New logs append a row on landing. Subject lines state only what the log itself
+records.
+
+| log | kind | head / mission | subject |
+| --- | --- | --- | --- |
+| `__shared_54b9c290.md` | mission receipt | `54b9c290` @ `4c0e0ea4`, PASS | shared-engine owner tree repair mission |
+| `amber_3c46f2ef.md` | mission receipt | `3c46f2ef` @ `4c0e0ea4`, PASS | amber repair mission |
+| `amber_personas_20261218.md` | council critique | 2026-12-18 | amber layout, logo ink and front-page personas; findings dispositioned in `fix_disposition_glm_20261218_full.md` |
+| `brgen_19c91689.md` | relay-seat roster ledger | review run `r1` | advisory roster critique over the brgen owner tree |
+| `brgen_67d0b9c2.md` | mission receipt | `67d0b9c2` @ `4c0e0ea4`, PASS | brgen repair mission |
+| `brgen_passes_82c623e2.md` | relay-seat roster ledger | review run `r2` | advisory critique ordered by models, controllers, views |
+| `bsdports_f57b7d07.md` | mission receipt | `f57b7d07` @ `4c0e0ea4`, PASS | bsdports repair mission |
+| `fix_disposition_glm_20261218_full.md` | disposition ledger | pass head `65ceb6f5` | every open finding across all five trees dispositioned or recorded |
+| `master_face_057c4f7a.md` | mission receipt | `057c4f7a` @ `4c0e0ea4`, PASS | master-face repair mission |
+| `rails_council_critique_20261218.md` | council critique | 2026-12-18 | Grok session over the particle surfaces |
+| `rails_council_critique_91f25a7b.md` | council critique | `91f25a7b` | single-model advisory critique at the sweep head |
+| `rails_council_critique_e43854fc.md` | council critique | `e43854fc` | GLM advisory over the affiliate stack |
+| `rails_council_critique_glm_54121ef0.md` | council critique | `54121ef0` | GLM advisory: deploy lane, identity gates, money, motion |
+| `rails_council_critique_glm_cd3a46e7.md` | council critique | `cd3a46e7` | GLM advisory: delta review of the fix batch and disposition re-verification; two mechanical repairs landed |
+| `rails_council_critique_grok_20261218_session2.md` | council critique | 2026-12-18 | Grok session 2: plateaued particle, ownership and contract review; no source changes |
+| `rails_council_critique_openhands_20261218.md` | council critique | 2026-12-18 | OpenHands relay-seat session; relay admission failure and gate measurements |
+| `rails_council_critique_openhands_303044c.md` | council critique | `303044c` | OpenHands relay-seat session |
+| `rails_council_critique_perplexity_20261218.md` | council critique | 2026-12-18 | Perplexity relay-seat session |
+| `rails_field_state_a9d4d51c.md` | mission ledger | `a9d4d51c` | rejected-field state (owner `__shared`, consumer amber) |
+| `rails_fix_disposition_glm_54121ef0.md` | disposition ledger | `54121ef0` | the 54121ef0 critique findings resolved or recorded |
+| `rails_full_roster_e15dbef8.md` | relay-seat roster ledger | review run `r4` | advisory roster critique over the whole RAILS tree |
