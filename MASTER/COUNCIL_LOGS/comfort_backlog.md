@@ -59,7 +59,7 @@ Legend: `landed` = in the tree with evidence. `queued` = proposed, not written. 
 | 39 | Freeverb 8 combs and 4 allpasses | landed |
 | 40 | Damping in comb feedback | landed |
 | 41 | Modulated comb lengths | queued — index-based buffers need a fractional read |
-| 42 | Early reflections | queued |
+| 42 | Early reflections | landed — four taps at 7/11/17/23 ms ahead of the tail |
 | 43 | Two sends, room and plate | queued |
 | 44 | Ducked reverb return | queued |
 | 45 | High-pass the return | queued |
@@ -88,7 +88,7 @@ Legend: `landed` = in the tree with evidence. `queued` = proposed, not written. 
 | 63 | Duck the vinyl bed | queued |
 | 64 | Per-bar vinyl drift | queued |
 | 65 | Denormal guards | queued |
-| 66 | Render the tail past the last note | queued — buffer length is owned by the planner |
+| 66 | Render the tail past the last note | partial — fades are now raised-cosine and skipped when the tail is already silent; extending the buffer past the last note is still owned by the planner |
 
 ## Offline Ruby, modern practice
 

@@ -98,4 +98,32 @@ class TestDillaComfort < Minitest::Test
     assert_operator late, :<, early, "the tail must decay"
     assert_operator elapsed, :<, 10.0, "one second of plate must not cost ten"
   end
+def test_the_plate_carries_early_reflections_before_its_tail
+  mixer = Dilla::Mixer.new(1.0, {}, Random.new(5), bpm: 90.0)
+  mixer.bus(:melody).l[0] = 1.0
+  mixer.bus(:melody).r[0] = 1.0
+  mixer.apply_reverb(:melody, :chords, 0.5, 1.0)
+  tail = mixer.bus(:chords).l
+  Dilla::Mixer::EARLY_TAPS_MS.each do |ms, _gain|
+    idx = (ms / 1000.0 * Dilla::SAMPLE_RATE).round
+    assert_operator tail[idx].abs, :>, 0.05, "the #{ms} ms tap must carry energy"
+  end
+end
+
+def test_fades_skip_a_silent_tail_and_close_an_audible_one
+  silent = stereo(Array.new(88_200, 0.3))
+  (silent.l.length - 61_740...silent.l.length).each do |i|
+    silent.l[i] = 0.0
+    silent.r[i] = 0.0
+  end
+  Dilla::Master.fades!(silent, 0.02, 1.4)
+  assert_in_delta 0.3, silent.l[20_000], 1e-12,
+                  "a tail that already decayed must not be faded a second time"
+
+  audible = stereo(Array.new(88_200, 0.3))
+  Dilla::Master.fades!(audible, 0.02, 1.4)
+  assert_in_delta 0.3, audible.l[20_000], 1e-9, "before the window the level is untouched"
+  assert_operator audible.l[-1].abs, :<, 1e-9, "the last sample is closed"
+  assert_operator audible.l[56_460].abs, :<, 0.3, "the fade is underway inside the window"
+end
 end
