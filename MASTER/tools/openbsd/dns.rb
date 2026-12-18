@@ -11,6 +11,12 @@ require_relative "../../lib/master/production_host"
 
 # Inspect the native files, never generate or change them.
 # This checks relationships in our literal source format, not DNS grammar.
+#
+# Two modules own the word "dns" here. This one reads the native sources and
+# validates what they say, and writes nothing. The other is
+# tools/rails/operator/release/dns.rb, which reopens Deploy::FleetRelease to
+# write those zones and cut them over during a release. Neither is the other's
+# helper, and a change to one is not a change to the other.
 module StaticDns
   ROOT = File.expand_path("../../..", __dir__)
   NSD_CONF = "OPENBSD/mirror/var/nsd/etc/nsd.conf"

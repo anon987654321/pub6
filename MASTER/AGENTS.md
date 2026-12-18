@@ -344,3 +344,16 @@ Facts worth knowing before spending an afternoon on this:
 
 - Propshaft caches the asset manifest at boot. Build CSS *before* starting the server, or every page 500s on `application.css`.
 - brgen's verticals are selected by Host header (`tv.brgen.no`), not by a class. Measure through the router or the accent you read is not the accent the app sets.
+
+## Running the suite in a fresh sandbox
+
+There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. Four gems the suite needs are not declared anywhere, and their absence reads as code failures rather than as setup:
+
+| gem | without it |
+| --- | --- |
+| `ruby-vips` | eight errors in `test_rails_capture.rb`, every one `cannot load such file -- vips`. The system libvips is already installed; only the binding is missing. |
+| `ferrum` | `test_probe.rb` fails host resolution, because `Master::Probe` requires it before it opens a browser. |
+| `webrick` | the replay test in `test_browser.rb` raises `cannot load such file -- webrick`. |
+| `nokogiri` | five skips in `test_browser.rb` through `require_parser`, which skips instead of failing. |
+
+`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the four installed the suite is 1140 runs, 13067 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17.
