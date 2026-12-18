@@ -53,15 +53,25 @@ class RadioWhypImportTest < ActiveSupport::TestCase
 
       child = Integer(File.read(pidfile))
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      state = nil
       while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
         begin
           Process.kill(0, child)
+          state = begin
+            File.read("/proc/#{child}/stat").split[2]
+          rescue StandardError
+            nil
+          end
+          break if state == "Z"
           sleep 0.05
         rescue Errno::ESRCH
+          state = nil
           break
         end
       end
-      assert_raises(Errno::ESRCH) { Process.kill(0, child) }
+      # A killed grandchild can stay a zombie until init reaps it, and kill(0)
+      # succeeds for zombies. Z means it is no longer running.
+      assert_includes [ nil, "Z" ], state
     ensure
       previous_path.nil? ? ENV.delete("PATH") : ENV["PATH"] = previous_path
       previous_timeout.nil? ? ENV.delete("YTDLP_TIMEOUT") : ENV["YTDLP_TIMEOUT"] = previous_timeout
