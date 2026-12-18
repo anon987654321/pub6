@@ -326,6 +326,8 @@ The operator reads status and reasoning as dmesg records, not as tables or fence
 
 Bold the record prefix and the verdict word (`PASS`, `FAIL`, `INCONCLUSIVE`, `REFUSED`, `BLOCKED`); leave the rest plain, and keep commands, diffs and receipts unemphasised so they stay copyable. No ANSI colour: escape codes do not survive the chat renderer, so emphasis is bold only. Tables and fenced blocks stay in committed artifacts that need them; a chat reply does not.
 
+Write for the ear, because the operator listens as well as reads. Spell out a range instead of stacking symbols ("3.3.14 against 3.4", not "3.3.14 vs 3.4"), keep one fact per sentence, avoid slash chains and nested parentheses, and expand any abbreviation that speaks badly aloud. Then apply two filters before sending: Strunk and White for economy and active voice, and Bringhurst for hierarchy, meaning short headings that group related records, lines short enough for one breath, and whitespace instead of ornament between groups. Readability never costs evidence; the full receipts stay in the committed artifact.
+
 ## The model gate: `fix`, council, and perceptual critique
 
 `bin/master fix` refuses to repair until a model passes a synthetic-repair admission test. Three routes satisfy it:
