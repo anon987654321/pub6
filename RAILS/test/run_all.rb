@@ -7,8 +7,8 @@
 #
 #   Dir["RAILS/test/**/*_test.rb"].sort.each { |f| require File.expand_path(f) }
 #
-# which loads every contract test into a single process. There are 131 contract
-# files today. It works, but the two reasons it works are accidental:
+# which loads every contract test into a single process. It works, but the two
+# reasons it works are accidental:
 #
 #   Constants. Nearly every file declares ROOT, and several declare APPS, CHECKS,
 #   LINT and SKIP at class scope. They happen not to collide because they happen
@@ -17,8 +17,8 @@
 #   value on a bad one -- and the failure surfaces as an assertion about the
 #   wrong tree, not as a load error.
 #
-#   Termination. One `exit` or one `abort` anywhere in sixty-nine files ends the
-#   run, and Minitest reports on whatever had already been collected. Several of
+#   Termination. One `exit` or one `abort` in any file ends the run, and
+#   Minitest reports on whatever had already been collected. Several of
 #   these files shell out to checks that call `exit` on their own failure paths.
 #
 # There is also nothing local: `check-full` is the release check, so the only way
@@ -83,8 +83,8 @@ module Operator
     end
 
     def files
-      # Recursive: test/checks/ is part of the contract suite. This currently
-      # selects all 131 files; a narrower glob would make a green result dishonest.
+      # Recursive: test/checks/ is part of the contract suite. This glob selects
+      # every contract file; a narrower glob would make a green result dishonest.
       # Written from the repository root so MASTER/tools/repo/runs.rb reads the glob
       # and counts every file it selects as run. The plugins carry source
       # contracts of their own, so their test trees join the suite here.
