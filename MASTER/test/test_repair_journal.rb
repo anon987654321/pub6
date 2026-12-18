@@ -358,17 +358,17 @@ class TestRepairJournal < Minitest::Test
     assert_equal "foreign work\n", File.read(@path)
   end
 
-  def test_provider_pause_retains_mission_and_pending_owner
+  def test_task_blocker_pause_retains_mission_and_pending_owner
     first = journal
     first.run(["a.rb"]) do |j, _ledger|
       j.admit(["a.rb"], [])
       j.checkpoint("repair", pass: 1, pending_chunk: ["a.rb"])
-      j.pause("context does not fit")
+      j.pause("context does not fit", cause: :task_blocked)
       done
     end
     state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
     assert_equal "interrupted", state.fetch("phase")
-    assert_equal "provider_unavailable", state.fetch("interruption_reason")
+    assert_equal "task_blocked", state.fetch("interruption_reason")
     assert_equal ["a.rb"], state.fetch("pending_chunk")
     journal.run([]) do |j, _ledger|
       assert_equal first.dir, j.dir
@@ -376,6 +376,102 @@ class TestRepairJournal < Minitest::Test
       assert_equal ["a.rb"], j.scope
       done
     end
+  end
+
+  def test_transient_provider_pause_retries_same_mission_under_the_lease
+    base = File.join(@tmp, "state")
+    attempts = 0
+    session = journal
+    result = session.run(["a.rb"]) do |j, _ledger|
+      attempts += 1
+      assert_equal true, Master::RepairJournal.lease_held?(base:)
+      if attempts < 3
+        j.checkpoint("repair", pass: attempts, pending_chunk: ["a.rb"])
+        j.pause("provider offline", cause: :provider_unavailable)
+        Master::Result.new(status: "INCONCLUSIVE", reason: "provider offline", reply: "")
+      else
+        done
+      end
+    end
+    assert_equal 3, attempts
+    assert_equal "finished", session.state.fetch("phase")
+    assert_equal "fixture finished", result.reason
+    phases = session.state.fetch("phase_history").map { |entry| entry.fetch("to") }
+    assert_equal 2, phases.count("interrupted")
+    assert_equal 2, phases.count("resuming")
+    assert_equal false, Master::RepairJournal.lease_held?(base:)
+  end
+
+  def test_task_blocker_pause_is_not_retried
+    attempts = 0
+    session = journal
+    result = session.run(["a.rb"]) do |j, _ledger|
+      attempts += 1
+      j.pause("model stalled", cause: :task_blocked)
+      Master::Result.new(status: "INCONCLUSIVE", reason: "model stalled", reply: "")
+    end
+    assert_equal 1, attempts
+    assert_equal "interrupted", session.state.fetch("phase")
+    assert_equal "task_blocked", session.state.fetch("interruption_reason")
+    assert_equal "INCONCLUSIVE", result.status
+  end
+
+  def test_safety_stop_pause_is_not_retried
+    attempts = 0
+    session = journal
+    result = session.run(["a.rb"]) do |j, _ledger|
+      attempts += 1
+      j.pause("constitution changed", cause: :safety_stop)
+      Master::Result.new(status: "INCONCLUSIVE", reason: "constitution changed", reply: "")
+    end
+    assert_equal 1, attempts
+    assert_equal "interrupted", session.state.fetch("phase")
+    assert_equal "safety_stop", session.state.fetch("interruption_reason")
+    assert_equal "INCONCLUSIVE", result.status
+  end
+
+  def test_transient_provider_retry_budget_is_bounded_and_leaves_mission_interrupted
+    base = File.join(@tmp, "state")
+    attempts = 0
+    session = journal
+    result = session.run(["a.rb"]) do |j, _ledger|
+      attempts += 1
+      j.pause("provider offline", cause: :provider_unavailable)
+      Master::Result.new(status: "INCONCLUSIVE", reason: "provider offline", reply: "")
+    end
+    assert_equal Master::RepairJournal::MAX_PROVIDER_RETRIES + 1, attempts
+    assert_equal "interrupted", session.state.fetch("phase")
+    assert_equal "provider_unavailable", session.state.fetch("interruption_reason")
+    assert_equal "INCONCLUSIVE", result.status
+    assert_equal false, Master::RepairJournal.lease_held?(base:)
+  end
+
+  def test_transient_pause_without_pass_budget_is_not_retried
+    attempts = 0
+    session = journal
+    session.run(["a.rb"]) do |j, _ledger|
+      attempts += 1
+      j.checkpoint("baseline", pass_limit: 1, passes_started: 1)
+      j.pause("provider offline", cause: :provider_unavailable)
+      done
+    end
+    assert_equal 1, attempts
+    assert_equal "interrupted", session.state.fetch("phase")
+    assert_equal "provider_unavailable", session.state.fetch("interruption_reason")
+  end
+
+  def test_exhausted_provider_retries_do_not_advance_the_sequence
+    attempts = 0
+    session = journal
+    session.run_sequence([["MASTER"], ["RAILS"]]) do |j, _ledger|
+      attempts += 1
+      j.pause("provider offline", cause: :provider_unavailable)
+      done
+    end
+    assert_equal Master::RepairJournal::MAX_PROVIDER_RETRIES + 1, attempts
+    assert_equal "interrupted", session.state.fetch("phase")
+    assert_equal [["RAILS"]], session.state.fetch("remaining_groups")
+    assert_empty session.state.fetch("prior_missions", [])
   end
 
   def test_resume_recovers_rename_without_receipt_and_preserves_operator_preimage

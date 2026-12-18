@@ -14,6 +14,9 @@ module Master
   # never reset, stash, or restore an operator's work automatically.
   class RepairJournal
     Error = Class.new(StandardError)
+    MAX_PROVIDER_RETRIES = 3
+    PAUSE_CAUSES = %w[provider_unavailable task_blocked safety_stop].freeze
+    TRANSIENT_PAUSE_CAUSES = %w[provider_unavailable].freeze
     attr_reader :dir, :state, :lease
 
     def initialize(root:, base:)
@@ -51,7 +54,7 @@ module Master
           open_mission(args, resume_only: resume_first && index.zero?,
                        remaining: groups.drop(index + 1), prior: prior,
                        superseded: index.zero? ? superseded : nil, free_only: free_only)
-          results << run_mission(&block)
+          results << run_with_recovery(&block)
           break unless @state.fetch("phase") == "finished"
 
           prior = prior + [mission_reference(@state, File.basename(@dir))]
@@ -186,8 +189,14 @@ module Master
       { state: nil, reason: "prior council rejection", votes: receipt.output }
     end
 
-    def pause(reason)
-      interrupt_phase("provider_unavailable", reason: reason)
+    # A pause is an explicit interruption class, not a generic failure. Only
+    # provider_unavailable may be retried automatically; task blockers need
+    # a new decision and safety stops must stop the sequence.
+    def pause(reason, cause: :task_blocked)
+      cause = cause.to_s
+      raise Error, "unknown pause cause: #{cause}" unless PAUSE_CAUSES.include?(cause)
+
+      interrupt_phase(cause, reason: reason)
     end
 
     def checkpoint(phase, **fields)
@@ -244,6 +253,41 @@ module Master
     end
 
     private
+
+    # A transient provider interruption keeps the same mission, lease and
+    # durable checkpoint. The mission is not finished, so a later sequence
+    # step cannot mistake the retry for completed work.
+    def run_with_recovery(&block)
+      retries = 0
+      loop do
+        result = run_mission(&block)
+        return result unless retryable_interruption?
+
+        if retries >= MAX_PROVIDER_RETRIES
+          Log.out("fix", "provider retry budget exhausted; mission remains interrupted")
+          return result
+        end
+
+        retries += 1
+        interrupted = @state["interrupted_phase"] || "unknown"
+        Log.out("fix", "provider interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES}")
+        checkpoint("resuming", status: nil, reason: nil)
+      end
+    end
+
+    def retryable_interruption?
+      @state.fetch("phase") == "interrupted" &&
+        TRANSIENT_PAUSE_CAUSES.include?(@state["interruption_reason"]) &&
+        pass_budget_available?
+    end
+
+    # Retrying must not start an empty pass after the durable budget is spent.
+    # Without budget the mission stays interrupted for an explicit resume.
+    def pass_budget_available?
+      started = @state["passes_started"]
+      limit = @state["pass_limit"]
+      started.nil? || limit.nil? || started < limit
+    end
 
     def run_mission
       ledger = Ledger.new(dir: @dir, resume: true)

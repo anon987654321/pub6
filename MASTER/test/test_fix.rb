@@ -91,6 +91,46 @@ class TestFix < Minitest::Test
     assert @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
   end
 
+  def test_transient_provider_error_retries_within_the_same_mission
+    Dir.mktmpdir do |state|
+      requests = []
+      provider = ScriptedProvider.new
+      provider.define_singleton_method(:chat) do |**request|
+        requests << request
+        raise Master::Provider::Error, "transport unavailable" if requests.size == 1
+
+        { text: "status: REFUSED", calls: [] }
+      end
+      options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "2" },
+                  provider: provider, io: StringIO.new }
+      result = Master::Fix.execute(["a.rb"], **options)
+      assert_equal "REFUSED", result.status
+      assert_equal 2, requests.size
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "finished", checkpoint.fetch("phase")
+      assert_equal "REFUSED", checkpoint.fetch("status")
+    end
+  end
+
+  def test_non_transient_provider_error_stops_without_retry
+    Dir.mktmpdir do |state|
+      requests = []
+      provider = ScriptedProvider.new
+      provider.define_singleton_method(:chat) do |**request|
+        requests << request
+        raise Master::Provider::Error, "invalid response"
+      end
+      options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "2" },
+                  provider: provider, io: StringIO.new }
+      result = Master::Fix.execute(["a.rb"], **options)
+      assert_equal "INCONCLUSIVE", result.status
+      assert_equal 1, requests.size
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "interrupted", checkpoint.fetch("phase")
+      assert_equal "task_blocked", checkpoint.fetch("interruption_reason")
+    end
+  end
+
   def test_resume_with_exhausted_budget_names_unfinished_owner
     Dir.mktmpdir do |state|
       requests = []

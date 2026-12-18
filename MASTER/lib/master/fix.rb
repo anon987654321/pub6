@@ -13,6 +13,21 @@ module Master
   class Fix
     Paused = Class.new(StandardError)
     ScopeError = Class.new(ArgumentError)
+    TRANSIENT_PROVIDER_ERROR = /
+      transport\ unavailable |
+      timed\ out |
+      deadline |
+      incomplete\ stream |
+      provider\ stream\ error |
+      provider\ stopped\ before\ completing |
+      internal\ provider\ error |
+      connection\ (?:refused|reset|closed) |
+      ECONN(?:REFUSED|RESET|ABORTED) |
+      ETIMEDOUT |
+      EHOSTUNREACH |
+      SocketError |
+      HTTP\ (?:408|429|5\d\d)
+    /ix
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
     # Aggression is budget, not permission: more passes and more files per
     # pass, so a run covers a tree instead of sampling it. Evidence rules are
@@ -387,7 +402,7 @@ module Master
       model = candidates.find { |candidate| probe.free_repair_admission(candidate, ledger) }
       unless model
         reason = "free routes failed admission; no repository repair attempted"
-        journal.pause(reason)
+        journal.pause(reason, cause: :task_blocked)
         return Verdict.result("INCONCLUSIVE", reason)
       end
       run_mission(model, journal, ledger, root: root, env: env, io: io,
@@ -465,14 +480,14 @@ module Master
       return admitted if admitted
 
       reason = "provider failed synthetic repair admission; no repository repair attempted"
-      journal.pause(reason)
+      journal.pause(reason, cause: :task_blocked)
       Verdict.result("INCONCLUSIVE", reason)
     end
 
     def self.run_without_model(root, tools, ledger, journal)
       if journal.scope
         reason = "local repair model unavailable; admitted repair retained"
-        journal.pause(reason)
+        journal.pause(reason, cause: :task_blocked)
         return Verdict.result("INCONCLUSIVE", reason)
       end
       new(root: root, tools: tools, ledger: ledger, journal: journal).run(journal.args)
@@ -876,8 +891,13 @@ module Master
         return split.flat_map { |part| repair_chunk(part, current) }
       end
       reason = "provider interrupted repair: #{failure.output}"
-      @journal&.pause(reason)
+      cause = transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked
+      @journal&.pause(reason, cause:)
       raise Paused, reason
+    end
+
+    def transient_provider_failure?(failure)
+      failure.tool == "provider_error" && failure.output.to_s.match?(TRANSIENT_PROVIDER_ERROR)
     end
 
     def stall_response(chunk, current, events, stall)
@@ -894,7 +914,7 @@ module Master
         return repair_chunk(chunk, current)
       end
 
-      @journal&.pause(stall.output)
+      @journal&.pause(stall.output, cause: :task_blocked)
       raise Paused, stall.output
     end
 
@@ -1127,7 +1147,7 @@ module Master
       remaining.each { |finding| @log.out("law", finding) }
       if evidence.writes.empty? && remaining.any? && remaining == before.map(&:to_s).sort
         reason += "; no repair writes or finding resolution"
-        @journal&.pause(reason)
+        @journal&.pause(reason, cause: :task_blocked)
         raise Paused, reason
       end
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
@@ -1419,7 +1439,7 @@ module Master
       return if Digest::SHA256.file(Constitution::PATH).hexdigest == @constitution.snapshot_digest
 
       reason = "constitution changed during repair; inspect the interrupted mission before further work"
-      @journal&.pause(reason)
+      @journal&.pause(reason, cause: :safety_stop)
       raise Paused, reason
     end
 
