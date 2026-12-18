@@ -56,6 +56,47 @@ class StripeBillingTest < ActiveSupport::TestCase
     refute Shared::StripeBilling.handle({ "type" => "checkout.session.completed", "data" => { "object" => {} } })
   end
 
+  test "a dropped sync is named with everything reconciliation needs" do
+    event = subscription_event("customer.subscription.created", status: "active")
+    event["data"]["object"]["metadata"]["user_id"] = "0"
+    event["data"]["object"]["metadata"]["plan"] = "no_such_plan"
+
+    logged = StringIO.new
+    original = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(logged)
+    begin
+      Shared::StripeBilling.handle(event)
+    ensure
+      Rails.logger = original
+    end
+
+    # Stripe has already been answered true, so nothing will retry: this line
+    # is the only trace of a paid subscription without an entitlement, and it
+    # must carry every field a replay would need.
+    line = logged.string[/\[stripe_billing\] dropped subscription sync: .*/]
+    assert_match(/subscription="sub_1"/, line)
+    assert_match(/user_id="0"/, line)
+    assert_match(/plan="no_such_plan"/, line)
+    assert_match(/user_found=false plan_found=false/, line)
+  end
+
+  test "a dropped sync keeps its raw object for reconciliation" do
+    event = subscription_event("customer.subscription.created", status: "active")
+    event["data"]["object"]["metadata"]["user_id"] = "0"
+
+    Shared::StripeBilling.handle(event)
+    drop = Shared::BillingSyncDrop.find_by!(stripe_subscription_id: "sub_1")
+    assert_equal "user_missing", drop.reason
+    assert_equal event["data"]["object"], drop.object
+    assert_equal 0, Shared::BillingSubscription.count
+
+    # A later event for the same subscription rewrites the same row.
+    event["data"]["object"]["status"] = "canceled"
+    Shared::StripeBilling.handle(event)
+    assert_equal 1, Shared::BillingSyncDrop.where(stripe_subscription_id: "sub_1").count
+    assert_equal "canceled", Shared::BillingSyncDrop.find_by!(stripe_subscription_id: "sub_1").object["status"]
+  end
+
   test "a plan is not offered until its price and both Stripe secrets are configured" do
     plan = Shared::BillingPlan.find("brgen_business_presence")
     with_env("STRIPE_SECRET_KEY" => nil, "STRIPE_WEBHOOK_SECRET" => "whsec_test", plan.price_env => "price_1") do
