@@ -139,7 +139,9 @@ module Master
       raise "checksum mismatch for #{name}: got #{digest}, want #{pin[:sha256]}" unless digest == pin[:sha256]
 
       system("tar", "xzf", tarball, "-C", work) || raise("unpack failed: #{name}")
-      source = Dir.children(work).find { |entry| entry.start_with?("#{name}-#{pin[:version]}") }
+      source = Dir.children(work).find do |entry|
+        File.directory?(File.join(work, entry)) && entry.start_with?("#{name}-#{pin[:version]}")
+      end
       raise "no unpacked source for #{name}" unless source
 
       File.join(work, source)
@@ -161,7 +163,8 @@ module Master
 
       Dir.mktmpdir("yaml-") do |work|
         source = pinned_source(:yaml, work)
-        run!([File.join(source, "configure"), "--prefix=#{prefix}", "--disable-shared", "--enable-static"], "yaml configure")
+        # configure writes its Makefile into the working directory, not the source.
+        run!([File.join(source, "configure"), "--prefix=#{prefix}", "--disable-shared", "--enable-static"], "yaml configure", chdir: source)
         run!(["make", "-j", jobs], "yaml make", chdir: source)
         run!(["make", "install"], "yaml install", chdir: source)
       end
@@ -176,7 +179,7 @@ module Master
 
       Dir.mktmpdir("libressl-") do |work|
         source = pinned_source(:libressl, work)
-        run!([File.join(source, "configure"), "--prefix=#{prefix}"], "libressl configure")
+        run!([File.join(source, "configure"), "--prefix=#{prefix}"], "libressl configure", chdir: source)
         run!(["make", "-j", jobs], "libressl make", chdir: source)
         run!(["make", "install"], "libressl install", chdir: source)
       end
@@ -201,7 +204,7 @@ module Master
         run!([File.join(source, "configure"), "--prefix=#{prefix}", "--disable-install-doc",
               "--without-gmp",
               "--with-openssl-dir=#{libressl_home(root)}",
-              "--with-libyaml-dir=#{yaml_home(root)}"], "ruby configure")
+              "--with-libyaml-dir=#{yaml_home(root)}"], "ruby configure", chdir: source)
         run!(["make", "-j", jobs], "ruby make", chdir: source)
         run!(["make", "install"], "ruby install", chdir: source)
       end
