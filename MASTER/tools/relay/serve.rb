@@ -31,7 +31,13 @@ until args.empty?
   when "--once"
     max_turns = 1
   when "--max-turns"
-    max_turns = Integer(args.shift.to_s)
+    value = args.shift
+    if value.nil? || value.empty?
+      warn "relay0: FAIL --max-turns requires a value"
+      usage
+      exit 2
+    end
+    max_turns = Integer(value)
   when "--help", "-h"
     usage
     exit 0

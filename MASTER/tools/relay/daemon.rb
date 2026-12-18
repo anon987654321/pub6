@@ -137,19 +137,16 @@ module Master
         match = REQUEST.match(name)
         next unless match
 
+        number = match[1]
         request = File.join(@dir, name)
-        reply = File.join(@dir, "reply-#{match[1]}.json")
-        next if File.exist?(reply) || File.symlink?(reply)
-
-        return request
+        return request unless reply_exists?(number)
       end
       nil
     end
 
     def serve(request)
       number = File.basename(request)[/request-(\d{4})/, 1]
-      reply = File.join(@dir, "reply-#{number}.json")
-      return if File.exist?(reply) || File.symlink?(reply)
+      return if reply_exists?(number)
 
       body = read_request(request)
       body["stream"] = false
@@ -160,6 +157,11 @@ module Master
     rescue Error => e
       @io.puts "relay0: request #{number || "?"}; failed; #{e.message}"
       write_error(number, e.message) if number
+    end
+
+    def reply_exists?(number)
+      reply = File.join(@dir, "reply-#{number}.json")
+      File.exist?(reply) || File.symlink?(reply)
     end
 
     def read_request(path)
@@ -245,7 +247,7 @@ module Master
 
     def write_reply(number, body)
       path = File.join(@dir, "reply-#{number}.json")
-      raise Error, "reply already exists" if File.exist?(path) || File.symlink?(path)
+      raise Error, "reply already exists" if reply_exists?(number)
 
       Tempfile.create([".reply-#{number}-", ".tmp"], @dir) do |file|
         file.write(JSON.generate(body))
