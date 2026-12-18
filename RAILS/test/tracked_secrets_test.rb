@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: SECRETS_STAY_OUT — this is that law's mechanical face.
 
 require "minitest/autorun"
 

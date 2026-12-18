@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: RAILS_SCHEMA_EVOLUTION — this is that law's mechanical face.
 
 require "minitest/autorun"
 

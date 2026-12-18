@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: ONE_OWNER — the sheet and the script are one contract, and this pins them to each other.
 
 require "minitest/autorun"
 require "pathname"

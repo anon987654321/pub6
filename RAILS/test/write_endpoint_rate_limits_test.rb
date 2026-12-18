@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: BOUNDED_OPERATIONS — every write endpoint states its limit.
 
 require "minitest/autorun"
 

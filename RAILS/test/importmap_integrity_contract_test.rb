@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: PINNED_FETCH — the importmap may not drift from the pins it declares.
 
 require "minitest/autorun"
 

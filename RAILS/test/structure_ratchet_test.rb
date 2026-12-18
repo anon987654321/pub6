@@ -1,4 +1,6 @@
 # frozen_string_literal: true
+#
+# Law: STRUCTURAL_ELEGANCE — growth needs justification, and a nested engine root does not have it.
 
 require "minitest/autorun"
 
