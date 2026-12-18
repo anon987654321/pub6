@@ -5,6 +5,7 @@ require "minitest/autorun"
 require "socket"
 require "stringio"
 require "tmpdir"
+require_relative "helper"
 require_relative "../tools/relay/daemon"
 
 class StubBackend
@@ -200,10 +201,15 @@ class TestRelayDaemon < Minitest::Test
     backend&.stop
   end
 
-  def test_rejects_empty_backend_key
-    error = assert_raises(Master::RelayDaemon::Error) do
-      Master::RelayDaemon.new(dir: @dir, backend_url: "https://example.com/v1", backend_key: "", signals: false)
-    end
-    assert_includes error.message, "key is empty"
+  def test_allows_keyless_backend_and_omits_authorization
+    backend = StubBackend.new([[200, {}, { "choices" => [{ "message" => { "content" => "ok" } }] }]])
+    request
+    relay = Master::RelayDaemon.new(dir: @dir, backend_url: backend.url, backend_key: "",
+                                   signals: false, io: @out, poll: 0.01, retry_base: 0.01, max_turns: 1)
+    assert_equal 1, relay.run
+    refute_match(/^authorization:/i, backend.requests.first[1])
+    assert_equal "ok", reply.dig("choices", 0, "message", "content")
+  ensure
+    backend&.stop
   end
 end

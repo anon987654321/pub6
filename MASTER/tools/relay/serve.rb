@@ -11,7 +11,7 @@ def usage
     Required:
       MASTER_RELAY_DIR             fresh private directory MASTER is waiting in
       MASTER_RELAY_BACKEND_URL     OpenAI-compatible base URL, e.g. https://host/v1
-      MASTER_RELAY_BACKEND_KEY     bearer key for the backend
+      MASTER_RELAY_BACKEND_KEY     bearer key for the backend (omit for keyless)
 
     Optional:
       MASTER_RELAY_BACKEND_MODEL   override the model name in each request
@@ -45,8 +45,8 @@ end
 dir = ENV["MASTER_RELAY_DIR"].to_s
 url = ENV["MASTER_RELAY_BACKEND_URL"].to_s
 key = ENV["MASTER_RELAY_BACKEND_KEY"].to_s
-if dir.empty? || url.empty? || key.empty?
-  warn "relay0: FAIL MASTER_RELAY_DIR, MASTER_RELAY_BACKEND_URL and MASTER_RELAY_BACKEND_KEY are required"
+if dir.empty? || url.empty?
+  warn "relay0: FAIL MASTER_RELAY_DIR and MASTER_RELAY_BACKEND_URL are required"
   usage
   exit 2
 end

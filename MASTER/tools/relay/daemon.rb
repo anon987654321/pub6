@@ -31,7 +31,6 @@ module Master
       @dir = File.expand_path(dir)
       @backend = endpoint(backend_url)
       @key = backend_key.to_s
-      raise Error, "relay backend key is empty" if @key.empty?
 
       @model = model.to_s.empty? ? nil : model.to_s
       @timeout = positive(timeout, "backend timeout")
@@ -218,7 +217,7 @@ module Master
       http.read_timeout = @timeout
       http.write_timeout = @timeout if http.respond_to?(:write_timeout=)
       request = Net::HTTP::Post.new(@backend.request_uri)
-      request["Authorization"] = "Bearer #{@key}"
+      request["Authorization"] = "Bearer #{@key}" unless @key.empty?
       request["Content-Type"] = "application/json"
       request["Accept"] = "application/json"
       request.body = JSON.generate(body)
