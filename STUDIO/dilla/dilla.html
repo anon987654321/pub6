@@ -820,7 +820,10 @@ bass:new Tone.MonoSynth({oscillator:{type:t.bass.oscillator},envelope:{attack:t.
 bassSub,
 // Bound fat-oscillator voice count and release to avoid overwhelming browser audio threads.
 keys:new Tone.PolySynth({voice:Tone.FMSynth,maxPolyphony:Math.max(16,t.keys.max_polyphony),options:{harmonicity:t.keys.harmonicity,modulationIndex:keysModulation,oscillator:{type:t.keys.oscillator},envelope:{attack:t.keys.attack,decay:t.keys.decay,sustain:t.keys.sustain,release:t.keys.release},modulation:{type:t.keys.modulation_oscillator},modulationEnvelope:{attack:t.keys.mod_attack,decay:t.keys.mod_decay,sustain:t.keys.mod_sustain,release:t.keys.mod_release}}}),
-pads:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:Math.max(24,t.pads.max_polyphony),options:{oscillator:{type:t.pads.oscillator,count:Math.min(t.pads.count,2),spread:t.pads.spread},envelope:{attack:t.pads.attack,decay:t.pads.decay,sustain:t.pads.sustain,release:Math.min(t.pads.release,2.4)}}})
+pads:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:Math.max(24,t.pads.max_polyphony),options:{oscillator:{type:t.pads.oscillator,count:Math.min(t.pads.count,2),spread:t.pads.spread},envelope:{attack:t.pads.attack,decay:t.pads.decay,sustain:t.pads.sustain,release:Math.min(t.pads.release,2.4)}}}),
+// Plucked keyboard for the counterpoint: short body, no sustain, so the
+// subject stays legible under the drums.
+fugue:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:4,options:{oscillator:{type:"triangle"},envelope:{attack:.004,decay:.3,sustain:.06,release:.35}}})
 };
 instruments.bass=createPatchRouter(instruments.bass,"original","b");
 instruments.keys=createPatchRouter(instruments.keys,patches.keysVoice,"keys");
@@ -1164,7 +1167,7 @@ const CLUB_PRINTS={
 "hate-grind":{console:76,drumRecording:8,drumSonitex:61,drumVcs:70,tape:57,wobble:17}
 };
 const clubPrint=id=>({...CLUB_TEXTURE,...CLUB_PRINTS[id]});
-const SOUL_AUDIO={...DESK,...LAB,duck:34,comp:32,width:70,reverb:58,delay:30,dubFeedback:30,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20};
+const SOUL_AUDIO={...DESK,...LAB,duck:34,comp:32,width:70,reverb:58,delay:30,dubFeedback:30,filter:100,lfoMorph:35,lfoDepth:100,lfoRate:20,fugue:62};
 // Different recording chains, not different names for the same desk.
 const SOUL_PRINTS={
 "evening-canon":{drumRecording:5,tape:54,sampler:35,phase:46,vinyl:14,crackle:6,reverb:49,delay:27,duck:19},
@@ -1180,7 +1183,7 @@ const SOUL_PRINTS={
 const LEGACY_PRINTS=RESTORED_SCORE.prints;
 const SOUL_MIX={drum:78,bass:64,keys:70,pads:70,master:75};
 const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70};
-const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19};
+const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19,fugue:0};
 function styleDesk(style){
 if(isTechno(style.d)){
 const keysVoice=["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab";
@@ -2171,7 +2174,7 @@ const crackleFlt=new Tone.Filter(380,'bandpass');crackleFlt.Q.value=5;crackleNoi
 const instruments=createToneInstruments(patches);
 const kickN=instruments.kick,kickSub=instruments.kickSub,kickClk=instruments.kickClk,kickBody=instruments.kickBody;
 const snareN=instruments.snare,snareRng=instruments.snareRng,clapN=instruments.clap,hatN=instruments.hat,openN=instruments.open;
-const bassN=instruments.bass,bassSub=instruments.bassSub,keysN=instruments.keys,padsN=instruments.pads,tuneN=instruments.tune;
+const bassN=instruments.bass,bassSub=instruments.bassSub,keysN=instruments.keys,padsN=instruments.pads,tuneN=instruments.tune,fugueN=instruments.fugue;
 const bassDuck=new Tone.Gain(1),keysDuck=new Tone.Gain(1),padsDuck=new Tone.Gain(1);
 let clubMode=false;
 function duck(at,velocity,settings){
@@ -2220,7 +2223,7 @@ bassN.connect(bassDuck);bassSub.connect(bassDuck);bassDuck.connect(bassG);
 const clubBass=new Tone.Gain(0),clubBassHP=new Tone.Filter(42,"highpass"),clubBassLP=new Tone.Filter(1200,"lowpass");bassG.connect(clubBassHP);clubBassHP.connect(clubBassLP);clubBassLP.connect(clubBass);
 const rumbleBus=new Tone.Gain(mix.drum/100);rumbleBus.connect(masterG);const rumble=createClubRumble(ctx,kickN,rumbleBus);
 const legacyKeysInput=new Tone.Gain(1),clubKeysInput=new Tone.Gain(0),clubKeysFilter=new Tone.Filter(1800,"lowpass");
-keysN.connect(legacyKeysInput);legacyKeysInput.connect(keySat);tuneN.connect(legacyKeysInput);keysN.connect(clubKeysFilter);clubKeysFilter.connect(clubKeysInput);clubKeysInput.connect(keysDuck);keySat.connect(keysChorus);keysChorus.connect(keysTrem);keysTrem.connect(keysDrive);
+keysN.connect(legacyKeysInput);legacyKeysInput.connect(keySat);tuneN.connect(legacyKeysInput);fugueN.connect(legacyKeysInput);keysN.connect(clubKeysFilter);clubKeysFilter.connect(clubKeysInput);clubKeysInput.connect(keysDuck);keySat.connect(keysChorus);keysChorus.connect(keysTrem);keysTrem.connect(keysDrive);
 keysDrive.connect(keysDuck);keysDuck.connect(keysG);keysG.connect(keysTexture);keysTexture.connect(keysLP);
 // Club keys and pads were buried under the kick and dead centre: lift and widen them.
 const keysLift=new Tone.Gain(1),padsLift=new Tone.Gain(1),keysAir=new Tone.Chorus(.31,7,.5).start(),padsAir=new Tone.Chorus(.17,11,.6).start();keysAir.wet.value=padsAir.wet.value=0;keysAir.spread=padsAir.spread=180;
@@ -2306,6 +2309,63 @@ return (position-0.5)*sixteenth*2;
 function microtimingSeconds(offsetMs,sixteenth){
 const limit=Math.min(.025,sixteenth/4);
 return Math.max(-limit,Math.min(limit,(Number(offsetMs)||0)/1000));
+}
+
+// Werckmeister I (III) well temperament, in cents from equal temperament:
+// C 0, C# -9.775, D -7.820, D# -5.865, E -9.775, F -1.955, F# -11.730,
+// G -3.910, G# -7.820, A -11.730, Bb -3.910, B -7.820. Bach's keyboard
+// tuning keeps the home-key thirds close and leaves the remote ones wide,
+// so the intervals beat instead of disappearing.
+const WERCKMEISTER_CENTS=[0,-9.775,-7.82,-5.865,-9.775,-1.955,-11.73,-3.91,-7.82,-11.73,-3.91,-7.82];
+function temperedFrequency(midi,extraCents=0){
+const pc=((midi%12)+12)%12;
+return 440*2**((midi-69)/12)*2**((WERCKMEISTER_CENTS[pc]+extraCents)/1200);
+}
+// Fugue material taken from the sounding chord: a subject climbing the chord
+// ladder, a tonal answer a fifth above, the subject's inversion as
+// countersubject, and a pedal. Pure, so one bar always yields the same
+// counterpoint and a listener can follow it.
+const FUGUE_CONTOUR=[0,2,1,3,2,4,3,2];
+const FUGUE_RHYTHM=[3,1,2,2,3,1,2,2];
+const FUGUE_LANES={subject:{ms:0,swing:.5},answer:{ms:13,swing:.5},counter:{ms:-9,swing:.3},pedal:{ms:-6,swing:0}};
+function fugueLadder(chord){
+const base=(chord?.keys||[]).map(noteMidi).sort((a,b)=>a-b);
+if(base.length<2)return [60,64,67,72];
+// The octave above keeps the answer a real fifth up instead of folding it
+// back into the chord's own register.
+return [...base,...base.map(note=>note+12)];
+}
+function snapToLadder(midi,ladder){
+return ladder.reduce((best,note)=>Math.abs(note-midi)<Math.abs(best-midi)?note:best,ladder[0]);
+}
+function fugueLine(chord,{shift=0,invert=false}={}){
+const ladder=fugueLadder(chord),anchor=ladder[Math.min(1,ladder.length-1)];
+let step=0;
+return FUGUE_CONTOUR.map((degree,index)=>{
+const base=ladder[Math.max(0,Math.min(ladder.length-1,degree))];
+const mirrored=invert?anchor-(base-anchor):base;
+const length=FUGUE_RHYTHM[index];
+const event={step,midi:snapToLadder(mirrored+shift,ladder),length};
+step+=length;
+return event;
+});
+}
+function fugueEvents(tick,chord){
+if(!chord||!Array.isArray(chord.keys)||chord.keys.length<2)return null;
+const span=Math.max(4,Math.min(16,Number(chord.steps)||16));
+if(tick%span!==0)return null;
+const events=[];
+const add=(voice,line,level)=>line.forEach(({step,midi,length})=>{
+if(step<span)events.push({voice,note:midi,offset:step,length:Math.min(length,span-step),level});
+});
+// Fugal entries accumulate across a four-bar group: subject, then answer,
+// then the inverted countersubject, with the pedal only in the fourth bar.
+const bar=Math.floor(tick/span),entry=bar%4;
+add("subject",fugueLine(chord),.5);
+if(entry>=1)add("answer",fugueLine(chord,{shift:7}),.4);
+if(entry>=2)add("counter",fugueLine(chord,{invert:true}),.28);
+if(entry===3&&chord.bass)events.push({voice:"pedal",note:noteMidi(chord.bass),offset:0,length:span*.95,level:.34});
+return {bar,events};
 }
 
 function harmonyAt(row,tick){
@@ -2527,6 +2587,24 @@ synths.keys.triggerAttackRelease(motif.map(n=>transpose("keys",n)),duration,note
 const sung=TUNES[pat.k]?.get(tick%HARMONIES[pat.k].segments.reduce((sum,chord)=>sum+chord.steps,0));
 if(sung&&keysAllowed&&!detail("keys").off&&frame?.name!=="Intro")synths.tune.triggerAttackRelease(transpose("keys",sung.note),sixteenth*sung.length*.95,noteTime("keys"),accent("keys")*.9);
 if(Array.isArray(pad)&&padsAllowed)synths.pads.triggerAttackRelease(pad.map(n=>transpose("p",n)),harmonyDuration("p")+sixteenth*.3,noteTime("p"),accent("p")*.95);
+// Counterpoint layer: subject, tonal answer, inverted countersubject and
+// pedal, each on its own repeatable timing lane, tuned in Werckmeister I.
+const fugueLevel=(aud.fugue??0)/100;
+if(fugueLevel>0&&!club&&!opts.muteMap?.fugue&&(!frame||frame.lanes.includes("keys")||frame.lanes.includes("p"))){
+const plan=fugueEvents(tick,harmonyAt(HARMONIES[pat.k],tick));
+if(plan)for(const event of plan.events){
+const lane=FUGUE_LANES[event.voice];
+const jitter=(randomAt(seed,plan.bar,"fugue:"+event.voice,211)-.5)*.006;
+const at=Math.max(0,baseTime+event.offset*sixteenth+lane.ms/1000+jitter+swing(event.voice,stepIdx+event.offset,aud.swing*pocket*lane.swing,opts.addSwing));
+const velocity=event.level*fugueLevel*phrase("keys");
+const frequency=temperedFrequency(event.note);
+synths.fugue.triggerAttackRelease(frequency,Math.max(.05,event.length*sixteenth*.92),at,velocity);
+if(event.voice!=="pedal"&&event.length>=3&&randomAt(seed,plan.bar,"mordent:"+event.voice,223)>.45){
+synths.fugue.triggerAttackRelease(temperedFrequency(event.note+2),.035,at+.035,velocity*.5);
+synths.fugue.triggerAttackRelease(frequency,.05,at+.07,velocity*.35);
+}
+}
+}
 }else{
 const hit=bag?pitchBagHit(bag,tick):-1;
 const row=HARMONIES[pat.k],chord=harmonyAt(row,tick);
@@ -2547,7 +2625,7 @@ synths[voice].triggerAttackRelease(...args);
 }
 }
 const NOISE_VOICES=new Set(["kickClk","snare","clap",...INDUSTRIAL_NAMES]);
-const VOICES=[...DRUM_VOICES,"bass","bassSub","keys","pads","tune"];
+const VOICES=[...DRUM_VOICES,"bass","bassSub","keys","pads","tune","fugue"];
 function compileStep(index,time,opts){
 const events=[];
 const sink=Object.fromEntries(VOICES.map(voice=>[voice,{triggerAttackRelease(...args){
@@ -4054,7 +4132,7 @@ log(`TRYM3000 ready · ${harmonyPatternName(pat_.k)} · type help in terminal`,"
 // ─── terminal ───────────────────────────────────────────────────────────────
 const TERM_CMDS=[
 'play / stop / pause / panic / undo / redo / random / export / record / share / theme / tap / layout',
-'bpm <60-170>  swing/drive/tape/comp/width/reverb/delay/filter/wobble/vinyl/crackle <0-100>',
+'bpm <60-170>  swing/fugue/drive/tape/comp/width/reverb/delay/filter/wobble/vinyl/crackle <0-100>',
 'steps <8|16|32|64>  mute/unmute <k|s|c|h|o|b|keys|p>',
 'preset <name>',
 'ls [presets|patterns]  status  clear',
@@ -4070,7 +4148,7 @@ termHistIdx=-1;
 log(`$ ${line}`, "c");
 const [cmd,...args]=line.toLowerCase().split(/\s+/);
 const n=parseFloat(args[0]);
-const PARAMS={swing:1,drive:1,tape:1,comp:1,width:1,reverb:1,delay:1,filter:1,wobble:1,vinyl:1,crackle:1};
+const PARAMS={swing:1,fugue:1,drive:1,tape:1,comp:1,width:1,reverb:1,delay:1,filter:1,wobble:1,vinyl:1,crackle:1};
 
 switch(cmd){
 case'help':case'?':TERM_CMDS.forEach(l=>log(l));log('audio / diagnose / voice keys|pads <id> / compose (original sample)');break;

@@ -499,6 +499,45 @@ taste layer: what makes good music good here.
   export share one instrument builder; source parity still requires a browser
   export and human audition before sound quality is accepted.
 
+### Counterpoint layer and well temperament
+
+The browser engine carries a third musical layer beside drums and harmony: a
+fugue voice (`fugue` in the instrument registry) built from the sounding chord.
+
+- Subject: eight notes climbing the chord ladder on the contour
+  `0 2 1 3 2 4 3 2`, rhythm `3 1 2 2 3 1 2 2` sixteenths. The ladder is the
+  chord's own voicing plus the octave above, so the answer can sit a fifth
+  higher instead of folding back into the same register.
+- Answer: the same line transposed a fifth and snapped to the ladder (a tonal
+  answer in the fugue sense). Countersubject: the subject inverted about the
+  second ladder tone, which keeps it playable above or below the answer.
+- Pedal: the chord bass, only in the fourth bar of each four-bar group.
+  Entries accumulate: subject, then subject and answer, then all three lines.
+- Tuning: Werckmeister I (III), in cents from equal temperament, applied to
+  this layer only — C 0, C# −9.775, D −7.820, D# −5.865, E −9.775, F −1.955,
+  F# −11.730, G −3.910, G# −7.820, A −11.730, Bb −3.910, B −7.820. The home
+  thirds stay close and the remote ones beat, which is the audible difference
+  from the equal-tempered soul material underneath.
+- Timing: independent, repeatable lanes rather than one global swing. Subject
+  0 ms, answer +13 ms late, countersubject −9 ms early, pedal −6 ms, plus a
+  ±3 ms per-bar offset seeded by bar and voice, and the existing MPC-style
+  swing weighted per lane. That follows the recorded rule in
+  `craft_research.mechanisms`: independent but repeatable timing lanes, no
+  universal golden-ratio swing.
+- Ornament: a fixed mordent (main, upper neighbour, main at 0/35/70 ms) closes
+  longer notes on a seeded coin flip.
+
+Controls: `fugue <0-100>` in the terminal sets the layer level. Soul presets
+default to 62, techno presets to 0, and `fugue 0` silences it. Renders and
+live play use the same scheduler, so exports carry the layer too.
+
+Limits, stated plainly: this is an original engine study, not a transcription
+of any Dilla or Bach work; the subject is generated from chord tones rather
+than composed; the answer is snapped to the chord ladder rather than worked
+out by hand; and no measurement here claims beauty. The 2026-12 browser smoke
+test reports the layer scheduling (8 events in the first bar) and audible
+output on file and http origins at both widths.
+
 ## The reference lane (canon input)
 
 The operator's curated YouTube list — recovered verbatim from
