@@ -356,7 +356,7 @@ There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. 
 | `webrick` | the replay test in `test_browser.rb` raises `cannot load such file -- webrick`. |
 | `nokogiri` | five skips in `test_browser.rb` through `require_parser`, which skips instead of failing. |
 
-`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the four installed the suite is 1140 runs, 13067 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17.
+`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the four installed the suite is 1,148 runs, 13,110 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17.
 
 The Rails app suites are a separate matter. They need `simplecov` and a database, and this sandbox has neither, so no brgen, amber or bsdports view test runs here. Do not claim one; the failure reads as `cannot load such file -- simplecov`.
 

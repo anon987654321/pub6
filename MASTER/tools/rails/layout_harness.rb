@@ -10,11 +10,12 @@
 # --dump-dom hands it back, so there is no driver and no server.
 #
 #   ruby MASTER/tools/rails/layout_harness.rb --app brgen
-#   ruby MASTER/tools/rails/layout_harness.rb --app brgen --probe deal_grid --json
+#   ruby MASTER/tools/rails/layout_harness.rb --probe item_detail
 #
 # Probes name a real rule and the markup it needs. Add one before changing a
 # grid, run it, change the rule, run it again: the two readings are the diff.
 
+require "cgi"
 require "json"
 require "tmpdir"
 require "sass-embedded"
@@ -23,7 +24,7 @@ require_relative "../../lib/master/production_host"
 
 module LayoutHarness
   ROOT = File.expand_path("../../..", __dir__)
-  CHROMIUM = ENV.fetch("CHROMIUM", "/usr/bin/chromium")
+  CHROMIUM_ENV = "CHROMIUM"
   WIDTHS = [320, 375, 414, 600, 768, 1024, 1280].freeze
 
   PROBES = {
@@ -34,16 +35,6 @@ module LayoutHarness
         <div class="item_detail_photos">photos</div><div class="item_detail_facts">facts</div>
       </div>)
     },
-    "wardrobe" => {
-      app: "amber",
-      body: %(data-surface="luxury"),
-      markup: %(<div class="item_grid__wardrobe" data-measure>#{(1..6).map { |n| %(<div>tile #{n}</div>) }.join}</div>)
-    },
-    "deal_grid" => {
-      app: "brgen",
-      body: %(class="vertical_marketplace"),
-      markup: %(<div class="deal_grid" data-measure>#{(1..8).map { |n| %(<div class="deal_card">card #{n}</div>) }.join}</div>)
-    }
   }.freeze
 
   MEASURE_SCRIPT = <<~JS
@@ -64,7 +55,15 @@ module LayoutHarness
 
   module_function
 
+  def chromium
+    path = ENV.fetch(CHROMIUM_ENV, "/usr/bin/chromium")
+    raise "Chromium not found at #{path}; set #{CHROMIUM_ENV} to a browser binary" unless File.executable?(path)
+
+    path
+  end
+
   def stylesheet(app)
+
     entry = File.join(ROOT, "RAILS", app, "app/assets/stylesheets/application.scss")
     paths = Dir.glob(File.join(ROOT, "RAILS/*/app/assets/stylesheets")) +
             Dir.glob(File.join(ROOT, "RAILS/*/engines/*/app/assets/stylesheets")) +
@@ -86,7 +85,7 @@ module LayoutHarness
     page = File.join(dir, "probe-#{width}.html")
     File.write(page, html)
     out, = Master::ProcessRunner.capture(
-      [CHROMIUM, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+      [chromium, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
        "--user-data-dir=#{File.join(dir, "profile-#{width}")}", "--virtual-time-budget=3000",
        "--window-size=#{width},900", "--dump-dom", "file://#{page}"],
       cwd: ROOT, timeout: 60
@@ -135,7 +134,6 @@ module LayoutHarness
 end
 
 if $PROGRAM_NAME == __FILE__
-  require "cgi"
   args = ARGV.dup
   names = []
   until args.empty?

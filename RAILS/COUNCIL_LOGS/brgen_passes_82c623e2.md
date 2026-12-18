@@ -2,7 +2,7 @@
 
 - Ledger: relay-seat advisory critique, review run `r2`, ordered by the operator: models, controllers, views, reflexes, misc config, then semantics, perceptuals, visuals, big picture, monetisation, growth, then production vm23
 - Date: 2026-12-17 (session led by the operator's assistant LLM; relay seat answered by the same LLM)
-- Model: relay:openhands — single-model advisory critique. Not independent deliberation. `distinct_models` recorded as 1.
+- Model: relay:openhands (DeepSeek) — independent of the GLM seat that produced the earlier ledgers; the peer critiques inside this session share the seat, so they are not independent of each other. `distinct_models` recorded as 1 for the ballots, 2 across the ledger series.
 - Head under review: `82c623e2` (brgen at `19c91689` plus the harness and face work)
 - Verdict: five mechanical passes come back clean, each with the reason recorded. Two of the five first read dirty and were false positives of a line-based scan; the correction is the finding. The judgement passes name four advisory leads and one measured defect outside this tree. Production vm23 was not reached: this sandbox has no `ssh`, `scp` or `rsync` binary.
 

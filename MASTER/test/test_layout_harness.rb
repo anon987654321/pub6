@@ -20,4 +20,23 @@ class TestLayoutHarness < Minitest::Test
   def test_a_probe_that_sees_a_break_point_passes
     assert_equal 3, LayoutHarness.check!("item_detail", rows(1, 1, 2)).size
   end
+
+  def test_missing_chromium_names_the_recovery
+    original = ENV["CHROMIUM"]
+    ENV["CHROMIUM"] = "/nonexistent/chromium"
+
+    error = assert_raises(RuntimeError) { LayoutHarness.chromium }
+
+    assert_includes error.message, "set CHROMIUM"
+  ensure
+    ENV["CHROMIUM"] = original
+  end
+
+  def test_every_probe_marks_a_node_to_measure
+    refute_empty LayoutHarness::PROBES
+
+    LayoutHarness::PROBES.each_value do |probe|
+      assert_includes probe.fetch(:markup), "data-measure"
+    end
+  end
 end
