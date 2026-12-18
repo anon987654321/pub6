@@ -498,3 +498,9 @@ STUDIO/selfie/PROMO_*.promo.json
 STUDIO/selfie/lora/*/evaluation/
 STUDIO/selfie/lora/*/replicate_training.json
 STUDIO/selfie/lora/*/consent.*.yml
+
+# BIZ: built PDFs. Every committed PDF here was a build artifact of a committed
+# HTML sibling (SWEEP.md Wave 1); print the source on demand. BIZ/PDF_MANIFEST.md
+# records the last committed bytes per file for provenance.
+BIZ/*.pdf
+BIZ/__templates/*.pdf
