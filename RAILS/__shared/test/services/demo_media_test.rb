@@ -15,7 +15,7 @@ class DemoMediaTest < Minitest::Test
 
   # skip_attach? is also true whenever Rails.env is test, which it is inside an
   # app's suite, so refuting it there failed brgen's rails_test on every run.
-  def test_skip_attach_when_env_flag_set
+  def test_skip_attach_follows_the_test_environment
     assert_equal Rails.env.test?, Shared::DemoMedia.skip_attach? unless ENV["SKIP_DEMO_MEDIA"]
   end
 
