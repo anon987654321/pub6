@@ -141,16 +141,6 @@ module Master
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
       reviews = pages.to_h { |page| [page, review(page)] }
-      # Only compare specimens already admitted to the same review.
-      specimens = pages.grep(%r{\ABIZ/__templates/})
-      (pages - specimens).select { |path| document_page?(path) }.each do |path|
-        references = specimens.to_h do |name|
-          specimen = reviews.fetch(name)
-          [name, { digest: specimen[:source_sha256], status: specimen[:status],
-                   viewports: specimen.fetch(:views).map { |view| view.slice(:viewport, :sha256) } }]
-        end
-        reviews[path] = reviews.fetch(path).merge(reference_specimens: references)
-      end
       targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
       RAILS_HOME_TESTS.each_key do |app|
         scope = targets.select { |path| self.class.rails_ui?(path) && path.start_with?("#{app}/", "RAILS/__shared/") }
@@ -308,20 +298,27 @@ module Master
       before = fingerprint(files)
       owned = page == FACE_FILES.first || self_contained?(files.fetch(page))
       complete = @engine == "chromium" && owned
-      key = review_key(page, before)
+      reference = document_reference(page, files.fetch(page)) if document_page?(page)
+      key = [review_key(page, before), reference]
       cached = @page_reviews[key]
       return cached if owned && cached
 
       reviews = capture_views(page, files)
+      paper = document_print(page, files.fetch(page)) if document_page?(page)
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
-
-      status = visual_status(reviews)
+      if reference && reference != document_reference(page, files.fetch(page))
+        raise ArgumentError, "document reference changed during review"
+      end
+      status = visual_status(paper ? reviews + [paper] : reviews)
+      status = "INCONCLUSIVE" if status == "PASS" && reference&.key?(:gap)
       status = "INCONCLUSIVE" unless complete || (document_page?(page) && status == "FAIL")
       evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
+      evidence[:reference] = reference if reference
+      evidence[:print] = paper if paper
       evidence[:reason] = @engine == "obscura" ? "experimental renderer: independent browser acceptance required" : "render dependencies not established" unless complete
       receipt = @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                                before: before, output: JSON.generate(evidence))
-      Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reason])
+      Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reference print reason])
       @log.out("view", "#{page}: #{status} (#{@model.label})")
       @page_reviews[key] = evidence if owned
       evidence
@@ -329,6 +326,98 @@ module Master
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
       @log.out("view", "#{page}: #{e.message}")
       { status: "INCONCLUSIVE", reason: e.message, views: [] }
+    end
+
+    # Compare structure only. Read bounded local specimens as data, never as
+    # executable pages. The operator can still choose a different precedent.
+    def document_reference(page, source)
+      return { specimen: true } if page.start_with?("BIZ/__templates/")
+
+      directory = File.join(@root, "BIZ/__templates")
+      return { gap: "no local template directory" } unless File.realpath(directory) == directory
+
+      paths = Dir.children(directory).grep(/\.html?\z/i).sort
+      return { gap: "template inventory exceeds 64 files" } if paths.length > 64
+
+      target = document_structure(source)
+      candidates = paths.filter_map do |name|
+        path = File.join(directory, name)
+        next unless File.file?(path) && File.realpath(path) == path && File.size(path) <= 2_000_000
+
+        bytes = File.binread(path)
+        structure = document_structure(bytes)
+        next if structure.empty?
+
+        distance = (target.keys | structure.keys).sum do |tag|
+          (target.fetch(tag, 0) - structure.fetch(tag, 0)).abs
+        end
+        { path: "BIZ/__templates/#{name}", sha256: Digest::SHA256.hexdigest(bytes),
+          distance: distance, structure: structure }
+      end
+      candidates.min_by { |entry| entry[:distance] } || { gap: "no eligible HTML specimen" }
+    rescue SystemCallError
+      { gap: "template inventory unavailable" }
+    end
+
+    def document_structure(bytes)
+      html = bytes.b.gsub(%r{<(script|style)\b[^>]*>.*?</\s*>}mi, "")
+      html.scan(/<(address|article|header|footer|h[1-3]|p|ul|ol|table|form|figure)\b/i)
+          .flatten.map(&:downcase).tally.transform_values { |count| [count, 4].min }
+    end
+
+    # Print once per source, outside the checkout. Never send PDF text or
+    # paths to a reviewer. Inspect every page or report a coverage gap.
+    def document_print(page, bytes)
+      raise ArgumentError, "production browser capture refused" if ProductionHost.detected?
+      raise ArgumentError, "print requires Chromium" unless @engine == "chromium"
+
+      Dir.mktmpdir("master-print-") do |dir|
+        dir = File.realpath(dir)
+        File.binwrite(File.join(dir, "letter.html"), bytes)
+        pdf = File.join(dir, "letter.pdf")
+        argv = chromium_argv(dir, "letter.html", pdf, 1280, 800)
+        argv[argv.index("--screenshot=#{pdf}")] = "--print-to-pdf=#{pdf}"
+        argv.insert(-2, "--no-pdf-header-footer")
+        print_command(argv, dir)
+        digest = Digest::SHA256.hexdigest(print_bytes(pdf))
+        info = print_command(["env", "LC_ALL=C", "pdfinfo", pdf], dir)
+        count = info[/^Pages:\s+(\d+)\s*$/, 1].to_i
+        raise ArgumentError, "print page count outside 1..8: #{count}" unless (1..8).cover?(count)
+
+        pages = (1..count).map do |number|
+          prefix = File.join(dir, "paper-#{number}")
+          print_command(["pdftoppm", "-png", "-scale-to", "1600", "-singlefile",
+                         "-f", number.to_s, "-l", number.to_s, pdf, prefix], dir)
+          image = print_bytes("#{prefix}.png")
+          dimensions = photograph_dimensions(image)
+          raise ArgumentError, "invalid print raster" unless dimensions && dimensions.all?(&:positive?)
+
+          critique(image, page, dimensions, instruction:
+            "Printed page #{number} of #{count}. Check breaks, widows, stranded headings, " \
+            "signature placement, blank pages, clipping, prompts and visible editor controls.")
+        end
+        { status: visual_status(pages), sha256: digest, page_count: count, pages: pages }
+      end
+    rescue ArgumentError, SystemCallError, Provider::Error => e
+      { status: "INCONCLUSIVE", reason: e.message }
+    end
+
+    def print_command(argv, dir)
+      size = 0
+      output, code = @runner.capture(argv, cwd: dir, timeout: 45) do |chunk|
+        size += chunk.bytesize
+        raise ArgumentError, "print log exceeds budget" if size > 1_000_000
+      end
+      raise ArgumentError, "print stage #{File.basename(argv.first)} failed (#{code})" unless code.zero?
+
+      output
+    end
+
+    def print_bytes(path)
+      unless File.file?(path) && File.realpath(path) == path && File.size(path).between?(1, 16 * 1024 * 1024)
+        raise ArgumentError, "missing, unsafe or oversized print output"
+      end
+      File.binread(path)
     end
 
     def capture_views(page, files)
@@ -429,7 +518,7 @@ module Master
         return { gap: "no comparable text geometry" }
       end
 
-      { screen: data, print: "requires separate pagination review" }
+      { screen: data }
     rescue ArgumentError, JSON::ParserError, SystemCallError
       { gap: "document measurements unavailable" }
     end

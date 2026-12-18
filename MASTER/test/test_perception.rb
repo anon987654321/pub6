@@ -271,6 +271,47 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_document_reference_uses_local_structure_without_copying_text
+    view = perception
+    source = "<h1>Letter</h1><p>Text</p><footer>Sender</footer>"
+    name = "BIZ/letter.html"
+    assert view.send(:document_reference, name, source)[:gap]
+    dir = File.join(@dir, "BIZ/__templates")
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "a.html"), "<h1>Title</h1><figure></figure>")
+    File.write(File.join(dir, "b.html"), source.sub("Sender", "Private"))
+    File.symlink(File.join(dir, "b.html"), File.join(dir, "0.html"))
+    result = view.send(:document_reference, name, source)
+    assert_equal "BIZ/__templates/b.html", result[:path]
+    assert_equal 0, result[:distance]
+    refute JSON.generate(result).include?("Private")
+  end
+
+  def test_document_print_requires_every_page
+    view = perception
+    fixture = method(:png)
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      if argv.include?("pdfinfo")
+        ["Pages: 2\n", 0]
+      elsif argv.first == "pdftoppm"
+        File.binwrite("#{argv.last}.png", fixture.call(64, 96))
+        ["", 0]
+      else
+        path = argv.find { |arg| arg.start_with?("--print-to-pdf=") }.split("=", 2).last
+        File.write(path, "synthetic PDF")
+        ["", 0]
+      end
+    end
+    view.define_singleton_method(:critique) do |_bytes, _page, _size, instruction:|
+      { status: instruction.include?("page 2 of 2") ? "FAIL" : "PASS" }
+    end
+    result = view.send(:document_print, "BIZ/letter.html", "<p>Example</p>")
+    assert_equal 2, result[:page_count]
+    assert_equal "FAIL", result[:status]
+    @runner.define_singleton_method(:capture) { |*_, **_| ["", 1] }
+    assert_equal "INCONCLUSIVE", view.send(:document_print, "BIZ/letter.html", "")[:status]
+  end
+
   def test_document_geometry_is_scoped_bounded_and_fail_closed
     view = perception
     assert view.send(:document_page?, "BIZ/letter.html")
