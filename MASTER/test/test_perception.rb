@@ -599,6 +599,29 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_offline_letter_supports_print_and_embedded_fonts_only
+    header = "wOFF" + [0, 44].pack("NN") + ("\0" * 32)
+    font = Base64.strict_encode64(header)
+    letter = <<~HTML
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="color-scheme" content="only light">
+      <!-- font license -->
+      <style>
+      @font-face { src: url(data:font/woff;base64,#{font}) format("woff"); }
+      main { padding: clamp(2em, 8vw, 5em); }
+      @page { size: A4; }
+      @media print { main { padding: 0; } }
+      </style>
+      <main contenteditable="plaintext-only" spellcheck="false" aria-label="Edit"><p>Letter</p></main>
+    HTML
+    view = perception
+    assert view.send(:self_contained?, letter)
+    refute view.send(:self_contained?, letter.sub(font, "AAAA"))
+    refute view.send(:self_contained?, letter.sub("data:font/woff;base64,#{font}", "other.woff"))
+    refute view.send(:self_contained?, letter.sub("@page", '@import "other.css"; @page'))
+    refute view.send(:self_contained?, letter.sub("font license", "end --><script>run()</script><!--"))
+  end
+
   def test_other_static_page_dependencies_fail_closed
     examples = [
       '<img src="photo.png">', '<script>fetch("data.json")</script>',

@@ -184,7 +184,24 @@ module Master
 
     private
 
-    # Admit only passive markup with no possible resource references. Unknown
+    # Accept a narrow subset of self-contained letter CSS. Match the entire
+    # resource expression and leave unknown functions and at-rules untrusted.
+    def passive_stylesheet?(css)
+      return false if css.include?("/*") || css.include?("\\")
+      rest = css.gsub(/@(?:media\s+print|page|font-face)\s*\{/i, "{")
+                .gsub(/(?<=[:\s])clamp\([0-9.]+(?:em|rem),\s*[0-9.]+vw,\s*[0-9.]+(?:em|rem)\)/i, "0")
+      rest = rest.gsub(%r{(?<=[:\s])url\(data:font/woff;base64,([A-Za-z0-9+/]++={0,2})\)\s+format\("woff"\)}) do
+        bytes = Base64.strict_decode64(Regexp.last_match(1))
+        return false unless bytes.start_with?("wOFF") && bytes.bytesize >= 44 &&
+          bytes.unpack1("@8N") == bytes.bytesize
+        "embedded"
+      end
+      !rest.match?(/[@()]/)
+    rescue ArgumentError
+      false
+    end
+
+    # Admit only passive markup without external resource references. Unknown
     # HTML or CSS syntax remains observation-only; this is not an HTML validator.
     def self_contained?(bytes)
       html = bytes.dup.force_encoding(Encoding::UTF_8)
@@ -193,8 +210,12 @@ module Master
       scanner = StringScanner.new(html)
       until scanner.eos?
         next if scanner.scan(/[^<]+|<!doctype html>|<meta charset="utf-8">/i)
+        next if scanner.scan(/<!--[^<>]*-->/)
+        next if scanner.scan(/<meta name="viewport" content="width=device-width, initial-scale=1">/i)
+        next if scanner.scan(/<meta name="color-scheme" content="only light">/i)
+        next if scanner.scan(/<main contenteditable="plaintext-only" spellcheck="false" aria-label="[^"<>&]+">/i)
         if scanner.scan(%r{<style\s*>([^<]*)</style\s*>}i)
-          return false if scanner[1].match?(/[@()\\]/)
+          return false unless passive_stylesheet?(scanner[1])
           next
         end
         next if scanner.scan(%r{</?(?:html|head|title|body|main|header|footer|nav|article|section|aside|div|span|p|h[1-6]|ul|ol|li|dl|dt|dd|strong|em|small|b|i|br|hr|pre|code|blockquote|figure|figcaption|table|thead|tbody|tfoot|tr|th|td)(?:\s+(?:id|class|lang|dir|role|aria-[a-z-]+|style)="[^"<>&@()\\]*")*\s*/?>}i)
