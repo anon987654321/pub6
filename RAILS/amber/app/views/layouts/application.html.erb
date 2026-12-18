@@ -16,6 +16,8 @@
   <meta charset="utf-8">
   <meta name="view-transition" content="same-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <% if app_version %><meta name="app-version" content="<%= app_version %>"><% end %>
+  <meta name="app-revision" content="<%= app_revision %>">
   <%= render "shared/theme_bootstrap", storage_key: "amber-theme" %>
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff" data-light-color="#ffffff" data-dark-color="#000000">

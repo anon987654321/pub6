@@ -16,6 +16,8 @@
   <meta charset="utf-8">
   <meta name="view-transition" content="same-origin">
   <%= tag.meta name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" %>
+  <% if app_version %><%= tag.meta name: "app-version", content: app_version %><% end %>
+  <%= tag.meta name: "app-revision", content: app_revision %>
   <%= tag.meta name: "mobile-web-app-capable", content: "yes" %>
   <%# iOS ignores the manifest for standalone behaviour — these give an installed
       iPhone a real full-screen app, a translucent status bar, and a branded name. %>
