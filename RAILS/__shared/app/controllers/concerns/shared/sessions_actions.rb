@@ -76,7 +76,9 @@ module Shared
       token = params[:token].to_s
       return if token.empty?
 
-      user = User.find_by(magic_link_token: token)
+      # The row stores the digest, not the raw token (see
+      # UserAuthExtensions.magic_link_digest), so the lookup digests first.
+      user = User.find_by(magic_link_token: User.magic_link_digest(token))
       return unless user&.magic_link_valid?
       return if removed_account?(user)
 
