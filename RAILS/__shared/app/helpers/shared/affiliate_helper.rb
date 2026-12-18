@@ -53,9 +53,6 @@ module Shared
 
     # Until TradeDoubler approves the publisher, the feed still needs
     # something to render. These rows are flagged placeholder: true, so the
-    # unit labels them as examples rather than payable offers.
-    # Until TradeDoubler approves the publisher, the feed still needs
-    # something to render. These rows are flagged placeholder: true, so the
     # unit labels them as examples rather than payable offers — and the
     # merchant name is demoted to a demo label too, so a familiar wordmark
     # cannot out-shout the example notice. Deal is a Data object, so the

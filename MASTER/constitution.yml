@@ -1,4 +1,4 @@
-# MASTER Constitution v1.6.12
+# MASTER Constitution v1.6.13
 #
 # This file has absolute authority over anon987654321/pub6.
 
@@ -293,7 +293,10 @@ method:
     convergence when further edits harm the work or exchange preferences.
     Unresolved defects yield FAIL and missing proof yields INCONCLUSIVE.
   SUBTRACTION_FIRST: >-
-    Before adding, try deletion, consolidation and reuse. When meaning, capability, accessibility and deliberate identity survive equally well, choose the solution with fewer elements, distinctions and demands on attention.
+    Before adding, try deletion, consolidation and reuse. When meaning,
+    capability, accessibility and deliberate identity survive equally well,
+    choose the solution with fewer elements, distinctions and demands on
+    attention.
 
   MINIMUM_EXPRESSION: >-
     Brevity and clarity govern every artifact. Use the shortest clear form

@@ -1,8 +1,7 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Keep the lint target at or below the Ruby recorded in the app lockfiles; the
-# stack contract test enforces that bound. apps.yml deliberately pins no Ruby.
+# The stack contract checks the lint target against the Ruby running the tests.
 AllCops:
   TargetRubyVersion: 3.4
 

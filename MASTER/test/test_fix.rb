@@ -263,11 +263,79 @@ class TestFix < Minitest::Test
     assert_nil repair.send(:context_split, paths, [write, failure], failure)
   end
 
-  def test_false_pass_on_unchanged_findings_pauses_before_clean_owners
+  def publication_fixture(remote)
+    system("git", "-C", @dir, "branch", "-M", "main", exception: true)
+    system("git", "clone", "-q", "--bare", @dir, remote, exception: true)
+    system("git", "-C", @dir, "remote", "add", "origin", remote, exception: true)
+    journal = Master::RepairJournal.new(root: @dir, base: File.dirname(remote))
+    journal.send(:fresh_mission, ["b.rb"], fresh_head: nil, remaining: [], prior: [], superseded: nil, free_only: false)
+    journal.admit(["b.rb"], [])
+    before = Digest::SHA256.file(File.join(@dir, "b.rb")).hexdigest
+    journal.checkpoint("baseline", identities: { "b.rb" => before })
+    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    @ledger.record(tool: "edit", target: "b.rb", before: before, after: Digest::SHA256.hexdigest("x = 2\n"), ok: true)
+    Master::RepairPublication.new(@dir, journal, @ledger)
+  end
+
+  def test_review_push_leaves_main_and_foreign_index_untouched
+    Dir.mktmpdir do |base|
+      remote = File.join(base, "remote.git")
+      publisher = publication_fixture(remote)
+      assert_nil publisher.publish
+      File.write(File.join(@dir, "a.rb"), "foreign\n")
+      system("git", "-C", @dir, "add", "a.rb", exception: true)
+      ref, commit = publisher.send(:push_snapshot).split
+      assert_match(%r{\Arefs/heads/fix/master-}, ref)
+      assert_equal commit, publisher.send(:remote_tip, ref)
+      assert_equal publisher.send(:git, "rev-parse", "HEAD"), publisher.send(:remote_tip, "refs/heads/main")
+      assert_equal "b.rb", publisher.send(:git, "diff", "--name-only", "HEAD", commit)
+      assert_equal "foreign", publisher.send(:git, "show", ":a.rb")
+    end
+  end
+
+  def test_publication_rejects_unreviewed_bytes
+    Dir.mktmpdir do |base|
+      publisher = publication_fixture(File.join(base, "remote.git"))
+      File.write(File.join(@dir, "b.rb"), "foreign\n")
+      error = assert_raises(Master::RepairPublication::Error) { publisher.send(:push_snapshot) }
+      assert_match(/unverified bytes/, error.message)
+    end
+  end
+
+  def test_structural_priority_uses_the_strongest_signal
+    ranks = fix.send(:structural_priorities,
+                     late_requires: [["a", 3], ["b", 4]], identical_content: [%w[b c]],
+                     method_clones: [[["d", 1], ["e", 2]]], dependency_cycles: [%w[c e]],
+                     missing_local_dependencies: [["f", "absent"]])
+    assert_equal [2, 1, 0, 1, 0, 0, nil], ranks.values_at(*%w[a b c d e f g])
+  end
+
+  def test_false_pass_can_recover_and_converge_without_operator_input
+    behavioral_defect
+    File.write(File.join(@dir, "a.rb"), File.read(File.join(@dir, "a.rb")) + "\nbegin\n  total(1, 2)\nrescue StandardError\nend\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })), say("status: PASS"),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "price - shipping", "new" => "price + shipping" })),
+      act(call("edit", { "path" => "a.rb", "old" => "rescue StandardError\nend", "new" => "end" })),
+      act(call("read", { "path" => "a.rb" })),
+      say("integration: a.rb owns the arithmetic and propagates failures.\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" })), say("Reviewed.\nstatus: PASS")
+    )
+    result = fix(provider).run(["a.rb"])
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 1, @ledger.receipts.count { |r| r.tool == "blocker_retry" }
+    assert @log.lines.any? { |line| line.include?("verified plateau") }
+  end
+
+  def test_repeated_false_pass_pauses_after_one_fresh_attempt
     FileUtils.mkdir_p(File.join(@dir, "other"))
     File.write(File.join(@dir, "other/z.rb"), File.read(File.join(@dir, "a.rb")))
     commit_all(@dir)
     provider = ScriptedProvider.new(
+      act(call("read", { "path" => "other/z.rb" })),
+      say("status: PASS"),
       act(call("read", { "path" => "other/z.rb" })),
       say("No actionable defect established.\n\nstatus: PASS")
     )
@@ -275,7 +343,8 @@ class TestFix < Minitest::Test
     assert_equal "INCONCLUSIVE", result.status
     assert_includes result.reason, "PASS contradicted by 1 findings"
     assert_includes result.reason, "no repair writes or finding resolution"
-    assert_equal 2, provider.requests.size
+    assert_equal 4, provider.requests.size
+    assert_equal 1, @ledger.receipts.count { |r| r.tool == "blocker_retry" }
     assert_empty @ledger.writes
     receipt = @ledger.receipts.find { |r| r.tool == "repair_findings" }
     refute receipt.ok
@@ -1656,6 +1725,19 @@ class TestFix < Minitest::Test
     assert_equal 2, landed.size, "one line as the owner lands, one in the closing list: #{@log.lines}"
     assert_match(/\Afix0: a\.rb \+2 -1 \S/, landed.first)
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
+  end
+
+  def test_single_lead_receives_advisory_review_on_write_pass
+    lead = ScriptedProvider.new
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, lead: lead, full_roster: true)
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    requests = []
+    Master::Council.stub(:review_patch, ->(**args) { requests << args; Master::Council::INDEPENDENCE_GAP }) do
+      repair.send(:critique_pass, 0, {})
+    end
+    assert_same lead, requests.fetch(0).fetch(:lead)
+    assert requests.first.fetch(:full_roster)
+    refute repair.instance_variable_get(:@pass_critique_accepted)
   end
 
   def test_pass_critique_rejection_becomes_next_pass_revision_feedback

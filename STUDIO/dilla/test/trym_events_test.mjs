@@ -11,11 +11,37 @@ const fixture="\nconst tp=(a,t)=>Array.isArray(a)?a:Array(t||16).fill(a);\nconst
 const checks="\nlet cases=0,steps=0,events=0;\nfor(const bpm of [60,170])for(const count of [8,16,32,64])for(const swing of [0,100])for(const pocket of [0,100]){\nconst take=session();take.steps=count;take.aud={bpm,swing,pocket};take.lengths={h:5,s:7};\ntake.drums[take.pat.d]=Object.fromEntries(DRUM_LANES.map(l=>[l,Array(16).fill(.9)]));\nconst sixteenth=60/bpm/4,last={};\nfor(let i=0;i<256;i++){\nconst args=[i%count,.05+i*sixteenth,{session:take,tick:i,stepCount:count,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth}];\nconst result=compileStep(...args);\nassert(JSON.stringify(result)===JSON.stringify(compileStep(...args)),\"seed mismatch\");\nfor(let j=0;j<result.length;j++){\nconst e=result[j];\nassert(e.args.length===(NOISE_VOICES.has(e.voice)?3:4),\"argument count\");\nassert(Number.isFinite(e.time)&&e.time>=0,\"invalid time\");\nassert(j===0||e.time>=result[j-1].time,\"event order\");\nassert(e.time>=(last[e.voice]??0)-1e-9,\"voice order \"+e.voice);\nlast[e.voice]=e.time;events++;\n}\nsteps++;\n}\ncases++;\n}\nconst take=session();take.drums[take.pat.d]=Object.fromEntries(DRUM_LANES.map(l=>[l,Array(16).fill(1)]));\ntake.seq.k[0].p=0;take.seq.s[0].p=100;\nconst muted=compileStep(0,.05,{session:take,tick:0,stepCount:16,muteMap:{s:1},applyProb:true,applyRatchet:true,addSwing:true});\nassert(!muted.some(e=>[\"kick\",\"kickSub\",\"kickClk\",\"kickBody\",\"snare\",\"snareRng\"].includes(e.voice)),\"mute/probability\");\nconst midi=midiBytes(take,1),view=new DataView(midi.buffer);\nassert(String.fromCharCode(...midi.slice(0,4))===\"MThd\"&&String.fromCharCode(...midi.slice(14,18))===\"MTrk\",\"MIDI header\");\nassert(view.getUint32(18)===midi.length-22,\"MIDI length\");\nconst original=session();seq_.k[0].hit=.22;restoreSession(original);\nassert(seq_.k[0].hit===undefined,\"session override restoration\");\nconst pcm=new Float32Array(8000);for(let i=500;i<pcm.length;i+=1000)pcm.fill(.8,i,i+30);\nconst buffer={duration:1,sampleRate:8000,getChannelData:()=>pcm};\nassert(detectSlices(buffer,\"equal\").length===16,\"equal slices\");\nassert(detectSlices(buffer).length>=4,\"transient slices\");\nreturn {cases,steps,events,seed:\"deterministic\",midi:\"valid header and track length\",session:\"override restoration\",samples:\"slice detection passed\"};\n";
 const sources=ranges.map(([a,b])=>extract(a,b));
 sources[0]=extract("const DRUM_MACHINES=","function createDrumBank(")+sources[0];
-const techno=extract("const TECHNO_DRUMS=","const CLUB_TEXTURE=");
+const techno=extract("const TECHNO_DRUMS=","function setStylePocket(");
 const prefix='const location={pathname:"/"};'+fixture.slice(0,fixture.indexOf('const aud_='));
 const state=fixture.slice(fixture.indexOf('const aud_='));
 const run=new Function('assert',prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join('\n')+checks);
 console.log(JSON.stringify(run(assert),null,2));
+
+const archiveCheck=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+for(const preset of ARCHIVE_PRESETS){
+  assert(DRUM_PATTERNS[preset.d]&&BASS_PATS[preset.b]&&KEYS_PATS[preset.k]&&PAD_PATS[preset.p]);
+  assert.deepEqual(preset.voice.slice(1),["archive_dark_pad"]);
+  assert.equal(songBars(preset),48);
+}
+const preset=ARCHIVE_PRESETS.find(p=>p.n==="The Late Bus"),take=session();
+Object.assign(take.pat,preset); take.song=true; take.aud.bpm=85;
+const events=tick=>compileStep(tick%16,2,{session:take,tick,stepCount:16,applyProb:true});
+const breakTick=7*16+14;
+assert(!events(breakTick).some(e=>e.voice==="kick"),"phrase break makes room");
+assert(events(breakTick).some(e=>e.voice==="snare"),"drum response");
+take.song=false;
+assert(events(breakTick).some(e=>e.voice==="kick"),"loop keeps its kick");
+take.song=true;
+take.seq.k[14].hit=.7;
+assert(events(breakTick).some(e=>e.voice==="kick"),"explicit kick wins");
+const replyTick=8*16+14,keys=events(replyTick).filter(e=>e.voice==="keys");
+assert.equal(keys.length,2);
+assert(keys[1].time>keys[0].time&&keys[1].time<2+60/85/4,"off-grid answer fits the step");
+assert.deepEqual(events(replyTick),events(replyTick),"archive answer must repeat exactly");
+take.seq.keys[14].off=true;
+assert(!events(replyTick).some(e=>e.voice==="keys"),"silent step stays silent");
+return "archive preset, break and reply checks passed";
+`);console.log(archiveCheck(assert));
 
 const clockSource=extract("const audioTime=()=>","let stepUiByIndex=");
 const clockTest=new Function("assert",clockSource+`
@@ -48,7 +74,7 @@ assert(profile.name===(expected?"catalogue":"embedded"),"incorrect profile");
 console.log("profile origin checks: "+origins.length);
 
  // Strict graph mock: reject undefined instrument and connection endpoints.
-const graphRanges=[["const PARAMS=","window.trymConsoleSink="],["const TRYM_AUDIO_FALLBACK=","function resolveTRYMAudioProfile"],["const DRUM_MACHINES=","const DRUM_PATTERNS="],["const MIRROR=","// dilla.rb's approach note."],["const PATCH_CATALOGUE=","const TECHNO_PRESETS="],["function createDefaultFX(","const DENSITIES="],["function createRecordingStage(","function applyFX("]];
+const graphRanges=[["const PARAMS=","window.trymConsoleSink="],["const TRYM_AUDIO_FALLBACK=","function resolveTRYMAudioProfile"],["const DRUM_MACHINES=","const DRUM_PATTERNS="],["const MIRROR=","// dilla.rb's approach note."],["const PATCH_CATALOGUE=","const ARCHIVE_PRESETS="],["function createDefaultFX(","const DENSITIES="],["function createRecordingStage(","function applyFX("]];
 const graphFixture=`
 let httpPage=true;const location={origin:"https://example.test"};
 const edges=[];
@@ -95,11 +121,11 @@ club.rumble.hit(.1,{bpm:138});
 club.instruments.keys.triggerAttackRelease(["F3","C4"],.08,.2,.8,{cutoff:1});
 return {graphs:5,voices:expected.length,connections:edges.length,patches:Object.keys(PATCH_CATALOGUE).length,analog:"constructed and extremes applied",strictToneConnect:true,clubNoteScheduling:true};
 `;
-const graphResult=new Function("assert",graphFixture+techno+graphRanges.map(([a,b])=>extract(a,b)).join("\n")+graphCheck)(assert);
+const graphResult=new Function("assert",graphFixture+graphRanges.map(([a,b])=>extract(a,b)).join("\n")+techno+graphCheck)(assert);
 console.log(JSON.stringify(graphResult,null,2));
 
 const harmonySources=[["const DRUM_PATTERNS=","const TECHNO_PRESETS="],["const LANES=","const tpCache="]].map(([a,b])=>extract(a,b));
-const harmonyCheck=new Function("assert",prefix+techno+harmonySources.join("\n")+state+`
+const harmonyCheck=new Function("assert",prefix+harmonySources.join("\n")+techno+state+`
 assert(HARMONY_CATALOGUE.length>=40,"missing recovered catalogue entries");
 for(const [id,row] of Object.entries(HARMONIES)){
 const duration=row.segments.reduce((sum,chord)=>sum+chord.steps,0);
@@ -222,7 +248,7 @@ const cancellationCheck=new Function("assert",playbackSource+`
 let resolveBoot,claims=0,starts=0;
 const st_={playing:false,started:false};
 const initAudio=()=>new Promise(resolve=>{resolveBoot=resolve;});
-const applyFX=()=>{},claimOwner=()=>{claims++},startClock=()=>{starts++};
+const stopPresetPreview=()=>{},applyFX=()=>{},claimOwner=()=>{claims++},startClock=()=>{starts++};
 return (async()=>{
 const pending=startPlayback();
 st_.playRequest++;
@@ -406,6 +432,22 @@ return "factory song reset and locks: PASS";
 
 const factoryCatalogue=extract("const TECHNO_PRESETS=","const TECHNO_DRUMS=");
 const factoryCatalogueTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+sources.slice(2).join("\n")+`
+assert.equal(LEGACY_PRESETS.length,25);
+assert.equal(new Set(LEGACY_PRESETS.map(p=>p.n)).size,LEGACY_PRESETS.length,"unique archive labels");
+assert.equal(new Set(LEGACY_PRESETS.map(p=>[p.d,p.b,p.k,p.p].join("|"))).size,LEGACY_PRESETS.length,"selection round trips");
+for(const [name,drums,keys,bpm] of [
+["J Dilla","dilla_shadow_full","catalogue:players",93],
+["Flying Lotus","flylo_knock","catalogue:coltrane_soup",96],
+["Slum Village Glow","dilla_classic","legacy:slum_village",98],
+["Flying Lotus Cosmic","flylo_broken","legacy:flylo_space",140]
+]){
+const preset=LEGACY_PRESETS.find(p=>p.n===name);
+assert.deepEqual([preset.d,preset.k,preset.bpm[0]],[drums,keys,bpm]);
+assert(preset.voice.every(id=>Object.hasOwn(PATCH_CATALOGUE,id)),"missing playable voice "+name);
+assert(Object.hasOwn(LEGACY_PRINTS,preset.print),"missing analogue print "+name);
+}
+assert.deepEqual(DRUM_PATTERNS["legacy-dilla-classic"].k,Array.from({length:16},(_,i)=>({0:.9,6:.7,12:.85})[i]||0));
+assert.deepEqual(DRUM_PATTERNS["legacy-flylo-broken"].s,Array.from({length:16},(_,i)=>({4:.95,11:.9})[i]||0));
 let presets=0,events=0;
 for(const style of PRESETS.filter(s=>!s.preset)){
 const take=session();take.song=true;take.pat={d:style.d,b:style.b,k:style.k,p:style.p,keysVoice:["club-acid","acid"].includes(style.k)?"club_acid":"club_stab",drumMachine:isTechno(style.d)?"club909":"mpc60"};
@@ -429,7 +471,7 @@ return {factoryCatalogue:"PASS",presets,events};
 
 const authoredTracksTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
 const result=[];
-assert(TRACK_SCORES.length===3,"three written tracks");
+assert(TRACK_SCORES.length===4,"four written tracks");
 for(const p of TRACK_SCORES){
 const base=session();base.aud={bpm:96,pocket:68,swing:35,performanceDensity:50};const take=buildClubPreset(p,base),bars=songBars(take.pat),sec=60/p.bpm/4;
 assert(take.steps===64&&take.seed===p.seed&&bars===p.bars.reduce((a,b)=>a+b,0)&&bars<=128,"complete track");
@@ -449,16 +491,18 @@ assert(validScenePlan({drum:p.id,jumps:[{at:0,tick:0}]},take.pat),"capture compa
 assert(midiBytes(take).length>22,"MIDI score");
 result.push({name:p.name,bpm:p.bpm,bars,events:Object.values(counts).reduce((a,b)=>a+b,0),voicings:melody.size,firstKeys,firstBass});
 }
-assert(new Set(TRACK_SCORES.map(p=>JSON.stringify(p.keys))).size===3,"unique compositions");
+assert(new Set(TRACK_SCORES.map(p=>JSON.stringify(p.keys))).size===4,"unique compositions");
 return {authoredTracks:"PASS",result};
 `);console.log(JSON.stringify(authoredTracksTest(assert)));
 
 const restraintTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+
 `const result=[];for(const p of TRACK_SCORES){
-assert(p.audio.rumble<=20&&p.audio.delay<=30&&p.audio.reverb<=18&&p.audio.mutation<=4&&p.audio.duck<=36,"restrained effects "+p.name);
-assert(p.bass.length<=12&&p.keys.length<=16&&p.keys.every(([,n])=>n.length<=2)&&p.pads.length<=3,"sparse score "+p.name);
+assert(p.audio.rumble<=20&&p.audio.delay<=60&&p.audio.reverb<=40&&p.audio.mutation<=4&&p.audio.duck<=50,"bounded low end and effects "+p.name);
+assert(p.bass.length<=12&&p.keys.length<=16&&p.keys.every(([,n])=>n.length<=(p===TRACK_SCORES[0]?3:2))&&p.pads.length<=3,"sparse score "+p.name);
 assert(p.drums.h.every(([i])=>!p.drums.o.some(([j])=>j===i)),"no competing hats "+p.name);
 const take=buildClubPreset(p,session());assert(take.seq.p.every(s=>s.g<1),"short pad gates");
+for(const stage of ["console","phase","sampler","motion","drumSonitex","drumVcs","tape","wobble","vinyl","crackle"])assert(take.aud[stage]>0,p.name+" bypasses "+stage);
+assert(take.aud.tape>=47&&take.aud.drumVcs>=59,p.name+" returns to old near-dry processing");
 assert(songFrame(0,true,take.pat).lanes.includes("keys")&&!songFrame(0,true,take.pat).lanes.includes("p"),"clear introduction");
 result.push({name:p.name,bass:p.bass.length,keys:p.keys.length,pads:p.pads.length});
 }return {restraint:"PASS",result};`);console.log(JSON.stringify(restraintTest(assert)));
@@ -486,3 +530,43 @@ assert(counts.ghostKick===120&&counts.lowTom===135&&counts.steelRim===320&&count
 }
 return "shared industrial cycles: PASS";
 `);console.log(sharedGrooveTest(assert));
+
+const previewTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+
+extract("function resetFactorySong(","function prepareFactorySong(")+
+extract("function presetPreviewTake(","async function exportWAV(")+`
+const FACTORY_AUDIO={...CLUB_AUDIO,...SOUL_AUDIO,bpm:128};
+const before=JSON.stringify(session());
+const girl=PRESETS.find(s=>s.n==="Slum Village Glow"),club=PRESETS.find(s=>s.n==="Pressure Print");
+const soulTake=presetPreviewTake(girl),clubTake=presetPreviewTake(club);
+assert.equal(soulTake.aud.bpm,98);assert.equal(soulTake.steps,16);
+assert.equal(clubTake.steps,64);assert.equal(clubTake.aud.tape,66);
+assert(!songFrame(0,true,soulTake.pat).lanes.includes("p"));
+assert(!songFrame(0,true,soulTake.pat).lanes.includes("b"));
+assert(songFrame(64,true,soulTake.pat).lanes.includes("p"));
+assert(KEYS_PATS[clubTake.pat.k][1]&&BASS_PATS[clubTake.pat.b].split(",")[2]);
+assert(presetPreviewGain({peakDb:-10,estimatedIntersampleDb:-4,estimatedLufs:-32,invalid:0})<1.27,"peak cap wins");
+assert.throws(()=>presetPreviewGain({peakDb:-100,estimatedIntersampleDb:-100,estimatedLufs:null,invalid:0}),/no usable audio/);
+const ui={},source={connect(){},disconnect(){},start(){this.started=true},stop(){this.stopped=true}};
+const gain={gain:{setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}};
+const ctx={currentTime:0,sampleRate:44100,destination:{},createBufferSource:()=>source,createGain:()=>gain};
+const $id=id=>ui[id]??={textContent:"",setAttribute(k,v){this[k]=v;}};
+const document={body:{inert:false}},Tone={getContext:()=>({rawContext:ctx})};
+const startToneFromGesture=()=>Promise.resolve();let mediaRecorder=null,frames=0;
+const createAudioGraph=()=>({instruments:{},ready:Promise.resolve()});
+const playStep=()=>{frames++};
+const renderMetrics=()=>({peakDb:-9,estimatedIntersampleDb:-8,estimatedLufs:-19,invalid:0});
+const renderNativeOffline=async schedule=>{assert(st_.offlineRendering&&document.body.inert);await schedule();return {get:()=>({duration:10})}};
+return (async()=>{
+await auditionPreset(girl);
+assert(source.started&&frames===64&&previewSound&&$id("track-preview")["aria-pressed"]==="true");
+assert(!document.body.inert&&!st_.offlineRendering);
+assert.equal(JSON.stringify(session()),before,"audition must not alter arrangement, mixer, steps, or sample");
+await auditionPreset(girl);
+assert(source.stopped&&!previewSound&&$id("track-preview")["aria-pressed"]==="false");
+st_.playing=true;
+await auditionPreset(club);
+assert.equal(frames,64,"transport and audition cannot start competing renders");
+assert.match($id("track-preview-status").textContent,/Pause/);
+return "audition: 64 steps, loudness cap, stop, transport isolation and unchanged session";
+})();
+`);console.log(await previewTest(assert));

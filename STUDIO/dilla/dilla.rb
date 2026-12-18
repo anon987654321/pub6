@@ -46,6 +46,122 @@ module Dilla
   VERSION = "4.4.0"
   SAMPLE_RATE = 44_100
 
+  # Authored pieces and restored historic studies, shared with the browser.
+  PIECES_JSON = <<~'JSON'.freeze
+    {
+    "comment":"The pieces both engines play. Run ruby dilla.rb mirror to regenerate the browser copy.",
+    "voices":{
+    "voyager_bass":{"name":"Voyager · round bass","type":"ladder","layers":[["triangle",1,0.5,0],["sawtooth",1,0.3,-5],["square",0.5,0.24,3]],"drive":1.5,"resonance":1.15,"floor":150,"hold":2.2,"sweep":5,"attack":0.006,"decay":0.2,"sustain":0.72,"release":0.07,"glide":0.045,"sway":2,"swayRate":0.21,"level":0.62},
+    "voyager_lead":{"name":"Voyager · singing lead","type":"ladder","layers":[["sawtooth",1,0.4,-6],["triangle",1,0.34,4],["square",0.5,0.14,0]],"drive":1.3,"resonance":1.5,"floor":500,"hold":1.9,"sweep":2.6,"attack":0.02,"decay":0.5,"sustain":0.7,"release":0.28,"glide":0.07,"sway":7,"swayRate":4.9,"level":0.3},
+    "virus_lead":{"name":"Virus · liquid lead","type":"ladder","layers":[["sawtooth",1,0.26,-17],["sawtooth",1,0.3,0],["sawtooth",1,0.26,16],["square",2,0.08,5]],"drive":1.8,"resonance":3.2,"floor":420,"hold":1.5,"sweep":4.5,"attack":0.01,"decay":0.34,"sustain":0.6,"release":0.3,"glide":0.11,"sway":16,"swayRate":5.6,"level":0.26},
+    "microkorg_pad":{"name":"MicroKorg · warm pad","type":"analog","layers":[["sawtooth",1,0.26,-8],["square",1,0.14,7],["triangle",2,0.08,3]],"attack":0.45,"decay":6,"sustain":0.75,"release":2.2,"resonance":1.1,"brightness":0.16,"sway":4,"swayRate":4.6,"level":0.72},
+    "ob6_pad":{"name":"OB-6 · slow swell","type":"analog","layers":[["sawtooth",1,0.3,-11],["sawtooth",1,0.3,10],["square",0.5,0.12,-3]],"attack":0.5,"decay":7,"sustain":0.82,"release":2.6,"resonance":1.9,"swell":true,"brightness":0.24,"level":0.7}
+    },
+    "pieces":[
+    {"id":"bachs-slippers","title":"Bach’s Slippers","harmony":"evening-canon","bpm":66,"swing":52,"drums":"evening_canon","browser_drums":"evening-canon","groove":"dilla_shadow","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"figure":[0,1,2,3,1,2,3,2],
+    "segments":[
+    {"symbol":"Ebmaj9","bass":"Eb2","keys":["G3","Bb3","D4","F4"],"pads":["Eb3","G3","D4"],"steps":16},
+    {"symbol":"Bb9/D","bass":"D2","keys":["F3","Bb3","C4","F4"],"pads":["D3","F3","C4"],"steps":16},
+    {"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},
+    {"symbol":"Bbm11","bass":"Bb1","keys":["F3","Ab3","Db4","Eb4"],"pads":["Bb2","F3","Db4"],"steps":16},
+    {"symbol":"Abmaj9","bass":"Ab1","keys":["G3","Bb3","C4","Eb4"],"pads":["Ab2","G3","C4"],"steps":16},
+    {"symbol":"Gm11","bass":"G1","keys":["F3","Bb3","C4","D4"],"pads":["G2","F3","C4"],"steps":16},
+    {"symbol":"Fm9","bass":"F1","keys":["Eb3","G3","Ab3","C4"],"pads":["F2","Eb3","Ab3"],"steps":16},
+    {"symbol":"Bb13sus","bass":"Bb1","keys":["Ab3","C4","Eb4","G4"],"pads":["Bb2","Ab3","Eb4"],"steps":16},
+    {"symbol":"Ebmaj9/G","bass":"G1","keys":["G3","Bb3","D4","F4"],"pads":["G2","G3","D4"],"steps":16},
+    {"symbol":"Abmaj7#11","bass":"Ab1","keys":["G3","C4","D4","G4"],"pads":["Ab2","G3","D4"],"steps":16},
+    {"symbol":"Am7b5","bass":"A1","keys":["G3","C4","Eb4","A4"],"pads":["A2","G3","Eb4"],"steps":16},
+    {"symbol":"Bbsus9","bass":"Bb1","keys":["F3","Ab3","C4","Eb4"],"pads":["Bb2","F3","C4"],"steps":16},
+    {"symbol":"G7b9/B","bass":"B1","keys":["F3","Ab3","D4","G4"],"pads":["B2","F3","D4"],"steps":16},
+    {"symbol":"Cm9","bass":"C2","keys":["G3","Bb3","D4","Eb4"],"pads":["C3","G3","D4"],"steps":16},
+    {"symbol":"F13","bass":"F1","keys":["G3","A3","D4","Eb4"],"pads":["F2","G3","D4"],"steps":16},
+    {"symbol":"Bbsus9","bass":"Bb1","keys":["Ab3","C4","Eb4","F4"],"pads":["Bb2","Ab3","Eb4"],"steps":16}
+    ],
+    "tune":[[4,"G4",6],[12,"Bb4",4],[16,"D5",10],[28,"C5",4],[32,"Eb5",8],[40,"D5",6],[48,"Db5",12],[68,"C5",6],[76,"Bb4",4],[80,"Bb4",6],[88,"D5",6],[96,"C5",12],[120,"C5",4],[124,"D5",3],[128,"F5",8],[136,"D5",6],[144,"C5",6],[152,"D5",6],[160,"C5",6],[168,"Eb5",6],[176,"F5",8],[184,"Eb5",6],[192,"F5",6],[200,"D5",6],[208,"Eb5",8],[218,"D5",4],[224,"C5",8],[232,"A4",6],[240,"C5",6],[248,"Ab4",6]]},
+    {"id":"moon-parking","title":"Moon Parking","harmony":"catalogue:astral_journey","bpm":82,"swing":54,"drums":"dusty_laid_back","browser_drums":"laid-back","groove":"astral_pocket","voices":{"keys":"rhodes_mark1","pads":"ob6_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    "segments":[
+    {"symbol":"Dm9","bass":"D2","keys":["C4","E4","F4","A4"],"pads":["D3","A3","C4","E4","F4"],"steps":32},
+    {"symbol":"G13sus","bass":"G2","keys":["C4","E4","F4","A4"],"pads":["G3","C4","E4","F4","A4"],"steps":32},
+    {"symbol":"Cmaj9","bass":"C2","keys":["D4","E4","G4","B4"],"pads":["C3","G3","B3","D4","E4"],"steps":32},
+    {"symbol":"Fmaj9#11","bass":"F2","keys":["B3","E4","G4","A4"],"pads":["F3","A3","C4","E4","B4"],"steps":32},
+    {"symbol":"Bm7b5","bass":"B1","keys":["B3","D4","F4","A4"],"pads":["B2","F3","A3","D4"],"steps":32},
+    {"symbol":"E7b9","bass":"E2","keys":["B3","D4","F4","Ab4"],"pads":["E3","G#3","D4","F4"],"steps":32},
+    {"symbol":"Am9","bass":"A1","keys":["B3","C4","E4","G4"],"pads":["A3","C4","E4","G4","B4"],"steps":32},
+    {"symbol":"Abmaj7#11","bass":"Ab1","keys":["C4","D4","Eb4","G4"],"pads":["Ab3","C4","Eb4","G4","D5"],"steps":32},
+    {"symbol":"Gm9","bass":"G2","keys":["Bb3","D4","F4","A4"],"pads":["G3","Bb3","D4","F4","A4"],"steps":32},
+    {"symbol":"C13","bass":"C2","keys":["Bb3","D4","E4","A4"],"pads":["C3","E3","Bb3","D4","A4"],"steps":32},
+    {"symbol":"Fmaj9","bass":"F2","keys":["A3","C4","E4","G4"],"pads":["F3","A3","C4","E4","G4"],"steps":32},
+    {"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","C4","Eb4","G4"],"steps":32},
+    {"symbol":"Em7","bass":"E2","keys":["B3","D4","E4","G4"],"pads":["E3","G3","B3","D4"],"steps":32},
+    {"symbol":"A7b13","bass":"A1","keys":["Db4","E4","F4","G4"],"pads":["A3","C#4","G4","F5"],"steps":32},
+    {"symbol":"Dm9/F","bass":"F2","keys":["C4","E4","F4","A4"],"pads":["D3","F3","A3","C4","E4"],"steps":32},
+    {"symbol":"A7sus4","bass":"A1","keys":["B3","D4","E4","G4"],"pads":["A3","D4","E4","G4","B4"],"steps":32}
+    ],
+    "tune":[[8,"A4",4],[14,"C5",2],[16,"E5",10],[40,"D5",4],[46,"C5",2],[48,"A4",10],[72,"G4",4],[78,"B4",2],[80,"D5",10],[104,"A4",4],[110,"B4",2],[112,"G4",10],[136,"A4",4],[142,"B4",2],[144,"D5",10],[168,"F5",4],[174,"D5",2],[176,"B4",10],[200,"C5",4],[206,"B4",2],[208,"E5",12],[232,"Eb5",4],[238,"D5",2],[240,"C5",10],[264,"Bb4",4],[270,"D5",2],[272,"F5",10],[296,"E5",4],[302,"D5",2],[304,"A4",10],[328,"C5",4],[334,"E5",2],[336,"G5",10],[360,"G5",4],[366,"Eb5",2],[368,"C5",10],[392,"B4",4],[398,"D5",2],[400,"E5",10],[424,"F5",4],[430,"E5",2],[432,"Db5",10],[456,"D5",4],[462,"E5",2],[464,"F5",10],[488,"E5",4],[494,"D5",2],[496,"B4",8]]},
+    {"id":"buttered-stairs","title":"Buttered Stairs","harmony":"catalogue:afterglow","bpm":84,"swing":54,"drums":"dilla_broken_full","browser_drums":"broken","groove":"dilla_shadow","voices":{"keys":"rhodes_dusty","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    "segments":[
+    {"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","Eb4","G4","C5"],"steps":32},
+    {"symbol":"Abmaj9/Eb","bass":"Eb2","keys":["Bb3","C4","Eb4","Ab4"],"pads":["Eb3","G3","C4","Bb4"],"steps":32},
+    {"symbol":"Dbmaj9#11","bass":"Db2","keys":["Ab3","C4","F4","G4"],"pads":["Db3","F3","C4","G4","Eb5"],"steps":32},
+    {"symbol":"Cm9","bass":"C2","keys":["Bb3","D4","Eb4","G4"],"pads":["C3","G3","Bb3","D4","Eb5"],"steps":32},
+    {"symbol":"Bbm9","bass":"Bb1","keys":["C4","Db4","F4","Ab4"],"pads":["Bb3","F4","Ab4","C5"],"steps":32},
+    {"symbol":"Eb13","bass":"Eb2","keys":["C4","Db4","F4","G4"],"pads":["Eb3","G3","Db4","C5"],"steps":32},
+    {"symbol":"Abmaj9","bass":"Ab1","keys":["Bb3","C4","Eb4","G4"],"pads":["Ab3","C4","G4","Bb4"],"steps":32},
+    {"symbol":"C7b9b13","bass":"C2","keys":["Bb3","Db4","E4","Ab4"],"pads":["C3","E3","Bb3","Db4","Ab4"],"steps":32}
+    ],
+    "tune":[[6,"C5",3],[10,"Eb5",2],[12,"C5",2],[14,"Bb4",2],[16,"G4",10],[38,"C5",3],[42,"Eb5",2],[44,"F5",3],[48,"Eb5",10],[70,"F5",3],[74,"Eb5",2],[76,"C5",2],[78,"Ab4",2],[80,"G4",10],[104,"Bb4",4],[110,"D5",2],[112,"Eb5",8],[134,"Db5",3],[138,"F5",2],[140,"Db5",2],[142,"C5",2],[144,"Ab4",10],[166,"Db5",3],[170,"F5",2],[172,"G5",3],[176,"F5",10],[196,"Eb5",4],[202,"C5",3],[208,"Bb4",10],[230,"Ab4",3],[234,"Bb4",2],[236,"Db5",3],[240,"C5",8]]},
+    {"id":"drunk-trolley","title":"Drunk Trolley","harmony":"drunk-trolley","bpm":96,"swing":53,"drums":"flylo_knock","browser_drums":"knock","groove":"los_angeles","voices":{"keys":"wurlitzer_200a","pads":"ob6_pad","tune":"virus_lead","bass":"voyager_bass"},
+    "segments":[
+    {"symbol":"Gbm11","bass":"Gb1","keys":["A3","B3","E4","Ab4"],"pads":["Gb2","A3","Ab4"],"steps":16},
+    {"symbol":"Dmaj9#11","bass":"D2","keys":["A3","Db4","E4","Ab4"],"pads":["D3","A3","Ab4"],"steps":16},
+    {"symbol":"Bbmaj9","bass":"Bb1","keys":["C4","D4","F4","A4"],"pads":["Bb2","A3","F4"],"steps":16},
+    {"symbol":"Gm11","bass":"G1","keys":["Bb3","C4","F4","A4"],"pads":["G2","Bb3","A4"],"steps":16},
+    {"symbol":"Ebmaj9#11","bass":"Eb2","keys":["G3","D4","F4","A4"],"pads":["Eb3","G3","F4"],"steps":16},
+    {"symbol":"Cm9","bass":"C2","keys":["G3","D4","Eb4","Bb4"],"pads":["C3","Bb3","G4"],"steps":16},
+    {"symbol":"Abmaj7#5#9","bass":"Ab1","keys":["G3","C4","E4","B4"],"pads":["Ab2","G3","E4"],"steps":16},
+    {"symbol":"Db7#9","bass":"Db2","keys":["F3","B3","E4","Ab4"],"pads":["Db3","F3","E4"],"steps":16}
+    ],
+    "tune":[[3,"E5",2],[6,"Db5",2],[9,"B4",5],[19,"E5",2],[22,"Db5",2],[25,"Ab4",5],[35,"F5",2],[38,"D5",2],[41,"C5",5],[51,"F5",2],[54,"D5",2],[57,"Bb4",5],[67,"D5",2],[70,"F5",2],[73,"A5",5],[83,"G5",2],[86,"Eb5",2],[89,"D5",5],[99,"E5",2],[102,"C5",2],[105,"B4",5],[115,"E5",2],[118,"Db5",2],[121,"B4",5]]},
+    {"id":"choir-on-a-moped","title":"Choir on a Moped","harmony":"choir-moped","bpm":80,"swing":53,"drums":"in_space","browser_drums":"in-space","groove":"in_space","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    "segments":[
+    {"symbol":"Abmaj9","bass":"Ab1","keys":["C4","Eb4","G4","Bb4"],"pads":["Ab2","C4","G4"],"steps":16},
+    {"symbol":"Cm7","bass":"C2","keys":["Bb3","Eb4","G4","C5"],"pads":["C3","Bb3","G4"],"steps":8},
+    {"symbol":"C7b9b13","bass":"C2","keys":["Bb3","E4","Ab4","Db5"],"pads":["C3","Bb3","Ab4"],"steps":8},
+    {"symbol":"Fm9","bass":"F1","keys":["Ab3","Eb4","G4","C5"],"pads":["F2","Ab3","G4"],"steps":16},
+    {"symbol":"Ebm9","bass":"Eb1","keys":["Gb3","Db4","F4","Bb4"],"pads":["Eb2","Gb3","F4"],"steps":8},
+    {"symbol":"Ab13","bass":"Ab1","keys":["Gb3","C4","F4","Bb4"],"pads":["Ab2","Gb3","F4"],"steps":8},
+    {"symbol":"Dbmaj9","bass":"Db2","keys":["F3","C4","Eb4","Ab4"],"pads":["Db3","F3","Eb4"],"steps":16},
+    {"symbol":"Dbm6","bass":"Db2","keys":["E3","Bb3","Eb4","Ab4"],"pads":["Db3","E3","Eb4"],"steps":16},
+    {"symbol":"Abmaj9/Eb","bass":"Eb1","keys":["G3","C4","Eb4","Bb4"],"pads":["Eb2","G3","Eb4"],"steps":8},
+    {"symbol":"F7b9","bass":"F1","keys":["A3","Eb4","Gb4","C5"],"pads":["F2","A3","Gb4"],"steps":8},
+    {"symbol":"Bbm9","bass":"Bb1","keys":["Ab3","Db4","F4","C5"],"pads":["Bb2","Ab3","F4"],"steps":8},
+    {"symbol":"Eb13","bass":"Eb1","keys":["G3","Db4","F4","C5"],"pads":["Eb2","G3","F4"],"steps":8}
+    ],
+    "tune":[[4,"Eb5",3],[8,"F5",2],[10,"Eb5",2],[12,"C5",4],[16,"Bb4",5],[24,"C5",3],[28,"Db5",3],[32,"C5",6],[40,"Ab4",2],[42,"Bb4",2],[44,"C5",4],[48,"Db5",5],[54,"Bb4",2],[56,"C5",7],[68,"Eb5",3],[72,"F5",2],[74,"Ab5",5],[82,"Ab5",3],[86,"E5",2],[88,"Eb5",7],[98,"Eb5",3],[102,"C5",2],[104,"C5",3],[108,"Eb5",3],[112,"Db5",5],[120,"Db5",3],[124,"C5",3]]}
+    ],
+    "club_voices":{
+    "club_bass":{"type":"ladder","layers":[["triangle",1,0.66,0],["sine",1,0.27,0],["sawtooth",1,0.12,0]],"drive":1.3,"resonance":0.85,"floor":180,"hold":1,"sweep":0,"lift":360,"attack":0.003,"decay":0.075,"sustain":0.46,"release":0.045,"level":0.8},
+    "club_stab":{"type":"ladder","layers":[["sawtooth",1,0.52,0],["square",1,0.18,5],["sine",2,0.11,0]],"drive":1.2,"resonance":2.2,"floor":300,"hold":1.7,"sweep":5.3,"lift":1100,"attack":0.003,"decay":0.13,"sustain":0.1,"release":0.09,"level":0.6},
+    "club_acid":{"type":"ladder","layers":[["sawtooth",1,0.68,0]],"drive":1.8,"resonance":8.5,"floor":220,"hold":1.6,"sweep":7.4,"lift":1100,"attack":0.002,"decay":0.16,"sustain":0.23,"release":0.065,"glide":0.085,"level":0.5}
+    },
+    "industrial":{"ghostKick":{"ruby":"ghost_kick","lane":"k","midi":35,"sound":[0.105,0.001,0.62,0],"cycles":[{"period":16,"hits":[[3,0.3],[11,0.3]]}]},"lowTom":{"ruby":"low_tom","lane":"k","midi":45,"sound":[0.16,0.002,0.63,0],"cycles":[{"period":16,"hits":[[7,0.43],[15,0.43]]},{"period":64,"hits":[[53,0.43]]}]},"steelRim":{"ruby":"steel_rim","lane":"h","midi":37,"sound":[0.095,0.001,0.45,-0.22],"cycles":[{"period":3,"phase":1,"hits":[[0,0.36]]}],"downbeat":0.19},"relayHit":{"ruby":"relay_hit","lane":"c","midi":56,"sound":[0.12,0.001,0.42,0.24],"cycles":[{"period":20,"phase":4,"hits":[[5,0.46]]}]},"noiseBlast":{"ruby":"noise_blast","lane":"s","midi":49,"sound":[0.46,0.008,0.38,0.12],"cycles":[{"period":16,"hits":[[8,0.42]]},{"period":32,"hits":[[31,0.26]]}]}},
+    "techno":[
+    {"id":"haunted-fridge","title":"Haunted Fridge","browser":{"d":"club-hypnotic","b":"club-pedal","k":"club-stabs","p":"club-air"},"bpm":138,"swing":0,"kit":"kit_basement","rig":"club","voice":"club_stab","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.64],[12,0.72]],"c":[[4,0.24],[12,0.32]],"h":[[1,0.32],[3,0.48],[5,0.28],[7,0.42],[9,0.34],[11,0.48],[13,0.3],[15,0.53]],"o":[[2,0.65],[6,0.57],[10,0.65],[14,0.61]]},"bass":[[2,"F2"],[6,"F2"],[10,"F2"],[14,"Eb2"]],"keys":[[2,["F3","Ab3","C4"]],[10,["F3","Ab3","Eb4"]]],"answers":[[15,"C5"],[23,"Ab4"],[29,"F4"]],"pads":[[0,["F3","C4","Eb4"]]],"industrial":{"phase":0,"weight":0.85}},
+    {"id":"dentist-at-4-am","title":"Dentist at 4 AM","harmony":"dentist","browser":{"d":"hate-grind","b":"dentist","k":"dentist","p":"dentist"},"bpm":154,"swing":0,"kit":"kit_break","rig":"club","voice":"club_acid","pad":"juno_106","steps":16,"drums":{"k":[[0,1],[3,0.5],[4,1],[7,0.6],[8,1],[11,0.5],[12,1],[15,0.7]],"s":[[4,0.9],[7,0.3],[12,0.9],[15,0.4]],"c":[],"h":[[0,0.9],[1,0.8],[2,0.9],[3,0.7],[4,0.9],[5,0.8],[6,0.9],[7,0.7],[8,0.9],[9,0.8],[10,0.9],[11,0.7],[12,0.9],[13,0.8],[14,0.9],[15,0.7]],"o":[]},"figure":[0,1,0,2,0,3,2,1],"pulse":[2,6,10,14],"segments":[{"symbol":"Fm","bass":"F1","keys":["F3","Ab3","C4","Eb4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","C4","Db4"],"pads":["F2","F3","C4"],"steps":16},{"symbol":"Dbmaj7","bass":"Db2","keys":["F3","Ab3","Db4","C4"],"pads":["Db3","F3","Db4"],"steps":16},{"symbol":"Gbmaj7","bass":"Gb1","keys":["F3","Gb3","Bb3","Db4"],"pads":["Gb2","F3","Db4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Ab3","Eb4","C4"],"pads":["F2","F3","Eb4"],"steps":16},{"symbol":"Fm7","bass":"F1","keys":["F3","Gb3","Db4","C4"],"pads":["F2","F3","Db4"],"steps":16},{"symbol":"Bbm7","bass":"Bb1","keys":["F3","Ab3","Bb3","Db4"],"pads":["Bb2","F3","Db4"],"steps":16},{"symbol":"C7b9","bass":"C2","keys":["E3","G3","Bb3","Db4"],"pads":["C3","E3","Db4"],"steps":16}],"industrial":{"phase":1,"weight":1}},
+    {"id":"submarine-divorce","title":"Submarine Divorce","browser":{"d":"track:sublevel","b":"track:sublevel","k":"track:sublevel","p":"track:sublevel"},"kit":"kit_basement","rig":"club_dub","steps":64,"tag":"Deep dub · D minor","bpm":132,"swing":0,"seed":202612171,"voice":"club_stab","pad":"juno_106","bars":[8,16,24,8,8,24,8],"audio":{"drive":27,"kickTune":42,"kickDecay":34,"rumble":18,"rumbleTune":25,"rumbleDecay":24,"clubCutoff":34,"resonance":40,"delay":30,"dubFeedback":27,"reverb":18,"width":54,"phraseMotion":30,"mutation":0,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.48],[7,0.57],[11,0.48],[15,0.62]],"o":[[2,0.53],[10,0.52]]},"bass":[[2,"D2"],[10,"D2"],[14,"A2"],[18,"D2"],[26,"D2"],[34,"Bb2"],[42,"Bb2"],[46,"A2"],[50,"D2"],[58,"D2"],[62,"A2"]],"keys":[[3,["F4","A4"]],[11,["E4","A4"]],[19,["F4","A4"]],[35,["D4","F4"]],[51,["F4","A4"]],[59,["E4","A4"]]],"pads":[[16,["A4","C5"]],[48,["A4","D5"]]],"reply":["A4","F4","E4","D4"],"turn":"A2","industrial":{"phase":2,"weight":0.68}},
+    {"id":"crying-photocopier","title":"Crying Photocopier","browser":{"d":"track:meridian","b":"track:meridian","k":"track:meridian","p":"track:meridian"},"kit":"kit_break","rig":"club","steps":64,"tag":"Emotive machine soul · G minor","bpm":140,"swing":0,"seed":202612175,"voice":"prophet_5","pad":"tape_strings","bars":[8,16,24,16,8,24,8],"audio":{"drive":38,"kickTune":53,"kickDecay":32,"rumble":20,"rumbleTune":80,"rumbleDecay":24,"clubCutoff":45,"resonance":55,"delay":17,"dubFeedback":15,"reverb":18,"width":54,"phraseMotion":30,"mutation":0,"duck":36,"comp":22,"performanceDensity":50,"acidAccent":56,"acidSlide":43},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[3,0.47],[7,0.55],[11,0.5],[15,0.59]],"o":[[2,0.55],[6,0.43],[10,0.51],[14,0.58]]},"bass":[[2,"G2"],[10,"G2"],[18,"Eb2"],[26,"Eb2"],[34,"Bb2"],[42,"Bb2"],[50,"F2"],[58,"F2"]],"keys":[[3,["Bb4","D5"]],[11,["A4"]],[19,["G4","Bb4"]],[27,["F4"]],[35,["A4","D5"]],[43,["C5"]],[51,["A4","C5"]],[59,["G4"]]],"pads":[[16,["Bb4","D5"]],[32,["F4","A4"]],[48,["A4","C5"]]],"reply":["D5","C5","Bb4","G4"],"turn":"D3","industrial":{"phase":0,"weight":0.76}},
+    {"id":"angry-toaster","title":"Angry Toaster","browser":{"d":"track:black-current","b":"track:black-current","k":"track:black-current","p":"track:black-current"},"kit":"kit_break","rig":"club","steps":64,"tag":"Acid hypnosis · F minor","bpm":146,"swing":0,"seed":202612176,"voice":"club_acid","pad":"juno_106","bars":[8,16,24,8,8,32,8],"audio":{"drive":46,"kickTune":50,"kickDecay":34,"rumble":20,"rumbleTune":50,"rumbleDecay":24,"clubCutoff":39,"resonance":58,"delay":12,"dubFeedback":14,"reverb":10,"width":54,"phraseMotion":30,"mutation":0,"acidAccent":56,"acidSlide":43,"duck":36,"comp":22,"performanceDensity":50},"mix":{"drum":76,"bass":57,"keys":52,"pads":12,"master":77},"drums":{"k":[[0,1],[4,1],[8,1],[12,1]],"s":[[4,0.55],[12,0.65]],"c":[[12,0.28]],"h":[[1,0.37],[3,0.51],[7,0.57],[11,0.54],[15,0.6]],"o":[[2,0.56],[6,0.49],[10,0.56],[14,0.48]]},"bass":[[2,"F2"],[10,"F2"],[18,"F2"],[26,"F2"],[34,"Db2"],[42,"Db2"],[50,"F2"],[58,"F2"]],"keys":[[1,["F3"]],[5,["Ab3"]],[7,["C4"]],[13,["Eb4"]],[17,["F3"]],[21,["Ab3"]],[23,["C4"]],[29,["G4"]],[33,["Db4"]],[37,["Ab3"]],[39,["C4"]],[45,["Db4"]],[49,["F3"]],[53,["Ab3"]],[55,["C4"]],[61,["Eb4"]]],"pads":[[32,["Ab4","Eb5"]],[48,["C4","F4"]]],"reply":["C4","Eb4","Ab4","F4"],"turn":"C3","industrial":{"phase":1,"weight":0.92}}
+    ]
+    }
+  JSON
+  RESTORED_JSON = <<~'JSON'.freeze
+    {"opening":{"title":"Pressure Print","tag":"Dub techno","browser":{"d":"track:pressure-print","b":"track:pressure-print","k":"track:pressure-print","p":"track:pressure-print"},"bpm":128,"swing":0,"seed":1349675374,"steps":64,"bars":[4,8,12,8,8,16,8],"voice":"rose_brass","pad":"pearl_chorus","reply":["F4","Ab4","C5","G4"],"audio":{"drive":33,"kickTune":38,"kickDecay":30,"rumble":16,"duck":48,"clubCutoff":47,"resonance":49,"delay":58,"dubFeedback":57,"reverb":40,"width":62,"phraseMotion":48,"mutation":0,"performanceDensity":50},"mix":{"drum":76,"bass":53,"keys":54,"pads":25,"master":74},
+    "drums":{"k":[[0,1],[4,0.93],[8,0.96],[12,0.94]],"s":[[12,0.5]],"c":[[4,0.52],[12,0.62]],"h":[[1,0.28],[3,0.49],[7,0.22],[9,0.3],[11,0.45],[15,0.43]],"o":[[2,0.37],[6,0.43],[10,0.52],[14,0.4]]},"bass":[[2,"F2"],[10,"C3"],[14,"F2"],[18,"F2"],[23,"Ab2"],[30,"F2"],[34,"Db2"],[42,"Ab2"],[46,"C3"],[50,"Eb2"],[55,"Bb2"],[62,"Gb2"]],"keys":[[1,["Ab3","C4","G4"]],[10,["Eb4","G4"]],[21,["Ab3","C4","Eb4"]],[29,["C4","G4"]],[35,["Ab3","C4","F4"]],[43,["C4","F4","Ab4"]],[53,["Bb3","Db4","F4"]],[61,["Db4","Gb4"]]],"pads":[[0,["C4","Eb4","G4"]],[32,["Ab3","C4","F4"]],[48,["Bb3","Db4","F4"]]],"id":"pressure-print","kit":"kit_basement","rig":"club_dub","industrial":{"phase":0,"weight":0}},
+    "harmony":[{"id":"dilla_life","title":"J Dilla 'Life' Progression","bpm":90,"fx":"dilla_butter","voice":"rhodes_dusty","segments":[{"symbol":"Bbm9","bass":"Bb1","keys":["Bb2","F3","A3","C4","E4"],"pads":["Bb2","F3","A3","C4","E4"],"steps":12},{"symbol":"C7","bass":"C2","keys":["C3","E3","G3","Bb3","D4"],"pads":["C3","E3","G3","Bb3","D4"],"steps":12},{"symbol":"Fm9","bass":"F2","keys":["F3","Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","C4","Eb4","G4"],"steps":12},{"symbol":"Bbm9","bass":"Bb1","keys":["Bb2","F3","A3","C4","E4"],"pads":["Bb2","F3","A3","C4","E4"],"steps":12}]},{"id":"dilla_dreamscape","title":"Dilla Dreamscape","bpm":85,"fx":"lofi_dream","voice":"rhodes_dusty","segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["Eb3","G3","Bb3","D4","F#4"],"pads":["Eb3","G3","Bb3","D4","F#4"],"steps":14},{"symbol":"Cm9","bass":"C2","keys":["C3","Eb3","G3","Bb3","D4"],"pads":["C3","Eb3","G3","Bb3","D4"],"steps":14},{"symbol":"Abmaj13","bass":"Ab2","keys":["Ab3","C4","Eb4","Ab4","C5"],"pads":["Ab3","C4","Eb4","Ab4","C5"],"steps":14},{"symbol":"Bb13sus","bass":"Bb2","keys":["Bb3","Eb4","F4","Bb4","D5"],"pads":["Bb3","Eb4","F4","Bb4","D5"],"steps":14}]},{"id":"soulquarians_butter","title":"Soulquarians Butter","bpm":96,"fx":"dilla_butter","voice":"rhodes_dusty","segments":[{"symbol":"Fmaj9","bass":"F2","keys":["F3","A3","C4","E4","A4"],"pads":["F3","A3","C4","E4","A4"],"steps":13},{"symbol":"Dm11","bass":"D2","keys":["D3","A3","D4","F4","A4"],"pads":["D3","A3","D4","F4","A4"],"steps":13},{"symbol":"Bbmaj13","bass":"Bb2","keys":["Bb3","D4","F4","Bb4","D5"],"pads":["Bb3","D4","F4","Bb4","D5"],"steps":13},{"symbol":"C13","bass":"C2","keys":["C3","E3","G3","B3","E4"],"pads":["C3","E3","G3","B3","E4"],"steps":13}]},{"id":"slum_village","title":"Slum Village Glow","bpm":98,"fx":"warm_tape","voice":"rhodes_dusty","segments":[{"symbol":"Gmaj9","bass":"G2","keys":["G3","B3","D4","F#4","B4"],"pads":["G3","B3","D4","F#4","B4"],"steps":13},{"symbol":"Em11","bass":"E2","keys":["E3","B3","E4","G4","B4"],"pads":["E3","B3","E4","G4","B4"],"steps":13},{"symbol":"Cmaj13","bass":"C2","keys":["C3","E3","G3","C4","F4"],"pads":["C3","E3","G3","C4","F4"],"steps":13},{"symbol":"D13sus","bass":"D2","keys":["D3","G3","A3","D4","F#4"],"pads":["D3","G3","A3","D4","F#4"],"steps":13}]},{"id":"organic_dilla","title":"Organic Dilla (Randomized Per Render)","bpm":90,"fx":"dilla_magic_organic","voice":"rhodes_mark1","organic":true,"segments":[{"symbol":"Cm7","bass":"C2","keys":["C3","Eb3","G3","Bb3"],"pads":["C3","Eb3","G3","Bb3"],"steps":12},{"symbol":"F7","bass":"F1","keys":["F2","Ab2","C3","Eb3","G3"],"pads":["F2","Ab2","C3","Eb3","G3"],"steps":12},{"symbol":"Bbmaj7","bass":"Bb1","keys":["Bb2","D3","F3","A3"],"pads":["Bb2","D3","F3","A3"],"steps":12},{"symbol":"Gm7","bass":"G1","keys":["G2","Bb2","D3","F3"],"pads":["G2","Bb2","D3","F3"],"steps":12}]},{"id":"flylo_space","title":"Flying Lotus Cosmic","bpm":140,"fx":"flylo_cosmic","voice":"fm_glass","segments":[{"symbol":"C#m11","bass":"C#2","keys":["C#3","E3","Ab3","B3","Eb4"],"pads":["C#3","E3","Ab3","B3","Eb4"],"steps":17},{"symbol":"F#7#9","bass":"F#1","keys":["F#2","Bb2","C#3","F3","A3"],"pads":["F#2","Bb2","C#3","F3","A3"],"steps":17},{"symbol":"Amaj9","bass":"A1","keys":["A2","C#3","E3","Ab3","C#4"],"pads":["A2","C#3","E3","Ab3","C#4"],"steps":17},{"symbol":"E7sus4","bass":"E1","keys":["E2","B2","E3","Ab3"],"pads":["E2","B2","E3","Ab3"],"steps":17}]},{"id":"industrial_techno_dilla","title":"Industrial Techno x Dilla Soul","bpm":130,"fx":"sp1200_authentic","voice":"pearl_chorus","segments":[{"symbol":"Am9","bass":"A1","keys":["A2","C3","E3","G3","B3"],"pads":["A2","C3","E3","G3","B3"],"steps":13},{"symbol":"Dm7b5","bass":"D1","keys":["D2","F2","Ab2","C3"],"pads":["D2","F2","Ab2","C3"],"steps":13},{"symbol":"Em7","bass":"E1","keys":["E2","G2","B2","D3"],"pads":["E2","G2","B2","D3"],"steps":13},{"symbol":"Fmaj7#11","bass":"F1","keys":["F2","A2","C#3","E3","A3"],"pads":["F2","A2","C#3","E3","A3"],"steps":13}]},{"id":"flylo_ethereal","title":"Flying Lotus Ethereal Voicings","bpm":85,"fx":"dilla_butter","voice":"fm_glass","segments":[{"symbol":"Ebmaj9","bass":"Eb2","keys":["Eb3","G3","Bb3","D4","F4"],"pads":["Eb3","G3","Bb3","D4","F4"],"steps":14},{"symbol":"Cm9","bass":"C2","keys":["C3","E3","G3"],"pads":["C3","E3","G3"],"steps":14},{"symbol":"Abmaj13","bass":"Ab2","keys":["Ab3","C4","Eb4","G4","Bb4","F5"],"pads":["Ab3","C4","Eb4","G4","Bb4","F5"],"steps":14},{"symbol":"Bb13sus","bass":"Bb2","keys":["Bb3","D4","F4"],"pads":["Bb3","D4","F4"],"steps":14}]}],
+    "drums":{"dilla_classic":{"k":[[0,0.9],[6,0.7],[12,0.85]],"s":[[4,1],[12,0.95]],"h":[[0,0.6],[2,0.4],[4,0.65],[6,0.5],[8,0.6],[10,0.4],[12,0.7],[14,0.5]],"o":[[7,0.8],[15,0.75]]},"flylo_broken":{"k":[[0,1],[5,0.6],[10,0.8],[14,0.7]],"s":[[4,0.95],[11,0.9]],"h":[[0,0.5],[1,0.3],[3,0.6],[5,0.4],[7,0.5],[9,0.3],[11,0.7],[13,0.4],[15,0.5]],"c":[[8,0.6]]},"dilla_shadow_full":{"k":[[0,1],[6,0.82],[10,0.9],[13,0.4]],"s":[[4,0.98],[7,0.26],[9,0.24],[12,1],[15,0.22]],"c":[[4,0.3],[12,0.34]],"h":[[0,0.58],[2,0.46],[4,0.58],[6,0.46],[7,0.32],[8,0.62],[10,0.46],[12,0.56],[14,0.46],[15,0.3]],"o":[[7,0.42],[14,0.3]]},"flylo_knock":{"k":[[0,1],[3,0.75],[10,0.95],[13,0.7]],"s":[[4,0.9],[5,0.3],[7,0.35],[11,0.42],[12,0.78],[14,0.6],[15,0.3]],"c":[[1,0.45],[4,0.3],[9,0.4],[11,0.5],[12,0.22],[14,0.16]],"h":[[0,0.9],[2,0.72],[4,0.76],[6,0.7],[8,0.9],[10,0.6],[12,0.8],[14,0.6]],"o":[[6,0.5]]}},
+    "prints":{"dilla_butter":{"drumRecording":5,"tape":62,"console":65,"reverb":39,"delay":24,"vinyl":20},"warm_tape":{"drumRecording":2,"tape":68,"wobble":28,"reverb":33},"lofi_dream":{"drumRecording":9,"tape":64,"sampler":52,"reverb":53,"delay":35},"dilla_magic_organic":{"drumRecording":6,"tape":67,"phase":55,"motion":63,"wobble":36,"labChaos":12},"flylo_cosmic":{"drumRecording":6,"tape":57,"phase":62,"motion":61,"reverb":58,"delay":46},"sp1200_authentic":{"drumRecording":4,"tape":54,"sampler":70,"drumSonitex":72,"reverb":37},"dilla_night":{"drumRecording":5,"tape":57,"drumSonitex":46,"duck":14,"delay":32,"dubFeedback":34,"reverb":44,"vinyl":24,"crackle":13,"wobble":26},"dub_stairs":{"drumRecording":6,"tape":64,"drumSonitex":62,"duck":18,"delay":53,"dubFeedback":48,"reverb":58,"vinyl":27,"crackle":19,"wobble":33}}}
+  JSON
+
   module_function
 
   # loading
@@ -98,7 +214,11 @@ module Dilla
 
   # The pieces dilla.html also plays: same chords, tune, drums and synth designs.
   def mirror_data
-    @mirror_data ||= load_json("pieces.json")
+    @mirror_data ||= JSON.parse(PIECES_JSON)
+  end
+
+  def restored_data
+    @restored_data ||= JSON.parse(RESTORED_JSON)
   end
 
   def industrial_voices
@@ -106,7 +226,12 @@ module Dilla
   end
 
   def voices
-    @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"), mirror_data.fetch("club_voices"))
+    @voices ||= catalogue.fetch("voices").merge(mirror_data.fetch("voices"), mirror_data.fetch("club_voices"),
+      "rose_brass" => { "type" => "prophet", "attack" => 0.09, "brightness" => 0.34, "decay" => 5.0 },
+      "pearl_chorus" => { "type" => "juno", "attack" => 0.24, "brightness" => 0.46, "decay" => 7.0 },
+      "archive_dark_pad" => { "type" => "analog", "layers" => [["sawtooth", 1.0, 0.48, 0.0], ["sawtooth", 1.0, 0.38, 15.68]],
+                              "attack" => 3.0, "decay" => 4.0, "release" => 4.0, "cutoff" => 600.0,
+                              "resonance" => 0.65, "brightness" => 0.18, "sustain" => 0.82, "level" => 0.62 })
   end
 
   def piece_progressions
@@ -122,14 +247,41 @@ module Dilla
   TECHNO_LANES = { "k" => "kick", "s" => "snare", "c" => "soulclap", "h" => "hats", "o" => "open_hat" }.freeze
 
   def techno_progressions
-    mirror_data.fetch("techno").map do |piece|
+    [ *mirror_data.fetch("techno"), restored_data.fetch("opening") ].map do |piece|
       steps = piece["segments"] ? piece["segments"].sum { |segment| segment.fetch("steps") } : [piece.fetch("steps"), 32].max
       drums = piece.fetch("drums").to_h { |lane, hits| [TECHNO_LANES.fetch(lane), hits] }
-      piece.merge("source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16, "bars" => steps / 16,
+      piece.merge("source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16,
+                  "bars" => piece["id"] == "pressure-print" ? piece.fetch("bars").sum : steps / 16,
                   "score_bars" => piece["bars"], "drum_grid" => drums, "groove" => "on_grid",
                   "voices" => { "keys" => piece.fetch("voice"), "pads" => piece.fetch("pad"), "bass" => "club_bass" },
                   "feel" => { "swing" => 50.0 })
     end
+  end
+
+  # Pub3 keeps the actual stored voicings and the original tempos. Exposing
+  # these does not replace either of the established sample-backed styles.
+  def archive_progressions
+    restored_data.fetch("harmony").map do |row|
+      lotus = row.fetch("id").start_with?("flylo")
+      archive_progression(row, lotus ? "flylo_broken" : "dilla_classic", row.fetch("id"))
+    end + [
+      archive_progression(restored_data.fetch("harmony").find { |row| row["id"] == "dilla_life" },
+                          "dilla_classic", "dilla_classic", "J Dilla Classic Boom-Bap"),
+      archive_progression(restored_data.fetch("harmony").find { |row| row["id"] == "flylo_ethereal" },
+                          "flylo_broken", "flylo_broken", "Flying Lotus Broken Beat")
+    ]
+  end
+
+  def archive_progression(row, drum_id, id, title = row.fetch("title"))
+    sections = row.fetch("segments")
+    drum_grid = restored_data.fetch("drums").fetch(drum_id).to_h { |lane, hits| [TECHNO_LANES.fetch(lane), hits] }
+    pad = %w[flylo_cosmic lofi_dream warm_tape].include?(row.fetch("fx")) || drum_id == "flylo_broken" ? "pearl_chorus" : "archive_dark_pad"
+    row.merge("id" => "archive-#{id}", "title" => title, "source" => "archive", "bars" => 48,
+              "loop_bars" => (sections.sum { |part| part.fetch("steps") } / 16.0).ceil,
+              "chords" => sections.map { |part| part.fetch("symbol") },
+              "chord_bars" => sections.map { |part| part.fetch("steps") / 16.0 }, "tune" => [],
+              "drum_grid" => drum_grid, "voices" => { "keys" => row.fetch("voice"), "pads" => pad, "bass" => "voyager_bass" },
+              "feel" => { "swing" => drum_id == "flylo_broken" ? 62.0 : 58.0 })
   end
 
   # A one-pedal track has no chord names; its key names the single harmony.
@@ -139,18 +291,21 @@ module Dilla
     ["#{piece.fetch('bass').first.last.delete('0-9')}m7"]
   end
 
-  # Writes data/pieces.json into dilla.html, which must work as one file with nothing beside it.
+  # Both sets of shared scores are embedded so dilla.html works without sidecars.
   def mirrored_page(page)
     data = mirror_data.slice("voices", "industrial", "pieces", "techno")
     lists = %w[pieces techno].map { |name| "\"#{name}\":[\n#{data.fetch(name).map { |piece| JSON.generate(piece) }.join(",\n")}\n]" }
     block = "const MIRROR={\"voices\":#{JSON.generate(data.fetch('voices'))},\"industrial\":#{JSON.generate(data.fetch('industrial'))},#{lists.join(',')}};\n"
     page.sub(%r{(// pieces:begin[^\n]*\n).*?(?=// pieces:end)}m) { "#{Regexp.last_match(1)}#{block}" }
+        .sub(%r{(// restored:begin[^\n]*\n).*?(?=// restored:end)}m) do
+      "#{Regexp.last_match(1)}const RESTORED_SCORE=#{JSON.generate(restored_data)};\n"
+    end
   end
 
   def mirror_page
     path = File.join(ENGINE_ROOT, "dilla.html")
     atomic_write(path, mirrored_page(File.read(path)))
-    puts "dilla: #{mirror_data.values_at('pieces', 'techno').sum(&:length)} pieces -> #{path}"
+    puts "dilla: shared scores -> #{path}"
   end
 
   def showcase_data
@@ -169,7 +324,7 @@ module Dilla
       base = catalogue.fetch("progressions").map { |p| p.merge("source" => "engine") }
       rec = recovered.fetch("progressions").reject { |p| verified_ids.include?(p["id"]) }
                     .map { |p| p.merge("source" => "recovered") }
-      verified.concat(charts).concat(studies).concat(base).concat(rec).concat(piece_progressions).concat(techno_progressions)
+      verified.concat(charts).concat(studies).concat(base).concat(rec).concat(piece_progressions).concat(techno_progressions).concat(archive_progressions)
     end
   end
 
@@ -220,6 +375,7 @@ module Dilla
   def apply_subcommand_mode(opts, args)
     case args.first
     when "reference" then apply_source_subcommand(opts, args, :reference, "dilla reference: provide a YouTube URL or local audio file")
+    when "audition" then apply_source_subcommand(opts, args, :audition, "audition: provide a progression ID")
     when "concrete" then apply_mode_subcommand(opts, args, :concrete)
     when "industrial-techno" then apply_mode_subcommand(opts, args, :industrial_techno)
     when "audit" then apply_source_subcommand(opts, args, :audit, "audit: provide the rendered WAV path")
@@ -388,7 +544,8 @@ module Dilla
                                                  explicitly record operator listening decision
       ruby dilla.rb reproduce TAKE.provenance.json --out replay.wav
                                                  rerender the WAV only; verify source/runtime fingerprints
-        ruby dilla.rb mirror                     write data/pieces.json into dilla.html
+        ruby dilla.rb audition ID --out PATH    render the first four bars at a reference level
+        ruby dilla.rb mirror                    write the shared scores into dilla.html
         ruby dilla.rb demo-each                  catalogue, one mp3 per track
       sample flip:
         SAMPLE_LOOP=rights-cleared.wav [--sample-vol 0.42] [--sample-weight 0.6] [--sample-slices 8]
@@ -422,6 +579,7 @@ module Dilla
     when :list then print_list
     when :mirror then mirror_page
     when :reference then reference(opts)
+    when :audition then render_audition(opts)
     when :concrete then render_concrete(opts)
     when :industrial_techno then render_industrial_techno(opts)
     when :demo_each then demo_each(opts)
@@ -1179,7 +1337,35 @@ module Dilla
       drum_events = build_drums(bar_count, loop_bars)
       melodic = build_melodic(chord_plan, loop_bars, bar_count)
       foley = @opts[:foley] ? build_foley(chord_plan) : []
-      { drum: drum_events }.merge(melodic).merge(foley: foley)
+      out = { drum: drum_events }.merge(melodic).merge(foley: foley)
+      apply_restored_arrangement(out)
+    end
+
+    def apply_restored_arrangement(events)
+      id = @progress.fetch("id")
+      events.transform_values do |lane|
+        lane.select do |event|
+          bar = (event.time / @groove.bar_s + 1e-8).floor
+          if id == "archive-slum_village" && bar < 4
+            event.lane != :bass && !(event.meta.is_a?(Hash) && event.meta["voice"] == @progress.dig("voices", "pads"))
+          elsif id == "pressure-print"
+            pressure_lane?(event, bar)
+          else
+            true
+          end
+        end
+      end
+    end
+
+    def pressure_lane?(event, bar)
+      pad = event.meta.is_a?(Hash) && event.meta["voice"] == @progress.fetch("pad")
+      return !pad && !%i[open_hat soulclap snare].include?(event.lane) if bar < 4
+      return event.lane == :chord || event.lane == :melody || (bar >= 28 && event.lane == :hats) if (24...32).cover?(bar)
+      return event.lane != :kick if [11, 39].include?(bar)
+      return %i[kick hats open_hat bass chord melody].include?(event.lane) if (56...60).cover?(bar)
+      return %i[kick hats open_hat bass].include?(event.lane) || pad if bar >= 60
+
+      true
     end
 
     def arranged_events(sections)
@@ -1290,7 +1476,9 @@ module Dilla
           hits.map { |step, vel| Event.new((bar * 16 + step) * @groove.sixteenth_s, 0.0, lane.to_sym, nil, vel, nil) }
         end
       end
-      events.concat(Dilla.industrial_events(@groove, bar_count, @progress.fetch("industrial"))).sort_by(&:time)
+      industrial = @progress["industrial"]
+      events.concat(Dilla.industrial_events(@groove, bar_count, industrial)) if industrial && industrial.fetch("weight", 1).positive?
+      events.sort_by(&:time)
     end
 
     def append_bust_fill(events, fills, bar)
@@ -1336,7 +1524,7 @@ module Dilla
     # sits once the kick is nudged late.
     def build_melodic(plan, loop_bars, bar_count)
       return techno_note_events(bar_count) if @progress["source"] == "techno"
-      return piece_events(bar_count) if @progress["source"] == "piece"
+      return piece_events(bar_count) if %w[piece archive].include?(@progress["source"])
 
       voicer = Voicer.new(Dilla.theory)
       parsed = @progress["chords"].map { |sym| Dilla::ChordParser.parse(sym, Dilla.theory) }
@@ -1377,7 +1565,7 @@ module Dilla
         tick += steps
         index += 1
       end
-      piece_tune(out[:melody], bar_count * 16)
+      piece_tune(out[:melody], bar_count * 16) unless @progress["source"] == "archive"
       out.transform_values { |events| glide_marks(events) }
     end
 
@@ -1871,7 +2059,7 @@ module Dilla
       trem_samples = (4.6 * SAMPLE_RATE).to_i
       out = Dilla.render_tone(
         len, f, body_amp,
-        env: { attack: 0.006, decay: decay, sustain: 0.12 },
+        env: { attack: 0.012, decay: decay, sustain: 0.12 },
         partials: [[1.0, 1.0, 1.0], [2.0, 0.18 + 0.3 * bright, 0.6], [4.0, tine_amp, 0.12], [6.97, 0.05 * bright, 0.1]],
         lp: 2600 + 5200 * bright * vel
       )
@@ -1939,8 +2127,8 @@ module Dilla
     def prophet(midi, vel, dur_s)
       f=midi_hz(midi); len=(dur_s*SAMPLE_RATE).to_i+1
       partials=[[1.0,0.78,1.0],[2.0,0.31,0.9],[3.0,0.18,0.75],[4.0,0.10,0.62],[5.0,0.045,0.5]]
-      a=Dilla.render_tone(len,f,0.58*vel,env:{attack:0.025,decay:@voice.fetch("decay",3.8).to_f,sustain:0.36},partials:partials,lp:1700+4400*@voice.fetch("brightness",0.5).to_f)
-      b=Dilla.render_tone(len,f*1.0032,0.42*vel,env:{attack:0.035,decay:@voice.fetch("decay",3.8).to_f,sustain:0.32},partials:partials,lp:1500+4100*@voice.fetch("brightness",0.5).to_f)
+      a=Dilla.render_tone(len,f,0.58*vel,env:{attack:@voice.fetch("attack",0.025),decay:@voice.fetch("decay",3.8).to_f,sustain:0.36},partials:partials,lp:1700+4400*@voice.fetch("brightness",0.5).to_f)
+      b=Dilla.render_tone(len,f*1.0032,0.42*vel,env:{attack:@voice.fetch("attack",0.035),decay:@voice.fetch("decay",3.8).to_f,sustain:0.32},partials:partials,lp:1500+4100*@voice.fetch("brightness",0.5).to_f)
       len.times { |i| a[i]=a[i]*0.62+b[i]*0.38 }; soft_clip(a)
     end
 
@@ -2074,7 +2262,7 @@ module Dilla
 
     def filter_cutoff(target, vel, seconds)
       if @voice["type"] == "analog"
-        rest = 900.0 + @voice.fetch("brightness").to_f * 8400.0
+        rest = @voice.fetch("cutoff") { 900.0 + @voice.fetch("brightness").to_f * 8400.0 }
         return rest unless @voice["swell"]
         return rest * (0.4 + 0.6 * seconds / 0.9) if seconds < 0.9
 
@@ -3526,7 +3714,7 @@ module Dilla
     groove_profile, swing = resolve_plan_groove(opts, style, prog)
     performer = resolve_plan_performer(opts)
     {
-      progression: prog, drums: prog["drum_grid"] ? prog["id"] : picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
+      progression: prog, audition: opts.extra["audition"] == true, drums: prog["drum_grid"] ? prog["id"] : picked[:drums], kit: picked[:kit], voice: picked[:voice], rig: picked[:rig], sonitex: picked[:sonitex],
       bpm: bpm, bars: bars, profile: groove_profile, swing: swing, performer_id: performer,
       arrangement: arrangement, form: form,
       vcs: clamp_with_notice(opts.vcs || 0.54, 0.0, 1.0, "--vcs"),
@@ -3538,6 +3726,13 @@ module Dilla
   # A mirrored piece names its own drums, pocket and keys, and plays no sampled record.
   def piece_style(style, prog)
     return style.reject { |key, _| key == "sample_loop" }.merge(prog.slice("kit", "rig"), "groove_profile" => "on_grid", "sonitex" => "subtle", "voice" => prog.fetch("voice")) if prog["source"] == "techno"
+    if prog["source"] == "archive"
+      lotus = prog.fetch("id").include?("flylo")
+      return style.reject { |key, _| key == "sample_loop" }.merge(
+        "kit" => lotus ? "kit_break" : "kit_dust", "voice" => prog.dig("voices", "keys"),
+        "rig" => lotus ? "dub_stairs" : "dilla_night", "groove_profile" => "los_angeles",
+        "sonitex" => lotus ? "boom_bap" : "subtle")
+    end
     return style unless prog["source"] == "piece"
 
     style.reject { |key, _| key == "sample_loop" }
@@ -3633,6 +3828,22 @@ module Dilla
   def resolve_plan_performer(opts)
     performers = catalogue.fetch("performers")
     opts.performer && performers.any? { |p| p["id"] == opts.performer } ? opts.performer : nil
+  end
+
+  def render_audition(opts)
+    raise UsageError, "audition requires --out PATH" unless opts.out
+    raise UsageError, "audition exports WAV only" if opts.mp3 || opts.video || opts.out.end_with?(".mp3")
+
+    opts.mode = :render
+    profile = catalogue.fetch("production_profiles")[opts.source]
+    opts.style = opts.source if profile
+    opts.progression = profile ? profile.fetch("progression") : opts.source
+    opts.bars = 4
+    opts.seed ||= 20_261_217
+    opts.extra["audition"] = true
+    opts.foley = false
+    opts.sample_loop = ""
+    render(opts)
   end
 
   def render(opts, showcase: nil, quiet: false)
@@ -3775,10 +3986,34 @@ module Dilla
     config = config.merge("glide_from" => meta["glide_from"]) if meta["glide_from"]
     engine = (voice_name == plan[:voice] && lane != :melody) ? instruments : Instruments.new(kit, config, theory)
     target_name = meta["morph_to"]
-    if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
-      engine.morph_note(midi, ev.vel, ev.dur, voices.fetch(target_name), meta["morph_mix"])
-    else
-      engine.chord_note(midi, ev.vel, ev.dur)
+    samples = if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
+                engine.morph_note(midi, ev.vel, ev.dur, voices.fetch(target_name), meta["morph_mix"])
+              else
+                engine.chord_note(midi, ev.vel, ev.dur)
+              end
+    score = plan[:progression]
+    if lane == :chord && (score["source"] == "archive" || score["id"] == "pressure-print")
+      pad = voice_name == (score.dig("voices", "pads") || score["pad"])
+      soften_phrase!(samples, pad:, duration: ev.dur)
+    end
+    samples
+  end
+
+  # The browser uses emphasis, compression and inverse EQ. Here a single
+  # band split rides the bright portion only; the body is left at unity.
+  def soften_phrase!(samples, pad:, duration:)
+    pole = 1.0 - Math.exp(-2.0 * Math::PI * (pad ? 2500.0 : 3100.0) / SAMPLE_RATE)
+    low = envelope = 0.0
+    tail_start = [((duration - (pad ? 0.12 : 0.04)) * SAMPLE_RATE).round, 0].max
+    fade = [samples.size - tail_start - 1, 1].max
+    samples.map!.with_index do |sample, i|
+      low += (sample - low) * pole
+      high = sample - low
+      magnitude = high.abs
+      envelope += (magnitude - envelope) * (magnitude > envelope ? 0.015 : 0.00055)
+      attenuation = 1.0 / (1.0 + 8.0 * [envelope - 0.025, 0.0].max)
+      gain = i > tail_start ? [1.0 - (i - tail_start).to_f / fade, 0.0].max : 1.0
+      (low + high * attenuation) * gain
     end
   end
 
@@ -3832,8 +4067,8 @@ module Dilla
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
-    lufs = Master.steer_to_reference!(mix, reference: tone.fetch("reference_lufs", -9.5))
-    Master.limit!(mix, ceiling: 0.94)
+    lufs = Master.steer_to_reference!(mix, reference: plan[:audition] ? -17.0 : tone.fetch("reference_lufs", -9.5))
+    Master.limit!(mix, ceiling: plan[:audition] ? 10.0**(-2.0 / 20.0) : 0.94)
     [mix, lufs]
   end
 
@@ -4657,7 +4892,7 @@ module Dilla
     {
       "out" => opts.out, "progression" => opts.progression, "drums" => opts.drums,
       "midi" => opts.midi, "midi_out" => opts.midi_out, "mp3" => opts.mp3,
-      "video" => opts.video, "foley" => opts.foley,
+      "video" => opts.video, "foley" => opts.foley, "audition" => opts.extra["audition"] == true,
       "profile" => opts.profile, "groove" => opts.groove, "bpm" => opts.bpm, "bars" => opts.bars, "form" => opts.form,
       "kit" => opts.kit, "voice" => opts.voice, "rig" => opts.rig, "sonitex" => opts.sonitex,
       "sonitex_instances" => opts.sonitex_instances, "vcs" => opts.vcs,
@@ -4861,7 +5096,7 @@ module Dilla
     opts.mode = :render
     opts.style = execution.fetch("style").to_s
     opts.progression = session.dig("progression", "id")
-    opts.drums = session["drums"]
+    opts.drums = session["drums"] unless progression_by_ref(opts.progression)["drum_grid"]
     opts.profile = session["groove_profile"]
     opts.groove = session["groove_scale"].to_s
     opts.bpm = flags["bpm"]
@@ -4880,6 +5115,7 @@ module Dilla
     opts.performer = flags["performer"] unless flags["performer"].nil?
     opts.foley = flags["foley"] == true
     opts.form = flags["form"]
+    opts.extra["audition"] = flags["audition"] == true
   end
 
   # Replay emits the lossless WAV only, so replay inputs stay explicit.

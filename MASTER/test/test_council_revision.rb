@@ -90,7 +90,7 @@ class TestCouncilRevision < Minitest::Test
 
   def test_single_model_debates_aloud_and_its_rejection_revises_the_patch
     output = StringIO.new
-    provider = ScriptedProvider.new(*edit_steps("1", "2"), *review_steps, *edit_steps("2", "3"), *review_steps)
+    provider = ScriptedProvider.new(*edit_steps("1", "2"), *edit_steps("2", "3"), *review_steps)
     outcome = repair(provider, nil, lead: lead("REJECT", "KEEP"), full_roster: true, council_io: output)
     assert_equal "VALUE = 3\n", File.read(File.join(@dir, "auth.rb"))
     assert_equal "INCONCLUSIVE", outcome.status

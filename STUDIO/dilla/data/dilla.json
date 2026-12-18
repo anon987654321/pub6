@@ -3069,13 +3069,13 @@
           "decay": 0.1,
           "sustain": 0.3,
           "release": 0.1,
-          "modulation_oscillator": "square",
+          "modulation_oscillator": "sine",
           "mod_attack": 0.01,
           "mod_decay": 0.2,
           "mod_sustain": 0.2,
           "mod_release": 0.3,
           "filter_base_hz": 1200,
-          "filter_brightness_span_hz": 3800,
+          "filter_brightness_span_hz": 2200,
           "chorus_frequency": 2.5,
           "chorus_delay_time": 0.3,
           "chorus_depth": 0.3,
@@ -3083,10 +3083,10 @@
           "tremolo_depth": 0.2,
           "tremolo_wet": 0.25,
           "tremolo_spread": 90,
-          "drive_amount": 0.08,
-          "drive_wet": 0.15,
-          "texture_amount": 0.18,
-          "texture_wet": 0.6
+          "drive_amount": 0.05,
+          "drive_wet": 0.08,
+          "texture_amount": 0.12,
+          "texture_wet": 0.3
         },
         "pads": {
           "max_polyphony": 16,
@@ -3101,7 +3101,7 @@
           "filter_brightness_span_hz": 400,
           "lowpass_hz": 3500,
           "saturation_order": 2,
-          "saturation_wet": 0.2
+          "saturation_wet": 0.1
         }
       },
       "effects": {

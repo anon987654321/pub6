@@ -35,6 +35,14 @@ class TestConstitution < Minitest::Test
     assert_includes constitution.data.fetch("principles").fetch("prose").keys, "STRUNK_WHITE"
   end
 
+  def test_header_version_matches_the_version_field
+    assert_equal(
+      "# MASTER Constitution v#{@c.fetch("version")}",
+      @text.lines.first.chomp,
+      "the header comment and the version field must move together"
+    )
+  end
+
   def test_structural_elegance_is_governing_and_propagated
     constitution = Master::Constitution.load
     assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"

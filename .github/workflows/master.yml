@@ -1,9 +1,6 @@
 # Off-host verification only. The repository's existing runners own the checks.
 name: constitutional
 "on":
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
       base:

@@ -96,7 +96,7 @@ module Shared
       # would leave nothing to reconcile from. Name what was missing.
       unless user && plan
         Rails.logger.warn(
-          "[stripe_billing] dropped subscription sync: subscription=#{object[:id].inspect} " \
+          "[stripe_billing] dropped subscription sync: subscription=#{object["id"].inspect} " \
           "user_id=#{metadata['user_id'].inspect} plan=#{metadata['plan'].inspect} " \
           "user_found=#{!user.nil?} plan_found=#{!plan.nil?}"
         )

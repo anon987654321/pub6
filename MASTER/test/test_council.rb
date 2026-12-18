@@ -42,6 +42,7 @@ class TestCouncil < Minitest::Test
     ENV["MASTER_COUNCIL_BENCH"] = "all"
 
     names = Master::Council.repair_personas("BIZ/plan")
+    assert_equal Master::Council::PERSONAS.keys.sort, names.sort
     seated = names & Master::Council::DEFAULT_PERSONAS.keys
 
     assert_operator names.size, :>, 60
@@ -122,11 +123,25 @@ class TestCouncil < Minitest::Test
     refute_equal name, peer
     refute_equal roster.fetch(:specialists).fetch(name), roster.fetch(:specialists).fetch(peer)
     assert_includes first.fetch(:system), name
+    assert_includes first.fetch(:system), "Challenge the strongest alternative"
+    assert_includes first.fetch(:system), "Never fill a defect quota"
     assert_includes first.fetch(:system), "Speak like colleagues talking in a room"
     assert_includes second.fetch(:system), "Respond to the actual peer point"
     assert_includes first.fetch(:system), "Never invent personal experience or pretend to be human"
     refute_includes first.fetch(:history).first.fetch(:text), "recorded peer observation"
     assert_includes second.fetch(:history).first.fetch(:text), roster.fetch(:proposals).fetch(peer).first
+  end
+
+  def test_rails_product_specialists_take_precedence_over_incidental_keywords
+    { "amber/app/views/outfits/show.html.erb" => "Fashion Editor",
+      "brgen/marketplace/checkout" => "User Advocate", "brgen/radio/player" => "Sound Engineer",
+      "brgen/maps/places" => "Urban Planner", "bsdports/search" => "Data Steward",
+      "master/face" => "Cinematographer", "__shared/forms" => "Web Designer" }.each do |path, role|
+      names = Master::Council.repair_personas("RAILS/#{path} with photography and music")
+      assert_includes names, role
+      assert_includes names, "Accessibility"
+      assert_empty names - Master::Council::PERSONAS.keys
+    end
   end
 
   def test_automatic_persona_review_is_bounded_and_domain_specific

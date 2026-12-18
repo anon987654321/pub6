@@ -54,12 +54,27 @@ module Master
     # MASTER_COUNCIL_BENCH=all seats every researched source, for the review
     # that wants the whole shelf rather than the working set.
     def bench
-      ENV["MASTER_COUNCIL_BENCH"] == "all" ? DEFAULT_PERSONAS.keys : BENCH
+      ENV["MASTER_COUNCIL_BENCH"] == "all" ? PERSONAS.keys : BENCH
+    end
+
+    def rails_personas(task)
+      specialist = case task
+                   when %r{RAILS/amber/.*(?:wardrobe|clothing|outfit|mannequin|style)}i then "Fashion Editor"
+                   when %r{RAILS/brgen/.*(?:marketplace|checkout|takeaway|tradedoubler)}i then "User Advocate"
+                   when %r{RAILS/brgen/.*(?:radio|playlist)}i then "Sound Engineer"
+                   when %r{RAILS/brgen/.*(?:maps|places)}i then "Urban Planner"
+                   when %r{RAILS/bsdports/}i then "Data Steward"
+                   when %r{RAILS/master/}i then "Cinematographer"
+                   else "Web Designer"
+                   end
+      ["Accessibility", "Typographer", "NNGroup UX Researcher", specialist]
     end
 
     def repair_personas(task)
       core = %w[Architect Security Skeptic]
       domain = case task
+               when %r{RAILS/}
+                 rails_personas(task)
                when /STUDIO\/dilla\/dilla\.html|TRYM3000|techno/i
                  ["Röyksopp Production Lens", "J Dilla Theorist", "Flying Lotus Production Lens",
                   "HATE Podcast Curation Lens", "Warp Records A&R Lens", "Brainfeeder A&R Lens",
@@ -68,7 +83,7 @@ module Master
                  ["J Dilla Theorist", "Sound Engineer", "Sound Designer"]
                when /STUDIO\/(selfie|postpro|film)|photograph|colour grade/i
                  ["Photographer", "Colourist", "Whole-Picture Art Director"]
-               when /RAILS\/|screenshot|stylesheet|layout|accessibility/i
+               when /screenshot|stylesheet|layout|accessibility/i
                  ["Accessibility", "Typographer", "NNGroup UX Researcher"]
                when /OPENBSD\/|deploy|relayd|dnssec|pf\.conf/i
                  ["Reliability", "Performance", "Maintainer"]
@@ -127,7 +142,7 @@ module Master
     def roster_proposals(members, review, task, constitution, ledger, io, expires)
       members.each do |name, model|
         finding, chat = timed_roster_reply(expires, name, model, constitution, task,
-                                           "Name one specific problem and the concrete change that solves it, in at most 60 words. Say not applicable when outside your expertise.")
+                                           "Name the strongest supported objection, its consequence and the smallest correction in at most 60 words. Give a falsifying check. State when no defect is supported or the task is outside your expertise.")
         emit_receipt(io, record_stage(ledger, target: model.label, stage: "persona proposal", run: review.fetch(:review_run),
                                       specialists: { name => model.label }, proposals: { name => [finding] }, chat: chat))
         emit_line(io, name, finding)
@@ -170,6 +185,8 @@ module Master
                "Role: #{persona.fetch('role')}. Question: #{persona['question']}\n" \
                "Presentation: #{persona['style'] || voice.fetch('style')}; vocabulary: #{voice.fetch('vocabulary')}; cadence: #{voice.fetch('cadence')}. " \
                "Speak like colleagues talking in a room, not like a report. Use contractions, plain words, varied sentence lengths and occasional natural asides; keep your own specialist vocabulary. Respond to the actual peer point rather than reciting your role. Be witty, candid and distinct. Dry mockery, sharp disagreement and occasional profanity about the work are welcome; no personal abuse. Never invent personal experience or pretend to be human. " \
+               "Attack the highest-cost failure first. Challenge the strongest alternative and the case for doing nothing. Test deletion before adding controls. For interfaces, examine orientation, cognitive load, perceived control, trust and brand continuity. Treat emotional effects as hypotheses until user testing. Never fill a defect quota. " \
+               "Ground each objection in an observed detail. Name the affected task, consequence and a test that could disprove it. Respond directly to the peer. Distinguish a source prediction from observed behavior. Require renders for visual claims and listening evidence for sound. Do not invent defects or personal experience. " \
                "Return one JSON object with an observation string containing your public critique, not private reasoning. Label speculation and evidence gaps."
       instruction += "\nFor this critique include a proposals array. #{PROPOSAL_PROMPT}" if alternatives
       reply = model.chat(system: system, history: [{ role: :user, text: "#{task}\n\n#{instruction}" }], tools: [])
@@ -409,7 +426,7 @@ module Master
       digest = Digest::SHA256.hexdigest(patch)
       constitution ||= Constitution.load
       roster = (roster_review(task: "Review this actual final Git diff against HEAD.\n\n#{patch}",
-                              specialists:, constitution:, ledger:, io:) if full_roster)
+                              specialists:, constitution:, ledger:, io:, names: repair_personas(paths.join("\n"))) if full_roster)
       votes, chats = review_ballots(specialists, patch, constitution, roster)
       alternatives = verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent)
 

@@ -346,9 +346,7 @@
     opacity: 1;
   }
 
-  /* The mark, centred under the corner. On the home page it is the whole first
-     screen: a wide word in a lot of white, the way the page opens before a
-     single garment. Elsewhere it is a bar-sized way home. */
+  /* Keep the full-width mark, but leave room for the first outfit on arrival. */
   .amber_masthead {
     display: flex;
     justify-content: center;
@@ -453,7 +451,7 @@
   }
 
   .amber_masthead__home {
-    min-height: 72svh;
+    min-height: clamp(15rem, 40svh, 27rem);
     align-items: center;
     padding-inline: var(--page-gutter);
   }
@@ -2790,7 +2788,7 @@
   .amber_editorial_nav{display:flex;align-items:center;justify-content:flex-start;gap:clamp(1rem,3vw,2.75rem);max-width:var(--feed-max);margin:0 auto;padding:0 var(--page-gutter) var(--space-5);border:0;overflow-x:auto;white-space:nowrap}
   .amber_editorial_nav a{min-height:var(--tap-min);display:inline-flex;align-items:center;color:var(--text);font-size:var(--luxury-font-meta);font-weight:var(--weight-bold);letter-spacing:var(--tracking-normal);text-transform:none;text-decoration:none}
   .amber_editorial_nav a:hover,.amber_editorial_nav a:focus-visible{text-decoration:underline;text-underline-offset:.18em}
-  .amber_masthead__home{min-height:72svh;align-items:center;padding-inline:var(--page-gutter);padding-block:var(--space-8) var(--space-6)}
+  .amber_masthead__home{align-items:center;padding-inline:var(--page-gutter);padding-block:var(--space-8) var(--space-6)}
   .amber_masthead__home .amber_logo_home{width:min(100%,var(--feed-max))}
   .amber_looks{max-width:var(--feed-max);margin-inline:auto;padding-inline:var(--page-gutter);gap:0}
   .amber_look{display:grid;grid-template-columns:1fr;gap:var(--space-6);align-items:center;min-height:auto;padding-block:var(--space-8);border-top:0}

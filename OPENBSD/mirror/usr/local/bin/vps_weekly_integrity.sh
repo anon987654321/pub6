@@ -33,6 +33,17 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 # One definition of the lock path; it moved out of world-writable /var/tmp.
+# The checks this job was written to run were removed from the tree at f1ef8602
+# (OPENBSD/TODO.md, "Open weekly-health repair"); a missing dependency must exit
+# named into the weekly log, not as sh's bare "not found" under set -eu. The
+# admission decision — replacement health-only contract or retiring the schedule
+# — stays open in OPENBSD/TODO.md until the installed preimage is verified.
+for _dep in lib/ci_lock.sh lib/ruby_select.sh checks/health_check.rb; do
+  if [ ! -f "${ROOT}/OPENBSD/${_dep}" ]; then
+    echo "$(date -u +%FT%TZ) degraded: OPENBSD/${_dep} is absent from the tree; the weekly health check cannot run. Admission decision open in OPENBSD/TODO.md"
+    exit 3
+  fi
+done
 . "${ROOT}/OPENBSD/lib/ci_lock.sh"
 . "${ROOT}/OPENBSD/lib/ruby_select.sh"
 LOCK=$(pub5_ci_lock_path)

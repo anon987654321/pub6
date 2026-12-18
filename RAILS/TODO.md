@@ -123,3 +123,18 @@ These require the named environment, evidence or operator decision; do not manuf
 - [ ] `oauth_callbacks_live` — credential
 - [ ] `amber_outfits_on_the_real_catalogue` — material
 - [ ] `bsdports_lifecycle_on_openbsd` — console
+
+## Council follow-ups at `cd3a46e7`
+
+From `COUNCIL_LOGS/rails_council_critique_glm_cd3a46e7.md` (indexed in
+`COUNCIL_LOGS/INDEX.md`); evidence classes stated there.
+
+- [ ] Drop-log assertion on the stripe billing warn line, then the suite — owns the contract that let the nil id ship (`9151ea50` fixed the key class; source-inspection verified only).
+- [ ] Auth hardening batch, failing test first: TOTP consumption, magic-link token digests, server-side session expiry (carried, unchanged, three sessions).
+- [ ] One session policy owner for the cookie flags/expiry/rotation triple ownership.
+- [ ] Billing reconciliation command: replay Stripe subscription events against `BillingSubscription` rows and report drift.
+- [ ] Retire substring-matching rescues tree-wide on the `OutOfStockError` precedent; collapse the cadence shim and `FEED_EVERY` into `Shared::FeedSlots` at the next feed touch.
+- [ ] Integer minor units end-to-end (`fees.rb:24`, `s2s_postback_job.rb:53,61`).
+- [ ] `LinkEmbedRefreshJob` stops taking a string model name (class constant or whitelist).
+- [ ] Webhook controllers tested at the HTTP boundary; password-reset normalization tests.
+

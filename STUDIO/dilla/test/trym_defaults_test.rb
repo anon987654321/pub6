@@ -58,7 +58,7 @@ class TestTrymDefaults < Minitest::Test
                     "the boot filter must reject silent drum rows"
     assert_includes filter, "bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0)",
                     "the boot filter must reject silent bass, keys and pads rows"
-    assert_includes js, 'const bootStyle=PRESETS.find(style=>style.n==="Bach’s Slippers");'
+    assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.preset===OPENING_TRACK.browser.d);'
   end
 
   def test_club_default_is_a_full_arrangement
@@ -87,7 +87,7 @@ class TestTrymDefaults < Minitest::Test
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
     end
-    assert_includes js, "aud_.pocket=isTechno(style.d)?0:"
+    assert_includes js, "...clubPrint(style.d),swing:0,pocket:0"
     assert_includes js, "const swing=(lane,i)=>club?0:"
   end
 
@@ -153,17 +153,17 @@ class TestTrymDefaults < Minitest::Test
     end
   end
 
-  # Both engines play data/pieces.json. The page carries a copy because it must
+  # Both engines play the scores owned by dilla.rb. The page carries a copy because it must
   # work as one file; a stale copy means someone edited one engine and not the other.
   def test_both_engines_play_the_same_pieces
     load File.join(ROOT, "dilla", "dilla.rb") unless defined?(Dilla)
     assert_equal js, Dilla.mirrored_page(js), "run: ruby dilla.rb mirror"
     presets = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'.*?,d:'([^']+)',b:'([^']+)'/)
     assert_equal presets.sort, mirror.fetch("pieces").map { |piece| piece.values_at("title", "browser_drums", "harmony") }.sort
-    assert_equal 10, %w[piece techno].sum { |source| Dilla.progressions.count { |row| row["source"] == source } }
+    assert_equal 11, %w[piece techno].sum { |source| Dilla.progressions.count { |row| row["source"] == source } }
   end
 
-  def mirror = JSON.parse(File.read(File.join(ROOT, "dilla", "data", "pieces.json")))
+  def mirror = (load File.join(ROOT, "dilla", "dilla.rb") unless defined?(Dilla); Dilla.mirror_data)
 
   def test_drums_and_grooves_match_dilla
     mirror.fetch("pieces").map { |piece| piece.values_at("browser_drums", "drums", "groove") }.each do |id, drums, groove|
@@ -187,8 +187,8 @@ class TestTrymDefaults < Minitest::Test
   # Hip-hop pieces once inherited whatever techno had left behind, and the tape,
   # console and phase stages were switched off for the written tracks.
   def test_every_preset_plays_through_the_full_desk
-    assert_includes js, "if(!isTechno(style.d)){const [keysVoice,padsVoice]=PIECE_VOICES[style.k]"
-    assert_includes js, "aud_.tape=Math.max(aud_.tape,DESK.tape);"
+    assert_includes js, "const [keysVoice,padsVoice]=PIECE_VOICES[style.k]"
+    assert_includes js, "...SOUL_AUDIO,...SOUL_PRINTS[style.d],...LEGACY_PRINTS[style.print]"
     assert_includes js, "const masterWear=createRecordingStage(ctx,labOut,\"master\");"
     desk = js[/const (?:DESK)=\{(.*?)\};/, 1].scan(/(\w+):(\d+)/).to_h.transform_values(&:to_i)
     %w[console phase sampler motion drumSonitex drumVcs tape].each { |stage| assert_operator desk.fetch(stage), :>=, 50, stage }
@@ -659,5 +659,32 @@ class TestTrymPlaybackRecovery < Minitest::Test
     assert_includes css, ':focus-visible'
     assert_match(/@media\(max-width:700px\)/, css)
     assert_includes css, 'grid-template-columns:repeat(2,minmax(0,1fr))'
+  end
+end
+
+class TestSharedDillaCuts < Minitest::Test
+  def setup
+    require_relative "../dilla"
+  end
+
+  def test_pressure_print_and_slum_village_share_the_source
+    pressure = Dilla.progression_by_ref("pressure-print")
+    assert_equal [128, 64], pressure.values_at("bpm", "bars")
+    assert_equal 1, pressure.fetch("keys").first.first
+    assert_equal 2, pressure.fetch("bass").first.first
+    glow = Dilla.progression_by_ref("archive-slum_village")
+    assert_equal [98, 48], glow.values_at("bpm", "bars")
+    assert_equal %w[G3 B3 D4 F#4 B4], glow.fetch("segments").first.fetch("keys")
+    assert_equal [[0, 0.9], [6, 0.7], [12, 0.85]], glow.fetch("drum_grid").fetch("kick")
+  end
+
+  def test_first_four_slum_village_bars_have_no_pad_or_bass
+    opts = Dilla.parse_cli(%w[--progression archive-slum_village --bars 4 --seed 42])
+    rng = Dilla::Rng.new(42)
+    plan, performer, groove, _kit, _voice, rig, drums = Dilla.resolve_cast(opts, showcase: nil, rng:)
+    events = Dilla.sequence_events(opts, plan, groove, drums, rig, performer, rng)
+    assert_empty events.fetch(:bass)
+    assert events.fetch(:chord).any?
+    refute events.fetch(:chord).any? { |event| event.meta["voice"] }
   end
 end
