@@ -4,8 +4,6 @@ module Shared
   module TwoFactorAuth
     extend ActiveSupport::Concern
 
-    TOTP_ISSUER = "pub4"
-
     private
 
     def verify_totp(user, code)
@@ -14,10 +12,18 @@ module Shared
       ROTP::TOTP.new(user.otp_secret).verify(code.to_s.strip, drift_behind: 1, drift_ahead: 1)
     end
 
+    # The issuer is display metadata in authenticator apps, not security
+    # state: entries keep verifying when it changes. Name the domain the
+    # reader actually signed in on — one engine serves every app and every
+    # city domain, and the old tree name said pub4.
+    def otp_issuer
+      request.host.presence || "brgen.no"
+    end
+
     def generate_otp_provisioning_uri(user)
       return if user.blank? || user.otp_secret.blank?
 
-      ROTP::TOTP.new(user.otp_secret, issuer: TOTP_ISSUER).provisioning_uri(user.email_address)
+      ROTP::TOTP.new(user.otp_secret, issuer: otp_issuer).provisioning_uri(user.email_address)
     end
 
     def require_two_factor!(user)

@@ -28,6 +28,13 @@ class PostsController < ApplicationController
   before_action :set_community, only: [ :new, :create ]
   # Update too: an edit that moves a post into a community is posting there.
   before_action :enforce_community_posting_rules, only: %i[create update]
+  # The OS share sheet POSTs here as the PWA share_target —
+  # app/views/pwa/manifest.json.erb declares action "/share", multipart — and
+  # a sheet-originated request carries no CSRF token, so the verifier is
+  # skipped for this one action. The compensating control is the staging
+  # contract: a forced cross-site POST can only land media in the visitor's
+  # own ShareDraft, which expires unpublished; ShareDraftsController requires
+  # a real user, a verified email and a CSRF token to publish anything.
   skip_before_action :verify_authenticity_token, only: [ :share ]
 
   def index

@@ -204,12 +204,12 @@ class PortsController < ApplicationController
   end
 
   def nvd_operator?
+    # The crossref write is operator-only. bsdports deliberately keeps no email
+    # verification columns (see Shared::EmailVerification), so the verified
+    # half other apps check does not exist here and the respond_to? probe was
+    # always false: the gate is the exact address match and nothing else.
     configured_email = ENV["BSDPORTS_ADMIN_EMAIL"].to_s.strip
-    return false if configured_email.blank? || Current.user.nil?
-
-    email_matches = Current.user.email_address.to_s.casecmp?(configured_email)
-    verified = !Current.user.respond_to?(:email_verified?) || Current.user.email_verified?
-    email_matches && verified
+    configured_email.present? && Current.user&.email_address.to_s.casecmp?(configured_email)
   end
 
   def require_nvd_operator
