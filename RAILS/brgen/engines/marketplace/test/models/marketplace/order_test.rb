@@ -55,7 +55,7 @@ class Marketplace::OrderTest < ActiveSupport::TestCase
       order = Marketplace::Order.create!(buyer: @buyer, listing: listing, variant: variant, quantity: 2)
       variant.update!(stock: 1)
 
-      assert_raises(RuntimeError) { order.mark_paid!(reference: "evt_short") }
+      assert_raises(Marketplace::OutOfStockError) { order.mark_paid!(reference: "evt_short") }
       assert_equal 1, variant.reload.stock
       assert_equal 5, listing.reload.stock
       refute_equal "paid", order.reload.payment_status
@@ -234,7 +234,7 @@ class Marketplace::OrderTest < ActiveSupport::TestCase
 
       first.mark_paid!(reference: "cs_first")
       assert_equal "sold", listing.reload.status
-      assert_raises(RuntimeError) { second.mark_paid!(reference: "cs_second") }
+      assert_raises(Marketplace::OutOfStockError) { second.mark_paid!(reference: "cs_second") }
       refute_equal "paid", second.reload.payment_status
     end
   end
