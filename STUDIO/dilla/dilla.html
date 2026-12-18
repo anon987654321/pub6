@@ -470,8 +470,8 @@ clap:{noise:"pink",attack:.001},
 hat:{frequency:200,attack:.001,release:.01,harmonicity:5.1,modulation_index:32,resonance_base_hz:500,resonance_tone_span_hz:5000,octaves:1.5},
 openhat:{frequency:200,attack:.001,release:.2,harmonicity:5.1,modulation_index:32,resonance_base_hz:500,resonance_tone_span_hz:5000,octaves:1.5},
 bass:{oscillator:"sawtooth",attack:.01,decay:.1,sustain:.5,release:.1,sub_frequency:40,sub_oscillator:"sine",sub_volume_db:-12},
-keys:{max_polyphony:16,harmonicity:7,modulation_index:2.5,brightness_reference:.58,oscillator:"sine",attack:.005,decay:.1,sustain:.3,release:.1,modulation_oscillator:"square",mod_attack:.01,mod_decay:.2,mod_sustain:.2,mod_release:.3,filter_base_hz:1200,filter_brightness_span_hz:3800,chorus_frequency:2.5,chorus_delay_time:.3,chorus_depth:.3,tremolo_frequency:3.2,tremolo_depth:.2,tremolo_wet:.25,tremolo_spread:90,drive_amount:.08,drive_wet:.15,texture_amount:.18,texture_wet:.6},
-pads:{max_polyphony:16,oscillator:"fatsawtooth",count:3,spread:25,attack:2.2,decay:3.5,sustain:.75,release:4.8,filter_base_hz:600,filter_brightness_span_hz:400,lowpass_hz:3500,saturation_order:2,saturation_wet:.2}
+keys:{max_polyphony:16,harmonicity:7,modulation_index:2.5,brightness_reference:.58,oscillator:"sine",attack:.005,decay:.1,sustain:.3,release:.1,modulation_oscillator:"sine",mod_attack:.01,mod_decay:.2,mod_sustain:.2,mod_release:.3,filter_base_hz:1200,filter_brightness_span_hz:2200,chorus_frequency:2.5,chorus_delay_time:.3,chorus_depth:.3,tremolo_frequency:3.2,tremolo_depth:.2,tremolo_wet:.25,tremolo_spread:90,drive_amount:.05,drive_wet:.08,texture_amount:.12,texture_wet:.3},
+pads:{max_polyphony:16,oscillator:"fatsawtooth",count:3,spread:25,attack:2.2,decay:3.5,sustain:.75,release:4.8,filter_base_hz:600,filter_brightness_span_hz:400,lowpass_hz:3500,saturation_order:2,saturation_wet:.1}
 },
 kit:{kick:{tune:2,decay:.3,tone:.5,level:.95,pan:0},sub:{tune:-12,decay:.24,level:.293},snare:{tune:1,decay:.19,tone:.66,level:1,pan:.05},hat:{tune:1,decay:.045,tone:.7,level:.306,pan:-.14},openhat:{decay:.26,level:.27,pan:-.16},perc:{decay:.1,level:.222,pan:.2}},
 
@@ -2070,7 +2070,7 @@ kickClkBP.Q.value=toneProfile.kick.click_filter_q;kickClk.connect(kickClkBP);
 const snareRngBP=new Tone.Filter(toneProfile.snare.ring_filter_base_hz+kitProfile.snare.tone*toneProfile.snare.ring_filter_tone_span_hz,'bandpass');
 snareRngBP.Q.value=toneProfile.snare.ring_filter_q;snareRng.connect(snareRngBP);
 const drumSat=new Tone.Chebyshev(3);
-const keySat=new Tone.Chebyshev(2);keySat.wet.value=.16;
+const keySat=new Tone.Chebyshev(2);keySat.wet.value=.06;
 const kickSat=new Tone.Chebyshev(2);
 const kickComp=new Tone.Compressor(-18,2.5);kickComp.attack.value=.018;kickComp.release.value=.09;
 const keysChorus=new Tone.Chorus(.62,5.5,.65).start();keysChorus.wet.value=.32;
@@ -2079,7 +2079,7 @@ const keysDrive=new Tone.Distortion(toneProfile.keys.drive_amount);keysDrive.wet
 const keysTexture=new Tone.Distortion(toneProfile.keys.texture_amount);keysTexture.wet.value=toneProfile.keys.texture_wet;
 const keysLP=new Tone.Filter(toneProfile.keys.filter_base_hz+voiceProfile.brightness*toneProfile.keys.filter_brightness_span_hz,'lowpass');
 const padsFlt=new Tone.Filter(toneProfile.pads.filter_base_hz+voiceProfile.brightness*toneProfile.pads.filter_brightness_span_hz,'lowpass');
-const padsLFO=new Tone.LFO(0.12,1500,3800);padsLFO.start();padsLFO.connect(padsFlt.frequency);
+const padsLFO=new Tone.LFO(0.12,900,2400);padsLFO.start();padsLFO.connect(padsFlt.frequency);
 const padsBW=new Tone.Filter(toneProfile.pads.lowpass_hz,'lowpass');
 const padsSat=new Tone.Chebyshev(toneProfile.pads.saturation_order);padsSat.wet.value=toneProfile.pads.saturation_wet;
 const panners=createTRYMPanners();
