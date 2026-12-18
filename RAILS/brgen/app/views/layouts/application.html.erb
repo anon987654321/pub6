@@ -195,7 +195,12 @@
         <%# City feed + compose first. AI lives as a compact chip in the home
             intro (and full-page via ?master=1), not as an eager above-fold hero
             that pushed "Bergen, right now" and guest paths below the fold. %>
-        <% if current_page?(main_app.root_path) && Current.user.present? %>
+        <%# The composer follows the reader. The front page and the posting
+            verticals both carry it, so the camera is one thumb away wherever a
+            post can start; a surface that cannot post keeps no dead tab. %>
+        <% composer_here = Current.user.present? &&
+             (current_page?(main_app.root_path) || %w[marketplace takeaway dating].include?(active_vertical.to_s)) %>
+        <% if composer_here %>
           <%= render "shared/feed_compose" %>
         <% end %>
         <%# A notice is a toast, rendered by shared/flash_toasts below. %>

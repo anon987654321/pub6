@@ -88,4 +88,17 @@ class MobilePatternContractTest < Minitest::Test
     assert_match(/^\s*--font-size:\s*16px;/, read(TOKENS),
                  "a root size under 16px makes iOS zoom the field on focus")
   end
+
+def test_the_posting_verticals_carry_the_camera
+  layout = read("brgen/app/views/layouts/application.html.erb")
+  composer = read("brgen/app/views/shared/_feed_compose.html.erb")
+
+  assert_match(/icon :camera/, composer, "the composer lost its camera")
+  assert_match(/capture: "environment"/, composer, "the camera no longer asks for the rear lens")
+  %w[marketplace takeaway dating].each do |vertical|
+    assert_match(/#{vertical}/, layout, "the composer never reaches #{vertical}")
+  end
+  assert_match(/composer_here/, layout, "the composer is drawn unconditionally or not at all")
+end
+
 end
