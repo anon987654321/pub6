@@ -3,9 +3,10 @@
 One constitution governs five trees. [MASTER/constitution.yml](MASTER/constitution.yml)
 holds absolute authority; each tree's OPERATOR.md states its local contracts; the
 TODO ledgers own open items; the COUNCIL_LOGS directories own critique history.
-File counts below are `git ls-files` at the time of writing.
+File counts below were measured at commit 1c32e2f with
+`git ls-files <tree> | wc -l`; re-run that command before trusting them.
 
-## MASTER — 244 files
+## MASTER — 254 files
 
 The constitutional agent for careful software work: it observes, checks, repairs,
 counsels and records. `bin/master` is the entry point; `lib/master/` owns the
@@ -15,18 +16,18 @@ and deploy tooling; `checks/` owns the source and live detectors behind
 tokens and evidence guidance. Nothing else in the repository outranks it, and no
 repair runs on the production host (PRODUCTION_RESOURCE_STEWARDSHIP).
 
-## RAILS — 3,847 files
+## RAILS — 3,840 files
 
 Five Ruby trees and the operations shell around them.
 
-- `__shared` (668): the rails-shared engine — controllers, helpers, services,
+- `__shared` (673): the rails-shared engine — controllers, helpers, services,
   jobs, policies, locales and styles consumed by every app (auth, consent,
   affiliate, billing, embeds, master integration).
-- `brgen` (1,869): the city social-commerce app, hosting five embedded engines:
+- `brgen` (1,865): the city social-commerce app, hosting five embedded engines:
   marketplace (234), radio (182), messenger (77), dating (57), maps (24).
-- `amber` (574): the fashion wardrobe app — mannequin, outfits, similarity,
+- `amber` (569): the fashion wardrobe app — mannequin, outfits, similarity,
   premium billing.
-- `bsdports` (230): package discovery for BSD ports.
+- `bsdports` (224): package discovery for BSD ports.
 - `master` (26): the Rails face that serves MASTER's web UI and embeds.
 - `test/` (root level): the cross-app contract suite (`run_all.rb`) plus the
   screenshot capture lane.
@@ -40,7 +41,7 @@ The infrastructure mirror: NSD zones, relayd and httpd configs, pf policy, rc.d
 services, crontab and health scripts under `mirror/`. Deployed to the production
 host only through the tracked pipeline with an exact-revision attestation.
 
-## STUDIO — 236 files
+## STUDIO — 235 files
 
 Creative work: `dilla` (beat production, audio in manifests not git),
 `postpro` (post-processing), `repligen` (generation lanes), `selfie` (portrait

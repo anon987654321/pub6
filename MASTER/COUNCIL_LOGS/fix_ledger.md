@@ -60,3 +60,29 @@ host.
 Measured after the repairs: five trees `PASS 0 findings, 0 unmeasured`; suite
 1,206 runs and 14,794 assertions; contracts 145 files and 722 runs, 0 red, 1
 inconclusive for the unprovisioned Ruby 3.4.
+
+## Pass 2, 2026-12-18, head 1c32e2f
+
+Repaired: `lint` built its own accounting and counted every binary file as
+unmeasured, so `bin/master lint image.png` reported INCONCLUSIVE while
+`bin/master check image.png` reported PASS on the same bytes. Both commands now
+share `observed_note` and the same arithmetic, and `test_lint.rb` holds the
+binary case.
+
+Verified, no change needed: council enforcement already holds. `review_patch`
+refuses a consequential patch with no separately configured models
+(`INDEPENDENCE_GAP`), accepts three KEEP votes, refuses one REJECT, and refuses a
+patch that changed after the ballots were cast (`test_council.rb`). `parallel?`
+requires three distinct model labels and three distinct objects.
+
+Refuted: redundant architectural documentation. `ARCHITECTURE.md` and
+`MASTER/AGENTS.md` share 0 substantive lines of 38 and 277. What was wrong was
+the counts: MASTER 244 to 254, RAILS 3,847 to 3,840, STUDIO 236 to 235,
+`__shared` 668 to 673, `brgen` 1,869 to 1,865, `amber` 574 to 569, `bsdports`
+230 to 224. They are corrected, and the document now names the commit it was
+measured at and the command to re-measure instead of "at the time of writing".
+
+Refused: consolidating RAILS. It is 3,840 files, 738 of whose tests need Rails, a
+database and simplecov, none of which this host provisions. A consolidation
+cannot be verified here; the gate and the 145-file contract suite already hold
+what can be measured.

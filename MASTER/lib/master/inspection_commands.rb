@@ -28,9 +28,14 @@ module Master
     end
 
     def binary_note(scan)
+      observed_note(binaries: scan.binaries.size, declared: scan.declared.size)
+    end
+
+    # One wording for every command that reports how a file was observed.
+    def observed_note(binaries: 0, declared: 0)
       parts = []
-      parts << "#{scan.binaries.size} at binary level" if scan.binaries.any?
-      parts << "#{scan.declared.size} by declared allowance" if scan.declared.any?
+      parts << "#{binaries} at binary level" if binaries.positive?
+      parts << "#{declared} by declared allowance" if declared.positive?
       parts.empty? ? "" : " (#{parts.join(", ")})"
     end
 
@@ -99,7 +104,9 @@ module Master
 
       findings = []
       skipped = {}
-      paths.map { |path| File.expand_path(path) }.uniq.each do |file|
+      observed = { binaries: 0, declared: 0 }
+      files = paths.map { |path| File.expand_path(path) }.uniq
+      files.each do |file|
         scan = Scan.new([File.basename(file)], root: File.dirname(file)).run
         scan.findings.each do |finding|
           finding.path = file
@@ -107,10 +114,15 @@ module Master
           Log.finding(finding, io: @io)
         end
         scan.skipped.each { |_, reason| skipped[file] = reason }
+        observed[:binaries] += scan.binaries.size
+        observed[:declared] += scan.declared.size
       end
       skipped.each { |file, reason| Log.out("law", "not scanned #{file}: #{reason}", io: @io) }
-      status = findings.any? ? "FAIL" : skipped.any? ? "INCONCLUSIVE" : "PASS"
-      Result.new(status: status, reason: "#{findings.size} findings; #{skipped.size} unmeasured files", reply: "")
+      measured = files.size - skipped.size
+      status = findings.any? ? "FAIL" : measured.zero? || skipped.any? ? "INCONCLUSIVE" : "PASS"
+      Result.new(status: status,
+                 reason: "#{findings.size} findings; #{measured} measured#{observed_note(**observed)}, " \
+                         "#{skipped.size} unmeasured files", reply: "")
     end
 
     def photo_review(paths)

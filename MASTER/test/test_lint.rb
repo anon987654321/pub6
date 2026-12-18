@@ -31,6 +31,11 @@ class TestLint < Minitest::Test
       assert_equal "PASS", cli.lint([path]).status
       assert_equal "INCONCLUSIVE", cli.lint([File.join(dir, "missing.rb")]).status
       assert_equal "REFUSED", cli.lint([]).status
+      image = File.join(dir, "image.png")
+      File.binwrite(image, "\x89PNG\0")
+      binary = cli.lint([image])
+      assert_equal "PASS", binary.status
+      assert_includes binary.reason, "1 measured (1 at binary level), 0 unmeasured"
       File.write(path, "def parse\n  load\nrescue StandardError\nend\n")
       assert_equal "FAIL", cli.lint([path]).status
       assert_includes io.string, path
