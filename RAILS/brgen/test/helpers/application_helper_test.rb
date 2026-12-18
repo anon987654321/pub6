@@ -428,4 +428,15 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "1", nav_item_badge("ai")
     assert_nil nav_item_badge("dating")
   end
+
+  test "radio is the playlist surface, and no other surface is radio" do
+    Current.subapp = :playlist
+    assert_predicate self, :radio_surface?
+
+    Current.subapp = :messenger
+    assert_not_predicate self, :radio_surface?
+
+    Current.subapp = nil
+    assert_not_predicate self, :radio_surface?
+  end
 end

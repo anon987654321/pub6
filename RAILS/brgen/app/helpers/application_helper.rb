@@ -204,6 +204,14 @@ def surface_theme = DEFAULT_SURFACE_THEME
     active_vertical.present?
   end
 
+  # Radio is the public name; the slug stays `playlist`, which is what the engine
+  # and Current.subapp report. The player owns the screen and carries its own
+  # transport, so the vertical bar and the footer's list of surfaces come off it.
+  # The wordmark still leads to the apex, and the apex lists every surface.
+  def radio_surface?
+    active_vertical == :playlist
+  end
+
   def body_surface_classes
     parts = []
     parts << "vertical_#{active_vertical}" if active_vertical

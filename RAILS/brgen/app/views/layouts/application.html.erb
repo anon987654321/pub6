@@ -124,7 +124,9 @@
   <% end %>
 
   <div class="theme_root" data-controller="bottom-sheet">
-  <%= render "shared/nav_swiper" %>
+  <%# Radio hides the bar: the player fills the screen and its transport already
+      owns the top and bottom edges. The wordmark above still leads to the apex. %>
+  <%= render "shared/nav_swiper" unless radio_surface? %>
   <div id="nearby-alerts" class="nearby_alerts" data-turbo-permanent aria-live="polite"></div>
   <div id="match-overlays" data-turbo-permanent aria-live="polite"></div>
   <div data-controller="geolocation"
@@ -233,7 +235,12 @@
   <% content_for :site_footer_columns do %>
     <div class="site_footer_col">
       <p class="site_footer_head"><%= city_name %></p>
-      <% brgen_nav_items.each do |_slug, label, href| %><%= link_to label, href %><% end %>
+      <%# Radio lists no surfaces: the eight links restate the bar it does not
+          show, and none of them belong to the player. The city network below
+          still carries real destinations. %>
+      <% unless radio_surface? %>
+        <% brgen_nav_items.each do |_slug, label, href| %><%= link_to label, href %><% end %>
+      <% end %>
     </div>
     <%= render "shared/city_network",
           container_class: "site_footer_col",
