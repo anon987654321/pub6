@@ -3,7 +3,7 @@
 require "open3"
 require "yaml"
 require_relative "deploy_inventory"
-require_relative "master_release"
+require_relative "../../tools/rails/operator/release/master_source"
 require_relative "production_host"
 
 module Deploy
@@ -104,7 +104,7 @@ module Deploy
       end
       # All targets share the live MASTER checkout, so its native source must be whole.
       inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
-        missing = MasterRelease::REQUIRED.reject { |path| blob_at(state[:sha], path) }
+        missing = MasterSource::REQUIRED.reject { |path| blob_at(state[:sha], path) }
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
       end
       gaps.concat(inventory.mirror_errors)

@@ -234,7 +234,7 @@ module Master
       export = args.first == "--ds" && args.size.between?(1, 2)
       return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds [DOMAIN]]", reply: "") unless [[], ["--public"]].include?(args) || export
 
-      require_relative "../../tools/openbsd/dns"
+      require_relative "../../tools/openbsd/static_dns"
       findings = StaticDns.errors(root: @root)
       if export && findings.empty?
         domains = StaticDns.zone_declarations(root: @root).map(&:first)

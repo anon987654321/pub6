@@ -42,8 +42,8 @@ module Deploy
     end
 
     def build
-      @staged = MasterRelease.new(root: @root).stage(@work)
-      MasterRelease.new(root: @root).verify(@staged, revision: @sha)
+      @staged = MasterSource.new(root: @root).stage(@work)
+      MasterSource.new(root: @root).verify(@staged, revision: @sha)
       sh!("package", "tar", "-C", @staged, "-czf", "#{@work}/release.tgz", ".")
       log "build0: native source staged and verified, release #{File.size("#{@work}/release.tgz") / 1024} KB"
     rescue ArgumentError, IOError => e

@@ -25,7 +25,7 @@ module Master
 
     # Suites that naming convention alone cannot recover.
     EXPLICIT_MAP = {
-      "tools/openbsd/dns.rb" => ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
+      "tools/openbsd/static_dns.rb" => ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
       "tools/rails/operator/release.rb" => RELEASE_SUITES,
       "tools/rails/operator/release/dns.rb" => RELEASE_SUITES,
       "tools/rails/operator/release/readiness.rb" => RELEASE_SUITES,

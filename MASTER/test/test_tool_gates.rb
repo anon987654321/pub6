@@ -114,7 +114,7 @@ class TestToolGates < Minitest::Test
   def test_public_research_is_scoped_cached_and_receipt_authorized
     seen = []
     request = public_research_request_stub(seen)
-    Master::Io::SsrfGuard.stub(:request, request) do
+    Master::Outbound::SsrfGuard.stub(:request, request) do
       @tools.prime_research("RAILS")
       @tools.prime_research("RAILS")
       assert_equal %w[api.github.com export.arxiv.org codepen.io], seen.map(&:host)
@@ -148,7 +148,7 @@ class TestToolGates < Minitest::Test
   def test_public_research_refuses_production_and_disabled_policy
     [{"MASTER_PRODUCTION" => "1"}, {"MASTER_PUBLIC_RESEARCH" => "0"}].each do |env|
       tools = Master::Tools.new(root: @dir, ledger: @ledger, env: env)
-      Master::Io::SsrfGuard.stub(:request, ->(*) { flunk "unexpected outbound request" }) do
+      Master::Outbound::SsrfGuard.stub(:request, ->(*) { flunk "unexpected outbound request" }) do
         tools.prime_research("RAILS")
         assert_match(/error:/, tools.call("research", "source" => "github", "topic" => "ruby on rails accessibility"))
         assert_match(/error:/, tools.call("browse", "url" => "https://example.com"))
@@ -279,7 +279,7 @@ class TestToolGates < Minitest::Test
       response
     end
     @tools.with_write_scope(["ok.txt"]) do
-      Master::Io::SsrfGuard.stub(:request, fetch) do
+      Master::Outbound::SsrfGuard.stub(:request, fetch) do
         out = @tools.call("manual", { "page" => "pf.conf", "section" => "5", "release" => "7.9" })
         assert_includes out, "PF manual"
         assert_equal [["https://man.openbsd.org/OpenBSD-7.9/man5/pf.conf.5", "GET", { timeout: 15, max_bytes: 1_000_000 }]], requested
@@ -289,7 +289,7 @@ class TestToolGates < Minitest::Test
   end
 
   def test_manual_denies_paths_and_missing_release
-    Master::Io::SsrfGuard.stub(:request, ->(*) { raise "unexpected request" }) do
+    Master::Outbound::SsrfGuard.stub(:request, ->(*) { raise "unexpected request" }) do
       %w[../etc/passwd -C pf.conf?secret=x].each do |page|
         assert_match(/error:.*public page name/, @tools.call("manual", { "page" => page, "section" => "5", "release" => "7.9" }))
       end

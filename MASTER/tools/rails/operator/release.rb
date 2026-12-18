@@ -14,10 +14,9 @@ require "time"
 require "tmpdir"
 require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
-require_relative "../../../lib/master/master_release"
 require_relative "../../../lib/master/production_host"
 require_relative "../../../lib/master/process_runner"
-require_relative "../../openbsd/dns"
+require_relative "../../openbsd/static_dns"
 
 module Deploy
   # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.
@@ -980,6 +979,7 @@ module Deploy
 
 end
 
+require_relative "release/master_source"
 require_relative "release/fleet"
 require_relative "release/master_web"
 require_relative "release/dns"

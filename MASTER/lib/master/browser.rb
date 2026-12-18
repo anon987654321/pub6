@@ -3,7 +3,7 @@
 require "json"
 require "digest"
 require "time"
-require_relative "../io/ssrf_guard"
+require_relative "../outbound/ssrf_guard"
 require_relative "production_host"
 require_relative "browser_replay"
 
@@ -16,7 +16,7 @@ module Master
     MAX_BYTES = 1_000_000
     Denied = Class.new(StandardError)
 
-    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request), runner: ProcessRunner)
+    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Outbound::SsrfGuard.method(:request), runner: ProcessRunner)
       @env, @io, @ledger, @request, @runner = env, io, ledger, request, runner
     end
 
@@ -34,7 +34,7 @@ module Master
       refused(pages, e)
     rescue LoadError
       result("INCONCLUSIVE", "local HTML parser or replay dependency unavailable; no page evidence")
-    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Outbound::SsrfGuard::ResponseTooLarge => e
       unavailable(pages, uri, e)
     end
 
@@ -111,7 +111,7 @@ module Master
       raise Denied, "name an explicit public HTTPS URL" if raw.to_s.empty? || raw.to_s.bytesize > 2048
 
       uri = URI.parse(raw)
-      unless uri.is_a?(URI::HTTPS) && Io::SsrfGuard.valid_http_uri?(uri)
+      unless uri.is_a?(URI::HTTPS) && Outbound::SsrfGuard.valid_http_uri?(uri)
         raise Denied, "only clean HTTPS URLs on port 443 are admitted"
       end
 

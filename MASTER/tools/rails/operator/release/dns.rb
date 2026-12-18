@@ -3,7 +3,7 @@
 module Deploy
   # Authoritative DNS: zone sources, signing, SOA contacts and secondary transfer.
   #
-  # The other half of "dns" is tools/openbsd/dns.rb (StaticDns), which validates
+  # The other half of "dns" is tools/openbsd/static_dns.rb (StaticDns), which validates
   # the native sources and changes nothing. This file writes zones and cuts them
   # over during a release; the two are not each other's helpers.
   class FleetRelease < RailsRelease

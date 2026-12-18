@@ -2,7 +2,7 @@
 
 require "minitest/autorun"
 require "stringio"
-require_relative "../tools/openbsd/dns"
+require_relative "../tools/openbsd/static_dns"
 require_relative "../tools/rails/operator/release"
 
 class DnssecContractTest < Minitest::Test

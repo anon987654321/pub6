@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/io/ssrf_guard"
+require_relative "../lib/outbound/ssrf_guard"
 
 # The outbound boundary for MASTER contracts and OPENBSD checks. No network:
 # resolution is stubbed so every case is deterministic.
 class TestSsrfGuard < Minitest::Test
-  Guard = Master::Io::SsrfGuard
+  Guard = Master::Outbound::SsrfGuard
 
   def ip(text) = IPAddr.new(text)
 

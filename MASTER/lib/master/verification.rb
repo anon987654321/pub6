@@ -64,7 +64,7 @@ module Master
     def verification_plan(files, roots)
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
       # Product-owned runtime adapters also participate in MASTER's integration suite.
-      entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("MASTER/tools/rails/operator/") || %w[BIZ/verify.rb MASTER/tools/openbsd/dns.rb].include?(path) }
+      entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("MASTER/tools/rails/operator/") || %w[BIZ/verify.rb MASTER/tools/openbsd/static_dns.rb].include?(path) }
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
@@ -119,9 +119,9 @@ module Master
         @log.out("fix", "verify #{path}: no product-specific verification command")
         false
       end
-      return results if mirror.empty? && !files.include?("MASTER/tools/openbsd/dns.rb")
+      return results if mirror.empty? && !files.include?("MASTER/tools/openbsd/static_dns.rb")
 
-      results << verify(".", %w[ruby MASTER/tools/openbsd/dns.rb --check], "MASTER/tools/openbsd/dns.rb")
+      results << verify(".", %w[ruby MASTER/tools/openbsd/static_dns.rb --check], "MASTER/tools/openbsd/static_dns.rb")
       results.concat(mirror.flat_map { |path| verify_mirror_path(path) })
     end
 

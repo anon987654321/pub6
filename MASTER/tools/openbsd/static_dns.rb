@@ -687,7 +687,7 @@ module StaticDns
       return 1
     end
     unless [["--check"], ["--public"]].include?(argv)
-      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check | --public"
+      warn "usage: ruby MASTER/tools/openbsd/static_dns.rb --check | --public"
       return 1
     end
 

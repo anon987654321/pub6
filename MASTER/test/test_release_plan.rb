@@ -51,7 +51,7 @@ class TestReleasePlan < Minitest::Test
 
   def test_complete_native_source_names_the_one_release_path
     with_checkout do |root|
-      Deploy::MasterRelease::REQUIRED.each do |path|
+      Deploy::MasterSource::REQUIRED.each do |path|
         full = File.join(root, path)
         FileUtils.mkdir_p(File.dirname(full))
         File.write(full, "fixture")

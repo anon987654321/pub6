@@ -6,7 +6,7 @@ require "timeout"
 require "uri"
 
 module Master
-  module Io
+  module Outbound
     # Blocks tool-driven HTTP fetches from reaching loopback, link-local
     # (including the 169.254.169.254 cloud metadata endpoint), private, and
     # other non-routable ranges. Its callers (tools.rb, browser.rb, research.rb

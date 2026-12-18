@@ -5,7 +5,7 @@ require "net/http"
 require "uri"
 require "ipaddr"
 require "timeout"
-require_relative "../lib/io/ssrf_guard"
+require_relative "../lib/outbound/ssrf_guard"
 
 module Contracts
   module MasterClient
@@ -95,7 +95,7 @@ module Contracts
                 unless uri.is_a?(URI::HTTPS) && uri.port == 443
                   raise URI::InvalidURIError, "hosted MASTER ingress requires HTTPS on port 443"
                 end
-                Master::Io::SsrfGuard.request(
+                Master::Outbound::SsrfGuard.request(
                   uri, req, max_bytes: 2_000_000, timeout: @timeout,
                   open_timeout: 5, read_timeout: @timeout, write_timeout: 5
                 )
@@ -126,7 +126,7 @@ module Contracts
             connection.request(req) do |incoming|
               response = incoming
               incoming.read_body do |chunk|
-                raise Master::Io::SsrfGuard::ResponseTooLarge, "MASTER ingress response exceeds 2 MB" if body.bytesize + chunk.bytesize > 2_000_000
+                raise Master::Outbound::SsrfGuard::ResponseTooLarge, "MASTER ingress response exceeds 2 MB" if body.bytesize + chunk.bytesize > 2_000_000
 
                 body << chunk
               end

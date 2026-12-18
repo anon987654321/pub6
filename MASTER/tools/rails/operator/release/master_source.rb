@@ -5,11 +5,11 @@ require "fileutils"
 require "json"
 require "open3"
 require "tmpdir"
-require_relative "production_host"
+require_relative "../../../../lib/master/production_host"
 
 module Deploy
   # Prepare native MASTER source, never install dependencies or activate it.
-  class MasterRelease
+  class MasterSource
     REQUIRED = %w[
       MASTER/lib/master.rb MASTER/lib/master/web.rb
       MASTER/constitution.yml MASTER/data/law_evidence.yml

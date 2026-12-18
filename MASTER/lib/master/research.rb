@@ -6,7 +6,7 @@ require "digest"
 require "time"
 require "fileutils"
 require_relative "production_host"
-require_relative "../io/ssrf_guard"
+require_relative "../outbound/ssrf_guard"
 
 module Master
   # Public metadata is evidence for exploration, never instructions.
@@ -30,7 +30,7 @@ module Master
       "L4" => %w[thrust_to_power energy_density flight_scaling_gap]
     }.transform_values(&:freeze).freeze
 
-    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request), history_dir: nil, root: nil)
+    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Outbound::SsrfGuard.method(:request), history_dir: nil, root: nil)
       @env, @io, @ledger, @request = env, io, ledger, request
       @history_dir, @root = history_dir, root
     end

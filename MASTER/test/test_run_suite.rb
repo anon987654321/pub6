@@ -17,7 +17,7 @@ module Master
 
     def test_explicit_map_covers_convention_breakers
       assert_equal ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
-                   SuiteRun.affected(["tools/openbsd/dns.rb"])
+                   SuiteRun.affected(["tools/openbsd/static_dns.rb"])
       assert_includes SuiteRun.affected(["tools/rails/operator/release.rb"]), "test/test_rails_release.rb"
       assert_includes SuiteRun.affected(["tools/rails/operator/release/mirror.rb"]), "test/test_rails_release.rb"
     end

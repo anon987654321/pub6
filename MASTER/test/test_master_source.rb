@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../lib/master/master_release"
+require_relative "../tools/rails/operator/release/master_source"
 
-class TestMasterRelease < Minitest::Test
+class TestMasterSource < Minitest::Test
   def test_stage_pinned_bytes_without_secrets_or_mutable_checkout
     fixture do |root, output|
-      dir = Deploy::MasterRelease.new(root: root).stage(output)
+      dir = Deploy::MasterSource.new(root: root).stage(output)
       receipt = JSON.parse(File.read(File.join(dir, "release.json")))
       assert_equal git(root, "rev-parse", "HEAD").strip, receipt.fetch("revision")
-      assert_equal Deploy::MasterRelease::REQUIRED.sort, receipt.fetch("files").map { |f| f.fetch("path") }.sort
+      assert_equal Deploy::MasterSource::REQUIRED.sort, receipt.fetch("files").map { |f| f.fetch("path") }.sort
       receipt.fetch("files").each do |file|
         path = File.join(dir, file.fetch("path"))
         assert_equal file.fetch("sha256"), Digest::SHA256.file(path).hexdigest
@@ -26,7 +26,7 @@ class TestMasterRelease < Minitest::Test
   def test_released_files_are_enough_to_load_the_runtime
     checkout = File.expand_path("../..", __dir__)
     Dir.mktmpdir do |dir|
-      released = Deploy::MasterRelease::REQUIRED | Dir.glob("MASTER/lib/**/*.rb", base: checkout)
+      released = Deploy::MasterSource::REQUIRED | Dir.glob("MASTER/lib/**/*.rb", base: checkout)
       released.each do |path|
         target = File.join(dir, path)
         FileUtils.mkdir_p(File.dirname(target))
@@ -47,7 +47,7 @@ class TestMasterRelease < Minitest::Test
       git(root, "add", lock)
       git(root, "commit", "-qm", "lock fixture")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       dir = release.stage(output)
       assert_equal bytes, File.read(File.join(dir, lock))
       receipt = release.verify(dir, revision: git(root, "rev-parse", "HEAD").strip)
@@ -61,7 +61,7 @@ class TestMasterRelease < Minitest::Test
       git(root, "rm", lock)
       git(root, "commit", "-qm", "remove lock")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      error = assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      error = assert_raises(ArgumentError) { Deploy::MasterSource.new(root: root).stage(output) }
       assert_includes error.message, lock
       assert_empty Dir.children(output)
     end
@@ -69,7 +69,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_verify_rejects_tampered_content_manifest_and_extra_files
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
       assert_equal revision, release.verify(dir, revision: revision).fetch(:revision)
@@ -114,7 +114,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_manifest_hardlink_is_refused
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
       File.link(File.join(dir, "release.json"), File.join(output, "linked.json"))
@@ -124,7 +124,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_source_change_during_stage_refuses_and_removes_partial_release
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       original = release.method(:verify)
       release.define_singleton_method(:verify) do |directory, revision:|
         result = original.call(directory, revision: revision)
@@ -138,7 +138,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_group_writable_release_directory_is_refused
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
       File.chmod(0o775, File.join(dir, "RAILS/master"))
@@ -150,7 +150,7 @@ class TestMasterRelease < Minitest::Test
     fixture do |root, output|
       previous = ENV["GIT_DIR"]
       ENV["GIT_DIR"] = File.join(root, "nonexistent")
-      dir = Deploy::MasterRelease.new(root: root).stage(output)
+      dir = Deploy::MasterSource.new(root: root).stage(output)
       assert File.file?(File.join(dir, "release.json"))
     ensure
       ENV["GIT_DIR"] = previous
@@ -162,7 +162,7 @@ class TestMasterRelease < Minitest::Test
       begin
         raise ArgumentError, "caller error"
       rescue ArgumentError
-        dir = Deploy::MasterRelease.new(root: root).stage(output)
+        dir = Deploy::MasterSource.new(root: root).stage(output)
         assert File.file?(File.join(dir, "release.json"))
       end
     end
@@ -170,7 +170,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_verify_rejects_symlink_even_when_content_matches
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
       path = File.join(dir, "RAILS/master/index.html")
@@ -182,7 +182,7 @@ class TestMasterRelease < Minitest::Test
 
   def test_dirty_tree_and_inside_checkout_refused
     fixture do |root, output|
-      release = Deploy::MasterRelease.new(root: root)
+      release = Deploy::MasterSource.new(root: root)
       assert_raises(ArgumentError) { release.stage(root) }
       File.write(File.join(root, "untracked"), "dirty")
       assert_raises(ArgumentError) { release.stage(output) }
@@ -196,7 +196,7 @@ class TestMasterRelease < Minitest::Test
       git(root, "add", ".")
       git(root, "commit", "-qm", "link")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      assert_raises(ArgumentError) { Deploy::MasterSource.new(root: root).stage(output) }
       assert_empty Dir.children(output)
     end
   end
@@ -205,7 +205,7 @@ class TestMasterRelease < Minitest::Test
     fixture do |root, output|
       old = ENV["MASTER_PRODUCTION"]
       ENV["MASTER_PRODUCTION"] = "1"
-      assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      assert_raises(ArgumentError) { Deploy::MasterSource.new(root: root).stage(output) }
       assert_empty Dir.children(output)
     ensure
       ENV["MASTER_PRODUCTION"] = old
@@ -219,7 +219,7 @@ class TestMasterRelease < Minitest::Test
       root = File.join(dir, "source")
       output = File.join(dir, "output")
       FileUtils.mkdir_p([root, output])
-      paths = Deploy::MasterRelease::REQUIRED + ["MASTER/.master/token"]
+      paths = Deploy::MasterSource::REQUIRED + ["MASTER/.master/token"]
       paths.each do |path|
         target = File.join(root, path)
         FileUtils.mkdir_p(File.dirname(target))
