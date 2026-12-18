@@ -72,6 +72,12 @@ class Marketplace::Order < ApplicationRecord
   def total_cents = unit_price_cents * (quantity.presence || 1).to_i
   def total_display = Shared::MoneyDisplay.format(total_cents, payment_currency)
 
+  # The marketplace's take. Zero until MARKETPLACE_PLATFORM_FEE_BPS is set, so
+  # the seller's payout is the buyer's payment by default; the payout reads
+  # net_cents, so the two move together when the rate moves.
+  def platform_fee_cents = Marketplace::Fees.take_cents(total_cents)
+  def net_cents = Marketplace::Fees.net_cents(total_cents)
+
   def available_quantity
     selected = inventory
     selected ? selected.available_quantity : 0
@@ -250,7 +256,7 @@ class Marketplace::Order < ApplicationRecord
     Marketplace::Payout.create!(
       store_id: store_id,
       order_id: id,
-      amount_cents: total_cents,
+      amount_cents: net_cents,
       currency: payment_currency,
       status: "pending"
     )
@@ -306,7 +312,8 @@ class Marketplace::Order < ApplicationRecord
   end
 
   def record_paid_purchase_events!
-    metadata = { order_id: id, total_cents: total_cents, quantity: quantity.to_i }
+    metadata = { order_id: id, total_cents: total_cents, platform_fee_cents: platform_fee_cents,
+                 quantity: quantity.to_i }
     record_listing_commerce_event("MarketplacePurchaseCompleted", actor: buyer_record, metadata: metadata)
     record_listing_event("purchase", user: buyer_record, metadata: metadata)
   end

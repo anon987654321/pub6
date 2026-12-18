@@ -132,3 +132,14 @@ The harness now draws each fixture in an iframe of the requested width, where me
 The composer's "camera" lead is cleared by reading the partial: the photo field carries `capture: "environment"`, the video field the same, the audio field `capture: "user"`, and the labels say Add photo, Record video, Record audio. The interface says what it does; it was the commit message that said camera.
 
 Tests: `MASTER/test/test_layout_harness.rb`, 6 runs, 19 assertions, green.
+
+## Proposals landed after the correction
+
+The operator asked for all of them, so all of them are here, each with the arithmetic or the count that proves it:
+
+- **Platform fee.** `Marketplace::Fees` holds the take as pure arithmetic: basis points from `MARKETPLACE_PLATFORM_FEE_BPS`, default zero, clamped between nothing and everything, rounded to the nearest cent. `Marketplace::Order#platform_fee_cents` and `#net_cents` read it, the store payout now pays `net_cents`, and the paid-purchase event records the fee beside the total. At the default rate the seller receives what the buyer paid, so no existing behaviour moved. Test: `RAILS/test/platform_fee_test.rb`, 6 runs.
+- **Funnel.** An invitation seen and an invitation accepted each write a `Shared::VisitCount` row (`referral_show`, `referral_redeem`) through the upsert that model already owns. A failed write logs and never stops the page. Test: `RAILS/test/referral_funnel_test.rb`, 5 runs.
+- **The word.** New shares are addressed as `/invitations/:token`. The old `/referral_splinters/:token` answers with a redirect, because tokens are already in circulation and a shared link that stops working is a broken promise. Test: the same file.
+- **The 209 literals.** Retiring them at once would be a rewrite nobody could see the difference in. A ratchet now pins 145 in brgen, 53 in amber and 11 in bsdports: the count may fall, never rise. Test: `RAILS/test/colour_literal_ratchet_test.rb`, 1 run.
+
+Not claimed: the fee and the funnel are exercised by arithmetic and by source contracts, not by a booted app. The app suites still need simplecov and a database, so no request-level test ran.

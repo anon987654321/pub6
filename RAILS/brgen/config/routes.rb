@@ -19,7 +19,14 @@ Rails.application.routes.draw do
   # optional format suffix so the entire opaque token reaches the controller.
   post "referral_splinters" => "referral_splinters#create", as: :referral_splinters
   # Tokens are iv.tag.ciphertext; the default segment pattern stops at a dot.
-  get "referral_splinters/:token" => "referral_splinters#show",
+  # The public path says invitation, because that is what a reader is given.
+  # The splinter path stays as a redirect: tokens are already in circulation,
+  # and a shared link that stops working is a broken promise.
+  get "invitations/:token" => "referral_splinters#show",
+      as: :invitation, format: false, constraints: { token: %r{[^/]+} }
+  post "invitations/:token/redeem" => "referral_splinters#redeem",
+      as: :redeem_invitation, format: false, constraints: { token: %r{[^/]+} }
+  get "referral_splinters/:token" => redirect("/invitations/%{token}"),
       as: :referral_splinter, format: false, constraints: { token: %r{[^/]+} }
   post "referral_splinters/:token/redeem" => "referral_splinters#redeem",
       as: :redeem_referral_splinter, format: false, constraints: { token: %r{[^/]+} }

@@ -79,7 +79,7 @@ Not attempted, and not because of policy: this sandbox has no `ssh`, `scp` or `r
 ## Advisory leads, none claimed as done
 
 1. Cleared: the photo and video fields carry capture: "environment", the audio field capture: "user", and the labels read Add photo, Record video, Record audio. The interface says what it does.
-2. "Splinter" names a share card in public URLs.
-3. The marketplace takes no platform fee.
-4. No funnel is counted, so no growth claim can be checked.
+2. Landed: new shares are addressed as /invitations/:token; the splinter path answers with a redirect, because tokens are already in circulation.
+3. Landed: Marketplace::Fees holds the take as arithmetic, default zero basis points; the payout reads net_cents, so nothing moves until MARKETPLACE_PLATFORM_FEE_BPS is set.
+4. Landed: an invitation seen and an invitation accepted each write a Shared::VisitCount row, so both ends of the funnel are counted.
 5. Withdrawn: the amber item detail does not overflow. The 500px reading was Chromium's 500px minimum window, not the page. Measured again inside a 320px frame, the grid is one 320px track.

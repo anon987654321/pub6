@@ -14,7 +14,7 @@ class ReferralSplintersController < ApplicationController
 
     @vertical = vertical
     @token = Shared::ReferralSplinter.generate!(referrer: Current.user, vertical:)
-    @share_url = referral_splinter_url(@token)
+    @share_url = invitation_url(@token)
     render :show
   rescue ArgumentError
     head :unprocessable_entity
@@ -22,17 +22,30 @@ class ReferralSplintersController < ApplicationController
 
   def show
     @vertical = @splinter.vertical
-    @share_url = referral_splinter_url(params[:token])
+    @share_url = invitation_url(params[:token])
+    count_visit("referral_show")
   end
 
   def redeem
     Shared::ReferralSplinter.redeem!(token: params[:token], user: Current.user)
+    count_visit("referral_redeem")
     redirect_to root_path, notice: t("growth.referral_redeemed")
   rescue ArgumentError
-    redirect_to referral_splinter_path(params[:token]), alert: t("growth.referral_invalid")
+    redirect_to invitation_path(params[:token]), alert: t("growth.referral_invalid")
   end
 
   private
+
+  # A referral that is not counted cannot be judged: an invitation seen and an
+  # invitation accepted are the two ends of the funnel. Counting is best effort;
+  # a failed write must never keep a reader off the page.
+  def count_visit(route)
+    return unless defined?(Shared::VisitCount)
+
+    Shared::VisitCount.record(app: "brgen", host: request.host, route:)
+  rescue StandardError => error
+    Rails.logger.warn("referral visit not counted: #{error.class}: #{error.message}")
+  end
 
   def set_token
     token = params[:token].to_s
