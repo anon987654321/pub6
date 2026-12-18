@@ -1099,15 +1099,15 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX067` — Visible keyboard focus (verified 2026-12-10 on the native face
   in real Chromium: Tab reaches every control, the focused button shows a
   solid 1px outline ring)
-- [ ] `UX068` — Accessible icon labels
+- [x] `UX068` — Accessible icon labels. Chromium 156 verified that every visible native-face button, including the settings controls and voice toggle, has an accessible name.
 - [x] `UX069` — Status without colour (verified 2026-12-10 on the native face:
   status text carries the meaning ("master0: terminal ready; read-only",
   "master0: Access token rejected.") in one neutral gray, with no colour coding)
 - [x] `UX070` — Reduced-motion behavior. Chromium 156 verified stationary identity with subtle breathing at three viewports, cancellation of the idle morph when the system preference changes, and explicit pause/resume.
-- [ ] `UX071` — Forced-colors behavior
+- [x] `UX071` — Forced-colors behavior. Chromium 156 emulated forced colors: the command retains a visible keyboard outline and the delivered voice indicator retains its fill using the system button-text color.
 - [x] `UX072` — 320px reflow (verified 2026-12-10 on the native face in real
   Chromium at 320x568: exactly one canvas, no horizontal overflow, no errors)
-- [ ] `UX073` — Preserve conversation text shape
+- [x] `UX073` — Preserve conversation text shape. Chromium 156 verified multiline indentation, blank lines, Unicode, escaped markup, formatted code and unmatched backticks in a delivered reply.
 - [x] `UX074` — Usable touch targets (verified 2026-12-10 on the native face:
   the visible controls measure 44px tall at desktop and mobile viewports)
 - [x] `UX075` — Recoverable browser errors. Chromium 156 verified wrong-token recovery, automatic busy-server retry, session expiry and reconnection, and WebGL-to-Canvas2D recovery without JavaScript errors.

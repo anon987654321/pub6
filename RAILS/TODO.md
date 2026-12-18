@@ -53,6 +53,7 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
 - [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
 - [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
+  - Off-host serial run at `1d897cd`: Amber 34/139, Brgen 439/1714 (one skipped capture regression). The capture repair passed 23 tests/126 assertions with no skips against stubbed Dintero. Parallel execution and the remaining API acceptance are unproved; no live charge was attempted.
 
 ## Capability leads
 

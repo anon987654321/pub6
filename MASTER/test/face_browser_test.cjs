@@ -201,6 +201,35 @@ async function checkMobileRecovery(page) {
   assert.equal(await page.locator("#transcript").isVisible(), false);
 }
 
+async function checkConversationShape(page) {
+  const reply = '`unclosed\n\n  indented æ\n<em>literal</em>\n\n```ruby\n  puts "hei"\n```\n`unclosed';
+  await page.route("**/turn", route => {
+    const request = route.request().postDataJSON();
+    if (request.text !== "format fixture") return route.fallback();
+    return route.fulfill({ json: { status: "PASS", reply, reason: "fixture", lane: "public" } });
+  });
+  await page.locator("#command").fill("format fixture");
+  await page.locator("#send").click();
+  await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript .turn"));
+  const turn = page.locator("#transcript .turn").last();
+  assert.match(await turn.textContent(), /`unclosed\n\n  indented æ\n<em>literal<\/em>\n\n  puts "hei"\n`unclosed\n$/u);
+  assert.equal(await turn.locator("em").count(), 0);
+  assert.equal(await page.locator("#transcript").evaluate(el => getComputedStyle(el).whiteSpace), "pre-wrap");
+}
+
+async function checkAccessibleControls(page) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: /\S/ }).count(), await page.locator("button:visible").count());
+  assert.equal(await page.getByRole("textbox", { name: "MASTER command" }).isVisible(), true);
+  await page.keyboard.press("Escape");
+  if (engine !== "chromium") return;
+  await page.emulateMedia({ forcedColors: "active" });
+  assert.equal(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), true);
+  await page.keyboard.press("Shift+Tab");
+  await page.locator("#command").focus();
+  assert.equal(await page.locator("#command").evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+}
+
 async function checkFallback(page) {
   assert.equal(await page.evaluate(() => renderer.mode()), "webgl", "WebGL required to prove context-loss recovery");
   await page.evaluate(() => {
@@ -251,6 +280,7 @@ async function checkVoiceIndicator(page) {
   });
   const mic = page.locator("#mic");
   const delivered = page.locator("#mic[data-delivered]");
+  assert.equal(await page.getByRole("button", { name: "Voice", exact: true }).isVisible(), true);
   await mic.click();
   await page.waitForFunction(() => !!window.testRecognition);
   assert.equal(await mic.getAttribute("aria-pressed"), "true");
@@ -266,6 +296,10 @@ async function checkVoiceIndicator(page) {
     }, text);
     await page.waitForFunction(() => !turnBusy);
     assert.equal(await delivered.count(), Number(text === "voice success"));
+    if (text === "voice success" && engine === "chromium") {
+      const fill = await mic.evaluate(el => getComputedStyle(el, "::before").backgroundColor);
+      assert.notEqual(fill, "rgba(0, 0, 0, 0)");
+    }
   }
   await mic.click();
   assert.equal(await delivered.count(), 0);
@@ -390,6 +424,8 @@ async function checkInteraction(browser) {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), false);
     await checkMobileRecovery(page);
+    await checkConversationShape(page);
+    await checkAccessibleControls(page);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.locator("#command").focus();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);

@@ -1,15 +1,14 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # The offer lifecycle a buyer and seller drive over POST and PATCH: an offer
 # lands as a pending order, the seller accepts or declines it, and beside each
 # transition sits the refusal the code defines: an unavailable listing, an
 # order above the shelf, an order without a size on a listing with sizes, and
-# a buyer or a stranger reaching for someone else's order. The Dintero capture
-# side is skipped at the bottom: OrdersController#capture authorizes a query
-# the order policy does not implement, so every capture POST raises before the
-# PSP runs.
+# a buyer or a stranger reaching for someone else's order. Dintero capture
+# must use the same seller-only boundary and leave settlement to the webhook.
 class Marketplace::OrdersControllerTest < ActionDispatch::IntegrationTest
   setup do
     # A known apex (DomainRegistry) that is also a marketplace subdomain — the
@@ -209,13 +208,57 @@ class Marketplace::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/accept=true/, response.body)
   end
 
-  # Marketplace::OrderPolicy defines show? and update? and no capture?, and
-  # OrdersController#capture opens with authorize, so every capture POST raises
-  # NoMethodError before DinteroCheckout.capture! runs. The transitions to pin
-  # once the policy answers: capture moves an authorized order, the payment
-  # state refuses capture it does not allow, an unconfigured Dintero fails the
-  # capture closed, and a buyer cannot capture their own order.
+  def capture_order(payment_status: "authorized", payment_provider: "dintero")
+    Marketplace::Order.create!(listing: @listing, buyer: @buyer,
+                               payment_status:, payment_provider:)
+  end
+
   test "the seller captures a Dintero order the payment state allows" do
-    skip "Marketplace::OrderPolicy lacks capture?; orders_controller.rb authorize raises before the PSP runs"
+    order = capture_order
+    sign_in(@seller)
+    calls = []
+    Marketplace::Payments::DinteroCheckout.stub(:capture!, ->(order:) { calls << order.id }) do
+      post marketplace.capture_order_path(order)
+    end
+    assert_redirected_to marketplace.order_path(order)
+    assert_equal I18n.t("flash.marketplace.capture_started"), flash[:notice]
+    assert_equal [ order.id ], calls
+    assert_equal "authorized", order.reload.payment_status
+  end
+
+  test "the seller cannot capture an unpaid order or a different provider's authorization" do
+    sign_in(@seller)
+    orders = [ capture_order(payment_status: "unpaid"), capture_order(payment_provider: "stripe") ]
+    Marketplace::Payments::DinteroCheckout.stub(:capture!, ->(**) { flunk "capture was not authorized" }) do
+      orders.each do |order|
+        post marketplace.capture_order_path(order)
+        assert_redirected_to marketplace.order_path(order)
+        assert_equal I18n.t("flash.marketplace.capture_unavailable"), flash[:alert]
+      end
+    end
+  end
+
+  test "an unavailable provider leaves authorization intact" do
+    order = capture_order
+    sign_in(@seller)
+    Marketplace::Payments::DinteroCheckout.stub(:capture!, ->(**) { raise Marketplace::Payments::NotConfigured, "Dintero" }) do
+      post marketplace.capture_order_path(order)
+    end
+    assert_redirected_to marketplace.order_path(order)
+    assert_equal I18n.t("flash.marketplace.capture_failed"), flash[:alert]
+    assert_equal "authorized", order.reload.payment_status
+  end
+
+  test "the buyer and a stranger cannot capture an order" do
+    order = capture_order
+    Marketplace::Payments::DinteroCheckout.stub(:capture!, ->(**) { flunk "capture was not authorized" }) do
+      [ @buyer, @stranger ].each do |user|
+        sign_in(user)
+        post marketplace.capture_order_path(order)
+        assert_redirected_to marketplace.root_path
+        assert_equal I18n.t("shared.flash.not_authorized"), flash[:alert]
+      end
+    end
+    assert_equal "authorized", order.reload.payment_status
   end
 end

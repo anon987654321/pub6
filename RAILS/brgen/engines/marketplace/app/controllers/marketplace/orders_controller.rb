@@ -40,7 +40,7 @@ class Marketplace::OrdersController < Marketplace::BaseController
   end
 
   def capture
-    authorize @order
+    authorize @order, :update?
     unless @order.seller == Current.user && @order.payment_provider == "dintero" && @order.payment_status == "authorized"
       redirect_to order_path(@order), alert: t("flash.marketplace.capture_unavailable")
       return

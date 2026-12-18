@@ -80,6 +80,11 @@
   body.focus-output main { max-height: 15dvh; align-self: center; }
   body.composing #transcript { max-height: 32dvh; max-height: min(32dvh, calc(var(--visible-height, 100dvh) * .36)); }
   body.composing .panel { max-height: 50dvh; }
+  @media (forced-colors: active) {
+    #command:focus-visible { outline: 1px solid CanvasText; }
+    button:disabled { opacity: 1; color: GrayText; }
+    #mic[data-delivered]::before { forced-color-adjust: none; background: ButtonText; border-color: ButtonText; }
+  }
 </style>
 </head>
 <body>
@@ -597,8 +602,8 @@ function paint(target, text) {
     piece.textContent = value;
     target.append(piece);
   };
-  for (const part of text.split(/(```[^\n]*\n[\s\S]*?(?:```|$)|`[^`\n]+`)/)) {
-    if (!part.startsWith("`")) { put(part); continue; }
+  for (const [index, part] of text.split(/(```[^\n]*\n[\s\S]*?(?:```|$)|`[^`\n]+`)/).entries()) {
+    if (index % 2 === 0) { put(part); continue; }
     const code = part.startsWith("```") ? part.replace(/^```[^\n]*\n/, "").replace(/\n?```$/, "") : part.slice(1, -1);
     let at = 0;
     for (const found of code.matchAll(CODE)) {
