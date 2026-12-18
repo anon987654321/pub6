@@ -368,7 +368,10 @@ module Master
     def compare_editions(name, source, pdf)
       require "nokogiri"
       document = Nokogiri::HTML5(source)
-      body = document.at_css("body")
+      # local-name(), not at_css: Nokogiri translates CSS selectors through the
+      # document's namespace, and the translated form is not accepted by every
+      # libxml2 build. This expression means the same thing everywhere.
+      body = document.at_xpath("//*[local-name()='body']")
       raise ArgumentError, "missing HTML body" unless body
 
       body.css("script, style, template, noscript, svg, [hidden]").remove
