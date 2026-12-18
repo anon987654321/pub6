@@ -1242,6 +1242,17 @@ class TestFix < Minitest::Test
     assert_behavior_repaired
   end
 
+  def test_trusted_fix_entry_point_approves_commands_by_default
+    captured = nil
+    outcome = Master::Verdict.result("PASS", "fixture")
+    Dir.mktmpdir do |state|
+      Master::Fix.stub(:execute_mission, ->(_journal, _ledger, **kwargs) { captured = kwargs.fetch(:confirm); outcome }) do
+        Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: {}, io: StringIO.new)
+      end
+    end
+    assert captured.call("git status"), "trusted /fix entry point should approve non-destructive commands"
+  end
+
   def test_repair_kernel_runs_without_terminal_instance
     Dir.mktmpdir do |state|
       outcome = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: {}, io: StringIO.new)

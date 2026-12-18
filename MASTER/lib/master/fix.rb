@@ -195,8 +195,9 @@ module Master
 
     # Trusted interfaces enter the same repair kernel. The mission owns the
     # lease, provider admission and evidence; no terminal instance is needed.
+    # The default approval covers the trusted caller; the CLI passes its own prompt.
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
-                     io: $stdout, confirm: ->(_) { false }, resume_only: false)
+                     io: $stdout, confirm: ->(_) { true }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
 
       route = Route.new(env, provider, explicit_lead)
