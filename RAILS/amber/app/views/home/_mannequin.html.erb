@@ -10,7 +10,7 @@
     <div class="swiper amber_mannequin_carousel" data-controller="carousel"
          data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, speed: 800, rewind: true, autoplay: { enabled: false, delay: 5000, disableOnInteraction: false }, mousewheel: false, touchStartPreventDefault: false }.to_json %>'
          data-mannequin-target="carousel">
-      <div class="swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("home.looks.title") %>">
+      <div class="swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("home.looks.carousel") %>">
         <% looks.each do |look| %>
           <div class="swiper-slide amber_mannequin_outfit" role="group"
                aria-label="<%= ([look.name] + look.garments.map(&:title)).join(", ") %>">

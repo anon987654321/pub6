@@ -49,6 +49,14 @@
       </clipPath>
     </defs>
     <g clip-path="url(#<%= id_prefix %>-text-mask)">
+      <%# Static-ink underpainting. SVG-as-image contexts (og-image rasterizers,
+          print, <img>, sanitizers) render in secure static mode and drop
+          foreignObject content entirely — without this layer the word would be
+          blank wherever the mark is not inline. The rect paints the glyphs
+          solid first; in the browser the gradient div covers it exactly, so
+          both readers see the same mark. #ffb999 is the gradient's first stop
+          (--amber-logo-peach, application.scss), the mark's own fixed ink. %>
+      <rect x="0" y="100" width="1000" height="300" fill="#ffb999"></rect>
       <foreignObject x="0" y="100" width="1000" height="300">
         <div xmlns="http://www.w3.org/1999/xhtml" class="animated_gradient"></div>
       </foreignObject>

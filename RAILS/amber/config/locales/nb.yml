@@ -124,6 +124,8 @@ nb:
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"
+      carousel: "Karusell med garderobe-antrekk"
+      grid_summary: "De samme fire antrekkene, oppført"
       names:
         weekend: "Helgetur"
         studio: "Atelierdag"

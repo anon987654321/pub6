@@ -125,6 +125,8 @@ en:
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"
+      carousel: "Carousel of wardrobe looks"
+      grid_summary: "The same four looks, listed"
       names:
         weekend: "Weekend walk"
         studio: "Studio day"

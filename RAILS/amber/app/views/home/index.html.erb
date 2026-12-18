@@ -13,12 +13,12 @@
     document load waits on its frames, so the page never reached readyState
     "complete" while MASTER was slow or down. ?master=1 still opens it. %>
 <%# The heading is what orients a first visitor now that the guest hero is
-    gone, so it carries the orientation marker the walkthrough check reads. The
-    attribute has no CSS or controller behind it. %>
-<h1 class="visually_hidden" data-visitor-orientation><%= t("home.looks.title") %></h1>
+    gone; it is visually hidden because the mannequin below it is the visible
+    top of the page and the title is already in the document title. %>
+<h1 class="visually_hidden"><%= t("home.looks.title") %></h1>
 <%= render "mannequin", looks: @looks %>
 <details class="amber_mannequin_details">
-  <summary><%= t("home.looks.title") %></summary>
+  <summary><%= t("home.looks.grid_summary") %></summary>
   <%= render "looks", looks: @looks %>
 </details>
 <%= render "frontpage_posts", posts: @frontpage_posts %>

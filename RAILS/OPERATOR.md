@@ -364,6 +364,16 @@ consumers; a rendered change needs browser evidence. The curated screenshots
 live in `test/screenshots/`; raw captures stay in temporary storage.
 Do not run these commands on vm23.
 
+The detector floor has three accepted gaps: the two JetBrains Mono Nerd Font
+`woff2` files under `__shared/public/fonts` and the vendored
+`brgen/vendor/javascript/maplibre-gl.js` stay unmeasured because they are
+binary or oversized. The fonts are licensed upstream font bytes; maplibre is
+vendored upstream library bytes we do not own but do ship. Nothing in the
+detectors reads them, and no claim of a clean check extends to their
+contents. Accepting this gap explicitly is the recorded decision of the
+2026-12-18 openhands critique; replacing maplibre with owned code is the
+alternative, not a detector change.
+
 ## Public-page metadata contract
 
 The central rendered `surface_schema` check measures the existing Brgen home,

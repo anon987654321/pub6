@@ -382,7 +382,7 @@ When a critique session's seats all answer from one model (`distinct_models` is 
 
 ## Running the suite in a fresh sandbox
 
-There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. Four gems the suite needs are not declared anywhere, and their absence reads as code failures rather than as setup:
+There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. Five gems the suite and its layout harness need are not declared anywhere, and their absence reads as code failures rather than as setup:
 
 | gem | without it |
 | --- | --- |
@@ -390,8 +390,9 @@ There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. 
 | `ferrum` | `test_probe.rb` fails host resolution, because `Master::Probe` requires it before it opens a browser. |
 | `webrick` | the replay test in `test_browser.rb` raises `cannot load such file -- webrick`. |
 | `nokogiri` | five skips in `test_browser.rb` through `require_parser`, which skips instead of failing. |
+| `sass-embedded` | `tools/rails/layout_harness.rb` cannot compile any app stylesheet, so every layout question dies at setup instead of measuring. |
 
-`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the four installed the suite is 1,150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17.
+`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the first four installed the suite is 1,150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17; the fifth is needed by the layout harness, not by `rake test`.
 
 The Rails app suites are a separate matter. They need `simplecov` and a database, and this sandbox has neither, so no brgen, amber or bsdports view test runs here. Do not claim one; the failure reads as `cannot load such file -- simplecov`.
 

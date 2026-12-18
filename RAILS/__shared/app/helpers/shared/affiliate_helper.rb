@@ -54,6 +54,13 @@ module Shared
     # Until TradeDoubler approves the publisher, the feed still needs
     # something to render. These rows are flagged placeholder: true, so the
     # unit labels them as examples rather than payable offers.
+    # Until TradeDoubler approves the publisher, the feed still needs
+    # something to render. These rows are flagged placeholder: true, so the
+    # unit labels them as examples rather than payable offers — and the
+    # merchant name is demoted to a demo label too, so a familiar wordmark
+    # cannot out-shout the example notice. Deal is a Data object, so the
+    # override is a copy: the database rows keep their seeded merchants, and
+    # only the rendered deal carries the label.
     def affiliate_placeholder_deals(category: nil, limit: 8)
       return [] unless Shared::AffiliateProduct.table_exists?
 
@@ -64,7 +71,12 @@ module Shared
         .order(last_seen_at: :desc, external_id: :asc)
         .limit(limit)
         .map { |product| Shared::Affiliate.to_deal(product) }
-    rescue ActiveRecord::StatementInvalid
+        .map { |deal| deal.with(merchant: I18n.t("affiliate.example_merchant")) }
+    rescue ActiveRecord::StatementInvalid => e
+      # A broken schema must not render as an ordinary empty catalogue —
+      # Shared::VisitCounting's reported-swallow idiom: the failure reaches
+      # the log, the page still renders.
+      Rails.logger.warn("[affiliate_placeholder] #{e.class}: #{e.message}")
       []
     end
 

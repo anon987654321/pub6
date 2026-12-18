@@ -76,6 +76,11 @@ module Shared
       return self.tracked = false unless secured
 
       self.click_url = secured
+      # Rows backfilled by the 20261218090000 migrations were marked with a
+      # host-level LIKE alone — the backfill deliberately checks only the
+      # host, not the site id (its header names why) — so tracked is looser
+      # than this derivation for rows written before the column existed.
+      # Do not read tracked as exactly tracking_url?.
       self.tracked = Shared::Tradedoubler.tracking_url?(
         secured, site_id: Shared::Tradedoubler.publisher_site_id
       )
