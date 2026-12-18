@@ -1091,7 +1091,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX061` — Scroll follows only near bottom (verified 2026-12-10 on the
   native face in real Chromium: with the log scrolled to the top, a new
   completed reply left the view at scrollTop 0; at the bottom the view follows)
-- [ ] `UX062` — Draft survives disconnect
+- [x] `UX062` — Draft survives disconnect. Chromium 156 verified that a multiline in-page draft survives a 401 and reconnect; no persistent draft is stored.
 - [ ] `UX063` — Reconnect does not duplicate turns
 - [ ] `UX064` — Explicit stream terminal state
 - [ ] `UX065` — Mobile keyboard and safe area
@@ -1103,14 +1103,14 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX069` — Status without colour (verified 2026-12-10 on the native face:
   status text carries the meaning ("master0: terminal ready; read-only",
   "master0: Access token rejected.") in one neutral gray, with no colour coding)
-- [ ] `UX070` — Reduced-motion behavior
+- [x] `UX070` — Reduced-motion behavior. Chromium 156 verified stationary identity with subtle breathing at three viewports, cancellation of the idle morph when the system preference changes, and explicit pause/resume.
 - [ ] `UX071` — Forced-colors behavior
 - [x] `UX072` — 320px reflow (verified 2026-12-10 on the native face in real
   Chromium at 320x568: exactly one canvas, no horizontal overflow, no errors)
 - [ ] `UX073` — Preserve conversation text shape
 - [x] `UX074` — Usable touch targets (verified 2026-12-10 on the native face:
   the visible controls measure 44px tall at desktop and mobile viewports)
-- [ ] `UX075` — Recoverable browser errors
+- [x] `UX075` — Recoverable browser errors. Chromium 156 verified wrong-token recovery, automatic busy-server retry, session expiry and reconnection, and WebGL-to-Canvas2D recovery without JavaScript errors.
 
 ### visual_accessibility
 

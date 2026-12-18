@@ -66,7 +66,11 @@
     <% end %>
   </nav>
 
-  <%= live_search_index url: items_path(lifecycle: @lifecycle_filter, usage: @usage_filter, category: @category_filter),
+  <%= live_search_index url: items_path,
                         results_partial: "items/live_search_results",
-                        placeholder: t("search.wardrobe"), label: t("search.wardrobe_label") %>
+                        placeholder: t("search.wardrobe"), label: t("search.wardrobe_label") do %>
+    <%= hidden_field_tag :lifecycle, @lifecycle_filter, id: nil %>
+    <%= hidden_field_tag :usage, @usage_filter, id: nil if @usage_filter.present? %>
+    <%= hidden_field_tag :category, @category_filter, id: nil if @category_filter.present? %>
+  <% end %>
 </section>

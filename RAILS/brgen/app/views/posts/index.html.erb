@@ -27,7 +27,10 @@
   <% end %>
 </nav>
 
-<%= live_search_index url: posts_path(sort: params[:sort]), results_partial: "posts/live_search_results", placeholder: t("search.posts"), label: t("search.posts_label"), frame_id: "brgen-posts" %>
+<%= live_search_index url: posts_path, results_partial: "posts/live_search_results",
+                      placeholder: t("search.posts"), label: t("search.posts_label"), frame_id: "brgen-posts" do %>
+  <%= hidden_field_tag :sort, current_sort, id: nil if current_sort %>
+<% end %>
 
 <aside>
   <%= tag.h2 t("nav.communities") %>

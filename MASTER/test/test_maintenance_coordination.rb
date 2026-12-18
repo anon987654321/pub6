@@ -85,4 +85,39 @@ class TestMaintenanceCoordination < Minitest::Test
     refute_includes source, "PUB5_ROOT"
     assert_match(/targets=\$FALLBACK\n\s+fail=1\n\s+down=" \(fleet inventory unavailable\)"/, source)
   end
+
+  def test_config_drift_refuses_unobserved_required_configuration
+    cases = {
+      "missing" => /missing required configuration: \/var\/nsd\/etc\/nsd\.conf/,
+      "empty" => /empty required configuration: \/var\/nsd\/etc\/nsd\.conf/
+    }
+    cases.each do |scenario, message|
+      output, status = run_drift_fixture(scenario)
+      assert_equal 2, status.exitstatus, output
+      assert_match message, output
+      refute_includes output, "config-drift ok"
+    end
+    output, status = run_drift_fixture("legacy")
+    assert status.success?, output
+    assert_includes output, "1 active zones"
+  end
+
+  def run_drift_fixture(scenario)
+    fixture = <<~'RUBY'
+      require "open3"
+      script, scenario = ARGV
+      configs = {
+        "/etc/relayd.conf" => "block request\n",
+        "/etc/acme-client.conf" => "# fixture\n"
+      }
+      configs["/etc/nsd.conf"] = "zone:\n  name: \"example.test\"\n" unless scenario == "missing"
+      configs["/var/nsd/etc/nsd.conf"] = "\n" if scenario == "empty"
+      File.define_singleton_method(:read) { |path, **| configs.fetch(path) { raise Errno::ENOENT, path } }
+      Dir.define_singleton_method(:[]) { |pattern| pattern.end_with?("/*.zone") ? ["/var/nsd/zones/master/example.test.zone"] : [] }
+      Open3.define_singleton_method(:capture2e) { |*| ["relayd(ok)", Struct.new(:success?).new(true)] }
+      Kernel.define_method(:system) { |*| raise "unexpected host command" }
+      load script
+    RUBY
+    Open3.capture2e(RbConfig.ruby, "-e", fixture, File.join(BIN, "config-drift-check"), scenario)
+  end
 end

@@ -88,28 +88,71 @@ module Master
 
     def verify(path, expected, digest)
       remaining = expected.dup
+      paths = nil
       Zlib::GzipReader.open(path) do |gzip|
         Gem::Package::TarReader.new(gzip).each do |entry|
-          next if entry.directory? || entry.header.typeflag == "g"
+          next if entry.header.typeflag == "g"
 
-          name = entry.full_name.b
+          if entry.header.typeflag == "x"
+            raise IOError, "consecutive archive path headers" if paths
+
+            paths = pax_paths(entry)
+            next
+          end
+          name, link = paths&.values_at("path", "linkpath")
+          paths = nil
+          next if entry.directory? && !link
+
+          name ||= entry.full_name.b
           mode, oid = remaining.delete(name) || raise(IOError, "unexpected archive entry: #{name.inspect}")
-          actual = blob_digest(entry, mode, digest)
+          actual = blob_digest(entry, mode, digest, link:)
           raise IOError, "archive bytes differ: #{name.inspect}" unless actual == oid
         end
         gzip.read # Consume and validate gzip trailer, including its CRC.
       end
+      raise IOError, "archive path header lacks an entry" if paths
       raise IOError, "archive omitted #{remaining.size} Git entries" unless remaining.empty?
     end
 
-    def blob_digest(entry, mode, digest)
+    # Git puts paths too long for ustar into separate byte-counted PAX records.
+    # Apply only its path overrides; unsupported metadata cannot change proof.
+    def pax_paths(entry)
+      raise IOError, "oversized archive path header" if entry.header.size > 65_536
+
+      bytes = entry.read.to_s.b
+      raise IOError, "empty archive path header" if bytes.empty?
+
+      paths = {}
+      offset = 0
+      while offset < bytes.bytesize
+        length = /\G([1-9][0-9]{0,4}) /.match(bytes, offset)
+        raise IOError, "invalid archive path record length" unless length
+
+        boundary = offset + length[1].to_i
+        size = boundary - length.end(0)
+        raise IOError, "invalid archive path record" unless size.positive? && boundary <= bytes.bytesize
+
+        record = bytes.byteslice(length.end(0), size)
+        raise IOError, "invalid archive path record" unless record.end_with?("\n")
+
+        key, separator, value = record.delete_suffix("\n").partition("=")
+        unless %w[path linkpath].include?(key) && !paths.key?(key) && separator == "=" && !value.empty?
+          raise IOError, "unsupported archive path record"
+        end
+        paths[key] = value
+        offset = boundary
+      end
+      paths
+    end
+
+    def blob_digest(entry, mode, digest, link: nil)
       if mode == "120000"
         raise IOError, "archive entry is not a symlink" unless entry.header.typeflag == "2"
 
-        target = entry.header.linkname.b
+        target = link || entry.header.linkname.b
         return digest.hexdigest("blob #{target.bytesize}\0".b + target)
       end
-      raise IOError, "archive entry mode differs" unless entry.file? && (entry.header.mode & 0o777) == mode.to_i(8) & 0o777
+      raise IOError, "archive entry mode differs" unless !link && entry.file? && (entry.header.mode & 0o777) == mode.to_i(8) & 0o777
 
       hash = digest.new
       hash.update("blob #{entry.header.size}\0")

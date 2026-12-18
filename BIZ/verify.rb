@@ -82,9 +82,14 @@ module Master
     # This checks its structure and that every claim still points at a
     # working source in this checkout; it never grades the physics.
     def verify_claims
-      return true unless owned_file?(CLAIM_REGISTER)
-
       path = File.join(@root, CLAIM_REGISTER)
+      stat = claim_register_stat(path)
+      return true unless stat
+      unless stat.file?
+        report("FAIL: claim register: expected a regular file")
+        return false
+      end
+
       observed = Digest::SHA256.file(path).hexdigest
       register = JSON.parse(File.read(path, encoding: "UTF-8"))
       problems = claim_problems(register)
@@ -101,6 +106,12 @@ module Master
     rescue JSON::ParserError, SystemCallError => error
       report("FAIL: claim register: #{error.class}: #{error.message}")
       false
+    end
+
+    def claim_register_stat(path)
+      File.lstat(path)
+    rescue Errno::ENOENT
+      nil
     end
 
     def claim_problems(register)
@@ -141,7 +152,7 @@ module Master
     end
 
     def claim_source_path(source)
-      return nil unless source.is_a?(String) && !source.empty? && !source.start_with?("/")
+      return nil unless source.is_a?(String) && !source.empty? && !source.start_with?("/") && !source.include?("\0")
 
       [File.join(@root, source), File.join(File.dirname(@root), source)].find do |candidate|
         File.file?(candidate) && File.realpath(candidate) == candidate

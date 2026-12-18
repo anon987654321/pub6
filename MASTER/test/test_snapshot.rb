@@ -58,6 +58,28 @@ class TestSnapshot < Minitest::Test
     refute File.exist?(@output)
   end
 
+  def test_git_extended_names_and_link_targets_are_verified
+    name = ("é" * 54) + "\nleaf"
+    master = File.join(@root, "MASTER")
+    File.write(File.join(master, name), "committed\n")
+    File.symlink(name, File.join(master, ("ø" * 54) + "long-link"))
+    git("add", ".")
+    git("commit", "-qm", "extended paths")
+
+    result = snapshot(@output, "MASTER")
+    assert_equal "PASS", result.status, result.reason
+    assert_includes @io.string, "files: 5"
+    assert_includes @io.string, Digest::SHA256.file(@output).hexdigest
+  end
+
+  def test_archive_path_records_reject_trailing_fragments_and_unknown_keys
+    ["", "12 path=abc\n20 linkpath=x\n", "12 size=123\n"].each do |data|
+      entry = StringIO.new(data)
+      entry.define_singleton_method(:header) { Struct.new(:size).new(data.bytesize) }
+      assert_raises(IOError) { Master::Snapshot.pax_paths(entry) }
+    end
+  end
+
   def test_production_and_checkout_output_are_refused
     assert_equal "REFUSED", snapshot(@output, env: { "MASTER_PRODUCTION" => "1" }).status
     refute File.exist?(@output)

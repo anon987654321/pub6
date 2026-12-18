@@ -37,9 +37,23 @@ rescue Errno::EACCES
   exit 2
 end
 
-relayd_conf = read("/etc/relayd.conf") || ""
-acme_conf   = read("/etc/acme-client.conf") || ""
-nsd_conf    = read("/var/nsd/etc/nsd.conf") || read("/etc/nsd.conf") || ""
+def required_config(*paths)
+  paths.each do |path|
+    contents = read(path)
+    next if contents.nil?
+    return contents unless contents.strip.empty?
+
+    warn "config-drift: empty required configuration: #{path}"
+    exit 2
+  end
+
+  warn "config-drift: missing required configuration: #{paths.join(' or ')}"
+  exit 2
+end
+
+relayd_conf = required_config("/etc/relayd.conf")
+acme_conf   = required_config("/etc/acme-client.conf")
+nsd_conf    = required_config("/var/nsd/etc/nsd.conf", "/etc/nsd.conf")
 
 hosts = relayd_conf.scan(/pass request header "Host" value "([^"]+)"/).flatten.map { |host| host.delete_suffix(":443") }.uniq.sort
 certs = acme_conf.scan(/^domain "([^"]+)"\s*\{(.*?)^\}/m).to_h do |domain, body|

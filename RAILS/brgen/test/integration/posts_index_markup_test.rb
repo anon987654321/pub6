@@ -32,6 +32,20 @@ class PostsIndexMarkupTest < ActionDispatch::IntegrationTest
     assert_select "h1.primary_title", text: I18n.t("pages.all_posts")
   end
 
+  test "search submits a sort only when one is selected" do
+    get posts_path(sort: "top")
+    assert_response :success
+    assert_select "main .search form[action=?][method=get]", posts_path, 1 do
+      assert_select "input[type=hidden][name=sort][value=top]", 1
+    end
+
+    get posts_path
+    assert_response :success
+    assert_select "main .search form[action=?][method=get]", posts_path, 1 do
+      assert_select "input[name=sort]", 0
+    end
+  end
+
   test "the communities aside reads the cached popular list" do
     called = false
     original = Community.method(:popular_cached)

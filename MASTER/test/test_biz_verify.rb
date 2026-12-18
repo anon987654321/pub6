@@ -285,7 +285,8 @@ class TestBizVerify < Minitest::Test
       claim_register(claims: [claim_register[:claims].first.merge(adversarial_finding: "")]),
       claim_register(claims: [claim_register[:claims].first.merge(evidence: "none")]),
       claim_register(claims: [claim_register[:claims].first.merge(source: "missing.html")]),
-      claim_register(claims: [claim_register[:claims].first.merge(source: "/etc/passwd")])
+      claim_register(claims: [claim_register[:claims].first.merge(source: "/etc/passwd")]),
+      claim_register(claims: [claim_register[:claims].first.merge(source: "plan.html\0")])
     ]
     variants.each do |register|
       @io.truncate(0)
@@ -313,5 +314,12 @@ class TestBizVerify < Minitest::Test
     pair
     assert verify
     refute_includes @io.string, "claim register:"
+  end
+
+  def test_directory_at_claim_register_path_is_not_treated_as_absent
+    pair
+    Dir.mkdir(File.join(@root, "propulsion_claims.json"))
+    refute verify
+    assert_includes @io.string, "FAIL: claim register: expected a regular file"
   end
 end

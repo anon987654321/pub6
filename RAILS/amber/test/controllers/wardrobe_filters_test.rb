@@ -40,6 +40,23 @@ class WardrobeFiltersTest < ActionDispatch::IntegrationTest
     assert_select "#items article##{ActionView::RecordIdentifier.dom_id(@coat)}"
   end
 
+  test "search submits the selected wardrobe filters" do
+    get items_path(lifecycle: "all", usage: "never_worn", category: "Outerwear")
+    assert_response :success
+    assert_select ".search form[action=?][method=get]", items_path, 1 do
+      assert_select "input[type=hidden][name=lifecycle][value=all]", 1
+      assert_select "input[type=hidden][name=usage][value=never_worn]", 1
+      assert_select "input[type=hidden][name=category][value=Outerwear]", 1
+    end
+
+    get items_path
+    assert_response :success
+    assert_select ".search form[action=?][method=get]", items_path, 1 do
+      assert_select "input[type=hidden][name=lifecycle][value=active]", 1
+      assert_select "input[name=usage], input[name=category]", 0
+    end
+  end
+
   test "the counters count the whole filtered wardrobe" do
     get items_path
     assert_select ".tag", text: I18n.t("items.wears_total", count: 7)

@@ -101,7 +101,7 @@ async function checkLayouts(browser) {
       assert.ok(["webgl", "canvas2d"].includes(state.mode));
       assert.equal(await page.locator("header button").count(), 1);
       assert.equal(await page.locator("header button").getAttribute("id"), "mic");
-      assert.equal(await page.locator("#boot-log").isVisible(), false);
+      assert.equal(await page.locator("#boot-details").isVisible(), false);
       assert.equal(await page.locator("#mic[data-delivered]").count(), 0);
       assert.equal(await page.locator("#send").isVisible(), false);
       await page.locator("#command").fill("/help");
@@ -112,7 +112,11 @@ async function checkLayouts(browser) {
       // Reduced motion keeps the head in place but alive; Motion stops and starts it.
       assert.equal(await page.evaluate(() => !paused && calm()), true);
       await page.waitForFunction(previous => lastDraw > previous, await page.evaluate(() => lastDraw));
-      assert.match(await page.locator("#transcript").textContent(), /constitution/);
+      assert.equal(await page.locator("#transcript").isVisible(), false);
+      assert.equal(await page.locator("#boot-details").isVisible(), true);
+      await page.getByText("Boot log", { exact: true }).click();
+      assert.match(await page.locator("#boot-details pre").textContent(), /constitution/);
+      await page.getByText("Boot log", { exact: true }).click();
       await page.getByRole("button", { name: "Pause motion" }).click();
       assert.equal(await page.evaluate(() => paused), true);
       await page.getByRole("button", { name: "Resume motion" }).click();

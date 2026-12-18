@@ -29,32 +29,42 @@ export default class extends Controller {
     this.idx = { head: 0, top: 0, bottom: 0, shoes: 0 }
     this.timers = new Map()
     this.paused = false
+    this.hovered = this.element.matches(":hover")
+    this.focused = this.element.matches(":focus-within")
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
 
     ZONES.forEach(zone => this.render(zone))
 
     this.onVisibility = () => (document.hidden ? this.stop() : this.start())
     document.addEventListener("visibilitychange", this.onVisibility)
-    this.element.addEventListener("pointerenter", this.stop)
-    this.element.addEventListener("pointerleave", this.start)
-    this.element.addEventListener("focusin", this.stop)
-    this.element.addEventListener("focusout", this.start)
+    this.element.addEventListener("pointerenter", this.enter)
+    this.element.addEventListener("pointerleave", this.leave)
+    this.element.addEventListener("focusin", this.focusIn)
+    this.element.addEventListener("focusout", this.focusOut)
 
-    if (!this.reducedMotion) this.start()
+    this.start()
   }
 
   disconnect() {
     this.stop()
     document.removeEventListener("visibilitychange", this.onVisibility)
-    this.element.removeEventListener("pointerenter", this.stop)
-    this.element.removeEventListener("pointerleave", this.start)
-    this.element.removeEventListener("focusin", this.stop)
-    this.element.removeEventListener("focusout", this.start)
+    this.element.removeEventListener("pointerenter", this.enter)
+    this.element.removeEventListener("pointerleave", this.leave)
+    this.element.removeEventListener("focusin", this.focusIn)
+    this.element.removeEventListener("focusout", this.focusOut)
   }
 
-  // Arrow functions: these are used directly as listeners above.
+  enter = () => { this.hovered = true; this.stop() }
+  leave = () => { this.hovered = false; this.start() }
+  focusIn = () => { this.focused = true; this.stop() }
+  focusOut = ({ relatedTarget }) => {
+    if (this.element.contains(relatedTarget)) return
+    this.focused = false
+    this.start()
+  }
+
   start = () => {
-    if (this.paused || this.reducedMotion || document.hidden) return
+    if (this.paused || this.reducedMotion || document.hidden || this.hovered || this.focused) return
     ZONES.forEach((zone, i) => {
       if (this.timers.has(zone)) return
       if ((this.zonesValue[zone] || []).length < 2) return
