@@ -322,9 +322,9 @@ Follow `MAIN_PUBLICATION_AUTHORITY` in MASTER/constitution.yml for publication. 
 
 ## Operator-facing status style
 
-The operator reads status as dmesg records, not as tables or fenced blocks in chat: one prefixed record per line (`state0:`, `gate1:`, `cause0:`, `action0:`), cause before the recovery action, per `DMESG_TRANSCRIPT`. Bold the record prefix and the verdict word (`PASS`, `FAIL`, `INCONCLUSIVE`, `REFUSED`, `BLOCKED`); leave the rest plain, and keep whole commands, diffs and receipts unemphasised so they stay copyable.
+The operator reads status and reasoning as dmesg records, not as tables or fenced blocks in chat. One record per line, shaped like the reference collection at <https://github.com/xsa/openbsd-dmesgs>: `unit0: fact` for a property, `unit0 at parent0: fact` for an attachment, lowercase unit name, one space after the colon, no column alignment, no decorative separators. Number the records of one kind in sequence (`gate0:`, `gate1:`), give each record one fact, and put the cause before the recovery action. Intermediate reasoning is shown the same way (`think0:`, `cause0:`, `decide0:`), not as prose paragraphs.
 
-No ANSI colour: escape codes do not survive the chat renderer, so emphasis is bold only. Tables and fenced blocks stay in committed artifacts that need them; a chat reply does not.
+Bold the record prefix and the verdict word (`PASS`, `FAIL`, `INCONCLUSIVE`, `REFUSED`, `BLOCKED`); leave the rest plain, and keep commands, diffs and receipts unemphasised so they stay copyable. No ANSI colour: escape codes do not survive the chat renderer, so emphasis is bold only. Tables and fenced blocks stay in committed artifacts that need them; a chat reply does not.
 
 ## The model gate: `fix`, council, and perceptual critique
 
