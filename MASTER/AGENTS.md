@@ -320,6 +320,12 @@ Read [constitution.yml](constitution.yml), this file and relevant tree-local con
 
 Follow `MAIN_PUBLICATION_AUTHORITY` in MASTER/constitution.yml for publication. Use main only when authorized; PR-only agents use a dedicated PR branch. No unnecessary branches or worktrees. Keep source local unless explicitly authorized. Do not run /fix or heavy validation on vm23. Do not claim readiness until the real /fix MASTER, /fix RAILS and /fix OPENBSD paths have been exercised and verified. See .github/README.md for the recovery baseline and MASTER/TODO.md for the backlog.
 
+## Operator-facing status style
+
+The operator reads status as dmesg records, not as tables or fenced blocks in chat: one prefixed record per line (`state0:`, `gate1:`, `cause0:`, `action0:`), cause before the recovery action, per `DMESG_TRANSCRIPT`. Bold the record prefix and the verdict word (`PASS`, `FAIL`, `INCONCLUSIVE`, `REFUSED`, `BLOCKED`); leave the rest plain, and keep whole commands, diffs and receipts unemphasised so they stay copyable.
+
+No ANSI colour: escape codes do not survive the chat renderer, so emphasis is bold only. Tables and fenced blocks stay in committed artifacts that need them; a chat reply does not.
+
 ## The model gate: `fix`, council, and perceptual critique
 
 `bin/master fix` refuses to repair until a model passes a synthetic-repair admission test. Three routes satisfy it:
