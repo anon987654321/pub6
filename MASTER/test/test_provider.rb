@@ -13,6 +13,48 @@ class TestProvider < Minitest::Test
     Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: format, http: http)
   end
 
+  def ollama_provider(http)
+    Master::Provider.new(name: "ollama", model: "fixture", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai, http: http)
+  end
+
+  def ollama_reply(http, tools:)
+    Master::Provider.stub(:installed_local_models, ["fixture:latest"]) do
+      ollama_provider(http).chat(system: "S", history: [], tools: tools)
+    end
+  end
+
+  def test_ollama_recovers_tool_calls_embedded_in_content
+    read = { name: "read", description: "read", parameters: {} }
+    http = ->(*) do
+      { "choices" => [{ "message" => { "content" => JSON.generate(
+        { "name" => "read", "arguments" => { "path" => "a.rb" } }
+      ) } }] }
+    end
+    reply = ollama_reply(http, tools: [read])
+    assert_equal 1, reply.fetch(:calls).size
+    assert_equal "read", reply.fetch(:calls).first[:name]
+    assert_equal({ "path" => "a.rb" }, reply.fetch(:calls).first[:args])
+    assert_equal "", reply.fetch(:text)
+  end
+
+  def test_ollama_keeps_surrounding_text_around_recovered_tool_call
+    read = { name: "read", description: "read", parameters: {} }
+    content = "checking\n" + JSON.generate({ "name" => "read", "arguments" => { "path" => "a.rb" } }) + "\ndone"
+    http = ->(*) { { "choices" => [{ "message" => { "content" => content } }] } }
+    reply = ollama_reply(http, tools: [read])
+    assert_equal ["read"], reply.fetch(:calls).map { |call| call[:name] }
+    assert_equal "checking\ndone", reply.fetch(:text)
+  end
+
+  def test_ollama_strips_tool_json_only_when_no_tools_were_offered
+    content = "status: PASS\n" + JSON.generate({ "name" => "read", "arguments" => { "path" => "a.rb" } }) + "\nend"
+    http = ->(*) { { "choices" => [{ "message" => { "content" => content } }] } }
+    reply = ollama_reply(http, tools: [])
+    assert_equal [], reply.fetch(:calls)
+    assert_equal "status: PASS\nend", reply.fetch(:text)
+  end
+
   def test_free_policy_disables_paid_provider_construction_and_ollama_discovery
     %w[MASTER_FREE_MODEL MASTER_FIX_FREE_ONLY].each do |marker|
       env = { marker => "1", "MASTER_AUTO_INSTALL_MODELS" => "1",

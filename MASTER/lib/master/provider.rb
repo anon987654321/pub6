@@ -5,6 +5,8 @@ require "json"
 require "uri"
 require "digest"
 require "openssl"
+require "securerandom"
+require "set"
 require "timeout"
 require "fileutils"
 require "tempfile"
@@ -424,7 +426,7 @@ module Master
         body = openai_body(system, history, tools)
         preflight_context(body) if @gateway_reserve
         data = @http.call("#{@base}#{OPENAI_PATH}", body, openai_headers)
-        reply = parse_openai(data)
+        reply = parse_openai(data, tools)
       end
       log_usage(data["usage"])
       reply
@@ -526,7 +528,7 @@ module Master
       end]
     end
 
-    def parse_openai(data)
+    def parse_openai(data, tools = [])
       choice = data.fetch("choices").first
       if %w[length content_filter].include?(choice["finish_reason"])
         raise Error, "provider stopped before completing its reply: #{choice["finish_reason"]}"
@@ -536,7 +538,32 @@ module Master
         fn = c.fetch("function")
         { id: c["id"], name: fn["name"], args: arguments(fn["arguments"]) }
       end
-      { text: message["content"].to_s, calls: calls }
+      content = message["content"].to_s
+      # Ollama's OpenAI-compatible endpoint returns tool calls in `content`
+      # as JSON strings when `tool_calls` is absent. Recover them only when
+      # tools were actually offered; a model must not fabricate calls for
+      # tools that were not provided. When no tools are offered, strip
+      # tool-like JSON lines from content so any actual text (e.g. "status:
+      # PASS") survives as the reply text.
+      if @name == "ollama" && message["content"].is_a?(String)
+        if calls.empty? && !tools.empty?
+          offered = tools.map { |t| t[:name] }.to_set
+          content = content.each_line.map(&:strip).reject(&:empty?).map do |line|
+            parsed = JSON.parse(line) rescue nil
+            next line unless parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["arguments"]
+            next line unless offered.include?(parsed["name"])
+
+            calls << { id: SecureRandom.hex(8), name: parsed["name"], args: arguments(parsed["arguments"]) }
+            nil
+          end.compact.join("\n")
+        elsif calls.empty? && tools.empty?
+          content = content.each_line.map(&:strip).reject(&:empty?).reject do |line|
+            parsed = JSON.parse(line) rescue nil
+            parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["arguments"]
+          end.join("\n")
+        end
+      end
+      { text: content, calls: calls }
     end
 
     private
