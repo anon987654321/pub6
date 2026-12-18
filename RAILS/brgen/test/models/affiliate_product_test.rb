@@ -134,5 +134,7 @@ class AffiliateProductTest < ActiveSupport::TestCase
 
     assert_equal first, Shared::AffiliateProduct.where(placeholder: true).count, "re-seeding must upsert, not duplicate"
     assert_equal 0, Shared::AffiliateProduct.real.count, "placeholders must never count as real inventory"
+    assert Shared::AffiliateProduct.where(placeholder: true).where.not(image_url: [ nil, "" ]).exists?,
+           "the demo catalogue needs STUDIO-rendered images"
   end
 end

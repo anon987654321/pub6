@@ -2,6 +2,11 @@
 
 # Production: credible demo capsule only. Dev/test: Faker flood for local work.
 
+if defined?(Shared::AffiliateProduct) && Shared::AffiliateProduct.table_exists? && !Shared::Tradedoubler.configured?
+  placed = Shared::AffiliatePlaceholders.seed!
+  puts "Affiliate: #{placed} placeholder product(s) (TRADEDOUBLER_TOKEN unset - flagged placeholder: true)"
+end
+
 if Rails.env.production?
   Amber::AmberDemoSeeder.new.seed!
   puts "ok demo items=#{Amber::DemoWardrobe.items.count} outfits=#{Amber::DemoWardrobe.outfits.count}"

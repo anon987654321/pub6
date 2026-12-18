@@ -73,6 +73,22 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
     assert_select "#amber-home-posts-list .affiliate_feed_post_ad", text: I18n.t("affiliate.ad_label")
   end
 
+  # Without TradeDoubler approval the tracked catalogue is empty, so the feed
+  # falls back to the STUDIO-rendered demo products. They must stay labelled.
+  def test_placeholder_catalogue_fills_the_feed_without_tracked_inventory
+    Shared::AffiliatePlaceholders.seed!
+    seed_posts(FEED_EVERY + 1)
+
+    Rails.env.stub(:production?, true) do
+      get feed_posts_url
+    end
+
+    assert_response :success
+    assert_select "aside.affiliate_feed_unit--post .affiliate_feed_post_media img"
+    assert_select "aside.affiliate_feed_unit--post .affiliate_feed_placeholder",
+                  text: I18n.t("affiliate.placeholder_notice")
+  end
+
   def test_the_bands_strings_resolve_rather_than_reporting_missing
     seed_products(4)
     seed_posts(FEED_EVERY + 1)

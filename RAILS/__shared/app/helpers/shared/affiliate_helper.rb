@@ -32,6 +32,7 @@ module Shared
         else
           Shared::Affiliate.stored_deals(category:, limit:)
         end
+        deals = affiliate_placeholder_deals(category:, limit:) if deals.empty?
         deals.uniq(&:click_url)
       end
     end
@@ -48,6 +49,23 @@ module Shared
 
     def affiliate_inventory_version
       @affiliate_inventory_version ||= Shared::AffiliateProduct.inventory_version
+    end
+
+    # Until TradeDoubler approves the publisher, the feed still needs
+    # something to render. These rows are flagged placeholder: true, so the
+    # unit labels them as examples rather than payable offers.
+    def affiliate_placeholder_deals(category: nil, limit: 8)
+      return [] unless Shared::AffiliateProduct.table_exists?
+
+      Shared::AffiliateProduct.sellable
+        .where(placeholder: true)
+        .for_market(Shared::Affiliate.market)
+        .for_category(category)
+        .order(last_seen_at: :desc, external_id: :asc)
+        .limit(limit)
+        .map { |product| Shared::Affiliate.to_deal(product) }
+    rescue ActiveRecord::StatementInvalid
+      []
     end
 
     def affiliate_deals_digest(deals)

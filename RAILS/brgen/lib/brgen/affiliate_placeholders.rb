@@ -65,7 +65,7 @@ module Brgen
     def seed!(market: "NO")
       return 0 unless Shared::AffiliateProduct.table_exists?
 
-      PRODUCTS.count do |row|
+      seeded = PRODUCTS.count do |row|
         Shared::AffiliateProduct.upsert_from_feed!(
           source: SOURCE,
           external_id: row[:external_id],
@@ -83,6 +83,7 @@ module Brgen
         )
         true
       end
+      seeded + Shared::AffiliatePlaceholders.seed!(market:)
     end
   end
 end
