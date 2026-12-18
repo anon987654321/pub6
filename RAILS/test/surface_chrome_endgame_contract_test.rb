@@ -54,8 +54,13 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
   def test_endgame_file_has_no_shadow_or_important_vetoes
     source = %w[_surface_chrome_endgame.scss _surface_chrome_minimal.scss]
              .map { |name| source("__shared/app/assets/stylesheets/#{name}") }.join("\n")
-    # Resetting to none is how the endpoint flattens earlier chrome; any other value is a shadow.
-    refute_match(/box-shadow:(?!\s*none\b)/, source)
+    # Resetting to none is how the endpoint flattens earlier chrome; any other
+    # value is a shadow. One exception, and it is a state rather than chrome:
+    # the rejected-field ring is drawn inside the field's own box, so it needs
+    # no border to exist and cannot replace the focus ring the way a second
+    # outline would.
+    shadows = source.scan(/box-shadow:\s*([^;]+);/).flatten.map(&:strip).reject { |value| value == "none" }
+    assert_equal [ "inset 0 0 0 2px var(--danger)" ], shadows.uniq
     refute_includes source, "!important"
   end
 end

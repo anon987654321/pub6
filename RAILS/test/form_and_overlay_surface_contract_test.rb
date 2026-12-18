@@ -9,6 +9,7 @@ class FormAndOverlaySurfaceContractTest < Minitest::Test
     components/_overlays.scss
     components/_fields.scss
   ].map { |path| File.read(File.join(ROOT, "__shared/app/assets/stylesheets", path)) }.join("\n")
+  CHROME = File.read(File.join(ROOT, "__shared/app/assets/stylesheets/_surface_chrome_minimal.scss"))
   HOOK = File.read(File.expand_path("../../.githooks/pre-push", __dir__))
 
   def test_text_controls_have_a_shared_surface_and_focus_state
@@ -19,7 +20,10 @@ class FormAndOverlaySurfaceContractTest < Minitest::Test
     # Fields pair a persistent boundary with the shared keyboard focus ring.
     field = field_block
     assert_match(/&:focus-visible \{[^}]*outline: var\(--focus-ring\);/, field)
-    assert_includes field, "&:user-invalid"
+    # The rejected-field state is declared in the chrome layer, which owns the
+    # surface those rules draw on; declared in the component it never rendered.
+    assert_includes CHROME, ':is([aria-invalid="true"], :user-invalid)'
+    assert_includes CHROME, "box-shadow: inset 0 0 0 2px var(--danger)"
   end
 
   # The shared text-field rule, from `):not(.button) {` to its matching brace.

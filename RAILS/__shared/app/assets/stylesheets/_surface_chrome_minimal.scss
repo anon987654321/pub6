@@ -72,6 +72,20 @@
     outline-offset: 2px;
   }
 
+  /* The rejected-field state belongs to the layer that owns the surface.
+     components/_forms.scss wrote it as a danger border-colour and a tinted
+     background; both were cancelled here — this rule outranks that one and
+     sets border: 0 and background-color: var(--surface) — so a field with an
+     error and focus, the one being corrected, showed nothing at all. An inset
+     ring is a second shape as well as a colour, needs no border to exist, and
+     sits inside the focus ring instead of replacing it. */
+  body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
+    select, textarea
+  ):is([aria-invalid="true"], :user-invalid) {
+    box-shadow: inset 0 0 0 2px var(--danger);
+  }
+
   body .search :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
     select, textarea

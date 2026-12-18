@@ -44,16 +44,10 @@ form :is(
     cursor: not-allowed;
   }
 
-  &[aria-invalid="true"],
-  &:user-invalid {
-    border-color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-
-    &:not(:focus-visible) {
-      outline: 2px solid var(--danger);
-      outline-offset: 1px;
-    }
-  }
+  /* The rejected-field state is declared in _surface_chrome_minimal, next to
+     the surface it changes. That layer loads later and outranks this one, so
+     the danger border-colour and tint written here were cancelled on every
+     field and a focused invalid field rendered no state at all. */
 }
 
 form :is(input[type="file"], input[type="range"], input[type="color"]) {

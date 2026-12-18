@@ -16,8 +16,11 @@ class ChromeAuditFlatContractTest < Minitest::Test
              .map { |path| read("__shared/app/assets/stylesheets/#{path}") }.join("\n")
     assert_includes source, "border: 0;"
     assert_includes source, "outline: var(--focus-ring);"
-    assert_includes source, "outline: 2px solid var(--danger);"
-    assert_includes source, "color-mix(in srgb, var(--danger) 8%, var(--surface))"
+    # The rejected-field state moved to the layer that owns the field surface:
+    # a danger border-colour and a tint declared in the component are cancelled
+    # by that layer, so the state is an inset ring where the surface is set.
+    assert_includes read("__shared/app/assets/stylesheets/_surface_chrome_minimal.scss"),
+                    "box-shadow: inset 0 0 0 2px var(--danger);"
   end
 
   def test_auth_and_promo_surfaces_do_not_reintroduce_container_borders
