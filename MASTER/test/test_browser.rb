@@ -23,7 +23,7 @@ class TestBrowser < Minitest::Test
     response
   end
 
-  def browse(args, responses: [], env: {})
+  def browse(args, responses: [], env: {}, parser: nil)
     request = lambda do |uri, outgoing, **limits|
       @seen << uri.to_s
       assert_equal "GET", outgoing.method
@@ -32,7 +32,32 @@ class TestBrowser < Minitest::Test
       assert_operator limits.fetch(:max_bytes), :<=, 1_000_000
       responses.shift || flunk("unexpected request")
     end
-    Master::Browser.new(env: env, io: @io, ledger: @ledger, request: request).run(args)
+    Master::Browser.new(env: env, io: @io, ledger: @ledger, request: request, parser: parser).run(args)
+  end
+
+  # A libxml2 older than Nokogiri's build rejects the CSS translation it emits.
+  class RejectingParser
+    class Document
+      def xpath(*)
+        Nokogiri::XML::NodeSet.new(Nokogiri::HTML5.parse("<p></p>"))
+      end
+
+      def css(*)
+        raise Nokogiri::XML::XPath::SyntaxError, "Invalid expression"
+      end
+    end
+
+    def parse(*, **)
+      Document.new
+    end
+  end
+
+  def test_parser_that_cannot_translate_selectors_is_not_blamed_on_the_selector
+    require_parser
+    result = browse(["https://example.org/", "--select", "main"],
+                    responses: [html("<main>x</main>")], parser: RejectingParser.new)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "libxml2"
   end
 
   def require_parser

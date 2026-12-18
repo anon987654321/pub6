@@ -15,9 +15,11 @@ module Master
     MAX_REDIRECTS = 5
     MAX_BYTES = 1_000_000
     Denied = Class.new(StandardError)
+    ParserFault = Class.new(StandardError)
 
-    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Outbound::SsrfGuard.method(:request), runner: ProcessRunner)
-      @env, @io, @ledger, @request, @runner = env, io, ledger, request, runner
+    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Outbound::SsrfGuard.method(:request),
+                   runner: ProcessRunner, parser: nil)
+      @env, @io, @ledger, @request, @runner, @parser = env, io, ledger, request, runner, parser
     end
 
     def run(args)
@@ -32,6 +34,8 @@ module Master
       outcome(pages, replay)
     rescue Denied, BrowserReplay::Denied, URI::Error, ArgumentError => e
       refused(pages, e)
+    rescue ParserFault => e
+      result("INCONCLUSIVE", e.message)
     rescue LoadError
       result("INCONCLUSIVE", "local HTML parser or replay dependency unavailable; no page evidence")
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Outbound::SsrfGuard::ResponseTooLarge => e
@@ -181,8 +185,10 @@ module Master
 
     def extract(uri, response, selector, next_selector, rendered: nil)
       body = response.body
-      document = Nokogiri::HTML5.parse(rendered ? rendered.fetch(:html) : body, nil, rendered ? "UTF-8" : response.type_params["charset"])
-      document.css("script, style, template, noscript").remove
+      document = (@parser || Nokogiri::HTML5).parse(rendered ? rendered.fetch(:html) : body, nil,
+        rendered ? "UTF-8" : response.type_params["charset"])
+      document.xpath(".//*[local-name()='script' or local-name()='style' or local-name()='template' " \
+                     "or local-name()='noscript']").remove
       matches = document.css(selector).map { |node| node.text.gsub(/\s+/, " ").strip }
       evidence = { url: uri.to_s, retrieved_at: Time.now.utc.iso8601,
                    sha256: Digest::SHA256.hexdigest(body), title: document.at_css("title")&.text,
@@ -196,8 +202,15 @@ module Master
       raise IOError, "extracted evidence exceeds byte budget; narrow the selector or page" if JSON.generate(evidence).bytesize > MAX_BYTES
 
       [evidence, following]
-    rescue Nokogiri::CSS::SyntaxError, Nokogiri::XML::XPath::SyntaxError
+    rescue Nokogiri::CSS::SyntaxError
       raise Denied, "invalid CSS selector"
+    rescue Nokogiri::XML::XPath::SyntaxError
+      # Nokogiri translates CSS through whichever libxml2 the process loaded.
+      # A build older than the one Nokogiri compiled against rejects that
+      # translation, so the selector is sound and the parser is not.
+      raise ParserFault, "HTML parser cannot translate CSS selectors: libxml2 " \
+        "#{Nokogiri::VERSION_INFO.dig("libxml", "loaded")} loaded, " \
+        "#{Nokogiri::VERSION_INFO.dig("libxml", "compiled")} expected"
     end
 
     def links(document, uri)
