@@ -265,7 +265,23 @@ module Master
     Law.matching(text, pattern, "debug output left in source")
   end
 
-  Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*"]) do |text|
+  # The Rails products default to Norwegian, so their templates are Norwegian
+  # copy: the text a reader sees and the string literals ERB prints. Comments
+  # and code are blanked, keeping line numbers.
+  norwegian_template = %r{(\A|/)RAILS/(?!master/)[^/]+/}
+  literal = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
+  erb_copy = lambda do |text|
+    blank = ->(span) { span.gsub(/[^\n]/, " ") }
+    text.gsub(/<%#.*?%>|<!--.*?-->|<(script|style)\b[^>]*>.*?<\/\1\s*>/mi) { blank.(Regexp.last_match[0]) }
+        .gsub(/<%.*?%>/m) { |tag| tag.gsub(/#{literal}|[^\n]/) { |piece| piece.size > 1 ? piece : " " } }
+  end
+
+  Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*", "*.erb"]) do |text, path|
+    if path.to_s.end_with?(".erb")
+      next [] unless norwegian_template.match?(path.to_s)
+
+      text = erb_copy.(text)
+    end
     Law.matching(text, /—/, "em dash in Norwegian copy; use a spaced en dash")
   end
 

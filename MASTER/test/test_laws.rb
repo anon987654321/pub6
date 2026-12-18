@@ -284,4 +284,22 @@ class TestLaws < Minitest::Test
       assert_empty scan.findings
     end
   end
+
+  def test_norwegian_em_dash_reads_template_copy_not_template_comments
+    law = Master::Law::REGISTRY.fetch("norwegian_em_dash")
+    view = "RAILS/brgen/app/views/x/show.html.erb"
+    {
+      "<p>Byen — her</p>\n" => 1,
+      %(<%= tag.h1 "\#{title} — \#{city}" %>\n) => 1,
+      %(<%= f.select :x, opts, include_blank: '—' %>\n) => 1,
+      "<%# Fleet row — brgen and amber %>\n" => 0,
+      "<!-- layout — note -->\n" => 0,
+      "<% total = 1 # sum — shown below %>\n" => 0,
+      "<p>Byen – her</p>\n" => 0
+    }.each do |source, count|
+      assert_equal count, law.check(view, source).size, source
+    end
+    assert_equal [3], law.check(view, "<%# a\n—b %>\n<p>—</p>\n").map(&:line)
+    assert_empty law.check("RAILS/master/app/views/face/index.html.erb", "<p>MASTER — face</p>\n")
+  end
 end
