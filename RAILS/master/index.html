@@ -12,11 +12,7 @@
 <style>
   * { box-sizing: border-box; }
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
-  /* The palette, named once. Ground and ink are the renderer's own values —
-     particles.js clears to #080808 and draws in 235-grey — the muted ink is
-     the comment colour below, the hairline is that ink at rest, and the red
-     is the shared-chrome color_danger from __shared/design_tokens.yml. */
-  :root { --bg: #080808; --text: #ebebeb; --text-secondary: #8f8f8f; --border: rgba(143, 143, 143, .35); --danger: #d1594a; color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
+  :root { color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: var(--text); text-rendering: optimizeLegibility; }
