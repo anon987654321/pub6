@@ -46,12 +46,17 @@
     <%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
     <button type="button" class="button button_ghost" data-action="click->media-picker#trigger"><%= t("items.choose_or_drop") %></button>
     <%# The gallery picker stays; this asks a phone for its rear camera instead.
-        No name: media-picker adds each photo to the gallery input, which uploads. %>
-    <input type="file" id="item_photo_camera" accept="image/*" capture="environment" hidden
+        No name: media-picker adds each photo to the gallery input, which uploads.
+        multiple, because a burst arrives as a set: media-picker#capture takes
+        every frame the camera returns and WardrobeMediaJob grades each one. %>
+    <input type="file" id="item_photo_camera" accept="image/*" capture="environment" multiple hidden
            aria-label="<%= t("items.take_photo") %>"
            data-media-picker-target="camera" data-action="change->media-picker#capture">
-    <%= tag.button t("items.take_photo"), type: "button", class: "button button_ghost",
-                                          data: { action: "click->media-picker#takePhoto" } %>
+    <%= tag.button type: "button", class: "media_picker_camera",
+                   data: { action: "click->media-picker#takePhoto" } do %>
+      <%= icon :camera, size: 20 %>
+      <span><%= t("items.take_photo") %></span>
+    <% end %>
     <div class="media_picker_preview" data-media-picker-target="preview"></div>
     <p><%= t("items.photo_processing_html") %></p>
   </div>

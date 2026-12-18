@@ -1332,9 +1332,38 @@
   }
 
   .media_picker {
+    position: relative;
     border: 1px dashed var(--border, var(--color-border));
     border-radius: var(--radius-small);
     padding: 1rem;
+    /* Room for the camera, which sits over the picker's bottom-right corner. */
+    padding-block-end: calc(var(--tap-min) + var(--space-4));
+  }
+
+  /* Taking a photo is one thumb reach from the photos themselves, so the
+     camera sits in the picker's corner rather than in the row of controls
+     above the preview. */
+  .media_picker_camera {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--tap-min);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--text);
+    color: var(--bg);
+    font: inherit;
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+
+  .media_picker_camera:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
   }
 
   .media_picker.is_dragging {
