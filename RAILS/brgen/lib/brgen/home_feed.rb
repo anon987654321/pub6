@@ -2,10 +2,9 @@
 
 module Brgen
   module HomeFeed
-    # The sketch places the first sponsored unit after the second post: visible
-    # enough to establish the commerce layer without turning the feed into an ad
-    # rail. Keep the cadence local to Brgen; Amber keeps its own shared rhythm.
-    AFFILIATE_EVERY = 2
+    # One cadence for Brgen and amber, owned by Shared::FeedSlots. The first
+    # unit follows the third post; every third post after that may carry one.
+    AFFILIATE_EVERY = Shared::FeedSlots::CADENCE
     PROMOTION_EVERY = AFFILIATE_EVERY * 3
     VERTICAL_PROMOTIONS = %i[
       radio
@@ -18,10 +17,10 @@ module Brgen
       ai
     ].freeze
 
-    # A track from Radio Brgen sits at the odd positions 5, 15, 25…, where no
-    # sponsored unit or vertical promotion goes, and the choice turns with the
-    # day so the front page plays something new.
-    RADIO_EVERY = 10
+    # A track from Radio Brgen sits at 5, 20, 35…, where neither the affiliate
+    # cadence (3, 6, 9…) nor the promotion (9, 18, 27…) lands, and the choice
+    # turns with the day so the front page plays something new.
+    RADIO_EVERY = 15
     RADIO_AT = 5
 
     module_function
@@ -89,6 +88,10 @@ module Brgen
 
     def ranked?(sort:)
       sort.to_s == "hot"
+    end
+
+    def affiliate_position?(position:, last_position:, has_next_page: false)
+      Shared::FeedSlots.affiliate_position?(position:, last_position:, has_next_page:)
     end
 
     def promotion_slot?(position)

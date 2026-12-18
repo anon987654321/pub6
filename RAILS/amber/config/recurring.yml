@@ -13,6 +13,12 @@ production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
+  # Amber has no importer of its own; it reads the snapshot brgen exports.
+  # This is how an empty or stale snapshot stops being silent.
+  affiliate_catalog_health:
+    class: Shared::AffiliateHealthJob
+    queue: bulk
+    schedule: every day at 3:45am
   declutter_hygiene:
     class: DeclutterHygieneJob
     queue: default

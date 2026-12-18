@@ -7,10 +7,12 @@
 <%= turbo_frame_tag "outfits", target: "_top" do %>
 <%# Same cadence and the same grid caveat as the wardrobe — see
     items/_live_search_results. %>
+<% last_position = (@pagy.page - 1) * @pagy.limit + @outfits.size %>
+<% has_next_page = @pagy.next.present? %>
 <div class="item_grid item_grid__wardrobe" id="wardrobe-outfits">
   <% @outfits.each.with_index((@pagy.page - 1) * @pagy.limit + 1) do |outfit, slot| %>
     <%= render outfit %>
-    <% if (slot % Shared::AffiliateHelper::FEED_EVERY).zero? && (@pagy.next || outfit != @outfits.last) %>
+    <% if Shared::FeedSlots.affiliate_position?(position: slot, last_position:, has_next_page:) %>
       <%= render "shared/affiliate_feed_unit", category: "fashion", in_grid: true %>
     <% end %>
   <% end %>

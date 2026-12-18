@@ -1,19 +1,38 @@
+<% requested_layout = local_assigns[:layout].to_s.presence %>
 <% brgen_surface = local_assigns[:surface].to_s == "brgen" %>
-<% post_feed = local_assigns[:post_feed] == true %>
-<% gallery_id = local_assigns[:gallery_id].presence if brgen_surface && !post_feed %>
+<% post_feed = requested_layout == "post" || (requested_layout.blank? && local_assigns[:post_feed] == true) %>
+<% collage = requested_layout == "collage" || (requested_layout.blank? && brgen_surface && !post_feed) %>
+<% gallery_id = local_assigns[:gallery_id].presence if collage %>
 <%# Product grids keep the catalogue and Brgen collage. Post feeds choose one
     fresh offer per sponsored slot from the same inventory and tracking path. %>
 <% band = local_assigns[:band].to_i %>
-<% deals = local_assigns.fetch(:deals) { affiliate_deals_for(category: local_assigns[:category], limit: (brgen_surface || post_feed) ? 24 : 8) } %>
+<% deals = local_assigns.fetch(:deals) { affiliate_deals_for(category: local_assigns[:category], limit: (brgen_surface || post_feed || collage) ? 24 : 8) } %>
 <% visible_deals = deals.select { |deal| affiliate_product_content_allowed?(deal) || deal.respond_to?(:source) && deal.source.to_s == "amazon" } %>
-<% visible_deals = visible_deals.rotate(band * 6).first(6) if brgen_surface && !post_feed && !gallery_id %>
+<% visible_deals = visible_deals.rotate(band * 6).first(6) if collage && !gallery_id %>
 <% visible_deals = visible_deals.rotate([local_assigns[:position].to_i - 1, 0].max).first(1) if post_feed && visible_deals.any? %>
 <% route = "#{params[:controller]}##{params[:action]}" %>
 <% click_epi = Shared::LinkConverter.request_epi(route: route, surface: local_assigns[:surface]) %>
 <% visible_deals = visible_deals.map { |deal| deal.source == "tradedoubler" && Shared::Tradedoubler.tracking_url?(deal.click_url) ? deal.with(click_url: Shared::LinkConverter.append_epi(deal.click_url, epi: click_epi)) : deal } %>
 <% if visible_deals.any? %>
+  <% cache_key = [
+    "affiliate_feed_unit",
+    affiliate_inventory_version,
+    I18n.locale,
+    request.host,
+    local_assigns[:surface],
+    local_assigns[:category],
+    post_feed,
+    collage,
+    local_assigns[:position],
+    local_assigns[:band],
+    local_assigns[:in_grid],
+    gallery_id,
+    click_epi,
+    affiliate_deals_digest(visible_deals)
+  ] %>
+  <% cache_if Rails.env.production?, cache_key do %>
   <% unit_classes = ["affiliate_feed_unit",
-                     ("affiliate_feed_unit--brgen affiliate_feed_unit--collage" if brgen_surface && !post_feed),
+                     ("affiliate_feed_unit--brgen affiliate_feed_unit--collage" if collage),
                      ("affiliate_feed_unit--post" if post_feed),
                      ("affiliate_feed_unit--in_grid" if local_assigns[:in_grid]),
                      ("affiliate_feed_unit--gallery" if gallery_id),
@@ -27,7 +46,7 @@
                   end %>
   <aside class="<%= unit_classes %>"
          aria-label="<%= unit_label %>"
-         <% if brgen_surface && !post_feed %>
+         <% if collage %>
          data-controller="parallax-tilt"
          data-parallax-tilt-drift-value="<%= brgen_surface %>"
          data-action="pointermove->parallax-tilt#move pointerleave->parallax-tilt#leave"
@@ -119,7 +138,7 @@
         <p class="affiliate_gallery_wordmark"><%= local_assigns.fetch(:gallery_title) %></p>
         <%= link_to t("affiliate.view_selection"), "##{gallery_id}", class: "affiliate_gallery_enter" %>
       </div>
-    <% elsif brgen_surface %>
+    <% elsif collage %>
         <%# The pen's three lines frame the collage without obscuring the links. %>
         <div class="affiliate_feed_campaign" aria-hidden="true">
         <% %w[buy_now be_happy feel_good].each_with_index do |line, slot| %>
@@ -143,7 +162,7 @@
            data-outbound-click-merchant-value="<%= deal.merchant.presence || affiliate_program_label(deal) %>"
            data-outbound-click-surface-value="<%= local_assigns[:surface].presence || "affiliate_feed" %>"
            data-outbound-click-epi-value="<%= click_epi %>"
-           <% if brgen_surface %>
+           <% if collage %>
            data-parallax-tilt-target="tile"
            data-parallax-tilt-depth="<%= affiliate_depths[index % affiliate_depths.length] %>"
            <% end %>>
@@ -178,4 +197,5 @@
 
     <%= render "shared/affiliate_disclosure" %>
   </aside>
+  <% end %>
 <% end %>

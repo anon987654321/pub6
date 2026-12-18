@@ -65,6 +65,12 @@ production:
     class: AffiliateImportJob
     queue: bulk
     schedule: every day at 3:15am
+  # An empty or stale catalogue renders no unit at all, which looks like a
+  # quiet news day rather than a failed import. This names the state.
+  affiliate_catalog_health:
+    class: Shared::AffiliateHealthJob
+    queue: bulk
+    schedule: every day at 3:45am
   # Weekly, and the one report that can tell "nobody clicked" from "tracking is
   # broken" — which a network dashboard reports as the same zero.
   partner_attribution_report:

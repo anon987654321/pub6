@@ -39,6 +39,7 @@ class AffiliateSnapshotTest < ActiveSupport::TestCase
       assert_equal "https://pdt.tradedoubler.com/click?a(12345)p(7)url(https%3A%2F%2Fexample.org)", row.click_url
       refute Shared::Tradedoubler.tracking_url?(row.click_url, site_id: "99999")
       refute row.placeholder
+      assert row.tracked, "a loaded snapshot row is already proven tracked"
       ENV["TRADEDOUBLER_SITE_ID"] = "99999"
       assert_raises(ArgumentError) { Shared::AffiliateSnapshot.load!(path) }
     end

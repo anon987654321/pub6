@@ -11,6 +11,9 @@
  <% if params[:view].to_s == "media" %>
    <%= render "home/media_add_card" %>
  <% end %>
+ <% last_position = (@pagy.page - 1) * @pagy.limit + @posts.size %>
+ <% has_next_page = @pagy&.next.present? %>
+ <% sponsored_deals = live_search_query.blank? && params[:view].to_s != "media" ? affiliate_pool_for(limit: [@posts.size + 6, 24].max) : [] %>
  <% @posts.each_with_index do |post, index| %>
    <% if params[:view].to_s == "media" %>
      <%= render "home/media_card", post: post, media_index: index %>
@@ -20,9 +23,9 @@
        <%= render "posts/post", post: post, priority: index.zero? %>
        <% if live_search_query.blank? && Brgen::HomeFeed.promotion_slot?(position) && (index + 1 < @posts.size || @pagy&.next) %>
          <%= render "home/vertical_promo_unit", promotion: Brgen::HomeFeed.promotion_for(position), position: %>
-       <% elsif live_search_query.blank? && (position % Brgen::HomeFeed::AFFILIATE_EVERY).zero? && (index + 1 < @posts.size || @pagy&.next) %>
-         <%= render "shared/affiliate_feed_unit", surface: "brgen", post_feed: true,
-                                                    position: %>
+       <% elsif live_search_query.blank? && Brgen::HomeFeed.affiliate_position?(position:, last_position:, has_next_page:) %>
+         <%= render "shared/affiliate_feed_unit", surface: "brgen", layout: :post,
+                                                    position:, deals: sponsored_deals %>
        <% elsif live_search_query.blank? && (index + 1 < @posts.size || @pagy&.next) &&
                 (track = Brgen::HomeFeed.radio_track_for(position)) %>
          <%= render "home/radio_unit", track:, position: %>

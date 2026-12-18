@@ -75,6 +75,23 @@ class AffiliateProductTest < ActiveSupport::TestCase
     refute_includes ids, "gone"
   end
 
+  test "tracked is derived from the click URL for TradeDoubler rows" do
+    tracked = build_product(external_id: "tracked", click_url: "https://pdt.tradedoubler.com/click?a(1)")
+    tracked.save!
+    assert tracked.tracked?
+
+    fake = build_product(external_id: "fake", click_url: "https://example.test/p")
+    fake.save!
+    refute fake.tracked?
+  end
+
+  test "inventory_version is a stable number for cache keys" do
+    assert_kind_of Integer, Shared::AffiliateProduct.inventory_version
+
+    build_product(external_id: "versioned").save!
+    assert_operator Shared::AffiliateProduct.inventory_version, :>, 0
+  end
+
   test "real excludes placeholder inventory" do
     build_product(external_id: "r", placeholder: false).save!
     build_product(external_id: "p", placeholder: true).save!

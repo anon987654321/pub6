@@ -19,15 +19,17 @@
 <% end %>
 
 <%= turbo_frame_tag "items", target: "_top" do %>
-<%# One band after every FEED_EVERY garments, never trailing the last — a band in
-    the final slot reads as the end of the wardrobe. in_grid because this is a
-    grid: the band spans the row rather than sitting in it as a tile.
-    The slot counts from the top of the wardrobe, not of the page, so the rhythm
-    does not restart on every scroll. %>
+<%# One band after every Shared::FeedSlots::CADENCE garments, never trailing
+    the last — a band in the final slot reads as the end of the wardrobe.
+    in_grid because this is a grid: the band spans the row rather than sitting
+    in it as a tile. The slot counts from the top of the wardrobe, not of the
+    page, so the rhythm does not restart on every scroll. %>
+<% last_position = (@pagy.page - 1) * @pagy.limit + @items.size %>
+<% has_next_page = @pagy.next.present? %>
 <div class="item_grid item_grid__wardrobe" id="wardrobe-items">
   <% @items.each.with_index((@pagy.page - 1) * @pagy.limit + 1) do |item, slot| %>
     <%= render item %>
-    <% if (slot % Shared::AffiliateHelper::FEED_EVERY).zero? && (@pagy.next || item != @items.last) %>
+    <% if Shared::FeedSlots.affiliate_position?(position: slot, last_position:, has_next_page:) %>
       <%= render "shared/affiliate_feed_unit", category: "fashion", in_grid: true %>
     <% end %>
   <% end %>

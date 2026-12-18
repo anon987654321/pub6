@@ -9,8 +9,15 @@ module Shared
   # Loading never contacts an affiliate network or changes the original freshness.
   module AffiliateSnapshot
     MAX_BYTES = 4 * 1024 * 1024
-    PRODUCTS = %w[external_id title description merchant program_id price_cents currency image_url click_url category in_stock last_seen_at].freeze
-    VOUCHERS = %w[external_id program_id program_name code title short_description description voucher_type_id track_url landing_url discount_amount percentage site_specific exclusive currency starts_at ends_at last_seen_at].freeze
+    PRODUCTS = %w[
+      external_id title description merchant program_id price_cents currency
+      image_url click_url category in_stock last_seen_at
+    ].freeze
+    VOUCHERS = %w[
+      external_id program_id program_name code title short_description description
+      voucher_type_id track_url landing_url discount_amount percentage
+      site_specific exclusive currency starts_at ends_at last_seen_at
+    ].freeze
     MAX_PRODUCTS = 500
     MAX_VOUCHERS = 100
 
@@ -54,7 +61,9 @@ module Shared
       raise ArgumentError, "snapshot missing or too large" if raw.nil? || raw.bytesize > MAX_BYTES
 
       payload = JSON.parse(raw)
-      raise ArgumentError, "snapshot publisher mismatch" unless payload.is_a?(Hash) && payload.slice(*metadata.keys) == metadata
+      unless payload.is_a?(Hash) && payload.slice(*metadata.keys) == metadata
+        raise ArgumentError, "snapshot publisher mismatch"
+      end
 
       products = checked_rows(payload.fetch("products"), PRODUCTS, MAX_PRODUCTS, "click_url")
       vouchers = checked_rows(payload.fetch("vouchers"), VOUCHERS, MAX_VOUCHERS, "track_url")
@@ -62,8 +71,15 @@ module Shared
 
       ApplicationRecord.transaction do
         {
-          products: upsert(AffiliateProduct, products.map { |row| row.merge("placeholder" => false) }, metadata),
-          vouchers: upsert(AffiliateVoucher, vouchers, metadata)
+          # The export refused every row whose click URL was not a tracked
+          # TradeDoubler URL, so loading the snapshot is the proof. Persist it
+          # rather than asking the read path to parse the same URLs again.
+          products: upsert(
+            AffiliateProduct,
+            products.map { |row| row.merge("placeholder" => false, "tracked" => true) },
+            metadata
+          ),
+          vouchers: upsert(AffiliateVoucher, vouchers, metadata),
         }
       end
     end
@@ -83,9 +99,10 @@ module Shared
 
       ids = []
       list.each do |row|
+        title_limit = link == "track_url" ? 120 : 300
         valid = row.is_a?(Hash) && row.keys.sort == fields.sort &&
           row["external_id"].is_a?(String) && row["external_id"].present? && row["external_id"].size <= 128 &&
-          row["title"].is_a?(String) && row["title"].present? && row["title"].size <= (link == "track_url" ? 120 : 300) &&
+          row["title"].is_a?(String) && row["title"].present? && row["title"].size <= title_limit &&
           row[link].is_a?(String) && row[link].size <= 2_000 &&
           Tradedoubler.tracking_url?(row[link], site_id: identity.fetch("site_id")) &&
           row["last_seen_at"].is_a?(String) && Time.iso8601(row["last_seen_at"]).between?(2.days.ago, Time.current)
@@ -105,16 +122,19 @@ module Shared
         return false unless row["in_stock"] == true
       else
         return false unless AffiliateVoucher::TYPES.key?(row["voucher_type_id"])
-        return false unless %w[percentage site_specific exclusive].all? { |key| [true, false, nil].include?(row[key]) }
+        boolean = [ true, false, nil ]
+        return false unless %w[percentage site_specific exclusive].all? { |key| boolean.include?(row[key]) }
       end
-      row.values.all? { |value| value.nil? || value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false }
+      row.values.all? do |value|
+        value.nil? || value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false
+      end
     end
 
     def upsert(model, rows, metadata)
       return 0 if rows.empty?
 
       existing = model.where(source: "tradedoubler", external_id: rows.map { |row| row.fetch("external_id") })
-                      .pluck(:external_id, :last_seen_at, :market).to_h { |id, seen, market| [ id, [seen, market] ] }
+                      .pluck(:external_id, :last_seen_at, :market).to_h { |id, seen, market| [ id, [ seen, market ] ] }
       market = metadata.fetch("market")
       records = rows.filter_map do |row|
         seen, old_market = existing[row.fetch("external_id")]

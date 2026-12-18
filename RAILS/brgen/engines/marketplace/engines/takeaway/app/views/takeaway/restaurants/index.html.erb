@@ -38,7 +38,7 @@
   <% wolt_program = Shared::AffiliateHelper::WOLT_NOR_PROGRAM %>
   <% if ENV["TRADEDOUBLER_WOLT_PRODUCTS_APPROVED"] == "1" %>
     <%= render "shared/affiliate_feed_unit", deals: affiliate_catalog_for(program_id: wolt_program, limit: 24),
-          title: t("affiliate.partner_offers"), surface: "takeaway_wolt" %>
+          title: t("affiliate.partner_offers"), surface: "takeaway_wolt", layout: :collage %>
   <% end %>
   <%= render "shared/affiliate_vouchers", vouchers: affiliate_catalog_vouchers(program_id: wolt_program),
         surface: "takeaway_wolt_voucher" %>

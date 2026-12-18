@@ -4,15 +4,15 @@ require "test_helper"
 
 class BrgenVerticalPromoTest < ActiveSupport::TestCase
   test "first-party promo replaces every third commercial slot" do
-    assert_not Brgen::HomeFeed.promotion_slot?(2)
-    assert_not Brgen::HomeFeed.promotion_slot?(4)
-    assert Brgen::HomeFeed.promotion_slot?(6)
-    assert_not Brgen::HomeFeed.promotion_slot?(8)
-    assert Brgen::HomeFeed.promotion_slot?(12)
+    assert_not Brgen::HomeFeed.promotion_slot?(3)
+    assert_not Brgen::HomeFeed.promotion_slot?(6)
+    assert Brgen::HomeFeed.promotion_slot?(9)
+    assert_not Brgen::HomeFeed.promotion_slot?(12)
+    assert Brgen::HomeFeed.promotion_slot?(18)
 
-    assert_equal :radio, Brgen::HomeFeed.promotion_for(6)
-    assert_equal :marketplace, Brgen::HomeFeed.promotion_for(12)
-    assert_equal :takeaway, Brgen::HomeFeed.promotion_for(18)
+    assert_equal :radio, Brgen::HomeFeed.promotion_for(9)
+    assert_equal :marketplace, Brgen::HomeFeed.promotion_for(18)
+    assert_equal :takeaway, Brgen::HomeFeed.promotion_for(27)
   end
 
   test "the feed uses the first-party promo seam" do

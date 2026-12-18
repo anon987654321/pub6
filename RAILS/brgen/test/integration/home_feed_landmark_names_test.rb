@@ -42,9 +42,9 @@ class HomeFeedLandmarkNamesTest < ActionDispatch::IntegrationTest
     assert native_ads.all? { |node| node.at_css(".affiliate_feed_post_header .affiliate_feed_post_ad") },
            "every native creative visibly identifies its Ad label"
     assert_equal labels.uniq, labels, "two units share a name: #{labels.tally.select { _2 > 1 }.keys.inspect}"
-    assert_includes labels, I18n.t("affiliate.feed_unit_label_after", position: 2, locale: :nb)
+    assert_includes labels, I18n.t("affiliate.feed_unit_label_after", position: 3, locale: :nb)
     assert_includes labels, I18n.t("home.radio_unit.label", position: 5, locale: :nb)
-    assert_includes labels, I18n.t("promo.aria_label", position: 6, locale: :nb)
+    assert_includes labels, I18n.t("promo.aria_label", position: 9, locale: :nb)
   end
   # The empty media wall drew its own copy of the list; it now shares the
   # posted wall, so a page carries one #home-feed and the wall keeps its name.

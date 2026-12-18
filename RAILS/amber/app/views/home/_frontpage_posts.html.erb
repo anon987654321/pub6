@@ -14,10 +14,13 @@
   </div>
   <%= render "shared/feed_compose" %>
   <ul class="feed_list post_card_list" id="amber-home-posts-list" role="list">
+    <% last_position = posts.size %>
+    <% sponsored_deals = affiliate_pool_for(category: "fashion", limit: [posts.size + 2, 6].max) %>
     <% posts.each_with_index do |post, index| %>
+      <% position = index + 1 %>
       <li><%= render "posts/post", post: post %></li>
-      <% if index == 1 && index + 1 < posts.size %>
-        <% sponsored = render("shared/affiliate_feed_unit", surface: "amber", category: "fashion", post_feed: true, position: index + 1) %>
+      <% if Shared::FeedSlots.affiliate_position?(position:, last_position:) %>
+        <% sponsored = render("shared/affiliate_feed_unit", surface: "amber", category: "fashion", layout: :post, position:, deals: sponsored_deals) %>
         <%= tag.li sponsored if sponsored.present? %>
       <% end %>
     <% end %>

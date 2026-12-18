@@ -18,7 +18,7 @@
 
 <% if params[:q].blank? %>
   <%= render "shared/affiliate_feed_unit", deals: affiliate_catalog_for(limit: 24),
-        title: t("affiliate.partner_offers"), surface: "brgen",
+        title: t("affiliate.partner_offers"), surface: "brgen", layout: :collage,
         gallery_id: "partner-selection",
         gallery_title: t("affiliate.city_centre", city: (Current.domain == "brgen.no" ? "brgen" : city_name.to_s.downcase)) %>
   <%= render "shared/affiliate_vouchers", vouchers: affiliate_catalog_vouchers %>

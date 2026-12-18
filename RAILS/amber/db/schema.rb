@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_10_090000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_18_090000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -114,9 +114,11 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_10_090000) do
     t.string "source", limit: 32, null: false
     t.string "title", limit: 300, null: false
     t.datetime "updated_at", null: false
+    t.boolean "tracked", default: false, null: false
     t.index ["last_seen_at"], name: "index_affiliate_products_on_last_seen_at"
     t.index ["market", "category", "last_seen_at"], name: "index_affiliate_products_on_market_category_freshness"
     t.index ["source", "external_id"], name: "index_affiliate_products_on_source_and_external_id", unique: true
+    t.index ["source", "tracked", "last_seen_at"], name: "index_affiliate_products_on_source_tracked_freshness"
   end
 
   create_table "affiliate_vouchers", force: :cascade do |t|

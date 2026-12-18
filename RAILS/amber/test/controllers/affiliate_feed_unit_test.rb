@@ -69,7 +69,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#amber-home-posts-list > li", count: 5
-    assert_select "#amber-home-posts-list > li:nth-child(3) aside.affiliate_feed_unit--post", count: 1
+    assert_select "#amber-home-posts-list > li:nth-child(4) aside.affiliate_feed_unit--post", count: 1
     assert_select "#amber-home-posts-list .affiliate_feed_post_ad", text: I18n.t("affiliate.ad_label")
   end
 
@@ -106,6 +106,20 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes response.body, "affiliate_feed_unit--post"
     assert_not_includes response.body, "affiliate_feed_grid"
+  end
+
+  # The old placement counted from the top of each page, so page two restarted
+  # the rhythm at its third post. The cadence belongs to the feed, not the page.
+  def test_the_band_cadence_continues_across_pages
+    seed_products(4)
+    seed_posts(30)
+
+    get feed_posts_url(page: 2)
+
+    assert_response :success
+    # Page two holds posts 26..30. The unit follows post 27, the second post
+    # on this page, so it is the third list item.
+    assert_select "ul.feed_list > li:nth-child(3) aside.affiliate_feed_unit--post", count: 1
   end
 
   # affiliate_honesty reads the partial's source; this reads the page a buyer

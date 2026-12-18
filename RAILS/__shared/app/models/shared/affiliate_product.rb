@@ -29,12 +29,24 @@ module Shared
     scope :in_stock, -> { where(in_stock: true) }
     scope :fresh, -> { where(last_seen_at: STALE_AFTER.ago..) }
     scope :real, -> { where(placeholder: false) }
+    scope :tracked, -> { where(tracked: true) }
     scope :for_market, ->(market) { where(market: [ market.to_s.upcase, nil ]) if market.present? }
     scope :for_category, ->(category) { where(category:) if category.present? }
     # Cheapest-first would reward junk; newest-first at least tracks the feed.
     scope :sellable, -> { in_stock.fresh.order(last_seen_at: :desc) }
 
+    # The importers and the snapshot already know whether a click URL is a
+    # TradeDoubler tracking URL. Record that once, instead of re-parsing every
+    # row on every render.
+    before_validation :derive_tracked, if: :derive_tracked?
+
     def stale? = last_seen_at.nil? || last_seen_at < STALE_AFTER.ago
+
+    # A coarse version for cache keys. It moves when any product is written,
+    # including an unchanged feed row whose last_seen_at was refreshed.
+    def self.inventory_version
+      maximum(:updated_at)&.to_i || 0
+    end
 
     def price
       return nil if price_cents.nil?
@@ -51,6 +63,18 @@ module Shared
       record.last_seen_at = Time.current
       record.save!
       record
+    end
+
+    private
+
+    def derive_tracked?
+      source.to_s == "tradedoubler" && (new_record? || click_url_changed? || source_changed?)
+    end
+
+    def derive_tracked
+      self.tracked = Shared::Tradedoubler.tracking_url?(
+        click_url, site_id: Shared::Tradedoubler.publisher_site_id
+      )
     end
   end
 end

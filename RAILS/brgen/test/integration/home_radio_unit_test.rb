@@ -28,11 +28,11 @@ class HomeRadioUnitTest < ActionDispatch::IntegrationTest
     assert_select "aside.radio_unit figure.link_embed button.link_embed_play[data-media-exclusive-src-param]"
   end
 
-  test "the slots are the odd places no sponsored unit uses, and the track turns with the day" do
+  test "the slots are the places no sponsored unit uses, and the track turns with the day" do
     assert Brgen::HomeFeed.radio_slot?(5)
-    assert Brgen::HomeFeed.radio_slot?(15)
+    assert Brgen::HomeFeed.radio_slot?(20)
+    refute Brgen::HomeFeed.radio_slot?(15)
     refute Brgen::HomeFeed.radio_slot?(6)
-    refute Brgen::HomeFeed.radio_slot?(4)
 
     monday = Brgen::HomeFeed.radio_track_for(5, day: Date.new(2026, 11, 2))
     tuesday = Brgen::HomeFeed.radio_track_for(5, day: Date.new(2026, 11, 3))
