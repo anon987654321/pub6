@@ -330,6 +330,19 @@ class TestPerception < Minitest::Test
     end
   end
 
+  def test_editorial_review_is_scoped_to_documents
+    view = perception
+    %w[BIZ/letter.html STUDIO/demo.html].each do |page|
+      view.send(:critique, "fixture", page, [390, 844])
+    end
+    letter, demo = @model.requests.map { |request| request.fetch(:history).first.fetch(:text) }
+    ["Judicial typographer", "Magazine art director", "Swiss designer", "Book designer",
+     "Japanese minimalist"].each do |lens|
+      assert_includes letter, lens
+      refute_includes demo, lens
+    end
+  end
+
   def test_document_checks_cannot_hide_missing_evidence_or_visible_defects
     view = perception
     checks = %w[hierarchy spacing legibility restraint].to_h { |key| [key, "PASS"] }

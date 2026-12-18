@@ -69,7 +69,16 @@ module Master
         Record its path, digest and reasons for differences. Never send private references
         to reviewers without authority. Reproduce rejected patterns with synthetic text
         in existing regression tests, never with identifiable case material.
-      - For formal letters, tighten language first. Remove repetition and emotional
+      - Before styling formal letters, record the speaker's authority, reader, purpose,
+        requested action and reading sequence. Put the message ahead of metadata.
+        Apply presidential correspondence editing for composure without imitating office.
+        As evidence editor trace claims to sources and preserve uncertainty. As Norwegian
+        language editor apply plain language to Norwegian copy. For police prioritise
+        chronology and evidence. For employers lead with the complaint, immediate
+        safeguards and response deadline. Preserve only authentic supplied signatures.
+        As print production specialist verify actual fonts, margins, breaks, clipping
+        and signature placement on every printed page. Report unavailable evidence.
+        For formal letters, tighten language first. Remove repetition and emotional
         overstatement. Preserve evidence, uncertainty, deadlines and concrete requests.
         For substantial redesign compare identical approved wording against a plain-text
         baseline. Proof these six directions side by side, blind before revealing names:
@@ -79,6 +88,10 @@ module Master
         Tea (Bembo, asymmetric margins). Include direct correction, subtraction and reuse
         in the comparison. Respect required templates and access needs. Use available
         licensed fonts only. Record substitutions and never credit an unrendered face.
+        For Judicial try Century Schoolbook regular throughout at 11.5/15.5 pt on A4,
+        margins 32 mm top, 34 mm sides, 38 mm bottom, black on white. Keep the subject
+        at body size, indent subsequent paragraphs 1em without gaps, omit decoration.
+        Compare before adopting. These are trials, subordinate to required formats.
         Start Absolute with one regular face, weight and size at 12/16 pt, black on white,
         one left axis, no display enlargement, bold, italics, rules or ornaments. Start
         flush, then indent 1em without paragraph gaps. Try generous margins and 60–66

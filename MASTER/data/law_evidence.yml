@@ -444,10 +444,10 @@ REFERENCE_FIDELITY:
   criterion: "Inspect applicable operator specimens, including BIZ/__templates for correspondence."
 AUTHORITATIVE_CORRESPONDENCE:
   types: [semantic, perceptual]
-  criterion: "Use precise facts and concrete requests."
+  criterion: "Check each material claim against its source. Distinguish observations from allegations. Verify authorship, requests and deadlines. Flag coercion or borrowed authority."
 DOCUMENT_ACCEPTANCE:
   types: [semantic, perceptual]
-  criterion: "Reject concrete defects in hierarchy, spacing, legibility, reference fidelity or print output."
+  criterion: "Compare message versus metadata, reading order, density, pacing, optical alignment and emphasis with the simpler proof. Inspect actual fonts, reference fidelity and every printed page."
 SUBTRACTION_CHALLENGE:
   types: [semantic, mechanical]
   criterion: "Compare a reduction and record the capability or meaning lost by each disputed deletion."

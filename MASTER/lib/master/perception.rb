@@ -710,6 +710,12 @@ module Master
              end
       document = !photograph && document_page?(page)
       if document
+        task += "For documents apply these review lenses to visible details. " \
+                "Judicial typographer: can a busy reader find the main point before metadata? " \
+                "Magazine art director: check density and reading sequence. " \
+                "Swiss designer: check shared anchors and optical alignment. " \
+                "Book designer: check measure, leading and paragraph rhythm. " \
+                "Japanese minimalist: identify what can disappear without loss. "
         task += "For BIZ document surfaces assess reading order, spacing, arbitrary rules, " \
                 "competing emphasis and editor chrome. Return document_checks with hierarchy, " \
                 "spacing, legibility and restraint, each PASS, FAIL or INCONCLUSIVE. " \

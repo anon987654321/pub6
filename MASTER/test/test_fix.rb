@@ -73,7 +73,9 @@ class TestFix < Minitest::Test
     task = provider.requests.first.fetch(:history).first.fetch(:text)
     ["Times New Roman", "Century Schoolbook", "EB Garamond", "Source Serif 4", "Sabon", "Bembo",
      "plain-text baseline", "blind before revealing names", "12/16 pt", "thumbnail density",
-     "every line ending", "actual A4 print", "evidence-gap: INCONCLUSIVE"].each do |requirement|
+     "every line ending", "actual A4 print", "11.5/15.5 pt", "34 mm sides",
+     "chronology and evidence", "response deadline", "authentic supplied signatures",
+     "print production specialist", "evidence editor", "evidence-gap: INCONCLUSIVE"].each do |requirement|
       assert_includes task.split.join(" "), requirement
     end
   end

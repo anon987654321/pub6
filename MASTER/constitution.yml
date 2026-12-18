@@ -3,7 +3,7 @@
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.12"
+version: "1.6.13"
 
 identity:
   name: MASTER
@@ -580,7 +580,7 @@ principles:
 
   design:
     DOCUMENT_IDENTITY: >-
-      Identify audience, purpose and medium before composing. Distinguish a finished letter from an editor or form. Keep required editing and accessibility features available without printing controls, prompts or drafting notes in the finished correspondence.
+      Before choosing type or layout, identify the speaker, actual authority, audience, medium, purpose and action sought. Establish the reading order. Give the message priority over metadata while keeping authorship, contact details and references easy to find. Distinguish a finished letter from an editor or form. Keep required editing and accessibility features available without printing controls, prompts or drafting notes in the finished correspondence.
     DOCUMENT_ESSENTIALISM: >-
       Compare the complete composition with a simpler specimen. Remove redundant headings, labels, instructions and emphasis. Recompose when local styling cannot restore reading order or document identity.
     ZEN_RESTRAINT: >-
@@ -588,17 +588,17 @@ principles:
     TYPOGRAPHIC_TRANSPARENCY: >-
       Set the body first under BRINGHURST. Derive measure and leading from the actual language, face and medium. Inspect endings, rag, glyphs and page breaks at reading size.
     TYPOGRAPHIC_ECONOMY: >-
-      Start with one family, weight and size. Try position and space before emphasis. Retain additional faces and distinctions when they serve reading or a deliberate reference.
+      Match sentence length, paragraph structure, measure and leading to the intended reading pace. Start with one family, weight and size. Try position and space before emphasis. Retain additional faces and distinctions when they serve reading or a deliberate reference.
     SPATIAL_DISCIPLINE: >-
-      Derive vertical intervals from leading and horizontal intervals from glyphs and measure. Inspect margins, paragraph groups and signature as one composition. Correct distracting gaps optically.
+      Derive vertical intervals from leading and horizontal intervals from glyphs and measure. Inspect margins, paragraph groups and signature as one composition. Use an invisible grid of shared anchors. Inspect density at thumbnail size, then correct gaps and alignment optically at reading size. Keep negative space when it groups ideas or gives them room.
     STRUCTURE_WITHOUT_ORNAMENT: >-
       Prefer unruled black text on white for formal letters. Remove decorative lines, panels, fills, shadows and icons unless meaning, access or requested identity depends on them.
     REFERENCE_FIDELITY: >-
       Inspect applicable operator specimens, including BIZ/__templates for correspondence. Compare rendered proportions, alignment and type. Explain departures with observed defects or explicit direction.
     AUTHORITATIVE_CORRESPONDENCE: >-
-      Use precise facts and concrete requests. Distinguish allegations, observations and findings. Preserve qualifications, obligations and deadlines. Never imply institutional authority the sender lacks.
+      Convey authority through precision, composure and accountability. Remove intimidation, exaggeration and unsupported assertions. Preserve authentic authorship. Never invent signatures, seals or affiliations. Use precise facts and concrete requests. Distinguish allegations, observations and findings. Preserve qualifications, obligations and deadlines. Never imply institutional authority the sender lacks.
     DOCUMENT_ACCEPTANCE: >-
-      Reject concrete defects in hierarchy, spacing, legibility, reference fidelity or print output. Reject avoidable complexity when an equally effective simpler candidate is demonstrated. Require semantic preservation, subtraction review, applicable specimens, actual font checks and relevant screen and print inspection. Missing proof is INCONCLUSIVE. Unresolved defects are FAIL.
+      Reject concrete defects in hierarchy, spacing, legibility, reference fidelity or print output. Remove styling that calls attention away from the message. Reject avoidable complexity when an equally effective simpler candidate is demonstrated. Require semantic preservation, subtraction review, applicable specimens, actual font checks and relevant screen and print inspection. Missing proof is INCONCLUSIVE. Unresolved defects are FAIL.
     ARCHITECTURE: Vitruvius. Firmitas, utilitas, venustas; form follows function, and style follows structure.
     RAMS: Good design is useful, understandable, unobtrusive, honest, thorough down to the last detail, and as little design as possible.
     KANSO: Simplicity by elimination of clutter, visual, structural and conceptual.
@@ -752,6 +752,12 @@ craft_sources:
     elements_typographic_style:
       work: "Robert Bringhurst, The Elements of Typographic Style"
       laws: [BRINGHURST, MEASURE, RHYTHM, SCALE, OPTICAL_TYPESETTING, TYPE_SYSTEM_FIT]
+    editorial_composition:
+      work: "Karl Gerstner, Designing Programmes; Massimo Vignelli, The Vignelli Canon; Kenya Hara, White; Pentagram, The New Republic"
+      laws: [EDITORIAL_GRID, SPATIAL_DISCIPLINE, TYPOGRAPHIC_ECONOMY]
+    correspondence_examples:
+      work: "White House, National Drug Court Month (2012); Seventh Circuit, Requirements and Suggestions for Typography in Briefs; Språkrådet, Generelle skriveråd"
+      laws: [DOCUMENT_IDENTITY, AUTHORITATIVE_CORRESPONDENCE, DOCUMENT_ACCEPTANCE]
     transparent_type:
       work: "Beatrice Warde, The Crystal Goblet"
       laws: [TYPOGRAPHIC_TRANSPARENCY, TYPOGRAPHIC_ECONOMY]
