@@ -133,3 +133,29 @@ INCONCLUSIVE, which is the evidence that the pin was the cause.
 Remaining BLOCK with no fix in this lane: `/fix` needs a model and none is
 configured, so `bin/master status` reports "model none configured". The attended
 relay is the authorized route and the host agent is the only model available.
+
+## Pass 5, 2026-12-18, the relay session found a copy it could not move
+
+The first attended relay session (`/fix` over RAILS, host agent as model) surveyed
+three admitted service tests and found `with_env` byte-identical in all three.
+Extraction to `RAILS/__shared/test/env_overrides.rb` was refused, "outside
+admitted repair scope", and the session restored the files and reported
+INCONCLUSIVE with the blocked repair named. That verdict is correct for a session
+whose admission covers three files.
+
+The operator finished the repair the session named: one `EnvOverrides` module,
+required and included by the three tests, three copies deleted, two empty
+`private` sections removed with them. Rails 8.1.4.1 was installed for the user
+space Ruby so the tests could run rather than only parse: 7 + 6 + 3 runs, 0
+failures, 0 errors. The gate reads 3,841 measured files with 0 findings and the
+contracts stay at 145 files and 722 runs with 0 red.
+
+The lesson for the mission generator: a shared test helper is the natural owner of
+a helper that three tests copy, so scope that admits the three tests should admit
+the test support directory too, or the same INCONCLUSIVE recurs on every pass.
+
+The repository ruleset `Disallow branch creation` covers `~ALL` refs with no
+bypass actor, so the pull-request route that MAIN_PUBLICATION_AUTHORITY prescribes
+cannot be taken here: only `main` accepts a push. The operator's PAT authorizes
+that push for this session, and the change it carries was written and measured by
+the operator, not by the relay model, whose only write attempt was refused.

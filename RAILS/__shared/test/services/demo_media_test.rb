@@ -9,8 +9,10 @@ require "pathname"
 require "tmpdir"
 require "yaml"
 require_relative "../../app/services/shared/demo_media"
+require_relative "../env_overrides"
 
 class DemoMediaTest < Minitest::Test
+  include EnvOverrides
   CATALOG = Pathname.new(__dir__).join("../../../brgen/config/demo_media/bergen.yml").expand_path
 
   # skip_attach? is also true whenever Rails.env is test, which it is inside an
@@ -84,15 +86,5 @@ class DemoMediaTest < Minitest::Test
       assert_match(%r{\Ahttps://}, row["url"])
       assert row["credit"].to_s.length.positive?
     end
-  end
-
-  private
-
-  def with_env(overrides)
-    backup = overrides.keys.to_h { |key| [ key, ENV[key] ] }
-    overrides.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    backup.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

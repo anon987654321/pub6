@@ -9,10 +9,12 @@ Rails.logger ||= Logger.new(File::NULL)
 require "rbconfig"
 $LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
 require_relative "../../app/services/shared/dilla_processor"
+require_relative "../env_overrides"
 
 # dilla has hung indefinitely in the past, pinning a Solid Queue worker forever.
 # run_with_timeout must free the worker and kill the child instead of blocking.
 class DillaProcessorTest < Minitest::Test
+  include EnvOverrides
   def test_on_path_checks_files_not_directories_or_same_named_relative_paths
     Dir.mktmpdir("shared-subprocess-path") do |dir|
       executable = File.join(dir, "yt-dlp")
@@ -71,15 +73,5 @@ class DillaProcessorTest < Minitest::Test
       assert_equal false, ok, "a render past the timeout must fail, not succeed"
       assert_operator elapsed, :<, 10, "must return near the 1s timeout, not wait out the 30s sleep"
     end
-  end
-
-  private
-
-  def with_env(overrides)
-    backup = overrides.keys.to_h { |key| [ key, ENV[key] ] }
-    overrides.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    backup.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

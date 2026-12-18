@@ -3,8 +3,10 @@
 require "minitest/autorun"
 $LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
 require_relative "../../app/services/shared/postpro_processor"
+require_relative "../env_overrides"
 
 class PostproProcessorTest < Minitest::Test
+  include EnvOverrides
   def test_script_resolves_to_studio_postpro
     with_env("PUB6_ROOT" => repo_root, "PUB6_RAILS_ROOT" => rails_root) do
       script = Shared::PostproProcessor.script
@@ -34,13 +36,5 @@ class PostproProcessorTest < Minitest::Test
 
   def rails_root
     File.join(repo_root, "RAILS")
-  end
-
-  def with_env(overrides)
-    backup = overrides.keys.to_h { |key| [ key, ENV[key] ] }
-    overrides.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    backup.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end
