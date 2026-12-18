@@ -4,7 +4,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 
 ## Current priorities
 
-Current source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
+Source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
 
 Historical GLM offline verification: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-12-17 (PR-only). Offline on hosted Linux, user-space Ruby 3.4.13 with LibreSSL 4.4.1: RAILS contract suite `test/run_all.rb` green; shared JavaScript contracts 90/90 — the test stub in `stimulus_components_runtime_contract.test.mjs` now implements the `matches` method `52b12758`'s scroller refactor reads (`1da43614`); the three radio tunnel reds recorded this morning were resolved upstream by the radio/TRYM merges; `check RAILS` 3 findings, all from the merged December PRs (amber `css_important` at application.scss:1971 plus two long-method leads in `home_controller` and `master_message_reply_job`). Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
 
