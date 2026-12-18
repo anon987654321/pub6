@@ -1412,9 +1412,12 @@
     background: var(--hover-subtle);
   }
 
+  /* Two photo tiles on a phone, three or four as the card widens. The
+     extra-small tile token is a chip size: as a floor it packs eight
+     thumbnails across a phone, which is a contact sheet, not a wardrobe. */
   .media_picker_preview {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min-extra-small)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
     gap: 0.5rem;
   }
 
@@ -1425,6 +1428,68 @@
     background: var(--surface);
     border-radius: var(--radius-small);
     cursor: zoom-in;
+  }
+
+  /* The picker's tile: the photo, with its controls in the corner instead of a
+     strip underneath, which on a phone costs a row of height per photo. These
+     classes come from media-picker's own markup; brgen's composer styles its
+     own tiles and is untouched. */
+  .media_picker_preview .media_thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: var(--radius-small);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  /* The image is out of flow so the tile's square comes from the tile and not
+     from the proportions of the photo inside it. */
+  .media_picker_preview .media_thumb img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .media_picker_preview .media_thumb_controls {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* 28px rather than a full tap target: these sit over the photo they act on,
+     and a 44px button would cover the thumbnail being checked. */
+  .media_picker_preview .media_thumb_move,
+  .media_picker_preview .media_thumb_rm {
+    inline-size: 28px;
+    block-size: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-extra-small);
+    background: var(--scrim-deep);
+    color: #fff;
+    font-size: var(--text-extra-small);
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .media_picker_preview .media_thumb_move:focus-visible,
+  .media_picker_preview .media_thumb_rm:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .media_picker_preview .media_thumb_cover {
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-extra-small);
+    background: var(--scrim-deep);
+    color: #fff;
+    font-size: var(--text-extra-small);
+    font-weight: var(--weight-bold);
   }
   // /module: amber_item_forms
   // pages: dashboard
