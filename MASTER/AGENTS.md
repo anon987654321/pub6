@@ -379,6 +379,7 @@ LibreSSL 4.4.1
 
 Traps the script cannot fix for you:
 
+- `script/bootstrap-toolchain`, `script/bootstrap-ruby` and `script/run-suite` are themselves Ruby, so a Ruby-less image cannot start the pinned build at all: supply a launcher Ruby (a package manager needs root) and rerun. Measured 2026-12-18 on a hosted lane running as uid 10001 with no ruby, zsh, pkg-config or bundler anywhere on the filesystem: `check`, `rake test` and `agent-contracts --check` were unavailable, so that lane's evidence stayed source-only.
 - An interrupted `make -j` or `ninja` leaves corrupt `.deps` state: `make clean` before rerunning, or the rebuild dies on `mv: cannot stat '*.loT'`.
 - Debian meson installs libraries under `lib/x86_64-linux-gnu/`, so the runtime path is `LD_LIBRARY_PATH=$HOME/.toolchain/libvips-8.19.0/lib/x86_64-linux-gnu`. ruby-vips's ffi also probes the soname `vips.so.42`, which the script satisfies with a copy next to the real library — sandbox lanes that refuse symlinks refuse them here too.
 - `write_to_memory` returns raw pixels, not a file format; the in-memory binding proof is a buffer round-trip (`write_to_buffer(".jpg")` then `new_from_buffer`), which is what the script's verify step runs.
