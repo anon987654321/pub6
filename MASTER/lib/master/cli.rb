@@ -16,6 +16,7 @@ module Master
     HELP = <<~HELP
       usage: master [command] [paths]
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
+        ! COMMAND run one shell command in the bound checkout; read-only ones run unasked
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
@@ -86,11 +87,12 @@ module Master
     HELP
 
     QUICK_HELP = <<~HELP
-      Type a message to talk. Five commands cover the rest:
+      Type a message to talk. These commands cover the rest:
       /check [PATH] finds problems and changes nothing
       /fix [PATH] repairs them in your files; each change is tested and shown, and nothing is pushed
       /work DIRECTORY TASK does one task in that folder
       /status shows the model, voice and unfinished repairs
+      ! COMMAND runs one shell command here; read-only ones run unasked
       /quit leaves
       More: /help all. Releases and host tools: /help operator
     HELP
@@ -761,6 +763,7 @@ module Master
     end
 
     def private_boot_turn?(line)
+      return false if line.start_with?("!")
       return false if @provider || !@provider_from_env || production? || line.empty?
       return false if line.start_with?("/") && !line.match?(%r{\A/work(?:\s|\z)})
       return false if line.start_with?("/work") && !workspace_request(line)
@@ -769,6 +772,7 @@ module Master
     end
 
     def run_command(line)
+      return shell_escape(line) if line.start_with?("!")
       return dispatch(["read", line.delete_prefix("/read ").strip]) if line.start_with?("/read ")
 
       if line.start_with?("/")
@@ -795,6 +799,24 @@ module Master
       when %r{\A/} then refused("master", unknown_command(line.split.first.delete_prefix("/"), session: true))
       else converse(line)
       end
+    end
+
+    # A bang runs one command in the checkout the session is bound to, through
+    # the gate the model already obeys: read-only commands go unasked, the rest
+    # needs approval, and the destructive patterns never start. The browser face
+    # cannot reach this, because it calls browser_turn and never run_command.
+    def shell_escape(line)
+      command = line.delete_prefix("!").strip
+      return refused("shell", "a bang needs a command; try ! ls") if command.empty?
+
+      output = (@workspace_tools || @tools).call("run", { "command" => command })
+      return refused("shell", output.delete_prefix("error: ")) if output.start_with?("error:")
+
+      status = output[/\Aexit (\d+)/, 1].to_i
+      body = output.sub(/\Aexit \d+\n?/, "").chomp
+      @io.puts(body) unless body.empty?
+      Log.out("shell", "exit #{status}", io: @io) unless status.zero?
+      status
     end
 
     def dilla(args)
@@ -946,6 +968,7 @@ module Master
       ledger = Ledger.new(dir: File.join(state_dir, "workspaces", workspace_id))
       tools = Tools.new(root: root, ledger:, confirm: method(:confirm), env: @env)
       @workspace_agent = Agent.new(provider: @provider, tools:, ledger:)
+      @workspace_tools = tools
       @workspace_root = root
       @workspace_blocked = false
       @conversation = nil

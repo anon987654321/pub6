@@ -73,7 +73,7 @@ class TestCompletions < Minitest::Test
   end
 
   def verify_editor(terminal)
-    help = "Five commands cover the rest:"
+    help = "These commands cover the rest:"
     typo = "REFUSED: unknown command; did you mean /check?"
     terminal.wait_for("offline % ")
     terminal.send_keys("/he\t")

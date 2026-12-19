@@ -46,7 +46,8 @@ module Master
     }x
     # Read-only inspection approved without asking. Test runners and linters
     # execute or rewrite code, so they need the operator (or MASTER_YES=1).
-    AUTO = %r{\A\s*(ls|cat|head|tail|wc|grep|rg|stat|git\s+(status|diff|log|show|ls-files|blame)|
+    AUTO = %r{\A\s*(ls|cat|head|tail|wc|grep|rg|stat|pwd|echo|whoami|id|date|uname|hostname|
+      which|type|file|du|df|git\s+(status|diff|log|show|ls-files|blame)|
       ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s)}x
     SHELL_META = /[;&|><`$\n\r]|-delete\b|-exec\b/
     # Options that run programs or write files despite a read-only command name.

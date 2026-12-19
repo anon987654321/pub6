@@ -224,8 +224,9 @@ class TestToolGates < Minitest::Test
   end
 
   def test_unapproved_shell_is_denied_without_confirm
-    out = @tools.call("run", { "command" => "echo unapproved" })
+    out = @tools.call("run", { "command" => "touch unapproved" })
     assert_match(/error:.*operator did not approve/i, out)
+    refute File.exist?(File.join(@dir, "unapproved"))
   end
 
   def test_read_only_command_inside_root_runs_without_confirm
