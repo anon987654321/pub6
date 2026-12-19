@@ -1059,6 +1059,9 @@ class TestFix < Minitest::Test
     assert_equal identities, data.fetch("identities")
     assert_equal Digest::SHA256.hexdigest(JSON.generate(identities)), receipt.before
     assert_equal receipt.before, receipt.after
+    assert_equal receipt.target, data.fetch("revision")
+    tree, = Open3.capture2("git", "-C", @dir, "rev-parse", "#{receipt.target}^{tree}")
+    assert_equal tree.strip, data.fetch("base_tree")
     assert_equal Master::Constitution.load.snapshot_digest, data.fetch("constitution")
     assert_equal RUBY_DESCRIPTION, data.fetch("ruby")
     assert_equal @ledger.receipts.select(&:run?).map(&:id), data.fetch("commands")

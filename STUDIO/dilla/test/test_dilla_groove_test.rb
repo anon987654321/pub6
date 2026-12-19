@@ -39,6 +39,21 @@ class TestDillaGroove < Minitest::Test
 
   # DILLA swing is MPC swing: 50 percent is the straight grid, 66 percent is
   # the triplet slide, everything between is monotone, and past 66 it clamps.
+  # A profile may give a lane its own MPC percentage. The hat can lean further
+  # than the snare without moving the kick, and an unlisted lane keeps the
+  # piece's global swing.
+  def test_swing_can_differ_by_lane
+    profile = { "swing_by_lane" => { "hat" => 60.0, "snare" => 52.0 } }
+    g = groove(swing: 54.0, profile: profile)
+
+    assert_operator g.swing_delay_s("hat"), :>, g.swing_delay_s("snare"),
+                    "the hat's 60 percent leans further than the snare's 52"
+    assert_in_delta g.swing_delay_s, g.swing_delay_s("kick"), 1e-9,
+                    "an unlisted lane keeps the global swing"
+    assert_in_delta g.swing_delay_s("hat"), g.swing_delay_s(:hat), 1e-9,
+                    "the lane may arrive as a string or a symbol"
+  end
+
   def test_mpc_swing_slides_the_off_sixteenth_to_the_triplet
     straight = groove(swing: 50.0)
     triplet = groove(swing: 66.0)

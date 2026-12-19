@@ -1504,6 +1504,8 @@ module Master
                      after: Digest::SHA256.hexdigest(JSON.generate(observed)),
                      output: JSON.generate(identities: identities, commands: commands,
                                            skipped_receipts: skips,
+                                           revision: head,
+                                           base_tree: git("rev-parse", "#{head}^{tree}")&.strip,
                                            constitution: @constitution.snapshot_digest,
                                            ruby: RUBY_DESCRIPTION, dependencies: dependency_versions,
                                            dependency_closure: "unverified",

@@ -114,6 +114,22 @@ class TestEnvelopeCurve < Minitest::Test
     assert_operator end_slope, :<, 2.0, "the attack arrives gently instead of cornering"
   end
 
+  # A chord change releases the old note instead of cutting it: the tail
+  # starts at the sustain level, falls without rising, and reaches silence at
+  # the release time. A step at the start or end would be an audible click.
+  def test_release_falls_to_silence_without_a_step
+    env = Dilla::AnalogSynth::Envelope.new(attack: 0.1, decay: 0.2, sustain: 0.5, release: 0.2)
+    held = 1.0
+
+    assert_in_delta 0.5, env.at(held, held), 1e-9, "the tail starts at sustain"
+    values = (0..20).map { |i| env.at(held + (i * 0.01), held) }
+    assert_equal values.sort.reverse, values, "the tail never rises"
+    assert_operator (env.at(held, held) - env.at(held + 0.001, held)).abs, :<, 0.01,
+                    "the first sample does not step away from sustain"
+    assert_in_delta 0.0, env.at(held + 0.2, held), 1e-9, "the tail ends at the release time"
+    assert_in_delta 0.0, env.at(held + 0.3, held), 1e-9, "silence is held after the release"
+  end
+
   def test_attack_is_monotone
     env = Dilla::AnalogSynth::Envelope.new(attack: 0.2, decay: 0.2, sustain: 0.5, release: 0.1)
     values = (0..20).map { |i| env.at(i * 0.01, 1.0) }
