@@ -832,7 +832,10 @@ applications.
 
 ### Redeploy
 
-Use /redeploy from the development machine. It follows clean
+Use /redeploy from the development machine. The argument is a scope
+name, lowercase and never a path: `rails`, `openbsd`, `all` and the single-host
+checks below. A path or a capitalised target is refused before any host is
+contacted, and the refusal names the argument it rejected. It follows clean
 main, prepares missing signed zones, admits ACME and NSD configuration,
 checks public DNS, admits missing certificates and coordinates Rails/relayd
 cutover if necessary before releasing the fleet. If registrar DS publication

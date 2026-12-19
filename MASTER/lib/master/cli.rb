@@ -267,15 +267,33 @@ module Master
     # One list for deploy and redeploy admission, so the two cannot drift.
     FLEET_TARGETS = ["all", "rails", *Deploy::Inventory::HOST_TARGETS].freeze
 
+    # The scopes that check one host instead of releasing the fleet. They take no
+    # flags, because there is nothing for --migrate to migrate.
+    SCOPED_TARGETS = %w[acme dns dns-prepare dns-topology certificates readiness].freeze
+
     def redeploy(args)
       scope = args.first || "all"
       scope = "all" if scope == "--migrate"
       flags = args.first&.start_with?("--") ? args : args.drop(1)
-      return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
-        FLEET_TARGETS.include?(scope) && [[], ["--migrate"]].include?(flags) &&
-        (!%w[acme dns dns-prepare dns-topology certificates readiness].include?(scope) || flags.empty?)
+      refusal = redeploy_refusal(scope, flags)
+      return Result.new(status: "REFUSED", reason: refusal, reply: "") if refusal
 
       deploy([scope, "--follow", *flags])
+    end
+
+    # Admission names the half that failed. A path, a capitalised target and a
+    # stray flag used to produce one sentence that fit none of them.
+    def redeploy_refusal(scope, flags)
+      unless FLEET_TARGETS.include?(scope)
+        return "unknown redeploy scope #{scope.inspect}; use one of #{FLEET_TARGETS.join(', ')}"
+      end
+
+      unknown = flags.reject { |flag| flag == "--migrate" }
+      return "unknown redeploy flag #{unknown.first.inspect}; --migrate is the only flag" unless unknown.empty?
+      return "redeploy takes at most one --migrate" if flags.size > 1
+      return "redeploy #{scope} takes no flags" if SCOPED_TARGETS.include?(scope) && !flags.empty?
+
+      nil
     end
 
     def deploy(args)
