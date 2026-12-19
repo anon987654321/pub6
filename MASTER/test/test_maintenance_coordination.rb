@@ -87,6 +87,33 @@ class TestMaintenanceCoordination < Minitest::Test
     assert_match(/targets=\$FALLBACK\n\s+fail=1\n\s+down=" \(fleet inventory unavailable\)"/, source)
   end
 
+  def test_uptime_requires_direct_http_200
+    shell = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).find { |dir| File.executable?(File.join(dir, "zsh")) }
+    skip "requires zsh in ksh mode for the monitored script" unless shell
+
+    Dir.mktmpdir do |fixture|
+      uptime_command(fixture, "ruby", "echo 'brgen,https://example.test/up'")
+      uptime_command(fixture, "logger", ":")
+      uptime_command(fixture, "curl", 'printf "%s" "$HTTP_CODE"; exit "$CURL_EXIT"')
+
+      { "200" => 0, "204" => 1, "302" => 1, "503" => 1, "000" => 1 }.each do |code, expected|
+        env = { "UPTIME_PATH_PREFIX" => fixture, "UPTIME_FAIL_STATE" => File.join(fixture, "failures"),
+                "PUB4_ALERT" => File.join(fixture, "no-alert"), "HTTP_CODE" => code,
+                "CURL_EXIT" => (code == "000" ? "28" : "0") }
+        output, status = Open3.capture2e(env, File.join(shell, "zsh"), "-fc",
+                                       'emulate ksh; . "$1"', "--", File.join(BIN, "uptime-check.sh"))
+        assert_equal expected, status.exitstatus, output
+        assert_includes output, "DOWN https://example.test/up (#{code})" unless expected.zero?
+      end
+    end
+  end
+
+  def uptime_command(dir, name, body)
+    path = File.join(dir, name)
+    File.write(path, "#!/bin/sh\n#{body}\n")
+    File.chmod(0o700, path)
+  end
+
   def test_config_drift_refuses_unobserved_required_configuration
     cases = {
       "missing" => /missing required configuration: \/var\/nsd\/etc\/nsd\.conf/,

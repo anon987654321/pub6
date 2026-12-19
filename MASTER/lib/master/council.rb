@@ -392,11 +392,11 @@ module Master
     end
 
     # Narrow risk signals; do not treat every spelling or lint fix as redesign.
-    def consequential?(paths)
+    def consequential?(paths, root: nil)
       paths.size >= 3 || paths.any? do |path|
         path.match?(%r{(?:\A|/)(?:auth[^/]*|security[^/]*|permissions?[^/]*|deploy[^/]*|rc\.d|migrate)(?:/|\z)}i) ||
           path.match?(%r{(?:\A|/)(?:pf|relayd|httpd|nsd)\.conf\z}) ||
-          Perception.targets([path]).any?
+          Perception.targets([path], root: root).any?
       end
     end
 
@@ -412,7 +412,7 @@ module Master
       votes = {}
       chats = {}
       return nil if paths.empty?
-      return stay_home(io, paths) unless required || consequential?(paths)
+      return stay_home(io, paths) unless required || consequential?(paths, root: root)
 
       independent = three_seats?(specialists)
       return INDEPENDENCE_GAP unless independent || lead

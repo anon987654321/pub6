@@ -48,9 +48,9 @@ app_targets() {
 
 check() {
   url=$1
-  code=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time "${UPTIME_CHECK_TIMEOUT:-20}" "$url") || code=000
+  code=$(curl -q -sS -o /dev/null -w '%{http_code}' --max-time "${UPTIME_CHECK_TIMEOUT:-20}" "$url") || code=000
   case $code in
-  2??|3??) ;;
+  200) ;;
   *)
     print -u2 "DOWN $url ($code)"
     fail=1

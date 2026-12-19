@@ -45,7 +45,25 @@ class TestBizVerify < Minitest::Test
     File.write(File.join(@root, "plan.html"), "<html><body><h1>Plan</h1></body></html>\n")
     refute verify
     assert_includes @io.string, "BLOCKED: plan: PDF not built; print plan.html and rerun"
-    assert_includes @io.string, "BLOCKED: 1 document pairs"
+    assert_includes @io.string, "INCONCLUSIVE: 1 document pairs"
+  end
+
+  def test_built_and_unbuilt_pairs_need_evidence_unless_a_defect_is_present
+    pair("built")
+    File.write(File.join(@root, "waiting.html"), "<html><body>Waiting</body></html>\n")
+    refute verify
+    assert_includes @io.string, "INCONCLUSIVE: 2 document pairs"
+
+    @io.truncate(0)
+    @io.rewind
+    File.write(File.join(@root, "orphan.pdf"), "fixture")
+    refute verify
+    assert_includes @io.string, "FAIL: 3 document pairs"
+  end
+
+  def test_empty_inventory_is_not_an_unbuilt_pdf
+    refute verify
+    assert_includes @io.string, "FAIL: 0 document pairs"
   end
 
   def test_missing_html_source_fails

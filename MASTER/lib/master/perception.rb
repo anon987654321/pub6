@@ -137,7 +137,7 @@ module Master
     # A face has one entry page and two owned scripts. Other static pages
     # are reviewed alone, not as a certificate for their whole application.
     def review_pages(files)
-      targets = self.class.targets(files)
+      targets = self.class.targets(files, root: @root)
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
       reviews = pages.to_h { |page| [page, review(page)] }
@@ -155,7 +155,7 @@ module Master
     end
 
     def unresolved(files, reviews)
-      targets = self.class.targets(files)
+      targets = self.class.targets(files, root: @root)
       face = reviews[FACE_FILES.first]
       covered = (targets & FACE_FILES).any? && face_review_current?(face)
       targets.reject do |path|

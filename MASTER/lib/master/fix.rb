@@ -336,14 +336,22 @@ module Master
 
       # The final member may have paused rather than closed; its observed
       # outcome is still reported, but no subsequent owner is admitted.
-      report.last["status"] = results.last.status
+      report[-1] = report.last.merge("status" => results.last.status, "reason" => results.last.reason)
       status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| report.any? { |row| row.fetch("status") == value } }
       status ||= remaining.empty? && journal.state.fetch("phase") == "finished" ? "PASS" : "INCONCLUSIVE"
-      reason = report.map { |row| "#{row.fetch('args').join(' ')}: #{row.fetch('status')}" }.join("; ")
+      reason = report.map { |row| mission_summary(row) }.join("; ")
       reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
       reason += "; integration: #{integration.status} #{integration.reason}" if integration
       Verdict.result(status, reason)
     end
+
+    def self.mission_summary(row)
+      status = row.fetch("status")
+      summary = "#{row.fetch('args').join(' ')}: #{status}"
+      reason = row.fetch("reason", "").to_s.strip
+      status == "PASS" || reason.empty? ? summary : "#{summary} (#{reason})"
+    end
+    private_class_method :mission_summary
 
     # Free work uses authorized host relays or explicitly admitted free
     # gateways. Never start an inference runtime or infer billing from a label.
@@ -1487,7 +1495,7 @@ module Master
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
       return nil if final_patch_already_reviewed?(changed, evidence)
-      if @advisory_digest && Council.consequential?(changed)
+      if @advisory_digest && Council.consequential?(changed, root: @root)
         patch = Council.current_patch(File.realpath(@root), evidence.latest_writes, paths: changed)
         return Council::INDEPENDENCE_GAP if Digest::SHA256.hexdigest(patch) == @advisory_digest
       end

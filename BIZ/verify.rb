@@ -53,7 +53,7 @@ module Master
 
     def verdict(ok, links, stable, claims, results)
       return "PASS" if ok
-      return "BLOCKED" if links.empty? && stable && claims && results.count(:blocked) == results.size
+      return "INCONCLUSIVE" if links.empty? && stable && claims && results.include?(:blocked) && !results.include?(false)
 
       "FAIL"
     end

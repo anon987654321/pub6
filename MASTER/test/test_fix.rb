@@ -904,6 +904,7 @@ class TestFix < Minitest::Test
         provider: offline_provider(requests), env: {}, io: StringIO.new)
       assert_equal "INCONCLUSIVE", outcome.status
       assert_includes outcome.reason, "not started: OPENBSD"
+      assert_match(/RAILS: INCONCLUSIVE \([^)]+\)/, outcome.reason)
       checkpoint = Master::RepairJournal.current(base: state)
       assert_equal "interrupted", checkpoint.fetch("phase")
       assert_equal ["RAILS"], checkpoint.fetch("args")

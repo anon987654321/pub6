@@ -133,6 +133,19 @@ class TestPerception < Minitest::Test
     refute_empty @ledger.receipts.last.before
   end
 
+  def test_script_beside_an_entry_page_cannot_disappear_from_review
+    dir = File.join(@dir, "STUDIO", "demo")
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "index.html"), '<script src="sequencer.js"></script>')
+    File.write(File.join(dir, "sequencer.js"), '"use strict";')
+    files = ["STUDIO/demo/sequencer.js"]
+    view = perception
+
+    assert_equal files, Master::Perception.targets(files, root: @dir)
+    assert_equal files, view.unresolved(files, view.review_pages(files))
+    assert_equal files, view.unresolved(files, { "STUDIO/demo/index.html" => { status: "PASS" } })
+  end
+
   def test_face_resolution_requires_current_group_evidence_or_individual_pass
     files = Master::Perception::FACE_FILES
     view = perception

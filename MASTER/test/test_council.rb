@@ -516,6 +516,13 @@ class TestCouncil < Minitest::Test
     assert Master::Council.consequential?(%w[a.rb b.rb c.rb])
   end
 
+  def test_a_served_script_requires_council_at_its_checkout
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "index.html"), '<script src="worker.js"></script>')
+      assert Master::Council.consequential?(["worker.js"], root: root)
+    end
+  end
+
   def reviewers(*decisions)
     Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
       replies = [say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse]))]
