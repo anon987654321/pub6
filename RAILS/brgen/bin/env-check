@@ -1,4 +1,5 @@
-#!/bin/bash
-# What a full receipt of brgen needs on this host; the shared checker owns the logic.
-set -euo pipefail
-exec "$(git rev-parse --show-toplevel 2>/dev/null || echo ..)"/MASTER/tools/lane/env_check.sh brgen
+#!/bin/sh
+# The shared lane checker owns the requirements for brgen.
+set -eu
+repo=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
+exec "$repo/MASTER/tools/lane/env_check.sh" brgen

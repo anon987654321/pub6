@@ -93,12 +93,16 @@ module SimpleCovViewCompilerLog
   def call(path)
     log_dir = SimpleCov.coverage_path
     FileUtils.mkdir_p(log_dir)
-    original_stderr = $stderr
-    $stderr = File.open(File.join(log_dir, "template_compile.log"), "a")
-    super
-  ensure
-    $stderr.close
-    $stderr = original_stderr
+    File.open(File.join(log_dir, "template_compile.log"), "a") do |log|
+      original_stderr = $stderr
+      $stderr = log
+      super
+    ensure
+      $stderr = original_stderr
+    end
   end
 end
-SimpleCov::ViewCoverage::TemplateCompiler.singleton_class.prepend(SimpleCovViewCompilerLog)
+
+if defined?(SimpleCov::ViewCoverage::TemplateCompiler)
+  SimpleCov::ViewCoverage::TemplateCompiler.singleton_class.prepend(SimpleCovViewCompilerLog)
+end

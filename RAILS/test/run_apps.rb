@@ -44,6 +44,7 @@ module Operator
     LEDGER = File.join(TEST_DIR, "known_app_failures.yml")
     APPS = %w[brgen amber bsdports master].freeze
     TIMEOUT = Integer(ENV.fetch("APPS_TIMEOUT", "2700")) # brgen's full suite measured ~14 min
+    RECEIPT = /\A(\d+) runs, \d+ assertions, (\d+) failures, (\d+) errors(?:, \d+ skips)?\z/
 
     Suite = Struct.new(:app, :status, :receipt, :red_files, :output)
 
@@ -76,18 +77,28 @@ module Operator
 
     def run_suite(app, app_ledger)
       @io.puts "== #{app}: full suite =="
-      output, elapsed = run_command(app)
-      # Unanchored, last match: SimpleCov prints its coverage block after the
-      # receipt line, so an end-anchored match turns a green suite into an
-      # unparsable one.
-      receipt = output.scan(/\d+ runs, \d+ assertions, \d+ failures, \d+ errors(?:, \d+ skips)?/).last&.strip
-      red_files = parse_red_files(output, app) - app_ledger.keys
-      status = receipt ? :ran : :unparsable
+      output, elapsed, process_status = run_command(app)
+      # SimpleCov can print its report after the Minitest summary.
+      receipt = output.lines.map(&:strip).reverse.find { |line| RECEIPT.match?(line) }
+      files = parse_red_files(output, app)
+      status = suite_status(receipt, process_status, files)
+      red_files = files - app_ledger.keys
       @io.puts "== #{app}: #{receipt || 'no parsable receipt'} (#{elapsed.round}s, red files: #{red_files.size}) =="
       Suite.new(app, status, receipt, red_files, output)
     rescue StandardError => e
       @io.puts "== #{app}: suite failed to run (#{e.class}: #{e.message[0, 120]}) =="
       Suite.new(app, :error, nil, [], "#{e.class}: #{e.message}")
+    end
+
+    def suite_status(receipt, process_status, files)
+      return :unparsable unless receipt
+
+      runs, failures, errors = RECEIPT.match(receipt).captures.map(&:to_i)
+      return :empty if runs.zero?
+      return :ran if process_status.success? && failures.zero? && errors.zero?
+      return :ran if process_status.exitstatus == 1 && failures + errors > 0 && !files.empty?
+
+      :error
     end
 
     # The lane steps, one capture per step so a missing dartsass task cannot
@@ -108,12 +119,7 @@ module Operator
       capture(env, dir, "bin/rails", "dartsass:build")
       stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "bin/rails", "test", chdir: dir)
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-      # A suite with reds exits nonzero — that is data, not a crash. Only a
-      # run that produced no receipt at all is an error.
-      output = stdout + stderr
-      raise "bin/rails test exited #{status.exitstatus} with no receipt" if status.exitstatus != 0 && no_receipt?(output)
-
-      [output, elapsed]
+      [stdout + stderr, elapsed, status]
     end
 
     def capture(env, dir, *command)
@@ -130,10 +136,6 @@ module Operator
       raise "#{command.join(' ')} exited #{status.exitstatus}: #{stderr[0, 200]}"
     end
 
-    def no_receipt?(output)
-      output !~ /\d+ runs, \d+ assertions/
-    end
-
     # Minitest prints each failure as `Class#test` either with a bracketed
     # location on the same line or with a backtrace line a few lines down.
     # Both carry the red file; the scan takes both shapes and keeps only
@@ -143,7 +145,7 @@ module Operator
               output.scan(/^\s+((?:\w:[\/\\])?[\w\/._-]+_test\.rb):\d+/).flatten
       app_root = File.join(RAILS_ROOT, app)
       paths.map { |path| File.expand_path(path, app_root) }
-           .select { |path| path.start_with?(app_root) }
+           .select { |path| path.start_with?("#{app_root}/") }
            .map { |path| path.delete_prefix("#{app_root}/") }
            .uniq.sort
     end
@@ -155,12 +157,13 @@ module Operator
 
         red_now = parse_red_files(suite.output, app)
         rows.keys.reject { |file| red_now.include?(file) }.map { |file| [app, file] }
-      end
+      end.flatten(1)
     end
 
     def report(suites, stale)
       suites.each do |suite|
-        @io.puts "apps: #{suite.app}: #{suite.receipt || suite.status}"
+        summary = suite.status == :ran ? suite.receipt : suite.status
+        @io.puts "apps: #{suite.app}: #{summary}"
         suite.red_files.each do |file|
           @io.puts "apps:   UNREGISTERED RED #{suite.app}/#{file} — register it in RAILS/test/known_app_failures.yml with a reason, or fix it"
         end

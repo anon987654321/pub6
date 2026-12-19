@@ -268,12 +268,13 @@ module Master
                      io: $stdout, confirm: ->(_) { true }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
 
+      if env["MASTER_REPAIR_BATCH"] == "1"
+        return Verdict.result("REFUSED", "batch repair cannot safely persist provider configuration; unset MASTER_REPAIR_BATCH to use the normal resumable sequence")
+      end
+
       env = env.to_h
-      env["MASTER_MODEL"] ||= "kilo:kilo-auto/free"
       env["MASTER_YES"] ||= "1"
       env["MASTER_TTS"] ||= "0"
-      env["MASTER_ALLOW_EXTERNAL_REPAIR"] ||= "1"
-      env["MASTER_FREE_GATEWAYS_ONLY"] ||= "1"
 
       route = Route.new(env, provider, explicit_lead)
       free_only = route.free_only?(paths)
@@ -295,6 +296,7 @@ module Master
 
     def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
       integration = nil
+
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
         route.prepare(active, io)
         outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
@@ -491,22 +493,7 @@ module Master
                            explicit_lead: true, confirm: confirm)
       end
 
-      require_relative "model_probe"
-      require_relative "model_pool"
-      probe = ModelProbe.new(env: env, io: io)
-
-      pool = ModelPool.new(candidates, env: env, io: io)
-      model = nil
-      while (candidate = pool.next)
-        if probe.free_repair_admission(candidate, ledger)
-          model = candidate
-          Log.out("model", "admitted #{candidate.label} for free repair", io: io)
-          break
-        end
-        # Admission failed or 429: cool this candidate and try the next.
-        pool.cooldown(candidate.to_s, 30)
-      end
-
+      model = admit_free_candidate(candidates, ledger, env:, io:)
       unless model
         reason = "free routes failed admission; no repository repair attempted"
         journal.pause(reason, cause: :task_blocked)
@@ -516,6 +503,24 @@ module Master
       run_mission(model, journal, ledger, root: root, env: env, io: io,
                   explicit_lead: true, confirm: confirm, admitted: true)
     end
+
+    def self.admit_free_candidate(candidates, ledger, env:, io:)
+      require_relative "model_probe"
+      probe = ModelProbe.new(env: env, io: io)
+      pool = ModelPool.new(candidates, env: env, io: io)
+      candidates.size.times do
+        candidate = pool.next
+        break unless candidate
+
+        if probe.free_repair_admission(candidate, ledger)
+          Log.out("model", "admitted #{candidate.label} for free repair", io: io)
+          return candidate
+        end
+        pool.cooldown(candidate, 30)
+      end
+      nil
+    end
+    private_class_method :admit_free_candidate
 
     def self.select_lead(default, env:, io:)
       preferences = env["MASTER_LOCAL_MODELS"].to_s.strip

@@ -663,6 +663,22 @@ class TestProvider < Minitest::Test
     end
   end
 
+  def test_model_pool_exhaustion_stops_after_one_rotation
+    assert_nil Master::ModelPool.new([], env: {}, io: StringIO.new).next
+    io = StringIO.new
+    pool = Master::ModelPool.new(["unknown:fixture"], env: {}, io: io)
+    assert_nil Timeout.timeout(1) { pool.next }
+    assert_equal 1, io.string.scan("provider failed").size
+  end
+
+  def test_model_pool_cools_provider_objects_by_label
+    original = Master::ModelPool.new(["kilo:kilo-auto/free"], env: {}).next
+    pool = Master::ModelPool.new([original], env: {}, io: StringIO.new)
+    assert_same original, pool.next
+    pool.cooldown(original, 30)
+    assert_nil pool.next
+  end
+
   def test_speculative_repair_draft_and_verify
     draft = Object.new
     def draft.chat(system:, history:, tools:)

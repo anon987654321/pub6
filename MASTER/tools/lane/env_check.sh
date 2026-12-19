@@ -10,7 +10,7 @@
 # Exit 0 when every required check for that app passes; exit 1 names what is
 # missing. SKIP-OK lines are dependencies known-absent on this host with the
 # recorded reason — the OPENBSD doctrine for a documented skip.
-set -uo pipefail
+set -euo pipefail
 APP="${1:-}"
 LANE_TOOLS="$(cd "$(dirname "$0")" && pwd)"
 # Self-configuring like receipt.sh: the lane is wherever LANE_DIR says (or
@@ -56,7 +56,7 @@ bundle_ok() { check "bundle check (frozen)" bash -c "BUNDLE_FROZEN=true bundle c
 sass_ok() { check "built stylesheet (bin/rails dartsass:build)" test -f app/assets/builds/application.css; }
 sqlite_ok() { check "sqlite3 gem loadable" bundle exec ruby -rsqlite3 -e 'SQLite3::SQLITE_VERSION'; }
 zsh_ok() { check "zsh (test_tool_gates)" zsh -fc 'true'; }
-chromium_ok() { check "chromium (capture lanes, system tests)" bash -c "command -v chromium >/dev/null || command -v chromium-browser >/dev/null || command -v google-chrome >/dev/null"; }
+chromium_available() { command -v chromium >/dev/null || command -v chromium-browser >/dev/null || command -v google-chrome >/dev/null; }
 
 case "$APP" in
   brgen)
@@ -78,7 +78,11 @@ case "$APP" in
   master)
     ruby_ok; extensions_ok; bundle_ok; sqlite_ok
     check "webrick (MASTER test_browser)" "$RUBY" -rwebrick -e 'true'
-    chromium_ok || skip_ok "chromium" "only the capture lanes and system tests need it"
+    if ! chromium_available; then
+      skip_ok "chromium" "only the capture lanes and system tests need it"
+    else
+      say "OK      chromium (capture lanes, system tests)"
+    fi
     ;;
   contracts)
     ruby_ok; extensions_ok; zsh_ok

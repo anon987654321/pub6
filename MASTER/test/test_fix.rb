@@ -1377,6 +1377,32 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_bare_repair_does_not_authorize_a_gateway
+    routes = lambda do |env, _io|
+      refute_equal "1", env["MASTER_ALLOW_EXTERNAL_REPAIR"]
+      refute_equal "1", env["MASTER_FREE_GATEWAYS_ONLY"]
+      assert_nil env["MASTER_MODEL"]
+      []
+    end
+
+    Dir.mktmpdir do |state|
+      Master::Fix.stub(:free_repair_candidates, routes) do
+        result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: {}, io: StringIO.new)
+        assert_equal "INCONCLUSIVE", result.status
+      end
+    end
+  end
+
+  def test_experimental_batch_refuses_before_opening_a_journal
+    Dir.mktmpdir do |state|
+      result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state,
+        env: { "MASTER_REPAIR_BATCH" => "1", "EXAMPLE_API_KEY" => "fixture" }, io: StringIO.new)
+      assert_equal "REFUSED", result.status
+      assert_includes result.reason, "unset MASTER_REPAIR_BATCH"
+      assert_empty Dir.children(state)
+    end
+  end
+
   def test_offline_cli_repair_uses_durable_mission_without_writes
     Dir.mktmpdir do |state|
       before = File.binread(File.join(@dir, "a.rb"))

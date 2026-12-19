@@ -15,17 +15,13 @@ module Master
       @io = io
       @index = 0
       @cooled_until = {}
-      @providers = {}
     end
 
     # The next available provider, skipping rate-limited or failing ones.
     def next
-      start = @index
-      loop do
+      @specs.size.times do
         spec = @specs[@index % @specs.size]
         @index += 1
-
-        return nil if @index - start > @specs.size && cooled_all?
 
         if cooled?(spec)
           Log.out("model", "pool: #{key_for(spec)} cooled until #{cooldown_for(spec)}; skipping", io: @io)
@@ -38,6 +34,7 @@ module Master
         # Provider construction failed (bad key, unknown provider, etc.).
         Log.out("model", "pool: #{key_for(spec)} unavailable; skipping", io: @io)
       end
+      nil
     end
 
     # Mark spec as rate-limited until the given seconds have elapsed.
@@ -58,10 +55,6 @@ module Master
       return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= until_ts
 
       true
-    end
-
-    def cooled_all?
-      @specs.all? { |spec| cooled?(spec) }
     end
 
     def cooldown_for(spec)
