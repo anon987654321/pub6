@@ -250,7 +250,7 @@
       "note": "Historical canon analysis retained separately from the newer stem analysis; grid, tempo, swing and band shares are already recorded in the current measurements. Not independent listening acceptance."
     },
     "source_reproduction": {
-      "analyzer": "render_evidence/tools/dilla_stem_analyze.js 1.0 (node)",
+      "analyzer": "render_evidence/dilla_stem_analyze.js 1.0 (node)",
       "drums_stem": {
         "kick_low": 0.627,
         "snare_mid": 0.099,
@@ -277,7 +277,7 @@
   ],
   "render_check": {
     "take": "16 bars, seed 1971, progression in_space, drums in_space, profile dilla_shadow, 44.34 s",
-    "analyzer": "render_evidence/tools/dilla_stem_analyze.js 1.0 (node) on demucs stems",
+    "analyzer": "render_evidence/dilla_stem_analyze.js 1.0 (node) on demucs stems",
     "drums_stem": {
       "kick_low": 0.756,
       "snare_mid": 0.076,

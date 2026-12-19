@@ -259,7 +259,7 @@
     "render_command": "ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 --out STUDIO/dilla/dilla.wav --overwrite"
   },
   "supersedes": "render_vs_canon.json (2026-11-22 take, engine before 4.3.0)",
-  "pipeline": "render_evidence/tools/render_analyze.sh (htdemucs 4 stems) + compare_render_canon.js against measured_canon.json",
+  "pipeline": "render_evidence/render_analyze.sh (htdemucs 4 stems) + compare_render_canon.js against measured_canon.json",
   "history": [
     {
       "variant": "same take with a 5%-probability +/-32 ms scatter tail in drum timing",
