@@ -18,6 +18,13 @@ class CoverageLayoutTest < Minitest::Test
       def self.coverage_path(path) = puts("path=\#{path}")
       def self.command_name(name) = puts("command=\#{name}")
       def self.start(*) = nil
+
+      # dc116eb2 routes the template compiler's skips to a log, so the stand-in
+      # has to reproduce the ViewCoverage namespace the real gem defines.
+      module ViewCoverage
+        module TemplateCompiler
+        end
+      end
     end
   RUBY
 

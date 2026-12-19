@@ -86,6 +86,11 @@ case "$APP" in
     ;;
   contracts)
     ruby_ok; extensions_ok; zsh_ok
+    # The runner is plain ruby (no bundle), so anything Ruby 3.4 demoted out
+    # of the default gems must exist in GEM_PATH: MASTER/lib/master requires
+    # base64 in four files, and the lane discovers that only here or by trial.
+    check "base64 gem (demoted from the Ruby defaults, MASTER/lib requires it)" "$RUBY" -rbase64 -e 'true'
+    check "minitest gem (demoted from the Ruby defaults, the runner parses its summaries)" "$RUBY" -rminitest/autorun -e 'true'
     # ksh serves only test_maintenance_coordination, which the runner
     # records as a documented skip when it is absent (the OPENBSD doctrine).
     if command -v ksh >/dev/null 2>&1; then
