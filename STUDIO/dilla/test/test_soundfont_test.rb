@@ -74,6 +74,7 @@ class TestSoundFont < Minitest::Test
   end
 
   def test_render_lane_produces_a_playable_wav
+    skip "fluidsynth or soundfont bank not available" unless Dilla::SoundFont.available? && File.exist?(Dilla::SoundFont.pad_soundfont_path)
     path = Dilla::SoundFont.render_lane(
       [OpenStruct.new(time: 0.0, dur: 0.25, midi: [60, 64, 67], vel: 0.9)],
       duration: 1.0, program: 4, bank: 0, bpm: 120
@@ -87,6 +88,7 @@ class TestSoundFont < Minitest::Test
   end
 
   def test_decode_wav_stereo_returns_equal_arrays_from_a_rendered_wav
+    skip "fluidsynth or soundfont bank not available" unless Dilla::SoundFont.available? && File.exist?(Dilla::SoundFont.pad_soundfont_path)
     path = Dilla::SoundFont.render_lane(
       [OpenStruct.new(time: 0.0, dur: 0.2, midi: [60], vel: 0.8)],
       duration: 1.0, program: 4, bank: 0, bpm: 120

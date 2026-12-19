@@ -214,7 +214,7 @@ module Dilla
   module Demux
     DEFAULT_BINARY = "/Users/mac/.local/bin/demucs"
     DEFAULT_TIMEOUT = 3600
-    AUDIO_EXT = "{wav,flac,mp3,m4a,aac}"
+    AUDIO_EXTS = %w[wav flac mp3 m4a aac].freeze
 
     # Run the demucs CLI on +input+ into +out_dir+ and return a hash of
     # output stem paths (stem name => path). Prefers `demucs` on PATH, falls
@@ -242,8 +242,10 @@ module Dilla
       end
 
       paths = {}
-      Dir.glob(File.join(out_dir, "**", AUDIO_EXT), File::FNM_CASEFOLD).sort.each do |path|
-        paths[File.basename(path, File.extname(path))] = path
+      AUDIO_EXTS.each do |ext|
+        Dir.glob(File.join(out_dir, "**", "*.#{ext}"), File::FNM_CASEFOLD).sort.each do |path|
+          paths[File.basename(path, File.extname(path))] = path
+        end
       end
       paths
     end
@@ -270,6 +272,7 @@ module Dilla
           raise StandardError, "demucs timed out after #{timeout}s: #{cmd.join(" ")}"
         end
       ensure
+        [out_thread, err_thread].each(&:join)
         stdout.close
         stderr.close
       end
