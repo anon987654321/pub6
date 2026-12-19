@@ -1261,8 +1261,17 @@ nb:
       none: Ingen
       portrait: Portrett
       landscape: Landskap
-      street: Check
+      street: Gate
       blockbuster: Storfilm
+    # Ett-linjes forklaring under hver stil i uttrykk-velgeren. Gradingen er
+    # en filmstock, og teksten sier hvilken (posting-flows-rådet, F9:
+    # "Storfilm" er sjarmerende men gir ingen anelse).
+    preset_hints:
+      none: Bildet slik det ble tatt, urørt.
+      portrait: Portrettfarger med beskyttet hudtone og myk korn.
+      landscape: Mettet Velvia-farge med mer mikrokontrast.
+      street: Kornete Tri-X dokumentaruttrykk.
+      blockbuster: Kino-look med teal og oransje.
   marketplace:
     navigation_label: Markedsplassnavigasjon
     navigation_categories: Kategorier

@@ -1256,6 +1256,15 @@ en:
       landscape: Landscape
       street: Street
       blockbuster: Blockbuster
+    # The one-line captions the preset strip renders under its radios. The
+    # grading is a film stock, and the caption names it (posting-flows council
+    # F9: "Storfilm" is charming but scent-free).
+    preset_hints:
+      none: The photo as taken, untouched.
+      portrait: Portrait colors with protected skin tones and soft grain.
+      landscape: Saturated Velvia color with more micro-contrast.
+      street: Gritty Tri-X documentary grain.
+      blockbuster: Cinema look with teal and orange.
   marketplace:
     navigation_label: Marketplace navigation
     navigation_categories: Categories

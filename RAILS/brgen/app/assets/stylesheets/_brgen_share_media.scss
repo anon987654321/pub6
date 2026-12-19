@@ -92,8 +92,18 @@
 .preset_opt {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-1);
   cursor: pointer;
+}
+
+/* The one-line caption under each style: the grading is a film stock, and
+   the name alone does not say what changes (posting-flows council F9). */
+.preset_opt_help {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-normal);
 }
 
 .preset_opt input[type="radio"] { display: none; }

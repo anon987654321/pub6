@@ -20,6 +20,9 @@
       <%= f.radio_button :preset, preset,
             **(local_assigns[:checked] ? { checked: preset == local_assigns[:checked] } : {}) %>
       <%= t("media.presets.#{preset}") %>
+      <%# What the style does to the photo, in one line: the grading is a
+          film stock, and a name like "Storfilm" does not say so. %>
+      <small class="preset_opt_help"><%= t("media.preset_hints.#{preset}") %></small>
     </label>
   <% end %>
 <% end %>
