@@ -17,9 +17,11 @@ class TestBudget < Minitest::Test
     roots = paths.map { |path| path.split("/").first }.uniq.sort
     projects = %w[BIZ MASTER OPENBSD RAILS STUDIO]
     # MAP.md routes a fresh session in one screen and is contract-enforced by
-    # RAILS/test/map_contract_test.rb (c72d7d6a); mov.rb is the standalone
-    # operator downloader whose staging and magnet directories are relative to
-    # its own location (95f3b932). Both are deliberate native root entries.
+    # RAILS/test/map_contract_test.rb (c72d7d6a). mov.rb is a standalone
+    # operator downloader at the root, with staging and magnet directories
+    # relative to its own location (95f3b932); it belongs to no project tree
+    # and no Rails contract speaks for it. Both are deliberate native root
+    # entries, for their own reasons.
     native = %w[.claude .cursor .cursorlaws .editorconfig .gitattributes .githooks .github .gitignore
                 AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md mov.rb]
     assert_equal projects, roots & projects
