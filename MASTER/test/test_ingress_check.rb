@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require_relative "../checks/lib/source/ingress"
 require_relative "../checks/lib/source/domain_alignment"
+require_relative "../../RAILS/brgen/lib/brgen/domain_registry"
 
 class IngressCheckTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -121,6 +122,21 @@ class IngressCheckTest < Minitest::Test
     assert_empty failures
     assert_operator scripts.size, :>, 100, "the scan read almost nothing, so its silence is not a finding"
     assert_includes scripts, "OPENBSD/mirror/etc/rc.d/master"
+  end
+
+  # The registry renamed RADIO_SUBDOMAINS to PLAYLIST_SUBDOMAINS on
+  # 2026-12-19. This check still read the old name and raised before it
+  # measured anything, so domain_align silently stopped being release
+  # evidence. Compare against the constants the registry defines.
+  def test_subdomain_lists_are_the_current_registry_constants
+    parsed = Deploy::DomainAlignmentCheck.new.send(:parse_registry_subdomains)
+
+    assert_equal Brgen::DomainRegistry::PLAYLIST_SUBDOMAINS, parsed.fetch(:playlist)
+    assert_equal Brgen::DomainRegistry::TV_SUBDOMAINS, parsed.fetch(:tv)
+    assert_equal Brgen::DomainRegistry::DATING_SUBDOMAINS, parsed.fetch(:dating)
+    assert_equal Brgen::DomainRegistry::TAKEAWAY_SUBDOMAINS, parsed.fetch(:takeaway)
+    assert_equal Brgen::DomainRegistry::MAPS_SUBDOMAINS, parsed.fetch(:maps)
+    assert_equal Brgen::DomainRegistry::MESSENGER_SUBDOMAINS, parsed.fetch(:messenger)
   end
 
   def test_certificate_inventory_distinguishes_unowned_missing_and_unverified

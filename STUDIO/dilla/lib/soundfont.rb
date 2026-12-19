@@ -163,36 +163,43 @@ module Dilla
     def fetch_assets!
       FileUtils.mkdir_p(SF_DIR)
       manifest_path = File.join(SF_DIR, "checksums.json")
-      EXTERNAL.each do |name, url|
-        dest = File.join(SF_DIR, name)
-        if File.exist?(dest)
-          puts "have: #{name}"
-        else
-          puts "fetching #{name}..."
-          begin
-            Studio::Subprocess.capture3("curl", "-sL", "--fail", "-o", dest, url, timeout: 300)
-          rescue StandardError => e
-            warn "warn: could not fetch #{name}: #{e.message.to_s[0, 120]}"
-            next
-          end
+      EXTERNAL.each { |name, url| fetch_one(manifest_path, name, url) }
+      vintage_soundfont!(manifest_path)
+      puts "soundfonts cached under #{SF_DIR}. Use --soundfont or DILLA_SOUNDFONT=<path>.sf2."
+    end
+
+    def fetch_one(manifest_path, name, url)
+      dest = File.join(SF_DIR, name)
+      if File.exist?(dest)
+        puts "have: #{name}"
+      else
+        puts "fetching #{name}..."
+        begin
+          Studio::Subprocess.capture3("curl", "-sL", "--fail", "-o", dest, url, timeout: 300)
+        rescue StandardError => e
+          warn "warn: could not fetch #{name}: #{e.message.to_s[0, 120]}"
+          return
         end
-        require "digest"
-        record_asset!(manifest_path, name, Digest::SHA256.file(dest).hexdigest)
       end
-      vintage_dest = File.join(SF_DIR, "VintageDreamsWaves-v2.sf2")
-      unless File.exist?(vintage_dest)
+      record_digest!(manifest_path, name, dest)
+    end
+
+    def vintage_soundfont!(manifest_path)
+      dest = File.join(SF_DIR, "VintageDreamsWaves-v2.sf2")
+      unless File.exist?(dest)
         src = Dir.glob("/opt/homebrew/Cellar/fluid-synth/*/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2").first ||
               Dir.glob("/usr/local/Cellar/fluid-synth/*/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2").first
         if src && File.exist?(src)
-          FileUtils.cp(src, vintage_dest)
+          FileUtils.cp(src, dest)
           puts "have: VintageDreamsWaves-v2.sf2 (from fluid-synth)"
         end
       end
-      if File.exist?(vintage_dest)
-        require "digest"
-        record_asset!(manifest_path, "VintageDreamsWaves-v2.sf2", Digest::SHA256.file(vintage_dest).hexdigest)
-      end
-      puts "soundfonts cached under #{SF_DIR}. Use --soundfont or DILLA_SOUNDFONT=<path>.sf2."
+      record_digest!(manifest_path, "VintageDreamsWaves-v2.sf2", dest) if File.exist?(dest)
+    end
+
+    def record_digest!(manifest_path, name, path)
+      require "digest"
+      record_asset!(manifest_path, name, Digest::SHA256.file(path).hexdigest)
     end
 
     def record_asset!(manifest_path, key, digest)

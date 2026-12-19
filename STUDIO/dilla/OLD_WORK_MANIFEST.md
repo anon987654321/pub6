@@ -1,6 +1,6 @@
 # OLD_WORK manifest — `STUDIO/dilla/__MY_OLD_WORK/`
 
-Untracked from git under [SWEEP.md](../../SWEEP.md) Wave 1: eighteen-plus audio masters whose literal directory name says old work and which carry zero code references. The files remain on this machine until the operator moves them to the external media store; git history keeps them recoverable (no force pushes). These hashes prove whatever is restored or re-uploaded.
+Untracked from git in Wave 1 of the 2026-12-18 sweep (proposal removed; [sweep critique](../../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md) keeps its record): eighteen-plus audio masters whose literal directory name says old work and which carry zero code references. The files remain on this machine until the operator moves them to the external media store; git history keeps them recoverable (no force pushes). These hashes prove whatever is restored or re-uploaded.
 
 Recorded 2026-12-18 at head `38fb48bf`. Total: 88,223,686 bytes.
 

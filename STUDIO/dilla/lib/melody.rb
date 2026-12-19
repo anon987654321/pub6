@@ -42,34 +42,42 @@ module Dilla
       cycles.times do |cycle|
         cell = profile.cells[rng.rand(profile.cells.length)]
         base = cycle * keys_midi.length
-        cell.steps.each_with_index do |step, index|
-          next if rng.rand > profile.density
-
-          notes = notes_at(keys_midi, base + step)
-          next unless notes
-
-          events << {
-            start: (start_tick + base + step) * step_s,
-            dur: cell.durations[index].to_f * step_s * profile.gate,
-            midi: transpose(notes.last, profile, rng).clamp(24, 96),
-            vel: (cell.velocities[index] * (1.0 + jitter(profile.variation, rng))).clamp(0.05, 1.0),
-            meta: { cell: index, step: step, answer: false }
-          }
-        end
-        if profile.answer_step
-          notes = notes_at(keys_midi, base + profile.answer_step)
-          if notes
-            events << {
-              start: (start_tick + base + profile.answer_step) * step_s,
-              dur: profile.answer_duration * step_s * profile.gate,
-              midi: transpose(notes.last, profile, rng).clamp(24, 96),
-              vel: profile.answer_velocity,
-              meta: { cell: -1, step: profile.answer_step, answer: true }
-            }
-          end
-        end
+        cell_events(events, profile, keys_midi, cell, base, step_s, rng, start_tick)
+        answer_event(events, profile, keys_midi, base, step_s, rng, start_tick)
       end
       events
+    end
+
+    def cell_events(events, profile, keys_midi, cell, base, step_s, rng, start_tick)
+      cell.steps.each_with_index do |step, index|
+        next if rng.rand > profile.density
+
+        notes = notes_at(keys_midi, base + step)
+        next unless notes
+
+        events << {
+          start: (start_tick + base + step) * step_s,
+          dur: cell.durations[index].to_f * step_s * profile.gate,
+          midi: transpose(notes.last, profile, rng).clamp(24, 96),
+          vel: (cell.velocities[index] * (1.0 + jitter(profile.variation, rng))).clamp(0.05, 1.0),
+          meta: { cell: index, step: step, answer: false }
+        }
+      end
+    end
+
+    def answer_event(events, profile, keys_midi, base, step_s, rng, start_tick)
+      return unless profile.answer_step
+
+      notes = notes_at(keys_midi, base + profile.answer_step)
+      return unless notes
+
+      events << {
+        start: (start_tick + base + profile.answer_step) * step_s,
+        dur: profile.answer_duration * step_s * profile.gate,
+        midi: transpose(notes.last, profile, rng).clamp(24, 96),
+        vel: profile.answer_velocity,
+        meta: { cell: -1, step: profile.answer_step, answer: true }
+      }
     end
 
     def notes_at(keys_midi, tick)

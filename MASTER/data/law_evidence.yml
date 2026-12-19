@@ -391,6 +391,18 @@ NIELSEN:
 COMMERCE:
   types: [mechanical, perceptual, human]
   criterion: "Exercise checkout cost disclosure, guest flow, field necessity and user agency."
+COUNCIL_SEATS:
+  types: [semantic, human]
+  criterion: "Confirm three distinct specialist seats and independent model identity for consequential patch review."
+COUNCIL_EVIDENCE_CLASS:
+  types: [mechanical]
+  criterion: "Verify ballots qualify against git_diff_hash and patch identity is re-verified after review."
+COUNCIL_SHORTLIST:
+  types: [semantic]
+  criterion: "Require at least two KEEP votes and no REJECT, with reasons from all three roles."
+COUNCIL_NO_REPOLL:
+  types: [semantic]
+  criterion: "Do not re-review a final patch digest already accepted; stop on unchanged rejected bytes."
 TRUTHFUL_INTERFACE:
   types: [mechanical, perceptual]
   criterion: "Compare visible progress and success states with actual runtime events and error paths."

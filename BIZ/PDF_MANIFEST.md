@@ -1,6 +1,6 @@
 # PDF manifest — built PDFs untracked from git
 
-Untracked from git under [SWEEP.md](../../SWEEP.md) Wave 1: every tracked PDF in BIZ is a build artifact of a committed HTML sibling and regenerates on demand by printing that source. Regenerated files may differ from these hashes by producer metadata (timestamps, PDF id); content is what matters.
+Untracked from git in Wave 1 of the 2026-12-18 sweep (proposal removed; [sweep critique](../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md) keeps its record): every tracked PDF in BIZ is a build artifact of a committed HTML sibling and regenerates on demand by printing that source. Regenerated files may differ from these hashes by producer metadata (timestamps, PDF id); content is what matters.
 
 Recorded 2026-12-18 at head `38fb48bf`. Total: 2,997,739 bytes.
 

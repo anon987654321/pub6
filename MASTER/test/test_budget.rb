@@ -17,13 +17,13 @@ class TestBudget < Minitest::Test
     roots = paths.map { |path| path.split("/").first }.uniq.sort
     projects = %w[BIZ MASTER OPENBSD RAILS STUDIO]
     # MAP.md routes a fresh session in one screen and is contract-enforced by
-    # RAILS/test/map_contract_test.rb (c72d7d6a). mov.rb is a standalone
-    # operator downloader at the root, with staging and magnet directories
-    # relative to its own location (95f3b932); it belongs to no project tree
-    # and no Rails contract speaks for it. Both are deliberate native root
-    # entries, for their own reasons.
+    # RAILS/test/map_contract_test.rb (c72d7d6a); ARCHITECTURE.md carries the
+    # per-tree file counts that pass 2 of the fix ledger corrected. Both were
+    # deleted with f4ba488c, which also dropped them from this list without
+    # touching the map contract; restoring the files and the entries is what
+    # keeps both tests honest.
     native = %w[.claude .editorconfig .gitattributes .githooks .github .gitignore
-                AGENTS.md CLAUDE.md GEMINI.md GLM.md QWEN.md README.md]
+                AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md]
     assert_equal projects, roots & projects
     assert_empty roots - projects - native, "unexpected repository root entries"
   end

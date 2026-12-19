@@ -1,9 +1,9 @@
-# MASTER Constitution v1.6.14
+# MASTER Constitution v1.6.15
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.14"
+version: "1.6.15"
 
 identity:
   name: MASTER
@@ -374,7 +374,26 @@ method:
     tasks. Prove the binding and library with an in-memory image operation.
     Where libvips suffices, add no ImageMagick, RMagick, MiniMagick or Python
     imaging. Preserve existing pipelines until output parity, metadata and
-    color handling are verified. Disclose format and platform exceptions.
+    color handling are verified.     Disclose format and platform exceptions.
+
+  COUNCIL_SEATS: >-
+    Consequential patch review requires three independent council seats
+    (architect, design-and-accessibility critic, reliability-and-domain critic;
+    distinct labels and distinct object IDs). A single lead model may criticize in
+    every role but its KEEP is not independent and never closes a consequential
+    repair.
+  COUNCIL_EVIDENCE_CLASS: >-
+    Council ballots are qualified with evidence class git_diff_hash: the sha256 of
+    the actual final git diff against HEAD. Patch identity is re-verified after
+    review; changed bytes during review error out.
+  COUNCIL_SHORTLIST: >-
+    Shortlist qualification requires at least two KEEP votes and no REJECT, with
+    reasons from all three roles. Qualified candidates are proposed revisions only;
+    new bytes must be verified. Missing or invalid proposals are gaps, never
+    approval.
+  COUNCIL_NO_REPOLL: >-
+    A final patch digest already accepted by per-pass critique is not re-reviewed;
+    unchanged rejected bytes stop rather than polling for a favorable vote.
 
 fix:
   meaning: >
@@ -405,6 +424,24 @@ fix:
     - Stop the sequence at an unfinished mission. Resume it before starting another tree. Report unstarted trees; never imply their acceptance.
     - Surface and cargo principle groups apply only when those artifacts are in scope.
     - Changes are recorded as commits with plain messages, not summary documents.
+  limits:
+    statement: >-
+      /fix runs at most 64 passes, admits at most 16 files per owner chunk, and
+      bounds the repair agent to 160 steps per mission. A bigger budget can only
+      find more work, never admit weaker evidence. Repeated source identities and
+      unchanged plateaus stop the run regardless of budget; exhaustion remains
+      INCONCLUSIVE.
+  verdict_gates:
+    statement: >-
+      The closing verdict applies these gates in order; the first blocking condition
+      wins: worst pass outcome (REFUSED/FAIL); remaining detector findings (FAIL);
+      a stop reason; writes without a passing test run after the last change
+      (verification_failed); skipped or unadmitted paths; removed source with
+      literal callers; a SEAMLESS_INTEGRATION gap; unresolved perceptual surfaces;
+      an open INCONCLUSIVE pass; an unsatisfied council gate. Otherwise PASS.
+      Hypothetical language in a completion claim is FAIL (ANTI_SIMULATION). Claimed
+      evidence must cite a real receipt ID (TRUTHFUL_STATUS). No PASS without
+      receipts.
 
 principles:
   robustness:

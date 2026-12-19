@@ -561,6 +561,77 @@ still avoid consequential council review.
 
 `bin/master council` lists recorded council and visual review receipts in the current repair mission. `bin/master council last` shows the latest review and its linked synthesis basis; choose `rN` for an exact receipt. Add `dialogue` for ordered, attributed recorded proposals, peer critiques, ballots, synthesis and visual observations, or `proposals`, `critiques`, `synthesis` or `evidence` for a specific section. `--session` selects the current CLI process; `--mission ID` selects an earlier private mission. These commands read existing judgments, not hidden model reasoning. No inference, browser access or repair is performed. A successful inspection does not certify the reviewed changes.
 
+## Fix loop
+
+`/fix` runs exhaustive constitutional repair until plateau: no supported improvement in findings or architecture and an unchanged verified cosmetic finish. It is refused on vm23 and in batch mode (`MASTER_REPAIR_BATCH`).
+
+### Entry and scope
+
+`Master::Fix.execute` builds a `Route` for provider admission (local model, attended relay, or authorized free gateway), then computes mission scopes. A bare fix owns each of the five product trees (`MASTER RAILS OPENBSD STUDIO BIZ`) as its own sequential mission under an exclusive repair lock; naming a tree narrows the run. Scope resolves to named paths, then uncommitted changes, then the constitutional core (`MASTER`, `constitution.yml`, `AGENTS.md`, `README.md`, `Rakefile`, `lib`, `bin`, `test`). Only git-tracked files are admitted; deleted files are left alone, law fixtures are preserved, and untracked files are refused until committed. One mission owns one tree; cross-owner repair outside write admission is an evidence gap.
+
+### Pass loop
+
+Up to `max_passes` (default 64, `MASTER_FIX_MAX_PASSES`) passes run. Each pass:
+1. Chunks admitted files into owner units (≤16 files per chunk, `MAX_SCOPE_FILES`), sorted by structural priority: dependency cycles and missing local dependencies = 0, identical content and method clones = 1, late top-level requires = 2.
+2. For each chunk, scans for detector findings (seeds only), resumes any interrupted owner first, then calls the repair agent with the `/fix` task, the `EXHAUSTIVE` instructions, constitution evidence guide, scope files, findings, architecture context, and any test/council/audio/rendered/candidate feedback.
+3. Re-scans the chunk, recovers any removed dependencies whose callers still reference them, and runs per-pass critique (council + perceptual).
+4. `settle_pass` checks convergence: unchanged bytes → plateau check; repeated measured state → oscillation → INCONCLUSIVE; otherwise continue.
+
+### Agent turn and tools
+
+The agent (160 max steps for fix) proposes tool calls; each read/write/run is recorded as a receipt in the Ledger. Every changed file must be read before and after (`review_coverage`). Provider context overflow splits the chunk into owner-unit halves and retries observation-only turns; transient provider errors retry within budget; stalls get one observation-only retry before pausing (`INCONCLUSIVE`). A constitution change mid-repair triggers a safety stop.
+
+### Verdict gates (`Verdict.repair`)
+
+Gates run in order; the first blocking condition wins:
+1. Worst pass outcome (REFUSED or FAIL) → that status.
+2. Remaining detector findings → FAIL.
+3. Stop reason present → INCONCLUSIVE.
+4. Writes without a passing test run after the last change → INCONCLUSIVE (`verification_failed`).
+5. Skipped or unadmitted paths → INCONCLUSIVE.
+6. Removed source still has literal callers → INCONCLUSIVE.
+7. `SEAMLESS_INTEGRATION` gap (missing reads or contextual review) → INCONCLUSIVE.
+8. Unresolved perceptual surfaces → INCONCLUSIVE (`perception_pending`).
+9. Open INCONCLUSIVE pass not resolved by closing tests → INCONCLUSIVE.
+10. Council gate not satisfied → INCONCLUSIVE (`council_review`).
+11. Otherwise → PASS.
+
+ANTI_SIMULATION: hypothetical language (`would/could/might/should/will/plan/intend/expect/hope/probably/likely/perhaps/maybe`) in a completion claim → FAIL. Claimed evidence must cite a real receipt ID (`TRUTHFUL_STATUS`). No PASS without receipts.
+
+### Cosmetic review and publication
+
+After verified convergence, a separate cosmetic review runs within the same pass budget (same scoped writes and evidence gates). A changed finish returns to ordinary repair and verification; an unchanged, verified finish closes. On PASS with `MASTER_FIX_PUSH != "0"`, `RepairPublication#publish` commits verified edits to a review branch and pushes to origin. Free-model work is PR-only; no force pushes.
+
+### Pass budget
+
+`MASTER_FIX_MAX_PASSES` raises the pass ceiling. Exhausting it with unfinished work is INCONCLUSIVE. Repeated source identities and unchanged plateaus stop the run regardless of budget. A bigger budget finds more work; it never admits weaker evidence.
+
+## Council mechanics
+
+### Personas and roster
+
+Personas load from `data/council_personas.yml` (registered) and `data/council_default_personas.yml` (researched sources, each with an `https` `source` and a `prompt` charge). A load-time assertion enforces persona/voice registry mismatch. The working `BENCH` is 13 seats (Strunk, White, Bringhurst, Albers, Tufte, Norman, Krug, WCAG, Shannon, Meadows, J Dilla Theorist, Flying Lotus Production Lens, Madlib Production Lens); `MASTER_COUNCIL_BENCH=all` seats every researched source. `repair_personas(task)` composes 3 core seats (Architect, Security, Skeptic) plus domain specialists by path pattern (RAILS app → Fashion Editor/User Advocate/Sound Engineer/Urban Planner/Data Steward/Cinematographer/Web Designer; STUDIO audio → production lenses; STUDIO visual → Photographer/Colourist/Whole-Picture Art Director; OPENBSD → Reliability/Performance/Maintainer; BIZ → Product Strategist/Data Steward/Ethics & Policy; MASTER/constitution → Maintainer/Reliability/Ruthless Editor/Pragmatist/Theo de Raadt/Investigative Journalist) plus bench, deduplicated.
+
+### Roster review (advisory)
+
+`roster_review` convenes 6+ relevant personas for consequential repairs. Each persona proposes one objection (≤60 words, with a falsifying check) and then peer-critiques another persona's observation (≤60 words, agree/challenge/refine). Recorded as `council_stage` receipts. Deadline: 120s or 12s per seat; relay seats get 3600s. Incomplete exchanges are recorded as INCONCLUSIVE receipts, never vetoes. Persona advice is not authority; one model across all seats is not independent evidence.
+
+### Patch review (`review_patch`)
+
+Triggered when `required` or `consequential?` (≥3 changed files, auth/security/permissions/deploy/migrate paths, pf/relayd/httpd/nsd.conf, or perceptual targets). Requires three independent seats (`three_seats?`: `Agent::SPECIALISTS` = architect/design-accessibility/reliability, distinct labels and distinct object IDs). A single lead model may criticize in all roles, but its KEEP is not independent and never closes a consequential repair (`INDEPENDENCE_GAP`).
+
+### Ballots
+
+Each specialist votes KEEP, REJECT, or INCONCLUSIVE on the actual final `git diff` against HEAD, with a concrete reason. REJECT includes three proposals (deletion, direct correction, reuse). Votes are qualified with evidence class `git_diff_hash` (sha256 of the patch). Patch identity is re-verified after review (`verify_patch_identity!`); changed bytes during review error out.
+
+### Alternative review and settlement
+
+On REJECT, candidate remedies are re-balloted; `shortlist` requires ≥2 KEEP and no REJECT. Qualified candidates are "proposed revision only" — new bytes must be verified. `settle_patch` records a `council_patch` receipt with `ok = kept && independent`. `rejected_patch?` detects a REJECT on a non-ok receipt with a `before` digest. Missing or invalid proposals are gaps, never approval.
+
+### Interaction with /fix
+
+Every pass with writes closes `critique_pass` → `council_critique` (`required: true`). A rejection sets `@council_feedback` (state + votes), which feeds `Council.revision_prompt` into the next pass task and blocks plateau (`close_plateau` returns INCONCLUSIVE if feedback state matches current bytes). Perceptual critique (`perceptual_critique`) similarly sets `@visual_feedback`. The closing verdict re-runs `review_patch` unless the final patch digest was already accepted by per-pass critique (`final_patch_already_reviewed?` — no re-polling on unchanged bytes). Council transcripts are spoken via local TTS at interactive terminals (`council0:` lines) but never change a verdict.
+
 ## Voice
 
 ### Read the constitution aloud

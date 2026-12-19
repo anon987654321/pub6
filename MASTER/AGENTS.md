@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.14; Git blob 16c4b3f3fc5512a18adb4782934d512a70c1b2c5; governing SHA-256 6b67a4eb3a07a6f2069978db1255bff8f76802b3531411fd3cfb43a894464df6.
+Source: constitution v1.6.15; Git blob f839259b7378bfaeff82dfe779dafe66fb9d4244; governing SHA-256 42790aa8beafb4011ae373cb244e7dae4eff772c7f72bb48b2bb847a953ee4c1.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -231,7 +231,7 @@ VIPS_FIRST: >-
   tasks. Prove the binding and library with an in-memory image operation.
   Where libvips suffices, add no ImageMagick, RMagick, MiniMagick or Python
   imaging. Preserve existing pipelines until output parity, metadata and
-  color handling are verified. Disclose format and platform exceptions.
+  color handling are verified.     Disclose format and platform exceptions.
 
 RUBY_FIRST: >-
   Reason about and implement automation in Ruby. Prefer Ruby's standard

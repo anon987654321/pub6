@@ -184,3 +184,124 @@ extraction is pass 5.
 Nine identical screenshot groups, eleven cross-app groups and fifty-one same-app
 groups are accounted for above. A future session that sees the same counts should
 read this entry before deleting anything.
+
+## Pass 7, 2026-12-19, all five trees under the relay seat
+
+Operator direction: run `/fix` full over MASTER, RAILS, OPENBSD, STUDIO and BIZ
+with this session's LLM as the main model, then publish. Constitution v1.6.14
+(blob `16c4b3f3fc55`, SHA-256 `6b67a4eb3a07`, 1,142 lines) read before work; head
+`2aba6a1e`, with the four commits that followed it (`7343c537`, `14214a29`,
+`c72d7d6a`, `f4ba488c`) already in the tree this pass measured.
+
+Native `/fix` still refuses for want of a model: `bin/master fix <tree>` reports
+`INCONCLUSIVE no model configured; 0 findings listed, nothing repaired` and
+`model0: no authorized free route; check only`. The protocol was therefore run by
+hand, with one model seated as `relay:openhands`. `distinct_models` is 1: the
+roster is advisory, its agreement is not independent evidence, and no ballot here
+closes a consequential repair.
+
+Mechanical baseline, `master check <tree>` before the repairs: MASTER 242 files
+and 2 findings, RAILS 3,894 and 0, OPENBSD 73 and 4, STUDIO 257 and 13, BIZ 12 and
+0. The MASTER suite was red in five places and the RAILS contracts could not
+report from the system Ruby.
+
+Repaired, each with the evidence that named it:
+
+1. `MASTER/checks/lib/source/domain_alignment.rb` read `RADIO_SUBDOMAINS` from the
+   registry, which renamed it to `PLAYLIST_SUBDOMAINS` when `playlist` became
+   canonical. `parse_registry_subdomains` raised `missing RADIO_SUBDOMAINS in
+   domain_registry.rb`, so `domain_align` failed before it measured anything and
+   silently stopped being release evidence. It now reads `PLAYLIST_SUBDOMAINS`,
+   and `test_ingress_check.rb` gains a contract that compares every parsed list
+   against the constants `Brgen::DomainRegistry` defines, so the next rename fails
+   in the suite rather than in a deploy check. Observed: `integrity0: domain_align
+   PASS` after the repair; the earlier run raised.
+2. `BIZ/PDF_MANIFEST.md` linked `../../SWEEP.md` from `BIZ/`, which resolves
+   outside the checkout, and `SWEEP.md` is gone by policy. It now points at
+   `../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md`.
+3. `OPENBSD/mirror/usr/local/bin/resource_guard.sh` declared `EMERGENCY=` and
+   never used it, and its PATH comment said the guard starts `emergency_cpu.sh`.
+   Core restart is deliberately disabled at `LOAD_CRIT` (the script's own comment
+   says so), so the assignment and the parenthetical were both false. Removed;
+   shellcheck's `SC2034` for the file goes to zero.
+4. Root projections. Commit `7343c537` deleted `MAP.md` and `ARCHITECTURE.md` from
+   the root while `MASTER/test/test_budget.rb` still allowlisted them, which is
+   the one combination the budget refuses: a root file named as an intentional
+   entry and absent from the tree. Both documents are restored — `ARCHITECTURE.md`
+   with its file counts re-measured at `2aba6a1e` (MASTER 282, RAILS 3,894, OPENBSD
+   73, STUDIO 257, BIZ 12) and `MAP.md` with the routing table the ledger's pass 6
+   recorded — and the allowlist is unchanged, because the entries are true again.
+5. OPENBSD `STRICT_SHELL`, four findings. `declutter-hygiene.sh`, `ports-import.sh`
+   and `purge-deleted-users.sh` carried their `scan: intentional` receipt after the
+   first command, where the detector cannot see it; the receipt now sits above the
+   shebang-adjacent header, where the law reads it. `prune-guests.sh` had no strict
+   mode at all and now opens with `set -eu`. Observed: OPENBSD 4 findings to 0,
+   `shellcheck -s ksh` reports only `SC2016` infos for the deliberately
+   single-quoted Ruby the scripts pass to `ruby -e`, and `sh -n` parses all four.
+6. STUDIO `BOUNDED_LOAD`, thirteen findings, all `ruby_long_method` between 26 and
+   64 body lines. Each is a dispatcher whose length was the count of its cases, not
+   a knot: `Fx.chain` now names the argument-free units in `PLAIN_UNITS` and hands
+   the rest to `build_unit`; `SoundFont.fetch_assets!` splits into `fetch_one`,
+   `vintage_soundfont!` and `record_digest!`; `SampleOps.loop_up` splits into
+   `validate_loop!`, `target_frames_for`, `tile_pcm`, `copy_frames!`,
+   `crossfade_gain` and `normalise_pcm`; `dilla.rb` splits
+   `apply_sample_command` (three spec builders), `dispatch` (three command
+   helpers), `help_text_take_commands` (the flip section is its own heredoc),
+   `techno_note_events` (grid events, profile events), `arrange` (`arrange_note`)
+   and `apply_sample_flip!` (`sample_flip_levels`, `sample_flip_motif!`,
+   `sample_flip_chops!`). Nothing was renamed, reordered or retuned: the FX chains
+   for all twelve racks plus an unknown rack are byte-identical to the pre-pass
+   file's output, the help text is byte-identical, and the sample loop remains
+   frame-exact under its own test.
+7. The release gate's recorded bytes. `7343c537` changed eight files whose SHA-256
+   `Deploy::FleetRelease` pins as the reviewed desired state — `etc/doas.conf`,
+   `etc/rc.d/{amber,bsdports,amber_jobs,brgen_jobs,bsdports_jobs}`,
+   `usr/local/libexec/rails-task.ksh` and `usr/local/man/man8/vps-deploy.8` — and
+   did not re-record them, so four `test_rails_release` cases failed and the gate
+   would have refused its own tree. The diff is the commit's stated work: `doas`
+   narrows `keepenv` to `setenv { PATH }`, the launchers gain
+   `set -euo pipefail` and a `no Bundler found` guard, the man page moves to
+   `.Dl`. Only the desired hash moved; every installed preimage is unchanged.
+8. `.githooks/pre-commit` still allowed `.cursorlaws` and `.cursor/rules/master.mdc`
+   as constitution projections. The constitution stopped listing them and the tree
+   no longer has them; `test_probe` pins the hook's list to
+   `Constitution::ENTRY_PATHS` outside MASTER, so the hook now names only
+   `.github/copilot-instructions.md`.
+9. `STUDIO/TODO.md` gains item 7 for the gap this pass could not close:
+   `7343c537` deleted `dilla/test/trym_defaults_test.rb`, and its failure — the
+   closed-hat gate finishing before the next humanized sixteenth — was evidence
+   that has now been removed rather than fixed.
+
+Measured after the repairs. `master check` over the five trees: MASTER 242 files
+and 40 intentional fixtures, RAILS 3,894 (421 at binary level, 1 by declared
+allowance), OPENBSD 73, STUDIO 257 (17 binary), BIZ 12 — 0 findings, 0 unmeasured.
+MASTER suite: 1,287 runs, 15,142 assertions, 0 failures, 0 errors, 1 skip on Ruby
+3.3.14. RAILS contracts: 151 files across four workers, 0 red, 0 inconclusive, 0
+ledger violations on 3.4.7. STUDIO dilla: 192 runs, 47,690 assertions, with 4
+failures and 2 errors confined to `test_soundfont_test.rb`, which wants a cached
+bank and `fluidsynth` this lane does not have; the same file reports the same 4
+failures and 2 errors on the pre-pass bytes, so the refactor neither caused nor
+hid them. BIZ `verify.rb`: PASS, 8 document pairs, financial arithmetic checked.
+Ruby syntax, JSON, YAML and the edited shell scripts are clean apart from declared
+fixtures and the `SC2016` infos above.
+
+Refused, with reasons: `trym_defaults_test.rb` was not restored, because the file
+is gone from this shallow clone and reconstructing a test from its failure message
+would manufacture evidence. `known_failures.yml` stays empty rather than
+registering `rails_stack_contract_test.rb`, which is green under the pinned target
+Ruby. The integrity chain was not rewired; its `production`, `frontend` and
+`falcon` checks fail here for want of built CSS and `bundle`, which is environment,
+not code. No detector was added or silenced.
+
+Publication: the repository ruleset `Disallow branch creation` (`~ALL`, no bypass
+actors) still refuses every branch push, so the pull-request route is closed. The
+operator directed direct publication to `main` and supplied the credential; this
+pass records the exception rather than hiding it. The commits are `884d3ca0`
+(links, counts and `ARCHITECTURE.md`) and the one that carries this ledger entry.
+
+Open after this pass: the deleted `trym` test, the ten playlist hosts in
+`OPENBSD/TODO.md` item 7, the toolchain gap that keeps the contract suite from
+reporting on the system Ruby, and the native `/fix` model route. One change is
+recorded but unexercised: `doas.conf` now passes only `PATH` to root, so a shell
+that relied on `keepenv` for `HOME` will behave differently on the next deploy, and
+no host was available to try it.
