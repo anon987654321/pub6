@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 require "stringio"
+# Seeds' pinned random source lives in __shared/lib, which the engine's
+# Zeitwerk does not manage — db/seeds.rb requires it explicitly, and this
+# file is the only other caller, so it requires it too or the test run
+# meets a NameError the seed task never sees.
+require "shared/seed_forge"
 
 module Amber
   # Credible demo people, wardrobes and looks for development seeds. The Faker
@@ -218,13 +223,21 @@ module Amber
       ids = {}
       Array(rows).each_with_index do |row, index|
         body, reply_to = row.is_a?(Hash) ? [ row.fetch(:body), row[:reply_to] ] : [ row, nil ]
+        # Resolve the commenter before the create: amber's test environment
+        # runs strict_loading, so a lazily loaded comment.user is a violation,
+        # and the like below wants the user object it already has.
+        commenter = commenter(creators, author, index)
         comment = Comment.find_or_create_by!(commentable: post, content: body) do |record|
-          record.user = commenter(creators, author, index)
+          record.user = commenter
           record.parent_id = reply_to.nil? ? nil : ids.fetch(reply_to)
           record.created_at = post.created_at + (index + 1).minutes
         end
         ids[index] = comment.id
-        post.reactions.find_or_create_by!(user: comment.user, kind: %w[like love].sample)
+        # A post's reaction surface is the like button (Likeable), not the
+        # wider Shared::Reactable set — a love reaction the feed never
+        # renders would be fake data. like! is idempotent, so a second seed
+        # pass does not double the count.
+        post.like!(commenter)
       end
     end
 

@@ -13,7 +13,9 @@ class AmberEditorialSeedTest < ActiveSupport::TestCase
 
     ingrid = User.find_by!(email_address: "ingrid.solberg@amber.local")
     assert_equal "Ingrid Solberg", ingrid.profile.display_name
-    assert_equal "public", ingrid.profile.visibility
+    # The seed stores the enum's value ("public"); the reader answers the
+    # enum's key (public_profile), so the assertion names the key.
+    assert_equal "public_profile", ingrid.profile.visibility
     assert_operator ingrid.items.count, :>=, 4
 
     look = ingrid.outfits.find_by!(name: "Second-hand Saturday")
