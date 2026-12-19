@@ -5980,12 +5980,7 @@ module Dilla
       add = ->(lane, midi, vel, dur = 0.0, offset = 0.0) do
         events << Event.new([at + offset, 0.0].max, dur, lane, midi, vel, nil)
       end
-      add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
-      add.call(:kick, nil, 0.40) if !breakdown && !outro && step == 15
-      hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
-      add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.0) if hat.positive?
-      add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
-      add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.0) if (full || position.between?(4, 15)) && [4, 12].include?(step)
+      concrete_drums(add, step, tick, breakdown, outro, full, position, rng)
       bass = { 2 => 41, 6 => 41, 8 => 44, 10 => 41, 14 => (phrase == 7 ? 48 : 39) }[step]
       add.call(:bass, bass, 0.7, step_s * 0.72) if bass && !breakdown
       motif = CONCRETE_MOTIF[step]
@@ -5999,6 +5994,15 @@ module Dilla
         (phrase >= 4 ? [68, 72, 79] : [65, 72, 75]).each { |note| add.call(:chords, note, 0.20, step_s * 12) }
       end
     end
+  end
+
+  def concrete_drums(add, step, tick, breakdown, outro, full, position, rng)
+    add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
+    add.call(:kick, nil, 0.40) if !breakdown && !outro && step == 15
+    hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
+    add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.0) if hat.positive?
+    add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
+    add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.0) if (full || position.between?(4, 15)) && [4, 12].include?(step)
   end
 
   def concrete_kick
