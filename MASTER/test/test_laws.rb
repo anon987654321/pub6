@@ -303,4 +303,27 @@ class TestLaws < Minitest::Test
     assert_equal [3], law.check(view, "<%# a\n—b %>\n<p>—</p>\n").map(&:line)
     assert_empty law.check("RAILS/master/app/views/face/index.html.erb", "<p>MASTER — face</p>\n")
   end
+
+  def test_norwegian_em_dash_reads_seed_literals_not_ruby_comments
+    law = Master::Law::REGISTRY.fetch("norwegian_em_dash")
+    seed = "RAILS/brgen/lib/brgen/bergen_demo_data.rb"
+    {
+      %(title: "Brukt sykkel — Bergen sentrum"\n) => 1,
+      %(  # the ancestor chain — BergenDemoSeeder still resolves\n) => 0,
+      %(    %w[Torsk — vinter og sild]\n) => 1,
+      %(title: "MacBook Pro 14\\" M3 — pent brukt"\n) => 1,
+      %(latitude: 60.3963, name: "Fløyen — punkt"\n) => 1,
+      %(bio = "Fløyen"\n) => 0,
+      %(range = "Byparken–Nesttun"\n) => 0,
+      # The corpus is read as a unit, no language is detected here: the
+      # English pools are copy too and the sweep keeps them lawful with the
+      # Norwegian ones.
+      %(title: "Raining again — indoor things to do"\n) => 1
+    }.each { |source, count| assert_equal count, law.check(seed, source).size, source }
+    assert_equal [2], law.check(seed, "# note — åpent\n\"Byen — her\"\n").map(&:line)
+    assert_equal [2], law.check(seed, "s = \"a\n— b\"\n").map(&:line)
+    assert_empty law.check("RAILS/brgen/app/models/user.rb", "flash = \"Nå — kjør\"\n")
+    assert_empty law.check("MASTER/lib/master/law.rb", "X = \"MASTER — face\"\n")
+    assert_empty law.check("RAILS/brgen/lib/brgen/home_feed.rb", "# kept out — comment\n")
+  end
 end

@@ -9,7 +9,7 @@ module Brgen
   module BergenDemoVerticalListings
     LISTINGS = [
       {
-        user: "anders_fisketorget", title: "Brukt sykkel — Bergen sentrum", price_cents: 3_500_00,
+        user: "anders_fisketorget", title: "Brukt sykkel – Bergen sentrum", price_cents: 3_500_00,
         category: "vehicles-bikes", condition: "good", image: "bergen-bike-sale",
         description: "Trekking sykkel i str. 56, kjøpt ny i 2019 og brukt daglig til og fra Nordnes. " \
                      "Ny kjede og nye bremseklosser i høst; dekkene bør byttes før vinteren. " \

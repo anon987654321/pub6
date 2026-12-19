@@ -276,11 +276,49 @@ module Master
         .gsub(/<%.*?%>/m) { |tag| tag.gsub(/#{literal}|[^\n]/) { |piece| piece.size > 1 ? piece : " " } }
   end
 
-  Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*", "*.erb"]) do |text, path|
+  # The brgen seed and prose corpus is Norwegian copy as well: the demo data,
+  # the per-city content and the plausible-content pools the seeders store and
+  # the feeds render. Ruby lexes it, so the extractor is exact where a regex
+  # would guess: string literal contents are the copy, comments and the code
+  # between literals are blanked, line numbers kept. Heredoc bodies and word
+  # lists lex as string content and are read. Lexing is best effort: a source
+  # that cannot lex is reported for review instead of being skipped silently.
+  brgen_seed_corpus = %r{(\A|/)RAILS/brgen/lib/brgen/.*\.rb\z}
+  ruby_copy = lambda do |text|
+    next [] unless text.valid_encoding?
+
+    begin
+      tokens = Ripper.lex(text)
+    rescue ArgumentError => error
+      next [[1, "cannot lex seed source: #{error.message}"]]
+    end
+    lines = text.gsub(/[^\n]/, " ").split("\n", -1)
+    tokens.each do |(line, col), kind, word, _|
+      next unless kind == :on_tstring_content
+
+      word.split("\n", -1).each_with_index do |piece, i|
+        target = lines[line - 1 + i]
+        next unless target
+
+        at = i.zero? ? col : 0
+        target[at, piece.length] = piece
+      end
+    end
+    lines.join("\n")
+  end
+
+  Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*", "*.erb", "*.rb"]) do |text, path|
     if path.to_s.end_with?(".erb")
       next [] unless norwegian_template.match?(path.to_s)
 
       text = erb_copy.(text)
+    elsif path.to_s.end_with?(".rb")
+      next [] unless brgen_seed_corpus.match?(path.to_s)
+
+      extracted = ruby_copy.(text)
+      next extracted if extracted.is_a?(Array)
+
+      text = extracted
     end
     Law.matching(text, /—/, "em dash in Norwegian copy; use a spaced en dash")
   end

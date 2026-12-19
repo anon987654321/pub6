@@ -48,14 +48,14 @@ module Brgen
     ].freeze
 
     TV_VIDEO_TITLES = [
-      "Bybanen til Åsane — hva skjer nå?", "Sesongstart på Brann Stadion",
+      "Bybanen til Åsane – hva skjer nå?", "Sesongstart på Brann Stadion",
       "Slik lager du fiskesuppe", "Regnrekord i februar",
       "Møt bakeren på Nordnes", "Turtips: Rundemanen på en time",
       "Studentlivet i Bergen", "Fisketorget en tidlig morgen",
       "Konsertsommer i Grieghallen", "Nye sykkelveier i sentrum",
       "Hva koster det å bo i Bergen?", "Vinter på Ulriken",
       "Fem kafeer verdt en omvei", "Havnen døgnet rundt",
-      "Kulturnatt — høydepunkter", "Slik pusser du opp gammelt trehus"
+      "Kulturnatt – høydepunkter", "Slik pusser du opp gammelt trehus"
     ].freeze
 
     # Communities
