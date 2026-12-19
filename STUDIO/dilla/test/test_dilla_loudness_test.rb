@@ -164,10 +164,57 @@ class TestDillaLoudness < Minitest::Test
                     "the chord body must survive the dip"
   end
 
+  def test_morph_lifts_presence_and_softens_the_top
+    presence = mix_of(2_330.0, 0.2, 2.0)
+    top = mix_of(8_000.0, 0.2, 2.0)
+    before_presence = rms_of(presence)
+    before_top = rms_of(top)
+
+    Dilla::Master.morph!(presence, 0.55)
+    Dilla::Master.morph!(top, 0.55)
+
+    assert_operator rms_of(presence) / before_presence, :>, 1.05,
+                    "morph must lift the presence band"
+    assert_operator rms_of(top) / before_top, :<, 0.95,
+                    "morph must soften the top"
+  end
+
+  def test_notch_cuts_hum_and_leaves_the_kick
+    hum = mix_of(50.0, 0.2, 2.0)
+    kick = mix_of(55.0, 0.2, 2.0)
+    before_hum = rms_of(hum)
+    before_kick = rms_of(kick)
+
+    Dilla::Master.notch!(hum, 50.0, q: 12.0, amount: 0.12)
+    Dilla::Master.notch!(kick, 50.0, q: 12.0, amount: 0.12)
+
+    assert_operator rms_of(hum) / before_hum, :<, 0.95,
+                    "the 50 Hz notch must trim hum"
+    assert_operator rms_of(kick) / before_kick, :>, 0.98,
+                    "the 55 Hz kick must survive the notch"
+  end
+
+  def test_space_adds_a_tail_and_preserves_silence
+    impulse = Dilla::Stereo.new(8_192)
+    impulse.l[0] = 0.5
+    impulse.r[0] = 0.5
+    Dilla::Master.space!(impulse, 0.6)
+    assert impulse.l.all?(&:finite?)
+    assert_operator impulse.l[1_000..].sum(&:abs), :>, 0.0,
+                    "the plate must leave a tail behind the dry hit"
+
+    silence = Dilla::Stereo.new(512)
+    Dilla::Master.space!(silence, 0.6)
+    assert silence.l.all?(&:zero?)
+    assert silence.r.all?(&:zero?)
+  end
+
   def test_master_eq_preserves_silence
     mix = Dilla::Stereo.new(128)
     Dilla::Master.low_shelf!(mix, 6.0)
     Dilla::Master.peaking!(mix, 180.0, -6.0)
+    Dilla::Master.morph!(mix, 0.55)
+    Dilla::Master.notch!(mix, 50.0, q: 12.0, amount: 0.12)
     assert mix.l.all?(&:zero?)
     assert mix.r.all?(&:zero?)
   end

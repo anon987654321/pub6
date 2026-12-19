@@ -104,7 +104,7 @@ def test_the_plate_carries_early_reflections_before_its_tail
   mixer.bus(:melody).r[0] = 1.0
   mixer.apply_reverb(:melody, :chords, 0.5, 1.0)
   tail = mixer.bus(:chords).l
-  Dilla::Mixer::EARLY_TAPS_MS.each do |ms, _gain|
+  Dilla::Plate::EARLY_TAPS_MS.each do |ms, _gain|
     idx = (ms / 1000.0 * Dilla::SAMPLE_RATE).round
     assert_operator tail[idx].abs, :>, 0.05, "the #{ms} ms tap must carry energy"
   end

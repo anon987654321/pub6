@@ -2768,6 +2768,97 @@ require "tempfile"
 module Dilla
   # mix & render
 
+  # Freeverb-shaped plate: eight damped combs and four allpasses per channel.
+  # Two combs and one allpass ring at fixed frequencies, which is the grain
+  # that makes a small room read as a box rather than a space. Four taps in
+  # the first 25 ms sit in front of the tail: they are what tells the ear the
+  # size of the room, which a diffuse wash alone cannot.
+  #
+  # The mixer uses this for its bus sends and the master uses it for the
+  # browser's experimental space control, so both hear the same room.
+  module Plate
+    COMB_TUNING = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617].freeze
+    ALLPASS_TUNING = [556, 441, 341, 225].freeze
+    EARLY_TAPS_MS = [[7.0, 0.42], [11.0, 0.30], [17.0, 0.22], [23.0, 0.16]].freeze
+    SPREAD = 23
+
+    module_function
+
+    def networks(size)
+      scale = 0.6 + size.to_f.clamp(0.0, 1.0)
+      combs = COMB_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
+      combs_r = COMB_TUNING.map { |t| { buf: Array.new(((t + SPREAD) * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
+      aps = ALLPASS_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0 } }
+      aps_r = ALLPASS_TUNING.map { |t| { buf: Array.new(((t + SPREAD) * scale).to_i, 0.0), idx: 0 } }
+      [combs, combs_r, aps, aps_r, 0.70 + size.to_f.clamp(0.0, 1.0) * 0.25]
+    end
+
+    def sample(network, mono)
+      combs, combs_r, aps, aps_r, fb = network
+      l = comb_bank_sum(combs, mono, fb) * 0.45
+      r = comb_bank_sum(combs_r, mono, fb) * 0.45
+      aps.each { |ap| l = allpass_step(ap, l) }
+      aps_r.each { |ap| r = allpass_step(ap, r) }
+      advance_delay_indices!(combs)
+      advance_delay_indices!(combs_r)
+      advance_allpass_indices!(aps)
+      advance_allpass_indices!(aps_r)
+      [l, r]
+    end
+
+    def early_taps
+      taps = EARLY_TAPS_MS.map { |ms, gain| [(ms / 1000.0 * SAMPLE_RATE).round, gain] }
+      depth = taps.map(&:first).max + 1
+      { taps:, depth:, left: Array.new(depth, 0.0), right: Array.new(depth, 0.0), pos: 0 }
+    end
+
+    def tap_pair(state, l, r)
+      depth = state[:depth]
+      state[:left][state[:pos]] = l
+      state[:right][state[:pos]] = r
+      el = 0.0
+      er = 0.0
+      state[:taps].each do |delay, gain|
+        idx = (state[:pos] - delay) % depth
+        el += state[:left][idx] * gain
+        er += state[:right][idx] * gain
+      end
+      state[:pos] = (state[:pos] + 1) % depth
+      [el, er]
+    end
+
+    def comb_bank_sum(bank, mono, fb, damp = 0.25)
+      sum = 0.0
+      bank.each do |comb|
+        out = comb[:buf][comb[:idx]]
+        comb[:damp] = (out * (1.0 - damp)) + (comb[:damp] * damp)
+        comb[:buf][comb[:idx]] = mono + (comb[:damp] * fb)
+        sum += out
+      end
+      sum / bank.length
+    end
+
+    def allpass_step(state, input)
+      ap_out = state[:buf][state[:idx]]
+      state[:buf][state[:idx]] = input - (ap_out * 0.5)
+      ap_out + (state[:buf][state[:idx]] * 0.5)
+    end
+
+    def advance_delay_indices!(bank)
+      bank.each do |comb|
+        comb[:idx] += 1
+        comb[:idx] = 0 if comb[:idx] >= comb[:buf].length
+      end
+    end
+
+    def advance_allpass_indices!(bank)
+      bank.each do |ap|
+        ap[:idx] += 1
+        ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
+      end
+    end
+  end
+
   class Mixer
     attr_reader :duration_s
 
@@ -2898,104 +2989,25 @@ module Dilla
       end
     end
 
-    # Freeverb-shaped plate: eight damped combs and four allpasses per channel.
-    # Two combs and one allpass ring at fixed frequencies, which is the grain
-    # that makes a small room read as a box rather than a space. Four taps in
-    # the first 25 ms sit in front of the tail: they are what tells the ear the
-    # size of the room, which a diffuse wash alone cannot.
-    COMB_TUNING = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617].freeze
-    ALLPASS_TUNING = [556, 441, 341, 225].freeze
-    EARLY_TAPS_MS = [[7.0, 0.42], [11.0, 0.30], [17.0, 0.22], [23.0, 0.16]].freeze
-    REVERB_SPREAD = 23
-
     def apply_reverb(send_bus, into, size, level)
       b = @buses.fetch(send_bus)
       d = @buses.fetch(into)
-      plate = reverb_networks(size)
-      taps = early_reflection_taps
+      plate = Plate.networks(size)
+      taps = Plate.early_taps
       i = 0
       n = d.l.length
       while i < n
-        l, r = plate_sample(plate, (b.l[i] + b.r[i]) * 0.5)
-        el, er = tap_pair(taps, b.l[i], b.r[i])
+        l, r = Plate.sample(plate, (b.l[i] + b.r[i]) * 0.5)
+        el, er = Plate.tap_pair(taps, b.l[i], b.r[i])
         d.l[i] += (l + el) * level
         d.r[i] += (r + er) * level
         i += 1
       end
     end
 
-    def plate_sample(network, s)
-      combs, combs_r, aps, aps_r, fb = network
-      l = comb_bank_sum(combs, s, fb) * 0.45
-      r = comb_bank_sum(combs_r, s, fb) * 0.45
-      aps.each { |ap| l = allpass_step(ap, l) }
-      aps_r.each { |ap| r = allpass_step(ap, r) }
-      advance_delay_indices!(combs)
-      advance_delay_indices!(combs_r)
-      advance_allpass_indices!(aps)
-      advance_allpass_indices!(aps_r)
-      [l, r]
-    end
-
-    def early_reflection_taps
-      taps = EARLY_TAPS_MS.map { |ms, gain| [(ms / 1000.0 * SAMPLE_RATE).round, gain] }
-      depth = taps.map(&:first).max + 1
-      { taps: taps, depth: depth, left: Array.new(depth, 0.0), right: Array.new(depth, 0.0), pos: 0 }
-    end
-
-    def tap_pair(state, l, r)
-      depth = state[:depth]
-      state[:left][state[:pos]] = l
-      state[:right][state[:pos]] = r
-      el = 0.0
-      er = 0.0
-      state[:taps].each do |delay, gain|
-        idx = (state[:pos] - delay) % depth
-        el += state[:left][idx] * gain
-        er += state[:right][idx] * gain
-      end
-      state[:pos] = (state[:pos] + 1) % depth
-      [el, er]
-    end
-
+    # Test seam: the plate lives in Plate so the master can share it.
     def reverb_networks(size)
-      scale = 0.6 + size.to_f.clamp(0.0, 1.0)
-      combs = COMB_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
-      combs_r = COMB_TUNING.map { |t| { buf: Array.new(((t + REVERB_SPREAD) * scale).to_i, 0.0), idx: 0, damp: 0.0 } }
-      aps = ALLPASS_TUNING.map { |t| { buf: Array.new((t * scale).to_i, 0.0), idx: 0 } }
-      aps_r = ALLPASS_TUNING.map { |t| { buf: Array.new(((t + REVERB_SPREAD) * scale).to_i, 0.0), idx: 0 } }
-      [combs, combs_r, aps, aps_r, 0.70 + size.to_f.clamp(0.0, 1.0) * 0.25]
-    end
-
-    def comb_bank_sum(bank, s, fb, damp = 0.25)
-      sum = 0.0
-      bank.each do |c|
-        out = c[:buf][c[:idx]]
-        c[:damp] = out * (1.0 - damp) + c[:damp] * damp
-        c[:buf][c[:idx]] = s + c[:damp] * fb
-        sum += out
-      end
-      sum / bank.length
-    end
-
-    def advance_allpass_indices!(bank)
-      bank.each do |ap|
-        ap[:idx] += 1
-        ap[:idx] = 0 if ap[:idx] >= ap[:buf].length
-      end
-    end
-
-    def allpass_step(state, input)
-      ap_out = state[:buf][state[:idx]]
-      state[:buf][state[:idx]] = input - ap_out * 0.5
-      ap_out + state[:buf][state[:idx]] * 0.5
-    end
-
-    def advance_delay_indices!(bank)
-      bank.each do |c|
-        c[:idx] += 1
-        c[:idx] = 0 if c[:idx] >= c[:buf].length
-      end
+      Plate.networks(size)
     end
 
     def mixdown
@@ -3340,6 +3352,67 @@ module Dilla
         channel.each_index do |i|
           state += (channel[i] - state) * (1.0 - coef)
           channel[i] += state * gain
+        end
+      end
+    end
+
+    # The browser's space control: a parallel plate behind the dry mix.
+    # The send is shallow so the drums keep their front edge.
+    def space!(mix, amount, size: 0.7)
+      amount = amount.to_f.clamp(0.0, 1.0)
+      return if amount.zero?
+
+      plate = Plate.networks(size)
+      taps = Plate.early_taps
+      wet = amount * 0.22
+      dry = 1.0 - wet
+      i = 0
+      n = mix.l.length
+      while i < n
+        l, r = Plate.sample(plate, (mix.l[i] + mix.r[i]) * 0.5)
+        el, er = Plate.tap_pair(taps, mix.l[i], mix.r[i])
+        mix.l[i] = (mix.l[i] * dry) + ((l + el) * wet)
+        mix.r[i] = (mix.r[i] * dry) + ((r + er) * wet)
+        i += 1
+      end
+    end
+
+    # The browser's morph control: a presence lift around 900-3500 Hz and a
+    # matching high-shelf cut, so the top softens as the mids come forward.
+    def morph!(mix, amount)
+      amount = amount.to_f.clamp(0.0, 1.0)
+      return if amount.zero?
+
+      peaking!(mix, 900.0 + (2_600.0 * amount), 3.0 * amount, q: 0.7)
+      air!(mix, -5.0 * amount, frequency: 4_200.0)
+    end
+
+    # RBJ notch, mixed dry/wet so the hum trim stays shallow. The browser
+    # uses the same shape at 50 and 100 Hz with the default LAB amount.
+    def notch!(mix, hz, q: 12.0, amount: 1.0)
+      amount = amount.to_f.clamp(0.0, 1.0)
+      return if amount.zero?
+
+      omega = 2.0 * Math::PI * hz.to_f / SAMPLE_RATE
+      alpha = Math.sin(omega) / (2.0 * q.to_f)
+      cosine = Math.cos(omega)
+      b0 = 1.0
+      b1 = -2.0 * cosine
+      b2 = 1.0
+      a0 = 1.0 + alpha
+      a1 = -2.0 * cosine
+      a2 = 1.0 - alpha
+      dry = 1.0 - amount
+      [mix.l, mix.r].each do |channel|
+        x1 = x2 = y1 = y2 = 0.0
+        channel.each_index do |i|
+          x = channel[i]
+          y = ((b0 * x) + (b1 * x1) + (b2 * x2) - (a1 * y1) - (a2 * y2)) / a0
+          x2 = x1
+          x1 = x
+          y2 = y1
+          y1 = y
+          channel[i] = (dry * x) + (amount * y)
         end
       end
     end
@@ -4109,6 +4182,7 @@ module Dilla
       "air_db" => 5.0, "air_hz" => 2_200.0,
       "sub_db" => 4.0, "sub_hz" => 55.0,
       "mud_db" => -6.0, "mud_hz" => 180.0, "mud_q" => 0.9,
+      "space" => 0.6, "morph" => 0.55, "hum" => 0.12,
       "makeup_db" => 6.0
     }
   end
@@ -4128,6 +4202,10 @@ module Dilla
     Master.air!(mix, tone.fetch("air_db", 2.2), frequency: tone.fetch("air_hz", 2_500.0))
     Master.low_shelf!(mix, tone.fetch("sub_db", 0.0), hz: tone.fetch("sub_hz", 55.0))
     Master.peaking!(mix, tone.fetch("mud_hz", 180.0), tone.fetch("mud_db", 0.0), q: tone.fetch("mud_q", 0.9))
+    Master.space!(mix, tone.fetch("space", 0.0))
+    Master.morph!(mix, tone.fetch("morph", 0.0))
+    Master.notch!(mix, 50.0, q: 12.0, amount: tone.fetch("hum", 0.0))
+    Master.notch!(mix, 100.0, q: 16.0, amount: tone.fetch("hum", 0.0))
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.
