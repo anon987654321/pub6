@@ -132,9 +132,9 @@ From `COUNCIL_LOGS/rails_council_critique_glm_cd3a46e7.md` (indexed in
 - [x] Drop-log assertion on the stripe billing warn line — landed with the dead-letter work below; asserted against the live message in `stripe_billing_test`.
 - [x] Auth hardening batch, failing test first: TOTP consumption, magic-link token digests, server-side session expiry — landed 2026-12-18 on user-space Ruby 3.4.13 with real suite receipts (brgen full suite 2880 runs; the ROTP drift unit bug fixed alongside: its drift arguments are seconds, not steps).
 - [ ] One session policy owner for the cookie flags/expiry/rotation triple ownership.
-- [ ] Billing reconciliation command: replay Stripe subscription events against `BillingSubscription` rows and report drift (the `billing_sync_drops` dead letter is landed; this command closes the loop).
-- [ ] Retire substring-matching rescues tree-wide on the `OutOfStockError` precedent; collapse the cadence shim and `FEED_EVERY` into `Shared::FeedSlots` at the next feed touch.
+- [x] `billing:reconcile[7]` reports drift against current Stripe subscriptions from recent events and stored drops. Read-only. Pagination and drift tested with a stubbed provider.
+- [ ] Retire substring-matching rescues tree-wide on the `OutOfStockError` precedent.
+- [x] Shared::FeedSlots::CADENCE owns feed spacing in both apps.
 - [ ] Integer minor units end-to-end (`fees.rb:24`, `s2s_postback_job.rb:53,61`).
-- [ ] `LinkEmbedRefreshJob` stops taking a string model name (class constant or whitelist).
-- [ ] Webhook controllers tested at the HTTP boundary; password-reset normalization tests.
-
+- [x] `LinkEmbedRefreshJob` accepts only Post. Amber exercises rejection of other model names.
+- [x] Stripe request tests in Amber and Brgen, Dintero requests in Marketplace. All three password apps test normalized reset delivery and an identical response for unknown addresses.

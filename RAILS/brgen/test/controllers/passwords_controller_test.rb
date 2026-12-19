@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../../../__shared/test/password_reset_requests"
 
 # passwords/new and passwords/edit were byte-identical in brgen and bsdports, so
 # app_duplication_test asked for them to be extracted; they now live only in
@@ -8,6 +9,13 @@ require "test_helper"
 # which meant nothing would have caught the extraction resolving to no template
 # at all. This is that test.
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
+  include PasswordResetRequests
+
+  def reset_recipient
+    User.create!(email_address: "reset-#{SecureRandom.hex(4)}@example.com", password: "password12345",
+                 city: City.find_by!(domain: "brgen.no"), guest: false)
+  end
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     host! "brgen.no"

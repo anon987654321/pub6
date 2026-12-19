@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../../../__shared/test/password_reset_requests"
 
 # amber's passwords/edit built its form with `form_with model: @user`, so the
 # fields posted as user[password]; the shared PasswordsActions#update permits the
@@ -9,6 +10,10 @@ require "test_helper"
 # took and the old one kept working. Found by the flow check
 # (MASTER/checks/data/flows.yml, amber_password_reset_by_email).
 class PasswordsResetFormTest < ActionDispatch::IntegrationTest
+  include PasswordResetRequests
+
+  def reset_recipient = @user
+
   setup do
     @user = User.create!(email_address: "reset-me@example.com", password: "old-long-password", password_confirmation: "old-long-password")
     @token = @user.password_reset_token
