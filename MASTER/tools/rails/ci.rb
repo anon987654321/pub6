@@ -50,9 +50,11 @@ module Master
       @io.puts(output) unless output.empty?
       @results << status
       Log.out("ci", "#{@app}: #{name}: #{status.zero? ? 'PASS' : "FAIL (#{status})"}", io: @io)
+      status.zero?
     rescue SystemCallError => error
       @results << 1
       Log.out("ci", "#{@app}: #{name}: FAIL (#{error.message})", io: @io)
+      false
     end
 
     def app_suite(app, directory)

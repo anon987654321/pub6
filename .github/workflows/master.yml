@@ -1,4 +1,12 @@
 # Off-host verification only. The repository's existing runners own the checks.
+#
+# This workflow has no push or pull_request trigger on purpose: it is a manual
+# probe, and the local `bin/ci` runs are the gate. Three attempts to run it
+# automatically (2026-12-06 twice, 2026-12-09 once) all ended with jobs that
+# never started a step and left no logs, so an automatic trigger would only
+# paint main red on every push without checking anything. The tree list below
+# is the measured/unmeasured split `bin/master check` reports: MASTER, RAILS and
+# OPENBSD are measured, BIZ and STUDIO are not yet, so only they are advisory.
 name: constitutional
 "on":
   workflow_dispatch:
@@ -38,11 +46,11 @@ jobs:
         shell: ruby {0}
         run: |
           system("node", "--test", *Dir.glob("RAILS/test/*.test.mjs").sort, exception: true)
-      - name: Constitutional gates, passing trees
+      - name: Constitutional gates, measured trees
         if: always()
         shell: ruby {0}
         run: |
-          %w[MASTER OPENBSD].each do |tree|
+          %w[MASTER RAILS OPENBSD].each do |tree|
             system("ruby", "bin/master", "check", tree, chdir: "MASTER", exception: true)
           end
       - name: Constitutional gates, unmeasured trees (advisory)
@@ -50,7 +58,7 @@ jobs:
         continue-on-error: true
         shell: ruby {0}
         run: |
-          %w[RAILS BIZ STUDIO].each do |tree|
+          %w[BIZ STUDIO].each do |tree|
             system("ruby", "bin/master", "check", tree, chdir: "MASTER", exception: true)
           end
       - name: Projections match the constitution

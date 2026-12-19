@@ -19,6 +19,15 @@ class TestVerification < Minitest::Test
     assert_includes commands, '"rake", "verify"'
     assert_includes commands, '"node", "--test"'
     assert_includes commands, '"rake", "rails_lint"'
+
+    # RAILS reports a measured tree, so it is gated; only the trees the check
+    # still cannot measure stay advisory.
+    gated = steps.find { |step| step["name"].to_s.start_with?("Constitutional gates, measured") }
+    assert_includes gated.fetch("run"), "%w[MASTER RAILS OPENBSD]"
+    assert_nil gated["continue-on-error"]
+    advisory = steps.find { |step| step["name"].to_s.include?("advisory") }
+    assert_equal true, advisory.fetch("continue-on-error")
+    assert_includes advisory.fetch("run"), "%w[BIZ STUDIO]"
   end
 
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
