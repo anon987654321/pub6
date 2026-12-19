@@ -1,0 +1,16 @@
+# The app-suite red ledger. RAILS/test/run_apps.rb runs each app's whole
+# suite, parses the red test files, and diffs them against this file. A red
+# file without a row here is an unregistered regression; a row whose file
+# went green is a stale lie — both fail the run.
+#
+# Shape:
+#
+#   brgen:
+#     test/integration/some_test.rb:
+#       reason: what the red is and why it stands
+#       revision: the full sha of the run that accepted it
+#       envs: [sandbox]        # optional, like the contract ledger
+#
+# First census run registers the inherited reds; this file starts empty and
+# grows only with a receipt behind it.
+{}
