@@ -48,6 +48,11 @@
     <%= f.label :photos %>
     <%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
     <button type="button" class="button button_ghost" data-action="click->media-picker#trigger"><%= t("items.choose_or_drop") %></button>
+    <%# The erasure contract deserves to be visible at capture time: a
+        wardrobe photo is a photo of the poster, and the guarantee the
+        purge job delivers is the courage to take the shot at all
+        (posting-flows council, F9). %>
+    <p class="form_help"><%= t("items.erasure_hint") %></p>
     <%# The gallery picker stays; this asks a phone for its rear camera instead.
         No name: media-picker adds each photo to the gallery input, which uploads.
         multiple, because a burst arrives as a set: media-picker#capture takes

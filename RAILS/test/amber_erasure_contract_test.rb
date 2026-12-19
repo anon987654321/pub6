@@ -85,4 +85,17 @@ class AmberErasureContractTest < Minitest::Test
     assert_includes migrations, "20261021230200_add_guest_account_merges_to_amber.rb"
     refute_includes read("RAILS/amber/app/jobs/user_purge_job.rb"), "create_table"
   end
+
+  # The purge job delivers Art. 17; the capture screen is where the promise
+  # has to be visible, because a wardrobe photo is a photo of the poster and
+  # courage is the bottleneck (posting-flows council, F9).
+  def test_the_capture_screen_names_the_erasure_guarantee
+    form = read("RAILS/amber/app/views/items/_form.html.erb")
+    assert_includes form, 't("items.erasure_hint")', "the capture form never names the erasure contract"
+
+    en = read("RAILS/amber/config/locales/en.yml")
+    nb = read("RAILS/amber/config/locales/nb.yml")
+    assert_match(/erasure_hint: "You can delete any photo at any time\."/, en)
+    assert_match(/erasure_hint: "Du kan slette bildet når som helst\."/, nb)
+  end
 end

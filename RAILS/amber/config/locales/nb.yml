@@ -516,6 +516,7 @@ nb:
     openrouter_set: "OpenRouter er konfigurert – gledeanalyse og stemningsmerker bruker Gemini når det er tilgjengelig, med lokale heuristikker som reserve."
     choose_or_drop: "Velg eller slipp bilder"
     take_photo: "Ta et bilde"
+    erasure_hint: "Du kan slette bildet når som helst."
     burst_shutter: "Ta serien"
     burst_done: "Ferdig"
     burst_taken: "%{count} tatt"
