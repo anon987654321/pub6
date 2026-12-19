@@ -17,8 +17,7 @@ class UserPurgeJobTest < ActiveJob::TestCase
       email_verification_token: "verify-#{@suffix}",
       magic_link_token: "magic-#{@suffix}",
       magic_link_expires_at: 1.hour.from_now,
-      otp_secret: "otp-secret",
-      remember_token: "remember-secret"
+      otp_secret: "otp-secret"
     )
   end
 
@@ -137,7 +136,7 @@ class UserPurgeJobTest < ActiveJob::TestCase
     assert_equal "purged-#{@user.id}@deleted.invalid", @user.email_address
     assert_not_nil @user.deleted_at
     assert_nil @user.deletion_scheduled_at
-    %i[email_verification_token magic_link_token magic_link_expires_at otp_secret remember_token].each do |field|
+    %i[email_verification_token magic_link_token magic_link_expires_at otp_secret].each do |field|
       assert_nil @user.public_send(field), "#{field} survived erasure"
     end
     assert_not_nil @user.password_digest

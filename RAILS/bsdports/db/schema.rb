@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_09_030000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_19_010501) do
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -173,6 +173,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_030000) do
     t.datetime "updated_at", null: false
     t.string "user_agent"
     t.integer "user_id", null: false
+    t.index ["created_at"], name: "index_sessions_on_created_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -185,14 +186,11 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_030000) do
     t.string "magic_link_token"
     t.string "otp_secret"
     t.string "password_digest", null: false
-    t.string "remember_token"
-    t.datetime "remember_token_expires_at"
     t.boolean "two_factor_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.index ["deletion_scheduled_at"], name: "index_users_on_deletion_scheduled_at"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["magic_link_token"], name: "index_users_on_magic_link_token", unique: true
-    t.index ["remember_token"], name: "index_users_on_remember_token", unique: true
   end
 
   create_table "visit_counts", force: :cascade do |t|

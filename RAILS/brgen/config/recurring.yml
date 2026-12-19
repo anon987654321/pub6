@@ -10,6 +10,11 @@
 #     schedule: at 5am every day
 
 production:
+  prune_sessions:
+    class: Shared::PruneSessionsJob
+    queue: bulk
+    schedule: every day at 4:35am
+
   compose_daily_newsletter:
     class: ComposeNewsletterEditionJob
     queue: bulk

@@ -265,8 +265,6 @@ class AccountMerger
       email_verification_token: nil,
       magic_link_token: nil,
       magic_link_expires_at: nil,
-      remember_token: nil,
-      remember_token_expires_at: nil,
       otp_secret: nil,
       two_factor_enabled: false,
       updated_at: Time.current

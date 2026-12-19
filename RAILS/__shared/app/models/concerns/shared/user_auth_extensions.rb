@@ -6,7 +6,6 @@ module Shared
   module UserAuthExtensions
     extend ActiveSupport::Concern
 
-    REMEMBER_DURATION = 30.days
     MAGIC_LINK_DURATION = 15.minutes
 
     included do
@@ -26,29 +25,6 @@ module Shared
         user = find_signed(token.to_s, purpose: :keep_account)
         user if user&.deletion_pending?
       end
-    end
-
-    def generate_remember_token!
-      ensure_auth_column!(:remember_token, :remember_token_expires_at)
-      token = SecureRandom.urlsafe_base64(32)
-      update!(
-        remember_token: token,
-        remember_token_expires_at: REMEMBER_DURATION.from_now,
-      )
-      token
-    end
-
-    def remember_token_valid?
-      return false unless has_attribute?(:remember_token) && has_attribute?(:remember_token_expires_at)
-
-      remember_token.present? &&
-        remember_token_expires_at.present? &&
-        remember_token_expires_at > Time.current
-    end
-
-    def invalidate_remember_token!
-      ensure_auth_column!(:remember_token, :remember_token_expires_at)
-      update!(remember_token: nil, remember_token_expires_at: nil)
     end
 
     def generate_magic_link_token!

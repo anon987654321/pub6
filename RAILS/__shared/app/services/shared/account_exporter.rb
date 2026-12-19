@@ -40,7 +40,7 @@ module Shared
         attribute_rows(record).each { |field, value| csv << [ reflection.name, index, field, value ] }
       end
     rescue StandardError => e
-      Rails.logger.warn("account export: #{reflection.name}: #{e.class}: #{e.message}")
+      Rails.logger.warn("account export: #{reflection.name}: #{e.class}: #{e.message}") if defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
       csv << [ reflection.name, 0, "export_error", "association unavailable" ]
     end
 

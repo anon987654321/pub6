@@ -63,6 +63,7 @@ class TestMaintenanceCoordination < Minitest::Test
     load_helper = source[/^GUARD_HELPER=.*?^fi\n/m].sub(/^GUARD_HELPER=.*/) { "GUARD_HELPER=#{helper.shellescape}" }
     cleanup = source[/^echo "=== kill stale CI.*?^fi\n/m]
     script = "set -euo pipefail\nlogger() { :; }\npkill() { print -r -- \"pkill $*\"; }\n#{load_helper}#{cleanup}"
+    skip "requires ksh for the OpenBSD cleanup script" unless ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, "ksh")) }
     output, status = Open3.capture2e("ksh", "-c", script)
     assert status.success?, output
     assert_includes output, "pkill -f bin/rails test"

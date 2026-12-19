@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_19_010501) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -725,6 +725,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
     t.datetime "updated_at", null: false
     t.string "user_agent"
     t.integer "user_id", null: false
+    t.index ["created_at"], name: "index_sessions_on_created_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -764,8 +765,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
     t.string "magic_link_token"
     t.string "otp_secret"
     t.string "password_digest", null: false
-    t.string "remember_token"
-    t.datetime "remember_token_expires_at"
     t.boolean "two_factor_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.datetime "age_verified_at"
@@ -775,7 +774,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_18_120000) do
     t.index ["email_verification_token"], name: "index_users_on_email_verification_token", unique: true
     t.index ["guest", "created_at"], name: "index_users_on_guest_and_created_at"
     t.index ["magic_link_token"], name: "index_users_on_magic_link_token", unique: true
-    t.index ["remember_token"], name: "index_users_on_remember_token", unique: true
   end
 
   create_table "vipps_agreements", force: :cascade do |t|

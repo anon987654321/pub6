@@ -1,4 +1,9 @@
 production:
+  prune_sessions:
+    class: Shared::PruneSessionsJob
+    queue: bulk
+    schedule: every day at 4:15am
+
   nightly_ports_import:
     class: PortsImportJob
     queue: bulk

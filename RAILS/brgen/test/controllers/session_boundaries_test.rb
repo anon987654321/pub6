@@ -42,11 +42,11 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = original
   end
 
-  test "a session older than SESSION_MAX_AGE stops resuming and its row is destroyed" do
+  test "a session older than Session::MAX_AGE stops resuming and its row is destroyed" do
     post session_path, params: { email_address: @user.email_address, password: "password123" }
     assert_response :redirect
     session_row = @user.sessions.reload.sole
-    session_row.update_columns(created_at: (Shared::Authentication::SESSION_MAX_AGE + 1.day).ago)
+    session_row.update_columns(created_at: (Session::MAX_AGE + 1.day).ago)
 
     get account_path
     # account renders for a soft guest; the boundary is the row, not the page.
@@ -54,7 +54,7 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     assert_nil ::Session.find_by(id: signed_session_id), "the expired session row survived"
   end
 
-  test "a fresh session inside SESSION_MAX_AGE still resumes" do
+  test "a fresh session inside Session::MAX_AGE still resumes" do
     post session_path, params: { email_address: @user.email_address, password: "password123" }
     assert_response :redirect
 
@@ -272,5 +272,12 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_nil controller.send(:find_session_by_cookie), "a revoked session still resumed"
+  end
+  test "nightly pruning keeps fresh sessions and removes abandoned ones" do
+    fresh = Session.create!(user: @user)
+    old = Session.create!(user: @user, created_at: (Session::MAX_AGE + 1.day).ago)
+    Shared::PruneSessionsJob.perform_now
+    assert Session.exists?(fresh.id)
+    refute Session.exists?(old.id)
   end
 end
