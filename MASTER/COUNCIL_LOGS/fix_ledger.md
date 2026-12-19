@@ -363,3 +363,36 @@ also lost Ruby between passes; the interpreter behind these receipts was
 re-provisioned user-space from Debian's `ruby3.3`, `libruby3.3`, `ruby-minitest`,
 `ruby-power-assert`, `ruby-webrick` and `libyaml-0-2`, with `sass-embedded`
 installed as a gem so the suite could load `test_layout_harness`.
+
+## Pass 10, 2026-12-19, head 2b73ae1, two passes and a green suite
+
+One model, this agent session, seated through the relay transport
+(`relay:openhands` over `MASTER_RELAY_DIR`), so no provider key was used. Scope:
+MASTER, 246 files in 27 directories at depth 5, over 146 relay exchanges.
+
+Pass 1 measured all 246 files and returned 0 findings, 0 repairs and 0 bytes
+changed (3,010,560 before and after). Pass 2, the cosmetic reading, returned the
+same. The engine closed at pass 2 as a verified plateau, not by exhausting its
+budget of three passes.
+
+Refused, with reasons:
+
+1. `tools/lane/env_check.sh` states `set -eu` on its second line and
+   `set -euo pipefail` after its header. The first is the weaker duplicate of
+   the second and governs only a shebang and comments, so removing it would
+   change no behavior. It stays: a cosmetic edit would have forced a full
+   council patch critique over a zero-behavior change.
+2. The vips paragraph defect recorded under pass 9 remains in `MASTER/TODO.md`.
+   The governing digest is not a `/fix` repair.
+
+Receipts at this head: `law0` constitution 1.6.15, sha `42790aa8beaf`; `rake
+test` 1,302 runs, 15,291 assertions, 0 failures, 0 errors, 0 skips;
+`tools/design_tokens.rb --check` PASS; `tools/openbsd/static_dns.rb --check`
+PASS. Architecture advisory: 246 files, 27 directories, depth 5, 0 dependency
+cycles, 23 late requires, 1 method clone, 1 identical-content pair, 1
+duplicate-excess path and 1 duplicate-excess method.
+
+This suite is green here where pass 9 could not claim a green receipt, so the
+causes named there were the container's, as that section said. The tree was
+clean at `2b73ae1` before the run and after it, so the pass itself had nothing
+to push.
