@@ -369,25 +369,10 @@ label.compose_action:hover { color: var(--text); }
   letter-spacing: 0;
 }
 
-/* From md the bar shares its row with the wordmark and the corner controls
-   again, so the clearances come back. The trailing one is the search glyph's
-   own offset plus its box and one gap, so it follows the corner as the sign-in
-   control grows from an icon into the pill (_brgen_core_shell). */
-@media (min-width: 768px) {
-  .nav_swiper_bar {
-    --nav-clear: var(--brand-mark-inline);
-    --nav-clear-end: calc(var(--search-trigger-end) + var(--tap-min) + var(--space-2));
-  }
-
-  /* The bar is --nav-target tall and shares its row with the wordmark and the
-     toggle, whose boxes stay --tap-min. Dropping them by half the difference
-     puts their centres on the links' centre line, which rendered_invariants
-     measures. Under the wordmark on a phone they do not share a row, so the
-     phone keeps 0. */
-  :root {
-    --top-band-nudge: calc((var(--nav-target) - var(--tap-min)) / 2);
-  }
-}
+/* The navigation is mobile-only (operator). The switcher and its popover are
+   the one presentation at every width, so the md+ clearances that existed to
+   lay the bar out as a desktop row are gone: --nav-clear and --top-band-nudge
+   stay at their phone values. The bar never renders as a persistent row. */
 
 /* The phone's switcher (_nav_swiper). Gated on popover support: without it
    the button is hidden and the strip above stands, so no browser loses the
@@ -468,28 +453,9 @@ label.compose_action:hover { color: var(--text); }
     background-position: calc(var(--page-gutter) - var(--space-3)) center;
   }
 
-  @media (min-width: 768px) {
-    :root { --nav-swiper-h: calc(var(--nav-target) + (var(--space-2) * 2) + var(--safe-top)); }
-
-    .nav_switch { display: none; }
-
-    /* The UA popover rules and the shared [popover] cap (_overlays: 24rem),
-       undone: the row is ordinary flow again. */
-    .nav_swiper_bar:not(:popover-open) {
-      display: flex;
-      position: static;
-      inset: auto;
-      inline-size: auto;
-      max-inline-size: none;
-      max-block-size: none;
-      block-size: auto;
-      margin-block: 0;
-      padding-inline: 0;
-      border: 0;
-      color: inherit;
-      overflow: auto hidden;
-    }
-  }
+  /* Mobile-only (operator): no md+ override, so the switcher stays visible and
+     the bar stays popover-only at every width. The desktop row and the
+     switcher-hiding are gone; the popover sheet is the nav everywhere. */
 }
 
 // The messenger window.

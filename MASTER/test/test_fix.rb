@@ -1448,6 +1448,23 @@ class TestFix < Minitest::Test
     refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")
   end
 
+  def test_free_repair_candidates_includes_keyless_kilo
+    env = { "MASTER_ALLOW_EXTERNAL_REPAIR" => "1", "MASTER_FREE_GATEWAYS_ONLY" => "1",
+            "MASTER_PUBLIC_COMPUTE" => "0" }
+    candidates = Master::Fix.free_repair_candidates(env, StringIO.new)
+    kilo = candidates.find { |route| route.label == "kilo:kilo-auto/free" }
+    assert kilo, "kilo must be a free-repair candidate"
+    assert_kilo_route(kilo)
+  end
+
+  def assert_kilo_route(route)
+    assert_equal "kilo", route.name
+    assert_equal "kilo-auto/free", route.model
+    assert_equal "https://ai-gateway.kilo.ai/api/v1", route.instance_variable_get(:@base)
+    assert_nil route.instance_variable_get(:@key)
+    assert_equal :openai, route.instance_variable_get(:@format)
+  end
+
   def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt
     Dir.mktmpdir do |state|
       env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }

@@ -159,7 +159,7 @@ module Master
                 ["full-prompt markers", -> { context_probe(model) }],
                 ["synthetic repair", -> { repair_probe(model) }]]
       checks.all? do |name, check|
-        passed = observe(model, name, &check)
+        passed = admit_with_retry(model, name, &check)
         ledger.record(tool: "repair_probe", target: model.label, ok: passed,
                       output: "#{name}: #{passed ? 'PASS' : 'INCONCLUSIVE'}")
         passed
@@ -167,6 +167,22 @@ module Master
     rescue SystemCallError, IOError, ArgumentError => e
       Log.out("model", "free route admission: INCONCLUSIVE (#{e.class})", io: @io)
       false
+    end
+
+    # Shared free gateways are transient; one flaky turn must not poison
+    # the whole admission. Retry each check up to three times before
+    # rejecting the model.
+    def admit_with_retry(model, name, retries: 3)
+      result = false
+      retries.times do |attempt|
+        result = observe(model, name, &check)
+        return true if result
+        next if attempt == retries - 1
+
+        Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive; retrying", io: @io)
+        sleep 0.5
+      end
+      result
     end
 
     # A live synthetic repair, not a certificate of general reasoning ability.

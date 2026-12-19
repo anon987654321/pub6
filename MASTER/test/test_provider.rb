@@ -572,4 +572,51 @@ class TestProvider < Minitest::Test
     provider(:openai, http).chat(system: "S", history: [], tools: [])
     refute sent.key?(:tools)
   end
+
+  def test_free_gateway_spec_includes_kilo
+    assert Master::Provider.free_gateway_spec?("kilo:kilo-auto/free")
+    assert Master::Provider.free_gateway_spec?("kilo:nvidia/nemotron-3-ultra-550b-a55b:free")
+    assert Master::Provider.free_gateway_spec?("kilo:paid-model")
+    refute Master::Provider.free_gateway_spec?("openai:gpt-4")
+  end
+
+  def test_kilo_provider_is_keyless_https_gateway
+    env = { "MASTER_MODEL" => "kilo:kilo-auto/free" }
+    model = Master::Provider.from_env(env)
+    assert_equal "kilo:kilo-auto/free", model.label
+    assert_equal "https://ai-gateway.kilo.ai/api/v1", model.instance_variable_get(:@base)
+    assert_nil model.instance_variable_get(:@key)
+
+    # No key required for keyless route
+    assert_nil Master::Provider.from_env(env.merge("MASTER_MODEL" => "kilo:nvidia/nemotron-3-ultra-550b:free")).instance_variable_get(:@key)
+  end
+
+  def test_kilo_remote_gateway_repository_access_requires_explicit_permissions
+    env = { "MASTER_MODEL" => "kilo:kilo-auto/free", "MASTER_FIX_FREE_ONLY" => "1" }
+    model = Master::Provider.from_env(env)
+    refute model.repository_access?(env)
+
+    env["MASTER_ALLOW_EXTERNAL_REPAIR"] = "1"
+    refute model.repository_access?(env)
+
+    env["MASTER_FREE_GATEWAYS_ONLY"] = "1"
+    assert model.repository_access?(env)
+
+    # Paid kilo model is not admitted for free repair
+    paid = Master::Provider.from_env(env.merge("MASTER_MODEL" => "kilo:paid-model"))
+    refute paid.repository_access?(env)
+
+    # Non-free policy: kilo needs explicit external repair for repository access
+    plain = Master::Provider.from_env("MASTER_MODEL" => "kilo:kilo-auto/free")
+    refute plain.repository_access?({})
+  end
+
+  def test_https_helper_accepts_only_secure_bare_endpoints
+    assert Master::Provider.https?("https://ai-gateway.kilo.ai/api/v1")
+    assert Master::Provider.https?("https://example.invalid/v1")
+    refute Master::Provider.https?("http://127.0.0.1:11434/v1")
+    refute Master::Provider.https?("https://user:pass@example.invalid/v1")
+    refute Master::Provider.https?("https://example.invalid/v1?key=1")
+    refute Master::Provider.https?("https://example.invalid/v1#frag")
+  end
 end

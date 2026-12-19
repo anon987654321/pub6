@@ -346,7 +346,7 @@ module Master
                                   "MASTER_SUBSCRIPTION_ROUTES" => "0")
       spec = configured["MASTER_MODEL"].to_s.strip
       authorized_relay = spec.match?(/\Arelay:[^\s,]+\z/) && configured["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
-      authorized_gateway = spec.match?(/\A(?:oxllm|freellmapi):[^\s,]+\z/) &&
+      authorized_gateway = spec.match?(/\A(?:oxllm|freellmapi|kilo):[^\s,]+\z/) &&
                            configured["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" &&
                            configured["MASTER_FREE_GATEWAYS_ONLY"] == "1"
       unless authorized_relay || authorized_gateway
@@ -355,7 +355,7 @@ module Master
       end
       configured["MASTER_RELAY_ALLOW_EXTERNAL"] = "0" unless authorized_relay
       %w[MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| configured.delete(key) }
-      Log.out("model", "free repair: authorized relay or OXLLM then FreeLLMAPI; PR only", io: io)
+      Log.out("model", "free repair: authorized relay or OXLLM/FreeLLMAPI/kilo; PR only", io: io)
       configured
     end
 
@@ -363,8 +363,13 @@ module Master
       return [] unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_FREE_GATEWAYS_ONLY"] == "1"
 
       require_relative "public_compute"
-      PublicCompute.new(env: env.merge("MASTER_PUBLIC_COMPUTE" => "1"), io: io)
-                   .discover(gateways_only: true)
+      routes = PublicCompute.new(env: env.merge("MASTER_PUBLIC_COMPUTE" => "1"), io: io)
+                             .discover(gateways_only: true)
+      # Kiln: keyless HTTPS free gateway, no pool to start, no key to rotate.
+      routes << Provider.new(name: "kilo", model: "kilo-auto/free", key: nil,
+        base: "https://ai-gateway.kilo.ai/api/v1", format: :openai,
+        timeout: Provider.model_timeout(env, default: 60))
+      routes
     end
 
     # Persist the combined verdict in the final mission, not only in the

@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/master/companion"
+
+voice = Master::Voice.from_env(ENV.to_h.merge("MASTER_TTS" => "1"))
+c = Master::Companion.new(voice: voice)
+
+puts c.greet
+
+loop do
+  print "> "
+  msg = $stdin.gets&.strip
+  break if msg.nil? || msg.empty?
+  response = c.hear(msg)
+  puts response
+  break if msg.downcase.match?(/\b(bye|goodbye|quit|exit)\b/)
+end

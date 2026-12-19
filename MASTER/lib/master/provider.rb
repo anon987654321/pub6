@@ -33,6 +33,8 @@ module Master
                      optional_key: "MASTER_GATEWAY_API_KEY" },
       "oxllm" => { format: :openai, base: "http://127.0.0.1:8080/v1", optional_key: "MASTER_LLM_GATEWAY_KEY" },
       "freellmapi" => { format: :openai, base: "http://127.0.0.1:3001/v1", key: "FREELLMAPI_API_KEY" },
+      "kilo" => { format: :openai, base: "https://ai-gateway.kilo.ai/api/v1", key: nil,
+                  optional_key: "KILO_API_KEY" },
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
     }.freeze
     DEFAULT = "anthropic:claude-opus-5-5"
@@ -48,7 +50,7 @@ module Master
     end
 
     def self.free_gateway_spec?(spec)
-      spec.to_s.strip.match?(/\A(?:oxllm|freellmapi):[^\s,]+\z/)
+      spec.to_s.strip.match?(/\A(?:oxllm|freellmapi|kilo):[^\s,]+\z/)
     end
 
     # The configured provider, or nil when none is usable (offline mode).
@@ -369,9 +371,27 @@ module Master
 
     # A configured endpoint is not permission to disclose a checkout.
     def repository_access?(env = ENV)
-      return attended_repair?(env) || free_gateway_repair?(env) if self.class.free_policy?(env)
+      return attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env) if self.class.free_policy?(env)
 
-      local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env)
+      local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env)
+    end
+
+    # Keyless remote free gateways (e.g. Kilo AI Gateway). Repository
+    # disclosure requires explicit authorization; the model label must name a
+    # free route and the base must match the configured preset.
+    def free_remote_gateway_repair?(env)
+      return false unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_FREE_GATEWAYS_ONLY"] == "1"
+
+      name == "kilo" && self.class.https?(@base) &&
+        @base == PRESETS.fetch("kilo").fetch(:base) &&
+        model.to_s.match?(/(:free|\/free)\z/)
+    end
+
+    def self.https?(base)
+      uri = URI(base.to_s)
+      uri.is_a?(URI::HTTPS) && uri.host && !uri.userinfo && !uri.query && !uri.fragment
+    rescue URI::InvalidURIError
+      false
     end
 
     def installed_ollama?
@@ -537,6 +557,7 @@ module Master
       calls = Array(message["tool_calls"]).map { |call| openai_call(call) }
       content = message["content"].to_s
       content, calls = recover_embedded_calls(content, calls, tools) if ollama_content?(message)
+      content = message["reasoning"].to_s if content.empty?
       { text: content, calls: calls }
     end
 
