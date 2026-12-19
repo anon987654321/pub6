@@ -1434,7 +1434,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 ### Reconciliation — 2026-12-19
 
-Receipts below run against the working tree whose commit carries this section, on the parent `f5b1df8`. Host: Debian 13, Ruby 3.3.14. The six MASTER test files that were red on the parent for missing host tools remain red and are not counted as progress: `test_layout_harness`, `test_probe`, `test_rails_capture`, `test_shell_escape`, `test_tool_gates`, `test_tools`.
+Receipts below were produced at revision `a78b4e5` (parent `f5b1df8`). Host: Debian 13, Ruby 3.3.14. The six MASTER test files that were red on the parent for missing host tools remain red and are not counted as progress: `test_layout_harness`, `test_probe`, `test_rails_capture`, `test_shell_escape`, `test_tool_gates`, `test_tools`.
 
 Implemented with source, acceptance and receipt:
 
