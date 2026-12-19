@@ -39,6 +39,23 @@ owned_domain_facts:
   trndheim.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
 
+# Governing intent per product (constitution: PRODUCT_CHARACTER, COGNITIVE_ECONOMY).
+# Every interface decision is judged against the intent of the product it serves;
+# the reconciliation ledger design_methodology_internalisation_glm_20261219.md
+# maps each intent to its design-council origin.
+product_intent:
+  brgen: "Discover and participate in local life."
+  playlist: "Listen to and discover music."
+  marketplace: "Discover and compare products."
+  takeaway: "Find suitable food quickly."
+  dating: "Form meaningful, consensual connections."
+  tv: "Discover and watch programming."
+  maps: "Understand and explore places."
+  messenger: "Communicate reliably."
+  amber: "Decide what to wear."
+  master: "Understand, act, verify and improve."
+
+
 # Temporary operator-approved admission policy, 2026-12-10.
 # Remove this list to require authenticated DNSSEC for every release again.
 # No registrar changes or key deletion. Each admission proves parent DS absence.
