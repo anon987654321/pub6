@@ -454,3 +454,18 @@ SUBTRACTION_CHALLENGE:
 AESTHETIC_CONVERGENCE:
   types: [semantic, perceptual, mechanical]
   criterion: "Retain blind comparisons, preservation checks, rendered reference differences and the stopping reason."
+COGNITIVE_ECONOMY:
+  types: [semantic, perceptual, human]
+  criterion: "Measure the steps, decisions, reading and memory a representative task demands before and after; element counts alone prove nothing."
+CONTEXTUAL_DENSITY:
+  types: [perceptual, semantic]
+  criterion: "Compare rendered density against the task: comparison surfaces compact, immersion immersive; reject uniform density."
+CALM_TECHNOLOGY:
+  types: [mechanical, perceptual]
+  criterion: "Check control positions across navigation, motion purpose and rest, and that urgency traces to measured system state."
+INTERACTION_CONTINUITY:
+  types: [mechanical, human]
+  criterion: "Exercise navigation and interruption, then verify input, scroll, playback, filters and drafts resume where the task stopped."
+PRODUCT_CHARACTER:
+  types: [perceptual, semantic]
+  criterion: "Compare products side by side: shared grammar with distinct identity, carried by tokens, type and content rather than accident."
