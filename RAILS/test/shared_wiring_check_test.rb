@@ -32,7 +32,7 @@ class SharedWiringCheckTest < Minitest::Test
     end
   end
 
-  # tunnel.html is the radio visualizer, not an error page; the error-page
+  # tunnel.html is the playlist visualizer, not an error page; the error-page
   # language and custom-property contracts do not apply to it.
   ERROR_PAGES = (Dir[File.join(ROOT, "{amber,brgen,bsdports}/public/*.html")] + Dir[File.join(ROOT, "__shared/public/*.html")])
                 .reject { |path| File.basename(path) == "tunnel.html" }.freeze

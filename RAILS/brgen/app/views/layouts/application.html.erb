@@ -124,9 +124,9 @@
   <% end %>
 
   <div class="theme_root" data-controller="bottom-sheet">
-  <%# Radio hides the bar: the player fills the screen and its transport already
+  <%# Playlist hides the bar: the player fills the screen and its transport already
       owns the top and bottom edges. The wordmark above still leads to the apex. %>
-  <%= render "shared/nav_swiper" unless radio_surface? %>
+  <%= render "shared/nav_swiper" unless playlist_surface? %>
   <div id="nearby-alerts" class="nearby_alerts" data-turbo-permanent aria-live="polite"></div>
   <div id="match-overlays" data-turbo-permanent aria-live="polite"></div>
   <div data-controller="geolocation"
@@ -218,8 +218,8 @@
   </div>
   </div>
   <%= render "shared/flash_toasts" %>
-  <%# The radio's permanent audio dock, so a track keeps playing across pages. %>
-  <%= render "playlist/shared/dock" if Brgen::DomainRegistry::RADIO_SUBDOMAINS.include?(request.subdomain) %>
+  <%# The playlist's permanent audio dock, so a track keeps playing across pages. %>
+  <%= render "playlist/shared/dock" if Brgen::DomainRegistry::PLAYLIST_SUBDOMAINS.include?(request.subdomain) %>
   <% if !vertical_surface? && current_page?(main_app.root_path) %>
     <%= render "shared/welcome_onboarding", surface: "brgen", city: city_name,
           first_step: { label: t("onboarding.first_step"), path: main_app.welcome_start_path } %>
@@ -235,10 +235,10 @@
   <% content_for :site_footer_columns do %>
     <div class="site_footer_col">
       <p class="site_footer_head"><%= city_name %></p>
-      <%# Radio lists no surfaces: the eight links restate the bar it does not
+      <%# Playlist lists no surfaces: the eight links restate the bar it does not
           show, and none of them belong to the player. The city network below
           still carries real destinations. %>
-      <% unless radio_surface? %>
+      <% unless playlist_surface? %>
         <% brgen_nav_items.each do |_slug, label, href| %><%= link_to label, href %><% end %>
       <% end %>
     </div>

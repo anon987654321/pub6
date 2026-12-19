@@ -67,7 +67,7 @@ Rails.application.routes.draw do
 
   TV_SUBDOMAINS = Brgen::DomainRegistry::TV_SUBDOMAINS
   DATING_SUBDOMAINS = Brgen::DomainRegistry::DATING_SUBDOMAINS
-  RADIO_SUBDOMAINS = Brgen::DomainRegistry::RADIO_SUBDOMAINS
+  PLAYLIST_SUBDOMAINS = Brgen::DomainRegistry::PLAYLIST_SUBDOMAINS
   TAKEAWAY_SUBDOMAINS = Brgen::DomainRegistry::TAKEAWAY_SUBDOMAINS
   MARKETPLACE_SUBDOMAINS = Brgen::DomainRegistry::MARKETPLACE_SUBDOMAINS
   MAPS_SUBDOMAINS = Brgen::DomainRegistry::MAPS_SUBDOMAINS
@@ -243,7 +243,7 @@ get "i/:token" => "invites#show", as: :invite
     resources :members, only: %i[new create destroy], controller: "group_members"
   end
 
-  # TV vertical, extracted to a mountable engine (engines/radio/tv). Routes now live in
+  # TV vertical, extracted to a mountable engine (engines/tv). Routes now live in
   # the engine's config/routes.rb; the host mounts it under the same subdomain
   # constraint. Host references to its helpers are tv.* (see application_helper,
   # sitemaps_controller). The pilot for the vertical-as-engine split — see README.md.
@@ -259,10 +259,10 @@ get "i/:token" => "invites#show", as: :invite
   # dating.* mounted helper. See brgen/README.md.
   mount Dating::Engine, at: "/", as: "dating", constraints: { subdomain: DATING_SUBDOMAINS }
 
-  # playlist vertical extracted to engines/radio/playlist (mountable engine). Top-level mount with
+  # playlist vertical extracted to engines/playlist (mountable engine). Top-level mount with
   # constraints: keyword — NOT a constraints(subdomain:) block, which would drop the
   # playlist.* mounted helper. See brgen/README.md.
-  mount Playlist::Engine, at: "/", as: "playlist", constraints: { subdomain: RADIO_SUBDOMAINS }
+  mount Playlist::Engine, at: "/", as: "playlist", constraints: { subdomain: PLAYLIST_SUBDOMAINS }
 
   # Food ordering is part of Marketplace. The engine remains internally named Takeaway
   # to preserve its proven model and table contract, but its canonical public surface is

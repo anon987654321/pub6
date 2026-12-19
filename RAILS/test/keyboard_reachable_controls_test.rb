@@ -40,7 +40,7 @@ class KeyboardReachableControlsTest < Minitest::Test
 
   # ARIA roles whose contract includes keyboard operation.
   WIDGET_ROLES = %w[
-    slider button link tab option menuitem switch checkbox radio
+    slider button link tab option menuitem switch checkbox playlist
     combobox spinbutton textbox searchbox treeitem
   ].freeze
 
@@ -370,7 +370,7 @@ class KeyboardReachableControlsTest < Minitest::Test
   # the shape it cannot see, and that file would pass here by being invisible.
   def test_the_gesture_census_includes_extracted_verticals
     assert views.any? { |path| path.include?("/brgen/engines/dating/") }
-    assert views.any? { |path| path.include?("/brgen/engines/radio/playlist/") }
+    assert views.any? { |path| path.include?("/brgen/engines/playlist/") }
     assert controller_sources.any? { |name, _| name == "dating-deck" || name == "playlist-player" }
   end
 

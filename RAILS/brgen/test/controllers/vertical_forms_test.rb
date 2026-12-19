@@ -21,7 +21,7 @@ class VerticalFormsTest < ActionDispatch::IntegrationTest
 
   test "playlist set form renders and creates under the playlist_set scope" do
     sign_in_as(@owner)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.new_set_path
     assert_response :success
@@ -43,7 +43,7 @@ class VerticalFormsTest < ActionDispatch::IntegrationTest
   # A privacy value outside the list reached the row some way other than the
   # form. It used to fall through to "visible to everyone".
   test "a set with an unknown privacy value is hidden from strangers" do
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
     set = Playlist::Set.create!(user: @owner, name: "Skjult")
     get playlist.set_path(set)
     assert_response :success
@@ -55,7 +55,7 @@ class VerticalFormsTest < ActionDispatch::IntegrationTest
   end
 
   test "playlist sets and hosted tracks indexes resolve their models" do
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
     # Playlist::Set inside `module Playlist` resolved to Playlist::Playlist::Set.
     get playlist.sets_path
     assert_response :success

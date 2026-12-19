@@ -24,8 +24,8 @@ module Brgen
       },
       {
         user: "live_bergenlive", community: "musikk", hours_ago: 3, votes: 10,
-        title: "Radio Bergen trenger én låt du alltid setter på etter midnatt",
-        content: "Ikke gi meg 'den beste låten'. Gi meg den låten som får nattbussen til å føles som en filmscene. Radio Bergen-listen trenger flere sånne.",
+        title: "Playlist Bergen trenger én låt du alltid setter på etter midnatt",
+        content: "Ikke gi meg 'den beste låten'. Gi meg den låten som får nattbussen til å føles som en filmscene. Playlist Bergen-listen trenger flere sånne.",
         comments: [
           "J Dilla når regnet treffer bussruta.",
           "Noe fra Röyksopp klokka 01:17. Hver gang.",
@@ -124,7 +124,7 @@ module Brgen
       {
         user: "magnus_student", community: "bergen", hours_ago: 21, votes: 6,
         title: "Jeg prøvde å bruke Brgen uten å kjenne en eneste funksjon",
-        content: "Klikket rundt som en ny bruker og endte på markedsplassen, kartet og radioen før jeg fant tilbake til feeden. Det er egentlig et godt tegn. Det er mye mer by enn meny.",
+        content: "Klikket rundt som en ny bruker og endte på markedsplassen, kartet og spillelisten før jeg fant tilbake til feeden. Det er egentlig et godt tegn. Det er mye mer by enn meny.",
         comments: [
           "Samme her. Første gang skjønte jeg ikke hvor mye som lå under samme innlogging.",
           "Det er nettopp derfor vertikalene bør føles som steder, ikke knapper.",

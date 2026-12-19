@@ -43,7 +43,7 @@ class HomeFeedLandmarkNamesTest < ActionDispatch::IntegrationTest
            "every native creative visibly identifies its Ad label"
     assert_equal labels.uniq, labels, "two units share a name: #{labels.tally.select { _2 > 1 }.keys.inspect}"
     assert_includes labels, I18n.t("affiliate.feed_unit_label_after", position: 3, locale: :nb)
-    assert_includes labels, I18n.t("home.radio_unit.label", position: 5, locale: :nb)
+    assert_includes labels, I18n.t("home.playlist_unit.label", position: 5, locale: :nb)
     assert_includes labels, I18n.t("promo.aria_label", position: 9, locale: :nb)
   end
   # The empty media wall drew its own copy of the list; it now shares the

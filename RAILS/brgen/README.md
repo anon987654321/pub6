@@ -3,7 +3,7 @@
 <!-- about:brgen -->
 The world has enough social networks. Your city needs one.
 
-Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local radio.
+Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local playlist.
 
 One city. One network. Everything local.
 
@@ -68,7 +68,7 @@ The city is the network. Not the algorithm.
 
 ## Hosts
 
-The apex serves the feed. `www` is an alias. Marketplace uses the localized host above; food lives at `/food`, with `takeaway.<apex>` retained for compatibility. Radio, dating, TV, maps and messenger use their English subdomain names. Only Bergen has the extra `playlist.brgen.no` alias.
+The apex serves the feed. `www` is an alias. Marketplace uses the localized host above; food lives at `/food`, with `takeaway.<apex>` retained for compatibility. Playlist, dating, TV, maps and messenger use their English subdomain names. Only Bergen has the extra `playlist.brgen.no` alias.
 
 `ai.brgen.no` is MASTER; `mail.brgen.no` is mail. Amber (`amber.nu`) and BSDPorts (`bsdports.org`, `bsdports.net`) are separate apps. Lost, dormant and unconfirmed domains stay out of production.
 
@@ -140,9 +140,9 @@ Music is better when someone is listening with you.
 Build playlists together, discover local sounds and share listening moments.
 <!-- /about -->
 
-Hosted tracks, imports, collaborations, synchronized listening, timed comments and aggregate analytics. The Radio Bergen tunnel uses [35 curated tracks](config/radio_bergen/tracks.yml). Run `radio_bergen:import_curated` only after tenant tests pass and recording rights are confirmed. Playback starts by gesture. Preserve credits and genuine listening counts. The visualizer combines the original [pub tunnel](https://github.com/anon987654321/pub/blob/HEAD/index.html) with monochrome pointillism inspired by [Joey Reinisch’s Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple); keep the wireframe selectable. No simulated audio measurements.
+Hosted tracks, imports, collaborations, synchronized listening, timed comments and aggregate analytics. The Playlist Bergen tunnel uses [35 curated tracks](config/playlist_bergen/tracks.yml). Run `playlist_bergen:import_curated` only after tenant tests pass and recording rights are confirmed. Playback starts by gesture. Preserve credits and genuine listening counts. The visualizer combines the original [pub tunnel](https://github.com/anon987654321/pub/blob/HEAD/index.html) with monochrome pointillism inspired by [Joey Reinisch’s Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple); keep the wireframe selectable. No simulated audio measurements.
 
-Playlist opens with a five-second [animation](https://codepen.io/basicfeatures/pen/WbpvBoV), then plays [the operator's SoundCloud catalogue](https://soundcloud.com/test-account-887027088). For measured audio reactivity, publish original recordings in the operator-owned public playlist `Playlist — Originals`. Reuse `RADIO_BERGEN_OWNER_EMAIL` to identify the account. Only public, playable, attached recordings owned by that account enter the local queue; SoundCloud remains available afterward. Without that configuration, SoundCloud is the entire station.
+Playlist opens with a five-second [animation](https://codepen.io/basicfeatures/pen/WbpvBoV), then plays [the operator's SoundCloud catalogue](https://soundcloud.com/test-account-887027088). For measured audio reactivity, publish original recordings in the operator-owned public playlist `Playlist — Originals`. Reuse `PLAYLIST_BERGEN_OWNER_EMAIL` to identify the account. Only public, playable, attached recordings owned by that account enter the local queue; SoundCloud remains available afterward. Without that configuration, SoundCloud is the entire station.
 
 ### brgen tv
 
@@ -165,7 +165,7 @@ to verify ranking, visibility and the fallback label.
 
 One Rails process, many websites. Rails 8.2, SQLite, Falcon on port 38182, Hotwire, Solid Queue/Cache and relayd. The Host selects city (`acts_as_tenant`) and vertical. Shared users and sessions; isolated city content. Norwegian and English translations, with complete-language fallback. About pages mirror the marked English copy through Rails I18n.
 
-Engines: Dating, Maps, Marketplace (nested Takeaway), Messenger and Radio (Playlist and TV). Host owns shared models, migrations and payment entry points; Messenger routes are host-drawn. Include `Shared::VerticalEngine`, require the engine and mount at top level with the `constraints:` keyword. Use unprefixed helpers inside isolated engines, namespaced helpers from the host, `main_app` for shared attachments and `::Playlist::Playlist` within Playlist. Test routes, attachment rendering and broadcasts.
+Engines: Dating, Maps, Marketplace (nested Takeaway), Messenger and Playlist (Playlist and TV). Host owns shared models, migrations and payment entry points; Messenger routes are host-drawn. Include `Shared::VerticalEngine`, require the engine and mount at top level with the `constraints:` keyword. Use unprefixed helpers inside isolated engines, namespaced helpers from the host, `main_app` for shared attachments and `::Playlist::Playlist` within Playlist. Test routes, attachment rendering and broadcasts.
 
 Design: [shared UI](../__shared/README.md) · [tokens](../../MASTER/data/tokens.yml). One-column feed, horizontal vertical navigation, mobile tab bar. No manufactured engagement or global trends.
 

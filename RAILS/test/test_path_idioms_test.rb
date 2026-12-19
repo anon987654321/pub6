@@ -42,7 +42,7 @@ class TestPathIdiomsTest < Minitest::Test
   end
 
   def test_no_test_reads_engines_under_the_app_root
-    found = offences(%r{["']engines/(?:tv|takeaway|dating|playlist|marketplace|maps|radio)\b})
+    found = offences(%r{["']engines/(?:tv|takeaway|dating|playlist|marketplace|maps|playlist)\b})
     assert_empty found, "an engines/<name> path is relative to the working directory; use Rails.root.join(\"engines\", ...):\n#{found.join("\n")}"
   end
 end

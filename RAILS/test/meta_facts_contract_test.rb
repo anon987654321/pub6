@@ -36,7 +36,7 @@ class MetaFactsContractTest < Minitest::Test
       brgen/app/views/partner/memberships/show.html.erb
       brgen/engines/maps/app/views/maps/places/_card.html.erb
       brgen/engines/marketplace/app/views/marketplace/listings/_buybox.html.erb
-      brgen/engines/radio/playlist/app/views/playlist/sets/show.html.erb
+      brgen/engines/playlist/app/views/playlist/sets/show.html.erb
       brgen/engines/dating/app/views/dating/profiles/show.html.erb
     ]
     paths.each do |path|

@@ -1,0 +1,109 @@
+<%# auto_start defaults true; the transport bar below carries stop.
+    hide_overlay follows auto_start, so turning autoplay off reveals the start
+    overlay rather than leaving a silent page with no way in. lead_artist puts
+    that artist's curated tracks at the head of the queue. %>
+<% auto_start = local_assigns.fetch(:auto_start, true) %>
+<% hide_overlay = local_assigns.fetch(:hide_overlay, auto_start) %>
+<%= tag.div(
+      class: "playlist_tunnel#{' playlist-tunnel--autostart' if auto_start}",
+      data: {
+        controller: "playlist-tunnel",
+        playlist_tunnel_tracks_value: playlist_tunnel_catalog(lead_artist: local_assigns[:lead_artist], operator_station: local_assigns.fetch(:operator_station, false)),
+        playlist_tunnel_auto_start_value: auto_start,
+        playlist_tunnel_shape_value: t("playlist.picture_shape")
+      }
+    ) do %>
+
+  <% if local_assigns.fetch(:intro, false) %>
+    <div class="playlist_intro" data-playlist-tunnel-target="intro" hidden>
+      <iframe data-playlist-tunnel-target="introFrame"
+              data-src="https://codepen.io/basicfeatures/embed/WbpvBoV?default-tab=result&amp;theme-id=dark"
+              title="<%= t("playlist.intro_title") %>" sandbox="allow-scripts allow-same-origin"
+              tabindex="-1" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <button type="button" data-action="click->playlist-tunnel#skipIntro"><%= t("playlist.skip_intro") %></button>
+    </div>
+  <% end %>
+
+  <canvas
+    id="playlist-canvas"
+    data-playlist-tunnel-target="canvas"
+    role="img"
+    aria-label="<%= t("playlist.tunnel_visualizer_aria") %>"
+  ></canvas>
+
+  <% unless local_assigns.fetch(:minimal, false) %>
+  <nav class="playlist_nav" tabindex="0" aria-label="<%= t("playlist.navigation") %>">
+    <%= link_to t("playlist.browse_tracks"), hosted_tracks_path %>
+    <button type="button" class="playlist_nav_button" data-action="click->playlist-tunnel#openStudio"><%= t("playlist.studio") %></button>
+    <button type="button" class="playlist_nav_button" aria-pressed="false" data-action="click->playlist-tunnel#togglePicture"><%= t("playlist.pause_picture") %></button>
+    <% if authenticated? %>
+      <%= link_to t("playlist.new_playlist"), new_playlist_path %>
+      <%= link_to t("playlist.upload"), new_hosted_track_path %>
+    <% end %>
+    <% if local_assigns.fetch(:show_library, false) %>
+      <button type="button" class="playlist_nav_button" data-action="click->playlist-tunnel#openLibrary"><%= t("playlist.library") %></button>
+    <% end %>
+  </nav>
+  <% end %>
+
+  <%# Now-playing stays on for minimal home too — auto-start is useless if you
+      cannot see the track. %>
+  <div class="playlist_now_playing<%= " playlist_now_playing__minimal" if local_assigns.fetch(:minimal, false) %>" aria-live="polite">
+    <svg class="playlist_brand_mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="4" width="40" height="40" rx="8" opacity=".32"/>
+        <rect x="10" y="10" width="28" height="28" rx="5" opacity=".58"/>
+        <path d="M6 24h6l4-7 8 14 8-14 4 7h6"/>
+      </g>
+    </svg>
+    <span class="playlist_track_display" data-playlist-tunnel-target="trackDisplay">…</span>
+    <%# Shown while a whyp.it track plays; the tunnel sets its href. %>
+    <%= link_to t("playlist.on_whyp"), "https://whyp.it", class: "playlist_source_credit", hidden: true,
+                target: "_blank", rel: "noopener", data: { playlist_tunnel_target: "sourceCredit" } %>
+    <%# Named before anything is fetched: pressing play is what opens an outside
+        player, and whoever runs it then sees the visitor's address. %>
+    <span class="playlist_outside_note" data-playlist-tunnel-target="outsideNote"
+          data-text="<%= t("playlist.outside_player", provider: "{provider}") %>" hidden></span>
+  </div>
+
+  <div
+    class="playlist_overlay"
+    data-playlist-tunnel-target="overlay"
+    <%= "hidden" if hide_overlay %>
+    aria-labelledby="playlist-overlay-title"
+  >
+    <h2 id="playlist-overlay-title" class="visually_hidden"><%= t("playlist.name") %></h2>
+    <button type="button" class="playlist_start_hint" data-action="click->playlist-tunnel#start"><%= t("playlist.tap_to_start") %></button>
+  </div>
+
+  <div class="playlist_youtube_container" hidden>
+    <iframe
+      data-playlist-tunnel-target="youtubePlayer"
+      width="320"
+      height="240"
+      frameborder="0"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
+      title="<%= t("playlist.provider_player") %>"
+    ></iframe>
+  </div>
+
+  <% if local_assigns.fetch(:show_library, false) %>
+    <%= render "playlist/playlists/library", playlists: playlists %>
+  <% end %>
+
+  <% unless local_assigns.fetch(:minimal, false) %>
+    <section class="playlist_studio" data-playlist-tunnel-target="studio" aria-label="<%= t("playlist.studio") %>"<%= " hidden" unless local_assigns.fetch(:studio_open, false) %>>
+      <button type="button" class="playlist_library_close" data-action="click->playlist-tunnel#closeStudio" aria-label="<%= t("playlist.close_studio") %>">×</button>
+      <iframe data-playlist-tunnel-target="studioFrame" data-src="<%= studio_machine_path %>" title="dilla" allow="autoplay; microphone"></iframe>
+    </section>
+  <% end %>
+
+  <%# play/stop/next only: this surface is driven by PlaylistBrgen, whose AudioEngine
+      exposes start/stop/nextTrack over a YouTube iframe and has no pause and no
+      previous. Rendering those two would be buttons that discard the click. %>
+  <%= render "playlist/shared/transport_bar",
+        scope: "playlist-tunnel",
+        controls: %w[play stop next] %>
+<% end %>

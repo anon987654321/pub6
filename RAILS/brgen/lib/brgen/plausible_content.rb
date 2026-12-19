@@ -43,7 +43,7 @@ module Brgen
     TV_CHANNEL_NAMES = [
       "Vestland Nyheter", "Bergen Byliv", "Fjordkanalen", "Studio Nordnes",
       "Bybanen TV", "Sport Vest", "Kultur i Vest", "Marken Media",
-      "Regnbyen Radio & TV", "Havn og Hav", "Ulriken Live", "Bergen Matglede",
+      "Regnbyen Playlist & TV", "Havn og Hav", "Ulriken Live", "Bergen Matglede",
       "Vestkanten Sport", "Nattkanalen", "Studenttv Bergen"
     ].freeze
 

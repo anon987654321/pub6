@@ -17,9 +17,9 @@ class PlaylistHomeTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    assert_select ".radio-tunnel--autostart[data-radio-tunnel-auto-start-value=true] canvas#radio-canvas"
-    assert_select ".radio_overlay[hidden]"
-    assert_select "button[data-action='click->radio-tunnel#stop'][aria-label]"
+    assert_select ".playlist-tunnel--autostart[data-playlist-tunnel-auto-start-value=true] canvas#playlist-canvas"
+    assert_select ".playlist_overlay[hidden]"
+    assert_select "button[data-action='click->playlist-tunnel#stop'][aria-label]"
   end
 
   # The home opened on J Dilla (operator, 2026-12-08). The rights rule that
@@ -30,7 +30,7 @@ class PlaylistHomeTest < ActionDispatch::IntegrationTest
   test "the station queue admits only the operator's originals before SoundCloud" do
     get "/"
 
-    queue = JSON.parse(css_select(".radio_tunnel").first["data-radio-tunnel-tracks-value"])
+    queue = JSON.parse(css_select(".playlist_tunnel").first["data-playlist-tunnel-tracks-value"])
     soundcloud = "https://soundcloud.com/test-account-887027088"
     assert_equal [ soundcloud ], queue.select { |t| t["soundcloud_url"].present? }.map { |t| t["soundcloud_url"] }
     assert queue.index { |t| t["soundcloud_url"] == soundcloud } == queue.size - 1,

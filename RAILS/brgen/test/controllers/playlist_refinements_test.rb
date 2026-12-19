@@ -24,7 +24,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
   def sign_in_as(user)
     host! "brgen.no"
     post session_path, params: { email_address: user.email_address, password: "password123" }
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
   end
 
   # Backed by a real file: an UploadedFile over a StringIO forwards #path to the
@@ -83,7 +83,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
 
     get playlist.hosted_tracks_path, params: { q: "marker", genre: "techno" }
     assert_response :success
-    assert_select ".radio_track_card", count: 1
+    assert_select ".playlist_track_card", count: 1
     assert_includes response.body, public_track.title
     assert_not_includes response.body, hidden.title
 
@@ -94,7 +94,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     sign_in_as(@owner)
     get playlist.hosted_tracks_path, params: { mine: "1" }
     assert_includes response.body, hidden.title
-    assert_select ".radio_track_card_share", count: 1
+    assert_select ".playlist_track_card_share", count: 1
   end
 
   test "creator catalogue names only creators with visible recordings and preserves its filters" do
@@ -106,7 +106,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     get playlist.hosted_tracks_path, params: { creator: @owner.id, q: "catalogue" }
     assert_response :success
     assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/
-    assert_select ".radio_track_card", count: 1
+    assert_select ".playlist_track_card", count: 1
     assert_includes response.body, visible.title
     assert_not_includes response.body, hidden.title
     assert_not_includes response.body, "Other catalogue marker"
@@ -115,7 +115,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     visible.update!(privacy: "private")
     get playlist.hosted_tracks_path, params: { creator: @owner.id }
     assert_response :success
-    assert_select ".radio_track_card", count: 0
+    assert_select ".playlist_track_card", count: 0
     assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/, count: 0
   end
 
@@ -285,7 +285,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
 
   test "the embed takes a bare hex colour and refuses anything else" do
     list = Playlist::Playlist.create!(name: "Kveld #{SecureRandom.hex(3)}", user: @owner, public_access: true)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.embed_playlist_path(list, color: "ff0000")
     assert_select "[data-playlist-player-color-value=?]", "#ff0000"
@@ -296,7 +296,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
 
   test "the embed may be framed by any site while the playlist page stays same-origin" do
     list = Playlist::Playlist.create!(name: "Kveld #{SecureRandom.hex(3)}", user: @owner, public_access: true)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.embed_playlist_path(list)
     assert_nil response.headers["X-Frame-Options"]

@@ -1,0 +1,65 @@
+<% heading = @recording_creator ? t("playlist.creator_recordings", creator: @recording_creator.display_name) : t("playlist.hosted_tracks") %>
+<% hosted_tracks_id = "hosted_tracks" %>
+<% content_for :title, heading %>
+
+<div class="playlist_home">
+  <header class="playlist_home_header">
+    <div>
+      <p class="playlist_home_label"><%= t("playlist.home_title") %></p>
+      <%= tag.h1 heading %>
+    </div>
+    <nav tabindex="0" aria-label="<%= t("playlist.navigation") %>">
+      <%= link_to t("playlist.browse_playlists"), playlists_path, class: "playlist_home_link" %>
+      <%= link_to t("playlist.sets"), sets_path, class: "playlist_home_link" %>
+      <%= link_to t("playlist.all_recordings"), hosted_tracks_path, class: "playlist_home_link" if @creator %>
+      <% if authenticated? %>
+        <%= link_to t(@mine ? "playlist.all_recordings" : "playlist.my_recordings"), hosted_tracks_path(mine: @mine ? nil : "1"), class: "playlist_home_link" %>
+        <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "playlist_home_link playlist_home_link__primary" %>
+      <% end %>
+    </nav>
+  </header>
+
+  <% covers = params[:view] == "covers" %>
+  <%= form_with url: hosted_tracks_path, method: :get, class: "cluster", data: { turbo: false } do |f| %>
+    <%= f.hidden_field :view, value: "covers" if covers %>
+    <%= f.hidden_field :mine, value: "1" if @mine %>
+    <%= f.hidden_field :creator, value: @creator if @creator %>
+    <div class="search" role="search" aria-label="<%= t("playlist.recording_search") %>" data-controller="search-focus">
+      <%= f.search_field :q, value: @query, placeholder: t("playlist.recording_search"), aria: { label: t("playlist.recording_search") } %>
+    </div>
+    <div class="field">
+      <%= f.label :genre, t("playlist.genre_filter") %>
+      <%= f.text_field :genre, value: @genre %>
+    </div>
+    <%= f.submit t("playlist.filter_recordings"), class: "button" %>
+    <%= link_to t("playlist.clear_recording_filters"), hosted_tracks_path(mine: @mine ? "1" : nil, creator: @creator, view: ("covers" if covers)), class: "button button_ghost" %>
+  <% end %>
+
+  <% if @tracks.any? %>
+    <section class="playlist_discovery" aria-label="<%= t("playlist.hosted_tracks") %>">
+      <%= link_to t(covers ? "playlist.list_view" : "playlist.cover_view"),
+            hosted_tracks_path(request.query_parameters.except("page", "format").merge("view" => (covers ? nil : "covers"))),
+            class: "playlist_home_link" %>
+      <%= tag.div data: { controller: ("carousel" if covers) } do %>
+        <div id="<%= hosted_tracks_id %>" class="playlist_track_list<%= " playlist_track_list__covers swiper-wrapper" if covers %>"
+             <% if covers %>
+             tabindex="0" role="group" aria-label="<%= t("playlist.cover_view") %>"
+             <% end %>>
+          <% @tracks.each do |track| %>
+            <%= render "playlist/playlists/playlist_track_card", track: track, cover_view: covers %>
+          <% end %>
+        </div>
+      <% end %>
+      <%= render "shared/pager", pagy: @pagy %>
+    </section>
+  <% else %>
+    <div id="<%= hosted_tracks_id %>">
+      <%= render "shared/empty_state",
+            title: t("empty.no_hosted_tracks"),
+            body: t("empty.no_hosted_tracks_body"),
+            action: authenticated? ?
+              { label: t("playlist.upload_track"), path: new_hosted_track_path } :
+              { label: t("playlist.browse_playlists"), path: playlists_path } %>
+    </div>
+  <% end %>
+</div>

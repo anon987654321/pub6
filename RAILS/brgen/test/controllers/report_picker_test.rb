@@ -29,8 +29,8 @@ class ReportPickerTest < ActionDispatch::IntegrationTest
     picker = "#report_#{ActionView::RecordIdentifier.dom_id(@post)} details form[action=?]"
     assert_select picker, reports_path do
       assert_select "fieldset legend", I18n.t("report_picker.legend")
-      assert_select "input[type=radio][name=reason]", ModerationReport::PICKER_REASONS.size
-      assert_select "input[type=radio][name=reason][value=other][checked]"
+      assert_select "input[type=playlist][name=reason]", ModerationReport::PICKER_REASONS.size
+      assert_select "input[type=playlist][name=reason][value=other][checked]"
       assert_select "label", text: I18n.t("report_picker.reasons.abuse")
       assert_select "textarea[name=details][maxlength=?]", ModerationReport::DETAILS_LIMIT.to_s
     end

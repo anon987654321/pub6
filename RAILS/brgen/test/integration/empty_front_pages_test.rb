@@ -76,7 +76,7 @@ class EmptyFrontPagesTest < ActionDispatch::IntegrationTest
     each_front_page do |name|
       refute_match(/git dig|\bpub[2-6]\b|do_not_restore|tracks\.yml|\bTODO\b|\bFIXME\b|translation missing/i, css_select("body").text, name)
     end
-    assert_select ".radio_outside_note[hidden]"
+    assert_select ".playlist_outside_note[hidden]"
   end
 
   test "every site describes itself in its own words" do

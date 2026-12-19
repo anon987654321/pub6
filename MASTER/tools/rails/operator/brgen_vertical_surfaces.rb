@@ -10,8 +10,8 @@ module EngineRoots
     "marketplace" => "brgen/engines/marketplace",
     "dating" => "brgen/engines/dating",
     "maps" => "brgen/engines/maps",
-    "tv" => "brgen/engines/radio/tv",
-    "playlist" => "brgen/engines/radio/playlist",
+    "tv" => "brgen/engines/tv",
+    "playlist" => "brgen/engines/playlist",
     "takeaway" => "brgen/engines/marketplace/engines/takeaway",
   }.freeze
 

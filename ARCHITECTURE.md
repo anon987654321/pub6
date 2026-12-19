@@ -24,7 +24,7 @@ Five Ruby trees and the operations shell around them.
   jobs, policies, locales and styles consumed by every app (auth, consent,
   affiliate, billing, embeds, master integration).
 - `brgen` (1,865): the city social-commerce app, hosting five embedded engines:
-  marketplace (234), radio (182), messenger (77), dating (57), maps (24).
+  marketplace (234), playlist (182), messenger (77), dating (57), maps (24).
 - `amber` (569): the fashion wardrobe app — mannequin, outfits, similarity,
   premium billing.
 - `bsdports` (224): package discovery for BSD ports.

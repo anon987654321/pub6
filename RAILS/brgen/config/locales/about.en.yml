@@ -6,7 +6,7 @@ en:
       heading: "About %{city}"
       paragraphs:
         the_world_has_enough_social_networks: "The world has enough social networks. Your city needs one."
-        meet_your_neighbours: "Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local radio."
+        meet_your_neighbours: "Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local playlist."
         one_city_one_network: "One city. One network. Everything local."
         make_the_internet_small_again: "Make the internet small again."
     dating:
@@ -35,7 +35,7 @@ en:
         keep_the_thread: "The city's conversations, without losing the thread."
         private_and_group_conversations: "Talk privately or in groups with people you know through Brgen."
     playlist:
-      heading: "Radio in %{city}"
+      heading: "Playlist in %{city}"
       paragraphs:
         music_is_better_together: "Music is better when someone is listening with you."
         build_your_city_soundtrack: "Build playlists together, discover local sounds and share listening moments."

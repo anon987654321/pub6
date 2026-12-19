@@ -108,7 +108,7 @@ class DomainRegistryTest < ActiveSupport::TestCase
   test "subdomain constants match routes constraints" do
     assert_equal %w[tv], Brgen::DomainRegistry::TV_SUBDOMAINS
     assert_equal %w[dating], Brgen::DomainRegistry::DATING_SUBDOMAINS
-    assert_equal %w[radio playlist], Brgen::DomainRegistry::RADIO_SUBDOMAINS
+    assert_equal %w[playlist playlist], Brgen::DomainRegistry::PLAYLIST_SUBDOMAINS
     assert_includes Brgen::DomainRegistry::MARKETPLACE_SUBDOMAINS, "markedsplass"
   end
 

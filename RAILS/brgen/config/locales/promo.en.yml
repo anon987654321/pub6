@@ -1,9 +1,9 @@
 en:
   promo:
     aria_label: Brgen promotion after post %{position}
-    radio:
+    playlist:
       kicker: Hear your city.
-      title: Radio
+      title: Playlist
       body: Local sounds, rough mixes, sets and new releases.
       action: Listen now
     marketplace:

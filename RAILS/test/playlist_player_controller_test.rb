@@ -4,13 +4,13 @@ require "minitest/autorun"
 require "open3"
 require "json"
 
-# brgen radio's playlist_player_controller, run in node against stand-in
+# brgen playlist's playlist_player_controller, run in node against stand-in
 # elements. Stimulus is replaced by a bare base class, so what is measured is
 # the controller's own slider values, labels, Media Session handlers and
 # listen counting.
 class PlaylistPlayerControllerTest < Minitest::Test
   CONTROLLER = File.expand_path(
-    "../brgen/engines/radio/playlist/app/javascript/controllers/playlist_player_controller.js", __dir__
+    "../brgen/engines/playlist/app/javascript/controllers/playlist_player_controller.js", __dir__
   )
   STIMULUS = %(import { Controller } from "@hotwired/stimulus")
 

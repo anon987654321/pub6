@@ -66,7 +66,7 @@ module ApplicationHelper
 # Primary vertical navigation for the swiper. front → home feed; AI → the
 # shared MASTER face; the rest are per-city verticals on subdomains.
 #
-# Operator order, 2026-08-29: front AI Radio Marketplace Takeaway Messenger
+# Operator order, 2026-08-29: front AI Playlist Marketplace Takeaway Messenger
 # Maps TV. Eight entries, and the bar is now exactly those eight — dating,
 # channels and sign up came off it. Channels stays in _mobile_chrome and sign
 # up on the sign-in page; dating is reachable from a user's own profile and by
@@ -76,7 +76,7 @@ module ApplicationHelper
 # the active entry and what a test can name; the label is display text and now
 # varies by locale, so comparing it to Current.subapp would have made the
 # active underline appear only for readers whose language happened to match
-# the token. Radio is the host and the label; the slug stays `playlist` because
+# the token. Playlist is the host and the label; the slug stays `playlist` because
 # that is what Current.subapp reports — the engine, its directory and its
 # playlist_* tables all still carry that name. The public name moved on
 # 2026-09-12 and the engine did not.
@@ -88,7 +88,7 @@ def brgen_nav_items
     # The surface stays — its route, controller and rate limit are untouched, and
     # _mobile_chrome and nearby still link to it.
     [ "ai", nav_label("ai"), brgen_ai_url ],
-    [ "playlist", nav_label("radio"), "//radio.#{domain}/" ],
+    [ "playlist", nav_label("playlist"), "//playlist.#{domain}/" ],
     # nb keeps markedsplass, which is the name on the host itself; en reads
     # Marketplace. The 2026-08-17 note that argued for one Norwegian label in an
     # otherwise English bar is answered by the bar having no fixed language now.
@@ -151,7 +151,7 @@ end
 # The mechanism is the 2026-08-24 one: the theme belongs to the product, the
 # OS gets no vote, and the layout writes an explicit data-theme, so the
 # [data-theme="dark"] rules tuned for dark cards apply from the first frame.
-# One value across all eight surfaces, so moving front → Radio → Marketplace
+# One value across all eight surfaces, so moving front → Playlist → Marketplace
 # does not cross palettes.
 #
 # A reader who wants light still has it: the toggle swaps light and dark,
@@ -204,11 +204,11 @@ def surface_theme = DEFAULT_SURFACE_THEME
     active_vertical.present?
   end
 
-  # Radio is the public name; the slug stays `playlist`, which is what the engine
+  # Playlist is the public name; the slug stays `playlist`, which is what the engine
   # and Current.subapp report. The player owns the screen and carries its own
   # transport, so the vertical bar and the footer's list of surfaces come off it.
   # The wordmark still leads to the apex, and the apex lists every surface.
-  def radio_surface?
+  def playlist_surface?
     active_vertical == :playlist
   end
 

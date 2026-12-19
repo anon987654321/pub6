@@ -27,8 +27,8 @@
          <%= render "shared/affiliate_feed_unit", surface: "brgen", layout: :post,
                                                     position:, deals: sponsored_deals %>
        <% elsif live_search_query.blank? && (index + 1 < @posts.size || @pagy&.next) &&
-                (track = Brgen::HomeFeed.radio_track_for(position)) %>
-         <%= render "home/radio_unit", track:, position: %>
+                (track = Brgen::HomeFeed.playlist_track_for(position)) %>
+         <%= render "home/playlist_unit", track:, position: %>
        <% end %>
      </li>
    <% end %>

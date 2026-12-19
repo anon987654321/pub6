@@ -46,7 +46,7 @@ class EngineLayoutContractTest < Minitest::Test
     assert_equal actual, EngineRoots.app_stylesheet_paths(RAILS_ROOT, css: true).grep(/\.scss\z/)
     refute_empty actual
     Dir.mktmpdir do |root|
-      %w[brgen/app/assets/stylesheets/a.scss brgen/engines/radio/tv/app/assets/stylesheets/b.css brgen/engines/marketplace/engines/takeaway/app/assets/stylesheets/takeaway.scss brgen/app/assets/stylesheets/vendor/c.scss].each do |path|
+      %w[brgen/app/assets/stylesheets/a.scss brgen/engines/tv/app/assets/stylesheets/b.css brgen/engines/marketplace/engines/takeaway/app/assets/stylesheets/takeaway.scss brgen/app/assets/stylesheets/vendor/c.scss].each do |path|
         full = File.join(root, path)
         FileUtils.mkdir_p(File.dirname(full))
         File.write(full, "")

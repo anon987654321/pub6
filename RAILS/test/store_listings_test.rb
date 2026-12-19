@@ -58,7 +58,7 @@ class StoreListingsTest < Minitest::Test
     assert_includes @listings.fetch("brgen").fetch("search_queries"), "markedsplass.oshlo.no"
     assert_includes @listings.fetch("brgen").fetch("search_queries"), "playlist.brgen.no"
     refute_includes @listings.fetch("brgen").fetch("search_queries"), "amstrdam.nl"
-    assert_includes @listings.fetch("brgen").fetch("search_queries"), "https://radio.brgen.no"
+    assert_includes @listings.fetch("brgen").fetch("search_queries"), "https://playlist.brgen.no"
     refute_includes @listings.fetch("brgen").fetch("search_queries"), "ai.brgen.no"
     assert_equal "native_build_and_review", @listings.fetch("brgen").fetch("submission_gate")
   end
@@ -70,7 +70,7 @@ class StoreListingsTest < Minitest::Test
     apps = JSON.parse(output)
     assert_equal %w[brgen amber], apps.map { |app| app.fetch("key") }
     assert_equal %w[no.brgen.brgen fashion.amber.app], apps.map { |app| app.fetch("package") }
-    assert_includes apps.first.fetch("additionalTrustedOrigins"), "https://radio.oshlo.no"
+    assert_includes apps.first.fetch("additionalTrustedOrigins"), "https://playlist.oshlo.no"
     refute_includes apps.first.fetch("additionalTrustedOrigins"), "https://ai.brgen.no"
     assert_empty apps.last.fetch("additionalTrustedOrigins")
     assert_equal "fashion.amber.app", @listings.fetch("amber").fetch("apple").fetch("bundle_id")

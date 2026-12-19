@@ -13,7 +13,7 @@ class LeftoverEnglishChromeTest < ActiveSupport::TestCase
   end
 
   test "tv channel owner action uses the tv.upload_video key" do
-    source = read("brgen/engines/radio/tv/app/views/tv/channels/show.html.erb")
+    source = read("brgen/engines/tv/app/views/tv/channels/show.html.erb")
     assert_includes source, 't("tv.upload_video")'
     refute_includes source, '"Upload video"'
   end
@@ -45,7 +45,7 @@ class LeftoverEnglishChromeTest < ActiveSupport::TestCase
   end
 
   test "playlist set card uses privacy and tracks keys" do
-    source = read("brgen/engines/radio/playlist/app/views/playlist/sets/_card.html.erb")
+    source = read("brgen/engines/playlist/app/views/playlist/sets/_card.html.erb")
     refute_includes source, '"Public"'
     refute_includes source, "tracks ·"
     assert_includes source, 't("playlist.privacy.'

@@ -35,10 +35,10 @@ draw Shared::Engine.root.join("config/importmap_baseline.rb").realpath
 pin "shared/stimulus_boot_social", to: "stimulus_boot_social.js"
 pin "shared/stimulus_boot_brgen", to: "stimulus_boot_brgen.js"
 
-pin "radio_brgen_tunnel", to: "radio_brgen_tunnel.js"
-pin "radio_brgen_audio", to: "radio_brgen_audio.js"
-pin "radio_brgen_visual", to: "radio_brgen_visual.js"
-pin "radio_brgen_modes", to: "radio_brgen_modes.js"
+pin "playlist_brgen_tunnel", to: "playlist_brgen_tunnel.js"
+pin "playlist_brgen_audio", to: "playlist_brgen_audio.js"
+pin "playlist_brgen_visual", to: "playlist_brgen_visual.js"
+pin "playlist_brgen_modes", to: "playlist_brgen_modes.js"
 
 # css-doodle 0.60.0 (MIT, css-doodle.com), vendored from npm: the animated
 # heart on dating's first screen. Not preloaded: dating_splash_controller

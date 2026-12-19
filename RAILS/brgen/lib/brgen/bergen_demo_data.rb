@@ -17,7 +17,7 @@ module Brgen
   # chain — BergenDemoSeeder::LIVE_NOTES still resolves, which is what the
   # seeder's own test asks for.
   module BergenDemoData
-    RADIO_BERGEN_PLAYLIST = "Radio Bergen"
+    PLAYLIST_BERGEN = "Playlist Bergen"
 
     USERS = [
       %w[Emilie emilie_floyen],
@@ -102,7 +102,7 @@ module Brgen
       },
       {
         user: "live_bergenlive", gender: "woman", looking_for: "everyone", age: 27, bydel: "Sentrum",
-        bio: "Booking og konsert, kjenner halve byen men vil gjerne kjenne én skikkelig. Radio Bergen er min guilty pleasure.",
+        bio: "Booking og konsert, kjenner halve byen men vil gjerne kjenne én skikkelig. Playlist Bergen er min guilty pleasure.",
         image: "bergen-dating-live"
       },
       {
@@ -208,7 +208,7 @@ module Brgen
         avatar: "bergen-tv-live-avatar", banner: "bergen-tv-live-banner",
         videos: [
           { title: "Open mic på Logen – høydepunkter", thumbnail: "bergen-logen", duration_seconds: 248, views_count: 1_240 },
-          { title: "Radio Bergen nattbuss mix", thumbnail: "bergen-radio-night", duration_seconds: 312, views_count: 890 },
+          { title: "Playlist Bergen nattbuss mix", thumbnail: "bergen-playlist-night", duration_seconds: 312, views_count: 890 },
         ]
       },
       {

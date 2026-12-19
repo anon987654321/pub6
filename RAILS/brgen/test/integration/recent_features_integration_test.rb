@@ -164,7 +164,7 @@ class RecentFeaturesIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "listening party can be started on a set" do
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
     user = User.create!(
       email_address: "dj@brgen.no",
       password: "password123",
@@ -187,14 +187,14 @@ class RecentFeaturesIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "playlist analytics are private to the owner and show aggregate counts" do
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
     owner = User.create!(
-      email_address: "radio-owner@brgen.no",
+      email_address: "playlist-owner@brgen.no",
       password: "password123",
       password_confirmation: "password123",
-      username: "radio_owner"
+      username: "playlist_owner"
     )
-    playlist_record = Playlist::Playlist.create!(name: "My radio set", user: owner, public_access: true)
+    playlist_record = Playlist::Playlist.create!(name: "My playlist set", user: owner, public_access: true)
     track = Playlist::Track.create!(title: "Bergen track", artist: "Local artist", user: owner)
     playlist_record.add_track!(track, user: owner)
     2.times { Playlist::Listen.create!(user: owner, track: track) }
@@ -208,7 +208,7 @@ class RecentFeaturesIntegrationTest < ActionDispatch::IntegrationTest
     assert_select "[data-metric=unique-recent]", text: "1"
 
     outsider = User.create!(
-      email_address: "radio-outsider@brgen.no",
+      email_address: "playlist-outsider@brgen.no",
       password: "password123",
       password_confirmation: "password123",
       username: "radio_outsider"

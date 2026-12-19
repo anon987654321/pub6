@@ -41,8 +41,8 @@ images:
   bergen-brunch:
     file: images/bergen-brunch.jpg
     graded: true
-  bergen-radio-night:
-    file: images/bergen-radio-night.jpg
+  bergen-playlist-night:
+    file: images/bergen-playlist-night.jpg
     graded: true
   bergen-logen:
     file: images/bergen-logen.jpg

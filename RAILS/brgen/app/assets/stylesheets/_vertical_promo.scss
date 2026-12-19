@@ -15,7 +15,7 @@
   background: var(--bg);
 }
 
-.brgen_vertical_promo[data-promo="radio"] {
+.brgen_vertical_promo[data-promo="playlist"] {
   --promo-signal: #4ecdc4;
 }
 
@@ -125,16 +125,16 @@
 }
 // /module: vertical_promo
 
-/* A Radio Brgen track between posts (home/_radio_unit): the station's name as
+/* A Playlist Brgen track between posts (home/_playlist_unit): the station's name as
    a small heading over the shared embed facade, flat like the promo above. */
-.radio_unit {
+.playlist_unit {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--bg);
 }
 
-.radio_unit h2 {
+.playlist_unit h2 {
   margin: 0;
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
@@ -142,6 +142,6 @@
   text-transform: uppercase;
 }
 
-.radio_unit h2 a {
+.playlist_unit h2 a {
   color: var(--text-secondary);
 }

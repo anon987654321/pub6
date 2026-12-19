@@ -6,7 +6,7 @@ nb:
       heading: "Om %{city}"
       paragraphs:
         the_world_has_enough_social_networks: "Verden har nok sosiale nettverk. Byen din trenger sitt eget."
-        meet_your_neighbours: "Møt naboene dine. Finn noe i nærheten. Selg det du ikke lenger trenger. Finn kjærligheten. Bestill middag. Lytt til lokalradio."
+        meet_your_neighbours: "Møt naboene dine. Finn noe i nærheten. Selg det du ikke lenger trenger. Finn kjærligheten. Bestill middag. Lytt til lokal spilleliste."
         one_city_one_network: "Én by. Ett nettverk. Alt lokalt."
         make_the_internet_small_again: "Gjør internett lite igjen."
     dating:
@@ -35,7 +35,7 @@ nb:
         keep_the_thread: "Byens samtaler, uten å miste tråden."
         private_and_group_conversations: "Snakk privat eller i grupper med folk du kjenner gjennom Brgen."
     playlist:
-      heading: "Radio i %{city}"
+      heading: "Playlist i %{city}"
       paragraphs:
         music_is_better_together: "Musikk er bedre når noen lytter sammen med deg."
         build_your_city_soundtrack: "Lag spillelister sammen, oppdag lokale lyder og del lytteopplevelser."

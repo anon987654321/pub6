@@ -12,7 +12,7 @@ class MobileAppRegistryTest < Minitest::Test
     keys = REGISTRY.all.map(&:key)
 
     assert_includes keys, :brgen
-    assert_includes keys, :radio
+    assert_includes keys, :playlist
     assert_includes keys, :dating
     assert_includes keys, :tv
     assert_includes keys, :takeaway
@@ -27,7 +27,7 @@ class MobileAppRegistryTest < Minitest::Test
 
     assert_equal hosts.uniq.size, hosts.size
     assert_equal "brgen.no", REGISTRY.fetch(:brgen).host
-    assert_equal "radio.brgen.no", REGISTRY.fetch(:radio).host
+    assert_equal "playlist.brgen.no", REGISTRY.fetch(:playlist).host
     assert_equal "markedsplass.brgen.no", REGISTRY.fetch(:marketplace).host
     assert_equal "amber.nu", REGISTRY.fetch(:amber).host
   end
@@ -38,7 +38,7 @@ class MobileAppRegistryTest < Minitest::Test
   end
 
   def test_registry_covers_existing_native_identities
-    assert_equal %i[brgen radio dating tv takeaway marketplace maps messenger amber],
+    assert_equal %i[brgen playlist dating tv takeaway marketplace maps messenger amber],
                  REGISTRY.all.map(&:key)
   end
 
@@ -48,7 +48,7 @@ class MobileAppRegistryTest < Minitest::Test
 
   def test_store_hosts_cover_owned_cities_without_wildcards
     hosts = REGISTRY.store_hosts(REGISTRY.fetch(:brgen))
-    %w[brgen.no oshlo.no radio.oshlo.no markedsplass.oshlo.no playlist.brgen.no].each do |host|
+    %w[brgen.no oshlo.no playlist.oshlo.no markedsplass.oshlo.no playlist.brgen.no].each do |host|
       assert_includes hosts, host
     end
     %w[ai.brgen.no amstrdam.nl amber.nu evil.brgen.no brgen.no.example.com].each do |host|
@@ -63,10 +63,10 @@ class MobileAppRegistryTest < Minitest::Test
     team = ENV["APPLE_TEAM_ID"]
     ENV["APPLE_TEAM_ID"] = "TEAM123"
 
-    assert_equal "no.brgen.brgen", JSON.parse(REGISTRY.assetlinks_json("radio.oshlo.no")).first.fetch("target").fetch("package_name")
-    assert_equal "TEAM123.no.brgen.brgen", JSON.parse(REGISTRY.apple_app_site_association("radio.oshlo.no")).fetch("applinks").fetch("details").first.fetch("appID")
+    assert_equal "no.brgen.brgen", JSON.parse(REGISTRY.assetlinks_json("playlist.oshlo.no")).first.fetch("target").fetch("package_name")
+    assert_equal "TEAM123.no.brgen.brgen", JSON.parse(REGISTRY.apple_app_site_association("playlist.oshlo.no")).fetch("applinks").fetch("details").first.fetch("appID")
     assert_equal [], JSON.parse(REGISTRY.assetlinks_json("ai.brgen.no"))
-    assert_equal [], JSON.parse(REGISTRY.assetlinks_json("radio.amstrdam.nl"))
+    assert_equal [], JSON.parse(REGISTRY.assetlinks_json("playlist.amstrdam.nl"))
   ensure
     ENV["BRGEN_ANDROID_CERT_SHA256"] = previous
     ENV["APPLE_TEAM_ID"] = team

@@ -27,7 +27,7 @@ class PlaylistVisibilityTest < ActionDispatch::IntegrationTest
 
   test "a private playlist is members-only, not a 404" do
     sign_in_as(@stranger)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.playlist_path(@playlist)
     assert_response :forbidden
@@ -36,7 +36,7 @@ class PlaylistVisibilityTest < ActionDispatch::IntegrationTest
 
   test "the owner still sees a private playlist" do
     sign_in_as(@owner)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.playlist_path(@playlist)
     assert_response :success
@@ -45,7 +45,7 @@ class PlaylistVisibilityTest < ActionDispatch::IntegrationTest
 
   test "a set page counts its likes in the reader's language" do
     set = Playlist::Set.create!(name: "Sett #{SecureRandom.hex(3)}", user: @owner)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.set_path(set)
     assert_response :success

@@ -147,15 +147,15 @@ class LogoPlacementTest < ActiveSupport::TestCase
   end
 
   def test_playlist_tunnel_has_its_own_decorative_wave_mark
-    tunnel = Rails.root.join("engines", "radio", "playlist", "app", "views", "playlist", "playlists", "_radio_tunnel.html.erb").read
+    tunnel = Rails.root.join("engines", "playlist", "playlist", "app", "views", "playlist", "playlists", "_playlist_tunnel.html.erb").read
     stylesheet = Rails.root.join("app/assets/stylesheets/_brgen_vertical_surfaces.scss").read
 
-    assert_includes tunnel, '<svg class="radio_brand_mark"'
+    assert_includes tunnel, '<svg class="playlist_brand_mark"'
     assert_includes tunnel, 'aria-hidden="true" focusable="false"'
-    assert_match(/radio_now_playing.*radio_brand_mark.*radio_track_display/m, tunnel)
-    refute_includes tunnel, '<header class="radio-header">'
-    assert_includes stylesheet, ".radio_brand_mark"
+    assert_match(/playlist_now_playing.*playlist_brand_mark.*playlist_track_display/m, tunnel)
+    refute_includes tunnel, '<header class="playlist-header">'
+    assert_includes stylesheet, ".playlist_brand_mark"
     assert_includes stylesheet, "color: var(--color-accent)"
-    refute_includes stylesheet, ".radio-header h1"
+    refute_includes stylesheet, ".playlist-header h1"
   end
 end

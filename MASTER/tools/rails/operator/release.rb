@@ -269,23 +269,23 @@ module Deploy
         raise Failure, "HEAD #{sha} is not origin/main"
       end
 
-      dirty = git("status", "--porcelain=v1", "--", @app.deploy_root, "RAILS/__shared", "MASTER", *trym_sources)
+      dirty = git("status", "--porcelain=v1", "--", @app.deploy_root, "RAILS/__shared", "MASTER", *dilla_sources)
       raise Failure, "uncommitted changes in the release scope:\n#{dirty}" unless dirty.empty?
 
       sha
     end
 
-    def trym_sources
+    def dilla_sources
       return [] unless @app.name == "brgen"
 
       %w[dilla.html data/dilla.json].map { |path| "STUDIO/dilla/#{path}" }
     end
 
-    def package_trym!(out)
-      return if trym_sources.empty?
+    def package_dilla!(out)
+      return if dilla_sources.empty?
 
-      root = File.join(app_dir, "trym_public")
-      trym_sources.each do |path|
+      root = File.join(app_dir, "dilla_public")
+      dilla_sources.each do |path|
         destination = File.join(root, path.delete_prefix("STUDIO/dilla/"))
         FileUtils.mkdir_p(File.dirname(destination))
         FileUtils.cp(File.join(out, path), destination)
@@ -297,9 +297,9 @@ module Deploy
       FileUtils.mkdir_p(out)
       # Written to files: a pipeline reports only its last command, so a failed
       # git archive would pass as an empty or short release.
-      sh!("export", "git", "-C", @root, "archive", "-o", "#{@work}/export.tar", @sha, @app.deploy_root, "RAILS/__shared", *trym_sources)
+      sh!("export", "git", "-C", @root, "archive", "-o", "#{@work}/export.tar", @sha, @app.deploy_root, "RAILS/__shared", *dilla_sources)
       sh!("export", "tar", "-xf", "#{@work}/export.tar", "-C", out)
-      package_trym!(out)
+      package_dilla!(out)
       env = build_env
       sh!("sass", "bin/rails", "dartsass:build", env:, chdir: app_dir)
       sh!("precompile", "bin/rails", "assets:precompile", env:, chdir: app_dir)
@@ -356,11 +356,11 @@ module Deploy
         status, _, location = local_get(port, "/", host: host)
         raise Failure, "boot: #{host} answered #{status}" unless status == 200 || own_redirect?(status, location, [@app.domain, *@cutover_hosts])
       end
-      unless trym_sources.empty?
+      unless dilla_sources.empty?
         host = "playlist.brgen.no"
         status, page = local_get(port, "/studio/machine", host:)
-        raise Failure, "boot: TRYM is missing from Radio" unless status == 200 && page.include?("TRYM3000")
-        raise Failure, "boot: TRYM sounds unavailable" unless local_get(port, "/data/dilla.json", host:).first == 200
+        raise Failure, "boot: dilla is missing from Playlist" unless status == 200 && page.include?("dilla3000")
+        raise Failure, "boot: dilla sounds unavailable" unless local_get(port, "/data/dilla.json", host:).first == 200
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
     end

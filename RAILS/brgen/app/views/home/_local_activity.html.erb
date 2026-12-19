@@ -20,10 +20,10 @@
     <% end %>
     <% if @local_activity.track %>
       <article class="local_activity_item">
-        <span><%= t("home.local_radio") %></span>
+        <span><%= t("home.local_playlist") %></span>
         <%= link_to [@local_activity.track.title, @local_activity.track.artist.presence].compact.join(" · "),
               Playlist::Engine.routes.url_helpers.hosted_track_url(
-                @local_activity.track, host: "radio.#{Current.domain}", protocol: "https"
+                @local_activity.track, host: "playlist.#{Current.domain}", protocol: "https"
               ), data: { turbo: false } %>
       </article>
     <% end %>

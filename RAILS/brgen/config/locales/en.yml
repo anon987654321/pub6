@@ -2,17 +2,133 @@ en:
   drafts:
     resume: Draft restored
     discard: Discard draft
-  radio:
-    name: Radio
-    page_title: Radio · brgen
+  playlist:
+    name: Playlist
+    page_title: Playlist · brgen
     kicker: Discover and share
     intro: Listen to local sounds, rough mixes, sets and new releases.
-    navigation: Radio navigation
+    navigation: Playlist navigation
     browse_tracks: Browse tracks
     upload: Upload
     sign_in_to_upload: Sign in to upload
     empty_title: Nothing is playing yet
-    empty_body: Upload the first track and give Radio something to discover.
+    empty_body: Upload the first track and give Playlist something to discover.
+    home_title: Playlist
+    on_whyp: on whyp.it
+    tap_to_start: tap to start
+    outside_player: Press play. The sound comes from %{provider}, which then sees your
+      visit.
+    next: Next track
+    play: Play
+    play_pause: Play or pause
+    previous: Previous track
+    stop: Stop
+    transport: Playback
+    volume: Volume
+    sets: Sets
+    new_set: New set
+    edit_set: Edit set
+    hosted_tracks: Hosted tracks
+    upload_track: Upload track
+    edit_track: Edit track
+    edit_playlist: Edit playlist
+    new_playlist: New playlist
+    browse_sets: Browse sets
+    browse_playlists: Browse playlists
+    library: Library
+    title: Title
+    artist: Artist
+    url_optional: URL (optional)
+    say_something: Say something…
+    create: Create
+    add: Add
+    import: Import
+    import_urls_placeholder: Paste Spotify, YouTube, SoundCloud, or direct audio URLs,
+      one per line
+    username: username
+    add_collaborator: Add collaborator
+    sketch_name: Sketch name
+    notes_optional: Notes (optional)
+    save_sketch: Save sketch
+    beat_name: Beat name (e.g. dusty flip)
+    notes_instructions: Notes / instructions (optional)
+    save_sketch_collab: Save sketch for collab
+    start_party: Start party
+    end_party: End party
+    render: Render
+    listening_party: Listening party
+    listening_party_title: Listening party — %{name}
+    queue: Queue
+    queue_stats: "%{tracks} tracks · %{plays} plays"
+    waveform: Waveform
+    seek: Seek
+    select_track: Select a track
+    unknown_artist: Unknown artist
+    party_chat: Party chat
+    back_to_set: Back to set
+    back_to_playlist: "← playlist"
+    management: Playlist management
+    actions: Playlist actions
+    collaborators_sketches: Collaborators & dilla sketches
+    join_code: Join code
+    confirm_end_party: End the party for everyone listening?
+    confirm_remove_collaborator: Remove this collaborator? Their access goes immediately.
+    confirm_remove_sketch: Delete this sketch? The audio attached to it goes with it.
+    add_track: Add a track
+    add_track_body: Add a track to build this set.
+    sets_subtitle: Local audio collections
+    source: Source
+    expires_at: Expires at
+    embed_code: Embed code
+    embed_source: "%{name} on brgen"
+    comment_at_time: Comment at this time…
+    role: Role
+    style: Style
+    bars: Bars
+    sketch_state: Sketch state (JSON)
+    paste_state: Paste JSON state from lab
+    timestamped_comments: Timestamped comments
+    import_links: Import links
+    render_now: Render now
+    publish_as_track: Publish as playlist track
+    set_kicker: Playlist set
+    upload_blurb: Direct upload here. High quality 320kbps MP3 / FLAC supported. Replace
+      keeps share links (no URL change).
+    current_file: 'Current: %{name} — replace keeps your share/embed links'
+    track_stats: "%{plays} plays · %{comments} timestamped comments · %{versions} prior
+      versions"
+    set_stats: "%{plays} plays across %{tracks} tracks · %{comments} comments total."
+    now_playing: 'Now playing:'
+    waiting_for_host: Waiting for the host to pick a track…
+    comments_seek: Comments (click to seek)
+    embed_customize: 'Embed (customize: ?color=ff0000&amp;show_artwork=0&amp;compact=1)'
+    party_blurb: Start or join a real-time synced listening session with embedded player
+      and chat.
+    open_in_lab: open in lab
+    analytics: Analytics
+    privacy_line: 'Privacy: %{value}'
+    expires_on: "· expires %{date}"
+    public_access: Public
+    public: Public
+    privacy:
+      public: Public
+      unlisted: Unlisted
+      private: Private
+    tracks:
+      one: "%{count} track"
+      other: "%{count} tracks"
+    likes:
+      one: "%{count} like"
+      other: "%{count} likes"
+    collaborative: Collaborative
+    add_comment: "+ Comment"
+    add_comment_aria: Add timestamped comment at current time
+    no_tracks_body: Add or import tracks to play.
+    reorder_tracks: Reorder tracks
+    embed_examples: Examples
+    embed_red: red
+    embed_no_artwork: no artwork
+    embed_compact: compact clean
   errors:
     messages:
       attachment_type: must be a voice note or a photo
@@ -76,7 +192,7 @@ en:
     vertical:
       front: Front
       ai: AI
-      radio: Radio
+      playlist: Playlist
       marketplace: Marketplace
       takeaway: Takeaway
       messenger: Messenger
@@ -124,7 +240,7 @@ en:
     local_posts: Local posts
     local_activity: Local activity
     local_marketplace: New in the marketplace
-    local_radio: New in Radio
+    local_playlist: New in Playlist
     neighborhood_filter: Neighbourhood
     citywide: All of %{city}
     citywide_option: City-wide
@@ -896,7 +1012,7 @@ en:
     no_menu_available: No menu items are currently available.
     no_reports: No reports yet
     reports_clear: Moderation queue is clear.
-    create_playlist: Create one to start the radio.
+    create_playlist: Create one to start the playlist.
     no_kitchens_body: "Do you run a kitchen here? Put your menu online and take orders yourself."
     kitchen_no_food: The kitchen has not listed food yet.
     order_then_rate: Order, then leave a rating for neighbours.
@@ -950,7 +1066,7 @@ en:
       takeaway: "Menus from kitchens in %{city}. Order straight from the kitchen, no account needed."
       maps: "A map of %{city} with places, events and what people share."
       tv: "Videos, channels and live streams from %{city}. Watch without an account."
-      playlist: "Radio from %{city}: local tracks, sets and sounds. Listen without an account."
+      playlist: "Playlist from %{city}: local tracks, sets and sounds. Listen without an account."
       messenger: "Write to people in %{city}, one to one, in a group or in a room for the city."
       dating: "Meet people nearby in %{city}. Swipe to like or pass."
   hotkeys:
@@ -1002,7 +1118,7 @@ en:
       brgen: "#brgen"
       marketplace: "#marketplace"
       dating: "#dating"
-      playlist: "#radio"
+      playlist: "#playlist"
       tv: "#tv"
       takeaway: "#takeaway"
       maps: "#maps"
@@ -1135,122 +1251,6 @@ en:
       thumbs_up: Thumbs up
       palm_out: Open palm towards the camera
       point_up: Point at the ceiling
-  playlist:
-    home_title: Playlist
-    on_whyp: "on whyp.it"
-    tap_to_start: tap to start
-    outside_player: "Press play. The sound comes from %{provider}, which then sees your visit."
-    next: Next track
-    play: Play
-    play_pause: Play or pause
-    previous: Previous track
-    stop: Stop
-    transport: Playback
-    volume: Volume
-    sets: Sets
-    new_set: New set
-    edit_set: Edit set
-    hosted_tracks: Hosted tracks
-    upload_track: Upload track
-    edit_track: Edit track
-    edit_playlist: Edit playlist
-    new_playlist: New playlist
-    browse_sets: Browse sets
-    browse_playlists: Browse playlists
-    library: Library
-    title: Title
-    artist: Artist
-    url_optional: URL (optional)
-    say_something: Say something…
-    create: Create
-    add: Add
-    import: Import
-    import_urls_placeholder: Paste Spotify, YouTube, SoundCloud, or direct audio URLs,
-      one per line
-    username: username
-    add_collaborator: Add collaborator
-    sketch_name: Sketch name
-    notes_optional: Notes (optional)
-    save_sketch: Save sketch
-    beat_name: Beat name (e.g. dusty flip)
-    notes_instructions: Notes / instructions (optional)
-    save_sketch_collab: Save sketch for collab
-    start_party: Start party
-    end_party: End party
-    render: Render
-    listening_party: Listening party
-    listening_party_title: Listening party — %{name}
-    queue: Queue
-    queue_stats: "%{tracks} tracks · %{plays} plays"
-    waveform: Waveform
-    seek: Seek
-    select_track: Select a track
-    unknown_artist: Unknown artist
-    party_chat: Party chat
-    back_to_set: Back to set
-    back_to_radio: "← radio"
-    management: Playlist management
-    actions: Playlist actions
-    collaborators_sketches: Collaborators & dilla sketches
-    join_code: Join code
-    confirm_end_party: End the party for everyone listening?
-    confirm_remove_collaborator: Remove this collaborator? Their access goes immediately.
-    confirm_remove_sketch: Delete this sketch? The audio attached to it goes with it.
-    add_track: Add a track
-    add_track_body: Add a track to build this set.
-    sets_subtitle: Local audio collections
-    source: Source
-    expires_at: Expires at
-    embed_code: Embed code
-    embed_source: "%{name} on brgen"
-    comment_at_time: Comment at this time…
-    role: Role
-    style: Style
-    bars: Bars
-    sketch_state: Sketch state (JSON)
-    paste_state: Paste JSON state from lab
-    timestamped_comments: Timestamped comments
-    import_links: Import links
-    render_now: Render now
-    publish_as_track: Publish as playlist track
-    set_kicker: Playlist set
-    upload_blurb: Direct upload here. High quality 320kbps MP3 / FLAC supported. Replace
-      keeps share links (no URL change).
-    current_file: 'Current: %{name} — replace keeps your share/embed links'
-    track_stats: "%{plays} plays · %{comments} timestamped comments · %{versions}
-      prior versions"
-    set_stats: "%{plays} plays across %{tracks} tracks · %{comments} comments total."
-    now_playing: 'Now playing:'
-    waiting_for_host: Waiting for the host to pick a track…
-    comments_seek: Comments (click to seek)
-    embed_customize: 'Embed (customize: ?color=ff0000&amp;show_artwork=0&amp;compact=1)'
-    party_blurb: Start or join a real-time synced listening session with embedded
-      player and chat.
-    open_in_lab: open in lab
-    analytics: Analytics
-    privacy_line: 'Privacy: %{value}'
-    expires_on: "· expires %{date}"
-    public_access: Public
-    public: Public
-    privacy:
-      public: Public
-      unlisted: Unlisted
-      private: Private
-    tracks:
-      one: "%{count} track"
-      other: "%{count} tracks"
-    likes:
-      one: "%{count} like"
-      other: "%{count} likes"
-    collaborative: Collaborative
-    add_comment: "+ Comment"
-    add_comment_aria: Add timestamped comment at current time
-    no_tracks_body: Add or import tracks to play.
-    reorder_tracks: Reorder tracks
-    embed_examples: Examples
-    embed_red: red
-    embed_no_artwork: no artwork
-    embed_compact: compact clean
   media:
     preset_legend: Look
     presets:
@@ -1787,7 +1787,7 @@ en:
     map: Map
     inbox: Inbox
     activity: Activity
-    desc_playlist: Playlists, sets, and radio for %{city}.
+    desc_playlist: Playlists, sets, and playlist for %{city}.
     desc_dating: Dating in %{city}.
     desc_tv: Live streams and channels for %{city}.
     desc_marketplace: Marketplace for %{city}.
@@ -1862,7 +1862,7 @@ en:
       social: posts
       tv: TV
       dating: dating
-      playlist: radio
+      playlist: playlist
       maps: maps
       messages: messages
       general: general

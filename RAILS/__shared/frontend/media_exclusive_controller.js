@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 //
 // The playlist player pauses its own <audio> and nothing else, the dilla
 // sketches render bare <audio controls> that answer to no controller at all,
-// and the radio tunnel keeps a third element. Start a sketch while a playlist
+// and the playlist tunnel keeps a third element. Start a sketch while a playlist
 // is running and both play, because nothing in the page was ever told that
 // audio is a shared resource.
 //
@@ -15,7 +15,7 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Two things are deliberately left alone. A muted element is not audible, so
 // pausing it would stop a background loop nobody can hear for the benefit of
-// nobody. And the radio tunnel's YouTube embed is a cross-origin iframe this
+// nobody. And the playlist tunnel's YouTube embed is a cross-origin iframe this
 // cannot reach; the tunnel already silences its own iframe before starting an
 // element, which is the half of that pair that can be fixed from here.
 //

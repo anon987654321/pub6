@@ -1,0 +1,8 @@
+<%# locals: (track:, position:) %>
+<%# A Playlist Brgen track between posts: the same player facade a post's link
+    gets, under the playlist's name and a way to the station. The landmark is
+    named by the post it follows: a page carries several, and each needs its own. %>
+<aside class="playlist_unit" aria-label="<%= t("home.playlist_unit.label", position:) %>">
+  <%= tag.h2 link_to(t("home.playlist_unit.heading"), "//playlist.#{Current.domain}/") %>
+  <%= render "shared/link_embed", embed: track %>
+</aside>

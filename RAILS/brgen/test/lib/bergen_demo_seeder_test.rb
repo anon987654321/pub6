@@ -82,12 +82,12 @@ class BergenDemoSeederTest < ActiveSupport::TestCase
     ENV.delete("SEED_EDITORIAL")
   end
 
-  test "seeds radio bergen playlist from manifest" do
+  test "seeds playlist bergen playlist from manifest" do
     ActsAsTenant.with_tenant(@city) do
       Brgen::BergenDemoSeeder.new(@city, attach_media: false).seed!
     end
 
-    playlist = Playlist::Playlist.strict_loading(false).find_by!(city: @city, name: Brgen::BergenDemoSeeder::RADIO_BERGEN_PLAYLIST)
+    playlist = Playlist::Playlist.strict_loading(false).find_by!(city: @city, name: Brgen::BergenDemoSeeder::PLAYLIST_BERGEN)
     assert playlist.public_access
     assert_equal 0, playlist.plays_count,
                  "a fresh demo playlist must not start with an invented play count"
@@ -200,7 +200,7 @@ class BergenDemoSeederTest < ActiveSupport::TestCase
 
     ActsAsTenant.with_tenant(@city) { seeder.seed! }
     post_count = Post.where(city: @city).count
-    playlist_track_count = Playlist::Playlist.find_by!(city: @city, name: Brgen::BergenDemoSeeder::RADIO_BERGEN_PLAYLIST).tracks.count
+    playlist_track_count = Playlist::Playlist.find_by!(city: @city, name: Brgen::BergenDemoSeeder::PLAYLIST_BERGEN).tracks.count
     vilvite = Place.find_by!(city: @city, slug: "vilvite")
 
     # A re-seed repairs only the exact placeholder address from the previous
@@ -215,6 +215,6 @@ class BergenDemoSeederTest < ActiveSupport::TestCase
 
     assert_equal post_count, Post.where(city: @city).count
     assert_equal playlist_track_count,
-                 Playlist::Playlist.find_by!(city: @city, name: Brgen::BergenDemoSeeder::RADIO_BERGEN_PLAYLIST).tracks.count
+                 Playlist::Playlist.find_by!(city: @city, name: Brgen::BergenDemoSeeder::PLAYLIST_BERGEN).tracks.count
   end
 end

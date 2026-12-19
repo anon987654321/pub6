@@ -34,18 +34,21 @@ module Brgen
 
     TV_SUBDOMAINS = %w[tv].freeze
     DATING_SUBDOMAINS = %w[dating].freeze
-    # `radio` in every city, plus `playlist` again since 2026-11-19. The public
-    # name changed from playlist to radio on 2026-09-12 with no alias kept; the
-    # operator reversed that on 2026-11-19 ("make sure playlist.brgen.no is
-    # playing"), so playlist is back as a second host for the same engine.
-    # `radio` stays first: it is the canonical host every generated URL uses
-    # (city_subdomain_for takes .first), while playlist is an accept-alias —
-    # only brgen.no has the DNS record and certificate SAN for it so far.
+    # `playlist` is the public name again, by operator instruction on
+    # 2026-12-19 ("radio should be renamed back to playlist"). The public name
+    # changed from playlist to radio on 2026-09-12 and `playlist` returned as a
+    # second host on 2026-11-19; this pass makes playlist canonical and keeps
+    # `radio` as the legacy accept-alias, so every URL that has ever resolved
+    # still resolves. `playlist` stays first: it is the canonical host every
+    # generated URL uses (city_subdomain_for takes .first). DNS and certificate
+    # facts are separate: radio.<city-apex> resolves today, while playlist.<city-apex>
+    # has records only where provisioned (brgen.no so far); the remaining
+    # apexes belong to the OPENBSD owner's rename worklist.
     #
     # Not translated, for the reason this file applies to the whole group:
     # marketplace is translated per country because the word is part of the brand in
     # each market (markedsplass, marknadsplats, marktplatz, mercato), while dating,
-    # tv, takeaway, maps and messenger are the same word everywhere. radio is the
+    # tv, takeaway, maps and messenger are the same word everywhere. playlist is the
     # same word in every language these cities speak, so it belongs to that second
     # group. `spilleliste` was once here as a Norwegian-language second host and was
     # the odd one out; it also never resolved — spilleliste.brgen.no and
@@ -53,9 +56,9 @@ module Brgen
     # measuring nothing.
     #
     # The engine is still Playlist: its directory, module and tables keep that name,
-    # and the constant below is RADIO_SUBDOMAINS because what it constrains is the
-    # host. Renaming the engine is a separate pass.
-    RADIO_SUBDOMAINS = %w[radio playlist].freeze
+    # and the constant below is PLAYLIST_SUBDOMAINS because what it constrains is the
+    # host.
+    PLAYLIST_SUBDOMAINS = %w[playlist radio].freeze
     TAKEAWAY_SUBDOMAINS = %w[takeaway].freeze
     MARKETPLACE_SUBDOMAINS = SUBAPP_ALIASES.select { |_subdomain, subapp| subapp == :marketplace }.keys.freeze
     MAPS_SUBDOMAINS = %w[maps].freeze
@@ -194,7 +197,7 @@ module Brgen
     def self.city_subdomain_for(subapp, entry)
       case subapp.to_sym
       when :marketplace then entry.marketplace_subdomain
-      when :radio, :playlist then RADIO_SUBDOMAINS.first
+      when :radio, :playlist then PLAYLIST_SUBDOMAINS.first
       when :dating then DATING_SUBDOMAINS.first
       when :takeaway then TAKEAWAY_SUBDOMAINS.first
       when :messenger then MESSENGER_SUBDOMAINS.first

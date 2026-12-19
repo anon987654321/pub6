@@ -590,9 +590,9 @@ puts "Ready for development/demo fixtures. Set SEED_SCALE=20 for a larger local 
 if (bergen = City.find_by(domain: 'brgen.no')) && !ENV['SKIP_BERGEN_DEMO']
   puts "\nSeeding Bergen demo content (Norwegian posts, users, media)..."
   Brgen::BergenDemoSeeder.new(bergen).seed!
-  playlist = Playlist::Playlist.find_by(city: bergen, name: Brgen::BergenDemoSeeder::RADIO_BERGEN_PLAYLIST)
+  playlist = Playlist::Playlist.find_by(city: bergen, name: Brgen::BergenDemoSeeder::PLAYLIST_BERGEN)
   track_count = playlist&.tracks&.count.to_i
-  puts "Bergen demo: #{Post.where(city: bergen).count} posts, #{Dating::Profile.joins(:user).where(users: { city_id: bergen.id }).count} dating profiles, #{track_count} Radio Bergen tracks"
+  puts "Bergen demo: #{Post.where(city: bergen).count} posts, #{Dating::Profile.joins(:user).where(users: { city_id: bergen.id }).count} dating profiles, #{track_count} Playlist Bergen tracks"
 end
 
 # Product photography costs money per uncached prompt, so it is opt-in: a token

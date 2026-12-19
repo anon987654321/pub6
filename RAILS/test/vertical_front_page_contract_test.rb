@@ -35,7 +35,7 @@ class VerticalFrontPageContractTest < Minitest::Test
       ["dating_discover_panel", 'data-controller="swipe"'],
     ],
     "tv" => [
-      "brgen/engines/radio/tv/app/views/tv/home/index.html.erb",
+      "brgen/engines/tv/app/views/tv/home/index.html.erb",
       ["tv/live_streams_label", "tv/home/trending_videos"],
     ],
     "maps" => [

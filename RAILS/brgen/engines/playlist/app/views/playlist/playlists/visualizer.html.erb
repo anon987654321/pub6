@@ -1,0 +1,14 @@
+<% content_for :title, t("playlist.visualizer_title") %>
+<%= tag.h1 t("playlist.visualizer_title"), class: "visually_hidden" %>
+<% playlist_home = request.host == "playlist.brgen.no" %>
+<%= render "playlist/playlists/playlist_tunnel",
+      playlists: @playlists,
+      pagy: nil,
+      auto_start: !local_assigns.fetch(:studio_open, false),
+      hide_overlay: true,
+      lead_artist: "J Dilla",
+      operator_station: playlist_home,
+      intro: playlist_home,
+      minimal: false,
+      studio_open: local_assigns.fetch(:studio_open, false),
+      show_library: true %>

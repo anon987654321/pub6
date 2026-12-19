@@ -6,7 +6,7 @@ const SURFACE_DEFAULTS = {
   social: { topology: "terrain", count: 420 },
   dating: { topology: "pair", count: 360 },
   luxury: { topology: "ambient", count: 320 },
-  radio: { topology: "tunnel", count: 420 },
+  playlist: { topology: "tunnel", count: 420 },
   ambient: { topology: "orb", count: 320 }
 }
 

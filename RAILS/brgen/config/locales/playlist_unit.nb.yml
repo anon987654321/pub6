@@ -1,0 +1,6 @@
+# A Playlist Brgen track between posts on the front page (home/_playlist_unit).
+nb:
+  home:
+    playlist_unit:
+      heading: Fra Playlist Brgen
+      label: Låt fra Playlist Brgen etter innlegg %{position}

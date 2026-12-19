@@ -10,7 +10,7 @@ class BrgenVerticalPromoTest < ActiveSupport::TestCase
     assert_not Brgen::HomeFeed.promotion_slot?(12)
     assert Brgen::HomeFeed.promotion_slot?(18)
 
-    assert_equal :radio, Brgen::HomeFeed.promotion_for(9)
+    assert_equal :playlist, Brgen::HomeFeed.promotion_for(9)
     assert_equal :marketplace, Brgen::HomeFeed.promotion_for(18)
     assert_equal :takeaway, Brgen::HomeFeed.promotion_for(27)
   end

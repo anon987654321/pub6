@@ -12,7 +12,7 @@
 @include meta.load-css("chat_reactions");
 
 @media (prefers-contrast: high) {
-  .radio_tunnel canvas { filter: contrast(150%); }
+  .playlist_tunnel canvas { filter: contrast(150%); }
 }
 
 /* High contrast */
@@ -2555,7 +2555,7 @@ body:not([data-surface="luxury"]) :is(
 }
 
 body.vertical_tv :is(
-  .radio_section_header h2,
+  .playlist_section_header h2,
   .channel_card h2,
   .show_card h2,
   .tv_show_title

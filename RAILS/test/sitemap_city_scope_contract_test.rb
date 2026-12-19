@@ -47,9 +47,9 @@ class SitemapCityScopeContractTest < Minitest::Test
   # unscoped, which is how every city's sitemap came to list every city's deals.
   def test_parent_tenanted_models_declare_how_they_reach_a_city
     {
-      "brgen/engines/radio/tv/app/models/concerns/tv/channel_tenanted.rb" => "tenanted_through :channel",
+      "brgen/engines/tv/app/models/concerns/tv/channel_tenanted.rb" => "tenanted_through :channel",
       "brgen/engines/marketplace/app/models/marketplace/deal.rb" => "tenanted_through :listing",
-      "brgen/engines/radio/playlist/app/models/playlist/set.rb" => "scope :in_current_city",
+      "brgen/engines/playlist/app/models/playlist/set.rb" => "scope :in_current_city",
     }.each do |path, declaration|
       assert_includes File.read(File.join(ROOT, path)), declaration,
                       "#{path} lost its city derivation"

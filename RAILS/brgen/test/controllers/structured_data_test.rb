@@ -278,7 +278,7 @@ class StructuredDataTest < ActionDispatch::IntegrationTest
     track = Playlist::Track.create!(title: "Regnvær", artist: "", user: @seller, source_type: "direct",
                                     source_url: "https://example.com/regn.mp3", privacy: "public")
     set.add_track!(track, user: @seller)
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
 
     get playlist.set_path(set)
 

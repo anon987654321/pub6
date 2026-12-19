@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 # Every vertical's front page, signed out and empty, as a first visitor meets
 # it. Live on 2026-12-17 Messenger's heading was cut through its descenders,
-# Dating said nobody was nearby 980px down the page, and Radio opened
+# Dating said nobody was nearby 980px down the page, and Playlist opened
 # SoundCloud for a visitor who had just declined optional cookies.
 class FrontPagesHoldUpTest < ApplicationSystemTestCase
   include CityHostSystemTest
@@ -12,7 +12,7 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
   PAGES = {
     "front" => [ nil, "/" ], "marketplace" => [ "markedsplass", "/" ], "deals" => [ "markedsplass", "/deals" ],
     "takeaway" => [ "takeaway", "/" ], "dating" => [ "dating", "/?start=1" ], "playlist" => [ "playlist", "/" ],
-    "radio" => [ "radio", "/" ], "tv" => [ "tv", "/" ], "messenger" => [ "messenger", "/" ],
+    "playlist" => [ "playlist", "/" ], "tv" => [ "tv", "/" ], "messenger" => [ "messenger", "/" ],
     "places" => [ "maps", "/places" ]
   }.freeze
   SIZES = { "phone" => [ 390, 844 ], "desktop" => [ 1280, 800 ] }.freeze
@@ -74,18 +74,18 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
     assert_operator room, :>=, 8, "the primary button is cut by the card"
   end
 
-  test "radio names the outside player and opens it only on play" do
+  test "playlist names the outside player and opens it only on play" do
     visit_city("playlist", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", visible: true, wait: 2)
 
     # The queue holds only the outside player, so play means the studio machine
-    # (TRYM). Nothing outside is fetched before a press: the outside track is
+    # (dilla). Nothing outside is fetched before a press: the outside track is
     # still named, with its own address, and no player iframe has a source.
-    assert_selector ".radio_source_credit", text: "SoundCloud"
-    assert_no_selector ".radio_youtube_container iframe[src]", visible: :all
-    find(".radio_tunnel button[data-action*='radio-tunnel#play']").click
-    assert_selector ".radio_studio iframe[src]", visible: :all
-    assert_no_selector ".radio_youtube_container iframe[src]", visible: :all
+    assert_selector ".playlist_source_credit", text: "SoundCloud"
+    assert_no_selector ".playlist_youtube_container iframe[src]", visible: :all
+    find(".playlist_tunnel button[data-action*='playlist-tunnel#play']").click
+    assert_selector ".playlist_studio iframe[src]", visible: :all
+    assert_no_selector ".playlist_youtube_container iframe[src]", visible: :all
   end
 
   private

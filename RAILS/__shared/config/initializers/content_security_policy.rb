@@ -43,7 +43,7 @@ Rails.application.configure do
     policy.style_src :self, :unsafe_inline, "https://cdn.jsdelivr.net"
     # tiles.openfreemap.org is the map style, tiles and glyphs (maps, nearby).
     policy.connect_src :self, "wss:", "https://tiles.openfreemap.org"
-    # The players Shared::LinkEmbed::PROVIDERS builds, the radio tunnel's
+    # The players Shared::LinkEmbed::PROVIDERS builds, the playlist tunnel's
     # www.youtube.com embed, and the MASTER face (_master_embed, MASTER_WEB_URL).
     policy.frame_src :self, *embed_frame_hosts, -> { Rails.application.config.x.master_web_url }
     # This app may be framed only by itself; MASTER has its own explicit embedding allowlist.

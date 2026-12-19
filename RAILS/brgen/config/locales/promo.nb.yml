@@ -1,9 +1,9 @@
 nb:
   promo:
     aria_label: Brgen-reklame etter innlegg %{position}
-    radio:
+    playlist:
       kicker: Hør byen din.
-      title: Radio
+      title: Playlist
       body: Lokale lyder, røffe mikser, sett og nye utgivelser.
       action: Hør nå
     marketplace:

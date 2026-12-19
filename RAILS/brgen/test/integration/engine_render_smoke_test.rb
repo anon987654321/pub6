@@ -11,7 +11,7 @@ require "test_helper"
 #     the engine routes, which do not own the ActiveStorage routes, and dies with
 #     "undefined method 'to_model' for ActiveStorage::VariantWithRecord". Fixed by
 #     routing those through main_app.url_for.
-#   * an engine-defined helper (PlaylistHelper#radio_tunnel_catalog) is not folded into
+#   * an engine-defined helper (PlaylistHelper#playlist_tunnel_catalog) is not folded into
 #     controllers that inherit the host ApplicationController, so it is undefined at
 #     render. Fixed by `helper PlaylistHelper` in the engine base controller.
 #
@@ -72,13 +72,13 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success, "marketplace index 500'd on a photo card: #{@response.body[0, 300]}"
   end
 
-  # 0191a54bb6 made the Radio Bergen tunnel the radio home on purpose: it is
+  # 0191a54bb6 made the Playlist Bergen tunnel the playlist home on purpose: it is
   # the player and its library drawer opens the playlists. Hosted uploads are
   # one click away on the tracks index, which must list them.
-  test "radio home is the Radio Bergen tunnel and hosted tracks stay one click away" do
+  test "playlist home is the Playlist Bergen tunnel and hosted tracks stay one click away" do
     Playlist::Track.create!(
       user: @user,
-      title: "Smoke radio",
+      title: "Smoke playlist",
       artist: "Smoke artist",
       source_type: "direct",
       source_url: "https://example.com/smoke.mp3",
@@ -87,49 +87,49 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     # The newest track is the featured player; the rest are the cards below it.
     travel 1.minute do
       Playlist::Track.create!(
-        user: @user, title: "Featured radio", artist: "Smoke artist",
+        user: @user, title: "Featured playlist", artist: "Smoke artist",
         source_type: "direct", source_url: "https://example.com/featured.mp3", privacy: "public"
       )
     end
 
     # Both hosts share the Rails player and its tenant-scoped queue.
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
     get "/"
     assert_response :success
-    assert_select "[data-controller=radio-tunnel]"
-    assert_select "iframe[data-radio-tunnel-target=youtubePlayer]"
+    assert_select "[data-controller=playlist-tunnel]"
+    assert_select "iframe[data-playlist-tunnel-target=youtubePlayer]"
 
     get "/hosted_tracks"
     assert_response :success
-    assert_includes response.body, "Smoke radio"
-    assert_includes response.body, "Featured radio"
+    assert_includes response.body, "Smoke playlist"
+    assert_includes response.body, "Featured playlist"
 
     # Playlist opens on the tunnel (operator, 2026-12-08); the library is at
     # /playlists.
     host! "playlist.brgen.no"
     get "/"
     assert_response :success
-    assert_select "#radio-canvas"
-    assert_select ".radio_intro iframe[data-src*='WbpvBoV']"
-    assert_select "[data-controller=radio-tunnel]" do |nodes|
-      queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
+    assert_select "#playlist-canvas"
+    assert_select ".playlist_intro iframe[data-src*='WbpvBoV']"
+    assert_select "[data-controller=playlist-tunnel]" do |nodes|
+      queue = JSON.parse(nodes.first["data-playlist-tunnel-tracks-value"])
       assert_equal [ "https://soundcloud.com/test-account-887027088" ], queue.map { |track| track.fetch("soundcloud_url") }
     end
     get "/playlists"
     assert_response :success
-    assert_select ".radio_featured [data-controller=playlist-player]"
-    assert_select ".radio_track_list", text: /Smoke radio/
+    assert_select ".playlist_featured [data-controller=playlist-player]"
+    assert_select ".playlist_track_list", text: /Smoke playlist/
     assert_select "a[href=?]", "/visualizer"
     assert_select "a[href=?]", "/hosted_tracks"
-    assert_select "#radio-canvas", count: 0
+    assert_select "#playlist-canvas", count: 0
     get "/visualizer"
     assert_response :success
-    assert_select "#radio-canvas"
+    assert_select "#playlist-canvas"
   end
 
   test "Playlist plays only the configured owner's public originals before SoundCloud" do
-    original = ENV["RADIO_BERGEN_OWNER_EMAIL"]
-    ENV["RADIO_BERGEN_OWNER_EMAIL"] = @user.email_address
+    original = ENV["PLAYLIST_BERGEN_OWNER_EMAIL"]
+    ENV["PLAYLIST_BERGEN_OWNER_EMAIL"] = @user.email_address
     playlist = Playlist::Playlist.create!(user: @user, name: "Playlist — Originals", public_access: true)
     allowed = Playlist::Track.create!(user: @user, title: "Original", privacy: "public")
     private_track = Playlist::Track.create!(user: @user, title: "Private recording", privacy: "private")
@@ -145,13 +145,13 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     host! "playlist.brgen.no"
     get "/"
     assert_response :success
-    assert_select "[data-controller=radio-tunnel]" do |nodes|
-      queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
+    assert_select "[data-controller=playlist-tunnel]" do |nodes|
+      queue = JSON.parse(nodes.first["data-playlist-tunnel-tracks-value"])
       assert_equal [ "local-#{allowed.id}", "operator-soundcloud" ], queue.map { |track| track.fetch("id") }
       assert_equal "/hosted_tracks/#{allowed.id}/audio", queue.first.fetch("src")
     end
   ensure
-    ENV["RADIO_BERGEN_OWNER_EMAIL"] = original
+    ENV["PLAYLIST_BERGEN_OWNER_EMAIL"] = original
   end
 
   test "marketplace food renders through the nested takeaway engine" do
@@ -210,7 +210,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     {
       "tv.brgen.no" => "/",
       "dating.brgen.no" => "/",
-      "radio.brgen.no" => "/",
+      "playlist.brgen.no" => "/",
       "markedsplass.brgen.no" => "/",
       "takeaway.brgen.no" => "/",
     }.each do |host, path|

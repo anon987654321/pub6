@@ -89,6 +89,6 @@ class ListeningPartySyncTest < ActionDispatch::IntegrationTest
   def sign_in_as(user)
     host! "brgen.no"
     post session_path, params: { email_address: user.email_address, password: "password123" }
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
   end
 end

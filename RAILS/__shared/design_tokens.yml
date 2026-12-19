@@ -261,8 +261,8 @@ storefront_art:
     product, natural proportions, soft diffuse studio light, quiet paper-like background,
     generous negative space on the left for real typography, no readable text, no
     logos, no badges, no price, no interface elements.'
-radio:
-  name: radio
+playlist:
+  name: playlist
   inspirations:
   - soundcloud
   - whyp
@@ -1819,7 +1819,7 @@ kinetic_depth:
     loops in face, codebase and ecology one at a time. It is 2D today: its cells carry
     x, y, vx, vy and no z, and it draws through getContext("2d"). Adding a depth axis
     and a gl.POINTS renderer is the work; rewriting a mesh by hand is not.'
-  already_correct: brgen's radio tunnel (app/javascript/radio_brgen_tunnel.js) is
+  already_correct: brgen's playlist tunnel (app/javascript/playlist_brgen_tunnel.js) is
     raw WebGL with a 2D fallback and no library at all. It is the reference implementation,
     not the exception.
   constraint_that_still_holds: Deferred WebGL boot is sacred (DECISIONS.md). A point

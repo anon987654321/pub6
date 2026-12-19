@@ -18,7 +18,7 @@ class AccountLanguageTest < ActionDispatch::IntegrationTest
 
   test "choosing English is remembered on the account and serves English on brgen.no" do
     get account_path
-    assert_select "form[action=?] input[type=radio][name=locale]", account_language_path, 3
+    assert_select "form[action=?] input[type=playlist][name=locale]", account_language_path, 3
     assert_select "h2", I18n.t("account_language.heading", locale: :nb)
 
     patch account_language_path, params: { locale: "en" }

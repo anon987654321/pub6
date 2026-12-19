@@ -240,17 +240,17 @@ class ApplicationHelperTest < ActionView::TestCase
     %w[dating channels sign_up].each { |gone| refute_includes slugs, gone }
   end
 
-  # Radio is the playlist vertical wearing the name the operator gave the bar.
+  # Playlist is the playlist vertical wearing the name the operator gave the bar.
   # The slug has to stay `playlist` because that is what Current.subapp reports,
   # and it is what decides which entry wears the active rule.
-  test "Radio is the playlist vertical, and still points at it" do
+  test "Playlist is the playlist vertical, and still points at it" do
     Current.domain = "brgen.no"
     def authenticated? = true
 
     slug, label, href = brgen_nav_items.find { |s, _, _| s == "playlist" }
     assert_equal "playlist", slug
-    assert_equal "Radio", label
-    assert_equal "//radio.brgen.no/", href
+    assert_equal "Playlist", label
+    assert_equal "//playlist.brgen.no/", href
   end
 
   # The active entry is decided by slug against Current.subapp, never by the
@@ -261,7 +261,7 @@ class ApplicationHelperTest < ActionView::TestCase
     refute nav_item_active?("playlist")
 
     Current.subapp = :playlist
-    assert nav_item_active?("playlist"), "Radio wears the rule on radio.brgen.no"
+    assert nav_item_active?("playlist"), "Playlist wears the rule on playlist.brgen.no"
     refute nav_item_active?("front")
   end
 
@@ -429,14 +429,14 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_nil nav_item_badge("dating")
   end
 
-  test "radio is the playlist surface, and no other surface is radio" do
+  test "playlist is the playlist surface, and no other surface is playlist" do
     Current.subapp = :playlist
-    assert_predicate self, :radio_surface?
+    assert_predicate self, :playlist_surface?
 
     Current.subapp = :messenger
-    assert_not_predicate self, :radio_surface?
+    assert_not_predicate self, :playlist_surface?
 
     Current.subapp = nil
-    assert_not_predicate self, :radio_surface?
+    assert_not_predicate self, :playlist_surface?
   end
 end

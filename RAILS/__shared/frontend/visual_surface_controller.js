@@ -58,7 +58,7 @@ export default class extends Controller {
     window.addEventListener("master:emotion", this.visualSignal)
     window.addEventListener("pub4:visual", this.visualSignal)
     window.addEventListener("amber:wardrobe-change", this.visualSignal)
-    window.addEventListener("radio:audio", this.visualSignal)
+    window.addEventListener("playlist:audio", this.visualSignal)
     document.addEventListener("visibilitychange", this.visibility)
     window.addEventListener("resize", this.resize, { passive: true })
 
@@ -68,7 +68,7 @@ export default class extends Controller {
 
   detectSurface() {
     if (this.surfaceValue) return this.surfaceValue
-    if (document.querySelector(".radio_tunnel")) return "radio"
+    if (document.querySelector(".playlist_tunnel")) return "playlist"
     if (document.body.classList.contains("vertical_dating")) return "dating"
     if (document.body.dataset.surface == "luxury") return "luxury"
     if (window.location.pathname.startsWith("/chat")) return "master"
@@ -96,7 +96,7 @@ export default class extends Controller {
     window.removeEventListener("master:emotion", this.visualSignal)
     window.removeEventListener("pub4:visual", this.visualSignal)
     window.removeEventListener("amber:wardrobe-change", this.visualSignal)
-    window.removeEventListener("radio:audio", this.visualSignal)
+    window.removeEventListener("playlist:audio", this.visualSignal)
     document.removeEventListener("visibilitychange", this.visibility)
     window.removeEventListener("resize", this.resize)
     cancelAnimationFrame(this.raf)

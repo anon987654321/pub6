@@ -93,7 +93,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   # part that would have caught the duplicate in the first place.
   #
   # By href rather than by label, which is the change 2026-08-29 forced: the
-  # labels are localised now and this suite runs in nb, so matching on "Radio"
+  # labels are localised now and this suite runs in nb, so matching on "Playlist"
   # or "Marketplace" would assert the English strings against a Norwegian page.
   # An href is the same in every language and is what a reader actually needs to
   # be true.
@@ -106,7 +106,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     # a .no city, which is the whole reason the bar's label for it is a locale
     # question rather than a string. helper_test pins the host itself.
     # Takeaway is part of the marketplace now: its nav entry is markedsplass/food.
-    { "radio" => "radio", "markedsplass" => "markedsplass", "takeaway" => "markedsplass/food",
+    { "playlist" => "playlist", "markedsplass" => "markedsplass", "takeaway" => "markedsplass/food",
       "messenger" => "messenger", "maps" => "maps", "tv" => "tv" }.each do |name, target|
       host, path = target.split("/", 2)
       assert_match(%r{class="nav_link[^"]*"[^>]*href="//#{host}\.brgen\.no/#{path}#{"/" if path}"}, response.body,

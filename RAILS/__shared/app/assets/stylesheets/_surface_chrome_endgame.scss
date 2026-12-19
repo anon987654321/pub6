@@ -48,19 +48,19 @@
     border-inline-start: 0;
   }
 
-  .radio_home_header,
-  .radio_featured > .playlist_app,
-  .radio_track_list,
-  .radio_playlist_list,
+  .playlist_home_header,
+  .playlist_featured > .playlist_app,
+  .playlist_track_list,
+  .playlist_playlist_list,
   .playlist_queue,
   .playlist_comments {
     border: 0;
   }
 
-  .radio_home_link,
-  .radio_section_link,
-  .radio_nav a,
-  .radio_nav_button,
+  .playlist_home_link,
+  .playlist_section_link,
+  .playlist_nav a,
+  .playlist_nav_button,
   .playlist_top_action,
   .playlist_add_comment,
   .playlist_transport_play,
@@ -69,14 +69,14 @@
     border-radius: 0;
   }
 
-  .radio_track_list,
-  .radio_playlist_list {
+  .playlist_track_list,
+  .playlist_playlist_list {
     border-block-start: 0;
     background: transparent;
     gap: 0;
   }
 
-  .radio_track_card_art {
+  .playlist_track_card_art {
     border: 0;
     border-radius: 0;
   }
@@ -345,8 +345,8 @@
     #new_message :is(textarea, input) { min-block-size: var(--tap-min); resize: vertical; }
   }
   body.vertical_playlist {
-    .radio_track_card, .playlist_queue_item { min-inline-size: 0; }
-    .radio_track_card :is(h2, h3), .playlist_queue_item :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+    .playlist_track_card, .playlist_queue_item { min-inline-size: 0; }
+    .playlist_track_card :is(h2, h3), .playlist_queue_item :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
     .playlist_transport_play, .playlist_top_action { min-inline-size: var(--tap-min); min-block-size: var(--tap-min); }
   }
   body.vertical_dating {

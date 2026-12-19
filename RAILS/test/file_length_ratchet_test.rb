@@ -65,9 +65,9 @@ class FileLengthRatchetTest < Minitest::Test
     # tests pass unchanged, which is the proof the move preserved it.
     # 337 -> 336: seed_listings and seed_live_posts each spelled the four-line
     # city-centre fallback, and base_coordinates says it once.
-    # It left this list on 2026-11-05 at 337, four over: the Radio Bergen
+    # It left this list on 2026-11-05 at 337, four over: the Playlist Bergen
     # playlist step and the manifest reads it alone uses moved whole to
-    # bergen_demo_radio.rb, included the way bergen_demo_data.rb is.
+    # bergen_demo_playlist.rb, included the way bergen_demo_data.rb is.
     # The data itself, which is long because Bergen is. It is on this list for
     # the same reason db/seeds.rb is: splitting it is possible, not obviously
     # worth doing. Splitting it further would be splitting a list of restaurants

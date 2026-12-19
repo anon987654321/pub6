@@ -27,7 +27,7 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
   def sign_in_as(user)
     host! "brgen.no"
     post session_path, params: { email_address: user.email_address, password: "password123" }
-    host! "radio.brgen.no"
+    host! "playlist.brgen.no"
   end
 
   test "the owner cannot add a departing account as a collaborator" do
@@ -190,7 +190,7 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "the playlist forms and the radio home render in the locale" do
+  test "the playlist forms and the playlist home render in the locale" do
     sign_in_as(@owner)
 
     get playlist.new_set_path
@@ -209,10 +209,10 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
     assert_select "input[type=file][name=?][accept=?]", "track[audio_file][]", "audio/*"
     assert_select "input[type=file][name=?][accept=?]", "track[artwork]", "image/*"
 
-    # The radio home uses the same Rails player as Playlist.
+    # The playlist home uses the same Rails player as Playlist.
     get playlist.root_path
     assert_response :success
-    assert_select "[data-controller=radio-tunnel]"
+    assert_select "[data-controller=playlist-tunnel]"
   end
 
   # The file field always posts an empty part beside the chosen files.

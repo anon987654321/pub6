@@ -13,9 +13,9 @@ class VisualSystemContractTest < Minitest::Test
   SOCIAL_BOOT = ROOT.join("__shared/frontend/stimulus_boot_social.js")
   BRGEN_LAYOUT = ROOT.join("brgen/app/views/layouts/application.html.erb")
   AMBER_LAYOUT = ROOT.join("amber/app/views/layouts/application.html.erb")
-  RADIO = ROOT.join("brgen/app/javascript/radio_brgen_tunnel.js")
+  PLAYLIST = ROOT.join("brgen/app/javascript/playlist_brgen_tunnel.js")
   # The track queue left the tunnel for its own module on 2026-11-02.
-  RADIO_AUDIO = ROOT.join("brgen/app/javascript/radio_brgen_audio.js")
+  PLAYLIST_AUDIO = ROOT.join("brgen/app/javascript/playlist_brgen_audio.js")
 
   NODE_HARNESS = <<~JS
     import fs from "node:fs"
@@ -90,8 +90,8 @@ class VisualSystemContractTest < Minitest::Test
     const inherited = normalizeVisual({ arousal: 0.7 })
     assert.equal(inherited.activity, 0.7)
 
-    const published = publishVisual("radio:beat", { beat: 1, bass: 0 })
-    assert.equal(published.name, "radio:beat")
+    const published = publishVisual("playlist:beat", { beat: 1, bass: 0 })
+    assert.equal(published.name, "playlist:beat")
     assert.equal(published.beat, 1)
     assert.equal(published.bass, 0)
     assert.equal(events.length, 1)
@@ -121,7 +121,7 @@ class VisualSystemContractTest < Minitest::Test
       social: "terrain",
       dating: "pair",
       luxury: "ambient",
-      radio: "tunnel",
+      playlist: "tunnel",
     }
 
     for (const [surface, topology] of Object.entries(surfaces)) {
@@ -156,12 +156,12 @@ class VisualSystemContractTest < Minitest::Test
       master:emotion
       pub4:visual
       amber:wardrobe-change
-      radio:audio
+      playlist:audio
       master
       social
       dating
       luxury
-      radio
+      playlist
     ].each { |token| assert_includes source, token }
   end
 
@@ -177,13 +177,13 @@ class VisualSystemContractTest < Minitest::Test
     assert_includes AMBER_LAYOUT.read, "visual-field"
   end
 
-  def test_radio_publishes_into_the_shared_visual_contract
+  def test_playlist_publishes_into_the_shared_visual_contract
     # Each module that publishes imports the function itself.
-    [RADIO, RADIO_AUDIO].each do |path|
+    [PLAYLIST, PLAYLIST_AUDIO].each do |path|
       assert_includes path.read, 'import { publishVisual } from "shared/visual_field"', path.basename.to_s
     end
-    assert_includes RADIO.read, 'publishVisual("radio:audio"'
-    assert_includes RADIO_AUDIO.read, 'publishVisual("radio:track"'
+    assert_includes PLAYLIST.read, 'publishVisual("playlist:audio"'
+    assert_includes PLAYLIST_AUDIO.read, 'publishVisual("playlist:track"'
   end
 
   def test_shared_visual_field_remains_the_single_particle_contract

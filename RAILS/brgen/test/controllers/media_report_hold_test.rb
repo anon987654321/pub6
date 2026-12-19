@@ -28,7 +28,7 @@ class MediaReportHoldTest < ActionDispatch::IntegrationTest
     get tv.video_path(@video)
 
     assert_response :success
-    assert_select "details.report_picker input[type=radio][name=reason][value=copyright][checked]"
+    assert_select "details.report_picker input[type=playlist][name=reason][value=copyright][checked]"
   end
 
   test "a copyright report hides the video until a moderator dismisses it" do
@@ -62,22 +62,22 @@ class MediaReportHoldTest < ActionDispatch::IntegrationTest
     ModerationWorkflow.report!(reporter: @viewer, target: @track, reason: "copyright")
 
     assert_not Playlist::Track.publicly_visible.exists?(@track.id)
-    sign_in_as(@viewer, host: "radio.brgen.no")
+    sign_in_as(@viewer, host: "playlist.brgen.no")
     get playlist.hosted_track_path(@track)
     assert_response :not_found
 
-    sign_in_as(@owner, host: "radio.brgen.no")
+    sign_in_as(@owner, host: "playlist.brgen.no")
     get playlist.hosted_track_path(@track)
     assert_response :success
     assert_select "p[role=status]", I18n.t("playlist.track_held_for_review")
   end
 
   test "a signed-in listener can report a hosted track" do
-    sign_in_as(@viewer, host: "radio.brgen.no")
+    sign_in_as(@viewer, host: "playlist.brgen.no")
 
     get playlist.hosted_track_path(@track)
 
-    assert_select "details.report_picker input[type=radio][name=reason][value=copyright][checked]"
+    assert_select "details.report_picker input[type=playlist][name=reason][value=copyright][checked]"
   end
 
   private

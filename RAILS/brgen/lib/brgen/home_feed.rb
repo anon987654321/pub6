@@ -7,7 +7,7 @@ module Brgen
     AFFILIATE_EVERY = Shared::FeedSlots::CADENCE
     PROMOTION_EVERY = AFFILIATE_EVERY * 3
     VERTICAL_PROMOTIONS = %i[
-      radio
+      playlist
       marketplace
       takeaway
       messenger
@@ -17,11 +17,11 @@ module Brgen
       ai
     ].freeze
 
-    # A track from Radio Brgen sits at 5, 20, 35…, where neither the affiliate
+    # A track from Playlist Brgen sits at 5, 20, 35…, where neither the affiliate
     # cadence (3, 6, 9…) nor the promotion (9, 18, 27…) lands, and the choice
     # turns with the day so the front page plays something new.
-    RADIO_EVERY = 15
-    RADIO_AT = 5
+    PLAYLIST_EVERY = 15
+    PLAYLIST_AT = 5
 
     module_function
 
@@ -105,13 +105,13 @@ module Brgen
       VERTICAL_PROMOTIONS.fetch(index % VERTICAL_PROMOTIONS.length)
     end
 
-    def radio_slot?(position) = position.to_i % RADIO_EVERY == RADIO_AT
+    def playlist_slot?(position) = position.to_i % PLAYLIST_EVERY == PLAYLIST_AT
 
-    def radio_track_for(position, day: Date.current)
-      return unless radio_slot?(position)
+    def playlist_track_for(position, day: Date.current)
+      return unless playlist_slot?(position)
 
-      tracks = Brgen::RadioBergenManifest.embed_records
-      tracks[((position.to_i / RADIO_EVERY) + day.yday) % tracks.size] unless tracks.empty?
+      tracks = Brgen::PlaylistBergenManifest.embed_records
+      tracks[((position.to_i / PLAYLIST_EVERY) + day.yday) % tracks.size] unless tracks.empty?
     end
 
     # A blocker never sees blocked users' posts in any feed.

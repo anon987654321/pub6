@@ -15,9 +15,9 @@ module Brgen
       },
       {
         user: "live_bergenlive", community: "musikk", hours_ago: 2, votes: 12,
-        title: "Radio Bergen-playlisten er oppe – hvem lager neste?",
+        title: "Playlist Bergen-playlisten er oppe – hvem lager neste?",
         content: "Har lagt inn AKMD-lokallåter og beat-referanser fra manifestet vårt. Perfekt til nattbuss hjem fra sentrum. Legg gjerne inn egne funn i kommentarene.",
-        image: "bergen-radio-night", comments: [
+        image: "bergen-playlist-night", comments: [
           "Elsker Sandviken Hotell B – instant nostalgi.",
           "Kan noen lage en ren AKMD-only variant?",
         ]

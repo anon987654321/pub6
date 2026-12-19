@@ -5,7 +5,7 @@
 # CI step (ci.rb) and the local command (brgen/config/application.rb) both widen
 # Rails' DEFAULT_TEST to these roots. They were three copies of one string and
 # drifted twice: ci.rb gained ../__shared/test alone, and none of the copies
-# reached brgen/engines/radio/playlist, brgen/engines/radio/tv or brgen/engines/marketplace/engines/takeaway,
+# reached brgen/engines/playlist, brgen/engines/tv or brgen/engines/marketplace/engines/takeaway,
 # whose 26 tests no runner ran. Relative to the app root.
 module Pub5TestScope
   ROOTS = "{test,engines/*/test,engines/*/*/test,engines/*/engines/*/test,../__shared/test}"

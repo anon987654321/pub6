@@ -25,7 +25,7 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
                                    source_url: "http://127.0.0.1:9/borte.mp3", privacy: "public")
     @list.add_track!(dead, user: @owner)
 
-    visit_city("radio", "/playlists/#{@list.to_param}")
+    visit_city("playlist", "/playlists/#{@list.to_param}")
     decline_optional_cookies
     wait_for_player
     find("button.transport_button__primary").click
@@ -35,13 +35,13 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     assert_selector "button.transport_button__primary[aria-pressed=false]"
   end
 
-  test "a playing track keeps playing after a Turbo visit to another radio page" do
+  test "a playing track keeps playing after a Turbo visit to another playlist page" do
     track = Playlist::Track.new(title: "Regn", artist: "Bergen", user: @owner, privacy: "public")
     track.audio_file.attach(io: StringIO.new(wav(30)), filename: "regn.wav", content_type: "audio/wav")
     track.save!
     @list.add_track!(track, user: @owner)
 
-    visit_city("radio", "/playlists/#{@list.to_param}")
+    visit_city("playlist", "/playlists/#{@list.to_param}")
     decline_optional_cookies
     wait_for_player
     find("button.transport_button__primary").click

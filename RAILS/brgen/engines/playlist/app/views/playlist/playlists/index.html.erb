@@ -1,0 +1,64 @@
+<% content_for :title, t("playlist.home_title") %>
+
+<div class="playlist_home">
+  <header class="playlist_home_header">
+    <div>
+      <p class="playlist_home_label"><%= t("playlist.home_title") %></p>
+      <h1><%= t("playlist.home_heading") %></h1>
+      <p><%= t("playlist.home_blurb") %></p>
+    </div>
+    <nav aria-label="<%= t("playlist.navigation") %>" tabindex="0">
+      <%= link_to t("playlist.hosted_tracks"), hosted_tracks_path, class: "playlist_home_link" %>
+      <%= link_to t("playlist.sets"), sets_path, class: "playlist_home_link" %>
+      <%= link_to t("playlist.visualizer_title"), visualizer_path, class: "playlist_home_link" %>
+      <% if authenticated? %>
+        <%= link_to t("playlist.new_playlist"), new_playlist_path, class: "playlist_home_link" %>
+        <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "playlist_home_link playlist_home_link__primary" %>
+      <% end %>
+    </nav>
+  </header>
+
+  <% if @featured_track %>
+    <section class="playlist_featured" aria-label="<%= t("playlist.featured") %>">
+      <h2 class="playlist_section_label"><%= t("playlist.featured") %></h2>
+      <%= render "playlist/playlists/player",
+            playlist: @featured_track, playlist_name: @featured_track.title,
+            tracks: [@featured_track], active_track: @featured_track,
+            tracks_count: 1, plays_count: @featured_track.listens.count, embedded: true %>
+      <%= link_to t("playlist.open_track"), hosted_track_path(@featured_track), class: "playlist_featured_link" %>
+    </section>
+  <% end %>
+
+  <section class="playlist_discovery" aria-label="<%= t("playlist.recent_tracks") %>">
+    <header class="playlist_section_header">
+      <h2><%= t("playlist.recent_tracks") %></h2>
+      <%= link_to t("playlist.see_all_tracks"), hosted_tracks_path, class: "playlist_section_link" %>
+    </header>
+    <% if @tracks.any? %>
+      <div class="playlist_track_list">
+        <% @tracks.each do |track| %>
+          <%= render "playlist/playlists/playlist_track_card", track: track %>
+        <% end %>
+      </div>
+    <% elsif !@featured_track %>
+      <%= render "shared/empty_state", title: t("empty.no_hosted_tracks"),
+            body: t("empty.no_hosted_tracks_body"),
+            action: (authenticated? ? { label: t("playlist.upload_track"), path: new_hosted_track_path } : nil) %>
+    <% end %>
+  </section>
+
+  <section class="playlist_discovery" aria-label="<%= t("playlist.popular_playlists") %>">
+    <h2 class="playlist_section_label"><%= t("playlist.popular_playlists") %></h2>
+    <% if @playlists.any? %>
+      <ul class="playlist_home_list feed_list" role="list">
+        <% @playlists.each do |playlist| %>
+          <li><%= render "playlist/playlists/row", playlist: playlist %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <%= render "shared/empty_state", title: t("empty.no_playlists"),
+            body: t("empty.create_playlist"),
+            action: (authenticated? ? { label: t("playlist.new_playlist"), path: new_playlist_path } : nil) %>
+    <% end %>
+  </section>
+</div>

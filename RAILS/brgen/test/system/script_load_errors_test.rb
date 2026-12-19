@@ -2,8 +2,8 @@
 
 require "application_system_test_case"
 
-# The radio tunnel module asked
-# radio_brgen_visual for an export it does not have.
+# The playlist tunnel module asked
+# playlist_brgen_visual for an export it does not have.
 class ScriptLoadErrorsTest < ApplicationSystemTestCase
   include CityHostSystemTest
 
@@ -11,12 +11,12 @@ class ScriptLoadErrorsTest < ApplicationSystemTestCase
     Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
   end
 
-  test "the radio tunnel module loads" do
+  test "the playlist tunnel module loads" do
     visit_city(nil, "/")
     loaded = page.evaluate_async_script(<<~JS)
       const done = arguments[arguments.length - 1]
-      import("radio_brgen_tunnel")
-        .then((tunnel) => done(typeof tunnel.RadioBrgen === "function" && tunnel.MODES.length > 0 ? "loaded" : "partial"))
+      import("playlist_brgen_tunnel")
+        .then((tunnel) => done(typeof tunnel.PlaylistBrgen === "function" && tunnel.MODES.length > 0 ? "loaded" : "partial"))
         .catch((error) => done(String(error)))
     JS
 

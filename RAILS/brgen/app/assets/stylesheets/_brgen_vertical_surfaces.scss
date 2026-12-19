@@ -475,9 +475,9 @@ body.vertical_marketplace :is(.also_nearby h2, .section_heading__md) {
   margin-block: var(--space-4);
 }
 
-// ---- brgen_vertical_radio_home ----
-/* Radio tunnel + library drawer (immersive playlist home) */
-.radio_tunnel {
+// ---- brgen_vertical_playlist_home ----
+/* Playlist tunnel + library drawer (immersive playlist home) */
+.playlist_tunnel {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -491,7 +491,7 @@ body.vertical_marketplace :is(.also_nearby h2, .section_heading__md) {
   -webkit-tap-highlight-color: transparent;
 }
 
-.radio_tunnel canvas {
+.playlist_tunnel canvas {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -508,7 +508,7 @@ display: block;
   height: 100dvh;
 }
 
-.radio_brand_mark {
+.playlist_brand_mark {
   display: block;
   flex: 0 0 auto;
   width: 1.2em;
@@ -516,9 +516,9 @@ display: block;
   color: var(--color-accent);
 }
 
-.radio_nav {
+.playlist_nav {
   position: fixed;
-  // The global nav paints above the full-screen tunnel. Keep radio actions below
+  // The global nav paints above the full-screen tunnel. Keep playlist actions below
   // that published chrome band rather than letting the bar cover their hit area.
   // --nav-swiper-h includes the safe area; keep one deliberate spacing step after the chrome.
   inset-block-start: calc(var(--top-band-block) + var(--nav-swiper-h) + var(--space-4));
@@ -534,17 +534,17 @@ display: block;
   overscroll-behavior-inline: contain;
 }
 
-.radio_nav > * { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
+.playlist_nav > * { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
 
 // At desktop widths the brand shares the nav row, so only the nav band clears.
 @media (min-width: 768px) {
-  .radio_nav {
+  .playlist_nav {
     inset-block-start: calc(var(--nav-swiper-h) + var(--space-4));
   }
 }
 
-.radio_nav a,
-.radio_nav_button {
+.playlist_nav a,
+.playlist_nav_button {
   padding: 8px 12px;
 
   background: var(--scrim-deep);
@@ -555,7 +555,7 @@ display: block;
   cursor: pointer;
 }
 
-.radio_now_playing {
+.playlist_now_playing {
   position: fixed;
   inset-block-end: var(--space-8);
   inset-inline-end: var(--space-8);
@@ -581,7 +581,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
 }
 
 /* Minimal home: keep title readable above the tab safe area / home indicator. */
-.radio_now_playing__minimal {
+.playlist_now_playing__minimal {
   inset-block-end: calc(var(--space-8) + var(--safe-bottom));
   inset-inline: var(--space-6);
   justify-content: center;
@@ -592,21 +592,21 @@ font-size: clamp(12px, 3vw, var(--text-small));
   transform: translateX(-50%);
 }
 
-.radio_source_credit {
+.playlist_source_credit {
   flex: none;
   pointer-events: auto;
   color: inherit;
   text-decoration: underline;
 }
 
-.radio_track_display {
+.playlist_track_display {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: min(300px, 60vw);
 }
 
-.radio_overlay {
+.playlist_overlay {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
@@ -621,11 +621,11 @@ font-size: clamp(12px, 3vw, var(--text-small));
   padding: var(--space-6);
 }
 
-.radio_overlay[hidden] {
+.playlist_overlay[hidden] {
   display: none;
 }
 
-.radio_start_hint {
+.playlist_start_hint {
   margin: 0;
   font: var(--text-small)/1.5 var(--font);
   color: var(--color-muted);
@@ -636,7 +636,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
 
 /* The title and the notice sit above the play bar, where they were drawn under
    it, and clear of the chat button on a phone. */
-.radio_tunnel:has(.playlist_transport_bar) .radio_now_playing:not(.radio_now_playing__minimal) {
+.playlist_tunnel:has(.playlist_transport_bar) .playlist_now_playing:not(.playlist_now_playing__minimal) {
   inset-inline: var(--space-4);
   inset-block-end: calc(var(--transport-bar-h) + var(--space-8) * 2 + var(--safe-bottom));
   flex-wrap: wrap;
@@ -647,30 +647,30 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-align: center;
 }
 
-.radio_outside_note {
+.playlist_outside_note {
   flex: 1 0 100%;
   line-height: var(--leading-normal);
 }
 
-.radio_outside_note[hidden] { display: none; }
+.playlist_outside_note[hidden] { display: none; }
 
-.radio_intro {
+.playlist_intro {
   position: fixed;
   inset: 0;
   z-index: 150;
   background: #000;
 }
 
-.radio_intro[hidden] { display: none; }
+.playlist_intro[hidden] { display: none; }
 
-.radio_intro iframe {
+.playlist_intro iframe {
   width: 100%;
   height: 100%;
   border: 0;
   pointer-events: none;
 }
 
-.radio_intro button {
+.playlist_intro button {
   position: absolute;
   inset-inline-end: max(1rem, env(safe-area-inset-right));
   inset-block-end: max(1rem, env(safe-area-inset-bottom));
@@ -680,7 +680,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   color: #fff;
 }
 
-.radio_youtube_container {
+.playlist_youtube_container {
   position: fixed;
   inset-inline-end: var(--space-4);
   inset-block-end: calc(var(--transport-bar-h, 60px) + 4rem);
@@ -689,9 +689,9 @@ font-size: clamp(12px, 3vw, var(--text-small));
   background: #000;
 }
 
-.radio_youtube_container[hidden] { display: none; }
+.playlist_youtube_container[hidden] { display: none; }
 
-.radio_youtube_container iframe {
+.playlist_youtube_container iframe {
   display: block;
   width: 100%;
   min-height: 200px;
@@ -699,8 +699,8 @@ font-size: clamp(12px, 3vw, var(--text-small));
   border: 0;
 }
 
-/* TRYM over the picture, on its own stage; under the site menu. */
-.radio_studio {
+/* dilla over the picture, on its own stage; under the site menu. */
+.playlist_studio {
   position: fixed;
   inset-block: calc(var(--top-band-block) + var(--nav-swiper-h)) 0;
   inset-inline: 0;
@@ -708,19 +708,19 @@ font-size: clamp(12px, 3vw, var(--text-small));
   background: var(--color-bg);
 }
 
-.radio_studio[hidden] { display: none; }
+.playlist_studio[hidden] { display: none; }
 
-/* The machine has its own buttons along the bottom; Radio's step aside. */
-body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_widget) { display: none; }
+/* The machine has its own buttons along the bottom; Playlist's step aside. */
+body:has(.playlist_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_widget) { display: none; }
 
-.radio_studio iframe {
+.playlist_studio iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
 }
 
-.radio_studio .radio_library_close {
+.playlist_studio .playlist_library_close {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: var(--space-4);
@@ -729,7 +729,7 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   min-height: 44px;
 }
 
-.radio_library {
+.playlist_library {
   position: fixed;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -744,11 +744,11 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   cursor: auto;
 }
 
-.radio_library[hidden] {
+.playlist_library[hidden] {
   display: none;
 }
 
-.radio_library_header {
+.playlist_library_header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -756,13 +756,13 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   border: 0;
 }
 
-.radio_library_header h2 {
+.playlist_library_header h2 {
   margin: 0;
   font-size: var(--text-base);
   color: var(--color-muted);
 }
 
-.radio_library_close {
+.playlist_library_close {
   border: 0;
   background: transparent;
   color: var(--color-text);
@@ -771,12 +771,12 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   cursor: pointer;
 }
 
-.radio_library_list {
+.playlist_library_list {
   overflow: auto;
   padding: var(--space-4);
 }
 
-.radio_library_item {
+.playlist_library_item {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -786,41 +786,41 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   text-decoration: none;
 }
 
-.radio_library_item:hover {
+.playlist_library_item:hover {
   background: rgba(78, 205, 196, 0.08); // scan: intentional — the tunnel's teal wash, its own stage light
 }
 
-.radio_library_item span {
+.playlist_library_item span {
   font-size: var(--text-extra-small);
   color: var(--color-muted);
 }
-// ---- /brgen_vertical_radio_home ----
+// ---- /brgen_vertical_playlist_home ----
 
-// ---- brgen_vertical_radio_library ----
+// ---- brgen_vertical_playlist_library ----
 /* No .visually_hidden here. shared/_components.scss declares it identically for
    all three apps and compiles into the same application.css; a second copy is
    a utility that can drift out from under a screen reader. */
 
-.radio_home {
+.playlist_home {
   width: min(100% - 32px, 960px);
   margin-inline: auto;
   padding-block: 24px 96px;
   color: var(--text);
 }
 
-.radio_home_header,
-.radio_section_header {
+.playlist_home_header,
+.playlist_section_header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
 }
 
-.radio_home_header {
+.playlist_home_header {
   padding-block: 24px 40px;
 }
 
-.radio_home_label {
+.playlist_home_label {
   margin: 0 0 var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -829,7 +829,7 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   text-transform: none;
 }
 
-.radio_section_label {
+.playlist_section_label {
   margin: 0 0 var(--space-3);
   color: var(--text);
   font-size: var(--text-large);
@@ -839,25 +839,25 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   text-transform: none;
 }
 
-.radio_home_header h1,
-.radio_section_header h2 {
+.playlist_home_header h1,
+.playlist_section_header h2 {
   margin: 0;
   color: var(--text);
   font-weight: var(--weight-heavy);
   line-height: var(--leading-tight);
 }
 
-.radio_home_header h1 {
+.playlist_home_header h1 {
   font-size: clamp(2rem, 5vw, 4rem);
 }
 
-.radio_home_header p:not(.radio_home_label) {
+.playlist_home_header p:not(.playlist_home_label) {
   max-width: 52ch;
   margin: 12px 0 0;
   color: var(--text-secondary);
 }
 
-.radio_home_header nav {
+.playlist_home_header nav {
   display: flex;
   max-width: 100%;
   min-width: 0;
@@ -867,10 +867,10 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   gap: 8px;
 }
 
-.radio_home_header nav > * { flex: 0 0 auto; scroll-snap-align: start; }
+.playlist_home_header nav > * { flex: 0 0 auto; scroll-snap-align: start; }
 
-.radio_home_link,
-.radio_section_link {
+.playlist_home_link,
+.playlist_section_link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -882,17 +882,17 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   white-space: nowrap;
 }
 
-.radio_home_link__primary {
+.playlist_home_link__primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
 }
 
-.radio_featured {
+.playlist_featured {
   margin-block: 32px 48px;
 }
 
-.radio_featured > .playlist_app {
+.playlist_featured > .playlist_app {
   max-width: none;
   margin: 0;
   padding: 0;
@@ -900,33 +900,33 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   border: 1px solid var(--border);
 }
 
-.radio_featured > .playlist_app .playlist_stage {
+.playlist_featured > .playlist_app .playlist_stage {
   grid-template-columns: minmax(180px, 320px) minmax(0, 1fr);
   align-items: center;
   gap: 24px;
   padding: 24px;
 }
 
-.radio_featured > .playlist_app .playlist_artwork_wrap {
+.playlist_featured > .playlist_app .playlist_artwork_wrap {
   width: 100%;
   max-width: 320px;
 }
 
-.radio_featured > .playlist_app .playlist_now_playing {
+.playlist_featured > .playlist_app .playlist_now_playing {
   text-align: start;
 }
 
-.radio_featured > .playlist_app .playlist_waveform_canvas {
+.playlist_featured > .playlist_app .playlist_waveform_canvas {
   grid-column: 1 / -1;
 }
 
-.radio_featured > .playlist_app .playlist_queue,
-.radio_featured > .playlist_app .playlist_comments,
-.radio_featured > .playlist_app .playlist_comment_form {
+.playlist_featured > .playlist_app .playlist_queue,
+.playlist_featured > .playlist_app .playlist_comments,
+.playlist_featured > .playlist_app .playlist_comment_form {
   display: none;
 }
 
-.radio_featured_link {
+.playlist_featured_link {
   display: inline-flex;
   margin-block-start: 12px;
   color: var(--accent);
@@ -934,12 +934,12 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   font-weight: var(--weight-bold);
 }
 
-.radio_discovery {
+.playlist_discovery {
   margin-block-start: 48px;
 }
 
-.radio_track_list,
-.radio_playlist_list {
+.playlist_track_list,
+.playlist_home_list {
   display: grid;
   gap: 1px;
   margin-block-start: 16px;
@@ -947,7 +947,7 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   background: var(--border);
 }
 
-.radio_track_card {
+.playlist_track_card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -957,7 +957,7 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   background: var(--surface);
 }
 
-.radio_track_card_main {
+.playlist_track_card_main {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 12px;
@@ -967,7 +967,7 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   text-decoration: none;
 }
 
-.radio_track_card_art {
+.playlist_track_card_art {
   display: grid;
   place-items: center;
   width: 64px;
@@ -983,43 +983,43 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
 /* The playlist's light accent is 3.59:1 as text on the page and 3.21:1 on the
    art tile; its text takes it 20% toward black (5.21:1 and 4.65:1). Dark keeps
    the accent (7.21:1 on #16181C), and fills keep it in both themes. */
-:root[data-theme="light"] :is(.radio_track_card_share, .radio_track_card_art) {
+:root[data-theme="light"] :is(.playlist_track_card_share, .playlist_track_card_art) {
   color: color-mix(in srgb, var(--accent) 80%, #000);
 }
 
-.radio_track_card_art img {
+.playlist_track_card_art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.radio_track_card_copy {
+.playlist_track_card_copy {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-.radio_track_card_copy strong,
-.radio_track_card_copy span,
-.radio_track_card_copy small {
+.playlist_track_card_copy strong,
+.playlist_track_card_copy span,
+.playlist_track_card_copy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.radio_track_card_copy strong {
+.playlist_track_card_copy strong {
   font-size: var(--text-base);
 }
 
-.radio_track_card_copy span,
-.radio_track_card_copy small,
-.radio_playlist_card span,
-.radio_playlist_card small {
+.playlist_track_card_copy span,
+.playlist_track_card_copy small,
+.playlist_home_card span,
+.playlist_home_card small {
   color: var(--text-secondary);
 }
 
-.radio_track_card_share {
+.playlist_track_card_share {
   min-height: var(--tap-min);
   padding-inline: 12px;
   border: 0;
@@ -1030,16 +1030,16 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   cursor: pointer;
 }
 
-.radio_track_card_share:hover,
-.radio_track_card_share:focus-visible {
+.playlist_track_card_share:hover,
+.playlist_track_card_share:focus-visible {
   background: var(--hover-subtle);
 }
 
-.radio_playlist_list {
+.playlist_home_list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.radio_track_list__covers {
+.playlist_track_list__covers {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: min(76vw, 20rem);
@@ -1049,25 +1049,25 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   scroll-snap-type: x mandatory;
 }
 
-.radio_track_list__covers > .radio_track_card {
+.playlist_track_list__covers > .playlist_track_card {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   scroll-snap-align: start;
 }
 
-.radio_track_list__covers .radio_track_card_main {
+.playlist_track_list__covers .playlist_track_card_main {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.radio_track_list__covers .radio_track_card_art {
+.playlist_track_list__covers .playlist_track_card_art {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
 
-.radio_track_list__covers .radio_track_card_share { justify-self: start; }
+.playlist_track_list__covers .playlist_track_card_share { justify-self: start; }
 
-.radio_playlist_card {
+.playlist_home_card {
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -1077,46 +1077,46 @@ body:has(.radio_studio:not([hidden])) :is(.playlist_transport_bar, .nearby_chat_
   text-decoration: none;
 }
 
-.radio_playlist_card strong {
+.playlist_home_card strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (max-width: 767px) {
-  .radio_home {
+  .playlist_home {
     width: min(100% - 24px, 960px);
     padding-block-end: 88px;
   }
 
-  .radio_home_header,
-  .radio_section_header {
+  .playlist_home_header,
+  .playlist_section_header {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .radio_home_header nav {
+  .playlist_home_header nav {
     justify-content: flex-start;
   }
 
-  .radio_featured > .playlist_app .playlist_stage {
+  .playlist_featured > .playlist_app .playlist_stage {
     grid-template-columns: 1fr;
     padding: 16px;
   }
 
-  .radio_featured > .playlist_app .playlist_artwork_wrap {
+  .playlist_featured > .playlist_app .playlist_artwork_wrap {
     margin-inline: auto;
   }
 
-  .radio_featured > .playlist_app .playlist_now_playing {
+  .playlist_featured > .playlist_app .playlist_now_playing {
     text-align: center;
   }
 
-  .radio_playlist_list {
+  .playlist_home_list {
     grid-template-columns: 1fr;
   }
 }
-// ---- /brgen_vertical_radio_library ----
+// ---- /brgen_vertical_playlist_library ----
 
 // ---- brgen_vertical_playlist ----
 body.vertical_playlist {
@@ -1128,7 +1128,7 @@ body.vertical_playlist {
   --edge-soft: rgba(255, 255, 255, 0.06);
   --edge: rgba(255, 255, 255, 0.08);
   --edge-strong: rgba(255, 255, 255, 0.12);
-/* Playlist — immersive vertical branding (radio tunnel). The vertical shell rules hide the core shell. */
+/* Playlist — immersive vertical branding (playlist tunnel). The vertical shell rules hide the core shell. */
   /* Token-backed — vertical shell sets --accent to playlist teal */
   --color-bg: var(--bg);
   --color-text: var(--text);
@@ -1181,13 +1181,13 @@ body.vertical_playlist .app_shell {
 }
 
 /* Playlist show / admin still readable on dark shell */
-body.vertical_playlist .radio_back_link {
+body.vertical_playlist .playlist_back_link {
   max-width: 720px;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 16px 0;
 }
 
-body.vertical_playlist .radio_back_link a {
+body.vertical_playlist .playlist_back_link a {
   color: var(--color-accent);
   text-decoration: none;
   font-size: var(--text-small);
@@ -1203,7 +1203,7 @@ body.vertical_playlist .playlist_details {
 }
 
 @media (min-width: 768px) {
-  .radio_track_display { max-width: 350px; }
+  .playlist_track_display { max-width: 350px; }
 }
 
 /* Playlist detail player (library drill-down) */

@@ -8,7 +8,7 @@ module Brgen
   # Norwegian copy, local handles, staggered timestamps, optional picsum + postpro attachments.
   class BergenDemoSeeder
     include BergenDemoData
-    include BergenDemoRadio
+    include BergenDemoPlaylist
 
     def initialize(city, attach_media: !DemoMedia.skip_attach?)
       @city = city

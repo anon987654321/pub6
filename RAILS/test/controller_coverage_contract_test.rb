@@ -19,9 +19,9 @@ class ControllerCoverageContractTest < Minitest::Test
   ENGINE_ROOTS = {
     "dating" => "brgen/engines/dating",
     "marketplace" => "brgen/engines/marketplace",
-    "playlist" => "brgen/engines/radio/playlist",
+    "playlist" => "brgen/engines/playlist",
     "takeaway" => "brgen/engines/marketplace/engines/takeaway",
-    "tv" => "brgen/engines/radio/tv",
+    "tv" => "brgen/engines/tv",
     "maps" => "brgen/engines/maps",
   }.freeze
 

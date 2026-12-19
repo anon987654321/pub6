@@ -27,7 +27,7 @@ class ListeningPartyAudioTest < ApplicationSystemTestCase
   test "a guest who listens along hears the host's track from the host's position" do
     @party.update!(position_seconds: 3, playing: true, updated_at: Time.current)
     sign_in_on_city(@guest)
-    visit_city("radio", "/sets/#{@set.id}/listening_party?code=#{@party.join_code}")
+    visit_city("playlist", "/sets/#{@set.id}/listening_party?code=#{@party.join_code}")
     decline_optional_cookies
 
     click_button I18n.t("playlist.party_listen_along", locale: :nb)
@@ -40,7 +40,7 @@ class ListeningPartyAudioTest < ApplicationSystemTestCase
 
   test "the host's player reports where it is" do
     sign_in_on_city(@host)
-    visit_city("radio", "/sets/#{@set.id}/listening_party")
+    visit_city("playlist", "/sets/#{@set.id}/listening_party")
 
     audio = "document.querySelector('[data-party-audio-target=audio]')"
     # dataset.src is set when the controller loads the track; before that the

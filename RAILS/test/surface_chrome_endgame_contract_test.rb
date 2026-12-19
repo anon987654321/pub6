@@ -17,12 +17,12 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
     File.read(File.join(ROOT, path), encoding: "UTF-8")
   end
 
-  def test_brgen_endgame_is_after_late_radio_marketplace_and_messenger_rules
+  def test_brgen_endgame_is_after_late_playlist_marketplace_and_messenger_rules
     # brgen is split into @use partials; stylesheet_source joins them in cascade order.
     app = stylesheet_source("brgen")
     endpoint = stylesheet_module("brgen", "brgen_shared_overrides")
 
-    [".radio_home_header {", ".radio_track_card_art {", ".playlist_transport_bar {",
+    [".playlist_home_header {", ".playlist_track_card_art {", ".playlist_transport_bar {",
      "body.vertical_messenger #new_message", "body.vertical_marketplace .bol_market_hero {"].each do |selector|
       assert_includes app, selector
     end
@@ -31,8 +31,8 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
     assert_match(%r{\n@include endgame\.brgen;\s*(?://[^\n]*\s*)*\z}, endpoint,
                  "the endgame include must remain the module's last rule")
     assert_operator app.rindex("module: brgen_shared_overrides"), :>,
-                    app.rindex(".radio_home_header {"),
-                    "the overrides module must load after the late radio, marketplace and messenger rules"
+                    app.rindex(".playlist_home_header {"),
+                    "the overrides module must load after the late playlist, marketplace and messenger rules"
   end
 
   def test_amber_endgame_is_after_late_luxury_and_messenger_rules

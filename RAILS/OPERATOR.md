@@ -102,7 +102,7 @@ Name untested consumers. Share behavior, not product identity.
 Brgen serves the feed on every city apex in `Brgen::DomainRegistry`.
 Its subdomain engines share code across cities: `dating.brgen.no` and
 `dating.lsangeles.com` use the same engine. Under `brgen/engines/` live
-dating, maps, marketplace, messenger and radio (playlist and tv).
+dating, maps, marketplace, messenger, playlist and tv.
 Takeaway lives in `brgen/engines/marketplace/engines/takeaway`.
 Count recursively, including nested engines. Read `brgen/AGENTS.md` before
 editing a vertical and `brgen/README.md` before adding one.

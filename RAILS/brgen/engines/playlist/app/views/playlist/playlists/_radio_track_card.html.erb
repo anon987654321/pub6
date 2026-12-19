@@ -1,0 +1,18 @@
+<% track = local_assigns.fetch(:track) %>
+<article class="playlist_track_card<%= " swiper-slide" if local_assigns[:cover_view] %>">
+  <%= link_to hosted_track_path(track), class: "playlist_track_card_main" do %>
+    <div class="playlist_track_card_art" aria-hidden="true">
+      <% if track.artwork.attached? %>
+        <%= image_tag main_app.url_for(track.artwork.variant(:thumb)), alt: "", width: (local_assigns[:cover_view] ? 320 : 64), height: (local_assigns[:cover_view] ? 320 : 64), loading: "lazy", decoding: "async" %>
+      <% else %>
+        <span><%= track.title.to_s.first&.upcase || "R" %></span>
+      <% end %>
+    </div>
+    <div class="playlist_track_card_copy">
+      <strong><%= track.title %></strong>
+      <span><%= track.artist.presence || t("playlist.unknown_artist") %></span>
+      <small><%= track.duration_formatted %></small>
+    </div>
+  <% end %>
+  <%= render "playlist/playlists/share_track", track: track %>
+</article>

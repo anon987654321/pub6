@@ -43,10 +43,10 @@ class StructuredDataContractTest < Minitest::Test
 
   def test_remaining_public_shows_emit_json_ld
     {
-      "brgen/engines/radio/tv/app/views/tv/channels/show.html.erb" => "broadcast_channel",
-      "brgen/engines/radio/tv/app/views/tv/shows/show.html.erb" => "tv_series",
-      "brgen/engines/radio/tv/app/views/tv/live_streams/show.html.erb" => "type: :video",
-      "brgen/engines/radio/playlist/app/views/playlist/sets/show.html.erb" => "music_playlist",
+      "brgen/engines/tv/app/views/tv/channels/show.html.erb" => "broadcast_channel",
+      "brgen/engines/tv/app/views/tv/shows/show.html.erb" => "tv_series",
+      "brgen/engines/tv/app/views/tv/live_streams/show.html.erb" => "type: :video",
+      "brgen/engines/playlist/app/views/playlist/sets/show.html.erb" => "music_playlist",
     }.each do |path, marker|
       assert_includes read_rel(path), marker, "#{path} still has a title and no structured data"
     end

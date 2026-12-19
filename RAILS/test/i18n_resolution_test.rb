@@ -60,7 +60,7 @@ class I18nResolutionTest < Minitest::Test
 
   # Views and helpers the app can render: its own, the engine's, and — the part
   # this missed — the mountable engines brgen's verticals live in. 102 view and
-  # helper files under {brgen/engines/*,brgen/engines/radio/*,brgen/engines/marketplace/engines/*}/app were outside the glob, which is the
+  # helper files under {brgen/engines/*,brgen/engines/*,brgen/engines/marketplace/engines/*}/app were outside the glob, which is the
   # same blind spot that cost four other scanners 57 views when the verticals
   # moved and read as an improving finding count rather than as blindness.
   def keys_used_by(app)
@@ -76,7 +76,7 @@ class I18nResolutionTest < Minitest::Test
     end
   end
 
-  # brgen's verticals are the engines under brgen/engines/<name> (radio holds
+  # brgen's verticals are the engines under brgen/engines/<name> (playlist holds
   # playlist and tv one level down; marketplace holds takeaway under engines/);
   # amber and bsdports mount none.
   def engine_dirs(app)

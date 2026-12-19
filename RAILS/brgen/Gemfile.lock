@@ -151,14 +151,14 @@ PATH
       rails-shared
 
 PATH
-  remote: engines/radio/playlist
+  remote: engines/playlist
   specs:
     brgen-playlist (0.1.0)
       rails (>= 8.0)
       rails-shared
 
 PATH
-  remote: engines/radio/tv
+  remote: engines/tv
   specs:
     brgen-tv (0.1.0)
       rails (>= 8.0)
