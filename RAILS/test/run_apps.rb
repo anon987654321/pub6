@@ -77,7 +77,10 @@ module Operator
     def run_suite(app, app_ledger)
       @io.puts "== #{app}: full suite =="
       output, elapsed = run_command(app)
-      receipt = output[/\d+ runs, \d+ assertions, \d+ failures, \d+ errors(?:, \d+ skips)?\s*\z/]&.strip
+      # Unanchored, last match: SimpleCov prints its coverage block after the
+      # receipt line, so an end-anchored match turns a green suite into an
+      # unparsable one.
+      receipt = output.scan(/\d+ runs, \d+ assertions, \d+ failures, \d+ errors(?:, \d+ skips)?/).last&.strip
       red_files = parse_red_files(output, app) - app_ledger.keys
       status = receipt ? :ran : :unparsable
       @io.puts "== #{app}: #{receipt || 'no parsable receipt'} (#{elapsed.round}s, red files: #{red_files.size}) =="
@@ -98,7 +101,10 @@ module Operator
         "BUNDLE_FROZEN" => "true",
       }
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      capture(env, dir, "bin/rails", "db:schema:load")
+      # A schema load needs a schema: RAILS/master is a face without a db
+      # directory, and "bin/rails db:schema:load" there is a guaranteed red
+      # that tells the reader nothing.
+      capture(env, dir, "bin/rails", "db:schema:load") if File.exist?(File.join(dir, "db/schema.rb"))
       capture(env, dir, "bin/rails", "dartsass:build")
       stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "bin/rails", "test", chdir: dir)
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
@@ -115,7 +121,11 @@ module Operator
       return if status.success?
 
       # The dart build is best-effort: an app without the task still tests.
-      return if command.last == "dartsass:build" && stderr.include?("No such") # unrecognised task
+      # The complaint can land on either stream, so both are searched.
+      if command.last == "dartsass:build"
+        combined = stdout + stderr
+        return if ["No such", "Unrecognized", "unknown task"].any? { |marker| combined.include?(marker) }
+      end
 
       raise "#{command.join(' ')} exited #{status.exitstatus}: #{stderr[0, 200]}"
     end
@@ -166,8 +176,9 @@ module Operator
       FileUtils.mkdir_p(File.dirname(@json_path))
       File.write(@json_path, JSON.pretty_generate({
         suites: suites.map do |suite|
+          # output is the captured suite text (a String), not an Array.
           { app: suite.app, status: suite.status.to_s, receipt: suite.receipt,
-            red_files: suite.red_files, output_tail: suite.output.last(2000) }
+            red_files: suite.red_files, output_tail: suite.output[-2000..] || suite.output }
         end,
       }))
     end
