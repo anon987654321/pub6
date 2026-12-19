@@ -4,7 +4,7 @@ require "fileutils"
 require "tmpdir"
 
 require_relative "../../repligen/test/minitest_helper"
-require_relative "../lib/measure"
+require_relative "../lib/sample_ops"
 
 class TestMeasure < Minitest::Test
   SAMPLE_RATE = 44_100
