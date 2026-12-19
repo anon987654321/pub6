@@ -27,7 +27,7 @@ class PlaylistStudioTest < ActionDispatch::IntegrationTest
     get "/studio/machine"
     assert_response :success
     assert_equal "text/html", response.media_type
-    assert_includes response.body, "dilla3000"
+    assert_includes response.body, "TRYM3000"
     policy = response.headers["Content-Security-Policy"]
     assert_includes policy, "frame-ancestors 'self'"
     assert_not_includes policy, "https:"

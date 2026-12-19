@@ -885,7 +885,7 @@ face_interface:
       i: 0.1003
       v: 0.103
       "*": 0.1103
-      Y: 0.1161
+      "Y": 0.1161
       "n": 0.1222
       "y": 0.1288
       e: 0.1379
@@ -1819,8 +1819,8 @@ kinetic_depth:
     loops in face, codebase and ecology one at a time. It is 2D today: its cells carry
     x, y, vx, vy and no z, and it draws through getContext("2d"). Adding a depth axis
     and a gl.POINTS renderer is the work; rewriting a mesh by hand is not.'
-  already_correct: brgen's playlist tunnel (app/javascript/playlist_brgen_tunnel.js) is
-    raw WebGL with a 2D fallback and no library at all. It is the reference implementation,
+  already_correct: brgen's playlist tunnel (app/javascript/playlist_brgen_tunnel.js)
+    is raw WebGL with a 2D fallback and no library at all. It is the reference implementation,
     not the exception.
   constraint_that_still_holds: Deferred WebGL boot is sacred (DECISIONS.md). A point
     cloud is cheaper than a mesh, which makes the primer check easier to honour, not

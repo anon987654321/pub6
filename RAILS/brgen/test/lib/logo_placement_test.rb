@@ -147,7 +147,7 @@ class LogoPlacementTest < ActiveSupport::TestCase
   end
 
   def test_playlist_tunnel_has_its_own_decorative_wave_mark
-    tunnel = Rails.root.join("engines", "playlist", "playlist", "app", "views", "playlist", "playlists", "_playlist_tunnel.html.erb").read
+    tunnel = Rails.root.join("engines", "playlist", "app", "views", "playlist", "playlists", "_playlist_tunnel.html.erb").read
     stylesheet = Rails.root.join("app/assets/stylesheets/_brgen_vertical_surfaces.scss").read
 
     assert_includes tunnel, '<svg class="playlist_brand_mark"'

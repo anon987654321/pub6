@@ -359,7 +359,7 @@ module Deploy
       unless dilla_sources.empty?
         host = "playlist.brgen.no"
         status, page = local_get(port, "/studio/machine", host:)
-        raise Failure, "boot: dilla is missing from Playlist" unless status == 200 && page.include?("dilla3000")
+        raise Failure, "boot: dilla is missing from Playlist" unless status == 200 && page.include?("TRYM3000")
         raise Failure, "boot: dilla sounds unavailable" unless local_get(port, "/data/dilla.json", host:).first == 200
       end
       log "boot0: production build answers /up, / and #{stylesheet}"
