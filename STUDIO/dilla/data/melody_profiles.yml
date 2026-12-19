@@ -1,0 +1,29 @@
+profiles:
+  dilla:
+    gate: 0.88
+    density: 0.72
+    variation: 0.22
+    answer_step: 14
+    answer_velocity: 0.42
+    answer_duration: 2
+    cells:
+      - steps: [0, 3, 6, 10]
+        durations: [2, 2, 3, 3]
+        velocities: [0.62, 0.52, 0.68, 0.48]
+      - steps: [0, 4, 7, 10]
+        durations: [2, 2, 2, 4]
+        velocities: [0.68, 0.52, 0.6, 0.45]
+  techno:
+    gate: 0.8
+    density: 0.62
+    variation: 0.18
+    answer_step: 14
+    answer_velocity: 0.38
+    answer_duration: 2
+    cells:
+      - steps: [0, 3, 6, 11]
+        durations: [2, 2, 2, 3]
+        velocities: [0.7, 0.55, 0.62, 0.45]
+      - steps: [0, 6, 8, 14]
+        durations: [3, 2, 2, 2]
+        velocities: [0.72, 0.58, 0.6, 0.42]

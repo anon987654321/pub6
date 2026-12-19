@@ -28,6 +28,7 @@
 #   … --sample-vol 0.42 --sample-weight 0.6 --sample-slices 8
 
 require "json"
+require "yaml"
 require "fileutils"
 require "rbconfig"
 require "digest"
@@ -40,6 +41,7 @@ require_relative "../repligen/api"
 require_relative "lib/reference_analyzer"
 require_relative "lib/fx_emulation"
 require_relative "lib/measure"
+require_relative "lib/melody"
 require_relative "lib/sample_ops"
 
 module Dilla
@@ -278,6 +280,18 @@ module Dilla
     end
   end
 
+  def melody_profiles
+    @melody_profiles ||= begin
+      path = File.join(ENGINE_ROOT, "data", "melody_profiles.yml")
+      data = File.exist?(path) ? YAML.safe_load_file(path, aliases: true) : {}
+      data["profiles"] || {}
+    end
+  end
+
+  def melody_profile(name = "dilla")
+    Dilla::Melody.parse(melody_profiles[name] || melody_profiles["dilla"] || {})
+  end
+
   # Pub3 keeps the actual stored voicings and the original tempos. Exposing
   # these does not replace either of the established sample-backed styles.
   def archive_progressions
@@ -362,7 +376,7 @@ module Dilla
                   :kit, :voice, :rig, :sonitex, :sonitex_instances, :vcs, :drum_balance,
                   :chord_balance, :bars, :seed, :performer, :style, :piece, :no_stems, :max_duration,
                   :video, :mp3, :midi, :midi_out, :foley, :sample_vol, :sample_weight, :form,
-                  :sample_slices, :sample_loop, :extra, :output_at, :overwrite
+                  :sample_slices, :sample_loop, :sample_motif, :extra, :output_at, :overwrite
 
     def initialize
       @mode = :render
@@ -652,6 +666,8 @@ module Dilla
     when "--mp3" then opts.mp3 = true
     when "--midi" then opts.midi = true
     when "--foley" then opts.foley = true
+    when "--sample-motif" then opts.sample_motif = true
+    when "--no-sample-motif" then opts.sample_motif = false
     when "--overwrite" then opts.overwrite = true
     when "--random" then opts.mode = :random
     when "--showcase" then opts.mode = :showcase
@@ -714,6 +730,7 @@ module Dilla
         ruby dilla.rb demo-each                  catalogue, one mp3 per track
       sample flip:
         SAMPLE_LOOP=rights-cleared.wav [--sample-vol 0.42] [--sample-weight 0.6] [--sample-slices 8]
+                                                 [--sample-motif] arrange the slices as a motif
     TEXT
   end
 
@@ -1785,6 +1802,8 @@ module Dilla
     def techno_note_events(bar_count)
       out = { chord: [], bass: [], melody: [] }
       grid = techno_grid
+      profile = Dilla.melody_profile(@progress["melody_profile"] || "dilla")
+      keys_midi = grid[:keys].map { |notes| notes&.map { |name| note_midi(name) } }
       previous = nil
       (bar_count * 16).times do |tick|
         time = tick * @groove.sixteenth_s
@@ -1795,12 +1814,27 @@ module Dilla
           keys = notes.map { |name| note_midi(name) }
           slide = @progress["voice"] == "club_acid" && tick % 8 == 5 && previous ? { "glide_from" => previous } : {}
           accent = [1, 13].include?(tick % 16) ? 0.78 : 0.62
-          out[:melody] << Event.new(time, @groove.sixteenth_s * (@progress["voice"] == "club_acid" ? 1.8 : 1.3), :melody, keys.last, accent, slide) if keys.length == 1
           out[:chord] << Event.new(time, @groove.sixteenth_s * 1.3, :chord, keys, accent, {}) if keys.length > 1
+          out[:melody] << Event.new(time, @groove.sixteenth_s * (@progress["voice"] == "club_acid" ? 1.8 : 1.3), :melody, keys.last, accent, slide) if keys.length == 1
           previous = keys.last
         end
         pads = grid[:pads][tick % grid[:pads].length]
         out[:chord] << Event.new(time, @groove.sixteenth_s * pads[1] * 0.97, :chord, pads[0].map { |name| note_midi(name) }, 0.26, { "voice" => @progress.fetch("pad") }) if pads
+      end
+      if profile
+        keys_length = [grid[:keys].length, 1].max
+        cycles = ((bar_count * 16).to_f / keys_length).ceil
+        out[:melody].concat(
+          Dilla::Melody.generate(
+            profile: profile,
+            keys_midi: keys_midi,
+            cycles: cycles,
+            step_s: @groove.sixteenth_s,
+            rng: @rng
+          ).map do |note|
+            Event.new(note[:start], note[:dur], :melody, note[:midi], note[:vel], note[:meta])
+          end
+        )
       end
       out
     end
@@ -2888,6 +2922,22 @@ module Dilla
     DEFAULT_WEIGHT = 0.6
     DEFAULT_SLICES = 8
     MAX_SECONDS = 24.0
+    FIGURES = [
+      [0, 6, 11],
+      [0, 3, 8],
+      [0, 8],
+      [0, 6, 8, 14],
+      [3, 8, 11],
+      [0, 7, 10]
+    ].freeze
+    REST_CHANCE = 0.22
+    REVERSE_CHANCE = 0.30
+    VOCAL_CHANCE = 0.40
+    MOTIF_BARS = 2
+    DEGREE_FLOOR = -2
+    DEGREE_CEILING = 4
+    MAX_SHIFT_SEMITONES = 4
+    MAX_VOCAL_SHIFT = 2
 
     module_function
 
@@ -2946,7 +2996,9 @@ module Dilla
       slice_len = samples.length / slice_count
       slice_count.times.map do |idx|
         start = idx * slice_len
-        { index: idx, start: start, length: slice_len, chroma: chroma(samples, start, slice_len) }
+        chroma = chroma(samples, start, slice_len)
+        pitch_class = chroma.each_with_index.max_by { |energy, _| energy }&.last || 0
+        { index: idx, start:, length: slice_len, chroma:, pitch_class:, vocal: false, shift: 0.0 }
       end
     end
 
@@ -2970,6 +3022,97 @@ module Dilla
         last = pick[:index]
       end
       chosen
+    end
+
+    def build_motif(rng)
+      figure = FIGURES[rng.rand(FIGURES.length)]
+      degree = rng.rand(3)
+      MOTIF_BARS.times.flat_map do |bar|
+        slots = bar.zero? ? figure : answer(figure)
+        slots.map do |step|
+          here = degree
+          leap = rng.rand < 0.25
+          move = leap ? [2, 3, -2, -3][rng.rand(4)] : [1, -1][rng.rand(2)]
+          move = -move if (degree + move) > DEGREE_CEILING || (degree + move) < DEGREE_FLOOR
+          degree = (degree + move).clamp(DEGREE_FLOOR, DEGREE_CEILING)
+          { bar:, step:, degree: here, accent: step.zero? ? 1.0 : 0.82 }
+        end
+      end
+    end
+
+    def answer(figure)
+      dropped = figure.last
+      kept = figure[0...-1]
+      pickup = [14, 13, 15, 11, 10].find { |p| !kept.include?(p) && p != dropped }
+      result = (kept + [pickup].compact).sort
+      result == figure ? kept : result
+    end
+
+    def best_slice(slices, target_pc, previous_index, rng)
+      scored = slices.filter_map do |slice|
+        shift = semitone_distance(slice[:pitch_class], target_pc)
+        limit = slice[:vocal] ? MAX_VOCAL_SHIFT : MAX_SHIFT_SEMITONES
+        next if shift.abs > limit
+
+        cost = shift.abs.to_f
+        cost += 3.0 if slice[:index] == previous_index
+        cost += rng.rand * 0.4
+        { slice:, shift:, cost: }
+      end
+      scored.min_by { |s| s[:cost] }
+    end
+
+    def semitone_distance(from_pc, to_pc)
+      diff = (to_pc - from_pc) % 12
+      diff > 6 ? diff - 12 : diff
+    end
+
+    def arrange(slices, chord_tones, bars:, seed:)
+      return [] if slices.empty? || chord_tones.empty?
+
+      rng = Random.new(seed)
+      flip_rng = Random.new(seed ^ 0x7e7e)
+      vocal_rng = Random.new(seed ^ 0x3131)
+      vocals = slices.select { |s| s[:vocal] }
+      instruments = slices.reject { |s| s[:vocal] }
+      instruments = slices if instruments.empty?
+      motif = build_motif(rng)
+      variant = build_motif(rng)
+      events = []
+      previous = nil
+
+      (0...bars).step(MOTIF_BARS).each_with_index do |bar0, repetition|
+        next if repetition.positive? && rng.rand < REST_CHANCE
+
+        phrase = ((repetition % 4) == 3) ? variant : motif
+        phrase.each do |note|
+          bar = bar0 + note[:bar]
+          next if bar >= bars
+
+          tones = chord_tones[bar % chord_tones.length]
+          next if tones.nil? || tones.empty?
+
+          want_vocal = vocals.any? && [0, 8].include?(note[:step]) && vocal_rng.rand < VOCAL_CHANCE
+          pool = want_vocal ? vocals : instruments
+          target = tones[note[:degree] % tones.length]
+          pick = best_slice(pool, target, previous, rng)
+          pick ||= best_slice(instruments, target, previous, rng) if want_vocal
+          next unless pick
+
+          reverse = note[:step] >= 10 && flip_rng.rand < REVERSE_CHANCE
+          events << { bar:, step: note[:step], slice: pick[:slice], reverse:,
+                      vocal: pick[:slice][:vocal], shift: pick[:shift], gain: note[:accent], degree: note[:degree] }
+          previous = pick[:slice][:index]
+        end
+      end
+      events
+    end
+
+    def plan_phrases(slices, chord_tones, bars:, seed:)
+      arrange(slices, chord_tones, bars:, seed:).map do |event|
+        { bar: event[:bar], step: event[:step], slice_index: event[:slice][:index],
+          shift: event[:shift], gain: event[:gain], reverse: event[:reverse] }
+      end
     end
   end
 end
@@ -4638,22 +4781,56 @@ module Dilla
     samples = SampleFlip.decode(File.expand_path(source))
     return nil if samples.nil? || samples.length < SAMPLE_RATE
 
-    slice_data, chop_plan = sample_chop_plan(samples, slices, plan)
+    slice_data = SampleFlip.slices_for(samples, slices)
     crusher = DrumKit.new(catalogue.fetch("kits").fetch(plan[:kit]), rng: Random.new(rng.seed ^ 0x51A7))
-    mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
-    mixer.set_gain(:sample, weight)
-    { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
-      picked: chop_plan.map { |c| c[:index] } }
+    if opts.sample_motif && slices >= 4
+      chord_slots = sample_chord_slots(plan)
+      events = SampleFlip.plan_phrases(slice_data, chord_slots, bars: plan[:bars], seed: rng.seed)
+      if events.empty?
+        chop_plan = SampleFlip.plan_chops(slice_data, chord_slots)
+        mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
+        mixer.set_gain(:sample, weight)
+        { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
+          picked: chop_plan.map { |c| c[:index] }, motif: false }
+      else
+        mix_sample_phrases!(mixer, samples, slice_data, events, groove, plan, crusher, vol, weight)
+        mixer.set_gain(:sample, weight)
+        { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
+          picked: events.map { |e| e[:slice_index] }, motif: true, events: events.length }
+      end
+    else
+      chop_plan = SampleFlip.plan_chops(slice_data, sample_chord_slots(plan))
+      mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
+      mixer.set_gain(:sample, weight)
+      { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
+        picked: chop_plan.map { |c| c[:index] }, motif: false }
+    end
   end
 
-  def sample_chop_plan(samples, slices, plan)
-    slice_data = SampleFlip.slices_for(samples, slices)
-    chord_slots = plan[:progression]["chords"].map do |sym|
+  def sample_chord_slots(plan)
+    plan[:progression]["chords"].map do |sym|
       parsed = ChordParser.parse(sym, theory)
       pcs = [parsed[:root]] + parsed[:intervals].map { |iv| (parsed[:root] + iv) % 12 }
       pcs.uniq
     end
-    [slice_data, SampleFlip.plan_chops(slice_data, chord_slots)]
+  end
+
+  def mix_sample_phrases!(mixer, samples, slice_data, events, groove, plan, crusher, vol, weight)
+    step_s = groove.sixteenth_s
+    events.each do |event|
+      chop = slice_data[event[:slice_index]]
+      next unless chop
+
+      start_sample = ((event[:bar] * 4.0 * groove.bar_s) + (event[:step] * step_s) * SAMPLE_RATE).round
+      length = [(chop[:length] * 0.75 * SAMPLE_RATE).to_i, samples.length - chop[:start]].min
+      next if length < 1024
+
+      seg = samples[chop[:start], length].dup
+      crusher.one_pole_lp!(seg, 6200.0)
+      crusher.crush!(seg, 12)
+      gain = vol * (0.7 + weight * 0.5) * (event[:gain] || 1.0)
+      mixer.bus(:sample).add_mono!(start_sample, seg, gain * 0.95, gain)
+    end
   end
 
   def mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
