@@ -1,0 +1,42 @@
+# The /fix pipeline's own measurements, appended by the session that ran the
+# passes. One record per observed run; every record's source names the ledger
+# or receipt that establishes it, because only runtime observations establish
+# an evidence class (data/review_evidence_classes.yml). Read and enforced by
+# lib/master/fix_metrics.rb; the prose companion is COUNCIL_LOGS/fix_ledger.md.
+schema: 1
+version: "1.0.0"
+statuses: [PASS, FAIL, INCONCLUSIVE, REFUSED]
+record_kinds: [fix_pass, check_run, suite_run, audit]
+baselines:
+  # A count may fall and never rise (lib/operator/baseline_ratchet.rb). A
+  # suite receipt past this ceiling stopped being trustworthy to tail when
+  # two 100 KB assertion dumps buried the failure output
+  # (RAILS/COUNCIL_LOGS/llm_ergonomics_glm_20261219.md, items 2 and 4). The
+  # digest helper item 4 landed is what makes the ceiling enforceable now;
+  # `since` keeps the historical breach history instead of a permanent red.
+  receipt_output_bytes:
+    ceiling: 131072
+    since: "2026-12-19"
+records:
+  - at: "2026-12-18"
+    head: 2332cf2
+    kind: fix_pass
+    target: MASTER
+    status: PASS
+    repairs: 2
+    findings: {}
+    source: "MASTER/COUNCIL_LOGS/fix_ledger.md, pass 1: 0 findings over 219 files, two repairs landed"
+  - at: "2026-12-18"
+    kind: suite_run
+    target: brgen
+    status: FAIL
+    noise_bytes: 204800
+    findings: {}
+    source: "RAILS/COUNCIL_LOGS/llm_ergonomics_glm_20261219.md, item 2: 6 reds proved inherited by a base rebuild; item 4: two assertion dumps of about 100 KB each buried the failure output"
+  - at: "2026-12-19"
+    head: 1520a80b
+    kind: check_run
+    target: RAILS
+    status: PASS
+    findings: {}
+    source: "RAILS/COUNCIL_LOGS/INDEX.md, rails_fix_landing_glm_1520a80b row: check RAILS PASS, recorded as a first at this revision"

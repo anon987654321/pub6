@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require "date"
+require "yaml"
+
+module Master
+  # The /fix pipeline measuring itself. data/fix_metrics.yml holds one record
+  # per observed run, each naming the ledger or receipt that establishes it,
+  # because only runtime observations establish an evidence class
+  # (data/review_evidence_classes.yml). A baseline count may fall and never
+  # rise (lib/operator/baseline_ratchet.rb): the same contract applied to the
+  # pipeline instead of the tree. The prose companion is
+  # COUNCIL_LOGS/fix_ledger.md. This module reads and reports; it never edits.
+  module FixMetrics
+    MASTER_ROOT = File.expand_path("../..", __dir__).freeze
+    LEDGER_PATH = File.join(MASTER_ROOT, "data/fix_metrics.yml").freeze
+
+    Error = Class.new(StandardError)
+
+    REQUIRED = %w[at kind target status source].freeze
+    OPTIONAL = %w[head repairs findings noise_bytes].freeze
+
+    module_function
+
+    def load(path = LEDGER_PATH)
+      data = YAML.safe_load_file(File.expand_path(path))
+      validate_document!(data)
+    end
+
+    def validate_document!(data)
+      unless data["schema"] == 1
+        raise Error, "fix_metrics: unknown schema #{data["schema"].inspect}"
+      end
+
+      %w[statuses record_kinds baselines records].each do |key|
+        raise Error, "fix_metrics: missing #{key}" unless data.key?(key)
+      end
+
+      validate_baselines!(data.fetch("baselines"))
+      data.fetch("records").each { |record| validate_record!(data, record) }
+      data
+    end
+
+    def validate_baselines!(baselines)
+      baselines.each do |metric, rule|
+        raise Error, "fix_metrics baseline #{metric}: expected a mapping" unless rule.is_a?(Hash)
+
+        missing = %w[ceiling since] - rule.keys
+        unless missing.empty?
+          raise Error, "fix_metrics baseline #{metric}: missing #{missing.join(", ")}"
+        end
+
+        ceiling = rule.fetch("ceiling")
+        unless ceiling.is_a?(Numeric) && ceiling >= 0
+          raise Error, "fix_metrics baseline #{metric}: ceiling must be a nonnegative number"
+        end
+
+        begin
+          Date.iso8601(rule.fetch("since"))
+        rescue Date::Error
+          raise Error, "fix_metrics baseline #{metric}: since must be an ISO date"
+        end
+      end
+    end
+
+    def validate_record!(data, record)
+      unless record.is_a?(Hash)
+        raise Error, "fix_metrics record: expected a mapping"
+      end
+
+      missing = REQUIRED - record.keys
+      unknown = record.keys - REQUIRED - OPTIONAL
+      unless missing.empty? && unknown.empty?
+        raise Error, "fix_metrics record: missing #{missing.join(", ")}; unknown #{unknown.join(", ")}"
+      end
+
+      unless data.fetch("record_kinds").include?(record.fetch("kind"))
+        raise Error, "fix_metrics record: unknown kind #{record["kind"].inspect}"
+      end
+
+      unless data.fetch("statuses").include?(record.fetch("status"))
+        raise Error, "fix_metrics record: unknown status #{record["status"].inspect}"
+      end
+
+      begin
+        Date.iso8601(record.fetch("at"))
+      rescue Date::Error
+        raise Error, "fix_metrics record: at must be an ISO date"
+      end
+
+      unless record.fetch("findings", {}).is_a?(Hash)
+        raise Error, "fix_metrics record: findings must be a mapping"
+      end
+
+      repairs = record["repairs"]
+      if repairs && !(repairs.is_a?(Integer) && repairs >= 0)
+        raise Error, "fix_metrics record: repairs must be a nonnegative integer"
+      end
+
+      noise = record["noise_bytes"]
+      if noise && !(noise.is_a?(Integer) && noise >= 0)
+        raise Error, "fix_metrics record: noise_bytes must be a nonnegative integer"
+      end
+
+      record
+    end
+
+    # Baseline breaches: records on or after each baseline's `since` date
+    # whose measurement exceeds the ceiling. Earlier breaches are history,
+    # not violations; the ceiling exists so the count cannot climb back.
+    def over_baseline(data = load)
+      data.fetch("baselines").filter_map do |metric, rule|
+        since = Date.iso8601(rule.fetch("since"))
+        breaches = data.fetch("records").select do |record|
+          record.key?(metric) && Date.iso8601(record.fetch("at")) >= since &&
+            record.fetch(metric) > rule.fetch("ceiling")
+        end
+        [metric, breaches] unless breaches.empty?
+      end
+    end
+  end
+end
