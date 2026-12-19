@@ -41,6 +41,7 @@ module Master
     CONTEXT_OVERFLOW = "longer than the context length"
 
     RETRIES = 2
+    FREE_GATEWAY_RETRIES = 6
     MODEL_TIMEOUT = 900
     INVENTORY_TIMEOUT = 3
 
@@ -742,6 +743,7 @@ module Master
     def post(url, body, headers)
       uri = URI(url)
       attempt = 0
+      max_retries = free_gateway? ? FREE_GATEWAY_RETRIES : RETRIES
       loop do
         local = self.class.loopback?(@base)
         proxy = local ? nil : :ENV
@@ -749,20 +751,25 @@ module Master
         # The elapsed request deadline still bounds every retry and response.
         inactivity = local ? @timeout : [300, @timeout].min
         response = Net::HTTP.start(uri.host, uri.port, proxy, use_ssl: uri.scheme == "https",
-                                                       open_timeout: 15, read_timeout: inactivity) do |http|
+                                                           open_timeout: 15, read_timeout: inactivity) do |http|
           http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
         end
         return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
 
         retryable = response.code.to_i == 429 || response.code.to_i >= 500
-        unless retryable && attempt < RETRIES
+        unless retryable && attempt < max_retries
           bytes = response.body.to_s
           raise Error, "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})#{overflow_hint(bytes)}"
         end
 
         attempt += 1
-        sleep(2**attempt)
+        # Jittered exponential backoff: 1s, 2s, 4s, 8s, 16s, 32s plus up to +1s.
+        sleep(2**attempt + rand)
       end
+    end
+
+    def free_gateway?
+      %w[oxllm freellmapi kilo].include?(name)
     end
   end
 end

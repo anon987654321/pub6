@@ -6,6 +6,8 @@ require "securerandom"
 require "tmpdir"
 require "rbconfig"
 require "digest"
+require "fileutils"
+require "time"
 
 module Master
   # Synthetic challenges establish basic capabilities, not creative judgment,
@@ -155,15 +157,19 @@ module Master
       return false if ProductionHost.detected?(env: @env)
       return false unless model.is_a?(Provider) && model.repository_access?(@env)
 
+      return true if cached_admission?(model)
+
       checks = [["tool round trip", -> { tool_probe(model) }],
                 ["full-prompt markers", -> { context_probe(model) }],
                 ["synthetic repair", -> { repair_probe(model) }]]
-      checks.all? do |name, check|
-        passed = admit_with_retry(model, name, &check)
-        ledger.record(tool: "repair_probe", target: model.label, ok: passed,
-                      output: "#{name}: #{passed ? 'PASS' : 'INCONCLUSIVE'}")
-        passed
+      passed = checks.all? do |name, check|
+        check_passed = admit_with_retry(model, name, &check)
+        ledger.record(tool: "repair_probe", target: model.label, ok: check_passed,
+                      output: "#{name}: #{check_passed ? 'PASS' : 'INCONCLUSIVE'}")
+        check_passed
       end
+      record_admission(model, passed) if passed
+      passed
     rescue SystemCallError, IOError, ArgumentError => e
       Log.out("model", "free route admission: INCONCLUSIVE (#{e.class})", io: @io)
       false
@@ -184,6 +190,38 @@ module Master
       end
       result
     end
+
+    # Persist admission results so /resume skips re-probing a model that
+    # already proved tool use, full context and synthetic repair. Free
+    # gateways are rate-limited; re-probing wastes turns and can trigger
+    # 429s that abort the mission.
+    def cached_admission?(model)
+      return false unless admission_cache_path(model).file?
+
+      require "json"
+      entry = JSON.parse(File.read(admission_cache_path(model)))
+      Time.now.utc - Time.parse(entry["at"]) < ADMISSION_CACHE_TTL &&
+        entry["passed"] == true
+    rescue
+      false
+    end
+
+    def record_admission(model, passed)
+      return unless passed
+
+      path = admission_cache_path(model)
+      FileUtils.mkdir_p(File.dirname(path), mode: 0o700)
+      File.write(path, JSON.generate({ "at" => Time.now.utc.iso8601,
+                                       "passed" => true,
+                                       "model" => model.label }))
+    end
+
+    def admission_cache_path(model)
+      base = @env["XDG_STATE_HOME"] || File.join(Dir.home, ".local", "state")
+      File.join(base, "master", "admission_cache", "#{model.label.tr(':', '_')}.json")
+    end
+
+    ADMISSION_CACHE_TTL = 24 * 3600 # 24 hours
 
     # A live synthetic repair, not a certificate of general reasoning ability.
     # No checkout files, shell tools or model-supplied executable bytes are admitted.
