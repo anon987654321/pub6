@@ -1,0 +1,116 @@
+{
+  "engine": "dilla",
+  "version": "4.7.0",
+  "created_at": "2026-12-19T12:17:11Z",
+  "ruby": "4.0.5",
+  "ruby_engine": "ruby",
+  "ruby_platform": "arm64-darwin25",
+  "execution": {
+    "mode": "render",
+    "style": "j_dilla",
+    "renderer_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
+    "renderer_sha256": "04411d1cbbb3eca5a443141a4fe6155da06a2f6395ed303c7d7497fb10ade05d",
+    "music_theory_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
+    "music_theory_sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9",
+    "engine_sources": {
+      "dilla.rb": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
+        "sha256": "04411d1cbbb3eca5a443141a4fe6155da06a2f6395ed303c7d7497fb10ade05d"
+      },
+      "analog_core.rb": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/analog_core.rb",
+        "sha256": "ded8a99663803658be9859f0f048a38b2809ef91edbde03ad9b78a405cb538b9"
+      },
+      "data/curated_references.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/curated_references.json",
+        "sha256": "2f60b963373d5beb9a266bc7ff9df96903251a6eb3863523300aca861f634a41"
+      },
+      "data/dilla.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/dilla.json",
+        "sha256": "520422509748c9cddee805aab3a5ea18326497ede7a4593dfe27aa236b4c998b"
+      },
+      "data/grooves.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/grooves.json",
+        "sha256": "be5de4d573c3ab6677de84f3c096386de1b6c80b8ec51c9026552f42ca499b34"
+      },
+      "data/in_space.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/in_space.json",
+        "sha256": "1f04b2f8654f263dfc6524761abbb4c4c4a3ea762f3030b1004a3dbcc1161961"
+      },
+      "data/music_theory.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
+        "sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9"
+      },
+      "data/recovered_music.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/recovered_music.json",
+        "sha256": "f0ac9b381ad55e305fcb580aea67c02481169f81bf5eecf54421ff16d7647561"
+      },
+      "data/showcase.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/showcase.json",
+        "sha256": "07090e1e007f759d08fe720b796e04b40b8d9e5251815372435130d94715c51f"
+      }
+    }
+  },
+  "seed": 336171681,
+  "performer": "break_biscuit",
+  "source": {
+    "progression_id": "haunted-fridge",
+    "progression_tier": "techno",
+    "sample_rights_status": "not_used",
+    "sample": {
+      "status": "not_used"
+    }
+  },
+  "human_acceptance": {
+    "listening": "not_reviewed",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "flags": {
+    "out": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla_melody_demo.wav",
+    "progression": "haunted-fridge",
+    "drums": null,
+    "midi": false,
+    "midi_out": null,
+    "mp3": false,
+    "video": false,
+    "foley": false,
+    "audition": false,
+    "profile": null,
+    "groove": null,
+    "bpm": null,
+    "bars": "2",
+    "form": null,
+    "kit": null,
+    "voice": null,
+    "rig": null,
+    "sonitex": null,
+    "sonitex_instances": 1,
+    "vcs": null,
+    "drum_balance": null,
+    "chord_balance": null,
+    "sample_loop": null,
+    "sample_vol": null,
+    "sample_weight": null,
+    "sample_slices": null
+  },
+  "render": {
+    "wav": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla_melody_demo.wav",
+    "duration_s": 6.08,
+    "lufs": -11.5,
+    "bytes": 1072252,
+    "sha256": "72adb271da6a0033a73747158609f1fba4fdab022fd2734c38cb0e5e67b1054d"
+  },
+  "files": {
+    "quality": {
+      "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla_melody_demo.quality.json",
+      "bytes": 447,
+      "sha256": "84944d0f8d15f35ee5bb5e23745bbaa53ab57e6b41c4d87bb4f30a58dec51b64"
+    },
+    "session": {
+      "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla_melody_demo.session.json",
+      "bytes": 1379,
+      "sha256": "f446b97e32195849b1b4bf6dbec164ae00f3aa8c35d26ffa351c2fbb39037db7"
+    }
+  }
+}

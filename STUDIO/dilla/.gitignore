@@ -41,3 +41,9 @@ all_tracks_demo/
 # Keep stale environments out of Git; the current engine is Ruby-only.
 .venv-demucs/
 venv-librosa/
+
+# macOS metadata
+.DS_Store
+
+# Generated scratch renders from ad-hoc probes
+dilla_rb.*

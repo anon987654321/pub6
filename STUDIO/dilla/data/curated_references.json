@@ -1,5 +1,5 @@
 {
- "comment": "The operator's carefully curated YouTube reference tracks for Dilla's best work, recovered verbatim from pub/index.html at commit a3185f4 (const YOUTUBE_TRACKS). Operator directive 2026-11-22: these are the canon - download them, split them with demucs, and spectrum-analyze each layer's harmonic content and drum patterns. Machine record for the operator's narrowed pick list lives in operator_picks; measured output lands in data/reference_measurements/<slug>.json.",
+ "comment": "The operator's carefully curated YouTube reference tracks for Dilla's best work, recovered verbatim from pub/index.html at commit a3185f4 (const YOUTUBE_TRACKS). Operator directive 2026-11-22: these are the canon - download them, split them with demucs, and spectrum-analyze each layer's harmonic content and drum patterns. Machine record for the operator's narrowed pick list lives in operator_picks; measured output lands in data/<slug>.json.",
  "curation_source": {
   "repository": "anon987654321/pub",
   "commit": "a3185f4",

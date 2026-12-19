@@ -1540,7 +1540,7 @@
   "measured_canon": {
     "date": "2026-11-22",
     "curated_list_source": "pub index.html a3185f4 YOUTUBE_TRACKS (operator canon, 22 rows; 2 ids already dead)",
-    "analyzer": "demucs htdemucs (CLI) -> pure-node spectral/onset analysis (STUDIO/dilla/render_evidence/tools/dilla_stem_analyze.js)",
+    "analyzer": "demucs htdemucs (CLI) -> pure-node spectral/onset analysis (STUDIO/dilla/render_evidence/dilla_stem_analyze.js)",
     "method": "per stem: band energy shares (kick<130Hz, snare bp@400, hats>5kHz), onset flux peak-picking, tempo via onset-envelope autocorrelation 55-200bpm folded to 60-180, 16-slot grid via best-phase quantization (+-45ms), swing from off-8th residuals; mix: chroma (FFT 8192 @22050, 55-2200Hz) + Krumhansl key correlation",
     "limits": "SoundCloud transcodes decode above 0 dBFS on some rows - levels are relative evidence only; official_preview rows carry 30s windows; key estimates are single-method (Krumhansl) with weak correlations on several rows; swing assumes off-8th placement. Match classes are honest grades: official_preview, official_label, full_fan_upload, related_upload, no_match. Remixes/edits excluded.",
     "source_status": "external_research_evidence_not_authority: measurements bound the engine (tempo window, swing range, stem balance) but never override declared harmony; see evidence_policy.",
