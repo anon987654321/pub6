@@ -125,4 +125,49 @@ class Webhooks::StripeControllerTest < ActionDispatch::IntegrationTest
     post_event(payload, sign(payload))
     assert_response :bad_request
   end
+
+  # The subscription half of the endpoint had only service-level coverage:
+  # Shared::StripeBilling.handle was called directly, so nothing proved the
+  # HTTP contract itself — that a signed subscription event is dispatched to
+  # billing (not the marketplace payment path) and answered 200, and that a
+  # sync whose user or plan is missing still answers 200 (Stripe will not
+  # redeliver) while the raw object lands in the dead letter.
+  def subscription_event(id: "sub_http_1", status: "active", user_id: nil, plan: "brgen_business_presence")
+    {
+      type: "customer.subscription.updated",
+      data: { object: {
+        id: id, status: status, customer: "cus_http_1", cancel_at_period_end: false,
+        items: { data: [ { current_period_end: 30.days.from_now.to_i } ] },
+        metadata: { plan: plan, user_id: user_id&.to_s },
+      } },
+    }.to_json
+  end
+
+  test "a signed subscription event grants the entitlement through the endpoint" do
+    user = User.create!(email_address: "sub_http@example.com", password: "secret1234")
+    payload = subscription_event(user_id: user.id)
+
+    assert_difference -> { Shared::BillingSubscription.count }, 1 do
+      post_event(payload, sign(payload))
+    end
+    assert_response :ok
+    subscription = Shared::BillingSubscription.find_by(stripe_subscription_id: "sub_http_1")
+    assert_not_nil subscription, "the granted subscription must be readable for entitlements"
+    assert_equal user.id, subscription.user_id
+  end
+
+  test "a subscription event for an unknown user answers 200 and dead-letters" do
+    payload = subscription_event(id: "sub_http_orphan", user_id: nil)
+
+    # Stripe answered 200 on the drop and will not redeliver: without this
+    # assert the money event would vanish silently, which is exactly what the
+    # dead letter exists to prevent.
+    assert_difference -> { Shared::BillingSyncDrop.count }, 1 do
+      post_event(payload, sign(payload))
+    end
+    assert_response :ok
+    drop = Shared::BillingSyncDrop.find_by!(stripe_subscription_id: "sub_http_orphan")
+    assert_equal "user_missing", drop.reason
+    assert_equal JSON.parse(payload).dig("data", "object"), drop.object
+  end
 end
