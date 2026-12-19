@@ -823,7 +823,7 @@ keys:new Tone.PolySynth({voice:Tone.FMSynth,maxPolyphony:Math.max(16,t.keys.max_
 pads:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:Math.max(24,t.pads.max_polyphony),options:{oscillator:{type:t.pads.oscillator,count:Math.min(t.pads.count,2),spread:t.pads.spread},envelope:{attack:t.pads.attack,decay:t.pads.decay,sustain:t.pads.sustain,release:Math.min(t.pads.release,2.4)}}}),
 // Plucked keyboard for the counterpoint: short body, no sustain, so the
 // subject stays legible under the drums.
-fugue:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:4,options:{oscillator:{type:"triangle"},envelope:{attack:.004,decay:.3,sustain:.06,release:.35}}})
+fugue:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:16,options:{oscillator:{type:"triangle"},envelope:{attack:.004,decay:.3,sustain:.06,release:.35}}})
 };
 instruments.bass=createPatchRouter(instruments.bass,"original","b");
 instruments.keys=createPatchRouter(instruments.keys,patches.keysVoice,"keys");
@@ -1156,7 +1156,7 @@ const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string
 // One desk for everything: every bus goes through a console strip, and the sum is a little out of phase.
 const DESK={console:92,phase:72,sampler:58,motion:60,drumRecording:5,drumSonitex:82,drumVcs:85,tape:78,wobble:40,vinyl:34,crackle:18};
 // Everything is on. The hum filters stay shallow, because 50 Hz is where the kick lives.
-const LAB={labSpace:24,labMorph:18,labChaos:10,labGrain:20,labFreeze:15,labSpatial:20,labNotch:10,labAdaptive:12,labDenoise:15};
+const LAB={labSpace:60,labMorph:55,labChaos:35,labGrain:60,labFreeze:45,labSpatial:60,labNotch:12,labAdaptive:15,labDenoise:40};
 // Same desk as hip-hop, with tighter low end and different wear per cut.
 const CLUB_TEXTURE={...DESK,console:64,phase:36,sampler:41,motion:44,drumRecording:11,drumSonitex:51,drumVcs:59,tape:53,wobble:23,vinyl:14,crackle:8,duck:56};
 const CLUB_PRINTS={
@@ -1183,7 +1183,7 @@ const SOUL_PRINTS={
 const LEGACY_PRINTS=RESTORED_SCORE.prints;
 const SOUL_MIX={drum:78,bass:64,keys:70,pads:70,master:75};
 const CLUB_MIX={drum:80,bass:53,keys:58,pads:36,master:70};
-const CLUB_AUDIO={...CLUB_TEXTURE,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19,fugue:0};
+const CLUB_AUDIO={...CLUB_TEXTURE,...LAB,comp:22,width:57,reverb:24,delay:35,filter:78,ambience:5,ambienceLevel:8,kickTune:50,kickDecay:62,rumble:34,rumbleTune:50,rumbleDecay:42,dubFeedback:28,resonance:45,clubCutoff:58,acidAccent:64,acidSlide:48,mutation:32,phraseMotion:58,performanceDensity:62,lfoMorph:46,lfoDepth:40,lfoRate:19,fugue:0};
 function styleDesk(style){
 if(isTechno(style.d)){
 const keysVoice=["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab";
@@ -2829,7 +2829,7 @@ $id('harmony-info').textContent=row?row.segments.map(chord=>chord.symbol).join("
 function updateHarmonyTimeline(tick=0){
 const el=$id("harmony-timeline");if(!el)return;const row=HARMONIES[pat_.k];
 if(el.dataset.pattern!==pat_.k){el.replaceChildren();el.dataset.pattern=pat_.k;let offset=0;for(const chord of row?.segments||[]){const item=document.createElement("span"),bars=document.createElement("small");item.style.setProperty("--bars",chord.steps/16);item.textContent=chord.symbol;bars.textContent="Bar "+(1+offset/16);item.append(bars);el.append(item);offset+=chord.steps;}}
-if(!row)return;const chord=harmonyAt(row,Math.max(0,tick)),active=row.segments.indexOf(chord);for(const [i,item] of [...el.children].entries()){if(i===active){if(item.getAttribute("aria-current")!=="true"){item.setAttribute("aria-current","true");if(st_.playing&&item.scrollIntoView)item.scrollIntoView({block:"nearest",inline:"nearest"});}}else item.removeAttribute("aria-current");}
+if(!row)return;const chord=harmonyAt(row,Math.max(0,tick)),active=row.segments.indexOf(chord);for(const [i,item] of [...el.children].entries()){if(i===active){if(item.getAttribute("aria-current")!=="true"){item.setAttribute("aria-current","true");if(st_.playing){const box=item.getBoundingClientRect(),view=el.getBoundingClientRect();if(box.left<view.left)el.scrollLeft-=view.left-box.left;else if(box.right>view.right)el.scrollLeft+=box.right-view.right;}}}else item.removeAttribute("aria-current");}
 }
 function updateRootDisplay(){
 updateHarmonyDisplay();updateHarmonyTimeline(st_.tick??0);

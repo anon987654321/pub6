@@ -397,6 +397,23 @@ class TestTrymDefaults < Minitest::Test
     assert_equal 2, js.scan(/createToneInstruments\(patches(?:=\{\})?\)/).size
   end
 
+  def test_harmony_timeline_scrolls_only_its_own_row
+    refute_includes js, "item.scrollIntoView",
+                    "scrollIntoView moves the page as well as the harmony row"
+    assert_includes js, "if(box.left<view.left)el.scrollLeft-=view.left-box.left"
+    assert_includes js, "else if(box.right>view.right)el.scrollLeft+=box.right-view.right"
+  end
+
+  def test_fugue_polyphony_covers_the_counterpoint
+    assert_includes js, "fugue:new Tone.PolySynth({voice:Tone.Synth,maxPolyphony:16",
+                    "four voices plus mordents need more than four slots"
+  end
+
+  def test_experimental_dsp_defaults_are_audible
+    assert_includes js, "const LAB={labSpace:60,labMorph:55,labChaos:35,labGrain:60,labFreeze:45,labSpatial:60,labNotch:12,labAdaptive:15,labDenoise:40}"
+    assert_includes js, "const CLUB_AUDIO={...CLUB_TEXTURE,...LAB,"
+  end
+
   def test_trym_kit_tuning_and_voice_fx_are_shared_by_live_and_wav_paths
     assert_includes js, "pitch.kick"
     assert_includes js, "pitch.kickSub"

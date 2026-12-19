@@ -124,4 +124,51 @@ class TestDillaLoudness < Minitest::Test
     assert mix.l.all?(&:finite?)
     assert_operator mix.l.sum { |sample| sample.abs }, :>, original.sum { |sample| sample.abs }
   end
+
+  def rms_of(mix)
+    Math.sqrt(mix.l.sum { |sample| sample * sample } / mix.l.length)
+  end
+
+  def test_low_shelf_lifts_the_sub_more_than_the_midrange
+    sub = mix_of(55.0, 0.2, 2.0)
+    mid = mix_of(1_000.0, 0.2, 2.0)
+    before_sub = rms_of(sub)
+    before_mid = rms_of(mid)
+
+    Dilla::Master.low_shelf!(sub, 6.0, hz: 55.0)
+    Dilla::Master.low_shelf!(mid, 6.0, hz: 55.0)
+
+    assert_operator rms_of(sub) / before_sub, :>, 1.3,
+                    "a 55 Hz shelf must lift the sub"
+    assert_in_delta 1.0, rms_of(mid) / before_mid, 0.08,
+                    "the same shelf must leave 1 kHz nearly alone"
+  end
+
+  def test_peaking_cuts_the_center_and_leaves_the_fundamental
+    center = mix_of(180.0, 0.2, 2.0)
+    low = mix_of(55.0, 0.2, 2.0)
+    high = mix_of(1_000.0, 0.2, 2.0)
+    before_center = rms_of(center)
+    before_low = rms_of(low)
+    before_high = rms_of(high)
+
+    Dilla::Master.peaking!(center, 180.0, -6.0, q: 0.9)
+    Dilla::Master.peaking!(low, 180.0, -6.0, q: 0.9)
+    Dilla::Master.peaking!(high, 180.0, -6.0, q: 0.9)
+
+    assert_operator rms_of(center) / before_center, :<, 0.75,
+                    "a -6 dB peak must cut 180 Hz"
+    assert_operator rms_of(low) / before_low, :>, 0.9,
+                    "the bass fundamental must survive the dip"
+    assert_operator rms_of(high) / before_high, :>, 0.9,
+                    "the chord body must survive the dip"
+  end
+
+  def test_master_eq_preserves_silence
+    mix = Dilla::Stereo.new(128)
+    Dilla::Master.low_shelf!(mix, 6.0)
+    Dilla::Master.peaking!(mix, 180.0, -6.0)
+    assert mix.l.all?(&:zero?)
+    assert mix.r.all?(&:zero?)
+  end
 end

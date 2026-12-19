@@ -2763,7 +2763,6 @@ module Dilla
   end
 end
 
-require "open3"
 require "tempfile"
 
 module Dilla
@@ -3314,6 +3313,62 @@ module Dilla
         channel.each_index do |i|
           state += (channel[i] - state) * (1.0 - coef)
           channel[i] += (channel[i] - state) * gain
+        end
+      end
+    end
+
+    # Fixed makeup for tone stages that remove more energy than they add.
+    # The reference steer below still owns the final loudness ceiling.
+    def gain!(mix, db)
+      return if db.to_f.zero?
+
+      factor = 10.0**(db.to_f / 20.0)
+      [mix.l, mix.r].each do |channel|
+        channel.each_index { |i| channel[i] *= factor }
+      end
+    end
+
+    # Low shelf for restoring sub weight without touching the low mids.
+    # The one-pole split keeps the change shallow and phase-simple.
+    def low_shelf!(mix, db, hz: 55.0)
+      return if db.to_f.zero?
+
+      gain = 10.0**(db.to_f / 20.0) - 1.0
+      coef = Math.exp(-2.0 * Math::PI * hz.to_f / SAMPLE_RATE)
+      [mix.l, mix.r].each do |channel|
+        state = 0.0
+        channel.each_index do |i|
+          state += (channel[i] - state) * (1.0 - coef)
+          channel[i] += state * gain
+        end
+      end
+    end
+
+    # RBJ peaking band. A narrow dip at 120-250 Hz removes boxiness while
+    # leaving the bass fundamental and the chord body on either side.
+    def peaking!(mix, hz, db, q: 0.9)
+      return if db.to_f.zero?
+
+      amplitude = 10.0**(db.to_f / 40.0)
+      omega = 2.0 * Math::PI * hz.to_f / SAMPLE_RATE
+      alpha = Math.sin(omega) / (2.0 * q.to_f)
+      cosine = Math.cos(omega)
+      b0 = 1.0 + (alpha * amplitude)
+      b1 = -2.0 * cosine
+      b2 = 1.0 - (alpha * amplitude)
+      a0 = 1.0 + (alpha / amplitude)
+      a1 = -2.0 * cosine
+      a2 = 1.0 - (alpha / amplitude)
+      [mix.l, mix.r].each do |channel|
+        x1 = x2 = y1 = y2 = 0.0
+        channel.each_index do |i|
+          x = channel[i]
+          y = ((b0 * x) + (b1 * x1) + (b2 * x2) - (a1 * y1) - (a2 * y2)) / a0
+          x2 = x1
+          x1 = x
+          y2 = y1
+          y1 = y
+          channel[i] = y
         end
       end
     end
@@ -4040,19 +4095,29 @@ module Dilla
     mixer.apply_delay(:chords, :chords, delay["time_div"] * 2.0, delay["feedback"] * 0.5, delay["lowpass"] * 0.8, delay["throw_chords"].to_f, rng)
     mixer.apply_delay(:foley, :foley, delay["time_div"] * 0.5, delay["feedback"] * 0.42, delay["lowpass"] * 1.25, 0.24, rng) if events.fetch(:foley, []).any?
     reverb = rig.fetch("reverb")
-    mixer.bus(:drums).l.each_index { |i| mixer.bus(:drums).l[i] } # no-op keeps arrays materialized
     mixer.apply_reverb(:melody, :melody, reverb["size"], reverb["level_melody"])
     mixer.apply_reverb(:chords, :chords, reverb["size"], reverb["level_chords"])
     mixer.apply_reverb(:foley, :foley, [reverb["size"].to_f + 0.12, 1.0].min, reverb["level_melody"].to_f * 1.25) if events.fetch(:foley, []).any?
     apply_snare_verb!(mixer, events, reverb)
   end
 
+  # Measured against dilla.html: the shared pieces need its wider image,
+  # deeper sub, cleaner 120-250 Hz region and brighter top.
+  def piece_master_tone
+    {
+      "width" => 2.2, "reference_lufs" => -12.0,
+      "air_db" => 5.0, "air_hz" => 2_200.0,
+      "sub_db" => 4.0, "sub_hz" => 55.0,
+      "mud_db" => -6.0, "mud_hz" => 180.0, "mud_q" => 0.9,
+      "makeup_db" => 6.0
+    }
+  end
+
   # The master chain: mixdown, tone, saturation and reference loudness.
   def master_mixdown(mixer, rig, plan, rng)
     mix = mixer.mixdown
     tone = rig.fetch("master", {})
-    # Measured against dilla.html, which spreads the same chords far wider.
-    tone = { "width" => 1.9, "reference_lufs" => -12.0 }.merge(tone) if plan[:progression]["source"] == "piece"
+    tone = piece_master_tone.merge(tone) if plan[:progression]["source"] == "piece"
     Master.dc_block!(mix)
     Master.tilt!(mix, tone.fetch("tilt_db", 0.8))
     Master.wobble!(mix, rig.fetch("wobble", {}), rng)
@@ -4060,13 +4125,19 @@ module Dilla
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
     Master.width!(mix, tone.fetch("width", 1.08), mono_below: 110.0)
-    Master.air!(mix, tone.fetch("air_db", 2.2))
+    Master.air!(mix, tone.fetch("air_db", 2.2), frequency: tone.fetch("air_hz", 2_500.0))
+    Master.low_shelf!(mix, tone.fetch("sub_db", 0.0), hz: tone.fetch("sub_hz", 55.0))
+    Master.peaking!(mix, tone.fetch("mud_hz", 180.0), tone.fetch("mud_db", 0.0), q: tone.fetch("mud_q", 0.9))
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
+    # The tone stages trade peak headroom for a wider, cleaner image. Make
+    # that headroom back after normalize so the limiter, not a quiet file,
+    # absorbs the anti-phase peaks.
+    Master.gain!(mix, tone.fetch("makeup_db", 0.0))
     lufs = Master.steer_to_reference!(mix, reference: plan[:audition] ? -17.0 : tone.fetch("reference_lufs", -9.5))
     Master.limit!(mix, ceiling: plan[:audition] ? 10.0**(-2.0 / 20.0) : 0.94)
     [mix, lufs]
