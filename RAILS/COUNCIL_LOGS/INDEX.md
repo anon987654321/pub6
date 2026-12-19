@@ -15,6 +15,7 @@ records.
 | `bsdports_f57b7d07.md` | mission receipt | `f57b7d07` @ `4c0e0ea4`, PASS | bsdports repair mission |
 | `fix_disposition_glm_20261218_full.md` | disposition ledger | pass head `65ceb6f5` | every open finding across all five trees dispositioned or recorded |
 | `master_face_057c4f7a.md` | mission receipt | `057c4f7a` @ `4c0e0ea4`, PASS | master-face repair mission |
+| `posting_flows_council_20261219004622.md` | council critique | 2026-12-19 | posting flows across amber, brgen, the verticals and bsdports: precedent research plus per-flow dispositions and a priority ranking |
 | `rails_council_critique_20261218.md` | council critique | 2026-12-18 | Grok session over the particle surfaces |
 | `rails_council_critique_91f25a7b.md` | council critique | `91f25a7b` | single-model advisory critique at the sweep head |
 | `rails_council_critique_claude_20261218.md` | council critique | `db89894` to `6669175` | Claude /fix across all trees plus single-model council: shared controller ownership, dating gate truth, Norwegian dashes and their template law; capture state leak recorded |
@@ -29,3 +30,5 @@ records.
 | `rails_field_state_a9d4d51c.md` | mission ledger | `a9d4d51c` | rejected-field state (owner `__shared`, consumer amber) |
 | `rails_fix_disposition_glm_54121ef0.md` | disposition ledger | `54121ef0` | the 54121ef0 critique findings resolved or recorded |
 | `rails_full_roster_e15dbef8.md` | relay-seat roster ledger | review run `r4` | advisory roster critique over the whole RAILS tree |
+| `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
+| `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
