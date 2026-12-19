@@ -58,6 +58,9 @@ These require the named environment, evidence or operator decision; do not manuf
 - [ ] `private_media_and_history` — rights
 - [ ] `person_renders_and_duet_video` — material
 - [ ] `dilla_by_ear` — ears
+- [ ] `dilla_soundfont_lane` — environment: `test/test_soundfont_test.rb` needs `fluidsynth` and a General MIDI bank
+      (`DILLA_SOUNDFONT`, e.g. Debian's `fluid-soundfont-gm`). With both the suite is 192 runs, 0 failures;
+      without them the nine soundfont cases report 1 failure and 2 errors, which is the provisioning signal
 - [ ] `reference_workflow_with_a_real_link` — ears
 - [ ] `lora_route_end_to_end` — provider
 - [ ] `paid_media_cost_proof` — provider
