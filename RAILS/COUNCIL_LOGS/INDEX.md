@@ -38,5 +38,5 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `rails_full_roster_e15dbef8.md` | relay-seat roster ledger | review run `r4` | advisory roster critique over the whole RAILS tree |
 | `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
 | `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
-| `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
-| `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
+
+claims: RAILS at `cd3a46e7..9aa7c41e` by `rails_council_critique_glm_9aa7c41e` (GLM single-model critique session, claimed 2026-12-19)
