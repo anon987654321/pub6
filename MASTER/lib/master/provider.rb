@@ -372,11 +372,25 @@ module Master
         (name == "oxllm" ? %w[basic strong smart].include?(model) : model == "auto")
     end
 
+    # A keyed remote route may repair only when the operator names the host
+    # that receives the checkout and the configured base is that host.
+    def paid_remote_repair?(env)
+      return false unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_GATEWAY_UPSTREAM"] == "paid"
+
+      host = env["MASTER_GATEWAY_DISCLOSURE_HOST"].to_s.strip
+      return false if host.empty? || @key.to_s.empty?
+
+      self.class.https?(@base) && URI(@base).host == host
+    rescue URI::InvalidURIError
+      false
+    end
+
     # A configured endpoint is not permission to disclose a checkout.
     def repository_access?(env = ENV)
       return attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env) if self.class.free_policy?(env)
 
-      local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env)
+      local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env) || paid_remote_repair?(env) ||
+        free_remote_gateway_repair?(env)
     end
 
     # Keyless remote free gateways (e.g. Kilo AI Gateway). Repository

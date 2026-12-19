@@ -103,6 +103,24 @@ class TestProvider < Minitest::Test
       "FREELLMAPI_API_KEY" => "fixture")).repository_access?(env)
   end
 
+  def test_paid_remote_repair_requires_a_named_host
+    env = { "MASTER_ALLOW_EXTERNAL_REPAIR" => "1", "MASTER_GATEWAY_UPSTREAM" => "paid" }
+    deepseek = Master::Provider.new(name: "deepseek", model: "deepseek-chat", key: "fixture",
+      base: "https://api.deepseek.com", format: :openai)
+    refute deepseek.repository_access?(env)
+    env["MASTER_GATEWAY_DISCLOSURE_HOST"] = "api.deepseek.com"
+    assert deepseek.repository_access?(env)
+    refute deepseek.repository_access?(env.merge("MASTER_GATEWAY_DISCLOSURE_HOST" => "example.invalid"))
+    refute deepseek.repository_access?(env.merge("MASTER_GATEWAY_UPSTREAM" => "free"))
+    refute deepseek.repository_access?(env.merge("MASTER_ALLOW_EXTERNAL_REPAIR" => "0"))
+    keyless = Master::Provider.new(name: "deepseek", model: "deepseek-chat", key: nil,
+      base: "https://api.deepseek.com", format: :openai)
+    refute keyless.repository_access?(env)
+    loopback = Master::Provider.new(name: "gateway", model: "fixture", key: "fixture",
+      base: "http://127.0.0.1:60000/v1", format: :openai)
+    refute loopback.repository_access?(env.merge("MASTER_GATEWAY_DISCLOSURE_HOST" => "127.0.0.1"))
+  end
+
   def test_injected_and_nonlocal_transports_keep_complete_reply_contract
     http = ->(*) { { "choices" => [{ "message" => { "content" => "ok" } }] } }
     assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat_stream(system: "S", history: [], tools: [], control: Object.new))

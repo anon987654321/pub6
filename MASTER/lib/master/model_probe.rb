@@ -227,7 +227,8 @@ module Master
     # No checkout files, shell tools or model-supplied executable bytes are admitted.
     def repair_admission(model)
       return false if ProductionHost.detected?(env: @env)
-      return false unless model && (local?(model) || model.attended_repair?(@env))
+      return false unless model &&
+                          (local?(model) || model.attended_repair?(@env) || model.paid_remote_repair?(@env))
 
       observe(model, "synthetic repair") { repair_probe(model) }
     rescue SystemCallError, IOError, ArgumentError => e
