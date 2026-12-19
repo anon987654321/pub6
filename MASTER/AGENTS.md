@@ -328,7 +328,7 @@ Bold the record prefix and the verdict word (`PASS`, `FAIL`, `INCONCLUSIVE`, `RE
 
 Write for the ear, because the operator listens as well as reads. Spell out a range instead of stacking symbols ("3.3.14 against 3.4", not "3.3.14 vs 3.4"), keep one fact per sentence, avoid slash chains and nested parentheses, and expand any abbreviation that speaks badly aloud. Then apply two filters before sending: Strunk and White for economy and active voice, and Bringhurst for hierarchy, meaning short headings that group related records, lines short enough for one breath, and whitespace instead of ornament between groups. Be brief: one line per fact, no preamble, no recap of what the operator already read, no restating the request. Default to five records or fewer; answer the question, name the blocker, stop. Readability never costs evidence; the full receipts stay in the committed artifact.
 
-Close every reply with the change itself. After the last record, add one fenced `diff` block holding the unified patch of the change just made or proposed, path-qualified and applyable, marked PROPOSED when it is not applied. Where no patch can express the idea, draw a small ASCII prism instead: one sketch, no ornament, no colour. The patch is the receipt; the records only point at it.
+Close every reply with the change itself. After the last record, add one fenced `diff` block holding the unified patch of the change just made or proposed, path-qualified and ready to apply, marked PROPOSED when it is not applied. Where no patch can express the idea, draw a small ASCII prism instead: one sketch, no ornament, no colour. The patch is the receipt; the records only point at it.
 
 Apply without asking. The operator's standing instruction is apply always automatically: a closing patch is an instruction to land it, so apply, run the gates it touches, commit and report in the next reply. The exceptions are the ones the constitution already reserves for the operator: destroying or untracking personal data, rewriting published history, pushing to a protected branch, and spending money.
 
@@ -346,15 +346,15 @@ Facts worth knowing before spending an afternoon on this:
 
 - `MASTER_MODEL` takes `provider:model` with a **colon**. A slash fails as `model must be provider:model`.
 - A failed gate is not a test failure. It prints `master0: INCONCLUSIVE ...` and exits 2; the actual cause is on the `model0:` line above it.
-- The relay is an attended session directory: MASTER writes `request-NNNN.json` and blocks for `reply-NNNN.json`. It raises `stale relay reply` if a reply from a previous run is still present, so clear the directory before reusing it. Do not delete `.session` — a daemon owns that marker.
+- The relay is an attended session directory: MASTER writes `request-NNNN.json` and blocks for `reply-NNNN.json`. It raises `stale relay reply` if a reply from a previous run is still present, so clear the directory before reusing it. Do not delete `.session`; a daemon owns that marker.
 - The agent runtime's own credential is **not** reusable here. `OH_LLM_API_KEY_REFRESH_URL` (`https://app.all-hands.dev/api/keys/llm/managed/current`) returns 401 to a sandbox shell even with its own `X-Session-API-Key` header. That is the authentication boundary working; do not route around it. Give MASTER a key that belongs to the tool.
 - The three-model council and the perceptual critique need three *distinct* models. One provider satisfies `fix` and nothing else.
 - Perceptual coverage follows convention, not configuration: markup, styles, images and media by extension; a script when something serves it (an asset or frontend directory, or a directory holding an `index.html`); and for Rails, the app's front-door system test plus any system test named after a changed `app/views/<controller>/`. Nothing else needs naming.
 
-- `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage — `check` already measured it.
+- `bin/master check` needs no model. On a clean tree `fix` has nothing to repair, so an `INCONCLUSIVE` gate costs no coverage; `check` already measured it.
 - `fix` is aggressive by budget, not by permission: 64 passes, 16 files per write scope, 160 agent steps, and a bare `fix` owns every tree as its own mission. `MASTER_FIX_MAX_PASSES` raises the pass budget further. A larger budget can find more work; it cannot admit more evidence, so PRESERVE_FIRST and the verification rules are untouched.
 - The default roster is a working set:
- `core` (Architect, Security, Skeptic) plus the task's domain seats plus `Council::BENCH`, thirteen seats that between them cover prose, type, colour, data, interaction, access, information, systems and the three producers. Nineteen seats for an ordinary task. `MASTER_COUNCIL_BENCH=all` seats all 61 researched sources instead. The producers sit in the bench — J Dilla Theorist (timing), Flying Lotus Production Lens (layering), Madlib Production Lens (reuse) — so they are seated whatever the task is. Their charges are not music-only: reuse, layering and timing are the same questions as ONE_OWNER, z-order and latency. Theo de Raadt sits in the same group with the bluntest charge of all: say whether the thing was verified or only compiled.
+  `core` (Architect, Security, Skeptic) plus the task's domain seats plus `Council::BENCH`, thirteen seats that between them cover prose, type, colour, data, interaction, access, information, systems and the three producers. Nineteen seats for an ordinary task. `MASTER_COUNCIL_BENCH=all` seats all 81 researched sources instead. The producers sit in the bench (J Dilla Theorist, timing; Flying Lotus Production Lens, layering; Madlib Production Lens, reuse), so they are seated whatever the task is. Their charges are not music-only: reuse, layering and timing are the same questions as ONE_OWNER, z-order and latency. Theo de Raadt sits in the same group with the bluntest charge of all: say whether the thing was verified or only compiled.
 - One seat per source, not per author: a co-author whose charge is verbatim identical to the lead author's joins that seat (`A Pattern Language`, `Saltzer & Schroeder`, `Lieberherr & Holland`). Four seats fewer, no duty lost.
 - A researched seat needs two fields and a test enforces both: an `https` `source` and a `prompt` charge. Adding a seat is a YAML entry; adding a *registered* seat (one with its own voice) is an entry in `council_personas.yml` and a matching voice, or `council.rb` raises `council persona and voice registry mismatch` at load.
 
@@ -367,7 +367,7 @@ Facts worth knowing before spending an afternoon on this:
 
 ## Building the pinned toolchain in a fresh sandbox
 
-`script/bootstrap-toolchain` owns every pin — libyaml 0.2.5, LibreSSL 4.4.1, Ruby 3.4.13 (shared with `script/bootstrap-ruby`, whose stdlib restore runs against this script's prefix), highway 1.4.0, libvips 8.19.0, the gems, and the pip tools — and builds them idempotently into `~/.toolchain`, verifying each tarball's SHA-256 before configure. The pins have no second copy in these notes. Run it before anything else; it ends by printing the PATH, LD_LIBRARY_PATH and PKG_CONFIG_PATH exports and by proving the TLS library and the vips binding itself.
+`script/bootstrap-toolchain` owns every pin: libyaml 0.2.5, LibreSSL 4.4.1, Ruby 3.4.13 (shared with `script/bootstrap-ruby`, whose stdlib restore runs against this script's prefix), highway 1.4.0, libvips 8.19.0, the gems, and the pip tools. It builds them idempotently into `~/.toolchain`, verifying each tarball's SHA-256 before configure. The pins have no second copy in these notes. Run it before anything else; it ends by printing the PATH, LD_LIBRARY_PATH and PKG_CONFIG_PATH exports and by proving the TLS library and the vips binding itself.
 
 Verify the loaded TLS library, never the extension name (LIBRESSL_FIRST):
 
@@ -381,14 +381,14 @@ Traps the script cannot fix for you:
 
 - `script/bootstrap-toolchain`, `script/bootstrap-ruby` and `script/run-suite` are themselves Ruby, so a Ruby-less image cannot start the pinned build: supply a launcher Ruby and rerun. The same lane also lacked zlib headers, so the pinned Ruby builds without the zlib extension and every `gem install` dies on `cannot load such file -- zlib`; build zlib and that extension before installing gems. Without pkg-config and glib headers the libvips stage cannot configure, so the `ruby-vips` tests stay red. Measured 2026-12-18 on a hosted lane as uid 10001: ruby 3.3.8 on LibreSSL 4.4.1, `rake test` 1203 runs with 6 failures and 7 errors, all from the missing zsh, ksh and libvips.
 - An interrupted `make -j` or `ninja` leaves corrupt `.deps` state: `make clean` before rerunning, or the rebuild dies on `mv: cannot stat '*.loT'`.
-- A launcher Ruby built without the openssl extension stops `MASTER/bin/master check` at `require "openssl"` before it measures anything. Build the pinned Ruby's `ext/zlib` and `ext/openssl` against a LibreSSL that was configured with shared libraries — its static archives lack `-fPIC` and fail to link into `openssl.so` with `relocation R_X86_64_PC32 ... can not be used when making a shared object` — and export `LD_LIBRARY_PATH` to that `lib/` at runtime. Measured 2026-12-18: LibreSSL 4.4.1, Ruby 3.3.8, `zlib` 3.1.1 and `openssl` from the same source tree.
-- Debian meson installs libraries under `lib/x86_64-linux-gnu/`, so the runtime path is `LD_LIBRARY_PATH=$HOME/.toolchain/libvips-8.19.0/lib/x86_64-linux-gnu`. ruby-vips's ffi also probes the soname `vips.so.42`, which the script satisfies with a copy next to the real library — sandbox lanes that refuse symlinks refuse them here too.
+- A launcher Ruby built without the openssl extension stops `MASTER/bin/master check` at `require "openssl"` before it measures anything. Build the pinned Ruby's `ext/zlib` and `ext/openssl` against a LibreSSL that was configured with shared libraries: its static archives lack `-fPIC` and fail to link into `openssl.so` with `relocation R_X86_64_PC32 ... can not be used when making a shared object`. Export `LD_LIBRARY_PATH` to that `lib/` at runtime. Measured 2026-12-18: LibreSSL 4.4.1, Ruby 3.3.8, `zlib` 3.1.1 and `openssl` from the same source tree.
+- Debian meson installs libraries under `lib/x86_64-linux-gnu/`, so the runtime path is `LD_LIBRARY_PATH=$HOME/.toolchain/libvips-8.19.0/lib/x86_64-linux-gnu`. ruby-vips's ffi also probes the soname `vips.so.42`, which the script satisfies with a copy next to the real library; sandbox lanes that refuse symlinks refuse them here too.
 - `write_to_memory` returns raw pixels, not a file format; the in-memory binding proof is a buffer round-trip (`write_to_buffer(".jpg")` then `new_from_buffer`), which is what the script's verify step runs.
 - This lane's ncurses headers are absent, so zsh cannot build and `TestToolGates#test_read_only_command_inside_root_runs_without_confirm` stays red here. Name such gaps; do not read them as code failures.
 
 ## Single-model council sessions: one frame, replies only
 
-When a critique session's seats all answer from one model (`distinct_models` is 1), the roster is not independent evidence — `mission_context` already logs that its approval cannot close a consequential repair. Record that fact once, then keep the log lean:
+When a critique session's seats all answer from one model (`distinct_models` is 1), the roster is not independent evidence; `mission_context` already logs that its approval cannot close a consequential repair. Record that fact once, then keep the log lean:
 
 - The task frame appears exactly once, not once per seat.
 - Each seat adds only its reply and the area it labels; no re-embedded prompt.
@@ -421,7 +421,7 @@ There is no `MASTER/Gemfile`, so `rake test` runs on whatever Ruby already has. 
 | `nokogiri` | five skips in `test_browser.rb` through `require_parser`, which skips instead of failing. |
 | `sass-embedded` | `tools/rails/layout_harness.rb` cannot compile any app stylesheet, so every layout question dies at setup instead of measuring. |
 
-`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the first four installed the suite is 1,150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17; the fifth is needed by the layout harness, not by `rake test`.
+`rake verify` calls `completed_tests?(allow_skips: false)`, so a skip is a red verify: a missing `nokogiri` stops the run before `boot0`. With the first four installed the suite is 1150 runs, 13,116 assertions, 0 failures, 0 errors, 0 skips, measured 2026-12-17; the fifth is needed by the layout harness, not by `rake test`.
 
 ### A host with no Ruby at all
 
@@ -438,7 +438,7 @@ $ ruby -v
 ruby 3.3.14 (2026-11-19 revision f4c37f481b) [x86_64-linux-gnu]
 ```
 
-`rake test` then reports 1,206 runs, 0 failures, 0 errors, 0 skips, measured
+`rake test` then reports 1206 runs, 0 failures, 0 errors, 0 skips, measured
 2026-12-18 under both 3.3.14 and 3.4.13. The assertion count follows what the host
 provides: 14,797 on the pinned-lane tools alone, 14,848 once ferrum, vips and
 sass-embedded are all present. Three attributions were proved by removing the
@@ -451,7 +451,7 @@ pinned lane cannot, because a packaged shell needs no ncurses build. The pinned
 build stays the reproducible lane; this list is the shortest path to a green
 suite on a disposable host.
 
-The apt Ruby is enough for `rake test` and not for the contracts: `RAILS/.rubocop.yml`
+The apt Ruby is enough for `rake test` but not for the contracts: `RAILS/.rubocop.yml`
 targets Ruby 3.4 and `rails_stack_contract_test.rb` refuses a runner older than
 its target, which is why the pin moved to 3.4.13. Under a user-space 3.4.13 the
 same 145 contract files run 722 tests with 0 red and no inconclusive, measured
@@ -485,7 +485,7 @@ asset is `.tar.zst`. Setting `MASTER_MODEL` is what keeps the download to one
 model: without it, `--auto` configures the whole memory profile, which plans
 about 8.4 GB of weights for the lead, vision and two council models.
 
-The context setting is not optional. The daemon serves a 4,096 token window by
+The context setting is not optional. The daemon serves a 4096 token window by
 default, MASTER's repair prompt is longer, and `/fix` then stops with a 400 whose
 own words say the prompt exceeds the context. `models verify` also reports
 INCONCLUSIVE until three distinct council models and a vision model are
