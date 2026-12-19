@@ -828,9 +828,40 @@ module Master
       @private_session = true
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
+      council_reply = council_critique_of(outcome.reply, line) if council_available?
       @io.puts(outcome.reply)
+      @io.puts(council_reply) if council_reply
       @voice&.speak(outcome.reply)
       finish(outcome)
+    end
+
+    def council_available?
+      @conversation&.respond_to?(:instance_variable_get) &&
+        @conversation.instance_variable_get(:@council).is_a?(Hash) &&
+        !@conversation.instance_variable_get(:@council).empty?
+    rescue
+      false
+    end
+
+    def council_critique_of(reply, task)
+      council = @conversation.instance_variable_get(:@council)
+      require_relative "council"
+      constitution = Constitution.load
+      members = council.to_h do |role, model|
+        prompt = "CRITIQUE\n\nTask: #{task}\n\nAgent reply:\n#{reply}\n\nReview for correctness, safety and completeness. Reply with exactly: ACCEPT or REJECT followed by a one-line reason."
+        [role, { system: constitution.reviewer_prompt(role), history: [{ role: :user, text: prompt }], tools: [] }]
+      end
+      observations = Council.observe(members, parallel: true) do |role, model|
+        request = members[role]
+        model.chat(**request)
+      end
+      critiques = observations.to_h do |role, observation|
+        [role, observation[:text]]
+      end
+      "council0: " + critiques.values.map { |c| c[0, 100] }.join(" | ")
+    rescue => e
+      Log.out("council", "reply critique unavailable: #{e.class}", io: @io)
+      nil
     end
 
     # Public compute is intentionally tool-free. Do not disclose explicit local

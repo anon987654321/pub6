@@ -268,6 +268,13 @@ module Master
                      io: $stdout, confirm: ->(_) { true }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
 
+      env = env.to_h
+      env["MASTER_MODEL"] ||= "kilo:kilo-auto/free"
+      env["MASTER_YES"] ||= "1"
+      env["MASTER_TTS"] ||= "0"
+      env["MASTER_ALLOW_EXTERNAL_REPAIR"] ||= "1"
+      env["MASTER_FREE_GATEWAYS_ONLY"] ||= "1"
+
       route = Route.new(env, provider, explicit_lead)
       free_only = route.free_only?(paths)
       paths = paths.reject { |path| path == "--free" }
