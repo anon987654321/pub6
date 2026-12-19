@@ -56,4 +56,23 @@ class AppSuiteReceiptTest < Minitest::Test
     assert_includes out, "amber/test/one_test.rb went green"
     assert_includes out, "amber/test/two_test.rb went green"
   end
+
+  def test_runner_enforces_a_command_timeout
+    suite = Operator::AppSuite.new(apps: ["amber"], timeout: 0.1)
+
+    assert_raises(Shared::Subprocess::TimeoutError) do
+      suite.send(:rails_command, {}, __dir__, "-e", "sleep 10")
+    end
+  end
+
+  def test_only_a_missing_dartsass_task_skips_the_build
+    suite = Operator::AppSuite.new(apps: ["amber"])
+
+    def suite.rails_command(*) = ["Unrecognized command \"dartsass:build\"", "", STATUS.new(1)]
+    assert_nil suite.send(:capture, {}, __dir__, "bin/rails", "dartsass:build")
+
+    def suite.rails_command(*) = ["", "No such file or directory: application.scss", STATUS.new(1)]
+    error = assert_raises(RuntimeError) { suite.send(:capture, {}, __dir__, "bin/rails", "dartsass:build") }
+    assert_includes error.message, "application.scss"
+  end
 end

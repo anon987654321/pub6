@@ -33,9 +33,9 @@
 
 require "fileutils"
 require "json"
-require "open3"
 require "optparse"
 require "yaml"
+require_relative "../__shared/lib/shared/subprocess"
 
 module Operator
   class AppSuite
@@ -48,10 +48,11 @@ module Operator
 
     Suite = Struct.new(:app, :status, :receipt, :red_files, :output)
 
-    def initialize(apps:, json_path: nil, io: $stdout)
+    def initialize(apps:, json_path: nil, io: $stdout, timeout: TIMEOUT)
       @apps = apps
       @json_path = json_path
       @io = io
+      @timeout = timeout
     end
 
     def run
@@ -117,23 +118,29 @@ module Operator
       # that tells the reader nothing.
       capture(env, dir, "bin/rails", "db:schema:load") if File.exist?(File.join(dir, "db/schema.rb"))
       capture(env, dir, "bin/rails", "dartsass:build")
-      stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "bin/rails", "test", chdir: dir)
+      stdout, stderr, status = rails_command(env, dir, "bin/rails", "test")
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
       [stdout + stderr, elapsed, status]
     end
 
     def capture(env, dir, *command)
-      stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, *command, chdir: dir)
+      stdout, stderr, status = rails_command(env, dir, *command)
       return if status.success?
 
       # The dart build is best-effort: an app without the task still tests.
       # The complaint can land on either stream, so both are searched.
-      if command.last == "dartsass:build"
-        combined = stdout + stderr
-        return if ["No such", "Unrecognized", "unknown task"].any? { |marker| combined.include?(marker) }
-      end
+      output = stdout + stderr
+      return if command.last == "dartsass:build" && missing_dartsass_task?(output)
 
-      raise "#{command.join(' ')} exited #{status.exitstatus}: #{stderr[0, 200]}"
+      raise "#{command.join(' ')} exited #{status.exitstatus}: #{output[0, 200]}"
+    end
+
+    def rails_command(env, dir, *args)
+      Shared::Subprocess.capture3(RbConfig.ruby, *args, env: env, chdir: dir, timeout: @timeout)
+    end
+
+    def missing_dartsass_task?(output)
+      output.match?(/(?:unrecognized command|unknown task|don't know how to build task|no such task)\s+['"`]?dartsass:build\b/i)
     end
 
     # Minitest prints each failure as `Class#test` either with a bracketed
