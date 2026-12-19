@@ -1,6 +1,6 @@
 <%# Render only server-validated owned wardrobe garments. The particle canvas stays put. %>
 <div id="amber-stylist-look" class="amber_stylist_look" hidden
-     <% if garments.any? { |garment| garment.photo.present? } %>data-mannequin-target="recommendation"<% end %>>
+     <% if answer.present? %>data-mannequin-target="recommendation" data-answer="<%= answer %>"<% end %>>
   <% garments.each do |garment| %>
     <% next unless garment.photo.present? %>
     <div class="amber_mannequin_garment amber_mannequin_garment--<%= garment.zone %>">

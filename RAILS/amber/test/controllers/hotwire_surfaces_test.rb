@@ -3,6 +3,18 @@
 require "test_helper"
 
 class HotwireSurfacesTest < ActionDispatch::IntegrationTest
+  test "the message composer requires permission before sharing wardrobe details" do
+    post invite_master_messages_path
+    message = { recipient_id: User.master_bot.id, body: "/style Dinner tonight" }
+    assert_no_difference("Message.count") do
+      post messages_path, params: { message: }
+      assert_response :unprocessable_entity
+    end
+    assert_enqueued_with(job: MasterMessageReplyJob) do
+      post messages_path, params: { message:, wardrobe_consent: "1" }
+    end
+  end
+
   setup do
     @user = User.strict_loading(false).create!(email_address: "hotwire@example.com", password: "password")
     @other = User.strict_loading(false).create!(email_address: "other@example.com", password: "password")

@@ -74,8 +74,16 @@ module Amber
     end
 
     def stylist_recommendation(user)
-      user.recommendations.active.where(kind: :outfit, outfit_id: nil, item_id: nil)
-          .recent.limit(40).find { |row| row.metadata.to_h["source"] == "master_stylist" }
+      return if user.guest?
+      bot = User.find_by(email_address: "master@amber.local", bot: true)
+      return unless bot
+
+      latest = user.sent_messages.where(recipient: bot).where("LOWER(body) LIKE ?", "/style %").maximum(:id)
+      return unless latest
+
+      user.recommendations.active.where(kind: :outfit, outfit_id: nil, item_id: nil).recent.limit(40).find do |row|
+        row.metadata.to_h["source"] == "master_stylist" && row.metadata["request_id"] == latest
+      end
     end
 
     def stylist_garments(user, recommendation)

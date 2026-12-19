@@ -13,9 +13,6 @@
 </header>
 
 <section class="form_wrap" aria-label="<%= t("messages.composer") %>">
-  <% if @partner&.master_bot? %>
-    <p><%= t("home.mannequin.style_consent") %></p>
-  <% end %>
   <%= render "messages/form", message: @message, recipients: @recipients, with: @partner&.id %>
 </section>
 

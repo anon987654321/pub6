@@ -19,7 +19,7 @@ class MasterMessageReplyJob < ApplicationJob
       **stylist_options(candidates)
     )
     if reply.blank?
-      publish_stylist(message.sender, I18n.t("home.mannequin.unavailable"), nil) if candidates && latest_style_request?(message)
+      publish_stylist(message, I18n.t("home.mannequin.unavailable"), nil) if candidates && latest_style_request?(message)
       return
     end
 
@@ -35,7 +35,10 @@ class MasterMessageReplyJob < ApplicationJob
     return master.sent_messages.create!(recipient: message.sender, body: reply) if candidates.nil?
 
     answer, ids = stylist_selection(reply, candidates, message.sender)
-    return if answer.blank?
+    if answer.blank?
+      answer = I18n.t("home.mannequin.unavailable")
+      ids = []
+    end
 
     master.sent_messages.create!(recipient: message.sender, body: answer)
     # A later question wins even if this provider response arrives out of order.
@@ -47,7 +50,7 @@ class MasterMessageReplyJob < ApplicationJob
         metadata: { "source" => "master_stylist", "request_id" => message.id, "item_ids" => ids }
       )
     end
-    publish_stylist(message.sender, answer, recommendation)
+    publish_stylist(message, answer, recommendation)
   end
 
   def latest_style_request?(message)
@@ -91,14 +94,16 @@ class MasterMessageReplyJob < ApplicationJob
     [ answer, (ids - owned).empty? ? ids : [] ]
   end
 
-  def publish_stylist(user, answer, recommendation)
-    Turbo::StreamsChannel.broadcast_update_to("amber:stylist:#{user.id}", target: "amber-stylist-answer", html: ERB::Util.html_escape(answer))
-    if recommendation
-      Turbo::StreamsChannel.broadcast_replace_to(
-        "amber:stylist:#{user.id}", target: "amber-stylist-look", partial: "home/stylist_look",
-        locals: { garments: Amber::HomeLooks.stylist_garments(user, recommendation) }
-      )
-    end
+  def publish_stylist(message, answer, recommendation)
+    user = message.sender
+    garments = Amber::HomeLooks.stylist_garments(user, recommendation)
+    return unless latest_style_request?(message)
+
+    # One replacement keeps the reply and its preview together, even without photos.
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "amber:stylist:#{user.id}", target: "amber-stylist-look", partial: "home/stylist_look",
+      locals: { garments:, answer: }
+    )
   rescue StandardError => error
     Rails.logger.warn("amber stylist delivery: #{error.class}")
   end

@@ -71,17 +71,21 @@ function mannequinPoints() {
   return points
 }
 
-function drawStipple(ctx, points, width, height, pixel, phase, dressed) {
+function drawStipple(ctx, points, width, height, pixel, phase, dressed, gaze, responding) {
   const scale = Math.min(width / 1.02, height / 1.96)
   const yaw = .035 * Math.sin(phase * .45), c = Math.cos(yaw), s = Math.sin(yaw)
-  const breath = .009 * Math.sin(phase * .8)
+  const breath = (responding ? .025 : .012) * Math.sin(phase * (responding ? 3 : .8))
   ctx.clearRect(0, 0, width, height)
   for (const p of points) {
     // A sleeve or a trouser leg stands in for the limb inside it.
     if (dressed[p.part]) continue
     // MASTER's coherent compression wave; no frame-random displacement.
     const wave = .002 * Math.sin(phase * .8) * Math.sin(4 * p.x + 6 * p.y + 2 * p.z - 1.7 * phase)
-    const x = p.x * (1 + breath) + .5 * wave, y = p.y + .8 * wave, z = p.z + .3 * wave
+    const chest = Math.max(0, 1 - Math.abs(p.y + .39) * 4)
+    const turn = gaze * Math.min(1, Math.max(0, (-p.y - .61) * 12))
+    const x = p.x * (1 + chest * breath) * Math.cos(turn) + p.z * Math.sin(turn) + .5 * wave
+    const y = p.y + .8 * wave
+    const z = p.z * Math.cos(turn) - p.x * Math.sin(turn) + .3 * wave
     const depth = z * c - x * s, perspective = 1 / (1 - depth * .25)
     const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) + .5))
     ctx.globalAlpha = Math.max(.18, Math.min(.94, .57 + depth * 3.2))
@@ -92,7 +96,7 @@ function drawStipple(ctx, points, width, height, pixel, phase, dressed) {
 }
 
 export default class extends Controller {
-  static targets = ["canvas", "toggle", "carousel", "recommendation", "caption"]
+  static targets = ["canvas", "toggle", "carousel", "recommendation", "caption", "answer", "voice", "question", "notice", "read"]
   static values = { pause: String, resume: String }
 
   connect() {
@@ -101,6 +105,21 @@ export default class extends Controller {
     this.points = mannequinPoints()
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.paused = false
+    this.hold = false
+    this.nextLook = performance.now() + 5000
+    this.gaze = this.aim = 0
+    this.track = event => {
+      const box = this.canvasTarget.getBoundingClientRect()
+      this.aim = event.type === "pointerleave" || event.pointerType === "touch" ? 0 :
+        Math.max(-.45, Math.min(.45, (event.clientX - box.left) / box.width - .5))
+    }
+    this.element.addEventListener("pointermove", this.track)
+    this.element.addEventListener("pointerleave", this.track)
+    this.Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (this.hasVoiceTarget) {
+      this.voiceTarget.hidden = !this.Recognition?.available || !("processLocally" in this.Recognition.prototype)
+      this.readTarget.hidden = !window.speechSynthesis || !this.answerTarget.textContent.trim()
+    }
     this.visible = false
     this.phase = 0
     this.element.hidden = false
@@ -112,8 +131,9 @@ export default class extends Controller {
     })
     this.intersection.observe(this.element)
     this.sync = this.sync.bind(this)
-    this.focus = () => { this.paused = true; this.sync() }
+    this.focus = () => { this.hold = true; this.sync() }
     this.carouselTarget.addEventListener("focusin", this.focus)
+    this.carouselTarget.addEventListener("pointerdown", this.focus)
     this.motion.addEventListener("change", this.sync)
     document.addEventListener("visibilitychange", this.sync)
     // Swiper marks the outfit she wears with a class; the caption follows it.
@@ -125,25 +145,32 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.stopVoice()
+    this.element.removeEventListener("pointermove", this.track)
+    this.element.removeEventListener("pointerleave", this.track)
+    if (this.hasCarouselTarget) this.carouselTarget.removeEventListener("pointerdown", this.focus)
     clearTimeout(this.timer)
     this.resize?.disconnect()
+    this.motionActive = false
     this.intersection?.disconnect()
     this.worn?.disconnect()
     this.motion?.removeEventListener("change", this.sync)
+    this.motion = null
     document.removeEventListener("visibilitychange", this.sync)
     if (this.hasCarouselTarget) this.carouselTarget.removeEventListener("focusin", this.focus)
-    this.swiper?.autoplay?.stop()
   }
 
   toggle() {
     this.paused = !this.paused
+    if (!this.paused) this.hold = false
+    this.nextLook = performance.now() + 5000
     this.sync()
   }
 
   get swiper() { return this.hasCarouselTarget ? this.carouselTarget.swiper : null }
 
   recommendationTargetConnected() {
-    if (this.motion) this.showRecommendation()
+    if (this.motion && this.element.isConnected) this.showRecommendation()
   }
 
   recommendationTargetDisconnected() {
@@ -152,8 +179,95 @@ export default class extends Controller {
     this.swiper?.update()
   }
 
+  asking() {
+    this.stopVoice()
+    this.focus()
+  }
+
+  get language() { return document.documentElement.lang.startsWith("nb") ? "nb-NO" : "en-US" }
+
+  stopVoice() {
+    this.voiceEpoch = (this.voiceEpoch || 0) + 1
+    this.recognition?.abort()
+    this.recognition = null
+    if (this.utterance) window.speechSynthesis.cancel()
+    this.utterance = null
+    if (this.hasVoiceTarget) this.voiceTarget.setAttribute("aria-pressed", "false")
+    if (this.hasReadTarget) this.readTarget.setAttribute("aria-pressed", "false")
+  }
+
+  async dictate() {
+    const active = this.voiceTarget.getAttribute("aria-pressed") === "true"
+    this.stopVoice()
+    if (active) return
+    this.focus()
+    const epoch = this.voiceEpoch
+    this.noticeTarget.textContent = ""
+    this.voiceTarget.setAttribute("aria-pressed", "true")
+    try {
+      const pack = { langs: [this.language], processLocally: true }
+      const available = await this.Recognition.available(pack)
+      if (epoch !== this.voiceEpoch) return
+      if (available !== "available") throw new Error("Local speech pack unavailable")
+      const input = this.recognition = new this.Recognition()
+      input.lang = this.language
+      input.processLocally = true
+      if (!input.processLocally) throw new Error("Local recognition unavailable")
+      input.onresult = event => {
+        if (epoch !== this.voiceEpoch) return
+        const field = this.questionTarget
+        const draft = [field.value.trim(), event.results[0][0].transcript].filter(Boolean).join(" ")
+        if (field.maxLength > 0 && draft.length > field.maxLength) {
+          this.noticeTarget.textContent = this.noticeTarget.dataset.limit
+          return
+        }
+        field.value = draft
+        field.focus()
+      }
+      input.onerror = () => {
+        if (epoch === this.voiceEpoch) this.noticeTarget.textContent = this.noticeTarget.dataset.unavailable
+      }
+      input.onend = () => { if (epoch === this.voiceEpoch) this.stopVoice() }
+      input.start()
+    } catch {
+      if (epoch !== this.voiceEpoch) return
+      this.stopVoice()
+      this.noticeTarget.textContent = this.noticeTarget.dataset.unavailable
+    }
+  }
+
+  speak() {
+    const active = this.utterance
+    this.stopVoice()
+    if (active) return
+    const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith(this.language.slice(0, 2)))
+    if (!voice) {
+      this.noticeTarget.textContent = this.noticeTarget.dataset.unavailable
+      return
+    }
+    this.noticeTarget.textContent = ""
+    const line = this.utterance = new SpeechSynthesisUtterance(this.answerTarget.textContent)
+    line.voice = voice
+    line.lang = voice.lang
+    line.onend = line.onerror = () => {
+      if (this.utterance !== line) return
+      this.utterance = null
+      this.readTarget.setAttribute("aria-pressed", "false")
+    }
+    this.readTarget.setAttribute("aria-pressed", "true")
+    speechSynthesis.speak(line)
+  }
+
   showRecommendation() {
-    this.paused = true
+    this.stopVoice()
+    this.hold = true
+    const look = this.recommendationTarget
+    if (this.hasAnswerTarget) {
+      const empty = !look.querySelector("img")
+      this.answerTarget.textContent = look.dataset.answer
+      this.noticeTarget.textContent = empty ? this.answerTarget.dataset.empty : ""
+      this.readTarget.hidden = !window.speechSynthesis
+    }
     this.carouselTarget.hidden = true
     this.recommendationTarget.hidden = false
     this.describe()
@@ -180,9 +294,14 @@ export default class extends Controller {
   next() { this.step(1) }
 
   step(direction) {
-    this.paused = true
+    this.hold = true
     if (this.hasRecommendationTarget && !this.recommendationTarget.hidden) {
       this.recommendationTarget.hidden = true
+      if (this.hasAnswerTarget) {
+        this.stopVoice()
+        this.answerTarget.textContent = this.noticeTarget.textContent = ""
+        this.readTarget.hidden = true
+      }
       this.carouselTarget.hidden = false
       this.swiper?.update()
     }
@@ -197,19 +316,26 @@ export default class extends Controller {
     const still = this.motion.matches
     this.toggleTarget.hidden = still
     this.toggleTarget.textContent = this.paused ? this.resumeValue : this.pauseValue
+    if (document.hidden) this.stopVoice()
+    if (still || this.paused) this.gaze = this.aim = 0
     if (still) this.phase = 0
     this.draw()
     const running = !still && !this.paused && this.visible && !document.hidden
     if (this.swiper) {
-      this.swiper.params.speed = still ? 0 : 800
-      if (!running) this.swiper.autoplay?.stop()
+      // CSS fades the slides. The fixed wrapper never emits transitionend.
+      this.swiper.params.speed = 0
+      if (!running) this.nextLook = performance.now() + 5000
     }
     if (running) this.tick()
   }
 
   tick() {
     this.timer = setTimeout(() => {
-      if (!this.carouselTarget.hidden && this.swiper && !this.swiper.autoplay?.running) this.swiper.autoplay?.start()
+      if (!this.hold && !this.carouselTarget.hidden && this.swiper && performance.now() >= this.nextLook) {
+        this.swiper.slideNext(0)
+        this.nextLook = performance.now() + 5000
+      }
+      this.gaze += (this.aim - this.gaze) * .3
       this.phase += .083
       this.draw()
       this.tick()
@@ -227,6 +353,6 @@ export default class extends Controller {
       canvas.height = height
     }
     this.ctx.fillStyle = getComputedStyle(canvas).color
-    drawStipple(this.ctx, this.points, width, height, pixel, this.phase, this.dressed || {})
+    drawStipple(this.ctx, this.points, width, height, pixel, this.phase, this.dressed || {}, this.gaze, this.recognition || this.utterance)
   }
 }

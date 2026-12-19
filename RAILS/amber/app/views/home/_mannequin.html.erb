@@ -8,7 +8,7 @@
   <div class="amber_mannequin_stage">
     <canvas aria-hidden="true" data-mannequin-target="canvas"></canvas>
     <div class="swiper amber_mannequin_carousel" data-controller="carousel"
-         data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, speed: 800, rewind: true, autoplay: { enabled: false, delay: 5000, disableOnInteraction: false }, mousewheel: false, touchStartPreventDefault: false }.to_json %>'
+         data-carousel-options-value='<%= { cssMode: false, slidesPerView: 1, speed: 0, rewind: true, mousewheel: false, touchStartPreventDefault: false }.to_json %>'
          data-mannequin-target="carousel">
       <div class="swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("home.looks.carousel") %>">
         <% looks.each do |look| %>
@@ -28,7 +28,8 @@
       </div>
     </div>
     <% if authenticated? %>
-      <%= render "home/stylist_look", garments: Amber::HomeLooks.stylist_garments(Current.user, @stylist_recommendation) %>
+      <%= render "home/stylist_look", garments: Amber::HomeLooks.stylist_garments(Current.user, @stylist_recommendation),
+                 answer: @stylist_recommendation&.reason %>
     <% end %>
   </div>
   <%# The name says it in black, the garments explain it in grey; the arrows
@@ -50,11 +51,14 @@
         data: { mannequin_target: "toggle", action: "mannequin#toggle" } %>
   <% if authenticated? %>
     <div class="amber_stylist">
-      <p id="amber-stylist-answer" aria-live="polite"><%= @stylist_recommendation&.reason %></p>
-      <%= form_with url: stylist_messages_path, method: :post do %>
+      <p id="amber-stylist-answer" aria-live="polite" data-mannequin-target="answer" data-empty="<%= t("home.mannequin.no_preview") %>"><%= @stylist_recommendation&.reason %></p>
+      <%= form_with url: stylist_messages_path, method: :post, data: { action: "submit->mannequin#asking" } do %>
         <%= label_tag :question, t("home.mannequin.ask"), class: "visually_hidden" %>
-        <%= text_area_tag :question, nil, rows: 2, maxlength: 1993, required: true,
+        <%= text_area_tag :question, nil, data: { mannequin_target: "question" }, rows: 2, maxlength: 1993, required: true,
               placeholder: t("home.mannequin.ask") %>
+        <button type="button" hidden data-mannequin-target="voice" data-action="mannequin#dictate" aria-pressed="false"><%= t("home.mannequin.voice") %></button>
+        <button type="button" hidden data-mannequin-target="read" data-action="mannequin#speak" aria-pressed="false"><%= t("home.mannequin.read") %></button>
+        <span role="status" data-mannequin-target="notice" data-limit="<%= t("home.mannequin.limit") %>" data-unavailable="<%= t("home.mannequin.voice_unavailable") %>"></span>
         <div>
           <%= check_box_tag :wardrobe_consent, "1", false, required: true %>
           <%= label_tag :wardrobe_consent, t("home.mannequin.share_wardrobe") %>

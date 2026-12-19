@@ -107,6 +107,7 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
     fake.define_singleton_method(:reply) { |**| "Try this.\nAMBER_ITEMS: #{dress.id}" }
     Shared::MasterMessenger.stub(:new, fake) do
       message = owner.sent_messages.create!(recipient: master, body: "/style Another option?")
+      assert_nil Amber::HomeLooks.stylist_recommendation(owner)
       assert_no_difference -> { owner.recommendations.count } do
         MasterMessageReplyJob.new.perform(message.id)
       end

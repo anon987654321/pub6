@@ -34,12 +34,19 @@ class MessagesController < ApplicationController
   def create
     @message = Current.user.sent_messages.build(message_params)
     @message.recipient = resolve_recipient(@message.recipient_id)
-    if @message.recipient && @message.save
+    style = @message.recipient&.master_bot? && @message.body.to_s.match?(/\A\/style +\S/i)
+    if style && (Current.user.guest? || params[:wardrobe_consent] != "1")
+      @message.errors.add(:body, t("home.mannequin.invalid_question"))
+    end
+    if @message.errors.empty? && @message.recipient && @message.save
       # The recipient's inbox row comes back with its unread dot if they have
       # written since the viewer last opened the inbox.
       @unread_from = Current.user.received_messages.unread.where(sender: @message.recipient).distinct.pluck(:sender_id)
       respond_to do |format|
-        format.turbo_stream { render from_widget? ? :create_widget : :create }
+        format.turbo_stream do
+          load_recipients unless from_widget?
+          render from_widget? ? :create_widget : :create
+        end
         format.html { redirect_to messages_path(with: params[:with].presence), notice: t("flash.message_sent") }
       end
     else
@@ -154,10 +161,14 @@ class MessagesController < ApplicationController
     load_counts
   end
 
-  def load_counts
-    @unread_count = Current.user.received_messages.unread.count
+  def load_recipients
     @recipients = Current.user.messageable_users.to_a
     @recipients << master if master && master_invited?
+  end
+
+  def load_counts
+    @unread_count = Current.user.received_messages.unread.count
+    load_recipients
   end
 
   def load_inbox
@@ -166,7 +177,6 @@ class MessagesController < ApplicationController
              .includes(sender: :profile, recipient: :profile).recent
     )
     @unread_count = Current.user.received_messages.unread.count
-    @recipients = Current.user.messageable_users.to_a
-    @recipients << master if master && master_invited?
+    load_recipients
   end
 end

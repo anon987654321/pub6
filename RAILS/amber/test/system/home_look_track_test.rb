@@ -5,6 +5,20 @@ require "application_system_test_case"
 # A home look's track is a focusable scroll group. It steps one slide at a
 # time from the arrow keys and from the previous/next buttons under it.
 class HomeLookTrackTest < ApplicationSystemTestCase
+  test "the mannequin advances twice unaided and keeps breathing after a manual choice" do
+    visit root_path
+    stage = ".amber_mannequin_carousel"
+    assert_selector "#{stage} .swiper-slide-active"
+    assert_no_selector "#{stage} .swiper-slide-active:nth-child(1)", wait: 8
+    assert_selector "#{stage} .swiper-slide-active:nth-child(3)", wait: 8
+    execute_script("arguments[0].click()", find(".amber_mannequin_controls button:last-child"))
+    assert_selector "#{stage} .swiper-slide-active:nth-child(4)"
+    frame = "document.querySelector('.amber_mannequin canvas').toDataURL()"
+    first = page.evaluate_script(frame)
+    assert wait_until { page.evaluate_script(frame) != first }, "selecting clothes froze the figure"
+    assert_selector "#{stage} .swiper-slide-active:nth-child(4)"
+  end
+
   test "the first outfit starts above the cookie banner on the initial desktop viewport" do
     current_window.resize_to(1363, 936)
     visit root_path

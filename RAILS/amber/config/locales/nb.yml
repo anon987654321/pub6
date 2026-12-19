@@ -111,6 +111,11 @@ nb:
   home:
     purpose: "Ta bilde av klærne dine, sett sammen antrekk og bruk mer av det du eier."
     mannequin:
+      limit: "Dikteringen overstiger 1 993 tegn. Forkort spørsmålet og prøv igjen."
+      voice: "Dikter"
+      read: "Les høyt"
+      voice_unavailable: "Lokal tale er utilgjengelig. Du kan fortsatt skrive."
+      no_preview: "Ingen forhåndsvisning av antrekk for dette svaret."
       pause: "Sett bevegelse på pause"
       resume: "Fortsett bevegelse"
       ask: "Spør KI-stylisten"
@@ -120,7 +125,7 @@ nb:
       sent: "Spørsmålet er sendt."
       todays_look: "Dagens antrekk"
       unavailable: "Stylisten kunne ikke svare. Prøv igjen."
-      style_consent: "Start meldingen med /style for å dele navn, kategorier og farger på opptil 40 av de nyeste plaggene dine med KI-stylisten."
+      style_consent: "Ved /style deler jeg navn, kategorier og farger på opptil 40 av de nyeste plaggene mine med KI-stylisten."
     new_in: "Nytt"
     looks:
       title: "Fire antrekk fra garderoben"

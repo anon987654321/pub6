@@ -12,4 +12,4 @@
 <% end %>
 <%= turbo_stream.replace "message-form", partial: "messages/form",
                                          locals: { message: Current.user.sent_messages.build(recipient_id: thread_id),
-                                                   recipients: Current.user.messageable_users, with: thread_id } %>
+                                                   recipients: @recipients, with: thread_id } %>

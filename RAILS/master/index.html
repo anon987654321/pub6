@@ -408,7 +408,7 @@ async function openMic() {
       (speech.enabled() ? "" : " No local voice, so replies are shown only."));
     if (connected && ready && !turnBusy && !await speech.listen()) stopMic();
   } catch (error) {
-    if (generation === microphoneGeneration) { stopMic(); note("Microphone unavailable: " + error.message); }
+    if (generation === microphoneGeneration) { stopMic(); note(error.name === "NotFoundError" ? "No microphone detected. You can still type." : "Microphone unavailable: " + error.message); }
   } finally { microphoneBusy = false; }
 }
 cam.addEventListener("click", async () => {

@@ -104,8 +104,8 @@ function particleRenderer(canvas) {
     pixel = Math.min(devicePixelRatio || 1, 2);
     width = Math.max(1, Math.round(box.width * pixel));
     height = Math.max(1, Math.round(box.height * pixel));
-    active().width = width;
-    active().height = height;
+    if (active().width !== width) active().width = width;
+    if (active().height !== height) active().height = height;
     if (last) draw(last);
   }
   function draw(state) {
@@ -144,7 +144,7 @@ function particleRenderer(canvas) {
         Math.floor(height / 2 + y * perspective * scale - dot / 2), dot, dot);
     }
   }
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => requestAnimationFrame(resize));
   observer.observe(active());
   gpuCanvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();

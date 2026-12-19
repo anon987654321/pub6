@@ -18,5 +18,11 @@
     <%= f.label :body %>
     <%= character_counter_field f, :body, max: 2000, rows: 3, placeholder: t("chat.dm_placeholder") %>
   </div>
+  <% if recipients.any?(&:master_bot?) %>
+    <div class="field">
+      <%= check_box_tag :wardrobe_consent, "1", false, id: [ origin, "style-consent" ].compact_blank.join("-") %>
+      <%= label_tag [ origin, "style-consent" ].compact_blank.join("-"), t("home.mannequin.style_consent") %>
+    </div>
+  <% end %>
   <div class="field"><%= f.submit t("actions.send"), class: "button", disabled: recipients.empty? %></div>
 <% end %>

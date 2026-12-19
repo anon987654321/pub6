@@ -112,6 +112,11 @@ en:
   home:
     purpose: "Photograph your clothes, put outfits together, and wear more of what you own."
     mannequin:
+      limit: "Dictation exceeds 1,993 characters. Shorten the question and try again."
+      voice: "Dictate"
+      read: "Read aloud"
+      voice_unavailable: "Local voice unavailable. You can still type."
+      no_preview: "No outfit preview for this reply."
       pause: "Pause motion"
       resume: "Resume motion"
       ask: "Ask the AI stylist"
@@ -121,7 +126,7 @@ en:
       sent: "Question sent."
       todays_look: "Today’s look"
       unavailable: "The stylist could not answer. Please try again."
-      style_consent: "Start your message with /style to share the names, categories and colours of up to 40 recent wardrobe items with the AI stylist."
+      style_consent: "For /style only, share the names, categories and colours of up to 40 recent wardrobe items with the AI stylist."
     new_in: "New in"
     looks:
       title: "Four looks from the wardrobe"
