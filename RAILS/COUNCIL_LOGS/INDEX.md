@@ -20,6 +20,7 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `bsdports_f57b7d07.md` | mission receipt | `f57b7d07` @ `4c0e0ea4`, PASS | bsdports repair mission |
 | `fix_disposition_glm_20261218_full.md` | disposition ledger | pass head `65ceb6f5` | every open finding across all five trees dispositioned or recorded |
 | `llm_ergonomics_glm_20261219.md` | advisory ledger | 2026-12-19 | LLM-ergonomics proposals from three working sessions: lane bootstrap, red-ledger runner, receipt noise, router page; nothing moves a law |
+| `llm_technique_advisory_glm_20261219.md` | advisory ledger | 2026-12-19 | the operator's technique inventory (twelve projects, six papers, twenty capabilities) dispositioned against MASTER: nine present, four gated candidates, nothing adopted wholesale; external citations recorded unverified |
 | `master_face_057c4f7a.md` | mission receipt | `057c4f7a` @ `4c0e0ea4`, PASS | master-face repair mission |
 | `posting_flows_council_20261219004622.md` | council critique | 2026-12-19 | posting flows across amber, brgen, the verticals and bsdports: precedent research plus per-flow dispositions and a priority ranking |
 | `rails_council_critique_20261218.md` | council critique | 2026-12-18 | Grok session over the particle surfaces |
@@ -40,5 +41,3 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
 | `rails_council_critique_glm_9aa7c41e.md` | council critique | `9aa7c41e` | GLM advisory over the `cd3a46e7..9aa7c41e` delta: auth batch and dead-letter dispositions re-verified, one discarded phantom finding recorded on codepoint evidence; seed-copy dashes repaired |
 | `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
-
-claims: RAILS at `606f3d70` by `llm_technique_advisory_glm_20261219` (GLM advisory-landing session for the operator's technique inventory, claimed 2026-12-19)
