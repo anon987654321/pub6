@@ -53,6 +53,30 @@ class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
     assert_match(/domain=\.?brgen\.no/i, app_session.to_s)
   end
 
+  test "identity cookies carry the one session policy" do
+    host! "brgen.no"
+    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    sign_in_cookies = Array(response.headers["set-cookie"]).flat_map { |h| h.split("\n") }
+
+    post "/fingerprint", params: { fingerprint: "a" * 64 }
+    assert_response :no_content
+    fingerprint_cookies = Array(response.headers["set-cookie"]).flat_map { |h| h.split("\n") }
+
+    # Three writers, one shape: the store, the session_id cookie and the
+    # fingerprint marker all read Shared::SessionPolicy.flags.
+    by_name = (sign_in_cookies + fingerprint_cookies).to_h { |c| [c.split("=").first, c] }
+    %w[session_id _app_session browser_fingerprint].each do |name|
+      cookie = by_name[name]
+      assert cookie, "no #{name} cookie was written"
+      attributes = cookie.split("; ", 2).last.to_s
+      assert_match(/httponly/i, attributes)
+      assert_match(/samesite=lax/i, attributes)
+      assert_match(/domain=\.?brgen\.no/i, attributes)
+      # test serves plain http, so the production-only Secure flag stays off
+      refute_match(/secure/i, attributes)
+    end
+  end
+
   test "a sign-in on the apex still holds on a vertical subdomain" do
     host! "brgen.no"
     post session_path, params: { email_address: @user.email_address, password: "password123" }

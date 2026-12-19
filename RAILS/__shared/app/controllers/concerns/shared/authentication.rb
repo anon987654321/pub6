@@ -103,15 +103,14 @@ module Shared
       )
       Current.user = user
 
-      # domain: :all for the same reason as the session cookie (see
-      # shared/config/initializers/session_store.rb): the verticals are
-      # subdomains, and a host-only cookie signed you out on the way to them.
-      # secure: mirrors that initializer — production only, because relayd
-      # terminates TLS and force_ssl is deliberately off, so nothing else
-      # would ever set the flag on this cookie.
+      # The flag shape is Shared::SessionPolicy.flags, the same shape the
+      # session store and the fingerprint marker write: domain: :all, because
+      # the verticals are subdomains and a host-only cookie signed you out on
+      # the way to them; secure mirrors the store, production only, because
+      # relayd terminates TLS and force_ssl is deliberately off, so nothing
+      # else would ever set the flag on this cookie.
       cookies.signed.permanent[:session_id] = {
-        value: Current.session.id, httponly: true, same_site: :lax, domain: :all,
-        secure: Rails.env.production?,
+        value: Current.session.id, **Shared::SessionPolicy.flags,
       }
 
       # A member who enabled TOTP must present a current code on this device

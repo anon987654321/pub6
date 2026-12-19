@@ -15,9 +15,12 @@
 # but does not flag cookies); without it _app_session would replay over plain
 # HTTP. Development and test serve plain http://localhost, where a Secure
 # cookie is dropped and every sign-in silently fails.
+# The flag shape has one owner: Shared::SessionPolicy. The signed session_id
+# cookie and the browser_fingerprint marker write the same shape, and this
+# initializer is where the value is stated. domain: :all and the
+# production-only Secure flag are the two decisions that need the long
+# rationale below; expiry is Session::MAX_AGE and rotation is
+# start_new_session_for / terminate_session, both named in the policy.
 Rails.application.config.session_store :cookie_store,
   key: "_app_session",
-  domain: :all,
-  same_site: :lax,
-  httponly: true,
-  secure: Rails.env.production?
+  **Shared::SessionPolicy.flags
