@@ -187,3 +187,10 @@ Evidence gaps that no source change can close here:
 - MN-291..300 — skin texture, facial smoothing, highlight roll-off, grain scaling, colour casts, contact sheets, duplicate photographs, consent provenance, output replacement and independent visual review need the media pipeline, libvips and human review.
 
 Remaining unreconciled candidates, not confirmed defects: all entries not named above. `/fix` now surveys domain craftsmanship every pass; a candidate becomes a repair only when a measured or audible defect is shown.
+
+### Reconciliation — 2026-12-19, second pass
+
+Receipts at revision `7c3cfec`. Host: Debian 13, Ruby 3.3.14.
+
+- [x] MN-227 — Swing separately for individual instruments. Source `STUDIO/dilla/dilla.rb` (`Groove#swing_delay_s` already reads `swing_by_lane`); acceptance added in `STUDIO/dilla/test/test_dilla_groove_test.rb`: the hat and snare lean by different percentages, an unlisted lane keeps the global swing, and string and symbol lanes agree. Receipt: 8 runs, 25 assertions, 0 failures.
+- [x] MN-249 — Release tails between chords. Source `STUDIO/dilla/lib/analog_synth.rb` (`Envelope#at`); acceptance added in `STUDIO/dilla/test/test_analog_synth_test.rb`: the tail starts at sustain, never rises, ends at the release time and holds silence. Receipt: 9 runs, 44,532 assertions, with the one pre-existing `ffmpeg` error in `test_render_moog_bass_wav` unchanged.

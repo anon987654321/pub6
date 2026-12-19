@@ -326,3 +326,9 @@ Evidence gaps that no source change can close here:
 - MN-211..220 — N+1 queries, fragment cache effectiveness, image variants, layout shift and offline recovery need a running Rails app, database and network traces; this sandbox has neither simplecov nor a database.
 
 Remaining unreconciled candidates, not confirmed defects: all entries not named above. `/fix` now surveys usability and aesthetics every pass; a candidate becomes a repair only when a rendered or measured defect is shown.
+
+### Reconciliation — 2026-12-19, second pass
+
+Receipts at revision `7c3cfec`. Host: Debian 13, Node 24.22.3.
+
+- [x] MN-129 — Accidental double submissions. Source `RAILS/brgen/app/javascript/controllers/form_submit_controller.js`; the guard existed but had no acceptance. New `RAILS/test/form_submit_controller.test.mjs` proves the lock disables the submit button on the next tick, unlock restores it, a valid submit is left to Turbo, and a blank submit is cancelled without leaving the button dead. Receipt: `node --test test/form_submit_controller.test.mjs` — 5 pass, 0 fail.

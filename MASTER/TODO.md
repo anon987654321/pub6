@@ -1473,3 +1473,11 @@ Evidence gaps that no source change can close here:
 - MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
 
 Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-008, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
+
+### Reconciliation — 2026-12-19, second pass
+
+Receipts at revision `7c3cfec`. Host: Debian 13, Ruby 3.3.14. The same six host-tool test files remain red and are not counted.
+
+- [x] MN-071 — Bind receipts to an exact revision. Source `MASTER/lib/master/fix.rb` (`record_verification_scope`). Acceptance: the receipt names the mission HEAD as `revision` and its base tree as `base_tree`, beside the measured file-identity digest, the constitution digest and `reusable: false`. `stable_scope?` still refuses a moved HEAD, so a stale receipt cannot certify new code (MN-076). Receipt: `ruby MASTER/test/test_fix.rb` — 108 runs, 1023 assertions, 0 failures.
+
+Observed owners, no change needed: MN-046, MN-047, MN-076, MN-080, MN-084, as recorded in the first pass.
