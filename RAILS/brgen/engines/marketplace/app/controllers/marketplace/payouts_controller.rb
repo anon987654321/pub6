@@ -12,8 +12,10 @@ module Marketplace
       redirect_to shop_path(@store.slug), notice: t("marketplace.payout_sent")
     rescue Marketplace::Payments::NotConfigured
       redirect_to shop_path(@store.slug), alert: t("marketplace.payout_not_configured")
-    rescue ArgumentError => error
-      redirect_to shop_path(@store.slug), alert: payout_alert(error)
+    rescue Marketplace::PayoutHeldError
+      redirect_to shop_path(@store.slug), alert: t("marketplace.payout_held")
+    rescue ArgumentError
+      redirect_to shop_path(@store.slug), alert: t("marketplace.payout_not_pending")
     # A timeout may have paid; the payout's idempotency key makes a retry safe.
     rescue *CheckoutsController::PAYMENT_ERRORS => error
       Rails.logger.warn("[stripe] payout=#{payout.id}: #{error.class}: #{error.message}")
@@ -30,12 +32,6 @@ module Marketplace
       return if Current.user && @store.owner_id == Current.user.id
 
       redirect_to shop_path(@store.slug), alert: t("marketplace.store_not_allowed")
-    end
-
-    def payout_alert(error)
-      return t("marketplace.payout_held") if error.message.include?("held")
-
-      t("marketplace.payout_not_pending")
     end
   end
 end

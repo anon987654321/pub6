@@ -40,7 +40,7 @@ class Marketplace::Payout < ApplicationRecord
   # it is never marked sent on a local write alone.
   def release!
     raise ArgumentError, "payout is not pending" unless pending?
-    raise ArgumentError, "payout is held until the return window closes" unless releasable?
+    raise Marketplace::PayoutHeldError, "payout is held until the return window closes" unless releasable?
 
     transfer_id = Marketplace::Payments::StripeTransfer.submit!(payout: self)
     update!(status: "sent", stripe_transfer_id: transfer_id, sent_at: Time.current, blocked_reason: nil)
