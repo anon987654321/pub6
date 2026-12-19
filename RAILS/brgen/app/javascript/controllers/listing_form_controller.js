@@ -138,7 +138,11 @@ export default class extends Controller {
     const controller = this.application.getControllerForElementAndIdentifier(this.element, "draft-store")
     if (!controller) return
     await controller.save()
-    this.draftStatusTarget.textContent = this.text("draftSaved", "Draft saved on this device.")
+    // Every step carries the save button and its own status line, so the
+    // confirmation appears where the poster is, not only on the review step.
+    this.draftStatusTargets.forEach(target => {
+      target.textContent = this.text("draftSaved", "Draft saved on this device.")
+    })
   }
 
   validCurrentSection() {

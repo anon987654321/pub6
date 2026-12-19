@@ -104,9 +104,11 @@
           </div>
         </div>
         <div class="listing_step_actions">
+          <button type="button" class="button button_ghost" data-action="click->listing-form#saveDraft"><%= t("marketplace.save_draft") %></button>
           <button type="button" class="button button_primary" data-action="click->listing-form#next">
             <%= t("marketplace.continue") %>
           </button>
+          <span class="form_help" data-listing-form-target="draftStatus" aria-live="polite"></span>
         </div>
       </fieldset>
 
@@ -188,8 +190,10 @@
         </details>
 
         <div class="listing_step_actions">
+          <button type="button" class="button button_ghost" data-action="click->listing-form#saveDraft"><%= t("marketplace.save_draft") %></button>
           <button type="button" class="button button_ghost" data-action="click->listing-form#back"><%= t("marketplace.back") %></button>
           <button type="button" class="button button_primary" data-action="click->listing-form#next"><%= t("marketplace.continue") %></button>
+          <span class="form_help" data-listing-form-target="draftStatus" aria-live="polite"></span>
         </div>
       </fieldset>
 
@@ -234,8 +238,10 @@
         </details>
 
         <div class="listing_step_actions">
+          <button type="button" class="button button_ghost" data-action="click->listing-form#saveDraft"><%= t("marketplace.save_draft") %></button>
           <button type="button" class="button button_ghost" data-action="click->listing-form#back"><%= t("marketplace.back") %></button>
           <button type="button" class="button button_primary" data-action="click->listing-form#next"><%= t("marketplace.continue") %></button>
+          <span class="form_help" data-listing-form-target="draftStatus" aria-live="polite"></span>
         </div>
       </fieldset>
 
