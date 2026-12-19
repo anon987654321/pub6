@@ -50,7 +50,7 @@ module Shared
                     currency.present? && currency == conversion.currency.to_s.upcase
 
       { trackingid: attribution.mediago_tracking_id, conversiontype: 8,
-        conversionprice: (conversion.amount_cents / 100.0).round(2),
+        conversionprice: decimal_price(conversion.amount_cents),
         includeintotalconversion: 1, accountname: ENV.fetch("MEDIAGO_ACCOUNT_NAME") }
     end
 
@@ -58,11 +58,24 @@ module Shared
     # turn NOK/EUR/etc. into an apparent USD amount; no FX rate is available
     # here, and inventing one would corrupt the advertiser's ROAS.
     def revcontent_parameters(conversion, attribution)
-      amount = (conversion.amount_cents / 100.0).round
+      # Whole dollars from the integer minor units: (cents + 50) / 100 rounds
+      # the half dollar up with no Float on the path. Conversions are positive
+      # commissions, and the guard below refuses the rest.
+      amount = (conversion.amount_cents.to_i + 50) / 100
       return unless attribution.revcontent_rc_uuid.present? && ENV["REVCONTENT_API_KEY"].present? &&
                     conversion.currency.to_s.upcase == "USD" && amount.positive?
 
       { api_key: ENV.fetch("REVCONTENT_API_KEY"), rc_uuid: attribution.revcontent_rc_uuid, amount: }
+    end
+
+    # The exact decimal string for a minor-unit amount: integer arithmetic
+    # only, because a Float half-unit can land on either side of the second
+    # decimal depending on the binary representation, which is not a rounding
+    # rule.
+    def decimal_price(cents)
+      cents = cents.to_i
+      magnitude = cents.abs
+      format("%s%d.%02d", cents.negative? ? "-" : "", magnitude / 100, magnitude % 100)
     end
 
     def delivery_state(results)
