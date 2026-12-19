@@ -22,11 +22,23 @@ end
 raise "coverage: unknown Rails app #{app.inspect}" unless app_dir
 
 SimpleCov.root(rails_root)
+# A focused run must not overwrite the collated report of a ci run in flight.
+# On 2026-12-19 a local `rails test` wrote coverage.json while bin/ci was
+# between its parts, and the system step then read 52.36% against the 70% floor
+# where the merged report was 86.04%. CI sets CI=true for every step it spawns,
+# so anything else lands beside the report instead of on top of it.
 SimpleCov.coverage_path(
-  ENV["PUB5_COVERAGE_PATH"].to_s.strip.empty? ?
-    File.join(rails_root, "coverage", app) :
+  if !ENV["PUB5_COVERAGE_PATH"].to_s.strip.empty?
     File.expand_path(ENV.fetch("PUB5_COVERAGE_PATH"))
+  elsif ENV["CI"] == "true"
+    File.join(rails_root, "coverage", app)
+  else
+    File.join(rails_root, "coverage", "#{app}-local")
+  end
 )
+# Parts of one ci run are minutes apart, and a slow unit suite must not age out
+# of the merge before its system sibling reads it.
+SimpleCov.merge_timeout 3600
 # SimpleCov keeps one result per command name, so bin/ci's system_test run,
 # under the same name as rails_test, replaced the whole suite's result with its
 # own nine tests and judged that against the app's floor. A named part keeps
@@ -74,7 +86,8 @@ SimpleCov.start "rails" do
         minimum 100, per: own_source
       end
     end
-  elsif ENV["FULL_COVERAGE"] == "1" || ENV["PUB5_CI_GUARD"] == "1"
+  elsif (ENV["FULL_COVERAGE"] == "1" || ENV["PUB5_CI_GUARD"] == "1") &&
+        ENV["PUB5_COVERAGE_REPORT_ONLY"] != "1"
     floors = YAML.safe_load_file(File.join(__dir__, "coverage_floors.yml")).fetch(app)
     %i[line branch method].each do |criterion|
       coverage criterion do

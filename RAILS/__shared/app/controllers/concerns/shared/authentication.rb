@@ -20,11 +20,20 @@ module Shared
     end
 
     class_methods do
+      # Boot runs before db:prepare in a fresh clone: the importmap audit and
+      # other environment loads define controllers while the schema is still
+      # absent, so ask the table only when it is there.
+      def guest_supported?
+        ::User.table_exists? && ::User.column_names.include?("guest")
+      rescue ActiveRecord::ActiveRecordError
+        false
+      end
+
       # Public pages still run resume_session when guests are supported so
       # anonymous visitors get a soft Current.user (Craigslist-style: use the
       # product without signup). require_real_user remains the identity check.
       def allow_unauthenticated_access(**options)
-        if ::User.column_names.include?("guest")
+        if guest_supported?
           # It reads like a control and does nothing here: guests already get a soft
           # Current.user, so skipping resume_session would only deny them one. Say so
           # where the author is — dev and test — so it is not a silent no-op; stay
@@ -188,7 +197,7 @@ module Shared
     # sign-in can retry the transfer without upgrading the old cookie.
     def transfer_guest_history_from_session(user)
       ids = [session[:guest_user_id], session[:previous_guest_user_id]].compact.uniq
-      return if ids.empty? || !::User.column_names.include?("guest")
+      return if ids.empty? || !supports_guests?
 
       guest = ids.filter_map { |id| ::User.find_by(id: id, guest: true) }.first
       return unless guest
@@ -251,7 +260,7 @@ module Shared
     end
 
     def supports_guests?
-      ::User.column_names.include?("guest")
+      self.class.guest_supported?
     end
 
     # A row per uncookied request, and almost none of them are anybody.

@@ -39,14 +39,18 @@ Master::RailsCI.run(app) do
   step "bundler_audit", *audit
   step "brakeman", "bundle", "exec", "brakeman", "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error"
   step "test_db_prepare", "env", "RAILS_ENV=test", "bin/rails", "db:test:prepare"
-  if app == "brgen" && Dir.glob("engines/**/test/**/*_test.rb").any?
-    step "rails_test", "env", "RAILS_ENV=test", "FULL_COVERAGE=1",
-         "DEFAULT_TEST=#{Pub5TestScope::GLOB}", "DEFAULT_TEST_EXCLUDE=#{Pub5TestScope::EXCLUDE}", "bin/rails", "test"
-  else
-    step "rails_test", "env", "RAILS_ENV=test", "bin/rails", "test"
-  end
-  step "system_test", "env", "RAILS_ENV=test", "PARALLEL_WORKERS=1",
-       "PUB5_COVERAGE_PART=system", "FULL_COVERAGE=1", "bin/rails", "test:system"
+  unit_ok = if app == "brgen" && Dir.glob("engines/**/test/**/*_test.rb").any?
+              step "rails_test", "env", "RAILS_ENV=test", "FULL_COVERAGE=1",
+                   "DEFAULT_TEST=#{Pub5TestScope::GLOB}", "DEFAULT_TEST_EXCLUDE=#{Pub5TestScope::EXCLUDE}", "bin/rails", "test"
+            else
+              step "rails_test", "env", "RAILS_ENV=test", "bin/rails", "test"
+            end
+  # A red unit step already decides the run; judging the system part's partial
+  # coverage against the app floor would add a second verdict that points at
+  # coverage instead of the failure.
+  coverage = ["PUB5_COVERAGE_PART=system", "FULL_COVERAGE=1"]
+  coverage << "PUB5_COVERAGE_REPORT_ONLY=1" unless unit_ok
+  step "system_test", "env", "RAILS_ENV=test", "PARALLEL_WORKERS=1", *coverage, "bin/rails", "test:system"
   # Clean the test database after seed validation, only if replant succeeds.
   step "seeds", "env RAILS_ENV=test bin/rake db:seed:replant && env RAILS_ENV=test bin/rake db:truncate_all"
 end
