@@ -267,9 +267,12 @@ module Dilla
     [ *mirror_data.fetch("techno"), restored_data.fetch("opening") ].map do |piece|
       steps = piece["segments"] ? piece["segments"].sum { |segment| segment.fetch("steps") } : [piece.fetch("steps"), 32].max
       drums = piece.fetch("drums").to_h { |lane, hits| [TECHNO_LANES.fetch(lane), hits] }
-      piece.merge("source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16,
+      carried = {}
+      %w[kit rig voice pad].each { |key| carried[key] = piece[key] if piece[key] }
+      piece.merge(carried, "source" => "techno", "chords" => techno_symbols(piece), "loop_bars" => steps / 16,
                   "bars" => piece["id"] == "pressure-print" ? piece.fetch("bars").sum : steps / 16,
                   "score_bars" => piece["bars"], "drum_grid" => drums, "groove" => "on_grid",
+                  "audio" => piece["audio"], "mix" => piece["mix"],
                   "voices" => { "keys" => piece.fetch("voice"), "pads" => piece.fetch("pad"), "bass" => "club_bass" },
                   "feel" => { "swing" => 50.0 })
     end
@@ -357,7 +360,7 @@ module Dilla
   class Options
     attr_accessor :mode, :source, :out, :progression, :drums, :profile, :groove, :bpm,
                   :kit, :voice, :rig, :sonitex, :sonitex_instances, :vcs, :drum_balance,
-                  :chord_balance, :bars, :seed, :performer, :style, :no_stems, :max_duration,
+                  :chord_balance, :bars, :seed, :performer, :style, :piece, :no_stems, :max_duration,
                   :video, :mp3, :midi, :midi_out, :foley, :sample_vol, :sample_weight, :form,
                   :sample_slices, :sample_loop, :extra, :output_at, :overwrite
 
@@ -622,6 +625,7 @@ module Dilla
     when "--seed" then value_flag.call(:seed)
     when "--performer" then value_flag.call(:performer)
     when "--style" then value_flag.call(:style)
+    when "--piece" then value_flag.call(:piece)
     when "--form" then value_flag.call(:form)
     end
   end
@@ -687,7 +691,7 @@ module Dilla
             optional yt-dlp download + bounded Ruby spectral analysis of the mix;
             no Python, Demucs, NumPy, SciPy or native gem is required.
         ruby dilla.rb concrete --out PATH [--bpm X] [--bars N] [--seed N]
-        ruby dilla.rb industrial-techno --out PATH [--bpm X] [--bars N]
+        ruby dilla.rb industrial-techno --out PATH [--bpm X] [--bars N] [--piece ID]
         ruby dilla.rb output-path dilla-render-directory [ISO8601]
         ruby dilla.rb output-path reference-root
       ruby dilla.rb audit PATH.wav              verify sidecars, WAV structure and checksums
@@ -1674,14 +1678,18 @@ module Dilla
     end
 
     def techno_drums(bar_count)
-      events = bar_count.times.flat_map do |bar|
-        @drums.flat_map do |lane, hits|
-          hits.map { |step, vel| Event.new((bar * 16 + step) * @groove.sixteenth_s, 0.0, lane.to_sym, nil, vel, nil) }
+      events = []
+      bar_count.times do |bar|
+        @drums.each do |lane, hits|
+          hits.each do |step, vel|
+            events << Event.new((bar * 16 + step) * @groove.sixteenth_s, 0.0, lane.to_sym, nil, vel, nil)
+          end
         end
       end
       industrial = @progress["industrial"]
       events.concat(Dilla.industrial_events(@groove, bar_count, industrial)) if industrial && industrial.fetch("weight", 1).positive?
-      events.sort_by(&:time)
+      events.sort_by!(&:time)
+      events
     end
 
     def append_bust_fill(events, fills, bar)
@@ -4411,7 +4419,7 @@ module Dilla
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
     Master.degrade!(mix) if catalogue.dig("groove_profiles", plan[:profile], "degrade")
     Master.width!(mix, tone.fetch("width", 1.08), mono_below: 110.0)
-    Master.air!(mix, tone.fetch("air_db", 2.2), frequency: tone.fetch("air_hz", 2_500.0))
+    Master.air!(mix, tone.fetch("air_db", 0.8), frequency: tone.fetch("air_hz", 2_500.0))
     Master.low_shelf!(mix, tone.fetch("sub_db", 0.0), hz: tone.fetch("sub_hz", 55.0))
     Master.peaking!(mix, tone.fetch("mud_hz", 180.0), tone.fetch("mud_db", 0.0), q: tone.fetch("mud_q", 0.9))
     Master.space!(mix, tone.fetch("space", 0.0))
@@ -4428,7 +4436,7 @@ module Dilla
     # that headroom back after normalize so the limiter, not a quiet file,
     # absorbs the anti-phase peaks.
     Master.gain!(mix, tone.fetch("makeup_db", 0.0))
-    lufs = Master.steer_to_reference!(mix, reference: plan[:audition] ? -17.0 : tone.fetch("reference_lufs", -9.5))
+    lufs = Master.steer_to_reference!(mix, reference: plan[:audition] ? -17.0 : tone.fetch("reference_lufs", -14.0))
     Master.limit!(mix, ceiling: plan[:audition] ? 10.0**(-2.0 / 20.0) : 0.94)
     [mix, lufs]
   end
@@ -5848,7 +5856,8 @@ module Dilla
     mixer = Mixer.new(duration, rig, rng)
     drum_kit = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
     n_bars = opts.bars
-    events = techno_events(groove, n_bars)
+    progress = techno_progressions.find { |p| p["id"] == opts.piece } || techno_progressions.first
+    events = techno_events(groove, n_bars, progress)
     render_techno_events!(mixer, events, drum_kit, kit)
     mix = techno_master_chain!(mixer, rng)
     out_base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "industrial-techno")
@@ -5900,17 +5909,21 @@ module Dilla
     end
   end
 
-  def techno_events(groove, n_bars)
+  def techno_events(groove, n_bars, progress = nil)
+    progress ||= techno_progressions.first
     events = []
     n_bars.times do |bar|
-      [[0, 1.0], [4, 1.0], [8, 1.0], [12, 1.0]].each do |step, vel|
-        events << Event.new(bar * groove.bar_s + step * groove.sixteenth_s, 0.0, :kick, nil, vel, nil)
-      end
-      [[2, 0.7], [6, 0.7], [10, 0.7], [14, 0.75]].each { |s, v| events << Event.new(bar * groove.bar_s + s * groove.sixteenth_s, 0.0, :open_hat, nil, v, nil) }
-      [[4, 0.9], [12, 0.95]].each { |s, v| events << Event.new(bar * groove.bar_s + s * groove.sixteenth_s, 0.0, :snare, nil, v, nil) }
+      (progress.fetch("drum_grid", {}).each do |lane, hits|
+        hits.each do |step, vel|
+          events << Event.new((bar * 16 + step) * groove.sixteenth_s, 0.0, lane.to_sym, nil, vel, nil)
+        end
+      end)
       events << Event.new(bar * groove.bar_s, 0.5, :bass, 33 + (bar.even? ? 3 : 10), 0.8, nil)
     end
-    events.concat(industrial_events(groove, n_bars, mirror_data.fetch("techno").first.fetch("industrial"))).sort_by(&:time)
+    industrial = progress["industrial"]
+    events.concat(Dilla.industrial_events(groove, n_bars, industrial)) if industrial && industrial.fetch("weight", 1).positive?
+    events.sort_by!(&:time)
+    events
   end
 
   def render_techno_events!(mixer, events, drum_kit, kit)
