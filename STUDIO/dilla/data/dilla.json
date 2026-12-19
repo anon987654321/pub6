@@ -347,7 +347,7 @@
         "i9",
         "iv9"
       ],
-      "sample_provenance": "Two-bar G#m9-C#m9 vamp measured from the J Dilla record at ~92 BPM; engine study, not a note-for-note transcription. Evidence: data/reference_measurements/in_space.json.",
+      "sample_provenance": "Two-bar G#m9-C#m9 vamp measured from the J Dilla record at ~92 BPM; engine study, not a note-for-note transcription. Evidence: data/in_space.json.",
       "feel": {
         "bass": "thumb",
         "melody": "music_box",

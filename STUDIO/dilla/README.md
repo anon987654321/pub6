@@ -645,7 +645,7 @@ downloaded audio; `dilla_stem_analyze.js` has no dependencies beyond Node.
 Question: did the rendered `dilla.wav` get compared with actual Dilla beats?
 Answer: yes — same analyzer, same demucs, same metrics, measured on both sides.
 The render was demucs-separated (htdemucs) and analyzed with
-`STUDIO/dilla/render_evidence/tools/dilla_stem_analyze.js` (pure Node), exactly like the 13 curated
+`STUDIO/dilla/render_evidence/dilla_stem_analyze.js` (pure Node), exactly like the 13 curated
 reference tracks. Full machine-readable verdict: `STUDIO/dilla/render_evidence/render_vs_canon.json`.
 
 ## Take identity (session sidecar)
