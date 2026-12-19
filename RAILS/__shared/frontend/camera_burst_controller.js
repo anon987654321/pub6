@@ -22,6 +22,8 @@ export default class extends Controller {
   connect() {
     this.stream = null
     this.shooting = false
+    this.opening = false
+    this.generation = 0
     this.taken = 0
     this.backdropTap = (event) => this.#backdropTap(event)
     this.dialogTarget?.addEventListener?.("click", this.backdropTap)
@@ -39,15 +41,31 @@ export default class extends Controller {
   async open(event) {
     event?.preventDefault()
     if (!this.supported) return this.#fallback()
-    if (this.dialogTarget.open) return
+    if (this.dialogTarget.open || this.opening) return
 
-    this.stream = await globalThis.navigator.mediaDevices.getUserMedia({
-      video: { facingMode: this.facingValue },
-      audio: false
-    })
-    this.videoTarget.srcObject = this.stream
-    await this.videoTarget.play?.()
-    this.dialogTarget.showModal()
+    this.opening = true
+    const generation = ++this.generation
+    try {
+      const stream = await globalThis.navigator.mediaDevices.getUserMedia({
+        video: { facingMode: this.facingValue },
+        audio: false
+      })
+      if (generation !== this.generation) {
+        stream.getTracks().forEach(track => track.stop())
+        return
+      }
+      this.stream = stream
+      this.videoTarget.srcObject = stream
+      await this.videoTarget.play?.()
+      if (generation === this.generation) this.dialogTarget.showModal()
+    } catch {
+      if (generation === this.generation) {
+        this.#release()
+        this.#fallback()
+      }
+    } finally {
+      if (generation === this.generation) this.opening = false
+    }
   }
 
   // One shutter press is the whole burst. A second press while the first is
@@ -57,24 +75,28 @@ export default class extends Controller {
     if (!this.supported || this.shooting) return
 
     this.shooting = true
+    const generation = this.generation
     try {
       const frames = Math.max(1, Math.min(12, this.framesValue))
       const taken = []
       for (let index = 0; index < frames; index += 1) {
+        if (generation !== this.generation) return
         const frame = await this.#frame()
+        if (generation !== this.generation) return
         if (!frame) break
         taken.push(frame)
         if (index < frames - 1) await new Promise(resolve => setTimeout(resolve, this.intervalValue))
       }
-      this.#add(taken)
+      if (generation === this.generation) this.#add(taken)
     } finally {
-      this.shooting = false
+      if (generation === this.generation) this.shooting = false
     }
   }
 
   close(event) {
     event?.preventDefault()
     if (this.dialogTarget.open) this.dialogTarget.close()
+    this.#release()
   }
 
   closed() {
@@ -128,6 +150,9 @@ export default class extends Controller {
   }
 
   #release() {
+    this.generation += 1
+    this.opening = false
+    this.shooting = false
     this.stream?.getTracks?.().forEach(track => track.stop())
     this.stream = null
     if (this.hasVideoTarget) this.videoTarget.srcObject = null
