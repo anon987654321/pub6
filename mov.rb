@@ -19,7 +19,6 @@ require "uri"
 require "net/http"
 require "json"
 require "cgi"
-require "shellwords"
 
 module Mov
   module_function
@@ -640,7 +639,7 @@ module Mov
 
     unless magnet.to_s.empty?
       puts "mov0: #{title} — magnet queued → #{MAGNET_DIR}"
-      download_magnet(magnet)
+      download_magnet(magnet, title)
       return
     end
 
@@ -650,10 +649,8 @@ module Mov
   def download_magnet(magnet, label)
     return puts "mov0: disk full — stopping downloads" unless disk_space_ok?
 
-    vlc_hook = "sh -c 'sleep 3; ls -t #{Shellwords.escape(MAGNET_DIR)}/*.mkv 2>/dev/null | head -1 | xargs -I{} open -a VLC {}'"
     pid = Process.spawn("aria2c", "--quiet", "--summary-interval=0",
                         "-d", MAGNET_DIR,
-                        "--on-download-complete=#{vlc_hook}",
                         "--bt-metadata-only=false", magnet,
                         [:out, :err] => File::NULL)
     @aria_pids ||= []
