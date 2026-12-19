@@ -6,6 +6,7 @@
 # enforces the shared layer after all three applications have contributed.
 require "simplecov"
 require "yaml"
+require "fileutils"
 
 rails_root = File.expand_path("../..", __dir__)
 app = ENV["PUB5_CI_APP"].to_s.strip
@@ -82,3 +83,22 @@ SimpleCov.start "rails" do
     end
   end
 end
+
+# SimpleCov's view-coverage compiler warns once per template that fails its
+# throwaway compile — on this stack every __shared view, hundreds of lines
+# that bury the minitest summary a receipt tails (LLM-ergonomics ledger,
+# item 3). The skip is expected and the report already accounts for it, so
+# the warnings land in a log beside the report instead of the receipt.
+module SimpleCovViewCompilerLog
+  def call(path)
+    log_dir = SimpleCov.coverage_path
+    FileUtils.mkdir_p(log_dir)
+    original_stderr = $stderr
+    $stderr = File.open(File.join(log_dir, "template_compile.log"), "a")
+    super
+  ensure
+    $stderr.close
+    $stderr = original_stderr
+  end
+end
+SimpleCov::ViewCoverage::TemplateCompiler.singleton_class.prepend(SimpleCovViewCompilerLog)
