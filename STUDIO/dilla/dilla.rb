@@ -38,10 +38,8 @@ require "tempfile"
 require_relative "../repligen/subprocess"
 require_relative "../repligen/api"
 require_relative "lib/fx_emulation"
-require_relative "lib/measure"
 require_relative "lib/melody"
 require_relative "lib/sample_ops"
-require_relative "lib/soundfont"
 require_relative "lib/analog_synth"
 
 module Dilla

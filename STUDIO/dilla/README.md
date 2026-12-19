@@ -160,7 +160,7 @@ A render writes `<name>.wav` plus three sidecars: `.quality.json` (measured
 peak, crest, LUFS estimate, stem energy shares), `.session.json` (what was
 arranged: voicings, pattern, fills, sample plan) and `.provenance.json`
 (seed, performer, every flag, invocation mode/style, renderer and
-`dilla_synth.rb` digests, every `data/*.json` digest, and the supplied
+`lib/analog_synth.rb` digests, every `data/*.json` digest, and the supplied
 sample loop's path/size/SHA-256 when it is available). A missing or symlinked sample source is recorded as
 unavailable, not treated as a reproducible input. The guarded replay command below now checks the exact Ruby engine/version/platform,
 renderer/data source set, original WAV and content hashes of the session and
