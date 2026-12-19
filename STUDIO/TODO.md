@@ -64,3 +64,95 @@ These require the named environment, evidence or operator decision; do not manuf
 - [ ] `reference_workflow_with_a_real_link` — ears
 - [ ] `lora_route_end_to_end` — provider
 - [ ] `paid_media_cost_proof` — provider
+
+## Micro and nano refinement campaign — 2026-12-19
+
+Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
+
+- [ ] MN-221 — Kick-snare timing personalities.
+- [ ] MN-222 — Closed-hat microtiming.
+- [ ] MN-223 — Correlated velocities.
+- [ ] MN-224 — Preserve pocket.
+- [ ] MN-225 — Ghost notes.
+- [ ] MN-226 — Phrase percussion density.
+- [ ] MN-227 — Instrument-specific swing.
+- [ ] MN-228 — Prevent hat overlap.
+- [ ] MN-229 — Kick-drop anticipation.
+- [ ] MN-230 — Randomisation identity.
+
+- [ ] MN-231 — Chord voice leading.
+- [ ] MN-232 — Avoid accidental parallel dissonance.
+- [ ] MN-233 — Extended jazz voicings.
+- [ ] MN-234 — Bass under inversions.
+- [ ] MN-235 — Preserve motifs.
+- [ ] MN-236 — Call and response.
+- [ ] MN-237 — Phrase resolutions.
+- [ ] MN-238 — Fugue entries.
+- [ ] MN-239 — Melodic density.
+- [ ] MN-240 — Harmonic silence.
+
+- [ ] MN-241 — Pad attacks.
+- [ ] MN-242 — Rhodes velocity.
+- [ ] MN-243 — Oscillator harshness.
+- [ ] MN-244 — Oscillator drift.
+- [ ] MN-245 — Filter envelopes.
+- [ ] MN-246 — Bass phase.
+- [ ] MN-247 — Unison detuning.
+- [ ] MN-248 — Distinct timbres.
+- [ ] MN-249 — Release tails.
+- [ ] MN-250 — Voice-stealing artefacts.
+
+- [ ] MN-251 — Tape asymmetry.
+- [ ] MN-252 — Wow and flutter timescales.
+- [ ] MN-253 — Sampler quantisation.
+- [ ] MN-254 — Avoid aliasing.
+- [ ] MN-255 — Console gain staging.
+- [ ] MN-256 — Channel variation.
+- [ ] MN-257 — Vinyl dynamics.
+- [ ] MN-258 — Preserve transients.
+- [ ] MN-259 — Bypass loudness matching.
+- [ ] MN-260 — Hip-hop and techno analog parity.
+
+- [ ] MN-261 — Kick-rumble separation.
+- [ ] MN-262 — Low-frequency phase.
+- [ ] MN-263 — Evolving industrial percussion.
+- [ ] MN-264 — Dub feedback.
+- [ ] MN-265 — Phrase filter modulation.
+- [ ] MN-266 — Gradual tension.
+- [ ] MN-267 — Breakdown duration.
+- [ ] MN-268 — Restore energy.
+- [ ] MN-269 — Repetition versus stagnation.
+- [ ] MN-270 — Complete default arrangements.
+
+- [ ] MN-271 — Headroom.
+- [ ] MN-272 — Intersample peaks.
+- [ ] MN-273 — Kick-bass masking.
+- [ ] MN-274 — Stereo bass.
+- [ ] MN-275 — Upper-mid harshness.
+- [ ] MN-276 — Reverb pre-delay.
+- [ ] MN-277 — Compressor release.
+- [ ] MN-278 — Limiter pumping.
+- [ ] MN-279 — Mono compatibility.
+- [ ] MN-280 — Browser-Ruby perceptual parity.
+
+- [ ] MN-281 — Control density.
+- [ ] MN-282 — Musical control grouping.
+- [ ] MN-283 — Slider sensitivity.
+- [ ] MN-284 — Meaningful units.
+- [ ] MN-285 — Playback during preset changes.
+- [ ] MN-286 — Playhead alignment.
+- [ ] MN-287 — Restrained active-step colour.
+- [ ] MN-288 — Reversible randomisation.
+- [ ] MN-289 — Parameter-change clicks.
+- [ ] MN-290 — Mobile ergonomics.
+
+- [ ] MN-291 — Natural skin texture.
+- [ ] MN-292 — Avoid facial oversmoothing.
+- [ ] MN-293 — Highlight roll-off.
+- [ ] MN-294 — Resolution-scaled grain.
+- [ ] MN-295 — Unintended colour casts.
+- [ ] MN-296 — Contact-sheet hierarchy.
+- [ ] MN-297 — Duplicate training photos.
+- [ ] MN-298 — Consent and provenance.
+- [ ] MN-299 — Verify before replacing media.
+- [ ] MN-300 — Independent photo review.
