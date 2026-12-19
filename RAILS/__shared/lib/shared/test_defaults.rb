@@ -50,6 +50,7 @@ module Shared
         ActsAsTenant.current_tenant = city_class.order(:id).first
       end
       ActionDispatch::IntegrationTest.prepend(SignInWitness) if defined?(ActionDispatch::IntegrationTest)
+      ActionDispatch::IntegrationTest.include(AssertPageDigest) if defined?(ActionDispatch::IntegrationTest)
     end
 
     # amber's bin/ci twice failed 10-26 signed-in tests at random with
@@ -65,6 +66,23 @@ module Shared
 
           warn "sign-in witness: #{name} POST #{path} refused, alert=#{flash[:alert].inspect}"
         end
+      end
+    end
+
+    # A failing `assert_includes response.body, needle` prints the whole
+    # rendered body — 100 KB of HTML into the failure message, megabytes to
+    # read around when several reds accumulate. The digest says what rendered,
+    # how big it is, and its head and tail; the receipt stays readable by
+    # humans and by LLMs (LLM-ergonomics ledger, item 4).
+    module AssertPageDigest
+      def assert_page_includes(needle, message = nil)
+        body = response.body.to_s
+        assert body.include?(needle), lambda {
+          [message || "expected #{request.path} to include #{needle.inspect}",
+           "  status: #{response.status}, body length: #{body.length}",
+           "  head: #{body[0, 200].inspect}",
+           "  tail: #{body[-200, 200].inspect}"].join("\n")
+        }
       end
     end
   end
