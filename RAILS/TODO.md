@@ -301,7 +301,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 ### Reconciliation — 2026-12-19
 
-Receipts below were produced at revision `a78b4e5` (parent `f5b1df8`). Host: Debian 13, Ruby 3.3.14, Node 24.22.3. No rendered capture or browser probe was available, so no perceptual claim is made here.
+Receipts below were produced at revision `b372993` (rebased onto `0c0c4e2`; originally `a78b4e5` on `f5b1df8`). Host: Debian 13, Ruby 3.3.14, Node 24.22.3. No rendered capture or browser probe was available, so no perceptual claim is made here.
 
 Implemented with source, acceptance and receipt:
 

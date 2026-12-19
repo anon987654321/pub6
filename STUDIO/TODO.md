@@ -159,7 +159,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 ### Reconciliation — 2026-12-19
 
-Receipts below were produced at revision `a78b4e5` (parent `f5b1df8`). Host: Debian 13, Ruby 3.3.14. The dilla suite has three red files on this host for missing native tools, identical before and after this pass: `dilla_test.rb` and `test_analog_synth_test.rb` cannot spawn `ffmpeg`, and `test_soundfont_test.rb` cannot load its soundfont. No listening claim is made here.
+Receipts below were produced at revision `b372993` (rebased onto `0c0c4e2`; originally `a78b4e5` on `f5b1df8`). Host: Debian 13, Ruby 3.3.14. The dilla suite has three red files on this host for missing native tools, identical before and after this pass: `dilla_test.rb` and `test_analog_synth_test.rb` cannot spawn `ffmpeg`, and `test_soundfont_test.rb` cannot load its soundfont. No listening claim is made here.
 
 Implemented with source, acceptance and receipt:
 
