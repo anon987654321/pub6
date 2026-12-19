@@ -295,11 +295,6 @@ module Master
 
     def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
       integration = nil
-
-      if env["MASTER_REPAIR_BATCH"] == "1"
-        return run_batch_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
-      end
-
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
         route.prepare(active, io)
         outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
@@ -318,50 +313,6 @@ module Master
       sequence_result(journal, results, integration)
     end
     private_class_method :execute_sequence
-
-    # Offline batch queue: enqueue every mission group, then process them
-    # sequentially with backoff. Survives interruptions and rate limits.
-    def self.run_batch_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
-      require_relative "repair_batch"
-      batch_dir = File.join(File.dirname(journal.instance_variable_get(:@base)), "repair_batch")
-      batch = RepairBatch.new(dir: batch_dir, io: io)
-
-      groups.each_with_index do |args, index|
-        batch.enqueue(args: args, env: env.merge("MASTER_REPAIR_GROUP_INDEX" => index.to_s),
-                      priority: -index)
-      end
-      Log.out("batch", "queued #{groups.size} mission groups; processing with backoff", io: io)
-
-      processed = batch.process do |task|
-        group_args = task["args"]
-        group_env = task["env"]
-        group_index = task["env"]["MASTER_REPAIR_GROUP_INDEX"].to_i
-        remaining = groups.drop(group_index + 1)
-
-        journal.open_mission(group_args, resume_only: false,
-                             remaining: remaining, prior: [], superseded: nil,
-                             free_only: free_only)
-        ledger = RepairJournal::Ledger.new(dir: journal.instance_variable_get(:@dir), resume: true)
-        route.prepare(journal, io)
-        outcome = execute_mission(journal, ledger, root: root, io: io, confirm: confirm, **route.to_h)
-        log_mission(journal, outcome, io)
-        if closes_sequence?(root, journal)
-          journal.checkpoint("integration review")
-          integration = integration_review(root, ledger, io)
-          outcome = integration_outcome(outcome, integration)
-        end
-        if outcome.status == "PASS" && group_env["MASTER_FIX_PUSH"] != "0"
-          pushed = RepairPublication.new(File.realpath(root), journal, ledger).publish
-          Log.out("fix", "pushed #{pushed}", io: io) if pushed
-        end
-        outcome
-      end
-      Log.out("batch", "processed #{processed} mission groups", io: io)
-
-      # Rebuild results from journal state for sequence_result
-      results = [journal.sequence_report.first]
-      sequence_result(journal, results, integration)
-    end
 
     def self.log_mission(journal, outcome, io)
       return unless journal.state["prior_missions"] || journal.state["remaining_groups"]
