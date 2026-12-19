@@ -263,8 +263,8 @@ Repaired, each with the evidence that named it:
    `set -euo pipefail` and a `no Bundler found` guard, the man page moves to
    `.Dl`. Only the desired hash moved; every installed preimage is unchanged.
 8. `.githooks/pre-commit` still allowed `.cursorlaws` and `.cursor/rules/master.mdc`
-   as constitution projections. The constitution stopped listing them and the tree
-   no longer has them; `test_probe` pins the hook's list to
+   as constitution projections. `f4ba488c` deleted the second one and the
+   constitution stopped listing either; `test_probe` pins the hook's list to
    `Constitution::ENTRY_PATHS` outside MASTER, so the hook now names only
    `.github/copilot-instructions.md`.
 9. `STUDIO/TODO.md` gains item 7 for the gap this pass could not close:
@@ -305,3 +305,61 @@ reporting on the system Ruby, and the native `/fix` model route. One change is
 recorded but unexercised: `doas.conf` now passes only `PATH` to root, so a shell
 that relied on `keepenv` for `HOME` will behave differently on the next deploy, and
 no host was available to try it.
+
+## Pass 9, 2026-12-19, the gate the lanes were skipping
+
+Three commits landed after pass 7: `fb544fce` (a fugue slider and melody lane in
+`dilla.html`), `0a4fd1f9` (a merge resolving `dilla.rb` against pass 7) and
+`7d140c7c` (dilla shelf terms, a revived fx self-test, and the regenerated
+contracts). Read the way pass 8 read the day, they show the same three failure
+modes with one new one.
+
+1. The constitution was amended inside a merge. `0a4fd1f9` differs from both of
+   its parents in `MASTER/constitution.yml`: v1.6.14 becomes v1.6.15, adding
+   COUNCIL_SEATS, COUNCIL_EVIDENCE_CLASS, COUNCIL_SHORTLIST and COUNCIL_NO_REPOLL
+   plus `/fix` `limits` and `verdict_gates` (blob `f839259b`, governing SHA-256
+   `42790aa8beaf`). Its message says "dilla: resolve merge". law0 accepts the
+   file and the four agent contracts were regenerated to match, so the tree is
+   coherent, but a constitutional amendment has no decision record here, and it
+   carries a text defect: the vips paragraph now reads "color handling are
+   verified.     Disclose" with five spaces, copied into every generated
+   contract. Not repaired in this pass: changing the constitution changes the
+   governing digest, and that is a deliberate act, not a `/fix` repair. It is
+   recorded in `MASTER/TODO.md`.
+2. The duplicate patch did not repeat, but the replay did. The dilla lane branched
+   at `2aba6a1e`, before pass 7's commits, so `0a4fd1f9` had to re-resolve
+   `dilla.rb` by hand ("keep remote sample spec methods and refactored
+   render_frames!"). No test broke: dilla's five failures and one error are
+   `ffmpeg` absent from this container (`Errno::ENOENT`), and `test_sample_ops`
+   skips for the same reason.
+3. The gates that were missing now live where a lane cannot forget them.
+   `.githooks/pre-push` refuses a pushed range that records the same patch twice
+   (patch-id; merge and empty commits exempt) and runs `master check` over every
+   tree the range touches, merge resolutions included. Both bypasses are named
+   and explicit: `MASTER_GIT_SKIP_DUP_GUARD=1` and `MASTER_GIT_SKIP_CHECK=1`.
+   `MASTER/tools/install_hooks.sh` installs `core.hooksPath`; the hook's own
+   comment named `bin/operator hooks`, which does not exist, and an unset
+   `core.hooksPath` is how three red landings got through. `test_probe` proves
+   both gates against a real fixture history: a patch added, reverted and
+   re-added is refused, and a `MASTER/bin/master` stub exiting 1 refuses the push
+   until it exits 0.
+4. `mov.rb` is retired deliberately. `f4ba488c` deleted it without a word; it
+   staged BitTorrent magnet downloads of commercial films, and a repository under
+   this constitution should not carry that. The root-entry assertion in
+   `test_budget.rb` already refuses its return; this paragraph is the decision
+   record the commit message did not give.
+
+Measured: `master check` 244 / 3,894 / 73 / 257 / 12 measured, 0 findings;
+`agent-contracts --check` PASS at v1.6.15 (sha `42790aa8beaf`); `test_probe` 8
+runs with one error from the `ferrum` gem this container provisions separately;
+`test_budget` 4 runs and `test_boot_smoke` 2 runs, no failures. The full MASTER
+suite ran 1,289 tests and 14,949 assertions with 36 failures, 9 errors and 13
+skips, and none of that is this pass's work: the causes are `zsh`, `vips`,
+`ferrum` and `ffmpeg` absent from this container, plus a council-revision cluster
+that fails the same way in a worktree at `983b31ea` (five failures and one error
+there, five or six here depending on order), so the container, not the commits,
+is the variable. This pass therefore claims no green-suite receipt. The container
+also lost Ruby between passes; the interpreter behind these receipts was
+re-provisioned user-space from Debian's `ruby3.3`, `libruby3.3`, `ruby-minitest`,
+`ruby-power-assert`, `ruby-webrick` and `libyaml-0-2`, with `sass-embedded`
+installed as a gem so the suite could load `test_layout_harness`.

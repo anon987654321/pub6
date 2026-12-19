@@ -18,7 +18,7 @@
 #
 #     MASTER_GIT_PUSH_ALL=1 git push
 #
-# Installed by `bin/operator hooks`.
+# Installed by `MASTER/tools/install_hooks.sh`.
 
 # Local guard for cooperating agents; branch rules and separate credentials
 # remain the authoritative server-side boundary.
@@ -82,6 +82,7 @@ MINE = session_commits.freeze
 def mine?(sha) = MINE.any? { |recorded| recorded.start_with?(sha) || sha.start_with?(recorded) }
 
 pushing = []
+ranges = []
 updates.each do |line|
   local_ref, local_sha, _remote_ref, remote_sha = line.split
   next if local_sha.nil? || local_sha == ZERO # branch deletion
@@ -92,9 +93,78 @@ updates.each do |line|
   if File.file?(token_guard) && !system(RbConfig.ruby, token_guard, "--range", range)
     abort("pre-push: token-guard refused this push")
   end
+  ranges << range
   pushing.concat(commits(range))
   pushing.uniq!
   break if local_ref.nil?
+end
+
+
+# The two gates below ask nothing about authorship. A red tree and a patch
+# recorded twice are the same problem whoever pushes them, so they run before
+# the ownership questions and cannot be skipped by answering those.
+def git_read(*args)
+  IO.popen(["git", *args], &:read).to_s
+end
+
+def patch_id(sha)
+  diff = git_read("show", "--no-color", "--pretty=format:", sha)
+  return nil if diff.strip.empty?
+
+  IO.popen(["git", "patch-id", "--stable"], "r+") do |io|
+    io.write(diff)
+    io.close_write
+    io.read.split.first
+  end
+end
+
+# Every file a commit changed. A merge is measured against its first parent,
+# because a resolution can introduce work neither parent carried.
+def touched_files(sha)
+  parents = git_read("rev-list", "--parents", "-n", "1", sha).split.drop(1)
+  if parents.size > 1
+    git_read("diff", "--name-only", parents.first, sha).split
+  else
+    git_read("show", "--name-only", "--pretty=format:", sha).split
+  end
+end
+
+range_shas = ranges.flat_map { |range| git_read("rev-list", "--no-merges", range).split }.uniq
+
+# Replaying a lane onto a second parent and merging it back records the same
+# patch twice: blame, bisect and revert then see the work twice, and a revert
+# undoes it twice. Merge commits and empty commits are not patches.
+unless ENV["MASTER_GIT_SKIP_DUP_GUARD"] == "1"
+  seen = {}
+  range_shas.each do |sha|
+    id = patch_id(sha)
+    (seen[id] ||= []) << sha if id
+  end
+  repeated = seen.select { |_, shas| shas.size > 1 }
+  unless repeated.empty?
+    warn "pre-push: REFUSED - the same patch is recorded twice:"
+    repeated.each_value do |shas|
+      shas.each { |sha| warn "  #{sha} #{git_read("log", "-1", "--pretty=%s", sha).strip[0, 60]}" }
+    end
+    warn "  MASTER_GIT_SKIP_DUP_GUARD=1 git push   (only for history you have decided to keep)"
+    exit 1
+  end
+end
+
+# The gate the lanes were skipping: the trees this push touches must pass the
+# detectors, measured rather than assumed.
+unless ENV["MASTER_GIT_SKIP_CHECK"] == "1"
+  master = File.join(repository_root, "MASTER", "bin", "master")
+  if File.file?(master)
+    trees = range_shas.flat_map { |sha| touched_files(sha) }
+                       .map { |path| path.split("/").first }
+                       .select { |tree| %w[MASTER RAILS OPENBSD STUDIO BIZ].include?(tree) }
+                       .uniq
+    trees.sort.each do |tree|
+      system(master, "check", tree) or
+        abort("pre-push: check #{tree} failed; push refused (MASTER_GIT_SKIP_CHECK=1 to bypass)")
+    end
+  end
 end
 
 if pushing.size == 1

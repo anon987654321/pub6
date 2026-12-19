@@ -3,10 +3,10 @@
 One constitution governs five trees. [MASTER/constitution.yml](MASTER/constitution.yml)
 holds absolute authority; each tree's OPERATOR.md states its local contracts; the
 TODO ledgers own open items; the COUNCIL_LOGS directories own critique history.
-File counts below were measured at commit 2aba6a1e with
+File counts below were measured at commit 7d140c7c with
 `git ls-files <tree> | wc -l`; re-run that command before trusting them.
 
-## MASTER — 282 files
+## MASTER — 284 files
 
 The constitutional agent for careful software work: it observes, checks, repairs,
 counsels and records. `bin/master` is the entry point; `lib/master/` owns the

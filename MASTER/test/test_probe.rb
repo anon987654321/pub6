@@ -107,7 +107,53 @@ class TestGitHooks < Minitest::Test
     assert_includes File.readlines(ledger, chomp: true), "fixture #{replacement}"
   end
 
+  def test_a_patch_recorded_twice_is_refused
+    duplicate_patch_history
+    output, status = hook("pre-push", {}, push_line)
+    refute status.success?
+    assert_includes output, "the same patch is recorded twice"
+    output, status = hook("pre-push", { "MASTER_GIT_SKIP_DUP_GUARD" => "1" }, push_line)
+    refute_includes output, "the same patch is recorded twice"
+  end
+
+  def test_the_trees_a_push_touches_must_pass_the_detectors
+    commit_master_file
+    write_master_stub(1)
+    output, status = hook("pre-push", {}, push_line)
+    refute status.success?
+    assert_includes output, "check MASTER failed"
+    write_master_stub(0)
+    output, status = hook("pre-push", {}, push_line)
+    assert status.success?, output
+  end
+
   private
+
+  def push_line
+    "refs/heads/main #{git("rev-parse", "HEAD").strip} refs/heads/main #{@base}\n"
+  end
+
+  # add, revert, re-add: the first and third commits carry the same patch.
+  def duplicate_patch_history
+    File.write(File.join(@repo, "a.rb"), "x = 1\n")
+    git("add", "a.rb")
+    git("commit", "-qm", "add a")
+    git("revert", "--no-edit", "HEAD")
+    git("cherry-pick", "HEAD~1")
+  end
+
+  def commit_master_file
+    FileUtils.mkdir_p(File.join(@repo, "MASTER", "bin"))
+    File.write(File.join(@repo, "MASTER", "a.rb"), "x = 1\n")
+    git("add", "MASTER")
+    git("commit", "-qm", "touch MASTER")
+  end
+
+  def write_master_stub(code)
+    path = File.join(@repo, "MASTER", "bin", "master")
+    File.write(path, "#!/bin/sh\nexit #{code}\n")
+    File.chmod(0o755, path)
+  end
 
   def git(*args)
     output, status = Open3.capture2e("git", *args, chdir: @repo)
