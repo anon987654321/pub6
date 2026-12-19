@@ -32,14 +32,20 @@ module Dilla
       bundled || cached
     end
 
+    # A voice-specific bank is used only when it is actually on disk. Returning
+    # the path regardless sent fluidsynth at a file that was not there, which
+    # renders silence instead of falling back to the bank that is.
     def patch_sf2_path(key)
-      case key
-      when :galaxy     then File.join(SF_DIR, "galaxy-electric-pianos.sf2")
-      when :supersaw   then File.join(SF_DIR, "supersaw-collection.sf2")
-      when :giga_fm    then File.join(SF_DIR, "giga-hq-fm-gm.sf2")
-      when :yamaha     then File.join(SF_DIR, "yamaha-grand-lite.sf2")
-      else pad_soundfont_path
-      end
+      specific =
+        case key
+        when :galaxy   then File.join(SF_DIR, "galaxy-electric-pianos.sf2")
+        when :supersaw then File.join(SF_DIR, "supersaw-collection.sf2")
+        when :giga_fm  then File.join(SF_DIR, "giga-hq-fm-gm.sf2")
+        when :yamaha   then File.join(SF_DIR, "yamaha-grand-lite.sf2")
+        end
+      return specific if specific && File.file?(specific)
+
+      pad_soundfont_path
     end
 
     # Map a current voice name to [sf2_path, bank, program] for FluidSynth.
