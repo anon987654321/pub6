@@ -41,3 +41,5 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
 | `rails_council_critique_glm_9aa7c41e.md` | council critique | `9aa7c41e` | GLM advisory over the `cd3a46e7..9aa7c41e` delta: auth batch and dead-letter dispositions re-verified, one discarded phantom finding recorded on codepoint evidence; seed-copy dashes repaired |
 | `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
+
+claims: MASTER at `938f27a6`, RAILS at `938f27a6` by `fix_pipeline_landing_glm_20261219` (GLM landing session for the technique advisory's gated candidates, claimed 2026-12-19)
