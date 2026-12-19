@@ -12,7 +12,10 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
   PAGES = {
     "front" => [ nil, "/" ], "marketplace" => [ "markedsplass", "/" ], "deals" => [ "markedsplass", "/deals" ],
     "takeaway" => [ "takeaway", "/" ], "dating" => [ "dating", "/?start=1" ], "playlist" => [ "playlist", "/" ],
-    "playlist" => [ "playlist", "/" ], "tv" => [ "tv", "/" ], "messenger" => [ "messenger", "/" ],
+    # radio is the legacy accept-alias; its visit is what keeps proving the
+    # alias still resolves and renders (the 2026-12-19 rename sed had folded
+    # this entry into playlist's, silently dropping the alias host).
+    "radio" => [ "radio", "/" ], "tv" => [ "tv", "/" ], "messenger" => [ "messenger", "/" ],
     "places" => [ "maps", "/places" ]
   }.freeze
   SIZES = { "phone" => [ 390, 844 ], "desktop" => [ 1280, 800 ] }.freeze

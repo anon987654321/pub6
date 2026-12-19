@@ -24,7 +24,7 @@ const source = join(root, "__shared", "pwa", "service_worker.js")
 const temp = await mkdtemp(join(tmpdir(), "pub6-workbox-"))
 
 // Keep the stable shell already in the precache. Editorial images, tenant
-// icons, the radio tunnel and digested assets are cached on demand instead.
+// icons, the playlist tunnel and digested assets are cached on demand instead.
 // Never precache the signed-in home page or a deployment's asset digests.
 const shell = ["404.html", "406-unsupported-browser.html", "422.html", "500.html", "icon.svg", "icon.png",
   "icon-192.png", "icon-mono-192.png", "icon-mono-512.png", "apple-touch-icon.png", "favicon.ico",

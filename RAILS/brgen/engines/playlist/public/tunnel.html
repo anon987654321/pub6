@@ -1,8 +1,8 @@
-<html lang="nb" manifest="data:application/manifest+json;base64,eyJuYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJzaG9ydF9uYW1lIjoicmFkaW8uYnJnZW4ubm8iLCJkZXNjcmlwdGlvbiI6Ik1pbmltYWwgYXVkaW8gdmlzdWFsaXplciIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImljb25zIjpbeyJzcmMiOiJkYXRhOmltYWdlL3BuZzt3aWR0aD0xOTI7aGVpZ2h0PTE5Mjt0eXBlPWltYWdlL3BuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmcifV19">
+<html lang="nb" manifest="data:application/manifest+json;base64,eyJuYW1lIjoicGxheWxpc3QuYnJnZW4ubm8iLCJzaG9ydF9uYW1lIjoicGxheWxpc3QuYnJnZW4ubm8iLCJkZXNjcmlwdGlvbiI6Ik1pbmltYWwgYXVkaW8gdmlzdWFsaXplciIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImljb25zIjpbeyJzcmMiOiJkYXRhOmltYWdlL3BuZzt3aWR0aD0xOTI7aGVpZ2h0PTE5Mjt0eXBlPWltYWdlL3BuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmcifV19">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>radio.brgen.no — Wireframe Tunnel (three‑tone gradient, 22 modes)</title>
+  <title>playlist.brgen.no — Wireframe Tunnel (three‑tone gradient, 22 modes)</title>
   <meta name="theme-color" content="#000000" />
   <meta name="description" content="Minimal, fast wireframe audio tunnel with a three-color gradient and 22 distinct parametric modes. Arrows switch modes. Space/M control audio." />
   <style>
@@ -36,14 +36,14 @@
   </style>
 </head>
 <body>
-  <h1 class="site" aria-hidden="true">radio.brgen.no</h1>
+  <h1 class="site" aria-hidden="true">playlist.brgen.no</h1>
   <canvas id="canvas" aria-label="Trådtunnel i tre farger som følger musikken"></canvas>
   <div id="overlay" class="overlay" role="dialog" aria-labelledby="start-title" tabindex="0">
     <h2 id="start-title" style="position:absolute;left:-9999px;">Start musikken</h2>
     <p>Klikk eller trykk for å starte · ← / → bytter mønster (22) · Mellomrom gir neste spor · M slår lyden av og på · Vipp telefonen for dybde</p>
   </div>
   <div class="ui" id="ui">Klar</div>
-  <nav class="library" aria-label="Musikk"><a href="/playlists">Spillelister</a> · <a href="/visualizer">Radiospiller</a></nav>
+  <nav class="library" aria-label="Musikk"><a href="/playlists">Spillelister</a> · <a href="/visualizer">Spilleren</a></nav>
   <!-- The crate is the "J Dilla Experience" codepen's; the pen is the origin artifact. -->
   <a class="pen" href="https://codepen.io/anon987654321/pen/jdilla-experience" target="_blank" rel="noopener">the pen</a>
   <iframe id="player" src="about:blank" frameborder="0" allow="autoplay; encrypted-media; accelerometer; gyroscope"></iframe>

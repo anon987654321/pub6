@@ -9,7 +9,7 @@ require "minitest/mock"
 # process, and Chrome is told checkout.stripe.com does not exist, so nothing
 # reaches the network. What is asserted is what this side owns: the basket
 # became a Checkout holding the order, and Stripe was asked to charge it.
-class MarketplaceCheckoutTest < ApplicationSystemTestCase
+class MarketplacePurchaseFlowTest < ApplicationSystemTestCase
   include CityHostSystemTest
 
   STRIPE_URL = "https://checkout.stripe.com/c/pay/cs_test_system"

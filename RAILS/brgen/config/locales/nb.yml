@@ -245,7 +245,7 @@ nb:
     local_posts: Lokale innlegg
     local_activity: Lokal aktivitet
     local_marketplace: Nytt i markedet
-    local_playlist: Nytt i radioen
+    local_playlist: Nytt i Playlist
     neighborhood_filter: Nabolag
     citywide: Hele %{city}
     citywide_option: Hele byen
@@ -1019,7 +1019,7 @@ nb:
     no_menu_available: Ingen menyelementer er tilgjengelige nå.
     no_reports: Ingen rapporter ennå
     reports_clear: Moderasjonskøen er tom.
-    create_playlist: Opprett en for å starte radioen.
+    create_playlist: Opprett en for å starte playlisten.
     no_kitchens_body: "Driver du et kjøkken her? Legg ut menyen og ta imot bestillinger selv."
     kitchen_no_food: Kjøkkenet har ikke lagt ut mat ennå.
     order_then_rate: Bestill, og gi naboene en vurdering etterpå.

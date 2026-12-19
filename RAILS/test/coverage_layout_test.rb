@@ -19,6 +19,10 @@ class CoverageLayoutTest < Minitest::Test
       def self.command_name(name) = puts("command=\#{name}")
       def self.start(*) = nil
 
+      # b4f8012f raises the merge window so a slow unit suite does not age out
+      # before its system sibling reads it; the stand-in mirrors the call.
+      def self.merge_timeout(seconds) = puts("merge_timeout=\#{seconds}")
+
       # dc116eb2 routes the template compiler's skips to a log, so the stand-in
       # has to reproduce the ViewCoverage namespace the real gem defines.
       module ViewCoverage
@@ -28,7 +32,7 @@ class CoverageLayoutTest < Minitest::Test
     end
   RUBY
 
-  def run_in(layout_dir, app:, cwd:, part: nil)
+  def run_in(layout_dir, app:, cwd:, part: nil, extra_env: {})
     Dir.mktmpdir do |tmp|
       FileUtils.mkdir_p(File.join(tmp, "stub"))
       File.write(File.join(tmp, "stub", "simplecov.rb"), FAKE_SIMPLECOV)
@@ -38,7 +42,7 @@ class CoverageLayoutTest < Minitest::Test
       FileUtils.touch(File.join(tmp, "root", layout_dir, "config", "application.rb"))
 
       out, err, status = Open3.capture3(
-        { "PUB5_CI_APP" => app, "PUB5_COVERAGE_PATH" => nil, "PUB5_COVERAGE_PART" => part },
+        { "PUB5_CI_APP" => app, "PUB5_COVERAGE_PATH" => nil, "PUB5_COVERAGE_PART" => part }.merge(extra_env),
         RbConfig.ruby, "-I", File.join(tmp, "stub"), File.join(tmp, "root", "__shared", "test", "coverage.rb"),
         chdir: File.join(tmp, "root", cwd)
       )
@@ -51,6 +55,9 @@ class CoverageLayoutTest < Minitest::Test
     status, out, err = run_in("brgen", app: "brgen", cwd: "brgen")
     assert status.success?, err
     assert_includes out, "command=brgen:rails"
+    # The merge window is the deliberate half of b4f8012f: pin it so the
+    # stand-in cannot silently drift from the real gem surface again.
+    assert_includes out, "merge_timeout=3600"
   end
 
   # bin/ci's system_test run must not overwrite rails_test's result.
@@ -62,6 +69,14 @@ class CoverageLayoutTest < Minitest::Test
 
   def test_copy_tree_layout_finds_the_app_dir_named_app
     status, out, err = run_in("app", app: "brgen", cwd: "app")
+    assert status.success?, err
+    # Outside CI a focused run lands beside the ci report, not on top of it
+    # (coverage.rb's 2026-12-19 incident: a local run wrote coverage.json
+    # while bin/ci was between its parts).
+    assert_match %r{^path=.*/coverage/brgen-local$}, out
+
+    # Under CI=true the collated report keeps the app's own name.
+    status, out, err = run_in("app", app: "brgen", cwd: "app", extra_env: { "CI" => "true" })
     assert status.success?, err
     assert_match %r{^path=.*/coverage/brgen$}, out
   end
