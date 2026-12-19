@@ -14,6 +14,8 @@ export default class extends Controller {
     this.currentCard = this.cards[this.cards.length - 1]
     this.carouselItems = this.gallery ? Array.from(this.gallery.querySelectorAll(".media_gallery__item")) : []
     this.startX = 0
+    this.startY = 0
+    this.axis = null
     this.currentX = 0
     this.isDragging = false
     this.committing = false
@@ -47,7 +49,9 @@ export default class extends Controller {
     if (this.mode === "queue" && !this.hasListenUrlValue) return
     this.isDragging = true
     this.thresholdBuzzed = false
+    this.axis = null
     this.startX = e.clientX ?? (e.touches && e.touches[0].clientX) ?? 0
+    this.startY = e.clientY ?? (e.touches && e.touches[0].clientY) ?? 0
     this.currentX = 0
     if (this.currentCard) this.currentCard.classList.add("dragging")
     if (this.gallery) this.gallery.classList.add("dragging")
@@ -57,6 +61,20 @@ export default class extends Controller {
   pointerMove(e) {
     if (!this.isDragging) return
     const clientX = e.clientX ?? (e.touches && e.touches[0].clientX) ?? 0
+    const clientY = e.clientY ?? (e.touches && e.touches[0].clientY) ?? this.startY
+    // Lock the gesture to one axis before moving a card. A vertical drag
+    // belongs to the page scroll; without this lock a thumb that drifts a few
+    // pixels sideways while scrolling also drags the card.
+    if (this.axis === null) {
+      const dx = clientX - this.startX
+      const dy = clientY - this.startY
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+      this.axis = Math.abs(dy) > Math.abs(dx) ? "vertical" : "horizontal"
+      if (this.axis === "vertical") {
+        this._abortDrag()
+        return
+      }
+    }
     this.currentX = clientX - this.startX
 
     if (!this.thresholdBuzzed && Math.abs(this.currentX) >= this.threshold) {
@@ -160,6 +178,18 @@ export default class extends Controller {
     }
 
     this.currentX = 0
+  }
+
+  // Hand the gesture back to the page without committing a choice.
+  _abortDrag() {
+    this.isDragging = false
+    this.currentX = 0
+    this.thresholdBuzzed = false
+    if (this.currentCard) {
+      this.currentCard.classList.remove("dragging", "liked", "passed")
+      this._springBack(this.currentCard)
+    }
+    if (this.gallery) this.gallery.classList.remove("dragging")
   }
 
   _resistedDistance(delta) {

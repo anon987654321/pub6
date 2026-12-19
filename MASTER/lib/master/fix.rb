@@ -11,27 +11,14 @@ require_relative "repair_publication"
 require_relative "model_pool"
 require_relative "speculative_repair"
 require_relative "repair_batch"
+require_relative "retry_policy"
+require_relative "convergence"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
     Paused = Class.new(StandardError)
     ScopeError = Class.new(ArgumentError)
-    TRANSIENT_PROVIDER_ERROR = /
-      transport\ unavailable |
-      timed\ out |
-      deadline |
-      incomplete\ stream |
-      provider\ stream\ error |
-      provider\ stopped\ before\ completing |
-      internal\ provider\ error |
-      connection\ (?:refused|reset|closed) |
-      ECONN(?:REFUSED|RESET|ABORTED) |
-      ETIMEDOUT |
-      EHOSTUNREACH |
-      SocketError |
-      HTTP\ (?:408|429|5\d\d)
-    /ix
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
     # Aggression is budget, not permission: more passes and more files per
     # pass, so a run covers a tree instead of sampling it. Evidence rules are
@@ -53,6 +40,15 @@ module Master
       as evidence, not as permission to expand the write scope. Cross-owner repair
       outside write admission is an evidence gap. A targeted repair never becomes
       a fleet-wide rewrite merely because an unrelated finding is visible.
+
+      Every pass also surveys seven dimensions of refinement, not only detector findings:
+      correctness, simplicity, intelligence, usability, aesthetics, performance and domain
+      craftsmanship. Admit a refinement only when it improves something measurable or
+      perceptible; renaming or rearranging code is not a refinement. For each admitted
+      candidate record its source location, the proposed change, an acceptance criterion and
+      the receipt that proves it. Compare candidates, implement the strongest and stop at a
+      measured plateau. Do not grow the inventory: record a duplicate against its existing
+      owner and close it with evidence. An unmeasurable aesthetic claim is an evidence gap.
 
       FOR EVERY FILE IN SCOPE (listed below):
       - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
@@ -187,6 +183,9 @@ module Master
       Final cosmetic review, after the normal repair has converged and its checks passed.
       Keep the verified behavior, data, contracts, accessibility and product identity.
       Inspect the whole admitted artifact for brevity and clarity; do not invent defects or change files for activity.
+      Review the same seven dimensions here: correctness, simplicity, intelligence, usability,
+      aesthetics, performance and domain craftsmanship. A finishing pass still earns its
+      changes by measured or perceptible improvement.
       - Tree: identify redundant copies, stale names, orphaned assets, misplaced evidence,
         needless directories and modes. Preserve required native discovery and
         historical evidence and callers. Do not delete or rename in this finishing pass;
@@ -683,6 +682,7 @@ module Master
       @journal&.bind_constitution(@constitution.snapshot_digest)
       require_current_constitution
       @detector_cache = {}
+      @convergence_history = []
       @captured.clear
       @context_splits = @journal ? restore_context_splits : {}
       @cosmetic_pending = false
@@ -822,6 +822,7 @@ module Master
         @recovered_pass = false
       end
       critique_pass(first, measured)
+      record_convergence(pass, previous, measured)
       record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
       @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
       [outcomes, current, measured]
@@ -1050,8 +1051,10 @@ module Master
       raise Paused, reason
     end
 
+    # Only a transport condition is retried automatically; an invalid
+    # credential, model or context window is a permanent refusal.
     def transient_provider_failure?(failure)
-      failure.tool == "provider_error" && failure.output.to_s.match?(TRANSIENT_PROVIDER_ERROR)
+      failure.tool == "provider_error" && RetryPolicy.transient?(failure.output)
     end
 
     def stall_response(chunk, current, events, stall)
@@ -1121,6 +1124,23 @@ module Master
         owner = path.sub(%r{\AMASTER/test/test_(.+)\.rb\z}, 'MASTER/lib/master/\1.rb')
         admitted.include?(owner) ? owner : path
       end
+    end
+
+    # State what the pass actually changed. A lower severity weight or fewer
+    # findings is progress; the same defect on another path is relocation, not
+    # repair; a higher weight is a regression lead the operator must see.
+    def record_convergence(pass, before, after)
+      report = Convergence.report(before, after)
+      (@convergence_history ||= []) << after
+      best = Convergence.best(@convergence_history)
+      @ledger.record(tool: "convergence", target: "pass #{pass + 1}", ok: !report.regressed?,
+                     output: JSON.generate(Convergence.to_h(report).merge(
+                       strongest_severity: Convergence.severity_weight(best[:findings]),
+                       strongest_findings: best[:findings].size, strongest_bytes: best[:bytes])))
+      @log.out("fix", "pass #{pass + 1} convergence #{report.status}; severity #{report.severity_before} -> #{report.severity_after}; resolved #{report.resolved.size}; introduced #{report.introduced.size}; relocated #{report.relocated.size}")
+      return unless report.regressed? || report.relocated.any?
+
+      @log.out("fix", "strongest observed state: severity #{Convergence.severity_weight(best[:findings])}, findings #{best[:findings].size}, bytes #{best[:bytes]}")
     end
 
     def record_architecture(stage, observation)
@@ -1476,18 +1496,34 @@ module Master
     def record_verification_scope(head, before, after, first, ok)
       identities = before.fetch(:identities).sort_by(&:first)
       observed = after.fetch(:identities).sort_by(&:first)
-      commands = @ledger.since(first).receipts.select(&:run?).map(&:id)
+      scoped = @ledger.since(first).receipts
+      commands = scoped.select(&:run?).map(&:id)
+      skips = scoped.select(&:skipped?).map(&:id)
       @ledger.record(tool: "verification_scope", target: head, ok: ok,
                      before: Digest::SHA256.hexdigest(JSON.generate(identities)),
                      after: Digest::SHA256.hexdigest(JSON.generate(observed)),
                      output: JSON.generate(identities: identities, commands: commands,
+                                           skipped_receipts: skips,
                                            constitution: @constitution.snapshot_digest,
-                                           ruby: RUBY_DESCRIPTION, dependency_closure: "unverified",
+                                           ruby: RUBY_DESCRIPTION, dependencies: dependency_versions,
+                                           dependency_closure: "unverified",
                                            reusable: false))
+      @log.out("verify", "#{skips.size} receipts reported skips; skipped cases are not passes") if skips.any?
+    end
+
+    # Exact gem versions the run observed, when the checkout declares them.
+    # An absent lockfile is stated as absent, not guessed.
+    def dependency_versions
+      lock = File.join(@root, "Gemfile.lock")
+      return {} unless File.file?(lock)
+
+      File.readlines(lock, chomp: true).filter_map { |line| line[/\A {4}([A-Za-z0-9_.-]+) \(([^)]+)\)\z/, 1..2] }.to_h
+    rescue SystemCallError, IOError
+      {}
     end
 
     def log_changes(changed, remaining, files)
-      remaining.findings.each { |f| @log.out("law", f.to_s) }
+      Convergence.sorted_by_severity(remaining.findings).each { |f| @log.out("law", f.to_s) }
       line_counts(changed).each { |path, counts| @log.out("fix", "#{path} #{counts} changed since HEAD") }
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
@@ -1602,7 +1638,7 @@ module Master
     end
 
     def offline(baseline)
-      baseline.findings.each { |f| @log.out("law", f.to_s) }
+      Convergence.sorted_by_severity(baseline.findings).each { |f| @log.out("law", f.to_s) }
       result("INCONCLUSIVE", "no model configured; #{baseline.findings.size} findings listed, nothing repaired")
     end
 

@@ -195,7 +195,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-124 — Focus visibility.
 - [ ] MN-125 — Modal focus restoration.
 - [ ] MN-126 — Nested gesture conflicts.
-- [ ] MN-127 — Horizontal versus vertical swipes.
+- [x] MN-127 — Horizontal versus vertical swipes.
 - [ ] MN-128 — 44-pixel targets.
 - [ ] MN-129 — Prevent double submissions.
 - [ ] MN-130 — Reversible optimistic updates.
@@ -298,3 +298,31 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-218 — Mobile layout shift.
 - [ ] MN-219 — Offline PWA recovery.
 - [ ] MN-220 — Stale release assets.
+
+### Reconciliation — 2026-12-19
+
+Receipts run against the working tree whose commit carries this section, on the parent `f5b1df8`. Host: Debian 13, Ruby 3.3.14, Node 24.22.3. No rendered capture or browser probe was available, so no perceptual claim is made here.
+
+Implemented with source, acceptance and receipt:
+
+- [x] MN-127 — Distinguish horizontal swipes from vertical scrolling. Source `RAILS/brgen/app/javascript/controllers/swipe_controller.js` (`axis`, `startY`, `_abortDrag`). Acceptance: a drag whose vertical movement exceeds its horizontal movement returns the card to the page without a transform; a horizontal drag still moves it; movement under six pixels locks no axis. Receipt: `node --test RAILS/test/swipe_axis_controller.test.mjs` — 3 tests, 0 failures; `ruby RAILS/test/swipe_controller_commit_test.rb` — 12 runs, 60 assertions, 0 failures.
+
+Observed owners, no change needed in this pass:
+
+- MN-124 — keyboard focus visibility: `RAILS/__shared/app/assets/stylesheets/_focus_ring.scss` owns the `:focus-visible` outline; `test/keyboard_reachable_controls_test.rb` 12 runs, 27 assertions.
+- MN-125 — modal focus restoration: the native `<dialog>` element restores focus to its invoker on close; the vendored `@stimulus-components--dialog.js` calls `showModal()` and `close()` without replacing that behaviour.
+- MN-126 — nested gesture conflicts: `swipe_dismiss_controller.js` documents `touch-action: pan-y`; `_dating_splash.scss` declares `pan-y pinch-zoom`.
+- MN-128 — 44-pixel touch targets: `--tap-min: 44px` in `_dialect_tokens.scss`, applied by `_surface_signal.scss`, `_modal.scss`, `_search_yep.scss` and `_post_auth_prompt.scss`.
+- MN-129 — accidental double submissions: `form_submit_controller.js` locks submit buttons and unlocks on `turbo:submit-end`, `turbo:before-cache` and `pageshow`; `swipe_controller_commit_test.rb` covers the refused-write path.
+- MN-121 — Turbo scroll restoration: Turbo Drive restores history scroll natively and no local override exists; a custom restoration would be a new mechanism, not a refinement.
+
+Evidence gaps that no source change can close here:
+
+- MN-101..120 — nested containers, radii, the four-pixel grid, optical alignment, icon weights, neutral contrast, heading hierarchy, letter spacing, leading, measure, numerals, price typography, orphans and control baselines need identical rendered captures at actual size in both themes.
+- MN-122, MN-123, MN-130 — loading jumps, skeleton dimensions and reversible optimistic updates need measured layout shift and interaction traces.
+- MN-131..170 — feed, marketplace, takeaway and dating behaviour needs live data, seeded accounts and rendered states; several also need product decisions (sponsored labelling, location precision).
+- MN-171..190 — playback continuity, shared player state, stream failures, map clustering, zoom and keyboard navigation need audio devices and map tiles.
+- MN-191..210 — camera discovery, orientation, segmentation, mannequin proportions and editorial composition need real photographs, permissions and rendered comparison.
+- MN-211..220 — N+1 queries, fragment cache effectiveness, image variants, layout shift and offline recovery need a running Rails app, database and network traces; this sandbox has neither simplecov nor a database.
+
+Remaining unreconciled candidates, not confirmed defects: all entries not named above. `/fix` now surveys usability and aesthetics every pass; a candidate becomes a repair only when a rendered or measured defect is shown.

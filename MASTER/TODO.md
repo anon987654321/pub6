@@ -1323,26 +1323,26 @@ Receipts live in commit messages and Git history (`git log -- MASTER`).
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
 
 - [ ] MN-001 — Resume interrupted missions.
-- [ ] MN-002 — Detect stale ownership.
+- [x] MN-002 — Detect stale ownership.
 - [ ] MN-003 — Continue past local blockers.
-- [ ] MN-004 — Classify provider failures.
-- [ ] MN-005 — Bound retry backoff.
+- [x] MN-004 — Classify provider failures.
+- [x] MN-005 — Bound retry backoff.
 - [ ] MN-006 — Reconcile upstream commits.
 - [ ] MN-007 — Detect repeated patches.
 - [ ] MN-008 — Prioritise downstream impact.
-- [ ] MN-009 — Stop impossible retries.
+- [x] MN-009 — Stop impossible retries.
 - [ ] MN-010 — Persist unattended state.
 
-- [ ] MN-011 — Detect semantic plateaus.
-- [ ] MN-012 — Measure perceptual improvement.
-- [ ] MN-013 — Detect oscillation.
-- [ ] MN-014 — Fingerprint rejected proposals.
-- [ ] MN-015 — Retain strongest candidate.
+- [x] MN-011 — Detect semantic plateaus.
+- [x] MN-012 — Measure perceptual improvement.
+- [x] MN-013 — Detect oscillation.
+- [x] MN-014 — Fingerprint rejected proposals.
+- [x] MN-015 — Retain strongest candidate.
 - [ ] MN-016 — Revert inferior iterations.
 - [ ] MN-017 — Compare deletion against addition.
-- [ ] MN-018 — Detect relocated complexity.
-- [ ] MN-019 — Weight findings by severity.
-- [ ] MN-020 — Require independent convergence evidence.
+- [x] MN-018 — Detect relocated complexity.
+- [x] MN-019 — Weight findings by severity.
+- [x] MN-020 — Require independent convergence evidence.
 
 - [ ] MN-021 — Independent ballots.
 - [ ] MN-022 — Blind initial voting.
@@ -1400,9 +1400,9 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-070 — Remove redundant wording.
 
 - [ ] MN-071 — Exact revision receipts.
-- [ ] MN-072 — Dependency versions.
+- [x] MN-072 — Dependency versions.
 - [ ] MN-073 — Environment contamination.
-- [ ] MN-074 — Distinguish skips from passes.
+- [x] MN-074 — Distinguish skips from passes.
 - [ ] MN-075 — Identify missing dependencies.
 - [ ] MN-076 — Reject stale receipts.
 - [ ] MN-077 — Compare parent failures.
@@ -1431,3 +1431,45 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-098 — Actual microphone indicator.
 - [ ] MN-099 — Restore keyboard focus.
 - [ ] MN-100 — Microphone-response latency.
+
+### Reconciliation — 2026-12-19
+
+Receipts below run against the working tree whose commit carries this section, on the parent `f5b1df8`. Host: Debian 13, Ruby 3.3.14. The six MASTER test files that were red on the parent for missing host tools remain red and are not counted as progress: `test_layout_harness`, `test_probe`, `test_rails_capture`, `test_shell_escape`, `test_tool_gates`, `test_tools`.
+
+Implemented with source, acceptance and receipt:
+
+- [x] MN-002 — Stale ownership. Source `MASTER/lib/master/repair_journal.rb` (`ownership`, `ownership_from`) and `MASTER/lib/master/cli.rb` (`repair_status`). Acceptance: a held lease older than `STALE_OWNERSHIP_SECONDS` reports its age; fresh, released and unreadable timestamps never report stale. Receipt: `ruby MASTER/test/test_retry_policy.rb` — 14 runs, 33 assertions, 0 failures.
+- [x] MN-004 — Provider failure classification. Source `MASTER/lib/master/retry_policy.rb`; `Fix#transient_provider_failure?` now asks it. Acceptance: transport conditions are transient; credential, model and context refusals are permanent. Receipt: same file.
+- [x] MN-005 — Bounded backoff. Source `RepairJournal#run_with_recovery` and `RetryPolicy.delay` (0.5 s, 1 s, 2 s, capped 8 s; `MASTER_FIX_RETRY_BASE_S` and `MASTER_FIX_RETRY_CAP_S` override). Acceptance: growth, cap and attempt ceiling. Receipt: same file; `test/test_repair_journal.rb` 51 runs, 348 assertions still green.
+- [x] MN-009 — Stop impossible retries. Acceptance: attempt 4 against a ceiling of 3 returns `exhausted` and leaves the mission interrupted. Receipt: `test/test_retry_policy.rb`.
+- [x] MN-011 — Semantic plateau. Source `MASTER/lib/master/convergence.rb` (`semantic`). Acceptance: a line shift alone leaves the semantic digest unchanged. Receipt: `ruby MASTER/test/test_convergence.rb` — 11 runs, 53 assertions, 0 failures.
+- [x] MN-012 — Perceptual improvement. `Convergence.perceptual_delta` reports fewer failing surfaces as positive and nil when either review is absent. Receipt: same file.
+- [x] MN-013 — Oscillation. Existing `Fix#settle_pass` cycle detection is retained; `Convergence.fingerprint` supplies the byte-level fingerprint recorded in receipts. Receipt: `test/test_fix.rb` 108 runs, 1022 assertions.
+- [x] MN-014 — Rejected proposal fingerprints. Existing `RepairJournal#rejected_feedback` compares the current patch digest with the rejected receipt; no change was needed.
+- [x] MN-015 — Strongest candidate. `Convergence.best` keeps the lowest severity weight, then fewest findings, then fewest bytes; `Fix#record_convergence` records it each pass. Receipt: `test/test_convergence.rb`.
+- [x] MN-018 — Relocated complexity. `Convergence.relocated` names the same defect on a new path and reports status `relocated`. Receipt: same file.
+- [x] MN-019 — Severity weighting. `Convergence.severity` and `sorted_by_severity`; `Fix` logs worst findings first. Receipt: `test/test_convergence.rb` and `test/test_fix.rb`.
+- [x] MN-020 — Independent evidence. `Receipt#skipped?` and `ReceiptSchema.summarize_tests`; `Fix#record_verification_scope` records `skipped_receipts` and states that skipped cases are not passes. Receipt: `test/test_retry_policy.rb`.
+- [x] MN-072 — Dependency versions. `Fix#dependency_versions` reads `Gemfile.lock` into the verification receipt; an absent lockfile yields `{}`. Receipt: `test/test_fix.rb`.
+- [x] MN-074 — Skips are not passes. Source `MASTER/lib/master/receipts.rb`. Receipt: `test/test_retry_policy.rb`.
+- [x] Continuous discovery. `Fix::EXHAUSTIVE` and `Fix::COSMETIC` now survey correctness, simplicity, intelligence, usability, aesthetics, performance and domain craftsmanship every pass, and require source location, proposed change, acceptance criterion and receipt. Receipt: `test/test_convergence.rb` (`TestRefinementDiscovery`).
+
+Observed owners, no change needed in this pass:
+
+- MN-001, MN-010 — `RepairJournal#resume`, `mission.json` and `/resume`; `test/test_repair_journal.rb`.
+- MN-006 — `require_clean_advance!` and stale-mission supersession reconcile a moved HEAD; same test file.
+- MN-017 — `SUBTRACTION_FIRST`, `SUBTRACTION_CHALLENGE` and `MINIMUM_EXPRESSION` are in the repair prompt; `test/test_fix.rb` asserts the principles are named.
+- MN-046 — truncation: `Provider` raises on `finish_reason` length or content filter; `test/test_provider_deadline.rb`.
+- MN-047 — malformed output: `Council.parse_json`, `parse_votes` and `parse_critiques` reject incomplete structures; `test/test_council.rb`.
+- MN-076 — stale receipts: `verification_scope` binds HEAD, the constitution digest and `reusable: false`.
+- MN-080 — unsupported completion: `Fix#review_coverage` and `#review_findings` refuse a PASS without final reads and a clean rescan.
+- MN-084 — dmesg transcript style is enforced by `DMESG_TRANSCRIPT` and `test/test_log.rb`.
+
+Evidence gaps that no source change can close here:
+
+- MN-051..060 — perceptual comparison needs identical viewport captures, both themes and a perceptual reviewer.
+- MN-077, MN-078, MN-079 — parent-revision comparison, serial/parallel consistency and negative-result retention need suite runs at two revisions.
+- MN-086..089 — interruption, distinct council voices, overlap and pronunciation need listening evidence.
+- MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
+
+Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-008, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.

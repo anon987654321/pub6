@@ -13,6 +13,18 @@ module Master
 
     module_function
 
+    # The suite's own summary line, read as measurement. A command that exits
+    # zero after skipping cases has not run those cases; callers must not read
+    # skips as passes.
+    def summarize_tests(output)
+      text = output.to_s
+      pattern = /(\d+) (?:runs|tests), (\d+) assertions?, (\d+) failures?, (\d+) errors?, (\d+) skips?/
+      match = text.match(pattern)
+      return {} unless match
+
+      %i[runs assertions failures errors skips].zip(match.captures.map(&:to_i)).to_h
+    end
+
     def validate!(kind, record)
       raise ArgumentError, "invalid #{kind}: expected object" unless record.is_a?(Hash)
 
@@ -116,6 +128,13 @@ module Master
         { evidence_class: "sandbox_probe", evidence: { receipt: id } }
       end
     end
+
+    # A suite that skipped cases did not pass those cases. The count comes from
+    # the command's own summary line, never from the exit status alone.
+    def skipped?
+      counts = ReceiptSchema.summarize_tests(output)
+      run? && ok && counts.fetch(:skips, 0).positive?
+    end
   end
 
   class Ledger
@@ -197,6 +216,7 @@ module Master
     end
 
     def writes = receipts.select(&:write?)
+    def skipped_runs = receipts.select(&:skipped?)
     def written_paths = latest_writes.map(&:target)
     def removed_paths = latest_writes.select { |write| write.tool == "remove" && write.after.nil? }.map(&:target)
 

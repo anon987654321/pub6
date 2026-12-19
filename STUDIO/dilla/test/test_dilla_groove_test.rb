@@ -57,3 +57,40 @@ class TestDillaGroove < Minitest::Test
                     "past the straight side there is nothing to un-lean"
   end
 end
+
+class TestDillaCorrelatedDynamics < Minitest::Test
+  # The same lane and phrase share a velocity lean; adjacent phrases move
+  # gradually instead of jumping. Random timing must not destroy the pocket.
+  def test_velocity_drift_is_shared_within_a_phrase_and_gradual_between_phrases
+    a = Dilla.velocity_drift("kick", 0)
+    b = Dilla.velocity_drift("kick", 1)
+    assert_in_delta a, b, 1e-9, "both bars belong to the same two-bar phrase"
+
+    c = Dilla.velocity_drift("kick", 2)
+    assert_in_delta a, c, 0.01, "the next phrase leans only slightly differently"
+    assert_operator c, :<, 0.05
+    assert_operator c, :>, -0.05
+  end
+
+  def test_lanes_do_not_share_one_velocity_wave
+    refute_in_delta Dilla.velocity_drift("kick", 0), Dilla.velocity_drift("snare", 0), 0.005
+  end
+
+  def test_closed_hat_at_an_open_hat_onset_is_masked
+    events = [
+      Dilla::Event.new(0.0, 0.0, :open_hat, nil, 0.6, nil),
+      Dilla::Event.new(0.1, 0.0, :hats, nil, 0.5, nil),
+      Dilla::Event.new(0.5, 0.0, :hats, nil, 0.5, nil)
+    ]
+    kept = Dilla.suppress_hat_overlap(events, 0.4)
+
+    assert_equal [0.0, 0.5], kept.map(&:time)
+    assert_equal :open_hat, kept.first.lane
+  end
+
+  def test_the_next_hat_in_the_pattern_survives
+    events = [Dilla::Event.new(0.0, 0.0, :open_hat, nil, 0.6, nil),
+              Dilla::Event.new(0.6, 0.0, :hats, nil, 0.5, nil)]
+    assert_equal 2, Dilla.suppress_hat_overlap(events, 0.4).size
+  end
+end

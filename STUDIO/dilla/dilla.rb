@@ -1029,6 +1029,35 @@ module Dilla
     end
   end
 
+  # A hit's velocity breathes with its phrase instead of jittering on its own.
+  # The drift is deterministic from lane and bar, so a render stays reproducible
+  # and two hits in the same phrase share their lean.
+  LANE_DRIFT_PHASE = { "kick" => 0.0, "snare" => 1.3, "hat" => 2.1, "ghost" => 3.4 }.freeze
+  PHRASE_BARS = 2.0
+  DRIFT_DEPTH = 0.02
+
+  def velocity_drift(lane, bar)
+    phase = LANE_DRIFT_PHASE.fetch(lane.to_s, 0.0)
+    phrase = (bar.to_f / PHRASE_BARS).floor
+    DRIFT_DEPTH * Math.sin(2.0 * Math::PI * (phrase / 16.0) + phase)
+  end
+
+  def velocity_scale(lane, bar, rng)
+    velocity_drift(lane, bar) + (rng.jitter_ms(1.1) / 100.0)
+  end
+
+  # A closed hat at nearly the same instant as an open hat is masked by it;
+  # drop the masked hit rather than stack two decays into one transient. The
+  # window is half a sixteenth, so the next hat in the pattern survives.
+  def suppress_hat_overlap(events, ring_s)
+    opens = events.select { |event| event.lane == :open_hat }.map(&:time).sort
+    return events if opens.empty?
+
+    events.reject do |event|
+      event.lane == :hats && opens.any? { |time| time < event.time && event.time < time + ring_s }
+    end
+  end
+
   # chord parsing
 
   NOTE_RE = /\A([A-G])([#b]?)(.*)\z/.freeze
@@ -1674,7 +1703,7 @@ module Dilla
       base = @groove.soft_quantize(step_time(bar, step, groove_lane), groove_lane)
       t = base + (nudge_ms / 1000.0) +
           (@groove.step_offset_ms(groove_lane, step) / 1000.0) + offset
-      vel = (vel * (1.0 + @rng.jitter_ms(2.8) / 100.0)).clamp(0.05, 1.0)
+      vel = (vel * (1.0 + Dilla.velocity_scale(groove_lane, bar, @rng))).clamp(0.05, 1.0)
       Event.new(t + @groove.drag_s, 0.0, lane.to_sym, nil, vel, nil)
     end
 
@@ -1703,7 +1732,7 @@ module Dilla
       end
       append_ghost_notes(events) if @groove.ghost_notes?
       events.sort_by!(&:time)
-      events
+      Dilla.suppress_hat_overlap(events, @groove.sixteenth_s * 0.5)
     end
 
     def append_ghost_notes(events)
@@ -1733,7 +1762,7 @@ module Dilla
       industrial = @progress["industrial"]
       events.concat(Dilla.industrial_events(@groove, bar_count, industrial)) if industrial && industrial.fetch("weight", 1).positive?
       events.sort_by!(&:time)
-      events
+      Dilla.suppress_hat_overlap(events, @groove.sixteenth_s * 0.5)
     end
 
     def append_bust_fill(events, fills, bar)

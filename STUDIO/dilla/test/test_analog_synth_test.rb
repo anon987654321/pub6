@@ -100,3 +100,23 @@ class TestAnalogSynth < Minitest::Test
     [left, right]
   end
 end
+
+class TestEnvelopeCurve < Minitest::Test
+  def test_attack_starts_and_arrives_without_a_slope_step
+    env = Dilla::AnalogSynth::Envelope.new(attack: 0.1, decay: 0.2, sustain: 0.5, release: 0.1)
+    held = 1.0
+
+    assert_in_delta 0.0, env.at(0.0, held), 1e-9
+    assert_in_delta 0.5, env.at(0.05, held), 1e-9, "the midpoint of a smooth attack is still halfway"
+    start_slope = (env.at(0.001, held) - env.at(0.0, held)) / 0.001
+    end_slope = (env.at(0.099, held) - env.at(0.098, held)) / 0.001
+    assert_operator start_slope, :<, 1.0, "the attack does not jump away from zero like a linear ramp (10/s)"
+    assert_operator end_slope, :<, 2.0, "the attack arrives gently instead of cornering"
+  end
+
+  def test_attack_is_monotone
+    env = Dilla::AnalogSynth::Envelope.new(attack: 0.2, decay: 0.2, sustain: 0.5, release: 0.1)
+    values = (0..20).map { |i| env.at(i * 0.01, 1.0) }
+    assert_equal values.sort, values
+  end
+end

@@ -71,12 +71,12 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 - [ ] MN-221 — Kick-snare timing personalities.
 - [ ] MN-222 — Closed-hat microtiming.
-- [ ] MN-223 — Correlated velocities.
+- [x] MN-223 — Correlated velocities.
 - [ ] MN-224 — Preserve pocket.
 - [ ] MN-225 — Ghost notes.
 - [ ] MN-226 — Phrase percussion density.
 - [ ] MN-227 — Instrument-specific swing.
-- [ ] MN-228 — Prevent hat overlap.
+- [x] MN-228 — Prevent hat overlap.
 - [ ] MN-229 — Kick-drop anticipation.
 - [ ] MN-230 — Randomisation identity.
 
@@ -91,7 +91,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-239 — Melodic density.
 - [ ] MN-240 — Harmonic silence.
 
-- [ ] MN-241 — Pad attacks.
+- [x] MN-241 — Pad attacks.
 - [ ] MN-242 — Rhodes velocity.
 - [ ] MN-243 — Oscillator harshness.
 - [ ] MN-244 — Oscillator drift.
@@ -156,3 +156,34 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-298 — Consent and provenance.
 - [ ] MN-299 — Verify before replacing media.
 - [ ] MN-300 — Independent photo review.
+
+### Reconciliation — 2026-12-19
+
+Receipts run against the working tree whose commit carries this section, on the parent `f5b1df8`. Host: Debian 13, Ruby 3.3.14. The dilla suite has three red files on this host for missing native tools, identical before and after this pass: `dilla_test.rb` and `test_analog_synth_test.rb` cannot spawn `ffmpeg`, and `test_soundfont_test.rb` cannot load its soundfont. No listening claim is made here.
+
+Implemented with source, acceptance and receipt:
+
+- [x] MN-223 — Correlated velocity variation. Source `STUDIO/dilla/dilla.rb` (`velocity_drift`, `velocity_scale`) and `Sequencer#drum_hit`. Acceptance: hits in one lane share a two-bar phrase lean; adjacent phrases move by less than 0.01; lanes do not share one wave. Receipt: `ruby STUDIO/dilla/test/test_dilla_groove_test.rb` — 7 runs, 22 assertions, 0 failures.
+- [x] MN-228 — Prevent overlapping closed and open hats. Source `Dilla.suppress_hat_overlap`, applied in `Sequencer#build_drums` and `#techno_drums`. Acceptance: a closed hat at nearly the same instant as an open hat is dropped; the next hat in the pattern survives. Receipt: same file.
+- [x] MN-241 — Smooth pad attack curves. Source `STUDIO/dilla/lib/analog_synth.rb` (`Envelope#smoothstep`). Acceptance: the attack starts and ends with a gentle slope instead of the linear ramp's corner, stays monotone and remains within 0..1. Receipt: `ruby STUDIO/dilla/test/test_analog_synth_test.rb` — 8 runs, 44,527 assertions, 0 failures; the one remaining error is the pre-existing missing `ffmpeg`.
+
+Observed owners, no change needed in this pass:
+
+- MN-221 — separate kick and snare timing personalities: `Groove#nudge` defaults the kick late and the snare early; `test_the_pocket_nudges_kick_late_and_snare_early`.
+- MN-225 — ghost-note placement: `Sequencer#append_ghost_notes` gates on `ghost_notes?` and lane probability.
+- MN-227 — instrument-specific swing: `Groove#swing_delay_s(lane)` reads `swing_by_lane`.
+- MN-230 — randomisation identity: `Groove#quantize_strength` and `soft_quantize` keep lane timing near the grid; the seeded `Rng` makes a render reproducible.
+- MN-279, MN-280 — mono compatibility and browser/Ruby parity are partly covered by the existing loudness and measure suites; perceptual parity still needs listening.
+
+Evidence gaps that no source change can close here:
+
+- MN-222, MN-224, MN-226, MN-229 — microtiming, pocket preservation, phrase density and kick-drop anticipation need audition, not only counted events.
+- MN-231..240 — voice leading, parallel dissonance, jazz voicings, bass under inversions, motifs, call and response, resolutions, fugue entries, density and harmonic silence need a musician's listening review.
+- MN-242..250 — Rhodes velocity, oscillator harshness and drift, filter curvature, bass phase, unison detune, timbre separation, release tails and voice stealing need spectral measurement plus listening.
+- MN-251..260 — tape asymmetry, wow and flutter, quantisation, aliasing, console gain staging, channel variation, vinyl dynamics, transients, bypass loudness and analog parity need rendered audio at matched loudness.
+- MN-261..270 — kick-rumble separation, low-frequency phase, industrial evolution, dub feedback, filter motion, tension, breakdowns and arrangement completeness need full-length renders and listening.
+- MN-271..280 — headroom, intersample peaks, kick-bass masking, stereo bass, upper-mid accumulation, pre-delay, compressor release, limiter pumping, mono compatibility and browser parity need metered renders.
+- MN-281..290 — control density, grouping, slider sensitivity, units, preset continuity, playhead alignment, active-step colour, reversible randomisation, parameter clicks and mobile ergonomics need the rendered interface and a device.
+- MN-291..300 — skin texture, facial smoothing, highlight roll-off, grain scaling, colour casts, contact sheets, duplicate photographs, consent provenance, output replacement and independent visual review need the media pipeline, libvips and human review.
+
+Remaining unreconciled candidates, not confirmed defects: all entries not named above. `/fix` now surveys domain craftsmanship every pass; a candidate becomes a repair only when a measured or audible defect is shown.

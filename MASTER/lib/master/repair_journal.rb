@@ -8,6 +8,7 @@ require "securerandom"
 require "tempfile"
 require "time"
 require_relative "receipts"
+require_relative "retry_policy"
 
 module Master
   # Private, per-checkout repair history. Keep interrupted preimages and receipts;
@@ -89,6 +90,27 @@ module Master
       nil
     rescue SystemCallError => error
       raise Error, "unreadable repair lock: #{error.class}"
+    end
+
+    # A held lease with no checkpoint movement for a long time is a stale
+    # ownership lead, not proof that the worker died: a single model call can
+    # exceed the threshold. Status reports it; nothing reclaims the lease.
+    STALE_OWNERSHIP_SECONDS = 900
+
+    def self.ownership(base:, stale_after: STALE_OWNERSHIP_SECONDS, now: Time.now)
+      ownership_from(held: lease_held?(base:), state: current(base:), now: now, stale_after: stale_after)
+    end
+
+    def self.ownership_from(held:, state:, now: Time.now, stale_after: STALE_OWNERSHIP_SECONDS)
+      return { held: held, stale: false, age_s: nil } unless held && state.is_a?(Hash)
+
+      updated = state["updated"]
+      return { held: held, stale: false, age_s: nil } unless updated
+
+      age = (now - Time.iso8601(updated)).round
+      { held: held, stale: age > stale_after, age_s: age, phase: state["phase"] }
+    rescue ArgumentError
+      { held: held, stale: false, age_s: nil }
     end
 
     # Status and resume must agree on the identity and safety of a checkpoint.
@@ -256,24 +278,35 @@ module Master
 
     # A transient provider interruption keeps the same mission, lease and
     # durable checkpoint. The mission is not finished, so a later sequence
-    # step cannot mistake the retry for completed work.
+    # step cannot mistake the retry for completed work. A permanent refusal
+    # or an exhausted budget leaves the mission interrupted for a person.
     def run_with_recovery(&block)
       retries = 0
       loop do
         result = run_mission(&block)
         return result unless retryable_interruption?
 
-        if retries >= MAX_PROVIDER_RETRIES
-          Log.out("fix", "provider retry budget exhausted; mission remains interrupted")
+        # The pause cause is the runtime's own classification; the free-text
+        # reason may be terse, so it never overrides that decision.
+        decision = RetryPolicy.decide(attempt: retries + 1, message: @state["reason"].to_s,
+                                      max_attempts: MAX_PROVIDER_RETRIES,
+                                      base: retry_base, cap: retry_cap, kind: :transient)
+        unless decision.retry?
+          Log.out("fix", "provider interruption #{decision.reason}; mission remains interrupted")
           return result
         end
 
         retries += 1
         interrupted = @state["interrupted_phase"] || "unknown"
-        Log.out("fix", "provider interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES}")
+        Log.out("fix", "provider interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES} in #{format('%.1fs', decision.delay_s)}")
+        RetryPolicy.wait(decision.delay_s, sleeper: retry_sleeper)
         checkpoint("resuming", status: nil, reason: nil)
       end
     end
+
+    def retry_base = Float(ENV.fetch("MASTER_FIX_RETRY_BASE_S", RetryPolicy::DEFAULT_BASE_S.to_s))
+    def retry_cap = Float(ENV.fetch("MASTER_FIX_RETRY_CAP_S", RetryPolicy::DEFAULT_CAP_S.to_s))
+    def retry_sleeper = ->(seconds) { sleep(seconds) }
 
     def retryable_interruption?
       @state.fetch("phase") == "interrupted" &&

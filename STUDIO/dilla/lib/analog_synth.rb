@@ -49,7 +49,7 @@ module Dilla
       def at(t, held)
         return 0.0 if t.negative?
         if t < attack
-          attack.zero? ? 1.0 : t / attack
+          attack.zero? ? 1.0 : smoothstep(t / attack)
         elsif t < attack + decay
           decay.zero? ? sustain : 1.0 - ((1.0 - sustain) * ((t - attack) / decay))
         elsif t < held
@@ -63,6 +63,14 @@ module Dilla
       end
 
       def total(held) = held + release
+
+      # A linear attack corners at the top, and a pad sustains that corner as
+      # an audible click in the envelope's slope. Smoothstep starts and ends
+      # with zero slope, so the attack arrives without a step.
+      def smoothstep(x)
+        x = x.clamp(0.0, 1.0)
+        x * x * (3.0 - (2.0 * x))
+      end
     end
 
     PATCHES = {

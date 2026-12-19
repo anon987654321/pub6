@@ -473,9 +473,10 @@ module Master
 
       id, state = record
       head = state["head"].to_s
-      held = RepairJournal.lease_held?(base: state_dir)
+      ownership = RepairJournal.ownership(base: state_dir)
+      held = ownership[:held]
       stale = @revision && !head.empty? && !head.start_with?(@revision)
-      detail, review, remaining = repair_detail(state, id, head, held, stale)
+      detail, review, remaining = repair_detail(state, id, head, held, stale, ownership)
       @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
       unless remaining.empty?
         pending = "pending: #{remaining.flatten.join(', ')}"
@@ -487,7 +488,7 @@ module Master
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
     end
 
-    def repair_detail(state, id, head, held, stale)
+    def repair_detail(state, id, head, held, stale, ownership = {})
       phase = state.fetch("phase")
       at = head.empty? ? "" : " at #{head[0, 7]}"
       review = nil
@@ -499,7 +500,8 @@ module Master
       end
       remaining = state.fetch("remaining_groups", [])
       if held
-        detail += "; checkout lease held, progress unverified"
+        detail += "; checkout lease held"
+        detail += ownership[:stale] ? ", no checkpoint for #{ownership[:age_s]}s" : ", progress unverified"
       elsif stale && (phase != "finished" || !remaining.empty?)
         review = File.join(state_dir, "repair", id)
         detail += "; /fix starts fresh on a clean descendant; /resume refuses"
