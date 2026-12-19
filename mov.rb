@@ -19,6 +19,7 @@ require "uri"
 require "net/http"
 require "json"
 require "cgi"
+require "fileutils"
 
 module Mov
   module_function
@@ -26,6 +27,8 @@ module Mov
   BASE_DIR = Dir.pwd
   MAGNET_DIR = BASE_DIR
   MAGNETS_FILE = File.join(BASE_DIR, "mov-magnets")
+  SEEN_FILE = File.join(BASE_DIR, "mov-seen")
+  STAGING_DIR = File.join(BASE_DIR, "mov-staging")
 
   DISK_FLOOR = 500 * 1024 * 1024  # 500 MB
   @aria_pids = []
@@ -198,19 +201,19 @@ module Mov
       tags: %w[uk english comedy mystery europe european] },
 
     # Recent international blockbusters, 2025–2026
-    { title: "Final Destination: Bloodlines", year: 2025, kind: :film, where: "streaming",
+    { title: "Final Destination: Bloodlines", year: 2025, kind: :film, where: "HBO Max",
       note: "Newest entry in the death-hunts-you franchise",
       tags: %w[us english horror thriller international] },
-    { title: "Lilo & Stitch", year: 2025, kind: :film, where: "streaming",
+    { title: "Lilo & Stitch", year: 2025, kind: :film, where: "Disney+",
       note: "Live-action remake of the Disney classic",
       tags: %w[us english family adventure international] },
-    { title: "Superman", year: 2026, kind: :film, where: "streaming",
+    { title: "Superman", year: 2026, kind: :film, where: "HBO Max",
       note: "James Gunn's DC Universe reboot",
       tags: %w[us english superhero action international] },
-    { title: "A Minecraft Movie", year: 2025, kind: :film, where: "streaming",
+    { title: "A Minecraft Movie", year: 2025, kind: :film, where: "HBO Max",
       note: "Video-game adaptation starring Jack Black",
       tags: %w[us english family adventure international] },
-    { title: "How to Train Your Dragon", year: 2025, kind: :film, where: "streaming",
+    { title: "How to Train Your Dragon", year: 2025, kind: :film, where: "Netflix",
       note: "Live-action remake of the DreamWorks animated film",
       tags: %w[us english family adventure international] },
 
@@ -260,10 +263,10 @@ module Mov
     { title: "All of a Sudden", year: 2026, kind: :film, where: "streaming",
       note: "RT 92% — dinner party marriage thriller",
       tags: %w[thriller drama indie] },
-    { title: "Resident Evil", year: 2026, kind: :film, where: "streaming",
+    { title: "Resident Evil", year: 2026, kind: :film, where: "Netflix",
       note: "RT 96% — Zach Cregger video game horror",
       tags: %w[horror sci-fi action international] },
-    { title: "Send Help", year: 2026, kind: :film, where: "streaming",
+    { title: "Send Help", year: 2026, kind: :film, where: "Hulu",
       note: "RT 92% — Sam Raimi, Rachel McAdams, Dylan O'Brien",
       tags: %w[horror comedy thriller international] },
     { title: "Shaun the Sheep: The Beast of Mossy Bottom", year: 2026,
@@ -273,6 +276,38 @@ module Mov
     { title: "Ray Gunn", year: 2026, kind: :film, where: "streaming",
       note: "RT 90% — Brad Bird, Sam Rockwell, Scarlett Johansson",
       tags: %w[animation sci-fi comedy international] },
+
+    # New to streaming — late 2025 / 2026 (Netflix, HBO Max, Hulu, Apple TV)
+    { title: "The Accountant 2", year: 2025, kind: :film, where: "Prime Video",
+      note: "Ben Affleck returns as Christian Wolff",
+      tags: %w[action thriller us english international] },
+    { title: "A Working Man", year: 2025, kind: :film, where: "Netflix",
+      note: "Jason Statham action thriller",
+      tags: %w[action thriller us english international] },
+    { title: "Novocaine", year: 2025, kind: :film, where: "Hulu",
+      note: "Jack Quaid action comedy",
+      tags: %w[action comedy us english international] },
+    { title: "The Amateur", year: 2025, kind: :film, where: "HBO Max",
+      note: "Rami Malek spy thriller",
+      tags: %w[thriller spy us english international] },
+    { title: "Drop", year: 2025, kind: :film, where: "Hulu",
+      note: "Meghann Fahy thriller",
+      tags: %w[thriller horror us english international] },
+    { title: "The Ritual", year: 2026, kind: :film, where: "Netflix",
+      note: "Dark fantasy horror",
+      tags: %w[horror fantasy us english international] },
+    { title: "Taskmaster", year: 2026, kind: :series, where: "Apple TV",
+      note: "Comedy competition series",
+      tags: %w[comedy us english international] },
+    { title: "The Beast in Me", year: 2026, kind: :series, where: "Netflix",
+      note: "Thriller series",
+      tags: %w[thriller drama us english international] },
+    { title: "Down Cemetery Road", year: 2026, kind: :series, where: "Apple TV",
+      note: "Thriller series",
+      tags: %w[thriller drama us english international] },
+    { title: "Chain-Gang All-Stars", year: 2026, kind: :series, where: "Hulu",
+      note: "Dystopian drama series",
+      tags: %w[drama sci-fi us english international] },
 
     # Series
     { title: "Alien: Earth", year: 2025, kind: :series, where: "Hulu",
@@ -431,7 +466,7 @@ module Mov
     return nil unless [480, 720, 1080].include?(res)
     seeds = stream["seeds"].to_i
     seeds = title[/👤\s*(\d+)/, 1].to_i if seeds.zero?
-    score = { 1080 => 100, 720 => 60, 480 => 30 }.fetch(res, 0)
+    score = { 720 => 100, 480 => 80, 1080 => 60 }.fetch(res, 0)
     score += [5 * Math.log2(seeds + 1), 35].min
     score -= 25 if seeds < 3
     { score: score, hash: hash, title: title, res: res, seeds: seeds }
@@ -507,6 +542,7 @@ module Mov
 
   def run(argv = ARGV)
     vlc_open_recent
+    promote_complete_from_staging
     text = argv.empty? ? "grab us a couple new movies" : argv.join(" ")
     request = parse_request(text)
     result = dispatch(request)
@@ -583,6 +619,7 @@ module Mov
 
   def search(request)
     pool = SHELF.select { |entry| entry[:kind] == request[:kind] }
+    pool.reject! { |entry| seen?("#{entry[:title]} (#{entry[:year]})") }
     words = request[:title].to_s.downcase.split
     scored = pool.map { |entry| [entry, shelf_score(entry, words, request[:year_exact])] }
     matched, rest = scored.partition { |_entry, score| score.positive? }
@@ -613,6 +650,20 @@ module Mov
     result
   end
 
+  def seen_titles
+    return Set.new unless File.file?(SEEN_FILE)
+
+    Set.new(File.readlines(SEEN_FILE, chomp: true).map(&:strip).reject(&:empty?).map(&:downcase))
+  end
+
+  def mark_seen(title)
+    File.open(SEEN_FILE, "a") { |f| f.puts title.to_s.downcase }
+  end
+
+  def seen?(title)
+    seen_titles.include?(title.to_s.downcase)
+  end
+
   def magnet_for(entry, request)
     return request[:magnet_arg] unless request[:magnet_arg].to_s.empty?
 
@@ -624,6 +675,8 @@ module Mov
 
   def download_entry(entry, magnet = nil)
     title = "#{entry[:title]} (#{entry[:year]})"
+    return if seen?(title)
+
     magnet ||= magnet_for(entry, {})
     magnet ||= torrentio_lookup(entry)
 
@@ -634,12 +687,14 @@ module Mov
       end
       magnet.each { |m| download_magnet(m, title) }
       puts "mov0: #{title} — #{magnet.size} episode(s) queued → #{MAGNET_DIR}"
+      mark_seen(title)
       return
     end
 
     unless magnet.to_s.empty?
       puts "mov0: #{title} — magnet queued → #{MAGNET_DIR}"
       download_magnet(magnet, title)
+      mark_seen(title)
       return
     end
 
@@ -649,8 +704,9 @@ module Mov
   def download_magnet(magnet, label)
     return puts "mov0: disk full — stopping downloads" unless disk_space_ok?
 
+    FileUtils.mkdir_p(STAGING_DIR)
     pid = Process.spawn("aria2c", "--quiet", "--summary-interval=0",
-                        "-d", MAGNET_DIR,
+                        "-d", STAGING_DIR,
                         "--bt-metadata-only=false", magnet,
                         [:out, :err] => File::NULL)
     @aria_pids ||= []
@@ -658,6 +714,39 @@ module Mov
     Process.detach(pid)
   rescue Errno::ENOENT
     puts "mov0: aria2c not installed — install it to pull magnets"
+  end
+
+  def promote_complete_from_staging
+    return unless File.directory?(STAGING_DIR)
+
+    video_exts = %w[.mkv .mp4 .avi .mov]
+    Dir.glob(File.join(STAGING_DIR, "**", "*")).each do |path|
+      next unless File.file?(path)
+      next unless video_exts.include?(File.extname(path).downcase)
+
+      staging_subdir = File.dirname(path)
+      aria2_stub = path + ".aria2"
+      File.delete(aria2_stub) rescue nil
+
+      dest = File.join(MAGNET_DIR, File.basename(path))
+      begin
+        FileUtils.mv(path, dest)
+        puts "mov0: #{File.basename(dest)} — download complete → #{MAGNET_DIR}"
+      rescue => e
+        puts "mov0: failed to move #{File.basename(path)}: #{e.message}"
+      end
+    end
+
+    # Clean up empty staging subdirectories and leftover .aria2 stubs
+    Dir.glob(File.join(STAGING_DIR, "**", "*.aria2*")).each { |f| File.delete(f) rescue nil }
+    Dir.glob(File.join(STAGING_DIR, "**", "*")).sort.reverse_each do |path|
+      next unless File.directory?(path)
+      begin
+        Dir.rmdir(path) rescue nil
+      rescue
+        nil
+      end
+    end
   end
 
   def disk_space_ok?
@@ -711,6 +800,9 @@ module Mov
 
     entries.each do |entry|
       break if queued >= requested
+
+      title = "#{entry[:title]} (#{entry[:year]})"
+      next if seen?(title)
 
       magnet = magnet_for(entry, request)
       magnet ||= torrentio_lookup(entry)
