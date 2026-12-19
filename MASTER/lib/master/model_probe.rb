@@ -179,11 +179,33 @@ module Master
     # the whole admission. Retry each check up to three times before
     # rejecting the model. Free gateways are rate-limited per IP
     # (roughly 200 req/hr), so a fixed 0.5s sleep never lets the bucket
-    # refill; use jittered exponential backoff instead.
+    # refill; use jittered exponential backoff instead. Fail fast on 429
+    # so a rate-limited gateway does not burn every retry before the next
+    # candidate gets a turn.
     def admit_with_retry(model, name, retries: 3, &check)
       result = false
       retries.times do |attempt|
-        result = observe(model, name, &check)
+        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        begin
+          result = check.call
+        rescue Provider::Error => e
+          status = http_status(e.message).to_s
+          if status == "429"
+            Log.out("model", "#{model.label}: #{name} rate limited (HTTP 429); failing fast to next candidate", io: @io)
+            return false
+          end
+          Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} HTTP #{status} (#{elapsed(start)}s); retrying", io: @io)
+          next if attempt == retries - 1
+          sleep((5 * 2**attempt) + rand(0..2))
+          next
+        rescue JSON::ParserError, KeyError, TypeError => e
+          Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive (#{e.class}, #{elapsed(start)}s); retrying", io: @io)
+          next if attempt == retries - 1
+          sleep((5 * 2**attempt) + rand(0..2))
+          next
+        end
+
+        Log.out("model", "#{model.label} #{name}: #{result ? 'PASS' : 'INCONCLUSIVE'} (#{elapsed(start)}s)", io: @io)
         return true if result
         next if attempt == retries - 1
 
@@ -231,7 +253,9 @@ module Master
     def repair_admission(model)
       return false if ProductionHost.detected?(env: @env)
       return false unless model &&
-                          (local?(model) || model.attended_repair?(@env) || model.paid_remote_repair?(@env))
+                          (local?(model) || model.attended_repair?(@env) ||
+                           model.paid_remote_repair?(@env) ||
+                           model.free_remote_gateway_repair?(@env))
 
       observe(model, "synthetic repair") { repair_probe(model) }
     rescue SystemCallError, IOError, ArgumentError => e

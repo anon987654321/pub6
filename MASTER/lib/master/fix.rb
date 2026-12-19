@@ -399,6 +399,12 @@ module Master
       routes << Provider.new(name: "kilo", model: "kilo-auto/free", key: nil,
         base: "https://ai-gateway.kilo.ai/api/v1", format: :openai,
         timeout: Provider.model_timeout(env, default: 60))
+      # Local ollama models are not rate-limited by the free gateway IP quota.
+      Provider.installed_local_models.sort.each do |name|
+        routes << Provider.new(name: "ollama", model: name, key: nil,
+          base: "http://127.0.0.1:11434/v1", format: :openai,
+          timeout: Provider.model_timeout(env, default: 120))
+      end
       routes
     end
 

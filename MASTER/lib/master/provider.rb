@@ -387,7 +387,7 @@ module Master
 
     # A configured endpoint is not permission to disclose a checkout.
     def repository_access?(env = ENV)
-      return attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env) if self.class.free_policy?(env)
+      return local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env) || free_remote_gateway_repair?(env) if self.class.free_policy?(env)
 
       local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env) || paid_remote_repair?(env) ||
         free_remote_gateway_repair?(env)
