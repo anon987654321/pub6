@@ -64,7 +64,7 @@ class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
 
     # Three writers, one shape: the store, the session_id cookie and the
     # fingerprint marker all read Shared::SessionPolicy.flags.
-    by_name = (sign_in_cookies + fingerprint_cookies).to_h { |c| [c.split("=").first, c] }
+    by_name = (sign_in_cookies + fingerprint_cookies).to_h { |c| [ c.split("=").first, c ] }
     %w[session_id _app_session browser_fingerprint].each do |name|
       cookie = by_name[name]
       assert cookie, "no #{name} cookie was written"
