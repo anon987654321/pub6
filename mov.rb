@@ -387,10 +387,18 @@ module Mov
     hits.first&.dig("id")
   end
 
-  def torrentio_streams(imdb_id)
-    data = http_get_json("#{TORRENTIO}/stream/movie/#{imdb_id}.json")
+  def torrentio_streams(imdb_id, kind = :film)
+    path = kind == :series ? "series" : "movie"
+    data = http_get_json("#{TORRENTIO}/stream/#{path}/#{imdb_id}.json")
     return [] unless data.is_a?(Hash) && data["streams"].is_a?(Array)
     data["streams"]
+  end
+
+  def episode_from_title(title)
+    return nil unless title.is_a?(String)
+    m = title.match(/S(\d+)E(\d+)/i)
+    return nil unless m
+    { season: m[1].to_i, episode: m[2].to_i }
   end
 
   def extract_infohash(stream)
@@ -454,18 +462,46 @@ module Mov
       print "#{imdb_id} "
     end
     print "mov0: #{title} — torrentio #{imdb_id}... "
-    streams = torrentio_streams(imdb_id)
+    streams = torrentio_streams(imdb_id, entry[:kind])
     if streams.empty?
       puts "no streams"
       return nil
     end
-    best = pick_best_stream(streams)
-    unless best
-      puts "#{streams.size} streams, none in 480/720/1080p"
-      return nil
+
+    if entry[:kind] == :series
+      eps = streams.filter_map do |s|
+        ep = episode_from_title(s["title"].to_s)
+        next unless ep && ep[:season] == 1 && [1, 2].include?(ep[:episode])
+        { ep: ep, stream: s }
+      end
+      best_per_ep = {}
+      eps.each do |item|
+        key = item[:ep][:episode]
+        scored = score_stream_simple(item[:stream])
+        next unless scored
+        if !best_per_ep[key] || scored[:score] > best_per_ep[key][:score]
+          best_per_ep[key] = scored
+        end
+      end
+      if best_per_ep.empty?
+        puts "#{streams.size} streams, no S01E01/S01E02 found"
+        return nil
+      end
+      magnets = best_per_ep.sort.map do |ep_num, scored|
+        puts "S01E#{ep_num}: #{scored[:res]}p, #{scored[:seeds]} seeds"
+        build_magnet(scored[:hash], "#{title} S01E#{ep_num} (#{year})")
+      end
+      puts "#{magnets.size} episodes queued"
+      magnets
+    else
+      best = pick_best_stream(streams)
+      unless best
+        puts "#{streams.size} streams, none in 480/720/1080p"
+        return nil
+      end
+      puts "#{best[:res]}p, #{best[:seeds]} seeds"
+      build_magnet(best[:hash], "#{title} (#{year})")
     end
-    puts "#{best[:res]}p, #{best[:seeds]} seeds"
-    build_magnet(best[:hash], "#{title} (#{year})")
   end
 
   # ---- end Torrentio/Cinemeta ----
@@ -592,6 +628,16 @@ module Mov
     magnet ||= magnet_for(entry, {})
     magnet ||= torrentio_lookup(entry)
 
+    if magnet.is_a?(Array)
+      if magnet.empty?
+        puts "mov0: #{title} — no magnet available"
+        return
+      end
+      magnet.each { |m| download_magnet(m, title) }
+      puts "mov0: #{title} — #{magnet.size} episode(s) queued → #{MAGNET_DIR}"
+      return
+    end
+
     unless magnet.to_s.empty?
       puts "mov0: #{title} — magnet queued → #{MAGNET_DIR}"
       download_magnet(magnet)
@@ -671,6 +717,18 @@ module Mov
 
       magnet = magnet_for(entry, request)
       magnet ||= torrentio_lookup(entry)
+
+      if magnet.is_a?(Array)
+        if magnet.empty?
+          puts "mov0: #{entry[:title]} (#{entry[:year]}) — no magnet available"
+          skipped += 1
+          next
+        end
+        magnet.each { |m| download_magnet(m, "#{entry[:title]} (#{entry[:year]})") }
+        queued += magnet.size
+        next
+      end
+
       unless magnet.to_s.empty?
         download_entry(entry, magnet)
         queued += 1
