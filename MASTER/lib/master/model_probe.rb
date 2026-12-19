@@ -177,7 +177,9 @@ module Master
 
     # Shared free gateways are transient; one flaky turn must not poison
     # the whole admission. Retry each check up to three times before
-    # rejecting the model.
+    # rejecting the model. Free gateways are rate-limited per IP
+    # (roughly 200 req/hr), so a fixed 0.5s sleep never lets the bucket
+    # refill; use jittered exponential backoff instead.
     def admit_with_retry(model, name, retries: 3, &check)
       result = false
       retries.times do |attempt|
@@ -185,8 +187,9 @@ module Master
         return true if result
         next if attempt == retries - 1
 
-        Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive; retrying", io: @io)
-        sleep 0.5
+        delay = (5 * 2**attempt) + rand(0..2)
+        Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive; retrying in #{delay}s", io: @io)
+        sleep delay
       end
       result
     end
@@ -360,7 +363,11 @@ module Master
       Log.out("model", "#{model.label} #{capability}: #{passed ? 'PASS' : 'INCONCLUSIVE'} (#{elapsed(start)}s)", io: @io)
       passed
     rescue Provider::Error, JSON::ParserError, KeyError, TypeError => e
-      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class}, #{elapsed(start)}s)", io: @io)
+      detail = case e
+               when Provider::Error then http_status(e.message).to_s
+               else e.class.to_s
+               end
+      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{detail}, #{elapsed(start)}s)", io: @io)
       false
     end
 
@@ -423,6 +430,15 @@ module Master
 
     def png_chunk(type, bytes)
       [bytes.bytesize].pack("N") + type + bytes + [Zlib.crc32(type + bytes)].pack("N")
+    end
+
+    # Extract the HTTP status code from a Provider::Error message like
+    # "label HTTP 429; body withheld for privacy (...)" or
+    # "context preflight ... returned HTTP 502". Returns nil when no
+    # status code is present, so callers can distinguish a rate limit
+    # from a permanent auth or configuration error.
+    def http_status(message)
+      message.to_s[/HTTP (\d{3})/, 1]
     end
 
     def result(status, reason) = Result.new(status: status, reason: reason, reply: "")
