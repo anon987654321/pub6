@@ -162,3 +162,139 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   `MASTER/lib/master/visual_candidates.rb` under the AESTHETIC_CONVERGENCE
   ladder before any landing. Adopting a row on wireframes alone is a
   constitutional violation, not an acceptance.
+
+## Micro and nano refinement campaign — 2026-12-19
+
+Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
+
+- [ ] MN-101 — Remove nested containers.
+- [ ] MN-102 — Consistent radii.
+- [ ] MN-103 — Four-pixel spacing.
+- [ ] MN-104 — Optical alignment.
+- [ ] MN-105 — Icon stroke weights.
+- [ ] MN-106 — Remove separators.
+- [ ] MN-107 — Neutral contrast.
+- [ ] MN-108 — Heading hierarchy.
+- [ ] MN-109 — Remove gratuitous shadows.
+- [ ] MN-110 — Photo aspect ratios.
+
+- [ ] MN-111 — Heading tracking.
+- [ ] MN-112 — Body leading.
+- [ ] MN-113 — Line lengths.
+- [ ] MN-114 — Tabular numerals.
+- [ ] MN-115 — Price typography.
+- [ ] MN-116 — Reduce bold.
+- [ ] MN-117 — Prevent heading orphans.
+- [ ] MN-118 — Control baselines.
+- [ ] MN-119 — Norwegian-English layouts.
+- [ ] MN-120 — Remove unnecessary uppercase.
+
+- [ ] MN-121 — Turbo scroll restoration.
+- [ ] MN-122 — Prevent loading jumps.
+- [ ] MN-123 — Skeleton dimensions.
+- [ ] MN-124 — Focus visibility.
+- [ ] MN-125 — Modal focus restoration.
+- [ ] MN-126 — Nested gesture conflicts.
+- [ ] MN-127 — Horizontal versus vertical swipes.
+- [ ] MN-128 — 44-pixel targets.
+- [ ] MN-129 — Prevent double submissions.
+- [ ] MN-130 — Reversible optimistic updates.
+
+- [ ] MN-131 — Reduce author metadata.
+- [ ] MN-132 — Photo cropping.
+- [ ] MN-133 — Vote placement.
+- [ ] MN-134 — Preserve feed position.
+- [ ] MN-135 — Subtle new-post distinction.
+- [ ] MN-136 — Empty following feed.
+- [ ] MN-137 — Reduce repeated recommendations.
+- [ ] MN-138 — Explain local relevance.
+- [ ] MN-139 — Preserve drafts.
+- [ ] MN-140 — Recognisable sponsored posts.
+
+- [ ] MN-141 — Product image consistency.
+- [ ] MN-142 — Total prices.
+- [ ] MN-143 — Used versus new.
+- [ ] MN-144 — Seller reliability.
+- [ ] MN-145 — Expired listings.
+- [ ] MN-146 — Duplicate affiliate products.
+- [ ] MN-147 — Remove unavailable products.
+- [ ] MN-148 — Discount calculations.
+- [ ] MN-149 — Preserve search filters.
+- [ ] MN-150 — Transparent sponsored ranking.
+
+- [ ] MN-151 — Delivery versus collection.
+- [ ] MN-152 — Estimated versus confirmed times.
+- [ ] MN-153 — Closing during checkout.
+- [ ] MN-154 — Dietary filters.
+- [ ] MN-155 — Preserve cart.
+- [ ] MN-156 — Minimum orders.
+- [ ] MN-157 — Fees before checkout.
+- [ ] MN-158 — Duplicate restaurants.
+- [ ] MN-159 — Unavailable menu items.
+- [ ] MN-160 — Wolt versus native orders.
+
+- [ ] MN-161 — Profile framing.
+- [ ] MN-162 — Reduce intrusive prompts.
+- [ ] MN-163 — Visibility settings.
+- [ ] MN-164 — Accessible reporting.
+- [ ] MN-165 — Prevent accidental actions.
+- [ ] MN-166 — Empty matches.
+- [ ] MN-167 — Accessible swipes.
+- [ ] MN-168 — Label paid boosts.
+- [ ] MN-169 — Reduce repeated profiles.
+- [ ] MN-170 — Protect precise location.
+
+- [ ] MN-171 — Radio tunnel transitions.
+- [ ] MN-172 — Continuous playback.
+- [ ] MN-173 — Shared player state.
+- [ ] MN-174 — Track title overflow.
+- [ ] MN-175 — Volume transitions.
+- [ ] MN-176 — Suspend inactive visualisers.
+- [ ] MN-177 — Fullscreen exit.
+- [ ] MN-178 — Unavailable streams.
+- [ ] MN-179 — Artist attribution.
+- [ ] MN-180 — Reduce player noise.
+
+- [ ] MN-181 — Unread position.
+- [ ] MN-182 — Duplicate messages.
+- [ ] MN-183 — Typing flicker.
+- [ ] MN-184 — Failed versus pending messages.
+- [ ] MN-185 — Attachment previews.
+- [ ] MN-186 — Cluster map markers.
+- [ ] MN-187 — Preserve zoom.
+- [ ] MN-188 — Avoid map reinitialisation.
+- [ ] MN-189 — Map keyboard navigation.
+- [ ] MN-190 — Shared place identities.
+
+- [ ] MN-191 — Discoverable camera.
+- [ ] MN-192 — Permission failures.
+- [ ] MN-193 — Photo orientation.
+- [ ] MN-194 — Garment segmentation.
+- [ ] MN-195 — Garment proportions.
+- [ ] MN-196 — Wardrobe crops.
+- [ ] MN-197 — Duplicate suggestions.
+- [ ] MN-198 — Colour confidence.
+- [ ] MN-199 — Explain compatibility.
+- [ ] MN-200 — Owned versus affiliate garments.
+
+- [ ] MN-201 — Mannequin proportions.
+- [ ] MN-202 — Simplify silhouette.
+- [ ] MN-203 — Garment alignment.
+- [ ] MN-204 — Garment flicker.
+- [ ] MN-205 — Pause rotation on interaction.
+- [ ] MN-206 — Carousel scroll trapping.
+- [ ] MN-207 — Speech-motion synchronisation.
+- [ ] MN-208 — Editorial collages.
+- [ ] MN-209 — White photographic backgrounds.
+- [ ] MN-210 — Reduce branding competition.
+
+- [ ] MN-211 — N+1 queries.
+- [ ] MN-212 — Repeated tenant lookups.
+- [ ] MN-213 — Fragment cache effectiveness.
+- [ ] MN-214 — Redundant Stimulus initialisation.
+- [ ] MN-215 — Unnecessary DOM replacement.
+- [ ] MN-216 — Sized image variants.
+- [ ] MN-217 — Defer media.
+- [ ] MN-218 — Mobile layout shift.
+- [ ] MN-219 — Offline PWA recovery.
+- [ ] MN-220 — Stale release assets.
