@@ -396,67 +396,67 @@ module Dilla
   def parse_cli(argv)
     opts = Options.new
     args = argv.dup
-    apply_positional_mode(opts, args)
+    apply_positional(opts, args)
     parse_flags(opts, args)
     opts
   end
 
   # Positional modes first: they read like commands, not flags.
-  def apply_positional_mode(opts, args)
-    return if apply_subcommand_mode(opts, args)
+  def apply_positional(opts, args)
+    return if apply_subcommand(opts, args)
 
-    apply_query_mode(opts, args)
+    apply_query(opts, args)
   end
 
-  def apply_subcommand_mode(opts, args)
+  def apply_subcommand(opts, args)
     case args.first
-    when "reference" then apply_source_subcommand(opts, args, :reference, "dilla reference: provide a YouTube URL or local audio file")
-    when "audition" then apply_source_subcommand(opts, args, :audition, "audition: provide a progression ID")
-    when "fx" then apply_fx_command(opts, args)
-    when "measure" then apply_measure_command(opts, args)
-    when "sample" then apply_sample_command(opts, args)
-    when "fx-selftest" then apply_fx_selftest(opts, args)
-    when "concrete" then apply_mode_subcommand(opts, args, :concrete)
-    when "industrial-techno" then apply_mode_subcommand(opts, args, :industrial_techno)
-    when "audit" then apply_source_subcommand(opts, args, :audit, "audit: provide the rendered WAV path")
-    when "battle" then apply_paths_subcommand(opts, args, :battle)
-    when "compare" then apply_paths_subcommand(opts, args, :compare)
+    when "reference" then apply_source(opts, args, :reference, "dilla reference: provide a YouTube URL or local audio file")
+    when "audition" then apply_source(opts, args, :audition, "audition: provide a progression ID")
+    when "fx" then fx_command(opts, args)
+    when "measure" then measure_command(opts, args)
+    when "sample" then sample_command(opts, args)
+    when "fx-selftest" then fx_self_test(opts, args)
+    when "concrete" then apply_mode(opts, args, :concrete)
+    when "industrial-techno" then apply_mode(opts, args, :industrial_techno)
+    when "audit" then apply_source(opts, args, :audit, "audit: provide the rendered WAV path")
+    when "battle" then apply_paths(opts, args, :battle)
+    when "compare" then apply_paths(opts, args, :compare)
     end
   end
 
-  def apply_source_subcommand(opts, args, mode, message)
+  def apply_source(opts, args, mode, message)
     opts.mode = mode
     args.shift
     opts.source = args.shift or abort message
   end
 
-  def apply_mode_subcommand(opts, args, mode)
+  def apply_mode(opts, args, mode)
     opts.mode = mode
     args.shift
   end
 
-  def apply_paths_subcommand(opts, args, mode)
+  def apply_paths(opts, args, mode)
     opts.mode = mode
     args.shift
     opts.extra["paths"] = args.dup
     args.clear
   end
 
-  def apply_query_mode(opts, args)
+  def apply_query(opts, args)
     first = args.first
     case first
-    when "review" then apply_source_subcommand(opts, args, :review, "review: provide a rendered WAV")
-    when "reproduce" then apply_source_subcommand(opts, args, :reproduce, "reproduce: provide the original .provenance.json path")
-    when "output-path" then apply_output_path_query(opts, args)
-    when "mirror" then apply_mode_subcommand(opts, args, :mirror)
-    when "demo-each" then apply_mode_subcommand(opts, args, :demo_each)
+    when "review" then apply_source(opts, args, :review, "review: provide a rendered WAV")
+    when "reproduce" then apply_source(opts, args, :reproduce, "reproduce: provide the original .provenance.json path")
+    when "output-path" then output_path_query(opts, args)
+    when "mirror" then apply_mode(opts, args, :mirror)
+    when "demo-each" then apply_mode(opts, args, :demo_each)
     when "--help", "-h", nil
       opts.mode = (first == "--help" || first == "-h") ? :help : :showcase
       args.shift if first
     end
   end
 
-  def apply_output_path_query(opts, args)
+  def output_path_query(opts, args)
     opts.mode = :output_path
     args.shift
     opts.source = args.shift or abort "output-path: name dilla-render-directory or reference-root"
@@ -470,7 +470,7 @@ module Dilla
     end
   end
 
-  def apply_fx_command(opts, args)
+  def fx_command(opts, args)
     opts.mode = :fx
     args.shift
     input = args.shift or abort "fx: input WAV path"
@@ -491,7 +491,7 @@ module Dilla
     opts.extra["output"] = output || input.sub(/\.wav\z/i, ".fx.wav")
   end
 
-  def apply_measure_command(opts, args)
+  def measure_command(opts, args)
     opts.mode = :measure
     args.shift
     paths = args.dup
@@ -500,7 +500,7 @@ module Dilla
     args.clear
   end
 
-  def apply_sample_command(opts, args)
+  def sample_command(opts, args)
     opts.mode = :sample
     args.shift
     action = args.shift or abort "sample: action crop|loop|demux"
@@ -544,7 +544,7 @@ module Dilla
     args.clear
   end
 
-  def apply_fx_selftest(opts, args)
+  def fx_self_test(opts, args)
     args.shift
     opts.mode = :fx_selftest
     true
@@ -604,24 +604,24 @@ module Dilla
 
   def parse_flags(opts, args)
     until args.empty?
-      parse_cli_flag(opts, args, args.shift)
+      parse_flag(opts, args, args.shift)
     end
   end
 
-  def parse_cli_flag(opts, args, flag)
+  def parse_flag(opts, args, flag)
     value_flag = ->(name) {
       v = args.shift
       abort "dilla: #{flag} needs a value" unless v
       opts.public_send("#{name}=", v)
     }
-    return if parse_cli_option(opts, args, flag, value_flag)
-    return if parse_cli_sample_option(opts, args, flag, value_flag)
-    return if parse_cli_switch(opts, flag)
+    return if parse_option(opts, args, flag, value_flag)
+    return if parse_sample_option(opts, args, flag, value_flag)
+    return if parse_switch(opts, flag)
 
     abort "dilla: unknown flag #{flag.inspect} (see --help)"
   end
 
-  def parse_cli_option(opts, args, flag, value_flag)
+  def parse_option(opts, args, flag, value_flag)
     case flag
     when "--out" then value_flag.call(:out)
     when "--progression" then value_flag.call(:progression)
@@ -646,7 +646,7 @@ module Dilla
     end
   end
 
-  def parse_cli_sample_option(opts, args, flag, value_flag)
+  def parse_sample_option(opts, args, flag, value_flag)
     case flag
     when "--decision", "--sha256"
       abort "dilla: #{flag} is only valid with review" unless opts.mode == :review
@@ -660,7 +660,7 @@ module Dilla
     end
   end
 
-  def parse_cli_switch(opts, flag)
+  def parse_switch(opts, flag)
     case flag
     when "--no-stems" then opts.no_stems = true
     when "--video" then opts.video = true
@@ -682,10 +682,10 @@ module Dilla
   end
 
   def help_text
-    "#{help_text_usage}#{help_text_take_commands}"
+    "#{usage}#{take_commands}"
   end
 
-  def help_text_usage
+  def usage
     <<~TEXT
       dilla #{VERSION} - the STUDIO beat engine
       usage:
@@ -704,7 +704,7 @@ module Dilla
     TEXT
   end
 
-  def help_text_take_commands
+  def take_commands
     <<~TEXT
         ruby dilla.rb reference URL|FILE [--style j_dilla|industrial_techno|general]
             [--no-stems] [--max-duration S]
@@ -776,8 +776,8 @@ module Dilla
     when :concrete then render_concrete(opts)
     when :industrial_techno then render_industrial_techno(opts)
     when :demo_each then demo_each(opts)
-    when :random then render_random(opts)
-    when :showcase then render_showcase(opts)
+    when :random then random_render(opts)
+    when :showcase then showcase(opts)
     else render(opts)
     end
   end
@@ -851,7 +851,7 @@ module Dilla
     wizard = interactive_wizard
     styles = %w[j_dilla flying_lotus jazz_soul funk ambient drum_and_bass noise_sound_design royksopp industrial_techno]
     style = wizard.choose("Which style?", styles, default: "j_dilla")
-    out = wizard.ask("Write the render to", default: default_render_directory)
+    out = wizard.ask("Write the render to", default: default_out_dir)
     argv = ["--style", style, "--out", out]
     if style == "industrial_techno"
       argv = ["industrial-techno", "--out", out]
@@ -864,7 +864,7 @@ module Dilla
     argv
   end
 
-  def default_render_directory
+  def default_out_dir
     require_relative "../repligen/output_paths"
     Studio::OutputPaths.dilla_render_directory
   rescue ArgumentError => error
@@ -907,7 +907,7 @@ module Dilla
     puts "Performers: #{catalogue.fetch('performers').map { |p| p['id'] }.join(', ')}"
   end
 
-  def render_showcase(opts)
+  def showcase(opts)
     show = showcase_data
     profile = catalogue.fetch("production_profiles", {}).fetch(opts.style.to_s, {})
     opts.progression ||= profile["progression"] || show.fetch("progression")
@@ -924,7 +924,7 @@ module Dilla
     render(opts, showcase: (opts.style.to_s == "j_dilla" ? show : show.merge("arrangement" => [])))
   end
 
-  def render_random(opts)
+  def random_render(opts)
     rnd = Random.new
     opts.progression = (1..progressions.length).to_a.sample(random: rnd).to_s
     opts.drums ||= catalogue.fetch("drum_patterns").keys.reject { |k| k == "comment" }.sample(random: rnd)
@@ -932,7 +932,7 @@ module Dilla
   end
 
   def demo_each(command_opts)
-    dest = render_destination_root
+    dest = destination_root
     names = progressions.each_with_index.map { |p, i| format("%02d_%s", i + 1, p["id"]) }
     outputs = names.flat_map do |name|
       base = File.join(dest, name)
@@ -958,7 +958,7 @@ module Dilla
     puts "demo-each: wrote #{progressions.length} renders and demo_manifest.tsv into #{dest}"
   end
 
-  def render_destination_root
+  def destination_root
     env = ENV["DILLA_OUTPUT_DIR"].to_s.strip
     dir = if env.empty?
             require_relative File.join("..", "repligen", "output_paths")
@@ -5471,7 +5471,7 @@ module Dilla
     replay_mix_options(opts, provenance, execution, session, quality, seed)
     replay_output_options(opts, output_path, overwrite)
 
-    result = original_mode == "showcase" ? render_showcase(opts) : render(opts)
+    result = original_mode == "showcase" ? showcase(opts) : render(opts)
     replay_receipt(render_path, render_record, result)
   rescue JSON::ParserError => error
     raise ArgumentError, "reproduce found invalid JSON: #{error.message}"

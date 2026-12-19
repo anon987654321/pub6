@@ -284,7 +284,7 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
 
 
 
-<label for="crackle">Vinyl crackle <output id="crackle-o">8</output></label><input id="crackle" type="range" min="0" max="100" value="8" title="Crackle">
+<label for="crackle">Vinyl crackle <output id="crackle-o">8</output></label><input id="crackle" type="range" min="0" max="100" value="8" title="Crackle"><label for="fugue">Fugue counterpoint <output id="fugue-o">0</output></label><input id="fugue" type="range" min="0" max="100" value="0" title="Bach-style subject, answer and countersubject over the keys harmony">
 </fieldset>
 <fieldset><legend>Dedicated percussion chain</legend><label for="drum-sonitex">Record &amp; sampler wear <output id="drum-sonitex-o">100</output></label><input id="drum-sonitex" type="range" min="0" max="100" value="100"><label for="drum-vcs">Console &amp; phase <output id="drum-vcs-o">100</output></label><input id="drum-vcs" type="range" min="0" max="100" value="100"></fieldset><fieldset><legend>Atmosphere</legend><label for="ambience">Environment</label><select id="ambience"><option value="0">Off</option><option value="1">Rain on glass</option><option value="2">Ocean at night</option><option value="3">Forest wind</option><option value="4">Vinyl room</option><option value="5">Pink noise</option><option value="6">Brown noise</option><option value="7">White noise</option><option value="8">Distant thunder</option><option value="9">Fireplace</option></select><label for="ambience-level">Atmosphere <output id="ambience-level-o">32</output></label><input id="ambience-level" type="range" min="0" max="100" value="32"></fieldset>
 
@@ -299,7 +299,7 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
 <label>Keys <button class="lock_btn" data-lock="keys" title="Lock">🔓</button></label><select id="keys-pat" aria-label="Keys pattern"></select>
 <label>Pads <button class="lock_btn" data-lock="pads" title="Lock">🔓</button></label><select id="pads-pat" aria-label="Pads pattern"></select>
 </fieldset>
-<details><summary>Modulation</summary><fieldset><label for="note-routing">Note routing</label><select id="note-routing"><option value="0">Sustained harmony</option><option value="1">Hocket · alternating notes</option><option value="2">Hocket · alternating phrases</option><option value="3">Hocket · seeded scatter</option></select><label for="pitch-rhythm">Pitch / rhythm</label><select id="pitch-rhythm"><option value="0">Original arrangement</option><option value="1">Pitch bag · 3 in 8</option><option value="2">Pitch bag · 5 in 16</option><option value="3">Pitch bag · offbeat</option></select><label for="lfo-morph">LFO morph <output id="lfo-morph-o">35</output></label><input id="lfo-morph" type="range" min="0" max="100" value="35"><label for="lfo-depth">LFO depth <output id="lfo-depth-o">100</output></label><input id="lfo-depth" type="range" min="0" max="100" value="100"><label for="lfo-rate">LFO rate <output id="lfo-rate-o">20</output></label><input id="lfo-rate" type="range" min="0" max="100" value="20"></fieldset></details>
+<details><summary>Modulation</summary><fieldset><label for="note-routing">Note routing</label><select id="note-routing"><option value="0">Sustained harmony</option><option value="1">Hocket · alternating notes</option><option value="2">Hocket · alternating phrases</option><option value="3">Hocket · seeded scatter</option></select><label for="pitch-rhythm">Pitch / rhythm</label><select id="pitch-rhythm"><option value="0">Original arrangement</option><option value="1">Pitch bag · 3 in 8</option><option value="2">Pitch bag · 5 in 16</option><option value="3">Pitch bag · offbeat</option></select><label for="melody-profile">Melody profile</label><select id="melody-profile"><option value="dilla">Dilla</option><option value="techno">Techno</option><option value="">Off</option></select><label for="lfo-morph">LFO morph <output id="lfo-morph-o">35</output></label><input id="lfo-morph" type="range" min="0" max="100" value="35"><label for="lfo-depth">LFO depth <output id="lfo-depth-o">100</output></label><input id="lfo-depth" type="range" min="0" max="100" value="100"><label for="lfo-rate">LFO rate <output id="lfo-rate-o">20</output></label><input id="lfo-rate" type="range" min="0" max="100" value="20"></fieldset></details>
 </details>
 <details id="sampler" data-view="library"><summary>Sampler</summary>
 <div id="sample-drop"><label>Load audio <input id="sample-file" type="file" accept="audio/*,.wav,.aif,.aiff"></label><output id="sample-status">No sample loaded</output><button id="sample-compose" type="button">Compose &amp; chop</button><button id="sample-equal">Equal slices</button><button id="sample-transients">Find transients</button><button id="sample-clear">Clear</button><label>Slice <select id="sample-slice"></select></label><label>Pitch <input id="sample-pitch" type="range" min="-24" max="24" value="0"><output id="sample-pitch-o">0</output></label><label>Gate <input id="sample-gate" type="range" min="5" max="100" value="100"><output id="sample-gate-o">100</output></label><label>Start <input id="sample-offset" type="range" min="0" max="90" value="0"><output id="sample-offset-o">0</output></label><label><input id="sample-reverse" type="checkbox"> Reverse</label><label>Copy layers <select id="sample-copies"><option value="0">Original</option><option value="1">Octave shadow</option><option value="2">Reverse constellation</option><option value="3">Four-speed dream</option></select></label><div id="sample-pattern" class="steps_grid"></div></div>
@@ -1051,6 +1051,52 @@ const DILLA_LANE_Q={
 'dilla_classic':{k:.2,s:.35,c:.3,h:.1,o:.12,b:.2,keys:.1,p:0},
 default:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0}
 };
+// Melody profiles ported from data/melody_profiles.yml (Ruby Dilla::Melody).
+// Source of truth is dilla.rb; keep the two in sync by hand.
+const MELODY_PROFILES={
+dilla:{gate:0.88,density:0.72,variation:0.22,answer_step:14,answer_velocity:0.42,answer_duration:2,cells:[{steps:[0,3,6,10],durations:[2,2,3,3],velocities:[0.62,0.52,0.68,0.48]},{steps:[0,4,7,10],durations:[2,2,2,4],velocities:[0.68,0.52,0.6,0.45]}]},
+techno:{gate:0.8,density:0.62,variation:0.18,answer_step:14,answer_velocity:0.38,answer_duration:2,cells:[{steps:[0,3,6,11],durations:[2,2,2,3],velocities:[0.7,0.55,0.62,0.45]},{steps:[0,6,8,14],durations:[3,2,2,2],velocities:[0.72,0.58,0.6,0.42]}]}
+};
+// Motif grammar for club/techno melodies (mirrors Ruby Dilla::Melody.generate).
+// Works from an authored keys grid (MIDI numbers per step); rhythm, density,
+// octave variation and answers are controlled by the profile.
+function melodyGenerate(profile,keysMidi,cycles,stepS,rng,startTick=0){
+if(!profile.cells||!profile.cells.length||!keysMidi.length||cycles<=0)return [];
+const events=[];
+for(let cycle=0;cycle<cycles;cycle++){
+const cell=profile.cells[Math.floor(rng()*profile.cells.length)];
+const base=cycle*keysMidi.length;
+for(let ci=0;ci<cell.steps.length;ci++){
+const step=cell.steps[ci];
+if(rng()>profile.density)continue;
+const notes=melodyNotesAt(keysMidi,base+step);
+if(!notes)continue;
+events.push({start:(startTick+base+step)*stepS,dur:cell.durations[ci]*stepS*profile.gate,midi:Math.min(96,Math.max(24,melodyTranspose(notes[notes.length-1],profile,rng))),vel:Math.min(1,Math.max(0.05,cell.velocities[ci]*(1+melodyJitter(profile.variation,rng)))),meta:{cell:ci,step,answer:false}});
+}
+if(profile.answer_step!==undefined){
+const notes=melodyNotesAt(keysMidi,base+profile.answer_step);
+if(notes){
+events.push({start:(startTick+base+profile.answer_step)*stepS,dur:profile.answer_duration*stepS*profile.gate,midi:Math.min(96,Math.max(24,melodyTranspose(notes[notes.length-1],profile,rng))),vel:profile.answer_velocity,meta:{cell:-1,step:profile.answer_step,answer:true}});
+}
+}
+}
+return events;
+}
+function melodyNotesAt(keysMidi,tick){
+const index=tick%keysMidi.length;
+const direct=keysMidi[index];
+if(direct)return [direct];
+for(let offset=1;offset<keysMidi.length;offset++){
+for(const delta of [-offset,offset]){const candidate=keysMidi[(index+delta)%keysMidi.length];if(candidate)return [candidate];}
+}
+return null;
+}
+function melodyTranspose(midi,profile,rng){
+return midi+(rng()<profile.variation?(rng()<0.5?-12:12):0);
+}
+function melodyJitter(amount,rng){
+return(rng()*2-1)*amount;
+}
 // Browser-native opening cut: short dub chords answer the offbeat bass.
 const OPENING_TRACK=RESTORED_SCORE.opening;
 const TRACK_SCORES=[OPENING_TRACK,...MIRROR.techno].filter(piece=>piece.bars).map(piece=>({...piece,id:piece.browser.d,name:piece.title}));
@@ -1257,7 +1303,7 @@ const bootStyle=bootStyleCandidates.find(style=>style.preset===OPENING_TRACK.bro
 let st_={song:true,started:false,playing:false,idx:-1,timer:null,density:'comfortable',heartbeat:null,paintMode:false,tapTimes:[],history:[],historyIdx:-1,stepCount:16,bank:0,laneLengths:{},theme:'dark',rafId:null,peakL:0,peakR:0,muteState:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0},randomizeFxPending:false};
 const textureDefaults={...CLUB_TEXTURE};
 const CLUB_START={pocket:0,bpm:138,swing:0,drive:38};
-let aud_={...textureDefaults,...CLUB_AUDIO,...SOUL_AUDIO,pocket:88,bpm:66,swing:30,drive:12,reverb:78,delay:42,ambience:4,ambienceLevel:8,noteRouting:0,pitchRhythm:0,...LAB,drift:0.05};
+let aud_={...textureDefaults,...CLUB_AUDIO,...SOUL_AUDIO,pocket:88,bpm:66,swing:30,drive:12,reverb:78,delay:42,ambience:4,ambienceLevel:8,noteRouting:0,pitchRhythm:0,melodyProfile:'dilla',...LAB,drift:0.05};
 let mix_={...SOUL_MIX};
 const FACTORY_AUDIO={...aud_,...CLUB_AUDIO,...CLUB_START,filter:88,ambience:4,ambienceLevel:12,lfoMorph:38};
 let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,keysVoice:'rhodes_mark1',padsVoice:'microkorg_pad',drumMachine:'mpc60'};
@@ -1266,6 +1312,7 @@ let seq_={};
 ['b','keys','p'].forEach(t=>{seq_[t]=Array(64).fill(0).map(()=>({v:.92,t:0,p:100,r:1,g:1,cond:1,pitch:0}))});
 
 let liveGraph;
+let melodyCache=null;
 let kickN,kickSub,kickClk,kickBody,snareN,snareRng,clapN,hatN,openN,bassN,bassSub,keysN,padsN,tuneN;
 let drumG,bassG,keysG,padsG,masterG,limiter,outputGate,laneRoutes,vinylNoise,crackleNoise,driftLFO,analyser;
 let fxRev,fxDly,fxDlyFlt,fxFlt,tapeSat,compPar,widener,revSend,dlySend,hatFlt,openFlt;
@@ -1553,7 +1600,7 @@ $id("song-position").textContent=frame?frame.name+" · "+Math.min(frame.bar+1,so
 $id("song-mode").textContent=st_.song?"Song":"Loop";
 $id("song-mode").setAttribute("aria-pressed",String(!!st_.song));
 }
-const CLUB_CONTROLS=[["kick-tune","kickTune"],["kick-decay","kickDecay"],["rumble","rumble"],["rumble-tune","rumbleTune"],["rumble-decay","rumbleDecay"],["dub-feedback","dubFeedback"],["club-cutoff","clubCutoff"],["resonance","resonance"],["acid-accent","acidAccent"],["acid-slide","acidSlide"],["mutation","mutation"],["phrase-motion","phraseMotion"]];
+const CLUB_CONTROLS=[["kick-tune","kickTune"],["kick-decay","kickDecay"],["rumble","rumble"],["rumble-tune","rumbleTune"],["rumble-decay","rumbleDecay"],["dub-feedback","dubFeedback"],["club-cutoff","clubCutoff"],["resonance","resonance"],["acid-accent","acidAccent"],["acid-slide","acidSlide"],["mutation","mutation"],["phrase-motion","phraseMotion"],["fugue","fugue"]];
 const PERFORMANCE_MACROS={
 tension:{read:"clubCutoff",apply:v=>({clubCutoff:v,filter:Math.round(30+v*.7),resonance:Math.round(12+v*.7)})},
 movement:{read:"phraseMotion",apply:v=>({phraseMotion:v,mutation:Math.round(v*.65),lfoDepth:Math.round(v*.7)})},
@@ -1575,6 +1622,7 @@ showSongPosition(st_.tick??-1);
 $id('bank').textContent='Bank '+String.fromCharCode(65+st_.bank);$id('bank').disabled=st_.stepCount<=16;
 refreshSampler();
 for(const [id,key] of [["note-routing","noteRouting"],["pitch-rhythm","pitchRhythm"],["lfo-morph","lfoMorph"],["lfo-depth","lfoDepth"],["lfo-rate","lfoRate"]]){$id(id).value=String(Math.round(aud_[key]));if($id(id+"-o"))$id(id+"-o").textContent=Math.round(aud_[key]);}
+$id("melody-profile").value=aud_.melodyProfile??'dilla';
 $id("ambience").value=String(Math.round(aud_.ambience));$id("ambience-level").value=aud_.ambienceLevel;$id("ambience-level-o").textContent=Math.round(aud_.ambienceLevel);
 for(const key of ['console','phase','sampler','motion','duck']){const id=key==='sampler'?'sample-wear':key;$id(id).value=aud_[key];$id(key+'-o').textContent=Math.round(aud_[key]);}
 $id('pocket').value=aud_.pocket;$id('pocket-o').textContent=Math.round(aud_.pocket);
@@ -2643,6 +2691,24 @@ if(club&&lane==="keys")args.push({cutoff:detail(lane).cutoffLock??cutoffMotion,a
 synths[voice].triggerAttackRelease(...args);
 }
 }
+// Melody lane: motif cells over the keys grid, same grammar as Ruby Dilla::Melody.
+if(!club){
+const profile=MELODY_PROFILES[aud.melodyProfile??'dilla'];
+const key=pat.k+"|"+(aud.melodyProfile??'dilla')+"|"+st_.stepCount;
+if(!melodyCache||melodyCache.key!==key){
+const keysMidi=(KEYS_PATS[pat.k]||[]).filter(n=>n);
+const bars=Math.ceil((st_.stepCount||16)/16);
+let s=sessionSeed>>>0;
+const rng=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+melodyCache={key,events:melodyGenerate(profile,keysMidi,bars,sixteenth,rng,0)};
+}
+const stepStart=baseTime,stepEnd=baseTime+sixteenth;
+for(const ev of melodyCache.events||[]){
+if(ev.start>=stepStart&&ev.start<stepEnd){
+synths.keys.triggerAttackRelease([transpose("keys",ev.midi)],ev.dur,ev.start,ev.vel);
+}
+}
+}
 }
 const NOISE_VOICES=new Set(["kickClk","snare","clap",...INDUSTRIAL_NAMES]);
 const VOICES=[...DRUM_VOICES,"bass","bassSub","keys","pads","tune","fugue"];
@@ -3411,6 +3477,7 @@ for(const [id,key] of [["lab-freeze","labFreeze"],["lab-spatial","labSpatial"],[
 for(const [id,key] of [["lab-space","labSpace"],["lab-morph","labMorph"],["lab-chaos","labChaos"],["lab-grain","labGrain"],["lab-notch","labNotch"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
 for(const [id,key] of [["drum-sonitex","drumSonitex"],["drum-vcs","drumVcs"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
 for(const [id,key] of [["note-routing","noteRouting"],["pitch-rhythm","pitchRhythm"],["lfo-morph","lfoMorph"],["lfo-depth","lfoDepth"],["lfo-rate","lfoRate"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);if($id(id+"-o"))$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
+$id("melody-profile").addEventListener("input",e=>{aud_.melodyProfile=e.target.value;melodyCache=null;saveSession();});
 $id("ambience").addEventListener("change",e=>{pushHistory();aud_.ambience=Number(e.target.value);applyFX();saveSession();});
 $id("ambience-level").addEventListener("input",e=>{aud_.ambienceLevel=Number(e.target.value);$id("ambience-level-o").textContent=aud_.ambienceLevel;applyFX();saveSession();});
 const change=fn=>{pushHistory();fn();refreshSampler();saveSession();};
