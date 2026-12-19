@@ -193,3 +193,51 @@ test("disconnecting drops the backdrop listener", () => {
 
   assert.equal(handlers.has("click"), false)
 })
+
+test("permission denial falls back without opening the dialog", async () => {
+  const { c } = burst()
+  let fallback = 0
+  c.application = { getControllerForElementAndIdentifier: () => ({ takePhoto: () => { fallback += 1 } }) }
+  setNavigator({ mediaDevices: { getUserMedia: async () => { throw new Error("denied") } } })
+  try {
+    await c.open()
+    assert.equal(fallback, 1)
+    assert.equal(c.dialogTarget.open, false)
+    assert.equal(c.opening, false)
+  } finally {
+    setNavigator(cameraAPI())
+  }
+})
+
+test("duplicate open and disconnect during permission request release the late stream", async () => {
+  const { c } = burst()
+  let resolve
+  let requests = 0
+  setNavigator({ mediaDevices: { getUserMedia: () => {
+    requests += 1
+    return new Promise(done => { resolve = done })
+  } } })
+  try {
+    const pending = c.open()
+    await c.open()
+    assert.equal(requests, 1)
+    c.disconnect()
+    const stream = cameraStream()
+    resolve(stream)
+    await pending
+    assert.equal(stream.tracks[0].stopped, true)
+    assert.equal(c.dialogTarget.open, false)
+  } finally {
+    setNavigator(cameraAPI())
+  }
+})
+
+test("closing during a burst discards the cancelled set", async () => {
+  const { c, input } = burst({ interval: 5 })
+  await c.open()
+  const pending = c.burst()
+  c.close()
+  await pending
+  assert.equal(input.files.length, 0)
+  assert.equal(c.shooting, false)
+})
