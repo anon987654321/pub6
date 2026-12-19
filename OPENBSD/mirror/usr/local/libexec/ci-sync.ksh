@@ -93,8 +93,15 @@ for subdir in data lib; do
     exit 1
   }
 done
-rm -f "$mirror/MASTER/data/tokens.yml" "$mirror/MASTER/data/laws.yml"
+rm -f "$mirror/MASTER/data/tokens.yml"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/data/tokens.yml | tar xf - -C "$mirror"
+# Justified growth: mirror must match the tracked tree, so laws.yml is restored
+# symmetrically with tokens.yml when tracked. Without it, a tracked laws.yml
+# vanishes from every mirror on each sync (PRESERVE_FIRST).
+if git -c safe.directory="$repo" -C "$repo" cat-file -e HEAD:MASTER/data/laws.yml 2>/dev/null; then
+  rm -f "$mirror/MASTER/data/laws.yml"
+  git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/data/laws.yml | tar xf - -C "$mirror"
+fi
 drop_tree "$mirror/MASTER/lib/operator"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/lib/operator | tar xf - -C "$mirror"
 # The Brgen surface inventory is included by the MASTER/tools archive above.

@@ -1,6 +1,6 @@
 #!/bin/ksh
 # Root-owned dispatcher for a closed set of Rails tasks; application code runs as the app user.
-set -eu
+set -euo pipefail
 PATH=/usr/local/bin:/usr/bin:/bin
 export PATH
 unset RUBYOPT RUBYLIB RUBYPATH RUBYGEMS_GEMDEPS GEM_HOME GEM_PATH

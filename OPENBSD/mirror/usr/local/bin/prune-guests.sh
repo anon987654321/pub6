@@ -1,37 +1,25 @@
 #!/bin/sh
-# set -e with the two deliberate failures guarded: the runner's exit is
-# CAPTURED (status) for the report, and an absent removed= line is the
-# failure signal itself, not a crash.
-set -eo pipefail
-# Nightly guest-row prune, one app at a time, when the box is actually quiet.
+# Prune brgen's and amber's guest rows once the box is quiet.
 #
-# This ran from daily.local for exactly one night and removed nothing. Three
-# things were wrong and all three are fixed here.
+# Moved out of /etc/daily.local on 2026-08-14: daily starts at 01:30 and the
+# box is at load 4.12 by the time it reaches daily.local, over the job's 3.0
+# ceiling, so the guard refused every night — the schedule and the guard were
+# fighting each other. This slot runs after daily(8) finishes and waits for
+# the load to fall instead of skipping the night.
 #
-# WHEN. daily.local runs at the tail of /etc/daily, which starts at 01:30 and
-# has the box at load 4.12 by the time it gets there. PruneGuestUsersJob's own
-# ceiling is 3.0, so the guard correctly refused and the job did nothing — the
-# schedule and the guard were fighting each other. Its own cron slot at 04:20 is
-# after daily(8) has finished and before the morning. And rather than skip a
-# whole night if 04:20 happens to be busy, this waits for the load to fall,
-# checking every two minutes for up to half an hour. One Rails boot either way.
+# HOME is set explicitly: cron leaves HOME=/var/log and su -m preserves it,
+# which made bundler relocate the home directory on every run.
 #
-# WHETHER. See prune_guests.rb: brgen's production logger does not write to
-# stdout, so the run left no trace at all and could not be told from a crash.
-# The result is printed now, with a timestamp, per app.
-#
-# HOME. cron's environment has HOME=/var/log (see the root crontab), and `su -m`
-# preserves it, so bundler announced "`/var/log` is not writable" and relocated
-# the home directory on every invocation. HOME is set explicitly below.
+# The result is printed on stdout: brgen's production logger does not write to
+# stdout, so the one daily.local run left no trace of brgen at all — a job
+# that cannot be told from a nightly crash is the same defect as not running.
 #
 # bsdports has no `guest` column on users and is deliberately absent.
+# Crontab slot 04:20, tag prune-guests.
 
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 export PATH
 
-# This installed helper cannot source the checkout's selector. Prefer
-# generic packaged Ruby, then discover any versioned package dynamically.
-# A portable checkout can name its Ruby here; the box below keeps its pin.
 RUBY=${PUB5_RUBY:-}
 if [ -z "$RUBY" ]; then
   RUBY=/usr/local/bin/ruby
@@ -46,31 +34,14 @@ if [ -z "$RUBY" ]; then
     done
   fi
 fi
-[ -n "$RUBY" ] || { echo "installed helper: no runnable Ruby found" >&2; exit 1; }
-
-case ${1:-} in
--h|--help)
-  echo "usage: /usr/local/bin/prune-guests.sh"
-  echo "  prune brgen's and amber's guest rows once the 5-minute load is under PRUNE_GUESTS_LOAD_CEILING"
-  exit 0
-  ;;
-esac
+[ -n "$RUBY" ] || { echo "prune-guests: no runnable Ruby found" >&2; exit 1; }
 
 CEILING=${PRUNE_GUESTS_LOAD_CEILING:-3.0}
 WAIT_TICKS=${PRUNE_GUESTS_WAIT_TICKS:-15}
 TICK_SECONDS=${PRUNE_GUESTS_TICK_SECONDS:-120}
 
-stamp() {
-  date -u +%FT%TZ
-}
+stamp() { date -u +%FT%TZ; }
 
-# The 5-minute average, matching the job's own guard. The 1-minute figure spikes
-# on anything that starts, including the Rails boot this wrapper is about to do:
-# waiting for a 1-minute load of 1.85 and then booting the runner put it at 3.31,
-# over the ceiling, and the job refused a spike it had caused itself.
-#
-# ruby because awk is banned in committed scripts here, and OpenBSD prints the
-# three numbers bare while macOS wraps them in braces.
 load_is_low() {
   "$RUBY" -e '
     n = `sysctl -n vm.loadavg 2>/dev/null`.scan(/\d+(?:\.\d+)?/)
@@ -82,9 +53,7 @@ load_is_low() {
 wait_for_quiet() {
   i=0
   while [ "$i" -lt "$WAIT_TICKS" ]; do
-    if load_is_low; then
-      return 0
-    fi
+    if load_is_low; then return 0; fi
     i=$((i + 1))
     sleep "$TICK_SECONDS"
   done
@@ -96,9 +65,8 @@ if ! wait_for_quiet; then
   exit 0
 fi
 
+rc=0
 for app in brgen amber; do
-  [ -d "/home/$app/app" ] || continue
-
   status=0
   out=$(su -m "$app" -c "cd /home/$app/app && set -a && . /etc/$app.env && set +a && HOME=/home/$app RAILS_ENV=production $RUBY bin/rails runner /usr/local/bin/prune_guests.rb" 2>&1) || status=$?
 
@@ -108,8 +76,10 @@ for app in brgen amber; do
     echo "$(stamp) $app FAILED (exit $status)"
     printf '%s\n' "$out"
     logger -t prune-guests "guest prune failed for $app - see /var/log/prune-guests.log"
+    rc=1
     continue
   fi
 
   echo "$(stamp) $app $result"
 done
+exit "$rc"

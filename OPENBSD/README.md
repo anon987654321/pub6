@@ -2,11 +2,9 @@
 
 A production server has one job: serve.
 
-The filesystem image for vm23 (`46.23.89.226`), the production OpenBSD host
-for Rails and MASTER. Launch acceptance requires measured request latency,
+vm23 (`46.23.89.226`) is the production OpenBSD host for Rails and MASTER. Launch acceptance requires measured request latency,
 resource headroom and recovery, not just a running process. Apps and deployment
-tools live elsewhere. Each
-`mirror/` path maps to the corresponding host path.
+tools live elsewhere. Each `mirror/` path maps to the corresponding host path.
 
 ## Architecture
 
@@ -42,7 +40,7 @@ the mirror or overwrite host-only signed zones, private keys, `/etc/*.env`
 or the live root crontab. Merge cron changes; tracked files do not prove
 installed parity.
 
-## Tradedoubler ownership
+## TradeDoubler ownership
 
 The registered public site IDs live in
 [`RAILS/__shared/config/tradedoubler_sites.yml`](../RAILS/__shared/config/tradedoubler_sites.yml).
@@ -52,7 +50,7 @@ tag and visible site ID, without an API token or an environment-file edit.
 
 Keep `/etc/brgen.env` (root:brgen, 0640) and `/etc/amber.env`
 (root:amber, 0640) host-only. Existing `SITE_VERIFICATION` entries override
-the corresponding catalogue entry; remove stale Tradedoubler overrides
+the corresponding catalogue entry; remove stale TradeDoubler overrides
 during maintenance while preserving unrelated networks. Configure a verified
 `SITE_CONTACT_EMAIL` for each app. Publisher API tokens, attribution settings
 and approved hosts remain separately configured; registration alone must not
@@ -65,7 +63,7 @@ curl -fsS --max-time 15 https://brgen.no/ | grep -F '<!-- TradeDoubler site veri
 curl -fsS --max-time 15 https://amber.nu/ | grep -F '<!-- TradeDoubler site verification 3515359 -->'
 ```
 
-Submit ownership verification in Tradedoubler. A matching comment does not
+Submit ownership verification in TradeDoubler. A matching comment does not
 establish advertiser approval.
 
 ## Host files

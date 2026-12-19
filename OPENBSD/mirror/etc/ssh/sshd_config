@@ -8,6 +8,10 @@ PermitRootLogin no
 # has no throttle in front of it.
 PasswordAuthentication no
 
+# Keyboard-interactive can still carry password auth through bsdauth/pam
+# even with PasswordAuthentication off; the host is key-only.
+KbdInteractiveAuthentication no
+
 # 3 was spent by a client's own key offers before it reached any other
 # method, and authorized_keys holds 3 keys -- a client presenting them in an
 # unlucky order got "Too many authentication failures" on a valid account.

@@ -27,6 +27,7 @@ daemon="/bin/ksh"
 for _bundle in /usr/local/bin/bundle /usr/local/bin/bundle[0-9]*; do
   if [ -x "$_bundle" ]; then break; fi
 done
+[ -x "$_bundle" ] || { echo "amber_jobs: no Bundler found" >&2; exit 1; }
 # SOLID_QUEUE_SUPERVISOR_MODE=async runs the dispatcher and workers as threads
 # in one process, not four forked ones. vm23 has 1 GB: with the five web apps up,
 # the three forked supervisors took swap to zero on 2026-11-05. Solid Queue

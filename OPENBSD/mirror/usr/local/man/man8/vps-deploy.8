@@ -4,6 +4,8 @@
 .Sh NAME
 .Nm vps-deploy
 .Nd production release policy and operator entry point
+.Sh SYNOPSIS
+.Dl ruby MASTER/bin/master deploy all --plan
 .Sh DESCRIPTION
 The current repository prepares and releases applications through MASTER
 on a separate development machine.
@@ -14,15 +16,12 @@ Its presence on a deployed host does not authorize its use with the
 current source tree.
 .Pp
 From a clean checkout of the repository, inspect admission with:
-.Bd -literal -offset indent
-ruby MASTER/bin/master deploy all --plan
-.Ed
+.Dl ruby MASTER/bin/master deploy all --plan
 .Pp
 Release one supported Rails application at a time using the operator
 described in
 .Pa MASTER/OPERATOR.md .
-The release must match freshly fetched
-.Cm origin/main .
+The release must match freshly fetched origin/main.
 Build assets, verify the locked bundle and rehearse the application off-host.
 .Pp
 On the production host, the operator verifies host identity and platform,
