@@ -16,3 +16,4 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `sweep_critique_02203f7.md` | session log | `02203f7` | seven-seat sweep critique over the measured tree, with three findings withdrawn on evidence |
 | `studio_critique_303044c.md` | session log | `303044c` | STUDIO critique session |
 | `studio_fix2_c445d87.md` | session log | `c445d87` | STUDIO fix pass two critique, over the first pass landed as `c445d87` |
+| `design_methodology_internalisation_glm_20261219.md` | reconciliation ledger | 2026-12-19 | three relayed mandates reconciled: reasoning strategies landed with contract tests, constitution v1.6.14 fills the design-law gaps, three design detectors landed; render-dependent rows stay INCONCLUSIVE |
