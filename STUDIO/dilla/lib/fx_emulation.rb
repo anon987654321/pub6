@@ -1368,12 +1368,17 @@ module Dilla
       return nil if events.empty?
       sf2 = pad_soundfont_path
       return nil unless sf2 && File.exist?(sf2) && available?
-      midi_path = Tempfile.new(["dilla_sf", ".mid"]).path
+      midi_tmp = Tempfile.new(["dilla_sf", ".mid"])
+      midi_path = midi_tmp.path
       write_smf(midi_path, events.flat_map { |ev| note_events(ev, bpm) }, program:, bank:, channel:, bpm:)
-      wav_path = Tempfile.new(["dilla_sf", ".wav"]).path
+      midi_tmp.close
+      wav_tmp = Tempfile.new(["dilla_sf", ".wav"])
+      wav_path = wav_tmp.path
       ok = fluidsynth_render!(wav_path, sf2, midi_path, gain:)
-      FileUtils.rm_f(midi_path) if midi_path
-      return nil unless ok && File.file?(wav_path)
+      unless ok && File.file?(wav_path)
+        FileUtils.rm_f(wav_path) if wav_path
+        return nil
+      end
       wav_path
     ensure
       FileUtils.rm_f(midi_path) if midi_path
