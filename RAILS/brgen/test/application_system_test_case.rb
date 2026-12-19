@@ -4,6 +4,7 @@ require "test_helper"
 require "axe/matchers/be_axe_clean"
 require_relative "../../__shared/test/capybara_falcon"
 require_relative "../../__shared/test/capybara_chrome_reset"
+require_relative "../../__shared/test/chrome_options"
 
 # The verticals route by subdomain, and brgen.no's names resolve to vm23. Chrome
 # maps every brgen.no host to the test server instead, so a system test visits
@@ -26,12 +27,7 @@ module CityHostSystemTest
       # page cannot draw a canvas on a machine with no GPU, and the honest
       # renderer fallback shows instead of the map.
       options.add_argument("--enable-unsafe-swiftshader")
-      if ENV["CHROME_NO_SANDBOX"] == "1"
-        raise ArgumentError, "unsandboxed system tests require network isolation" unless ENV["MASTER_BROWSER_ISOLATED"] == "1"
-
-        options.add_argument("--no-sandbox")
-        options.add_argument("--disable-dev-shm-usage")
-      end
+      SharedChromeOptions.apply(options)
     end
     # The test environment turns forgery protection off, which also drops the
     # csrf-token meta tag. A browser test serves the page production serves, so a
@@ -90,6 +86,7 @@ end
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.add_argument("--enable-unsafe-swiftshader")
+    SharedChromeOptions.apply(options)
   end
 
   # axe-core-capybara ships an RSpec-style matcher (matches?/failure_message),

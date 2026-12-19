@@ -19,7 +19,11 @@ class PublicNavigationTest < ApplicationSystemTestCase
     assert_selector "a.skip_link[href='#main-content']",
                     text: I18n.t("skip_to_content"), visible: :all
     assert_selector "main#main-content"
+    # The switcher is the nav at every width now (_brgen_navigation), so the
+    # labelled primary nav is one press away rather than standing in the header.
+    find(".nav_switch").click
     assert_selector "nav[aria-label='#{I18n.t("nav.primary_nav")}']"
+    send_keys :escape
     assert_no_selector "meta[name='turbo-cache-control'][content='no-cache']", visible: :all
 
     page.current_window.resize_to(390, 844)

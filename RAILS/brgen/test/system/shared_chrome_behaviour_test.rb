@@ -115,40 +115,39 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
     assert_in_delta title, actions, 2, "the actions share the title's centre"
   end
 
-  # The nav is a popover so a phone can open it from one line; the shared
-  # [popover] cap (24rem) once cut the md+ row to 432px at "Marke" and the
-  # phone sheet short of the right edge.
-  test "the switcher opens a full-width sheet on a phone and leaves the row whole above it" do
+  # The nav is a popover sheet at every width (_brgen_navigation: "the desktop
+  # row and the switcher-hiding are gone; the popover sheet is the nav
+  # everywhere"), and the shared [popover] cap (24rem) once cut that sheet to
+  # 432px at "Marke" instead of the viewport's width.
+  test "the switcher opens a full-width sheet at every width" do
     width_of = -> { evaluate_script("document.getElementById('nav_sections').getBoundingClientRect().width") }
 
-    current_window.resize_to(1280, 800)
-    visit_city(nil, "/")
-    assert_no_selector ".nav_switch"
-    assert_operator width_of.call, :>, 800, "the md+ row spans the header"
-
-    current_window.resize_to(390, 844)
-    visit_city(nil, "/")
-    switch = find(".nav_switch", text: I18n.t("nav.vertical.front", locale: :nb))
-    assert_no_selector "#nav_sections .nav_link", visible: true
-    switch.click
-    assert_selector "#nav_sections .nav_link", count: 8, visible: true
-    assert_in_delta evaluate_script("innerWidth"), width_of.call, 1, "the sheet spans the phone"
-    send_keys :escape
-    assert_no_selector "#nav_sections .nav_link", visible: true
-    assert_equal "nav_switch", evaluate_script("document.activeElement.className"), "Escape returns focus to the switcher"
+    [ [ 1280, 800 ], [ 390, 844 ] ].each do |width, height|
+      current_window.resize_to(width, height)
+      visit_city(nil, "/")
+      switch = find(".nav_switch", text: I18n.t("nav.vertical.front", locale: :nb))
+      assert_no_selector "#nav_sections .nav_link", visible: true
+      switch.click
+      assert_selector "#nav_sections .nav_link", count: 8, visible: true
+      assert_in_delta evaluate_script("innerWidth"), width_of.call, 1, "the sheet spans the viewport at #{width}px"
+      send_keys :escape
+      assert_no_selector "#nav_sections .nav_link", visible: true
+      assert_equal "nav_switch", evaluate_script("document.activeElement.className"),
+                   "Escape returns focus to the switcher at #{width}px"
+    end
   ensure
     current_window.resize_to(1400, 1000)
   end
 
   # The nav counter pill once rode the bar's top edge at y=0 and could be cut
   # by the bar's own overflow: it keeps a rhythm step from the top and stays
-  # inside the bar, on a desktop and on a phone. On a phone the bar is the
-  # switcher's sheet, so the reader opens it first.
+  # inside the bar, on a desktop and on a phone. The bar is the switcher's
+  # sheet at every width, so the reader opens it first.
   test "the nav counter pill keeps clear of the top and inside its bar" do
     [ [ 1400, 1000 ], [ 390, 844 ] ].each do |width, height|
       current_window.resize_to(width, height)
       visit_city("maps", "/places")
-      find(".nav_switch").click if width < 768
+      find(".nav_switch").click
       box = probe("badgeBox()")
 
       assert_operator box["top"], :>=, 8, "clear of the viewport top at #{width}px"
