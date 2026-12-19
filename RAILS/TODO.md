@@ -138,3 +138,25 @@ From `COUNCIL_LOGS/rails_council_critique_glm_cd3a46e7.md` (indexed in
 - [x] Integer minor units end-to-end — `fees.rb` was already integer (`dff8f597`, before the 9aa7c41e critique carried the lead forward; verified by source, the citation was stale); `s2s_postback_job.rb` now composes the MediaGo decimal and the Revcontent whole dollars from integer minor units with no Float on the path; wire values pinned by `s2s_postback_job_test`.
 - [x] `LinkEmbedRefreshJob` accepts only Post. Amber exercises rejection of other model names. The bare-constant residual is retired too: the model resolves by name through `safe_constantize` and fails closed with the same `ArgumentError` in an app without the model.
 - [x] Stripe request tests in Amber and Brgen, Dintero requests in Marketplace. All three password apps test normalized reset delivery and an identical response for unknown addresses.
+
+## Design council follow-ups at `1eaa737a`
+
+From `COUNCIL_LOGS/design_council_redesign_glm_20261219.md` (indexed in
+`COUNCIL_LOGS/INDEX.md`), receipted for MASTER in
+[`../MASTER/COUNCIL_LOGS/design_methodology_internalisation_glm_20261219.md`](../MASTER/COUNCIL_LOGS/design_methodology_internalisation_glm_20261219.md).
+The methodology rows are internalised through constitution v1.6.14, the three
+deterministic detectors and the `apps.yml` product_intent block; the proposed
+visual palette routes through `design_tokens.yml` with rendered contrast
+evidence, not through this log. What remains open is exactly the
+render-dependent set, INCONCLUSIVE because source never proves pixels:
+
+- [ ] Render-dependent council rows — the redesign table's rows 1 (front-page
+  selection), 10 (compact Playlist player), 11 (compact Marketplace comparison
+  view), 12 (Takeaway cost-first layout priority), 13 (Dating personality-led
+  prominence), 14 (TV discovery versus playback), 17 (Amber reduced to Today,
+  Wardrobe and Discover), 18 (remembered Amber starting view;
+  INTERACTION_CONTINUITY is the law) and 19 (optional mannequin interaction)
+  each need a blind rendered comparison through
+  `MASTER/lib/master/visual_candidates.rb` under the AESTHETIC_CONVERGENCE
+  ladder before any landing. Adopting a row on wireframes alone is a
+  constitutional violation, not an acceptance.
