@@ -14,8 +14,8 @@ case ${1:-} in
   ;;
 esac
 
-# Runs from root's cron, and everything it starts (rcctl -> rc.d scripts,
-# emergency_cpu.sh) inherits this PATH. Cron's own PATH has no /usr/local/bin,
+# Runs from root's cron, and everything it starts (rcctl -> rc.d scripts)
+# inherits this PATH. Cron's own PATH has no /usr/local/bin,
 # which is where curl, bundle34 and ruby34 live — see rc.d/master for what that
 # cost. The rc.d scripts set their own PATH now; this makes the whole chain
 # independent of who invoked it.
@@ -51,7 +51,6 @@ LOAD_WARN=2.5
 LOAD_CRIT=5.0
 # Deploy markers protect deploy-owned processes from stale-CI cleanup only.
 # They never relax load, memory or CPU-pressure protection.
-EMERGENCY=/usr/local/bin/emergency_cpu.sh
 DEPLOY_FLAGS="/var/run/pub6-deploying-* /home/dev/pub5/.deploying*"
 APPLY_LOCK=/var/run/pub6-apply.lock
 # Recalibrated 2026-07-29 from the 916 ticks the history log had accumulated

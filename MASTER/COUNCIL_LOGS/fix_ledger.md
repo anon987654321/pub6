@@ -184,3 +184,101 @@ extraction is pass 5.
 Nine identical screenshot groups, eleven cross-app groups and fifty-one same-app
 groups are accounted for above. A future session that sees the same counts should
 read this entry before deleting anything.
+
+## Pass 7, 2026-12-19, all five trees under the relay seat
+
+Operator direction: run `/fix` full over MASTER, RAILS, OPENBSD, STUDIO and BIZ
+with this session's LLM as the main model, then publish. Constitution v1.6.14
+(blob `16c4b3f3fc55`, SHA-256 `6b67a4eb3a07`, 1,142 lines) read before work;
+head `6ecd788` plus the working tree this pass carried.
+
+Native `/fix` still refuses for want of a model: `bin/master fix <tree>` reports
+`INCONCLUSIVE no model configured; 0 findings listed, nothing repaired` and
+`model0: no authorized free route; check only`. The protocol was therefore run by
+hand, with one model seated as `relay:openhands`. `distinct_models` is 1: the
+roster is advisory, its agreement is not independent evidence, and no ballot here
+closes a consequential repair.
+
+Mechanical baseline, `bin/master fix <tree>` check-only: MASTER 242 files and 0
+findings with 40 intentional fixtures preserved; RAILS 0 findings with 99
+duplicate excess paths and 177 excess methods, the groups pass 6 already read;
+OPENBSD 73 files, STUDIO 241, BIZ 12, all 0 findings. `master check` over the same
+trees reports 242, 3,894, 73, 241 and 12 measured files, 0 unmeasured, 0 findings.
+
+Lane: Debian 13 sandbox, off-host. Ruby 3.3.14 system, plus 3.4.7 built at
+`/opt/ruby-3.4` with psych, sass-embedded, ruby-vips, webrick and ferrum, because
+`RAILS/.rubocop.yml` sets `TargetRubyVersion: 3.4` and the contract suite refuses
+to report from an older runner. Chromium 156, ffmpeg 7.1.6, poppler-utils,
+shellcheck. No production host was touched, no live service was called, no
+provider was called.
+
+Repaired, each with the evidence that named it:
+
+1. `MASTER/checks/lib/source/domain_alignment.rb` read `RADIO_SUBDOMAINS` from the
+   registry, which renamed it to `PLAYLIST_SUBDOMAINS` when `playlist` became
+   canonical. `parse_registry_subdomains` raised `missing RADIO_SUBDOMAINS in
+   domain_registry.rb`, so `domain_align` failed before it measured anything and
+   silently stopped being release evidence. It now reads `PLAYLIST_SUBDOMAINS`,
+   and `test_ingress_check.rb` gains a contract that compares every parsed list
+   against the constants `Brgen::DomainRegistry` defines, so the next rename fails
+   in the suite rather than in a deploy check. Observed: `integrity0: domain_align
+   PASS` after the repair; the earlier run raised.
+2. `BIZ/PDF_MANIFEST.md` linked `../../SWEEP.md` from `BIZ/`, which resolves
+   outside the checkout, and `SWEEP.md` is gone by policy. It now points at
+   `../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md`. Five tracked links resolved to
+   nothing before the pass; none do now.
+3. `OPENBSD/mirror/usr/local/bin/resource_guard.sh` declared `EMERGENCY=` and
+   never used it, and its PATH comment said the guard starts `emergency_cpu.sh`.
+   Core restart is deliberately disabled at `LOAD_CRIT` (the script's own comment
+   says so), so the assignment and the parenthetical were both false. Removed;
+   shellcheck's `SC2034` for the file goes to zero.
+4. `STUDIO/dilla/data/dilla.json` reported engine version `4.4.0` against
+   `Dilla::VERSION` and `grooves.json` at `4.7.0`. Corrected.
+5. `STUDIO/selfie/receipts/unblock-receipt-2026-11-22.md` linked
+   `PREFLIGHT_RECEIPT.json`; the tracked file is `preflight_receipt.json`.
+6. `ARCHITECTURE.md` carried file counts measured at `1c32e2f`. Refreshed at
+   `6ecd788` and re-verified line by line: MASTER 282, RAILS 3,894 (shared 678,
+   brgen 1,877, amber 574, bsdports 229, master 28), STUDIO 241. The brgen engine
+   list gains `tv` (83) and playlist drops to 99, which is the current layout, not
+   a loss of files.
+7. `RAILS/TODO.md` linked `[RAILS README](README.md)`; RAILS has no README. The
+   link now names `OPERATOR.md`, which is the tracked document that describes the
+   native owners and release boundary.
+8. `OPENBSD/TODO.md` gains item 7 for a gap this pass verified: `city_subdomain_for
+   (:playlist, entry)` returns `playlist`, and `city_network_href` builds every
+   city link from it, but only `brgen.no` has a `playlist` record. The other ten
+   live apexes carry `radio` only in the zones, the relayd keypairs and the ACME
+   names, so a playlist link leaves the visitor on a host that does not resolve.
+   The item names the three files that must change together and keeps `radio` as
+   the legacy alias. No configuration was changed.
+
+Measured after the repairs. MASTER suite: 1,287 runs, 15,202 assertions, 0
+failures, 0 errors, 1 skip on 3.3.14; 1,287 runs, 15,123 assertions, 0 failures, 0
+errors, 11 skips on 3.4.7. RAILS contracts: 151 files, 0 red, 0 inconclusive, 0
+ledger violations on 3.4.7; on 3.3.14 the same suite leaves
+`rails_stack_contract_test.rb` red on its own guard ("contract runner Ruby is
+older than the lint target"), which is the guard working and not a code defect.
+STUDIO dilla: 208 runs, 3,635 assertions, 0 failures. BIZ: the eight HTML sources
+were printed to PDF with Chromium and `verify.rb --compare` passes all eight
+pairs with 98.7–99.5% lexical overlap and the financing arithmetic checked; the
+PDFs are untracked build artifacts and the manifest's byte counts differ by
+producer, as it says they may. Links, anchors, JSON, YAML, Ruby syntax and
+shellcheck over the tracked scripts are clean apart from declared fixtures and
+ksh/zsh idioms shellcheck cannot parse.
+
+Refused, with reasons: `known_failures.yml` stays empty rather than registering
+`rails_stack_contract_test.rb` — under the pinned target Ruby it is green, so an
+entry would be the lie the runner is built to catch. The integrity chain was not
+rewired; its `production`, `frontend` and `falcon` checks fail here for want of
+built CSS and `bundle`, which is environment, not code. No detector was added or
+silenced. BIZ's PDF hashes were not rewritten from this lane's producer.
+
+Publication: the repository ruleset `Disallow branch creation` (`~ALL`, no bypass
+actors) still refuses every branch push, so the pull-request route is closed. The
+operator directed direct publication to `main` and supplied the credential; this
+pass records the exception rather than hiding it.
+
+Open after this pass: the ten playlist hosts in `OPENBSD/TODO.md` item 7, the
+toolchain gap that keeps the contract suite from reporting on the system Ruby, and
+the native `/fix` model route. None is repairable from this lane without authority
+this seat does not hold.

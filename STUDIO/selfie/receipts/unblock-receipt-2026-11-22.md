@@ -29,7 +29,7 @@ lora_judge 10 runs, 10 skips (graceful)
 ```
 
 Preflight receipt (repo's own `Consent.validate` + `validate_model!` + token
-loader): [PREFLIGHT_RECEIPT.json](PREFLIGHT_RECEIPT.json). Re-run anytime:
+loader): [preflight_receipt.json](preflight_receipt.json). Re-run anytime:
 
 ```
 cd pub5 && /home/z/my-project/tools/ruby/ruby /home/z/my-project/scripts/lora_preflight.rb
