@@ -13,9 +13,13 @@ module Shared
     BATCH = 200
 
     def perform(model_name)
-      raise ArgumentError, "unsupported link embed model: #{model_name}" unless model_name == "Post"
+      # Resolve by name instead of naming the constant: in an app without the
+      # model a bare Post would NameError, and the allowlist must fail closed
+      # with this same ArgumentError everywhere.
+      model = model_name.to_s.safe_constantize
+      raise ArgumentError, "unsupported link embed model: #{model_name}" unless model&.name == "Post"
 
-      embedded = Post.where.not(link_embed: nil)
+      embedded = model.where.not(link_embed: nil)
       queued = 0
       embedded.find_each do |record|
         next unless record.link_embed_record&.stale?
