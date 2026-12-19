@@ -125,6 +125,41 @@ module Shared
       Time.zone.at(seconds) if seconds
     end
 
+    # Events identify affected subscriptions. Read current state once per ID
+    # because delivery order cannot establish which event still applies.
+    def reconciliation_ids(since:)
+      query = { "created[gte]" => since.to_i, "types[]" => SUBSCRIPTION_EVENTS, "limit" => 100 }
+      ids = {}
+      loop do
+        page = get("/events", query)
+        events = page.fetch("data")
+        events.each { |event| ids[event.fetch("data").fetch("object").fetch("id")] = true }
+        break unless page.fetch("has_more")
+
+        cursor = events.last&.fetch("id")
+        raise Error, "Stripe event cursor stalled" if cursor.nil? || query["starting_after"] == cursor
+
+        query["starting_after"] = cursor
+      end
+      ids.keys | Shared::BillingSyncDrop.pluck(:stripe_subscription_id)
+    end
+
+    def drift(id)
+      raise Error, "invalid subscription reference" unless id.match?(/\Asub_[a-zA-Z0-9_]+\z/)
+
+      object = get("/subscriptions/#{id}")
+      raise Error, "subscription mismatch" unless object.fetch("id") == id
+
+      row = Shared::BillingSubscription.find_by(stripe_subscription_id: id)
+      return [:missing] unless row
+
+      tags = object.fetch("metadata")
+      expected = { user_id: tags["user_id"], plan_key: tags["plan"], status: object.fetch("status"),
+                   stripe_customer_id: object.fetch("customer"), current_period_end: period_end(object),
+                   cancel_at_period_end: object.fetch("cancel_at_period_end") }
+      expected.keys.reject { |key| row.public_send(key).to_s == expected[key].to_s }
+    end
+
     def post(path, form)
       request = Net::HTTP::Post.new(URI("#{API}#{path}"))
       request["Content-Type"] = "application/x-www-form-urlencoded"

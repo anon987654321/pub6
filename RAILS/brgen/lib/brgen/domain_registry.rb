@@ -130,7 +130,7 @@ module Brgen
         record.fetch("marketplace_subdomain")
       )
     end.freeze
-    ENTRIES_BY_DOMAIN = ENTRIES.index_by(&:domain).freeze
+    ENTRIES_BY_DOMAIN = ENTRIES.to_h { |entry| [entry.domain, entry] }.freeze
 
     # The city apexes that belong to the public city network. This is deliberately
     # separate from LIVE_DOMAINS: a network link is a product relationship, while

@@ -4,6 +4,25 @@
 # A rake task for the reason visits.rake gives: it answers "keep or kill"
 # when that is being decided, not continuously.
 namespace :billing do
+  desc "Report Stripe subscription drift without writing records: billing:reconcile[7]"
+  task :reconcile, [:days] => :environment do |_, args|
+    days = Integer(args[:days] || 7)
+    abort "choose 1–30 days" unless (1..30).cover?(days)
+
+    billing = Shared::StripeBilling
+    ids = billing.reconciliation_ids(since: days.days.ago)
+    mismatches = 0
+    ids.each do |id|
+      fields = billing.drift(id)
+      next if fields.empty?
+
+      puts "#{id} #{fields.join(',')}"
+      mismatches += 1
+    end
+    puts "subscriptions checked=#{ids.size} drift=#{mismatches}"
+    abort "subscription drift detected" if mismatches.positive?
+  end
+
   desc "Paid plans, the funnel and each bet's verdict over N days: rake billing:report[30]"
   task :report, [:days] => :environment do |_, args|
 

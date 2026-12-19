@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
+# Off-host setup and receipts: RAILS/test/off_host_lane.md
 
 require_relative "../../../MASTER/tools/rails/ci"
 Master::RailsCI.freeze_bundle!(File.expand_path("..", __dir__))

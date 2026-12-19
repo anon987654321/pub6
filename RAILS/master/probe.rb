@@ -62,6 +62,7 @@ module FaceProbe
 
   def verify_page_assets(session, host, page, preview)
     source = File.read(File.join(WEB, "index.html"), encoding: "UTF-8")
+    source = source.sub("<style>", "<style>\n#{Master::Web.tokens_block}")
     expected = {
       "/" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'),
       "/preview" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
@@ -75,9 +76,7 @@ module FaceProbe
     verify_inline_policy(offline)
     raise "offline face can connect" unless offline["content-security-policy"].include?("connect-src 'none';")
     raise "offline face allows devices" unless offline["permissions-policy"].include?("camera=(), microphone=()")
-    worker = session.get("/worker.js", "Host" => host)
-    expect(worker, 200, "offline worker")
-    raise "worker differs from staged source" unless worker.body.sub(/master-static-[a-f0-9]{64}/, "master-static-__MASTER_ASSET_VERSION__") == File.read(File.join(WEB, "worker.js"))
+    verify_worker(session, host, offline)
     %w[particles.js speech.js manifest.webmanifest icon.svg].each do |name|
       verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
     end
@@ -85,6 +84,16 @@ module FaceProbe
     font = session.get(font_path, "Host" => host)
     verify_asset(font, File.binread(Master::Web::FONT), font_path)
     raise "wrong font media type" unless font["content-type"] == "font/woff2"
+  end
+
+  def verify_worker(session, host, offline)
+    worker = session.get("/worker.js", "Host" => host)
+    template = File.binread(File.join(WEB, "worker.js"))
+    digest = Digest::SHA256.new.update(offline.body.b)
+    ["particles.js", "speech.js", Master::Web::FONT, "manifest.webmanifest", "icon.svg"].each do |name|
+      digest.update(File.binread(File.expand_path(name, WEB)))
+    end
+    verify_asset(worker, template.sub("__MASTER_ASSET_VERSION__", digest.update(template).hexdigest), "/worker.js")
   end
 
   # The supervised rehearsal never reads /etc/master.env or changes rc.d.

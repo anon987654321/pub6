@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # Shared::StripeBilling keeps Shared::BillingSubscription in step with the
 # subscription events Stripe sends; Shared::Billable reads it back as
@@ -27,6 +28,26 @@ class StripeBillingTest < ActiveSupport::TestCase
         "metadata" => { "plan" => "brgen_business_presence", "user_id" => @user.id.to_s }
       } },
     }
+  end
+
+  test "reconciliation follows pages, ignores duplicate events and reports drift without writes" do
+    billing = Shared::StripeBilling
+    event = subscription_event("customer.subscription.updated", status: "active")
+    billing.handle(event)
+    remote = event.dig("data", "object")
+    fetch = lambda do |path, query = {}|
+      next remote if path == "/subscriptions/sub_1"
+
+      assert_equal "/events", path
+      { "data" => [event.merge("id" => "evt_1")], "has_more" => !query.key?("starting_after") }
+    end
+    billing.stub(:get, fetch) do
+      assert_equal ["sub_1"], billing.reconciliation_ids(since: 1.day.ago)
+      assert_empty billing.drift("sub_1")
+      remote["status"] = "past_due"
+      assert_equal [:status], billing.drift("sub_1")
+      assert_equal "active", Shared::BillingSubscription.find_by!(stripe_subscription_id: "sub_1").status
+    end
   end
 
   test "a created subscription entitles its user, and a replay writes the same row" do
