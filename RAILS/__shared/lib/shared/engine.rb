@@ -31,6 +31,13 @@ app/jobs].each do |dir|
     # historical record of the three that predate it and is asserted empty of new
     # files by RAILS/test/engine_migration_convention_test.rb, because a file added
     # there would silently do nothing.
+    #
+    # Migration timestamps: the date plus the UTC HH:MM of writing, and check
+    # `ls <app>/db/migrate | tail` before generating. Two apps writing the same
+    # stamp collide in db:migrate, which exits 0 and silently does nothing until
+    # a direct column query notices (2026-12-18). The convention test enforces
+    # the cross-app stamp uniqueness this paragraph names; the commerce-ledger
+    # migration pair is the deliberate exception (same file, two consumers).
     initializer "shared.contracts" do
       require "shared/contracts"
       Shared::Contracts.require_contract("master_client")

@@ -86,4 +86,45 @@ class EngineMigrationConventionTest < Minitest::Test
                       "written but never run, so the shared setup writes to nothing"
     end
   end
+
+  # Migration timestamps are the date plus the UTC HH:MM of writing (the
+  # convention paragraph in shared/lib/shared/engine.rb). Two migrations
+  # sharing a stamp collide in db:migrate, which exits 0 and silently
+  # migrates nothing. The deliberate exception is the commerce-ledger
+  # migration: one basename, carried byte-identical by both consumers.
+  #
+  # Eight stamps already collide and predate the rule. Renaming a deployed
+  # migration changes its identity in that app's schema_migrations, so the
+  # next db:migrate would run it again — a data migration twice is worse
+  # than a silent no-op. They are history, listed here the way the engine's
+  # own historical migrations are: not a pattern to copy.
+  HISTORICAL_STAMP_COLLISIONS = %w[
+    20260528000100
+    20260602123000
+    20260625120000
+    20260708120000
+    20260801160000
+    20260817140000
+    20260827140000
+    20260914120000
+  ].freeze
+
+  def test_migration_timestamps_stay_unique_across_apps
+    files = APPS.flat_map do |app|
+      Dir.glob(File.join(ROOT, app, "db/migrate/*.rb")).map { |path| [app, File.basename(path), path] }
+    end
+
+    collisions = files.group_by { |_app, name, _path| name[/\A\d{14}/] }
+                      .select { |_stamp, group| group.size > 1 }
+                      .select do |_stamp, group|
+      names = group.map { |_app, name, _path| name }.uniq
+      contents = group.map { |_app, _name, path| File.binread(path) }.uniq
+      names.size > 1 || contents.size > 1
+    end.keys - HISTORICAL_STAMP_COLLISIONS
+
+    assert_empty collisions,
+                 "migrations share a timestamp with different content: db:migrate collides, " \
+                 "exits 0 and silently does nothing. Take the stamp from the date plus the UTC " \
+                 "HH:MM of writing and check `ls <app>/db/migrate | tail` first."
+  end
 end
