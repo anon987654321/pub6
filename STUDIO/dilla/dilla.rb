@@ -37,7 +37,6 @@ require "tmpdir"
 require "tempfile"
 require_relative "../repligen/subprocess"
 require_relative "../repligen/api"
-require_relative "lib/reference_analyzer"
 require_relative "lib/fx_emulation"
 require_relative "lib/measure"
 require_relative "lib/melody"
@@ -5487,7 +5486,7 @@ module Dilla
     theory_path = File.join(DATA_DIR, "music_theory.json")
     engine_sources = [
       SCRIPT_PATH,
-      File.join(ENGINE_ROOT, "dilla_synth.rb"),
+      File.join(ENGINE_ROOT, "lib", "analog_synth.rb"),
       *Dir[File.join(DATA_DIR, "*.json")].sort
     ].uniq
     {
@@ -5621,7 +5620,7 @@ module Dilla
   end
 
   def current_engine_sources
-    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "dilla_synth.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
+    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "lib", "analog_synth.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
     paths.to_h { |path| [path.delete_prefix("#{ENGINE_ROOT}/"), Digest::SHA256.file(path).hexdigest] }
   end
 
