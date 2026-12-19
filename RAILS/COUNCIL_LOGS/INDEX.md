@@ -4,6 +4,11 @@ One row per critique ledger, mission receipt or disposition in this directory.
 New logs append a row on landing. Subject lines state only what the log itself
 records.
 
+A session that starts work on a tree claims it here before editing, so two
+sessions do not land the same boundary within hours of each other: add a
+`claims:` line under the table with the tree, the boundary and the session
+name, and check `origin/main` first. A claim clears when its landing lands.
+
 | log | kind | head / mission | subject |
 | --- | --- | --- | --- |
 | `__shared_54b9c290.md` | mission receipt | `54b9c290` @ `4c0e0ea4`, PASS | shared-engine owner tree repair mission |
