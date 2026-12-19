@@ -804,7 +804,7 @@ The root `HANDOFF.md` (added with the dilla v2 renderer, `258c9d3f`) was
 reconciled into its owners and removed; the root keeps the five project
 directories and native files only. Facts that still govern current work:
 
-- dilla0: `STUDIO/dilla/engine_v2.rb` is merged and additive; the old
+- dilla0: `STUDIO/dilla/dilla_v2.rb` is merged and additive; the old
   `dilla.rb` is unchanged. It reads `STUDIO/dilla/data/dilla.json`, parses
   chord symbols, voice-leads a four-note Rhodes voicing and renders filtered
   bass, pad, lead, synthetic drums, kick sidechain and a short stereo delay;

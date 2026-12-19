@@ -36,7 +36,7 @@ require "time"
 require "tmpdir"
 require "tempfile"
 require_relative "../repligen/subprocess"
-require_relative "analog_core"
+require_relative "dilla_synth"
 require_relative "../repligen/api"
 require_relative "lib/reference_analyzer"
 require_relative "lib/fx_emulation"
@@ -5488,7 +5488,7 @@ module Dilla
     theory_path = File.join(DATA_DIR, "music_theory.json")
     engine_sources = [
       SCRIPT_PATH,
-      File.join(ENGINE_ROOT, "analog_core.rb"),
+      File.join(ENGINE_ROOT, "dilla_synth.rb"),
       *Dir[File.join(DATA_DIR, "*.json")].sort
     ].uniq
     {
@@ -5622,7 +5622,7 @@ module Dilla
   end
 
   def current_engine_sources
-    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "analog_core.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
+    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "dilla_synth.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
     paths.to_h { |path| [path.delete_prefix("#{ENGINE_ROOT}/"), Digest::SHA256.file(path).hexdigest] }
   end
 
@@ -5985,6 +5985,7 @@ module Dilla
         events << Event.new([at + offset, 0.0].max, dur, lane, midi, vel, nil)
       end
       add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
+      add.call(:kick, nil, 0.40) if !breakdown && !outro && step == 15
       hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
       add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.0) if hat.positive?
       add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2

@@ -116,8 +116,8 @@ dilla_night / basement / dub_stairs. Sonitex wear: subtle / boom_bap /
 aggressive_lofi / phone_wear. Groove profiles: dilla_shadow /
 behind_the_beat / late_snare / on_grid.
 
-`engine_v2.rb` is an alternate renderer, not the default. Use
-`ruby engine_v2.rb --progression blue_hour --bars 8 --out new.wav` for a
+`dilla_v2.rb` is an alternate renderer, not the default. Use
+`ruby dilla_v2.rb --progression blue_hour --bars 8 --out new.wav` for a
 technical comparison. It accepts catalogue IDs or the one-based numbers from
 `--list`, 1–128 bars and 50–200 BPM. It writes a new WAV only and never replaces
 an existing path. A successful render does not establish listening quality.
@@ -160,7 +160,7 @@ A render writes `<name>.wav` plus three sidecars: `.quality.json` (measured
 peak, crest, LUFS estimate, stem energy shares), `.session.json` (what was
 arranged: voicings, pattern, fills, sample plan) and `.provenance.json`
 (seed, performer, every flag, invocation mode/style, renderer and
-`analog_core.rb` digests, every `data/*.json` digest, and the supplied
+`dilla_synth.rb` digests, every `data/*.json` digest, and the supplied
 sample loop's path/size/SHA-256 when it is available). A missing or symlinked sample source is recorded as
 unavailable, not treated as a reproducible input. The guarded replay command below now checks the exact Ruby engine/version/platform,
 renderer/data source set, original WAV and content hashes of the session and
@@ -801,7 +801,7 @@ lighter kick-to-harmony balance. Generate remains available for variation.
 ## Dilla v2 render smoke test
 
 At `4d5b27b1`, the v2 renderer and its data matched the bytes at the start
-of the run (`8a14f414`). All 14 IDs from `engine_v2.rb --list` produced
+of the run (`8a14f414`). All 14 IDs from `dilla_v2.rb --list` produced
 nonempty RIFF/WAVE files with `--bars 8 --seed 42` in a temporary directory.
 Listening, comparison with the original renderer and catalogue discovery
 require separate evidence.

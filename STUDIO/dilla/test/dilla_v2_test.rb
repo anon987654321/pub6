@@ -4,7 +4,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 require_relative "../../repligen/test/minitest_helper"
-require_relative "../engine_v2"
+require_relative "../dilla_v2"
 
 class TestDillaV2 < Minitest::Test
   def test_exact_id_and_one_based_number_select_the_same_progression
@@ -81,6 +81,6 @@ class TestDillaV2 < Minitest::Test
   private
 
   def cli(*args)
-    Open3.capture3(RbConfig.ruby, File.expand_path("../engine_v2.rb", __dir__), *args)
+    Open3.capture3(RbConfig.ruby, File.expand_path("../dilla_v2.rb", __dir__), *args)
   end
 end
