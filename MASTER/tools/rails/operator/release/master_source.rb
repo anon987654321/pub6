@@ -27,6 +27,7 @@ module Deploy
       RAILS/master/manifest.webmanifest RAILS/master/icon.svg RAILS/master/worker.js
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt
+      RAILS/__shared/public/styles/tokens.css
     ].freeze
     SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
 
