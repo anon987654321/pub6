@@ -216,20 +216,31 @@ class TestMasterSource < Minitest::Test
 
   def fixture
     Dir.mktmpdir do |dir|
-      root = File.join(dir, "source")
-      output = File.join(dir, "output")
-      FileUtils.mkdir_p([root, output])
-      paths = Deploy::MasterSource::REQUIRED + ["MASTER/.master/token"]
-      paths.each do |path|
-        target = File.join(root, path)
-        FileUtils.mkdir_p(File.dirname(target))
-        File.write(target, "#{path}\n")
+      # The staging safety check refuses group- or world-writable release
+      # directories by design. A contributor sandbox can run umask 002, under
+      # which mkdir_p itself creates the directories the check would then
+      # refuse. Pin the umask for everything the fixture creates -- including
+      # what stage makes -- so the fixture tests the check, not the caller's
+      # umask. The deliberate chmod-based refusal tests below are unaffected.
+      old_umask = File.umask(0o022)
+      begin
+        root = File.join(dir, "source")
+        output = File.join(dir, "output")
+        FileUtils.mkdir_p([root, output])
+        paths = Deploy::MasterSource::REQUIRED + ["MASTER/.master/token"]
+        paths.each do |path|
+          target = File.join(root, path)
+          FileUtils.mkdir_p(File.dirname(target))
+          File.write(target, "#{path}\n")
+        end
+        git(root, "init", "-q", "-b", "main")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "fixture")
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        yield root, output
+      ensure
+        File.umask(old_umask)
       end
-      git(root, "init", "-q", "-b", "main")
-      git(root, "add", ".")
-      git(root, "commit", "-qm", "fixture")
-      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      yield root, output
     end
   end
 
