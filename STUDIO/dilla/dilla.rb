@@ -43,7 +43,7 @@ module Dilla
   ENGINE_ROOT = File.expand_path(__dir__)
   DATA_DIR = File.join(ENGINE_ROOT, "data")
   SCRIPT_PATH = File.expand_path(__FILE__)
-  VERSION = "4.4.0"
+  VERSION = "4.7.0"
   SAMPLE_RATE = 44_100
 
   # Authored pieces and restored historic studies, shared with the browser.
@@ -201,7 +201,21 @@ module Dilla
   end
 
   def catalogue
-    @catalogue ||= load_json("dilla.json")
+    @catalogue ||= begin
+      data = load_json("dilla.json")
+      extra = grooves.fetch("profiles", {})
+      # Existing catalogue pockets win; grooves.json adds the shared v4.7
+      # pockets without silently rewriting a measured profile.
+      data["groove_profiles"] = extra.merge(data.fetch("groove_profiles", {}))
+      grooves.fetch("aliases", {}).each do |name, target|
+        data["groove_profiles"][name] ||= data["groove_profiles"][target]
+      end
+      data
+    end
+  end
+
+  def grooves
+    @grooves ||= load_json("grooves.json")
   end
 
   def theory
@@ -1207,6 +1221,24 @@ module Dilla
     end
 
     def drag_s = @profile.fetch("drag_ms", 0.0) / 1000.0
+
+    def quantize_strength(lane)
+      map = @profile.fetch("quantize_strength", {})
+      map.fetch(lane.to_s, map.fetch("default", 0.0)).to_f.clamp(0.0, 1.0)
+    end
+
+    # MPC timing-correct strength: 0 leaves the played time alone, 1 snaps to
+    # the nearest 16th, and values between pull proportionally. The lane's own
+    # strength keeps hats near the grid while the snare is corrected harder.
+    def soft_quantize(time, lane)
+      strength = quantize_strength(lane)
+      return time if strength <= 0.0
+
+      grid = (time / sixteenth_s).round * sixteenth_s
+      time + (grid - time) * strength
+    end
+
+    def ghost_notes? = @profile.fetch("ghost_notes", false)
   end
 
   # The recovered musical arc governs event density and attention, not the
@@ -1437,7 +1469,8 @@ module Dilla
         @timing_offsets[[bar, groove_lane, step]] = @rng.jitter_ms(jitter) / 1000.0
       end
       nudge_ms = groove_lane == "soulclap" ? @groove.clap_early_ms : @groove.nudge(groove_lane)
-      t = step_time(bar, step, groove_lane) + (nudge_ms / 1000.0) +
+      base = @groove.soft_quantize(step_time(bar, step, groove_lane), groove_lane)
+      t = base + (nudge_ms / 1000.0) +
           (@groove.step_offset_ms(groove_lane, step) / 1000.0) + offset
       vel = (vel * (1.0 + @rng.jitter_ms(2.8) / 100.0)).clamp(0.05, 1.0)
       Event.new(t + @groove.drag_s, 0.0, lane.to_sym, nil, vel, nil)
@@ -1466,8 +1499,24 @@ module Dilla
         end
         append_bust_fill(events, fills, bar) if is_bust
       end
+      append_ghost_notes(events) if @groove.ghost_notes?
       events.sort_by!(&:time)
       events
+    end
+
+    def append_ghost_notes(events)
+      ghosts = events.filter_map do |event|
+        next unless %i[snare hats].include?(event.lane)
+
+        probability = event.lane == :snare ? 0.35 : 0.18
+        next unless @rng.rand < probability
+
+        offset = @groove.sixteenth_s * (0.10 + @rng.rand * 0.12)
+        lane = event.lane == :snare ? :ghost : :hats
+        velocity = event.lane == :snare ? 0.15 + @rng.rand * 0.18 : 0.10 + @rng.rand * 0.10
+        Event.new([event.time - offset, 0.0].max, 0.0, lane, nil, velocity, nil)
+      end
+      events.concat(ghosts)
     end
 
     def techno_drums(bar_count)
@@ -3075,6 +3124,14 @@ module Dilla
       end
     end
 
+    def degrade!(mix, bits: 12, hz: 9000.0)
+      levels = 2**(bits - 1)
+      [mix.l, mix.r].each do |ch|
+        ch.map! { |v| (v * levels).round / levels.to_f }
+        one_pole_lp!(ch, hz)
+      end
+    end
+
     def tilt!(mix, db_low)
       gain = 10.0**(db_low / 20.0)
       coef = Math.exp(-2.0 * Math::PI * 180.0 / SAMPLE_RATE)
@@ -4198,6 +4255,7 @@ module Dilla
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
+    Master.degrade!(mix) if catalogue.dig("groove_profiles", plan[:profile], "degrade")
     Master.width!(mix, tone.fetch("width", 1.08), mono_below: 110.0)
     Master.air!(mix, tone.fetch("air_db", 2.2), frequency: tone.fetch("air_hz", 2_500.0))
     Master.low_shelf!(mix, tone.fetch("sub_db", 0.0), hz: tone.fetch("sub_hz", 55.0))

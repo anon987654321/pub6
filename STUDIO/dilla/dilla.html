@@ -1036,11 +1036,20 @@ BASS_PATS[id]=bass.join(",");KEYS_PATS[id]=keys;PAD_PATS[id]=pads;
 }
 // Original four-bar scores, arrangements, sound and mix.
 const DILLA_GROOVES={
+'dilla_classic':{k:Array(16).fill(16),s:Array(16).fill(-14),c:Array(16).fill(-22),h:Array(16).fill(1),o:Array(16).fill(1)},
 'evening-canon':{k:[18,18,18,18,18,18,16,18,18,18,23,18,18,11,18,18],s:[-4,-4,-4,-4,-11,-4,-4,-4,-4,-4,-4,-4,-8,-4,-4,-4],c:[-12,-12,-12,-12,-19,-12,-12,-12,-12,-12,-12,-12,-16,-12,-12,-12],h:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8],o:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8]},
 'laid-back':{k:[2,2,2,2,2,2,12,2,2,2,14,2,2,13,2,2],s:[23,23,23,23,23,23,23,23,23,23,23,23,30,23,23,23],c:[15,15,15,15,15,15,15,15,15,15,15,15,22,15,15,15],h:[-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10],o:[-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10,-4,10]},
 'broken':{k:[18,18,18,18,18,18,16,18,18,18,23,18,18,11,18,18],s:[-4,-4,-4,-4,-11,-4,-4,-4,-4,-4,-4,-4,-8,-4,-4,-4],c:[-12,-12,-12,-12,-19,-12,-12,-12,-12,-12,-12,-12,-16,-12,-12,-12],h:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8],o:[-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8,-8]},
 'knock':{k:[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],s:[44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44],c:[36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36],h:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],o:[6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]},
 'in-space':{k:[12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12],s:[-2,-2,16,-2,-2,-2,-2,-2,-2,-2,16,-2,-2,-2,-2,-2],c:[-10,-10,8,-10,-10,-10,-10,-10,-10,-10,8,-10,-10,-10,-10,-10],h:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0],o:[0,0,18,0,0,0,18,0,0,0,18,0,0,0,18,0]}
+};
+const DILLA_LANE_SWING={
+'dilla_classic':{k:.25,s:.25,c:.2,h:.08,o:.1,b:.2,keys:.1,p:0},
+default:{k:.52,s:.15,c:.15,h:1,o:.85,b:.46,keys:.24,p:0}
+};
+const DILLA_LANE_Q={
+'dilla_classic':{k:.2,s:.35,c:.3,h:.1,o:.12,b:.2,keys:.1,p:0},
+default:{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0}
 };
 // Browser-native opening cut: short dub chords answer the offbeat bass.
 const OPENING_TRACK=RESTORED_SCORE.opening;
@@ -2311,6 +2320,13 @@ const limit=Math.min(.025,sixteenth/4);
 return Math.max(-limit,Math.min(limit,(Number(offsetMs)||0)/1000));
 }
 
+function softQuantizeSeconds(time,gridSeconds,strength){
+const s=Math.max(0,Math.min(1,Number(strength)||0));
+if(s<=0||!gridSeconds)return time;
+const grid=Math.round(time/gridSeconds)*gridSeconds;
+return time+(grid-time)*s;
+}
+
 // Werckmeister I (III) well temperament, in cents from equal temperament:
 // C 0, C# -9.775, D -7.820, D# -5.865, E -9.775, F -1.955, F# -11.730,
 // G -3.910, G# -7.820, A -11.730, Bb -3.910, B -7.820. Bach's keyboard
@@ -2435,9 +2451,13 @@ const groove={k:[0,8,-5,13,0,-7,10,3,4,-9,12,0,-4,11,2,-6],s:[0,0,0,0,21,0,0,0,0
 const lengths=take?.lengths||st_.laneLengths||{};
 const index=(lane,delta=0)=>lengths[lane]?(tick+delta)%lengths[lane]:(stepIdx+delta)%(opts.stepCount||16);
 const detail=lane=>seq[lane][index(lane)];
-const swing=(lane,i)=>club?0:swingOffsetSeconds(i,sixteenth,aud.swing*pocket*({k:.52,s:.15,c:.15,h:1,o:.85,b:.46,keys:.24,p:0}[lane]??1),opts.addSwing);
+const swing=(lane,i)=>club?0:swingOffsetSeconds(i,sixteenth,aud.swing*pocket*((DILLA_LANE_SWING[pat.d]||DILLA_LANE_SWING.default)[lane]??1),opts.addSwing);
 const offset=(lane,delta=0)=>club?0:((groove[lane][(tick+delta)%groove[lane].length]||0)+seq[lane][index(lane,delta)].t+(randomAt(seed,Math.floor((tick+delta)/16),lane,17)-.5)*4)*pocket;
-const noteTime=lane=>Math.max(0,baseTime+swing(lane,stepIdx)+microtimingSeconds(offset(lane),sixteenth));
+const noteTime=lane=>{
+const q=(DILLA_LANE_Q[pat.d]||DILLA_LANE_Q.default)[lane]||0;
+const relative=swing(lane,stepIdx);
+return Math.max(0,baseTime+softQuantizeSeconds(relative,sixteenth,q)+microtimingSeconds(offset(lane),sixteenth));
+};
 const chance=lane=>!opts.applyProb||(Math.floor(tick/(lengths[lane]||opts.stepCount||16))%(detail(lane).cond||1)===0&&randomAt(seed,tick,lane)*100<(detail(lane).p??100));
 const accent=lane=>detail(lane).v*(1-pocket*(lane==="h"&&stepIdx%2?.27:stepIdx%4!==0?.12:0))*phrase(lane);
 const density=Math.max(0,Math.min(1,(aud.performanceDensity??50)/100));
@@ -2469,7 +2489,7 @@ if(!allowed(v)||!keepNote(v))return;
 const fill=frame?.fill&&tick%16>=12&&(!authored||frame.local%16===15);
 const extra=!breakFill&&fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
 const reply=club&&density>.5&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
-const ghost=(pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27?.19:0;
+const ghost=((pat.k==="catalogue:afterglow"||pat.k==="catalogue:astral_journey")&&v==="s"&&detail(v).hit==null&&tick%32===27)?.19:(pat.d==="dilla_classic"&&v==="s"&&detail(v).hit==null&&(tick%16===3||tick%16===11))?.22:0;
 const ornament=club&&v==="h"&&detail(v).hit==null&&((tick%32===31&&mutate(v,67))||(tick%16===10&&density>.5&&randomAt(seed,tick,v,106)<(density-.5)*2))?.26:0;
 const hit=drumHit(v,index(v),dp,seq),breakHit=breakFill?.[v]?.[tick%16]||0;
 const vel=detail(v).hit!=null?hit:Math.max(breakFill&&v==="k"?0:hit,extra,ghost,ornament,reply,breakHit);

@@ -14,6 +14,22 @@ snares early / kicks late / hats forward, jazz voicings that voice-lead,
 over the top. The recovered chord transcriptions (Fantastic Vol 2, Donuts,
 The Shining) play as first-class progressions beside the engine's own.
 
+## v4.7 Dilla-time pockets
+
+`data/grooves.json` is the shared per-lane source for both engines. Each
+pocket carries an independent `nudge`, `swing_by_lane` and
+`quantize_strength`; `dilla_classic` is the reference pocket (snare early,
+hats near the grid, kick slightly late). Ruby applies soft quantize in the
+sequencer and injects ghost notes for pockets that ask for them; the browser
+applies the same values in `DILLA_GROOVES`, `DILLA_LANE_SWING`,
+`DILLA_LANE_Q` and `softQuantizeSeconds`. The `degrade` flag runs the
+non-club master through a 12-bit / 9 kHz path.
+
+```sh
+ruby STUDIO/dilla/dilla.rb --style j_dilla --profile dilla_classic --out /tmp/dilla-classic
+```
+
+
 TRYM3000 uses carbon, concrete and restrained olive, with a paper light theme.
 Controls are tactile, labels legible and playback states explicit. The visual
 language does not change the groove, mix or synth engine.
