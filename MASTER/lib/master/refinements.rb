@@ -1,0 +1,510 @@
+# frozen_string_literal: true
+
+require "digest"
+require "json"
+require "set"
+require "nokogiri"
+require_relative "scan"
+
+module Master
+  ROOT ||= File.expand_path("../..", __dir__)
+end
+
+require_relative "law"
+
+module Master
+  # Discovers refinement leads from observed source without changing it.
+  #
+  # A lead is a proposed improvement, not a finding: it names the source
+  # location, the proposed change, the acceptance criterion and the evidence
+  # still missing. Static detectors prove the observation; rendered, acoustic
+  # or model judgement remains an evidence gap unless a native tool observed
+  # it. Leads are advisory and never a reason to refuse or rewrite.
+  class Refinements
+    Dimension = Struct.new(:name, :question, keyword_init: true)
+    Candidate = Struct.new(:id, :dimension, :path, :line, :kind, :source, :proposed,
+                           :acceptance, :evidence, :confidence, :mechanism,
+                           keyword_init: true) do
+      def to_h
+        { id:, dimension:, path:, line:, kind:, source:, proposed:, acceptance:,
+          evidence:, confidence:, mechanism: }
+      end
+
+      def <=>(other)
+        [RANK.fetch(dimension, 9), -CONFIDENCE_RANK.fetch(confidence, 0), path, line, id] <=>
+          [RANK.fetch(other.dimension, 9), -CONFIDENCE_RANK.fetch(other.confidence, 0),
+           other.path, other.line, other.id]
+      end
+    end
+
+    DIMENSIONS = {
+      correctness: "Does the change make behaviour, money, state or evidence more correct?",
+      simplicity: "Can the same behaviour survive with less structure or duplicated meaning?",
+      intelligence: "Does the change improve adaptation, routing, verification or judgement?",
+      usability: "Can a real person complete the task with less effort, risk or confusion?",
+      aesthetics: "Does the change improve perception without changing meaning or access?",
+      performance: "Does the change reduce work, bytes or latency without harming quality?",
+      domain_craftsmanship: "Does the change improve the discipline of the domain artifact?"
+    }.freeze
+
+    RANK = { correctness: 0, usability: 1, aesthetics: 2, performance: 3,
+             simplicity: 4, intelligence: 5, domain_craftsmanship: 6 }.freeze
+    CONFIDENCE_RANK = { "high" => 2, "medium" => 1, "low" => 0 }.freeze
+    MAX_LEADS = 300
+    CSS_DECLARATION = /(?<selector>[^{}]{0,300})\{(?<body>[^}]*)\}/m
+    DECLARATION = /(?<property>[a-z-]+)\s*:\s*(?<value>[^;]+);/i
+
+    class << self
+      def discover(root:, paths: nil, limit: MAX_LEADS)
+        new(root:, paths:).discover(limit)
+      end
+
+      def dimensions
+        DIMENSIONS.map { |name, question| Dimension.new(name:, question:) }
+      end
+    end
+
+    def initialize(root:, paths: nil)
+      @root = File.realpath(root)
+      @files = Scan.files(@root, paths || ["."])
+      @scan = Scan.new(@files, root: @root).run
+    end
+
+    def discover(limit = MAX_LEADS)
+      candidates = []
+      candidates.concat(simplicity_leads)
+      candidates.concat(usability_leads)
+      candidates.concat(aesthetics_leads)
+      candidates.concat(performance_leads)
+      candidates.uniq(&:id).sort.first(limit)
+    end
+
+    private
+
+    def simplicity_leads
+      architecture = @scan.measure.fetch(:architecture)
+      identical_content_leads(architecture) + method_clone_leads(architecture)
+    end
+
+    def identical_content_leads(architecture)
+      Array(architecture[:identical_content]).filter_map do |group|
+        next if group.size < 2
+
+        candidate(
+          dimension: :simplicity, path: group.first, line: 1, kind: "identical_content",
+          source: "byte-identical copies: #{group.join(', ')}",
+          proposed: "Choose one canonical owner by call graph, migrations and generated projections; reroute or delete the rest only after proving no independent content.",
+          acceptance: "Every caller, import, migration and generated projection resolves to the canonical owner; the full suite passes; no historical evidence is deleted.",
+          evidence: "Digest equality only; callers and ownership are not traced.",
+          confidence: "low", mechanism: "scan architecture"
+        )
+      end
+    end
+
+    def method_clone_leads(architecture)
+      Array(architecture[:method_clones]).filter_map do |group|
+        paths = group.map { |row| row.first }.uniq
+        next if paths.size < 2
+
+        candidate(
+          dimension: :simplicity, path: paths.first, line: 1, kind: "method_clones",
+          source: "matching nontrivial Ruby method shapes: #{paths.join(', ')}",
+          proposed: "Compare the methods semantically; extract a shared implementation only when behaviour and edge cases match.",
+          acceptance: "Differential tests cover both call paths and edge cases; extracted behaviour is unchanged; no unjustified growth.",
+          evidence: "Shape similarity only; equivalence is not proven.",
+          confidence: "low", mechanism: "scan architecture"
+        )
+      end
+    end
+
+    def usability_leads
+      @files.filter_map do |path|
+        text = read_text(path)
+        next unless text
+
+        usability_leads_for(path, text)
+      end.flatten
+    end
+
+    def usability_leads_for(path, text)
+      if path.end_with?(".html", ".htm", ".erb")
+        html_usability(path, text)
+      elsif path.end_with?(".css", ".scss", ".sass")
+        css_usability(path, text)
+      else
+        []
+      end
+    end
+
+    def aesthetics_leads
+      leads = []
+      @files.each do |path|
+        text = read_text(path)
+        next unless text
+
+        leads.concat(css_aesthetics(path, text)) if path.end_with?(".css", ".scss", ".sass")
+      end
+      leads
+    end
+
+    def performance_leads
+      leads = []
+      @files.each do |path|
+        text = read_text(path)
+        next unless text
+
+        if path.end_with?(".html", ".htm", ".erb")
+          leads.concat(html_performance(path, text))
+        elsif path.end_with?(".css", ".scss", ".sass")
+          leads.concat(css_performance(path, text))
+        end
+      end
+      leads
+    end
+
+    def html_usability(path, text)
+      document = parse_document(text)
+      label_ids = document.css("label[for]").filter_map { |label| label["for"] }.to_set
+      heading_leads(path, text, document) + image_alt_leads(path, text, document) +
+        control_leads(path, text, document, label_ids)
+    end
+
+    def heading_leads(path, text, document)
+      leads = []
+      previous = nil
+      document.css("h1, h2, h3, h4, h5, h6").each do |heading|
+        level = heading.name.delete("h").to_i
+        if previous && level > previous + 1
+          leads << candidate(
+            dimension: :usability, path: path, line: line_for(text, heading),
+            kind: "heading_skip",
+            source: "heading jumps from h#{previous} to h#{level}",
+            proposed: "Restore a logical heading order or use a non-heading style hook for the skipped level.",
+            acceptance: "Screen-reader heading outline and keyboard navigation show one logical level sequence; visual hierarchy is preserved.",
+            evidence: "Source outline only; rendered document and accessibility tree not observed.",
+            confidence: "medium", mechanism: "nokogiri outline"
+          )
+        end
+        previous = level
+      end
+      leads
+    end
+
+    def image_alt_leads(path, text, document)
+      document.css("img").filter_map do |image|
+        next if image.attribute("alt")
+
+        candidate(
+          dimension: :usability, path: path, line: line_for(text, image),
+          kind: "image_missing_alt",
+          source: "image without an alt attribute",
+          proposed: "Add a descriptive alt, or alt=\"\" only when the image is genuinely decorative and the adjacent text carries the meaning.",
+          acceptance: "Screen-reader and 200% zoom review confirms the alternative or decorative role; no meaning is lost.",
+          evidence: "Attribute absence only; image purpose and adjacent text not judged.",
+          confidence: "high", mechanism: "nokogiri a11y"
+        )
+      end
+    end
+
+    def control_leads(path, text, document, label_ids)
+      return [] if path.end_with?(".erb")
+
+      document.css("button, a, input, select, textarea").filter_map do |control|
+        next if control.name == "input" && control["type"] == "hidden"
+        next if accessible_name?(control, label_ids)
+
+        candidate(
+          dimension: :usability, path: path, line: line_for(text, control),
+          kind: "control_no_accessible_name",
+          source: "#{control.name} without text, aria-label, aria-labelledby or title",
+          proposed: "Add an accessible label or visually hidden text that names the control's action.",
+          acceptance: "Accessibility tree exposes a persistent name; keyboard and screen-reader review confirms the action.",
+          evidence: "Static DOM only; rendered name computation and interaction not observed.",
+          confidence: "medium", mechanism: "nokogiri a11y"
+        )
+      end
+    end
+
+    def html_performance(path, text)
+      document = parse_document(text)
+      missing_dimension_leads(path, text, document) + oversized_image_leads(path, text, document)
+    end
+
+    def missing_dimension_leads(path, text, document)
+      document.css("img").filter_map do |image|
+        next if image.attribute("width") || image.attribute("height")
+
+        candidate(
+          dimension: :performance, path: path, line: line_for(text, image),
+          kind: "image_missing_dimensions",
+          source: "image without width/height attributes",
+          proposed: "Add intrinsic dimensions or an aspect-ratio reservation so the layout cannot shift before the image loads.",
+          acceptance: "Mobile and desktop capture shows zero layout shift on first paint; image still scales within its container.",
+          evidence: "Attribute absence only; rendered layout and cumulative shift not measured.",
+          confidence: "medium", mechanism: "nokogiri performance"
+        )
+      end
+    end
+
+    def oversized_image_leads(path, text, document)
+      document.css("img").filter_map do |image|
+        source = image["src"]
+        next if source.nil? || source.start_with?("data:", "http://", "https://", "//")
+
+        local = source.gsub(/<%=.*?%>/, "")
+        next if local.empty? || local.include?("<") || local.include?(">")
+
+        full = File.expand_path(local, File.join(@root, File.dirname(path)))
+        next unless File.file?(full)
+
+        size = File.size(full)
+        next if size < 250 * 1024
+        next if image.attribute("srcset") || image.attribute("sizes")
+
+        candidate(
+          dimension: :performance, path: path, line: line_for(text, image),
+          kind: "image_oversized_without_variants",
+          source: "#{File.basename(full)} is #{size} bytes with no srcset/sizes",
+          proposed: "Serve appropriately sized responsive variants and let srcset/sizes select them.",
+          acceptance: "Throttled mobile and desktop transfers use an appropriate variant; decoded pixels and layout are preserved.",
+          evidence: "File size only; browser selection and actual transfer not measured.",
+          confidence: "medium", mechanism: "source size"
+        )
+      end
+    end
+
+    def css_usability(path, text)
+      focus_leads(path, text) + type_leads(path, text)
+    end
+
+    def focus_leads(path, text)
+      text.scan(CSS_DECLARATION).filter_map do |selector, body|
+        next if selector.nil? || selector.strip.empty?
+        next unless body.match?(/outline\s*:\s*(?:none|0)\s*;/i)
+        next if text.match?(/:focus-visible|:focus\b/)
+
+        line = line_for_fragment(text, selector)
+        candidate(
+          dimension: :usability, path: path, line: line.zero? ? 1 : line,
+          kind: "focus_outline_removed",
+          source: "outline removed near #{selector.strip.split("\n").first.strip[0, 80]}",
+          proposed: "Replace the removed outline with a visible focus indicator that preserves contrast and does not rely on colour alone.",
+          acceptance: "Keyboard-only review shows a clear focus ring on every interactive state at 320, 768 and 1280 widths; contrast is measurable.",
+          evidence: "Selector and declaration only; focus states and rendering not observed.",
+          confidence: "medium", mechanism: "css focus"
+        )
+      end
+    end
+
+    def type_leads(path, text)
+      leads = []
+      text.scan(CSS_DECLARATION) do |selector, body|
+        next if selector.nil? || selector.strip.empty?
+
+        body.scan(DECLARATION) do |property, value|
+          next unless property.downcase == "font-size"
+
+          size = parse_px(value)
+          next unless size && size < 12
+
+          leads << candidate(
+            dimension: :usability, path: path, line: line_for_declaration(text, property, value),
+            kind: "text_below_12px",
+            source: "#{property}: #{value.strip} in #{selector.strip.split("\n").first.strip[0, 80]}",
+            proposed: "Raise the size to at least 12 px, or justify a smaller size only for non-text metadata with a rendered readability check.",
+            acceptance: "Rendered text is legible at 320 px and in the actual language/weight; no overlap or clipping.",
+            evidence: "Declared value only; rendering and actual root font size not observed.",
+            confidence: "medium", mechanism: "css type"
+          )
+        end
+      end
+      leads
+    end
+
+    def css_aesthetics(path, text)
+      leads = []
+      text.scan(CSS_DECLARATION) do |selector, body|
+        next if selector.nil? || selector.strip.empty?
+
+        body.scan(DECLARATION) do |property, value|
+          next unless property.downcase == "line-height"
+
+          leading = parse_number(value)
+          next unless leading && leading < 1.25
+          next unless running_text_selector?(selector)
+
+          leads << candidate(
+            dimension: :usability, path: path, line: line_for_declaration(text, property, value),
+            kind: "tight_body_leading",
+            source: "line-height: #{value.strip} in running-text selector #{selector.strip.split("\n").first.strip[0, 80]}",
+            proposed: "Use a 1.4–1.6 leading for running text, retaining single leading for labels, buttons and headings.",
+            acceptance: "Line boxes and paragraph rhythm are measured at 320/768/1280; no overlapping lines or excessive gaps; Norwegian and English wraps are checked.",
+            evidence: "Declaration and selector only; actual line boxes and wrap points not observed.",
+            confidence: "medium", mechanism: "css type"
+          )
+        end
+      end
+      contrast_leads(path, text).each { |lead| leads << lead }
+      leads
+    end
+
+    def contrast_leads(path, text)
+      leads = []
+      text.scan(CSS_DECLARATION) do |selector, body|
+        colour = parse_colour(body.match(/color\s*:\s*([^;]+);/i)&.captures&.first)
+        background = parse_colour(body.match(/background-color\s*:\s*([^;]+);/i)&.captures&.first)
+        next unless colour && background
+
+        ratio = contrast_ratio(colour, background)
+        next unless ratio && ratio < 4.5
+
+        leads << candidate(
+          dimension: :usability, path: path, line: [line_for_fragment(text, selector), 1].max,
+          kind: "low_text_contrast",
+          source: "literal #{format_colour(colour)} on #{format_colour(background)} gives #{format("%.2f", ratio)}:1",
+          proposed: "Raise contrast to at least 4.5:1 for normal text (3:1 for large text) by adjusting the pair, not by removing the state.",
+          acceptance: "Rendered normal and large text, every state (hover, focus, disabled, dark/light) meets the required ratio; no colour-only meaning.",
+          evidence: "Literal same-block pair only; inheritance, opacity, overlays, images and variables are unobserved.",
+          confidence: "low", mechanism: "css contrast"
+        )
+      end
+      leads
+    end
+
+    def css_performance(path, text)
+      match = text.match(/@import\b/i)
+      return [] unless match
+
+      [candidate(
+        dimension: :performance, path: path, line: text[0, match.begin(0)].count("\n") + 1,
+        kind: "css_import_chain",
+        source: "stylesheet @import serializes the cascade at build/load time",
+        proposed: "Convert @import to @use/@forward where the module system applies, or load the resource once with an explicit link/preload.",
+        acceptance: "Build succeeds with identical cascade; render and request/byte budgets are measured before and after.",
+        evidence: "Import presence only; build output and network sequence not measured.",
+        confidence: "medium", mechanism: "css import"
+      )]
+    end
+
+    def candidate(**attributes)
+      attributes[:evidence] ||= "not observed"
+      attributes[:confidence] ||= "low"
+      attributes[:mechanism] ||= "static"
+      attributes[:id] ||= Digest::SHA256.hexdigest(
+        [attributes[:dimension], attributes[:path], attributes[:line], attributes[:kind]].join("\0")
+      )[0, 12]
+      Candidate.new(**attributes)
+    end
+
+    def scrub_erb(text)
+      text.gsub(/<%#.*?%>/m, " ")
+          .gsub(/<%[-=]*.*?%>/m, " ")
+    end
+
+    def parse_document(text)
+      fragment = scrub_erb(text)
+      return Nokogiri::HTML5(fragment) if defined?(Nokogiri::HTML5)
+
+      Nokogiri::HTML(fragment)
+    rescue StandardError
+      Nokogiri::HTML.fragment(text)
+    end
+
+    def accessible_name?(element, label_ids)
+      return true if element["aria-label"] && !element["aria-label"].strip.empty?
+      return true if element["aria-labelledby"] && !element["aria-labelledby"].strip.empty?
+      return true if element["title"] && !element["title"].strip.empty?
+      return true if element.ancestors("label").any?
+      return true if element["id"] && label_ids.include?(element["id"])
+
+      text = element.text
+      text += element.css("img, svg[aria-label], svg title, svg desc").map do |media|
+        media["alt"] || media["aria-label"] || media.text
+      end.join
+      !text.strip.empty?
+    end
+
+    def running_text_selector?(selector)
+      plain = selector.downcase
+      return true if plain.match?(/\b(?:body|p|li|dd|dt|blockquote|span|a|div)\b/)
+      plain.match?(/(?:text|prose|paragraph|copy|body|content|lead)/)
+    end
+
+    def parse_px(value)
+      match = value.to_s.strip.match(/\A(-?\d+(?:\.\d+)?)px\z/)
+      match && match[1].to_f
+    end
+
+    def parse_number(value)
+      match = value.to_s.strip.match(/\A(-?\d+(?:\.\d+)?)\z/)
+      match && match[1].to_f
+    end
+
+    def parse_colour(value)
+      return nil if value.nil?
+
+      value = value.strip
+      if (match = value.match(/\A#(?<hex>[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})\z/i))
+        hex = match[:hex]
+        hex = hex.chars.map { |char| char * 2 }.join if hex.length == 3
+        return [hex[0, 2], hex[2, 2], hex[4, 2]].map { |byte| byte.to_i(16) }
+      end
+
+      if (match = value.match(/\Argba?\(([^)]+)\)\z/i))
+        channels = match[1].split(/[,\s\/]+/).reject(&:empty?).first(3).map(&:to_f)
+        return channels if channels.size == 3 && channels.all? { |channel| channel.between?(0, 255) }
+      end
+
+      nil
+    end
+
+    def contrast_ratio(foreground, background)
+      lighter = [relative_luminance(foreground), relative_luminance(background)].max
+      darker = [relative_luminance(foreground), relative_luminance(background)].min
+      (lighter + 0.05) / (darker + 0.05)
+    end
+
+    def relative_luminance(colour)
+      [0, 1, 2].sum do |index|
+        channel = colour[index] / 255.0
+        adjusted = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055)**2.4
+        [0.2126, 0.7152, 0.0722][index] * adjusted
+      end
+    end
+
+    def format_colour(colour)
+      format("#%02x%02x%02x", *colour)
+    end
+
+    def line_for(text, node)
+      fragment = node.attribute("class") || node.attribute("id") || node.name
+      line = line_for_fragment(text, fragment.to_s)
+      line.zero? ? 1 : line
+    rescue StandardError
+      1
+    end
+
+    def line_for_fragment(text, fragment)
+      return 0 if fragment.nil? || fragment.strip.empty?
+
+      position = text.index(fragment.strip[0, 120])
+      position ? text[0, position].count("\n") + 1 : 0
+    end
+
+    def line_for_declaration(text, property, value)
+      needle = "#{property}: #{value.to_s.strip}"
+      position = text.index(needle)
+      position ? text[0, position].count("\n") + 1 : 1
+    end
+
+    def read_text(path)
+      full = File.join(@root, path)
+      return nil unless File.file?(full)
+      return nil if File.size(full) > 1_000_000
+
+      File.read(full, encoding: "UTF-8")
+    rescue SystemCallError, IOError
+      nil
+    end
+  end
+end

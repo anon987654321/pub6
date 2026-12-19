@@ -4,8 +4,10 @@ require "date"
 require "yaml"
 
 module Master
-  # Standing intents: obligations that carry a trigger, an expiry, a cooldown
-  # and a state, so nothing lives only as prose that no lane can read
+  # StandingIntents reads and validates obligations from
+  # data/standing_intents.yml and computes their live state from trigger,
+  # expiry and cooldown. An intent carries an expiry and cooldown so an
+  # obligation cannot live only as prose that no lane can read
   # (llm_technique_advisory_glm_20261219.md, candidate 1). The loader
   # validates and computes; it never mutates. A session that acts on an
   # intent moves its state here and names the receipt that acted.
@@ -27,12 +29,22 @@ module Master
     end
 
     def validate_document!(data)
+      unless data.is_a?(Hash)
+        raise Error, "standing_intents: expected a mapping"
+      end
+
       unless data["schema"] == 1
         raise Error, "standing_intents: unknown schema #{data["schema"].inspect}"
       end
 
       %w[states trigger_kinds intents].each do |key|
         raise Error, "standing_intents: missing #{key}" unless data.key?(key)
+      end
+
+      unless data.fetch("states").is_a?(Array) &&
+             data.fetch("trigger_kinds").is_a?(Array) &&
+             data.fetch("intents").is_a?(Array)
+        raise Error, "standing_intents: states, trigger_kinds and intents must be sequences"
       end
 
       ids = data.fetch("intents").map { |intent| validate_intent!(data, intent) }
@@ -52,7 +64,10 @@ module Master
       missing = REQUIRED - intent.keys
       unknown = intent.keys - REQUIRED - OPTIONAL
       unless missing.empty? && unknown.empty?
-        raise Error, "standing_intents #{id}: missing #{missing.join(", ")}; unknown #{unknown.join(", ")}"
+        parts = []
+        parts << "missing #{missing.join(", ")}" unless missing.empty?
+        parts << "unknown #{unknown.join(", ")}" unless unknown.empty?
+        raise Error, "standing_intents #{id}: #{parts.join("; ")}"
       end
 
       unless data.fetch("states").include?(intent.fetch("state"))
@@ -121,8 +136,9 @@ module Master
     # The live state of every intent at +now+: a pending intent turns due
     # when its trigger holds and its cooldown has passed, and expired when
     # the expiry passes first. Terminal states are returned as recorded.
-    def evaluate(data = load, now: Date.today, counts: nil)
-      counts ||= method(:count_records)
+    # The caller supplies both the ledger data and a counts function; state
+    # computation never reads files itself.
+    def evaluate(data:, now: Date.today, counts:)
       data.fetch("intents").map do |intent|
         [intent.fetch("id"), live_state(intent, now: now, counts: counts)]
       end

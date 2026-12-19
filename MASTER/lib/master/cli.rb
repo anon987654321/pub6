@@ -24,6 +24,7 @@ module Master
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
+        refinements [TREE|PATH] [--json] list refinement leads with source, proposed change, acceptance and evidence; no model, no changes
         read PATH print one tracked UTF-8 file locally; no model, no changes
         lint scan explicitly named files, including external build outputs
         prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
@@ -59,6 +60,7 @@ module Master
     OPERATOR_HELP = <<~HELP
       usage: master COMMAND, or /COMMAND in a session
         redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness|cutover] [--migrate] follow the clean main release off-host
+        refinements [TREE|PATH] [--json] list refinement leads with source, proposed change, acceptance and evidence; no model, no changes
         dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
@@ -139,7 +141,7 @@ module Master
 
     FINISHED_COMMANDS = {
       "fix" => :fix, "resume" => :resume, "check" => :check, "plan" => :plan, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
-      "lint" => :lint, "read" => :repo_read, "voice" => :render_voice, "models" => :prepare_models,
+      "lint" => :lint, "refinements" => :refinements, "read" => :repo_read, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,

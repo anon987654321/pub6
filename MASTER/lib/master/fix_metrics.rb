@@ -4,13 +4,12 @@ require "date"
 require "yaml"
 
 module Master
-  # The /fix pipeline measuring itself. data/fix_metrics.yml holds one record
-  # per observed run, each naming the ledger or receipt that establishes it,
-  # because only runtime observations establish an evidence class
-  # (data/review_evidence_classes.yml). A baseline count may fall and never
-  # rise (lib/operator/baseline_ratchet.rb): the same contract applied to the
-  # pipeline instead of the tree. The prose companion is
-  # COUNCIL_LOGS/fix_ledger.md. This module reads and reports; it never edits.
+  # FixMetrics reads and reports /fix pipeline measurements from
+  # data/fix_metrics.yml. Each record names the ledger or receipt that
+  # establishes it; only runtime observations establish an evidence class
+  # (data/review_evidence_classes.yml). Baselines may fall and never rise
+  # (lib/operator/baseline_ratchet.rb). The prose companion is
+  # COUNCIL_LOGS/fix_ledger.md. This module never edits.
   module FixMetrics
     MASTER_ROOT = File.expand_path("../..", __dir__).freeze
     LEDGER_PATH = File.join(MASTER_ROOT, "data/fix_metrics.yml").freeze
@@ -28,6 +27,10 @@ module Master
     end
 
     def validate_document!(data)
+      unless data.is_a?(Hash)
+        raise Error, "fix_metrics: expected a mapping"
+      end
+
       unless data["schema"] == 1
         raise Error, "fix_metrics: unknown schema #{data["schema"].inspect}"
       end
@@ -78,7 +81,10 @@ module Master
       missing = REQUIRED - record.keys
       unknown = record.keys - REQUIRED - OPTIONAL
       unless missing.empty? && unknown.empty?
-        raise Error, "fix_metrics record: missing #{missing.join(", ")}; unknown #{unknown.join(", ")}"
+        parts = []
+        parts << "missing #{missing.join(", ")}" unless missing.empty?
+        parts << "unknown #{unknown.join(", ")}" unless unknown.empty?
+        raise Error, "fix_metrics record: #{parts.join("; ")}"
       end
     end
 

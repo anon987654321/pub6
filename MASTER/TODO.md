@@ -34,6 +34,22 @@ Three relayed mandates landed and receipted, 2026-12-19, on MASTER after `73bb49
 5. The original 3,800-particle humanoid is restored by [1cd4172](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), retaining speech, prompt and session changes. Constitution 1.6.10 protects it. Measure real devices, HTTPS, input, animation, microphone, latency and accessibility. Preserve legacy ingress, paid API and pairing until separately verified.
 6. Reconcile the UX campaign, 300-item cosmetic inventory and historical findings at their owners; run current-revision acceptance off-host before authorized release.
 
+## Refinement discovery (2026-12-19)
+
+The 300-item list was treated as candidate seed, not 300 confirmed defects.
+`master refinements [TREE|PATH] [--json]` and every `/fix` mission now discover
+source-observed leads with source location, proposed change, acceptance
+criterion and an explicit evidence gap. `/fix` records a bounded
+`refinement_leads` receipt (20 of N, with the bound) and places the leads
+touching each write scope in the task as advisory material, never as detector
+findings. First scan: MASTER 5, RAILS 133, STUDIO 4 leads; the RAILS bulk is
+identical-content and method-shape leads, which are leads, not deletion orders.
+Existing mechanisms (repair journal, transient retry, council, reasoning
+registry, model probe, visual candidates, fix metrics, standing intents, face)
+are reconciliation targets, not new work. Musical and photographic items
+remain with their native tools (`dilla` measurement, `photo-review`, capture);
+no listening, rendering or live acceptance is claimed here.
+
 Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md), [BIZ](../BIZ/TODO.md).
 
 

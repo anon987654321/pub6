@@ -8,8 +8,6 @@ require "zlib"
 require "stringio"
 require_relative "../../repligen/test/minitest_helper"
 require_relative "../lib/als"
-require_relative "../lib/als_export"
-require_relative "../lib/als_to_midi"
 
 class TestAbletonLiveSetRecovery < Minitest::Test
   def drum_track_xml

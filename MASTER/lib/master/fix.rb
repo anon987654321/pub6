@@ -13,6 +13,7 @@ require_relative "speculative_repair"
 require_relative "repair_batch"
 require_relative "retry_policy"
 require_relative "convergence"
+require_relative "refinements"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -780,6 +781,8 @@ module Master
 
       current = baseline
       outcomes = []
+      @refinement_leads = Master::Refinements.discover(root: @root, paths: files, limit: Master::Refinements::MAX_LEADS)
+      record_refinement_leads
       (started...@max_passes).each do |pass|
         outcomes, current, measured = run_pass(files, current, previous, pass)
         closing = settle_pass(files, outcomes, pass, measured, previous, seen)
@@ -1149,6 +1152,29 @@ module Master
       @ledger.record(tool: "architecture", target: stage, ok: true, output: JSON.generate(observation))
     end
 
+    def record_refinement_leads
+      return if @ledger.nil?
+
+      leads = @refinement_leads.first(20)
+      @ledger.record(tool: "refinement_leads", target: @root, ok: true,
+                     output: JSON.generate(count: @refinement_leads.size, returned: leads.size, bound: 20,
+                                           leads: leads.map(&:to_h)))
+      @log.out("fix", "refinement leads: #{@refinement_leads.size}; receipt bounds 20, advisory")
+    end
+
+    def refinement_context(chunk)
+      return "" unless @refinement_leads
+
+      leads = @refinement_leads.select { |lead| chunk.include?(lead.path) }.first(6)
+      return "" if leads.empty?
+
+      lines = leads.map do |lead|
+        "- #{lead.path}:#{lead.line} #{lead.kind}: #{lead.proposed} Acceptance: #{lead.acceptance} Evidence: #{lead.evidence}"
+      end
+      "\nRefinement leads (advisory; not detector findings):\n#{lines.join("\n")}\n" \
+        "Address a lead only with a concrete cause; record its acceptance and residual evidence gap."
+    end
+
     def architecture_context(chunk)
       observation = @architecture
       return "" unless observation
@@ -1262,6 +1288,7 @@ module Master
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
       task += rendered_context(chunk)
+      task += refinement_context(chunk)
       task += audio_context(chunk)
       task += test_feedback_context
       task += candidate_context(chunk)

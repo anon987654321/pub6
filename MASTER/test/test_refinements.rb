@@ -1,0 +1,202 @@
+# frozen_string_literal: true
+
+require "tmpdir"
+require "stringio"
+require "json"
+require_relative "helper"
+require_relative "../lib/master/refinements"
+
+class TestRefinements < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @root = Dir.mktmpdir("refinements")
+    git_repo(@root)
+  end
+
+  def teardown
+    FileUtils.remove_entry(@root)
+  end
+
+  def test_dimensions_are_the_seven_review_dimensions
+    names = Master::Refinements.dimensions.map(&:name)
+    assert_equal %i[correctness simplicity intelligence usability aesthetics performance domain_craftsmanship], names
+    names.each { |name| refute_empty Master::Refinements.dimensions.find { |d| d.name == name }.question }
+  end
+
+  def test_fixture_leads_have_a_complete_proposal_and_evidence_gap
+    write("index.html", %(<html><body><h1>Title</h1><h3>Skip</h3><img src="a.png"><button></button><input type="text"></body></html>))
+    write("app.scss", ".a { color: #777; background-color: #777; outline: none; font-size: 10px; line-height: 1.1; }\n@import \"x\";")
+
+    leads = Master::Refinements.discover(root: @root)
+    kinds = leads.map(&:kind)
+    assert_includes kinds, "image_missing_alt"
+    assert_includes kinds, "control_no_accessible_name"
+    assert_includes kinds, "heading_skip"
+    assert_includes kinds, "focus_outline_removed"
+    assert_includes kinds, "text_below_12px"
+    assert_includes kinds, "tight_body_leading"
+    assert_includes kinds, "low_text_contrast"
+    assert_includes kinds, "css_import_chain"
+
+    leads.each do |lead|
+      refute_empty lead.id
+      refute_empty lead.path
+      assert_operator lead.line, :>, 0
+      refute_empty lead.proposed
+      refute_empty lead.acceptance
+      refute_empty lead.evidence
+      assert_includes %w[high medium low], lead.confidence
+      assert_includes Master::Refinements::DIMENSIONS.keys, lead.dimension
+    end
+  end
+
+  def test_image_dimensions_and_oversized_sources_are_separate_leads
+    write("big.png", "x" * (300 * 1024))
+    write("index.html", %(<html><body><img src="big.png"></body></html>))
+
+    leads = Master::Refinements.discover(root: @root)
+    performance = leads.select { |lead| lead.dimension == :performance }
+    assert_includes performance.map(&:kind), "image_missing_dimensions"
+    assert_includes performance.map(&:kind), "image_oversized_without_variants"
+    oversized = performance.find { |lead| lead.kind == "image_oversized_without_variants" }
+    assert_includes oversized.source, "#{300 * 1024}"
+  end
+
+  def test_identical_content_is_a_low_confidence_lead_not_a_deletion_order
+    write("a.rb", "VALUE = 1\n")
+    write("b.rb", "VALUE = 1\n")
+
+    lead = Master::Refinements.discover(root: @root).find { |item| item.kind == "identical_content" }
+    refute_nil lead
+    assert_equal :simplicity, lead.dimension
+    assert_equal "low", lead.confidence
+    assert_match(/canonical owner/, lead.acceptance)
+  end
+
+  def test_discovery_is_deterministic_and_bounded
+    12.times do |index|
+      write("style#{index}.scss", ".x { color: #777; background-color: #777; outline: none; font-size: 10px; }")
+    end
+
+    first = Master::Refinements.discover(root: @root, limit: 5)
+    second = Master::Refinements.discover(root: @root, limit: 5)
+    assert_equal 5, first.size
+    assert_equal first.map(&:id), second.map(&:id)
+    assert_equal first.map(&:id), first.map(&:id).uniq
+  end
+
+  def test_erb_controls_are_not_static_accessibility_leads
+    write("index.html.erb", %(<html><body><button aria-label="<%= t("go") %>"><%= icon(:play) %></button><a href="x"><%= t("next") %></a></body></html>))
+
+    lead = Master::Refinements.discover(root: @root).find { |item| item.kind == "control_no_accessible_name" }
+    assert_nil lead
+  end
+
+  def test_cli_refinements_reports_source_acceptance_and_evidence
+    write("index.html", %(<html><body><img src="a.png"></body></html>))
+
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, root: @root, provider: nil, voice: nil, env: {})
+    result = cli.send(:refinements, ["index.html"])
+
+    assert_equal "PASS", result.status
+    assert_includes io.string, "image_missing_dimensions"
+    assert_includes io.string, "acceptance:"
+    assert_includes io.string, "evidence:"
+    assert_includes result.reason, "refinement leads"
+  end
+
+  def test_cli_refinements_json_is_parseable
+    write("index.html", %(<html><body><img src="a.png"></body></html>))
+
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, root: @root, provider: nil, voice: nil, env: {})
+    result = cli.send(:refinements, ["index.html", "--json"])
+
+    assert_equal "PASS", result.status
+    rows = JSON.parse(io.string)
+    assert rows.any? { |row| row["kind"] == "image_missing_dimensions" }
+    assert rows.all? { |row| row["acceptance"] && row["evidence"] }
+  end
+
+  def test_fix_receipt_bounds_refinement_leads
+    fix = Master::Fix.allocate
+    fix.instance_variable_set(:@refinement_leads, 25.times.map { |index| lead(index) })
+    ledger = Class.new do
+      attr_reader :receipts
+
+      def initialize
+        @receipts = []
+      end
+
+      def record(**receipt)
+        @receipts << receipt
+      end
+    end.new
+    fix.instance_variable_set(:@ledger, ledger)
+    fix.instance_variable_set(:@log, quiet_log)
+
+    fix.send(:record_refinement_leads)
+    data = JSON.parse(ledger.receipts.last[:output])
+
+    assert_equal 25, data.fetch("count")
+    assert_equal 20, data.fetch("returned")
+    assert_equal 20, data.fetch("bound")
+    assert_equal 20, data.fetch("leads").size
+  end
+
+  def test_refinement_context_is_bounded_and_advisory
+    fix = Master::Fix.allocate
+    fix.instance_variable_set(:@refinement_leads, 10.times.map { |index| lead(index, path: "a.html") })
+
+    context = fix.send(:refinement_context, ["a.html"])
+
+    assert_includes context, "advisory"
+    assert_equal 6, context.lines.grep(/^- /).size
+  end
+
+  def test_discovery_never_writes_source
+    write("index.html", %(<html><body><img src="a.png"></body></html>))
+    write("app.scss", ".a { color: #777; background-color: #777; }")
+    before = tree_digest(@root)
+
+    Master::Refinements.discover(root: @root)
+
+    assert_equal before, tree_digest(@root)
+  end
+
+  def test_json_shape_is_stable
+    write("index.html", %(<html><body><img src="a.png"></body></html>))
+
+    json = JSON.generate(Master::Refinements.discover(root: @root).first(3).map(&:to_h))
+    rows = JSON.parse(json)
+    assert rows.all? { |row| row.keys.sort == %w[acceptance confidence dimension evidence id kind line mechanism path proposed source].sort }
+  end
+
+  private
+
+  def lead(index, path: "a.html")
+    Master::Refinements::Candidate.new(
+      id: format("%012d", index), dimension: :usability, path:, line: index + 1,
+      kind: "test_lead", source: "test", proposed: "test", acceptance: "test",
+      evidence: "not observed", confidence: "low", mechanism: "test"
+    )
+  end
+
+  def write(relative, content)
+    full = File.join(@root, relative)
+    require "fileutils"
+    FileUtils.mkdir_p(File.dirname(full))
+    File.write(full, content)
+  end
+
+  def tree_digest(root)
+    require "digest"
+    Dir.glob("**/*", base: root, flags: File::FNM_DOTMATCH)
+       .reject { |path| File.directory?(File.join(root, path)) }
+       .sort
+       .map { |path| "#{path}\0#{Digest::SHA256.file(File.join(root, path)).hexdigest}" }
+       .join
+  end
+end

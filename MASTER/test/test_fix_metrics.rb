@@ -47,6 +47,11 @@ class TestFixMetrics < Minitest::Test
     assert_match(/unknown kind/, error.message)
   end
 
+  def test_non_mapping_document_is_refused
+    error = assert_raises(Master::FixMetrics::Error) { Master::FixMetrics.validate_document!(nil) }
+    assert_match(/expected a mapping/, error.message)
+  end
+
   def test_measurements_at_or_below_the_ceiling_never_report
     data = valid_document
     data["baselines"]["receipt_output_bytes"] = { "ceiling" => 300, "since" => "2026-12-01" }

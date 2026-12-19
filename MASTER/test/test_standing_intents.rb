@@ -8,7 +8,7 @@ class TestStandingIntents < Minitest::Test
   def test_seed_ledger_loads_and_stays_pending_before_the_trigger
     data = Master::StandingIntents.load
     refute_empty data["intents"]
-    states = Master::StandingIntents.evaluate(data, now: Date.new(2026, 12, 19), counts: ->(_s, _k) { 0 })
+    states = Master::StandingIntents.evaluate(data: data, now: Date.new(2026, 12, 19), counts: ->(_s, _k) { 0 })
     assert states.all? { |_id, state| state == "pending" }
   end
 
@@ -68,18 +68,30 @@ class TestStandingIntents < Minitest::Test
     assert_match(/unknown trigger kind/, error.message)
   end
 
+  def test_non_mapping_document_is_refused
+    error = assert_raises(Master::StandingIntents::Error) { Master::StandingIntents.validate_document!(nil) }
+    assert_match(/expected a mapping/, error.message)
+  end
+
+  def test_non_array_intents_is_refused
+    data = valid_document
+    data["intents"] = "not-a-sequence"
+    error = assert_raises(Master::StandingIntents::Error) { Master::StandingIntents.validate_document!(data) }
+    assert_match(/must be sequences/, error.message)
+  end
+
   private
 
   def evaluate_seed(counts:)
     data = Master::StandingIntents.load
-    Master::StandingIntents.evaluate(data, now: Date.new(2026, 12, 19), counts: ->(_s, _k) { counts })
+    Master::StandingIntents.evaluate(data: data, now: Date.new(2026, 12, 19), counts: ->(_s, _k) { counts })
   end
 
   def evaluate_intent(now:, counts: ->(_s, _k) { 10 }, **overrides)
     data = valid_document
     intent = data["intents"].first
     overrides.each { |field, value| intent[field.to_s] = value }
-    Master::StandingIntents.evaluate(data, now: now, counts: counts)
+    Master::StandingIntents.evaluate(data: data, now: now, counts: counts)
   end
 
   def valid_document

@@ -40,9 +40,9 @@ TOOLS = {
 }.freeze
 
 ABLETON_TOOLS = {
-  "inventory" => File.join(STUDIO_ROOT, "dilla", "lib", "als_export.rb"),
-  "export" => File.join(STUDIO_ROOT, "dilla", "lib", "als_export.rb"),
-  "midi" => File.join(STUDIO_ROOT, "dilla", "lib", "als_to_midi.rb"),
+  "inventory" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
+  "export" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
+  "midi" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
 }.freeze
 
 def usage
@@ -86,7 +86,7 @@ if tool == "ableton"
     warn "studio: Ableton recovery entrypoint is missing: #{path}"
     exit 66
   end
-  exec(Studio::Subprocess.environment, RUBY, path, *ARGV)
+  exec(Studio::Subprocess.environment, RUBY, path, operation, *ARGV)
 end
 path = TOOLS[tool]
 unless path
