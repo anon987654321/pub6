@@ -22,8 +22,8 @@ class TestBudget < Minitest::Test
     # relative to its own location (95f3b932); it belongs to no project tree
     # and no Rails contract speaks for it. Both are deliberate native root
     # entries, for their own reasons.
-    native = %w[.claude .cursor .cursorlaws .editorconfig .gitattributes .githooks .github .gitignore
-                AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md mov.rb]
+    native = %w[.claude .editorconfig .gitattributes .githooks .github .gitignore
+                AGENTS.md CLAUDE.md GEMINI.md GLM.md QWEN.md README.md]
     assert_equal projects, roots & projects
     assert_empty roots - projects - native, "unexpected repository root entries"
   end

@@ -43,6 +43,8 @@ require_relative "lib/fx_emulation"
 require_relative "lib/measure"
 require_relative "lib/melody"
 require_relative "lib/sample_ops"
+require_relative "lib/soundfont"
+require_relative "lib/analog_synth"
 
 module Dilla
   ENGINE_ROOT = File.expand_path(__dir__)
@@ -376,7 +378,7 @@ module Dilla
                   :kit, :voice, :rig, :sonitex, :sonitex_instances, :vcs, :drum_balance,
                   :chord_balance, :bars, :seed, :performer, :style, :piece, :no_stems, :max_duration,
                   :video, :mp3, :midi, :midi_out, :foley, :sample_vol, :sample_weight, :form,
-                  :sample_slices, :sample_loop, :sample_motif, :extra, :output_at, :overwrite
+                  :sample_slices, :sample_loop, :sample_motif, :soundfont, :extra, :output_at, :overwrite
 
     def initialize
       @mode = :render
@@ -668,6 +670,8 @@ module Dilla
     when "--foley" then opts.foley = true
     when "--sample-motif" then opts.sample_motif = true
     when "--no-sample-motif" then opts.sample_motif = false
+    when "--soundfont" then opts.soundfont = true
+    when "--no-soundfont" then opts.soundfont = false
     when "--overwrite" then opts.overwrite = true
     when "--random" then opts.mode = :random
     when "--showcase" then opts.mode = :showcase
@@ -3214,7 +3218,7 @@ module Dilla
   end
 
   class Mixer
-    attr_reader :duration_s
+    attr_reader :duration_s, :bpm
 
     def initialize(duration_s, rig, rng, bpm: 86.0)
       @n = (duration_s * SAMPLE_RATE).to_i + 1
@@ -5904,9 +5908,9 @@ module Dilla
       end
       add.call(:kick, nil, 1.0) if !breakdown && step % 4 == 0
       hat = CONCRETE_HAT[tick % CONCRETE_HAT.length]
-      add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.004) if hat.positive?
+      add.call(:hat, nil, hat * (0.92 + rng.rand * 0.16), 0.0, 0.0) if hat.positive?
       add.call(:open_hat, nil, 0.5) if !breakdown && step % 4 == 2
-      add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.006) if (full || position.between?(4, 15)) && [4, 12].include?(step)
+      add.call(:snare, nil, step == 12 ? 0.68 : 0.51, 0.0, 0.0) if (full || position.between?(4, 15)) && [4, 12].include?(step)
       bass = { 2 => 41, 6 => 41, 8 => 44, 10 => 41, 14 => (phrase == 7 ? 48 : 39) }[step]
       add.call(:bass, bass, 0.7, step_s * 0.72) if bass && !breakdown
       motif = CONCRETE_MOTIF[step]
@@ -5960,7 +5964,7 @@ module Dilla
     drum = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
     events = concrete_events(bpm: bpm, bars: bars, seed: rng.seed)
     kick = concrete_kick
-    { drums: 0.85, sub: 0.24, bass: 0.48, melody: 0.42, chords: 0.26 }.each { |bus, gain| mixer.set_gain(bus, gain) }
+    { drums: 1.15, sub: 0.20, bass: 0.30, melody: 0.25, chords: 0.15 }.each { |bus, gain| mixer.set_gain(bus, gain) }
     events.each do |ev|
       lane = ev.lane
       bus = %i[bass melody chords].include?(lane) ? lane : :drums

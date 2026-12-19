@@ -27,7 +27,7 @@ module Master
 
     ENTRY_PATHS = %w[
       MASTER/AGENTS.md MASTER/CLAUDE.md MASTER/QWEN.md MASTER/GLM.md
-      .cursorlaws .cursor/rules/master.mdc .github/copilot-instructions.md
+      .github/copilot-instructions.md
     ].freeze
     ENTRY_LAWS = %w[
       PRESERVE_FIRST PRODUCTION_RESOURCE_STEWARDSHIP MAIN_PUBLICATION_AUTHORITY
