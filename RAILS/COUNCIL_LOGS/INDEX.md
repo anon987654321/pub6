@@ -21,6 +21,7 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `fix_disposition_glm_20261218_full.md` | disposition ledger | pass head `65ceb6f5` | every open finding across all five trees dispositioned or recorded |
 | `llm_ergonomics_glm_20261219.md` | advisory ledger | 2026-12-19 | LLM-ergonomics proposals from three working sessions: lane bootstrap, red-ledger runner, receipt noise, router page; nothing moves a law |
 | `llm_technique_advisory_glm_20261219.md` | advisory ledger | 2026-12-19 | the operator's technique inventory (twelve projects, six papers, twenty capabilities) dispositioned against MASTER: nine present, four gated candidates, nothing adopted wholesale; external citations recorded unverified |
+| `manual_council_brgen_verticals_amber_glm_20261219.md` | council critique | 2026-12-19 @ `4bb7dec2` | manual single-model council over brgen, its verticals and amber: Vipps Recurring has no merchant stop path, purge failure semantics, location-ping retention, refund-digest wiring, DNSSEC review date; six candidates rejected on codepoint evidence |
 | `master_face_057c4f7a.md` | mission receipt | `057c4f7a` @ `4c0e0ea4`, PASS | master-face repair mission |
 | `posting_flows_council_20261219004622.md` | council critique | 2026-12-19 | posting flows across amber, brgen, the verticals and bsdports: precedent research plus per-flow dispositions and a priority ranking |
 | `rails_council_critique_20261218.md` | council critique | 2026-12-18 | Grok session over the particle surfaces |
