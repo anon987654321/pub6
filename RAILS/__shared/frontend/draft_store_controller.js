@@ -5,7 +5,11 @@ const STORE = "entries"
 const QUEUE = "queue"
 
 export default class extends Controller {
-  static values = { key: String }
+  static values = {
+    key: String,
+    resumeLabel: { type: String, default: "Draft restored" },
+    discardLabel: { type: String, default: "Discard draft" },
+  }
 
   connect() {
     this.saveTimer = null
@@ -15,7 +19,10 @@ export default class extends Controller {
     this.onOnline = this.flushQueue.bind(this)
     this.onSubmit = this.handleSubmit.bind(this)
     this.onSubmitEnd = (event) => {
-      if (event.detail?.success === true) this.clearSubmitted()
+      if (event.detail?.success === true) {
+        this.hideResumeChip()
+        this.clearSubmitted()
+      }
     }
     this.onQueued = () => this.clearSubmitted()
     this.element.addEventListener("input", this.onInput)
@@ -68,9 +75,42 @@ export default class extends Controller {
       const saved = await get(this.keyValue, STORE)
       if (!saved || revision !== this.revision) return
       this.applySnapshot(saved)
+      this.showResumeChip()
     } catch (error) {
       console.warn("draft-store restore:", error)
     }
+  }
+
+  // The autosave already survives the magic-link roundtrip, the offline gap
+  // and the accidental refresh; the chip makes the recovery visible and
+  // gives it a one-click way out. A silent restore only means the poster
+  // cannot tell restored text from their own last keystroke.
+  showResumeChip() {
+    if (typeof document === "undefined") return
+    if (this.element.querySelector(".draft_resume_chip")) return
+
+    const chip = document.createElement("div")
+    chip.className = "draft_resume_chip"
+    chip.setAttribute("role", "status")
+    chip.textContent = this.resumeLabelValue
+    const discard = document.createElement("button")
+    discard.type = "button"
+    discard.className = "draft_resume_discard"
+    discard.textContent = this.discardLabelValue
+    discard.addEventListener("click", () => this.discardDraft())
+    chip.appendChild(discard)
+    this.element.prepend(chip)
+    this.resumeChip = chip
+  }
+
+  async discardDraft() {
+    await del(this.keyValue, STORE)
+    if (globalThis.window?.location) window.location.reload()
+  }
+
+  hideResumeChip() {
+    if (this.resumeChip) this.resumeChip.remove()
+    this.resumeChip = null
   }
 
   save(payload = this.snapshot()) {

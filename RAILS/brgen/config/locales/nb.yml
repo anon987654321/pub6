@@ -1,4 +1,7 @@
 nb:
+  drafts:
+    resume: Utkast gjenopprettet
+    discard: Forkast utkast
   radio:
     name: Radio
     page_title: Radio · brgen

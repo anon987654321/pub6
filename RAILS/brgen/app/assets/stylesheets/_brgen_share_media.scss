@@ -124,6 +124,32 @@
   font-weight: var(--weight-bold);
 }
 
+/* Draft resume chip. The autosave already survives the magic-link roundtrip;
+   the chip says so at the top of the form and carries its own way out
+   (posting-flows council F5). */
+.draft_resume_chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: space-between;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.draft_resume_discard {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: var(--text-small);
+}
+
 /* Post image */
 .post_image {
   width: 100%;

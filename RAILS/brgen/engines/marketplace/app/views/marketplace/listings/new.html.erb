@@ -14,6 +14,8 @@
             action: "submit->form-submit#lock input->listing-form#refresh change->listing-form#refresh",
             form_submit_blank: t("feed.compose_blank"),
             "draft-store-key-value": "brgen-marketplace-listing-new-#{@kind}",
+            "draft-store-resume-label-value": t("drafts.resume"),
+            "draft-store-discard-label-value": t("drafts.discard"),
             "listing-form-untitled-value": t("marketplace.untitled_listing"),
             "listing-form-price-unset-value": t("marketplace.price_not_set"),
             "listing-form-condition-unset-value": t("marketplace.condition_not_set"),

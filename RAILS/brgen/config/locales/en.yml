@@ -1,4 +1,7 @@
 en:
+  drafts:
+    resume: Draft restored
+    discard: Discard draft
   radio:
     name: Radio
     page_title: Radio · brgen

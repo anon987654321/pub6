@@ -8,6 +8,8 @@
                 data: {
                   controller: "draft-store autosave form-submit post-progressive",
                   "draft-store-key-value": draft_key,
+                  "draft-store-resume-label-value": t("drafts.resume"),
+                  "draft-store-discard-label-value": t("drafts.discard"),
                   **autosave_data(key: draft_key, url: draft_path(draft_key))
                 }) do |f| %>
     <%= render "shared/errors", object: @post %>

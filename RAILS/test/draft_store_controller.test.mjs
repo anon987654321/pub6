@@ -107,6 +107,47 @@ test("an HTTP error does not discard a queued submission", async () => {
   controller.disconnect()
 })
 
+test("a restored draft announces itself and discards on request", async () => {
+  await set("resume", { "post[content]": "Hei igjen" }, "entries")
+  globalThis.CSS = { escape: (name) => name }
+  globalThis.document = {
+    createElement: () => ({
+      className: "", textContent: "", setAttribute() {},
+      appendChild(child) { this.children = [ ...(this.children || []), child ] },
+      addEventListener(_name, handler) { this.onActivate = handler },
+    }),
+  }
+  let reloaded = 0
+  globalThis.window = { location: { reload() { reloaded += 1 } } }
+
+  const controller = new DraftStore()
+  controller.keyValue = "resume"
+  controller.resumeLabelValue = "Utkast gjenopprettet"
+  controller.discardLabelValue = "Forkast utkast"
+  controller.revision = 0
+  const prepended = []
+  controller.element = {
+    querySelectorAll: () => [ { name: "post[content]", type: "textarea", value: "" } ],
+    querySelector: () => null,
+    prepend: (chip) => prepended.push(chip),
+  }
+
+  await controller.restore()
+
+  assert.equal(prepended.length, 1)
+  assert.equal(prepended[0].textContent, "Utkast gjenopprettet")
+  const discard = prepended[0].children[0]
+  assert.equal(discard.textContent, "Forkast utkast")
+
+  await discard.onActivate()
+
+  assert.equal(await get("resume", "entries"), undefined)
+  assert.equal(reloaded, 1)
+  delete globalThis.document
+  delete globalThis.CSS
+  delete globalThis.window
+})
+
 const autosaveSource = await readFile(new URL("../__shared/frontend/autosave_controller.js", import.meta.url), "utf8")
 const autosaveFile = join(dir, "autosave_controller.mjs")
 await writeFile(autosaveFile, autosaveSource
