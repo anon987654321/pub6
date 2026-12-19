@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.15; Git blob f839259b7378bfaeff82dfe779dafe66fb9d4244; governing SHA-256 42790aa8beafb4011ae373cb244e7dae4eff772c7f72bb48b2bb847a953ee4c1.
+Source: constitution v1.6.16; Git blob 942aec8c91c07816ba536582dce470277021bdf5; governing SHA-256 ef2d3284892fdabb4a9d169f53ad63e131907a7ee1aa4abfbea9865f849a340d.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -40,20 +40,18 @@ PRODUCTION_RESOURCE_STEWARDSHIP:
 
 MAIN_PUBLICATION_AUTHORITY:
   statement: >
-    All free-model work must use a dedicated branch and pull request.
-    Free gateways, free-tier API models and free sandbox-host inference
-    never publish directly to main, regardless of model family. Only
-    authenticated GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM
-    (Zhipu) agents with verified non-free publication authority may publish
-    directly to main. DeepSeek, Qwen and every other or unidentified model
-    family must submit changes through a pull request. The branch is an
-    explicit exception to the main-only workflow. Verify both model identity
-    and publication authority from trusted runtime or authenticated
-    integration metadata, not a model's own claim, commit author string or
-    editable environment label. Never lend a privileged credential to a
-    PR-only agent, relabel its work, or push its unreviewed changes on its
-    behalf. A privileged reviewer may independently review and merge an
-    authorized PR. No force pushes.
+    Work in the existing checkout and publish to main only. Do not create
+    feature branches, pull-request branches, worktrees or separate
+    workspaces. Free gateways, free-tier API models and free sandbox-host
+    inference must not publish at all. Only authenticated GPT (OpenAI),
+    Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents with verified
+    non-free publication authority may publish to main. DeepSeek, Qwen and
+    every other or unidentified model family must stop and report rather
+    than publish. Verify model identity and publication authority from
+    trusted runtime or authenticated integration metadata, not a model's own
+    claim, commit author string or editable environment label. Never lend a
+    privileged credential to an agent without publication authority, relabel
+    its work, or push its unreviewed changes on its behalf. No force pushes.
   enforcement: >
     Repository instructions govern cooperating agents; GitHub enforcement
     requires separately authenticated identities, restricted credentials

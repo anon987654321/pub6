@@ -298,18 +298,19 @@ class TestFix < Minitest::Test
     Master::RepairPublication.new(@dir, journal, @ledger)
   end
 
-  def test_review_push_leaves_main_and_foreign_index_untouched
+  def test_publish_advances_main_and_leaves_foreign_index_untouched
     Dir.mktmpdir do |base|
       remote = File.join(base, "remote.git")
       publisher = publication_fixture(remote)
       assert_nil publisher.publish
+      before = publisher.send(:git, "rev-parse", "HEAD")
       File.write(File.join(@dir, "a.rb"), "foreign\n")
       system("git", "-C", @dir, "add", "a.rb", exception: true)
       ref, commit = publisher.send(:push_snapshot).split
-      assert_match(%r{\Arefs/heads/fix/master-}, ref)
+      assert_equal "refs/heads/main", ref
       assert_equal commit, publisher.send(:remote_tip, ref)
-      assert_equal publisher.send(:git, "rev-parse", "HEAD"), publisher.send(:remote_tip, "refs/heads/main")
-      assert_equal "b.rb", publisher.send(:git, "diff", "--name-only", "HEAD", commit)
+      assert_equal commit, publisher.send(:git, "rev-parse", "HEAD")
+      assert_equal "b.rb", publisher.send(:git, "diff", "--name-only", before, commit)
       assert_equal "foreign", publisher.send(:git, "show", ":a.rb")
     end
   end

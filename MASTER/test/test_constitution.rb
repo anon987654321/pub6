@@ -323,10 +323,11 @@ class TestConstitution < Minitest::Test
 
   def test_main_publication_authority_includes_glm_and_preserves_identity_checks
     statement = Master::Constitution.load.data.fetch("absolute").fetch("MAIN_PUBLICATION_AUTHORITY").fetch("statement")
-    assert_includes statement, "All free-model work must use a dedicated branch and pull request."
-    assert_includes statement, "never publish directly to main, regardless of model family"
-    assert_includes statement, "with verified non-free publication authority may publish directly to main"
-    assert_includes statement, "DeepSeek, Qwen and every other or unidentified model family must submit changes through a pull request"
+    assert_includes statement, "Work in the existing checkout and publish to main only."
+    assert_includes statement, "Do not create feature branches"
+    assert_includes statement, "must not publish at all"
+    assert_includes statement, "with verified non-free publication authority may publish to main"
+    assert_includes statement, "DeepSeek, Qwen and every other or unidentified model family must stop and report rather than publish"
     assert_includes statement, "trusted runtime or authenticated integration metadata"
     assert_includes statement, "No force pushes."
   end

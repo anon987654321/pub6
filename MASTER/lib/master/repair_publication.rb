@@ -15,7 +15,7 @@ module Master
       @journal = journal
       @ledger = ledger
       @head = journal.state.fetch("head")
-      @branch = "refs/heads/fix/master-#{File.basename(journal.dir)}"
+      @ref = "refs/heads/main"
     end
 
     def publish
@@ -39,13 +39,30 @@ module Master
       verify_origin
       owner = @ledger.latest_writes.first.target.split("/").first
       commit = git("commit-tree", tree, "-p", @head, "-m", "Apply verified #{owner} repairs")
-      git("update-ref", @branch, commit, "")
-      @ledger.record(tool: "git_commit", target: @branch, ok: true, output: commit)
-      git("push", "origin", "#{commit}:#{@branch}")
-      raise Error, "remote branch unconfirmed" unless remote_tip(@branch) == commit
+      git("update-ref", @ref, commit, @head)
+      advance_index(commit)
+      @ledger.record(tool: "git_commit", target: @ref, ok: true, output: commit)
+      git("push", "origin", "#{commit}:#{@ref}")
+      raise Error, "remote main unconfirmed" unless remote_tip(@ref) == commit
 
-      @ledger.record(tool: "git_push", target: @branch, ok: true, output: commit)
-      "#{@branch} #{commit}"
+      @ledger.record(tool: "git_push", target: @ref, ok: true, output: commit)
+      "#{@ref} #{commit}"
+    end
+
+    # Move only the paths this commit changes. A foreign staged path keeps its
+    # index entry, and the working tree already holds the verified bytes.
+    def advance_index(commit)
+      changed = git("diff-tree", "--no-commit-id", "--name-only", "-r", @head, commit).lines.map(&:strip)
+      changed.each do |path|
+        mode, type, oid = git("ls-tree", commit, "--", path).split
+        if type.nil?
+          git("update-index", "--force-remove", "--", path)
+        elsif type == "blob"
+          git("update-index", "--cacheinfo", mode, oid, path)
+        else
+          raise Error, "unsupported published path #{path}"
+        end
+      end
     end
 
     def verify_origin
@@ -96,7 +113,7 @@ module Master
     def git(*args, env: {}, input: "", raw: false)
       settings = { "GIT_TERMINAL_PROMPT" => "0", "GIT_LITERAL_PATHSPECS" => "1" }
       output, _, status = Open3.capture3(settings.merge(env), "git", *args, chdir: @root, stdin_data: input, binmode: true)
-      raise Error, "git #{args.first} failed (#{status.exitstatus}) for #{@branch}" unless status.success?
+      raise Error, "git #{args.first} failed (#{status.exitstatus}) for #{@ref}" unless status.success?
 
       raw ? output : output.chomp
     end

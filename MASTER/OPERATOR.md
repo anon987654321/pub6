@@ -34,9 +34,9 @@ For committed Rails changes, run `BASE=origin/main rake rails_lint` from
 separate. No hosted CI or automatic dependency installation is required.
 
 `/fix` edits tracked files by default. After each passing mission on pub6
-main, it commits verified edits to a separate review branch and pushes it
-to origin. Your checkout and staging area stay in place. Set
-`MASTER_FIX_PUSH=0` to keep edits local without committing.
+main, it commits verified edits on `main` and pushes to origin. Staged paths
+the mission did not touch stay in place. Set `MASTER_FIX_PUSH=0` to keep
+edits local without committing.
 
 Ctrl-C interrupts the native turn. Incomplete tool exchanges reset rather
 than replay; earlier writes and receipts remain. Provider cancellation
@@ -44,8 +44,9 @@ is unproved.
 
 Bare interactive startup prefers OXLLM and FreeLLMAPI for public text.
 Free repair never installs an inference engine; authorize gateway disclosure
-or reuse the existing sandbox model through the attended relay. Free-model
-work is PR-only. Web mode requires WEBrick.
+or reuse the existing sandbox model through the attended relay. Work stays on
+main; free-model work publishes only with verified direct-publication
+authority. Web mode requires WEBrick.
 On Android, `bin/master mobile` checks capabilities. With
 [Termux:Widget](https://github.com/termux/termux-widget) installed,
 `bin/master mobile --install-widget` creates a private foreground shortcut;
@@ -600,7 +601,7 @@ ANTI_SIMULATION: hypothetical language (`would/could/might/should/will/plan/inte
 
 ### Cosmetic review and publication
 
-After verified convergence, a separate cosmetic review runs within the same pass budget (same scoped writes and evidence gates). A changed finish returns to ordinary repair and verification; an unchanged, verified finish closes. On PASS with `MASTER_FIX_PUSH != "0"`, `RepairPublication#publish` commits verified edits to a review branch and pushes to origin. Free-model work is PR-only; no force pushes.
+After verified convergence, a separate cosmetic review runs within the same pass budget (same scoped writes and evidence gates). A changed finish returns to ordinary repair and verification; an unchanged, verified finish closes. On PASS with `MASTER_FIX_PUSH != "0"`, `RepairPublication#publish` commits verified edits on `main` and pushes to origin. No branches, worktrees or pull requests; no force pushes.
 
 ### Pass budget
 

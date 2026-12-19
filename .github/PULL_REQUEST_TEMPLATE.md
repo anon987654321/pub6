@@ -1,14 +1,14 @@
 <!--
-MAIN_PUBLICATION_AUTHORITY (MASTER/constitution.yml): authorized model
-families (authenticated GPT, Claude, Grok, GLM) may publish to main;
-DeepSeek, Qwen and every other or unidentified model family submit here.
-The branch/PR is the explicit exception to the main-only workflow.
+MAIN_PUBLICATION_AUTHORITY (MASTER/constitution.yml): work in the existing
+checkout and publish to main only. Branches, worktrees and pull requests are
+retired. Authorized families (authenticated GPT, Claude, Grok, GLM) publish
+to main; every other or unidentified model family stops and reports.
 -->
 
 ## Provenance
 
-- Main model and family (e.g. "GLM (Zhipu) via the z.ai runtime", "Qwen PR-only lane"):
-- Publication authority: direct-to-main family / PR-only family per MAIN_PUBLICATION_AUTHORITY
+- Main model and family (e.g. "GLM (Zhipu) via the z.ai runtime"):
+- Publication authority: verified direct-to-main family per MAIN_PUBLICATION_AUTHORITY
 - Distinct models in the session (`distinct_models`): 1
 
 ## Scope
