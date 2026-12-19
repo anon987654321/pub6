@@ -1317,3 +1317,117 @@ The web contract now checks the shared 3,800-point field specified by constituti
 2026-12-19, after fix pass 9. `0a4fd1f9` amended the constitution to v1.6.15 inside a merge commit whose message names only a dilla conflict resolution. COUNCIL_SEATS, COUNCIL_EVIDENCE_CLASS, COUNCIL_SHORTLIST, COUNCIL_NO_REPOLL and `/fix` `limits` and `verdict_gates` now govern, with no decision record. Two follow-ups: state the decision the amendment encodes — who required three council seats, and why 64 passes, 16 files per chunk and 160 steps — and repair the whitespace it introduced, where the vips paragraph reads `verified.     Disclose` with five spaces and every generated contract copies it. The repair changes the governing digest, so it belongs in a deliberate amendment, not a repair pass.
 
 Receipts live in commit messages and Git history (`git log -- MASTER`).
+
+## Micro and nano refinement campaign — 2026-12-19
+
+Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
+
+- [ ] MN-001 — Resume interrupted missions.
+- [ ] MN-002 — Detect stale ownership.
+- [ ] MN-003 — Continue past local blockers.
+- [ ] MN-004 — Classify provider failures.
+- [ ] MN-005 — Bound retry backoff.
+- [ ] MN-006 — Reconcile upstream commits.
+- [ ] MN-007 — Detect repeated patches.
+- [ ] MN-008 — Prioritise downstream impact.
+- [ ] MN-009 — Stop impossible retries.
+- [ ] MN-010 — Persist unattended state.
+
+- [ ] MN-011 — Detect semantic plateaus.
+- [ ] MN-012 — Measure perceptual improvement.
+- [ ] MN-013 — Detect oscillation.
+- [ ] MN-014 — Fingerprint rejected proposals.
+- [ ] MN-015 — Retain strongest candidate.
+- [ ] MN-016 — Revert inferior iterations.
+- [ ] MN-017 — Compare deletion against addition.
+- [ ] MN-018 — Detect relocated complexity.
+- [ ] MN-019 — Weight findings by severity.
+- [ ] MN-020 — Require independent convergence evidence.
+
+- [ ] MN-021 — Independent ballots.
+- [ ] MN-022 — Blind initial voting.
+- [ ] MN-023 — Self-challenge conclusions.
+- [ ] MN-024 — Counterexamples.
+- [ ] MN-025 — Cross-examine contradictions.
+- [ ] MN-026 — Detect unsupported consensus.
+- [ ] MN-027 — Separate taste from principles.
+- [ ] MN-028 — Competing solutions.
+- [ ] MN-029 — Preserve minority objections.
+- [ ] MN-030 — Avoid repeat voting.
+
+- [ ] MN-031 — Select reasoning strategies.
+- [ ] MN-032 — Compare independent answers.
+- [ ] MN-033 — Identify assumptions.
+- [ ] MN-034 — Counterfactual architectures.
+- [ ] MN-035 — Falsifiable hypotheses.
+- [ ] MN-036 — Detect circular reasoning.
+- [ ] MN-037 — Separate observation from interpretation.
+- [ ] MN-038 — Challenge unsupported assertions.
+- [ ] MN-039 — Uncertainty-based budgets.
+- [ ] MN-040 — Learn from failures.
+
+- [ ] MN-041 — Probe model capabilities.
+- [ ] MN-042 — Verify GLM context limits.
+- [ ] MN-043 — Track cache effectiveness.
+- [ ] MN-044 — Reuse constitutional context.
+- [ ] MN-045 — Preserve tool calls during failover.
+- [ ] MN-046 — Detect truncation.
+- [ ] MN-047 — Detect malformed output.
+- [ ] MN-048 — Cost per verified improvement.
+- [ ] MN-049 — Qualified vision routing.
+- [ ] MN-050 — Benchmark provider quality.
+
+- [ ] MN-051 — Identical viewport captures.
+- [ ] MN-052 — Detect clipping.
+- [ ] MN-053 — Detect horizontal overflow.
+- [ ] MN-054 — Optical alignment.
+- [ ] MN-055 — Typographic rhythm.
+- [ ] MN-056 — Interface density.
+- [ ] MN-057 — Meaningless decoration.
+- [ ] MN-058 — Compare light and dark.
+- [ ] MN-059 — Frame-sequence motion review.
+- [ ] MN-060 — Protect usability.
+
+- [ ] MN-061 — Detect overlapping laws.
+- [ ] MN-062 — Contradictory elaborations.
+- [ ] MN-063 — Untestable laws.
+- [ ] MN-064 — Rules versus preferences.
+- [ ] MN-065 — Detector-law traceability.
+- [ ] MN-066 — Law-evidence traceability.
+- [ ] MN-067 — Stale contracts.
+- [ ] MN-068 — Prevent unrelated constitution changes.
+- [ ] MN-069 — Speech cadence.
+- [ ] MN-070 — Remove redundant wording.
+
+- [ ] MN-071 — Exact revision receipts.
+- [ ] MN-072 — Dependency versions.
+- [ ] MN-073 — Environment contamination.
+- [ ] MN-074 — Distinguish skips from passes.
+- [ ] MN-075 — Identify missing dependencies.
+- [ ] MN-076 — Reject stale receipts.
+- [ ] MN-077 — Compare parent failures.
+- [ ] MN-078 — Serial and parallel consistency.
+- [ ] MN-079 — Preserve negative results.
+- [ ] MN-080 — Reject unsupported completion.
+
+- [ ] MN-081 — Remove repetitive status.
+- [ ] MN-082 — Shorten refusals.
+- [ ] MN-083 — Actionable recovery.
+- [ ] MN-084 — OpenBSD output.
+- [ ] MN-085 — Suppress redundant startup.
+- [ ] MN-086 — Speech interruption.
+- [ ] MN-087 — Distinct council voices.
+- [ ] MN-088 — Prevent overlapping speech.
+- [ ] MN-089 — Technical pronunciation.
+- [ ] MN-090 — Narrow terminal readability.
+
+- [ ] MN-091 — Preserve 3800-particle silhouette.
+- [ ] MN-092 — Listening-speaking transitions.
+- [ ] MN-093 — Idle continuity.
+- [ ] MN-094 — Breathing amplitude.
+- [ ] MN-095 — Particle flicker.
+- [ ] MN-096 — Device-adaptive rendering.
+- [ ] MN-097 — Suspend background rendering.
+- [ ] MN-098 — Actual microphone indicator.
+- [ ] MN-099 — Restore keyboard focus.
+- [ ] MN-100 — Microphone-response latency.
