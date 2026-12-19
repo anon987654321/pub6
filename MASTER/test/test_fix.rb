@@ -856,7 +856,8 @@ class TestFix < Minitest::Test
     Dir.mktmpdir do |state|
       outcome = Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state, env: {}, io: StringIO.new)
       assert_equal "INCONCLUSIVE", outcome.status
-      assert_includes outcome.reason, "RAILS: INCONCLUSIVE; OPENBSD: INCONCLUSIVE"
+      assert_match(/RAILS: INCONCLUSIVE \([^)]+\)/, outcome.reason)
+      assert_match(/OPENBSD: INCONCLUSIVE \([^)]+\)/, outcome.reason)
       missions = Dir.glob(File.join(state, "repair", "*", "mission.json")).map { |file| JSON.parse(File.read(file)) }
       assert_equal [%w[OPENBSD], %w[RAILS]], missions.map { |mission| mission.fetch("args") }.sort
       missions.each do |mission|
