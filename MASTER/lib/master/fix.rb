@@ -8,6 +8,9 @@ require_relative "verification"
 require_relative "perception"
 require_relative "repair_journal"
 require_relative "repair_publication"
+require_relative "model_pool"
+require_relative "speculative_repair"
+require_relative "repair_batch"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -285,6 +288,11 @@ module Master
 
     def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
       integration = nil
+
+      if env["MASTER_REPAIR_BATCH"] == "1"
+        return run_batch_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
+      end
+
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
         route.prepare(active, io)
         outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
@@ -303,6 +311,50 @@ module Master
       sequence_result(journal, results, integration)
     end
     private_class_method :execute_sequence
+
+    # Offline batch queue: enqueue every mission group, then process them
+    # sequentially with backoff. Survives interruptions and rate limits.
+    def self.run_batch_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
+      require_relative "repair_batch"
+      batch_dir = File.join(File.dirname(journal.instance_variable_get(:@base)), "repair_batch")
+      batch = RepairBatch.new(dir: batch_dir, io: io)
+
+      groups.each_with_index do |args, index|
+        batch.enqueue(args: args, env: env.merge("MASTER_REPAIR_GROUP_INDEX" => index.to_s),
+                      priority: -index)
+      end
+      Log.out("batch", "queued #{groups.size} mission groups; processing with backoff", io: io)
+
+      processed = batch.process do |task|
+        group_args = task["args"]
+        group_env = task["env"]
+        group_index = task["env"]["MASTER_REPAIR_GROUP_INDEX"].to_i
+        remaining = groups.drop(group_index + 1)
+
+        journal.open_mission(group_args, resume_only: false,
+                             remaining: remaining, prior: [], superseded: nil,
+                             free_only: free_only)
+        ledger = RepairJournal::Ledger.new(dir: journal.instance_variable_get(:@dir), resume: true)
+        route.prepare(journal, io)
+        outcome = execute_mission(journal, ledger, root: root, io: io, confirm: confirm, **route.to_h)
+        log_mission(journal, outcome, io)
+        if closes_sequence?(root, journal)
+          journal.checkpoint("integration review")
+          integration = integration_review(root, ledger, io)
+          outcome = integration_outcome(outcome, integration)
+        end
+        if outcome.status == "PASS" && group_env["MASTER_FIX_PUSH"] != "0"
+          pushed = RepairPublication.new(File.realpath(root), journal, ledger).publish
+          Log.out("fix", "pushed #{pushed}", io: io) if pushed
+        end
+        outcome
+      end
+      Log.out("batch", "processed #{processed} mission groups", io: io)
+
+      # Rebuild results from journal state for sequence_result
+      results = [journal.sequence_report.first]
+      sequence_result(journal, results, integration)
+    end
 
     def self.log_mission(journal, outcome, io)
       return unless journal.state["prior_missions"] || journal.state["remaining_groups"]
@@ -480,14 +532,51 @@ module Master
         return run_mission(nil, journal, ledger, root: root, env: env, io: io,
                            explicit_lead: true, confirm: confirm)
       end
+
       require_relative "model_probe"
+      require_relative "model_pool"
       probe = ModelProbe.new(env: env, io: io)
-      model = candidates.find { |candidate| probe.free_repair_admission(candidate, ledger) }
+
+      pool = ModelPool.new(candidates, env: env, io: io)
+      model = nil
+      while (candidate = pool.next)
+        if probe.free_repair_admission(candidate, ledger)
+          model = candidate
+          Log.out("model", "admitted #{candidate.label} for free repair", io: io)
+          break
+        end
+        # Admission failed or 429: cool this candidate and try the next.
+        pool.cooldown(candidate.to_s, 30)
+      end
+
       unless model
         reason = "free routes failed admission; no repository repair attempted"
         journal.pause(reason, cause: :task_blocked)
         return Verdict.result("INCONCLUSIVE", reason)
       end
+
+      # Speculative repair: small draft model proposes, large verifier accepts.
+      # Enabled with MASTER_SPECULATIVE_REPAIR=1 and MASTER_SPECULATIVE_DRAFT=<provider:model>.
+      if env["MASTER_SPECULATIVE_REPAIR"] == "1"
+        draft_spec = env["MASTER_SPECULATIVE_DRAFT"]
+        unless draft_spec
+          reason = "MASTER_SPECULATIVE_REPAIR=1 but MASTER_SPECULATIVE_DRAFT not set"
+          journal.pause(reason, cause: :task_blocked)
+          return Verdict.result("INCONCLUSIVE", reason)
+        end
+        draft_name, draft_model = draft_spec.split(":", 2)
+        draft_preset = Provider::PRESETS.fetch(draft_name) { raise Error, "unknown draft provider #{draft_name}" }
+        draft_base = env[draft_preset[:base_env].to_s] || draft_preset[:base]
+        draft = Provider.new(name: draft_name, model: draft_model, key: nil, base: draft_base,
+                             format: draft_preset[:format],
+                             timeout: Provider.model_timeout(env),
+                             external_review: false)
+        speculative = SpeculativeRepair.new(draft: draft, verify: model, io: io)
+        return run_mission(model, journal, ledger, root: root, env: env, io: io,
+                           explicit_lead: true, confirm: confirm, admitted: true,
+                           speculative: speculative)
+      end
+
       run_mission(model, journal, ledger, root: root, env: env, io: io,
                   explicit_lead: true, confirm: confirm, admitted: true)
     end
@@ -505,7 +594,7 @@ module Master
       ModelProbe.new(env: env, io: io).select_lead(names)
     end
 
-    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)
+    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false, speculative: nil)
       model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
       return model if model.is_a?(Result)
 
@@ -515,9 +604,9 @@ module Master
       journal.checkpoint("repair setup")
       council, perception, indexed, constitution = mission_context(model, tools, journal, root: root, env: env, ledger: ledger, io: io)
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
+      agent = mission_agent(model, tools, ledger, constitution, council, perception, indexed, io, speculative: speculative)
       outcome = new(root: root, tools: tools, ledger: ledger,
-                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
-                    perception: perception, council: council, journal: journal,
+                    agent: agent, perception: perception, council: council, journal: journal,
                     capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model, indexed_rehearsal: indexed,
                     speak_council: io.respond_to?(:tty?) && io.tty? ? env : nil,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
@@ -583,9 +672,10 @@ module Master
       context == "indexed"
     end
 
-    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
+    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io, speculative: nil)
       -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true) }
+                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true,
+                     speculative: speculative) }
     end
 
     def self.mission_capture(root, ledger, io)

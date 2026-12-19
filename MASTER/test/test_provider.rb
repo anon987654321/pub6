@@ -637,4 +637,94 @@ class TestProvider < Minitest::Test
     refute Master::Provider.https?("https://example.invalid/v1?key=1")
     refute Master::Provider.https?("https://example.invalid/v1#frag")
   end
+
+  def test_model_pool_round_robin_skips_cooled_specs
+    Dir.mktmpdir do |dir|
+      pool = Master::ModelPool.new(%w[kilo:kilo-auto/free kilo:nemotron-3.5-lightning:free], env: {})
+      first = pool.next
+      second = pool.next
+      third = pool.next
+      assert first
+      assert second
+      assert third
+      # After cycling through all specs, next returns nil (all cooled)
+      pool.cooldown("kilo:kilo-auto/free", 3600)
+      pool.cooldown("kilo:nemotron-3.5-lightning:free", 3600)
+      assert_nil pool.next
+    end
+  end
+
+  def test_model_pool_cooldown_expires
+    Dir.mktmpdir do |dir|
+      pool = Master::ModelPool.new(%w[kilo:kilo-auto/free], env: {})
+      pool.cooldown("kilo:kilo-auto/free", 0)
+      # Cooldown of 0 seconds is immediately expired
+      assert pool.next
+    end
+  end
+
+  def test_speculative_repair_draft_and_verify
+    draft = Object.new
+    def draft.chat(system:, history:, tools:)
+      { text: "draft", calls: [{ id: "1", name: "edit", args: {} }] }
+    end
+    verify = Object.new
+    def verify.chat(system:, history:, tools:)
+      { text: "ACCEPT looks good" }
+    end
+
+    speculative = Master::SpeculativeRepair.new(draft: draft, verify: verify)
+    result = speculative.run(system: "S", task: "T", tools: []) do |reply|
+      "applied state"
+    end
+    assert result
+  end
+
+  def test_speculative_repair_rejects_bad_draft
+    draft = Object.new
+    def draft.chat(system:, history:, tools:)
+      { text: "draft", calls: [{ id: "1", name: "edit", args: {} }] }
+    end
+    verify = Object.new
+    def verify.chat(system:, history:, tools:)
+      { text: "REJECT unsafe" }
+    end
+
+    speculative = Master::SpeculativeRepair.new(draft: draft, verify: verify)
+    result = speculative.run(system: "S", task: "T", tools: []) do |reply|
+      "applied state"
+    end
+    refute result
+  end
+
+  def test_repair_batch_enqueue_and_process
+    Dir.mktmpdir do |dir|
+      batch = Master::RepairBatch.new(dir: dir, io: StringIO.new)
+      id = batch.enqueue(args: ["a.rb"], env: {}, priority: 5)
+      assert_match(/\A\d{8}\z/, id)
+
+      processed = 0
+      n = batch.process do |task|
+        processed += 1
+        assert_equal ["a.rb"], task["args"]
+      end
+      assert_equal 1, processed
+
+      # Queue is now empty
+      n = batch.process do |_task|
+        flunk "should not process any more tasks"
+      end
+      assert_equal 0, n
+    end
+  end
+
+  def test_repair_batch_list_shows_status
+    Dir.mktmpdir do |dir|
+      batch = Master::RepairBatch.new(dir: dir, io: StringIO.new)
+      batch.enqueue(args: ["a.rb"], env: {}, priority: 1)
+      tasks = batch.list
+      assert_equal 1, tasks.size
+      assert_equal "pending", tasks.first["status"]
+    end
+  end
 end

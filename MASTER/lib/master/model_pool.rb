@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+require "json"
+
+module Master
+  # Round-robin across multiple keyless free-gateway endpoints so one
+  # rate-limited route does not poison a whole repair mission. The pool
+  # skips models returning 429/5xx and advances to the next, wrapping
+  # around once all candidates have been tried.
+  class ModelPool
+    # specs: array of ["provider:model", ...]
+    def initialize(specs, env: ENV, io: $stdout)
+      @specs = specs
+      @env = env
+      @io = io
+      @index = 0
+      @cooled_until = {}
+      @providers = {}
+    end
+
+    # The next available provider, skipping rate-limited or failing ones.
+    def next
+      start = @index
+      loop do
+        spec = @specs[@index % @specs.size]
+        @index += 1
+
+        return nil if @index - start > @specs.size && cooled_all?
+
+        if cooled?(spec)
+          Log.out("model", "pool: #{spec} cooled until #{cooldown_for(spec)}; skipping", io: @io)
+          next
+        end
+
+        provider = provider_for(spec)
+        return provider if provider
+
+        # Provider construction failed (bad key, unknown provider, etc.).
+        Log.out("model", "pool: #{spec} unavailable; skipping", io: @io)
+      end
+    end
+
+    # Mark spec as rate-limited until the given seconds have elapsed.
+    def cooldown(spec, seconds)
+      @cooled_until[spec] = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      Log.out("model", "pool: #{spec} rate-limited; cooled for #{seconds}s", io: @io)
+    end
+
+    private
+
+    def cooled?(spec)
+      return false unless (until_ts = @cooled_until[spec])
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= until_ts
+
+      true
+    end
+
+    def cooled_all?
+      @specs.all? { |spec| cooled?(spec) }
+    end
+
+    def cooldown_for(spec)
+      until_ts = @cooled_until[spec]
+      remaining = until_ts - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      remaining.positive? ? "#{remaining.to_i}s" : "expired"
+    end
+
+    def provider_for(spec)
+      name, model = spec.split(":", 2)
+      preset = Master::Provider::PRESETS.fetch(name) { raise Error, "unknown provider #{name}" }
+      base = @env[preset[:base_env].to_s] || preset[:base]
+      key = nil
+      Master::Provider.new(name: name, model: model, key: key, base: base,
+                           format: preset[:format],
+                           timeout: Master::Provider.model_timeout(@env),
+                           external_review: false)
+    rescue StandardError => e
+      Log.out("model", "pool: #{spec} provider failed (#{e.class}): #{e.message}", io: @io)
+      nil
+    end
+  end
+end
