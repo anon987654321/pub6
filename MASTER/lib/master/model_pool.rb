@@ -28,7 +28,7 @@ module Master
         return nil if @index - start > @specs.size && cooled_all?
 
         if cooled?(spec)
-          Log.out("model", "pool: #{spec} cooled until #{cooldown_for(spec)}; skipping", io: @io)
+          Log.out("model", "pool: #{key_for(spec)} cooled until #{cooldown_for(spec)}; skipping", io: @io)
           next
         end
 
@@ -36,20 +36,25 @@ module Master
         return provider if provider
 
         # Provider construction failed (bad key, unknown provider, etc.).
-        Log.out("model", "pool: #{spec} unavailable; skipping", io: @io)
+        Log.out("model", "pool: #{key_for(spec)} unavailable; skipping", io: @io)
       end
     end
 
     # Mark spec as rate-limited until the given seconds have elapsed.
     def cooldown(spec, seconds)
-      @cooled_until[spec] = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
-      Log.out("model", "pool: #{spec} rate-limited; cooled for #{seconds}s", io: @io)
+      key = key_for(spec)
+      @cooled_until[key] = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      Log.out("model", "pool: #{key} rate-limited; cooled for #{seconds}s", io: @io)
     end
 
     private
 
+    def key_for(spec)
+      spec.is_a?(Master::Provider) ? spec.label : spec
+    end
+
     def cooled?(spec)
-      return false unless (until_ts = @cooled_until[spec])
+      return false unless (until_ts = @cooled_until[key_for(spec)])
       return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= until_ts
 
       true
@@ -60,12 +65,15 @@ module Master
     end
 
     def cooldown_for(spec)
-      until_ts = @cooled_until[spec]
+      until_ts = @cooled_until[key_for(spec)]
       remaining = until_ts - Process.clock_gettime(Process::CLOCK_MONOTONIC)
       remaining.positive? ? "#{remaining.to_i}s" : "expired"
     end
 
     def provider_for(spec)
+      # Already a Provider object from free_repair_candidates; reuse it.
+      return spec if spec.is_a?(Master::Provider)
+
       name, model = spec.split(":", 2)
       preset = Master::Provider::PRESETS.fetch(name) { raise Error, "unknown provider #{name}" }
       base = @env[preset[:base_env].to_s] || preset[:base]

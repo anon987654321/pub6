@@ -562,28 +562,6 @@ module Master
         return Verdict.result("INCONCLUSIVE", reason)
       end
 
-      # Speculative repair: small draft model proposes, large verifier accepts.
-      # Enabled with MASTER_SPECULATIVE_REPAIR=1 and MASTER_SPECULATIVE_DRAFT=<provider:model>.
-      if env["MASTER_SPECULATIVE_REPAIR"] == "1"
-        draft_spec = env["MASTER_SPECULATIVE_DRAFT"]
-        unless draft_spec
-          reason = "MASTER_SPECULATIVE_REPAIR=1 but MASTER_SPECULATIVE_DRAFT not set"
-          journal.pause(reason, cause: :task_blocked)
-          return Verdict.result("INCONCLUSIVE", reason)
-        end
-        draft_name, draft_model = draft_spec.split(":", 2)
-        draft_preset = Provider::PRESETS.fetch(draft_name) { raise Error, "unknown draft provider #{draft_name}" }
-        draft_base = env[draft_preset[:base_env].to_s] || draft_preset[:base]
-        draft = Provider.new(name: draft_name, model: draft_model, key: nil, base: draft_base,
-                             format: draft_preset[:format],
-                             timeout: Provider.model_timeout(env),
-                             external_review: false)
-        speculative = SpeculativeRepair.new(draft: draft, verify: model, io: io)
-        return run_mission(model, journal, ledger, root: root, env: env, io: io,
-                           explicit_lead: true, confirm: confirm, admitted: true,
-                           speculative: speculative)
-      end
-
       run_mission(model, journal, ledger, root: root, env: env, io: io,
                   explicit_lead: true, confirm: confirm, admitted: true)
     end
@@ -601,7 +579,7 @@ module Master
       ModelProbe.new(env: env, io: io).select_lead(names)
     end
 
-    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false, speculative: nil)
+    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)
       model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
       return model if model.is_a?(Result)
 
@@ -611,7 +589,7 @@ module Master
       journal.checkpoint("repair setup")
       council, perception, indexed, constitution = mission_context(model, tools, journal, root: root, env: env, ledger: ledger, io: io)
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      agent = mission_agent(model, tools, ledger, constitution, council, perception, indexed, io, speculative: speculative)
+      agent = mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: agent, perception: perception, council: council, journal: journal,
                     capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model, indexed_rehearsal: indexed,
@@ -679,10 +657,9 @@ module Master
       context == "indexed"
     end
 
-    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io, speculative: nil)
+    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
       -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true,
-                     speculative: speculative) }
+                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true) }
     end
 
     def self.mission_capture(root, ledger, io)
