@@ -38,6 +38,9 @@ require_relative "../repligen/subprocess"
 require_relative "analog_core"
 require_relative "../repligen/api"
 require_relative "lib/reference_analyzer"
+require_relative "lib/fx_emulation"
+require_relative "lib/measure"
+require_relative "lib/sample_ops"
 
 module Dilla
   ENGINE_ROOT = File.expand_path(__dir__)
@@ -390,6 +393,10 @@ module Dilla
     case args.first
     when "reference" then apply_source_subcommand(opts, args, :reference, "dilla reference: provide a YouTube URL or local audio file")
     when "audition" then apply_source_subcommand(opts, args, :audition, "audition: provide a progression ID")
+    when "fx" then apply_fx_command(opts, args)
+    when "measure" then apply_measure_command(opts, args)
+    when "sample" then apply_sample_command(opts, args)
+    when "fx-selftest" then apply_fx_selftest(opts, args)
     when "concrete" then apply_mode_subcommand(opts, args, :concrete)
     when "industrial-techno" then apply_mode_subcommand(opts, args, :industrial_techno)
     when "audit" then apply_source_subcommand(opts, args, :audit, "audit: provide the rendered WAV path")
@@ -441,6 +448,138 @@ module Dilla
     # stays optional: a bare query keeps the flat default directory.
     if args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
       opts.output_at = Time.iso8601(args.shift)
+    end
+  end
+
+  def apply_fx_command(opts, args)
+    opts.mode = :fx
+    args.shift
+    input = args.shift or abort "fx: input WAV path"
+    output = nil
+    if args.first && !args.first.start_with?("--")
+      output = args.shift
+    end
+    until args.empty?
+      flag = args.shift
+      case flag
+      when "--out" then output = args.shift or abort "fx: --out needs a path"
+      when "--rack" then opts.extra["rack"] = args.shift or abort "fx: --rack needs a name"
+      when "--bpm" then opts.extra["bpm"] = args.shift or abort "fx: --bpm needs a value"
+      else abort "fx: unknown argument #{flag.inspect}"
+      end
+    end
+    opts.source = input
+    opts.extra["output"] = output || input.sub(/\.wav\z/i, ".fx.wav")
+  end
+
+  def apply_measure_command(opts, args)
+    opts.mode = :measure
+    args.shift
+    paths = args.dup
+    abort "measure: provide one or two WAV paths" if paths.empty?
+    opts.extra["paths"] = paths
+    args.clear
+  end
+
+  def apply_sample_command(opts, args)
+    opts.mode = :sample
+    args.shift
+    action = args.shift or abort "sample: action crop|loop|demux"
+    spec = { "action" => action }
+    case action
+    when "crop"
+      spec["input"] = args.shift or abort "sample crop: input WAV"
+      spec["output"] = args.shift or abort "sample crop: output WAV"
+      spec["start"] = args.shift or abort "sample crop: start seconds"
+      spec["length"] = args.shift
+    when "loop"
+      spec["input"] = args.shift or abort "sample loop: input WAV"
+      spec["output"] = args.shift or abort "sample loop: output WAV"
+      until args.empty?
+        flag = args.shift
+        case flag
+        when "--bars" then spec["bars"] = args.shift or abort "sample loop: --bars needs a value"
+        when "--bpm" then spec["bpm"] = args.shift or abort "sample loop: --bpm needs a value"
+        when "--crossfade-ms" then spec["crossfade_ms"] = args.shift or abort "sample loop: --crossfade-ms needs a value"
+        else abort "sample loop: unknown argument #{flag.inspect}"
+        end
+      end
+    when "demux"
+      spec["input"] = args.shift or abort "sample demux: input audio"
+      spec["output"] = args.shift or abort "sample demux: output directory"
+      until args.empty?
+        flag = args.shift
+        case flag
+        when "--stems" then spec["two_stems"] = args.shift or abort "sample demux: --stems needs a value"
+        when "--model" then spec["model"] = args.shift or abort "sample demux: --model needs a value"
+        when "--shifts" then spec["shifts"] = args.shift.to_i
+        when "--overlap" then spec["overlap"] = args.shift.to_f
+        when "--float32" then spec["float32"] = true
+        else abort "sample demux: unknown argument #{flag.inspect}"
+        end
+      end
+    else
+      abort "sample: unknown action #{action.inspect}"
+    end
+    opts.extra["sample"] = spec
+    args.clear
+  end
+
+  def apply_fx_selftest(opts, args)
+    args.shift
+    opts.mode = :fx_selftest
+    true
+  end
+
+  def apply_fx(opts)
+    input = File.expand_path(opts.source.to_s)
+    output = File.expand_path(opts.extra.fetch("output"))
+    abort "fx: input not found or unsafe: #{input}" unless File.file?(input) && !File.symlink?(input)
+    ffmpeg = which("ffmpeg") or abort "dilla fx: ffmpeg is required"
+    rack = opts.extra.fetch("rack", "donuts")
+    bpm = (opts.extra["bpm"] || opts.bpm || 90).to_f
+    chain = Dilla::Fx.chain(rack, bpm: bpm)
+    _out, err, status = Studio::Subprocess.capture3(ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                                                    "-i", input, "-af", chain, output, timeout: 600)
+    abort "dilla fx: #{err.lines.last.to_s.strip}" unless status.success?
+    { "input" => input, "output" => output, "rack" => rack, "bpm" => bpm,
+      "filter" => chain, "sha256" => Digest::SHA256.file(output).hexdigest,
+      "bytes" => File.size(output) }
+  end
+
+  def measure_paths(opts)
+    paths = opts.extra.fetch("paths").map { |path| File.expand_path(path) }
+    missing = paths.reject { |path| File.file?(path) }
+    abort "measure: no such file #{missing.first}" unless missing.empty?
+    if paths.length == 1
+      { "path" => paths.first, "metrics" => Dilla::MixScore.measure(paths.first) }
+    else
+      left = Dilla::MixScore.measure(paths[0])
+      right = Dilla::MixScore.measure(paths[1])
+      { "a" => paths[0], "b" => paths[1], "a_metrics" => left, "b_metrics" => right,
+        "delta" => left.keys.to_h { |key| [key, (right[key] || 0.0) - (left[key] || 0.0)] } }
+    end
+  end
+
+  def apply_sample(opts)
+    spec = opts.extra.fetch("sample")
+    case spec["action"]
+    when "crop"
+      dest = Dilla::SampleOps.crop(File.expand_path(spec["input"]), File.expand_path(spec["output"]),
+                                   spec["start"].to_f, spec["length"]&.to_f)
+      { "action" => "crop", "output" => dest, "bytes" => File.size(dest) }
+    when "loop"
+      dest, info = Dilla::SampleOps.loop_up(File.expand_path(spec["input"]), File.expand_path(spec["output"]),
+                                            bars: spec.fetch("bars").to_i, bpm: spec.fetch("bpm").to_f,
+                                            crossfade_ms: spec.fetch("crossfade_ms", 10).to_i)
+      { "action" => "loop", "output" => dest, "info" => info }
+    when "demux"
+      stems = Dilla::Demux.separate(File.expand_path(spec["input"]), File.expand_path(spec["output"]),
+                                    model: spec.fetch("model", "htdemucs"),
+                                    two_stems: spec["two_stems"], shifts: spec.fetch("shifts", 1),
+                                    overlap: spec.fetch("overlap", 0.25),
+                                    float32: spec.fetch("float32", false))
+      { "action" => "demux", "stems" => stems }
     end
   end
 
@@ -558,6 +697,14 @@ module Dilla
                                                  explicitly record operator listening decision
       ruby dilla.rb reproduce TAKE.provenance.json --out replay.wav
                                                  rerender the WAV only; verify source/runtime fingerprints
+      ruby dilla.rb fx IN.wav OUT.wav [--rack donuts] [--bpm X]
+                                                 apply a named Outboard rack through ffmpeg
+      ruby dilla.rb fx-selftest                    verify the seven FX stages with null tests
+      ruby dilla.rb measure TAKE.wav [TAKE2.wav]   mix measurements, or A/B deltas
+      ruby dilla.rb sample crop IN.wav OUT.wav START_SEC [LEN_SEC]
+      ruby dilla.rb sample loop IN.wav OUT.wav --bars N --bpm X [--crossfade-ms MS]
+      ruby dilla.rb sample demux IN.wav OUT_DIR [--stems vocals] [--model htdemucs]
+                                                 [--shifts N] [--overlap X] [--float32]
         ruby dilla.rb audition ID --out PATH    render the first four bars at a reference level
         ruby dilla.rb mirror                    write the shared scores into dilla.html
         ruby dilla.rb demo-each                  catalogue, one mp3 per track
@@ -592,6 +739,13 @@ module Dilla
       puts JSON.pretty_generate(reproduce_render(opts.source, out: opts.out, overwrite: opts.overwrite))
     when :list then print_list
     when :mirror then mirror_page
+    when :fx then puts JSON.pretty_generate(apply_fx(opts))
+    when :measure then puts JSON.pretty_generate(measure_paths(opts))
+    when :sample then puts JSON.pretty_generate(apply_sample(opts))
+    when :fx_selftest
+      ok = Dilla::VerifyFx.verify!(colour: false)
+      puts ok ? "fx self-test: ok" : "fx self-test: FAILED"
+      abort "fx self-test failed" unless ok
     when :reference then reference(opts)
     when :audition then render_audition(opts)
     when :concrete then render_concrete(opts)
