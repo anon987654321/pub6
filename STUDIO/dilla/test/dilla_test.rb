@@ -314,7 +314,7 @@ class TestDillaCliContract < Minitest::Test
     previous = ENV["DILLA_OUTPUT_DIR"]
     begin
       ENV["DILLA_OUTPUT_DIR"] = File.join(root, "STUDIO", "dilla")
-      error = assert_raises(Dilla::UsageError) { Dilla.default_render_directory }
+      error = assert_raises(Dilla::UsageError) { Dilla.default_out_dir }
       assert_match(/resolves inside the checkout/, error.message)
     ensure
       previous ? ENV["DILLA_OUTPUT_DIR"] = previous : ENV.delete("DILLA_OUTPUT_DIR")

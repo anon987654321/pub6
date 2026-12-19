@@ -415,7 +415,7 @@ module Dilla
     when "fx" then fx_command(opts, args)
     when "measure" then measure_command(opts, args)
     when "sample" then sample_command(opts, args)
-    when "fx-selftest" then fx_self_test(opts, args)
+    when "fx-selftest" then apply_fx_selftest(opts, args)
     when "concrete" then apply_mode(opts, args, :concrete)
     when "industrial-techno" then apply_mode(opts, args, :industrial_techno)
     when "audit" then apply_source(opts, args, :audit, "audit: provide the rendered WAV path")
