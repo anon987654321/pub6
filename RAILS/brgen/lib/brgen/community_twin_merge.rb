@@ -55,6 +55,18 @@ module Brgen
         end
       end
 
+      # Move a twin's rows to the keeper, destroying the row the keeper already
+      # holds under the same key so the unique index never trips.
+      def relocate(model, keeper, twin, key)
+        model.where(community_id: twin.id).find_each do |row|
+          if model.exists?(community_id: keeper.id, key => row.public_send(key))
+            row.destroy!
+          else
+            row.update!(community_id: keeper.id)
+          end
+        end
+      end
+
       def seed_provenance?(community)
         user = community.user
         return false unless user
@@ -65,30 +77,9 @@ module Brgen
 
       def merge_into!(keeper, twin)
         Post.where(community_id: twin.id).update_all(community_id: keeper.id)
-
-        CommunityMembership.where(community_id: twin.id).find_each do |membership|
-          if CommunityMembership.exists?(user_id: membership.user_id, community_id: keeper.id)
-            membership.destroy!
-          else
-            membership.update!(community_id: keeper.id)
-          end
-        end
-
-        CommunityBan.where(community_id: twin.id).find_each do |ban|
-          if CommunityBan.exists?(user_id: ban.user_id, community_id: keeper.id)
-            ban.destroy!
-          else
-            ban.update!(community_id: keeper.id)
-          end
-        end
-
-        CommunityWikiPage.where(community_id: twin.id).find_each do |page|
-          if CommunityWikiPage.exists?(community_id: keeper.id, slug: page.slug)
-            page.destroy!
-          else
-            page.update!(community_id: keeper.id)
-          end
-        end
+        relocate(CommunityMembership, keeper, twin, :user_id)
+        relocate(CommunityBan, keeper, twin, :user_id)
+        relocate(CommunityWikiPage, keeper, twin, :slug)
 
         twin.icon.purge_later if twin.icon.attached?
         twin.banner.purge_later if twin.banner.attached?
