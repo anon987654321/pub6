@@ -76,8 +76,12 @@ module Deploy
         35772a23d5292be62933e7f7028ba8bb8ae48b57939796707d2af9673abae4bc
       ].freeze,
       "/etc/doas.conf" => %w[
-        a326efbd013a2b1da4604e628efb54970a238075c998b054fbf554e3a5e74f70
+        63023992c4374cd80cb9b044a8ca25f530085271266493d63fcf1cdf54feaada
         5dd6ed938f7df507a9287c07dffb162ac1c7a8dfb20a5b6fbc57eea05f3c7899
+      ].freeze,
+      "/etc/ssh/sshd_config" => %w[
+        a427581cadde3ac2f8a0239b15af2afc97e6b9be434a12c3ea5b7e8b6a06d172
+        2431fc9c84a0216c3466a6a7b6fb85cc37e4ca5d6fd82b3cad31d0c15d202328
       ].freeze
     }.freeze
 
