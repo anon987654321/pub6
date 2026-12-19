@@ -130,8 +130,12 @@ module Dilla
       freqs = spec[:waves].each_index.map do |i|
         hz * voice_drift * (2.0**spec[:octaves][i]) * (2.0**(spec[:detune][i] / 1200.0))
       end
-      level = 1.0 / spec[:waves].length
 
+      render_frames!(left, right, spec, freqs, phases, ladder, frames, start, held, gain)
+    end
+
+    def render_frames!(left, right, spec, freqs, phases, ladder, frames, start, held, gain)
+      level = 1.0 / spec[:waves].length
       i = 0
       while i < frames
         dest = start + i

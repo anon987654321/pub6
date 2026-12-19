@@ -59,17 +59,7 @@ module Dilla
     # encode back to wav with ffmpeg. The produced length is exact to the
     # sample.
     def self.loop_up(source, dest, bars:, bpm:, crossfade_ms: 10)
-      raise ArgumentError, "source must be a path" if source.nil? || source.to_s.empty?
-      source = source.to_s
-      raise ArgumentError, "source file not found: #{source}" unless File.exist?(source)
-      raise ArgumentError, "source is a symlink; refusing: #{source}" if File.symlink?(source)
-      raise ArgumentError, "source is not a regular file: #{source}" unless File.file?(source)
-
-      raise ArgumentError, "dest must be a path" if dest.nil? || dest.to_s.empty?
-      dest = dest.to_s
-      raise ArgumentError, "bars must be a number > 0" unless bars.is_a?(Numeric) && bars > 0
-      raise ArgumentError, "bpm must be a number > 0" unless bpm.is_a?(Numeric) && bpm > 0
-      bars = bars.to_i
+      source, dest, bars = validate_loop!(source, dest, bars, bpm)
       crossfade_ms = crossfade_ms.to_f
 
       ensure_ffmpeg!
@@ -78,53 +68,9 @@ module Dilla
       source_frames = pcm_samples.length / channels
       raise StandardError, "source has no audio: #{source}" if source_frames.zero?
 
-      bar_frames = rate * 4.0 * 60.0 / bpm
-      target_frames = (bar_frames * bars).round
-      target_frames = 1 if target_frames.zero?
-
-      cf = [(crossfade_ms / 1000.0 * rate).round, 0].max
-      cf = [cf, source_frames / 2].min
-      step = [source_frames - cf, 1].max
-      n_copies = (target_frames - 1) / step + 1
-
-      out_samples = Array.new(target_frames * channels)
-      peak = 0.0
-
-      n_copies.times do |j|
-        start = j * step
-        break if start >= target_frames
-        fin = [start + source_frames, target_frames].min
-        last_copy = (j == n_copies - 1)
-        not_truncated = (fin == start + source_frames)
-        tail_begin = (not_truncated && !last_copy) ? [start, fin - cf].max : fin
-        head_end = j.zero? ? start : [start + cf, fin].min
-
-        (start...fin).each do |idx|
-          gain = 1.0
-          if idx < head_end
-            t = cf.zero? ? 0.0 : (idx - start).to_f / cf
-            gain = Math.sin(Math::PI * 0.5 * t)
-          elsif idx >= tail_begin
-            t = cf.zero? ? 0.0 : (idx - tail_begin).to_f / cf
-            gain = Math.cos(Math::PI * 0.5 * t)
-          end
-          frame_base = idx * channels
-          copy_base = (idx - start) * channels
-          channels.times do |c|
-            v = pcm_samples[copy_base + c] * gain
-            peak = v.abs if v.abs > peak
-            out_samples[frame_base + c] = v
-          end
-        end
-      end
-
-      scale = peak.zero? ? 1.0 : (1.0 / peak)
-      pcm_bytes = out_samples.map do |v|
-        s = [[(v * 32767.0 * scale).round, -32768].max, 32767].min
-        s
-      end.pack("s<*")
-
-      encode_pcm(dest, rate, channels, pcm_bytes)
+      target_frames = target_frames_for(rate, bars, bpm)
+      out_samples, peak = tile_pcm(pcm_samples, channels, source_frames, target_frames, crossfade_ms, rate)
+      encode_pcm(dest, rate, channels, normalise_pcm(out_samples, peak))
 
       info = {
         bars: bars,
@@ -133,6 +79,84 @@ module Dilla
         samples: target_frames * channels
       }
       [dest, info]
+    end
+
+    def self.validate_loop!(source, dest, bars, bpm)
+      raise ArgumentError, "source must be a path" if source.nil? || source.to_s.empty?
+      source = source.to_s
+      raise ArgumentError, "source file not found: #{source}" unless File.exist?(source)
+      raise ArgumentError, "source is a symlink; refusing: #{source}" if File.symlink?(source)
+      raise ArgumentError, "source is not a regular file: #{source}" unless File.file?(source)
+
+      raise ArgumentError, "dest must be a path" if dest.nil? || dest.to_s.empty?
+      raise ArgumentError, "bars must be a number > 0" unless bars.is_a?(Numeric) && bars > 0
+      raise ArgumentError, "bpm must be a number > 0" unless bpm.is_a?(Numeric) && bpm > 0
+      [source, dest.to_s, bars.to_i]
+    end
+
+    def self.target_frames_for(rate, bars, bpm)
+      bar_frames = rate * 4.0 * 60.0 / bpm
+      target_frames = (bar_frames * bars).round
+      target_frames.zero? ? 1 : target_frames
+    end
+
+    def self.tile_pcm(pcm_samples, channels, source_frames, target_frames, crossfade_ms, rate)
+      cf = [(crossfade_ms / 1000.0 * rate).round, 0].max
+      cf = [cf, source_frames / 2].min
+      step = [source_frames - cf, 1].max
+      n_copies = (target_frames - 1) / step + 1
+
+      out_samples = Array.new(target_frames * channels)
+      peak = 0.0
+      n_copies.times do |j|
+        start = j * step
+        break if start >= target_frames
+
+        copy_peak = copy_frames!(pcm_samples, channels, out_samples, start,
+                                 source_frames, target_frames, cf, n_copies, j)
+        peak = copy_peak if copy_peak > peak
+      end
+      [out_samples, peak]
+    end
+
+    def self.copy_frames!(pcm_samples, channels, out_samples, start, source_frames, target_frames, cf, n_copies, j)
+      fin = [start + source_frames, target_frames].min
+      last_copy = (j == n_copies - 1)
+      not_truncated = (fin == start + source_frames)
+      tail_begin = (not_truncated && !last_copy) ? [start, fin - cf].max : fin
+      head_end = j.zero? ? start : [start + cf, fin].min
+
+      peak = 0.0
+      (start...fin).each do |idx|
+        gain = crossfade_gain(idx, start, cf, head_end, tail_begin)
+        frame_base = idx * channels
+        copy_base = (idx - start) * channels
+        channels.times do |c|
+          v = pcm_samples[copy_base + c] * gain
+          peak = v.abs if v.abs > peak
+          out_samples[frame_base + c] = v
+        end
+      end
+      peak
+    end
+
+    def self.crossfade_gain(idx, start, cf, head_end, tail_begin)
+      if idx < head_end
+        t = cf.zero? ? 0.0 : (idx - start).to_f / cf
+        Math.sin(Math::PI * 0.5 * t)
+      elsif idx >= tail_begin
+        t = cf.zero? ? 0.0 : (idx - tail_begin).to_f / cf
+        Math.cos(Math::PI * 0.5 * t)
+      else
+        1.0
+      end
+    end
+
+    def self.normalise_pcm(out_samples, peak)
+      scale = peak.zero? ? 1.0 : (1.0 / peak)
+      out_samples.map do |v|
+        [[(v * 32767.0 * scale).round, -32768].max, 32767].min
+      end.pack("s<*")
     end
 
     def self.decode_pcm(source)

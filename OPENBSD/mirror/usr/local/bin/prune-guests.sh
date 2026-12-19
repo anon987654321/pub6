@@ -17,6 +17,8 @@
 # bsdports has no `guest` column on users and is deliberately absent.
 # Crontab slot 04:20, tag prune-guests.
 
+set -eu
+
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 export PATH
 

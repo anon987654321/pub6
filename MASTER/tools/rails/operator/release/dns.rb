@@ -879,12 +879,12 @@ module Deploy
       # and bound database tasks by elapsed time as well as CPU.
       "OPENBSD/mirror/usr/local/libexec/rails-task.ksh" => %w[
         0dc0d5511c89505df6160ecc317ae1b618ea58dc1d8fa7cc3409e8f63f1e33a1
-        6503dc6af01be43a51b2349123d6e8e8a4556fad9ec5a778dfaef53b8dfa4f11
+        03da7bfd443e2b248c480f0bf5bb41d01d17d47fd1e88becc560b1e389385790
       ].freeze,
       # f1789f748619892adcf6d1753c572a537656fb15: current off-host release manual.
       "OPENBSD/mirror/usr/local/man/man8/vps-deploy.8" => %w[
         9b26798c6cb27fef6105bda1cc838dd11a3966648ee913eecbb6d7802b0504c0
-        12beb9a1c15170396dfcba8567548fe8f23ac55a7875e0ffd73300203e8c756e
+        4741d0013e2c17b64fcb206140d7b4c6cf7179b2d0785ca2859e0071b5452cdf
       ].freeze
     }.freeze
   end

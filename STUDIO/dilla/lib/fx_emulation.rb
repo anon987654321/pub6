@@ -861,46 +861,36 @@ module Dilla
           missing&.call(rack)
           RACKS.fetch(DEFAULT_RACK)
         end
-      units.filter_map do |unit|
-        case unit
-        when :hedd_triode then hedd_triode
-        when :hedd_pentode then hedd_pentode
-        when :hedd_tape then hedd_tape
-        when :stc8 then stc8(bpm:)
-        when :gml_matte then gml_matte
-        when :neve_80 then neve_80
-        when :api_console then api_console
-        when :tape_machine then tape_machine
-        when :mono_bass then mono_bass
-        when :la2a then la2a
-        when :fet1176 then fet1176
-        when :fairchild670 then fairchild670
-        when :pultec_air then pultec_air
-        when :pultec_low then pultec_low
-        when :pultec_low_dub then pultec_low_dub
-        when :liquid_wobble then liquid_wobble
-        when :liquid_flow then liquid_flow
-        when :liquid_surface then liquid_surface
-        when :liquid_submerge then liquid_submerge
-        when :delay_throw then delay_throw(bpm: bpm)
-        when :dub_phaser then dub_phaser
-        when :spring_reverb then spring_reverb
-        when :dub_darken then dub_darken
-        when :freq_shift then freq_shift(hz: ENV.fetch("FREQ_SHIFT_HZ", "12").to_f)
-        when :phase_rotate then phase_rotate(shift: ENV.fetch("PHASE_ROTATE", "0.35").to_f)
-        when :console_sum then console_sum
-        # How many instances, as an operator knob, because the whole point of the
-        # measurement above is that the count is the character control. Clamped in
-        # console_stack; the drives past four were never measured and inventing
-        # them here would be exactly the kind of unmeasured number this file
-        # refuses to carry.
-        when :console_stack then console_stack(instances: ENV.fetch("CONSOLE_STACK", "3").to_i)
-        when :space_echo then space_echo
-        else
-          missing&.call(unit)
-          nil
-        end
-      end.join(",")
+      units.filter_map { |unit| build_unit(unit, bpm: bpm, missing: missing) }.join(",")
+    end
+
+    # The units that take no argument. Everything else is named in build_unit,
+    # where its knob lives.
+    PLAIN_UNITS = %i[hedd_triode hedd_pentode hedd_tape gml_matte neve_80
+                     api_console tape_machine mono_bass la2a fet1176
+                     fairchild670 pultec_air pultec_low pultec_low_dub
+                     liquid_wobble liquid_flow liquid_surface liquid_submerge
+                     dub_phaser spring_reverb dub_darken console_sum
+                     space_echo].freeze
+
+    def build_unit(unit, bpm:, missing:)
+      return send(unit) if PLAIN_UNITS.include?(unit)
+
+      case unit
+      when :stc8 then stc8(bpm: bpm)
+      when :delay_throw then delay_throw(bpm: bpm)
+      when :freq_shift then freq_shift(hz: ENV.fetch("FREQ_SHIFT_HZ", "12").to_f)
+      when :phase_rotate then phase_rotate(shift: ENV.fetch("PHASE_ROTATE", "0.35").to_f)
+      # How many instances, as an operator knob, because the whole point of the
+      # measurement above is that the count is the character control. Clamped in
+      # console_stack; the drives past four were never measured and inventing
+      # them here would be exactly the kind of unmeasured number this file
+      # refuses to carry.
+      when :console_stack then console_stack(instances: ENV.fetch("CONSOLE_STACK", "3").to_i)
+      else
+        missing&.call(unit)
+        nil
+      end
     end
 
   end

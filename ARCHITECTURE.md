@@ -3,7 +3,7 @@
 One constitution governs five trees. [MASTER/constitution.yml](MASTER/constitution.yml)
 holds absolute authority; each tree's OPERATOR.md states its local contracts; the
 TODO ledgers own open items; the COUNCIL_LOGS directories own critique history.
-File counts below were measured at commit 6ecd788 with
+File counts below were measured at commit 2aba6a1e with
 `git ls-files <tree> | wc -l`; re-run that command before trusting them.
 
 ## MASTER — 282 files
@@ -41,7 +41,7 @@ The infrastructure mirror: NSD zones, relayd and httpd configs, pf policy, rc.d
 services, crontab and health scripts under `mirror/`. Deployed to the production
 host only through the tracked pipeline with an exact-revision attestation.
 
-## STUDIO — 241 files
+## STUDIO — 257 files
 
 Creative work: `dilla` (beat production, audio in manifests not git),
 `postpro` (post-processing), `repligen` (generation lanes), `selfie` (portrait

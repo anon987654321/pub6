@@ -506,42 +506,50 @@ module Dilla
     action = args.shift or abort "sample: action crop|loop|demux"
     spec = { "action" => action }
     case action
-    when "crop"
-      spec["input"] = args.shift or abort "sample crop: input WAV"
-      spec["output"] = args.shift or abort "sample crop: output WAV"
-      spec["start"] = args.shift or abort "sample crop: start seconds"
-      spec["length"] = args.shift
-    when "loop"
-      spec["input"] = args.shift or abort "sample loop: input WAV"
-      spec["output"] = args.shift or abort "sample loop: output WAV"
-      until args.empty?
-        flag = args.shift
-        case flag
-        when "--bars" then spec["bars"] = args.shift or abort "sample loop: --bars needs a value"
-        when "--bpm" then spec["bpm"] = args.shift or abort "sample loop: --bpm needs a value"
-        when "--crossfade-ms" then spec["crossfade_ms"] = args.shift or abort "sample loop: --crossfade-ms needs a value"
-        else abort "sample loop: unknown argument #{flag.inspect}"
-        end
-      end
-    when "demux"
-      spec["input"] = args.shift or abort "sample demux: input audio"
-      spec["output"] = args.shift or abort "sample demux: output directory"
-      until args.empty?
-        flag = args.shift
-        case flag
-        when "--stems" then spec["two_stems"] = args.shift or abort "sample demux: --stems needs a value"
-        when "--model" then spec["model"] = args.shift or abort "sample demux: --model needs a value"
-        when "--shifts" then spec["shifts"] = args.shift.to_i
-        when "--overlap" then spec["overlap"] = args.shift.to_f
-        when "--float32" then spec["float32"] = true
-        else abort "sample demux: unknown argument #{flag.inspect}"
-        end
-      end
-    else
-      abort "sample: unknown action #{action.inspect}"
+    when "crop" then sample_crop_spec(spec, args)
+    when "loop" then sample_loop_spec(spec, args)
+    when "demux" then sample_demux_spec(spec, args)
+    else abort "sample: unknown action #{action.inspect}"
     end
     opts.extra["sample"] = spec
     args.clear
+  end
+
+  def sample_crop_spec(spec, args)
+    spec["input"] = args.shift or abort "sample crop: input WAV"
+    spec["output"] = args.shift or abort "sample crop: output WAV"
+    spec["start"] = args.shift or abort "sample crop: start seconds"
+    spec["length"] = args.shift
+  end
+
+  def sample_loop_spec(spec, args)
+    spec["input"] = args.shift or abort "sample loop: input WAV"
+    spec["output"] = args.shift or abort "sample loop: output WAV"
+    until args.empty?
+      flag = args.shift
+      case flag
+      when "--bars" then spec["bars"] = args.shift or abort "sample loop: --bars needs a value"
+      when "--bpm" then spec["bpm"] = args.shift or abort "sample loop: --bpm needs a value"
+      when "--crossfade-ms" then spec["crossfade_ms"] = args.shift or abort "sample loop: --crossfade-ms needs a value"
+      else abort "sample loop: unknown argument #{flag.inspect}"
+      end
+    end
+  end
+
+  def sample_demux_spec(spec, args)
+    spec["input"] = args.shift or abort "sample demux: input audio"
+    spec["output"] = args.shift or abort "sample demux: output directory"
+    until args.empty?
+      flag = args.shift
+      case flag
+      when "--stems" then spec["two_stems"] = args.shift or abort "sample demux: --stems needs a value"
+      when "--model" then spec["model"] = args.shift or abort "sample demux: --model needs a value"
+      when "--shifts" then spec["shifts"] = args.shift.to_i
+      when "--overlap" then spec["overlap"] = args.shift.to_f
+      when "--float32" then spec["float32"] = true
+      else abort "sample demux: unknown argument #{flag.inspect}"
+      end
+    end
   end
 
   def apply_fx_selftest(opts, args)
@@ -682,7 +690,7 @@ module Dilla
   end
 
   def help_text
-    "#{help_text_usage}#{help_text_take_commands}"
+    "#{help_text_usage}#{help_text_take_commands}#{help_text_sample_flip}"
   end
 
   def help_text_usage
@@ -729,6 +737,11 @@ module Dilla
       ruby dilla.rb sample loop IN.wav OUT.wav --bars N --bpm X [--crossfade-ms MS]
       ruby dilla.rb sample demux IN.wav OUT_DIR [--stems vocals] [--model htdemucs]
                                                  [--shifts N] [--overlap X] [--float32]
+    TEXT
+  end
+
+  def help_text_sample_flip
+    <<~TEXT
         ruby dilla.rb audition ID --out PATH    render the first four bars at a reference level
         ruby dilla.rb mirror                    write the shared scores into dilla.html
         ruby dilla.rb demo-each                  catalogue, one mp3 per track
@@ -758,19 +771,14 @@ module Dilla
     when :audit then puts JSON.pretty_generate(audit_render(opts.source, overwrite: opts.overwrite))
     when :compare then puts JSON.pretty_generate(compare_takes(opts.extra.fetch("paths")))
     when :battle then puts JSON.pretty_generate(compare_engine_audio(opts.extra.fetch("paths")))
-    when :review
-      puts JSON.pretty_generate(record_listening_review(opts.source, decision: opts.extra["decision"], sha256: opts.extra["sha256"]))
-    when :reproduce
-      puts JSON.pretty_generate(reproduce_render(opts.source, out: opts.out, overwrite: opts.overwrite))
+    when :review then review_command(opts)
+    when :reproduce then reproduce_command(opts)
     when :list then print_list
     when :mirror then mirror_page
     when :fx then puts JSON.pretty_generate(apply_fx(opts))
     when :measure then puts JSON.pretty_generate(measure_paths(opts))
     when :sample then puts JSON.pretty_generate(apply_sample(opts))
-    when :fx_selftest
-      ok = Dilla::VerifyFx.verify!(colour: false)
-      puts ok ? "fx self-test: ok" : "fx self-test: FAILED"
-      abort "fx self-test failed" unless ok
+    when :fx_selftest then fx_selftest_command
     when :reference then reference(opts)
     when :audition then render_audition(opts)
     when :concrete then render_concrete(opts)
@@ -780,6 +788,21 @@ module Dilla
     when :showcase then render_showcase(opts)
     else render(opts)
     end
+  end
+
+  def review_command(opts)
+    puts JSON.pretty_generate(record_listening_review(opts.source, decision: opts.extra["decision"],
+                                                     sha256: opts.extra["sha256"]))
+  end
+
+  def reproduce_command(opts)
+    puts JSON.pretty_generate(reproduce_render(opts.source, out: opts.out, overwrite: opts.overwrite))
+  end
+
+  def fx_selftest_command
+    ok = Dilla::VerifyFx.verify!(colour: false)
+    puts ok ? "fx self-test: ok" : "fx self-test: FAILED"
+    abort "fx self-test failed" unless ok
   end
 
   # The API actions MASTER reaches over the subprocess boundary. `args` mirrors
@@ -1808,6 +1831,12 @@ module Dilla
       grid = techno_grid
       profile = Dilla.melody_profile(@progress["melody_profile"] || "dilla")
       keys_midi = grid[:keys].map { |notes| notes&.map { |name| note_midi(name) } }
+      techno_grid_events(out, grid, bar_count)
+      techno_profile_events(out, profile, keys_midi, grid, bar_count) if profile
+      out
+    end
+
+    def techno_grid_events(out, grid, bar_count)
       previous = nil
       (bar_count * 16).times do |tick|
         time = tick * @groove.sixteenth_s
@@ -1825,22 +1854,22 @@ module Dilla
         pads = grid[:pads][tick % grid[:pads].length]
         out[:chord] << Event.new(time, @groove.sixteenth_s * pads[1] * 0.97, :chord, pads[0].map { |name| note_midi(name) }, 0.26, { "voice" => @progress.fetch("pad") }) if pads
       end
-      if profile
-        keys_length = [grid[:keys].length, 1].max
-        cycles = ((bar_count * 16).to_f / keys_length).ceil
-        out[:melody].concat(
-          Dilla::Melody.generate(
-            profile: profile,
-            keys_midi: keys_midi,
-            cycles: cycles,
-            step_s: @groove.sixteenth_s,
-            rng: @rng
-          ).map do |note|
-            Event.new(note[:start], note[:dur], :melody, note[:midi], note[:vel], note[:meta])
-          end
-        )
-      end
-      out
+    end
+
+    def techno_profile_events(out, profile, keys_midi, grid, bar_count)
+      keys_length = [grid[:keys].length, 1].max
+      cycles = ((bar_count * 16).to_f / keys_length).ceil
+      out[:melody].concat(
+        Dilla::Melody.generate(
+          profile: profile,
+          keys_midi: keys_midi,
+          cycles: cycles,
+          step_s: @groove.sixteenth_s,
+          rng: @rng
+        ).map do |note|
+          Event.new(note[:start], note[:dur], :melody, note[:midi], note[:vel], note[:meta])
+        end
+      )
     end
 
     def techno_grid
@@ -3075,13 +3104,13 @@ module Dilla
       return [] if slices.empty? || chord_tones.empty?
 
       rng = Random.new(seed)
-      flip_rng = Random.new(seed ^ 0x7e7e)
-      vocal_rng = Random.new(seed ^ 0x3131)
       vocals = slices.select { |s| s[:vocal] }
       instruments = slices.reject { |s| s[:vocal] }
       instruments = slices if instruments.empty?
       motif = build_motif(rng)
       variant = build_motif(rng)
+      context = { chord_tones: chord_tones, vocals: vocals, instruments: instruments,
+                  rng: rng, flip_rng: Random.new(seed ^ 0x7e7e), vocal_rng: Random.new(seed ^ 0x3131) }
       events = []
       previous = nil
 
@@ -3090,26 +3119,34 @@ module Dilla
 
         phrase = ((repetition % 4) == 3) ? variant : motif
         phrase.each do |note|
-          bar = bar0 + note[:bar]
-          next if bar >= bars
+          event = arrange_note(note, bar0, bars, context, previous)
+          next unless event
 
-          tones = chord_tones[bar % chord_tones.length]
-          next if tones.nil? || tones.empty?
-
-          want_vocal = vocals.any? && [0, 8].include?(note[:step]) && vocal_rng.rand < VOCAL_CHANCE
-          pool = want_vocal ? vocals : instruments
-          target = tones[note[:degree] % tones.length]
-          pick = best_slice(pool, target, previous, rng)
-          pick ||= best_slice(instruments, target, previous, rng) if want_vocal
-          next unless pick
-
-          reverse = note[:step] >= 10 && flip_rng.rand < REVERSE_CHANCE
-          events << { bar:, step: note[:step], slice: pick[:slice], reverse:,
-                      vocal: pick[:slice][:vocal], shift: pick[:shift], gain: note[:accent], degree: note[:degree] }
-          previous = pick[:slice][:index]
+          events << event
+          previous = event[:slice][:index]
         end
       end
       events
+    end
+
+    def arrange_note(note, bar0, bars, context, previous)
+      bar = bar0 + note[:bar]
+      return nil if bar >= bars
+
+      tones = context[:chord_tones][bar % context[:chord_tones].length]
+      return nil if tones.nil? || tones.empty?
+
+      want_vocal = context[:vocals].any? && [0, 8].include?(note[:step]) &&
+                   context[:vocal_rng].rand < VOCAL_CHANCE
+      pool = want_vocal ? context[:vocals] : context[:instruments]
+      target = tones[note[:degree] % tones.length]
+      pick = best_slice(pool, target, previous, context[:rng])
+      pick ||= best_slice(context[:instruments], target, previous, context[:rng]) if want_vocal
+      return nil unless pick
+
+      reverse = note[:step] >= 10 && context[:flip_rng].rand < REVERSE_CHANCE
+      { bar: bar, step: note[:step], slice: pick[:slice], reverse: reverse,
+        vocal: pick[:slice][:vocal], shift: pick[:shift], gain: note[:accent], degree: note[:degree] }
     end
 
     def plan_phrases(slices, chord_tones, bars:, seed:)
@@ -4778,37 +4815,46 @@ module Dilla
       return nil
     end
 
-    vol = (opts.sample_vol || ENV["SAMPLE_LOOP_VOL"] || SampleFlip::DEFAULT_VOL).to_f.clamp(0.0, 1.5)
-    weight = (opts.sample_weight || ENV["SAMPLE_LOOP_WEIGHT"] || SampleFlip::DEFAULT_WEIGHT).to_f.clamp(0.0, 1.0)
-    slices = (opts.sample_slices || SampleFlip::DEFAULT_SLICES).to_i.clamp(2, 16)
-
+    vol, weight, slices = sample_flip_levels(opts)
     samples = SampleFlip.decode(File.expand_path(source))
     return nil if samples.nil? || samples.length < SAMPLE_RATE
 
     slice_data = SampleFlip.slices_for(samples, slices)
     crusher = DrumKit.new(catalogue.fetch("kits").fetch(plan[:kit]), rng: Random.new(rng.seed ^ 0x51A7))
-    if opts.sample_motif && slices >= 4
-      chord_slots = sample_chord_slots(plan)
-      events = SampleFlip.plan_phrases(slice_data, chord_slots, bars: plan[:bars], seed: rng.seed)
-      if events.empty?
-        chop_plan = SampleFlip.plan_chops(slice_data, chord_slots)
-        mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
-        mixer.set_gain(:sample, weight)
-        { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
-          picked: chop_plan.map { |c| c[:index] }, motif: false }
+    result =
+      if opts.sample_motif && slices >= 4
+        sample_flip_motif!(mixer, samples, slice_data, groove, plan, crusher, vol, weight, rng)
       else
-        mix_sample_phrases!(mixer, samples, slice_data, events, groove, plan, crusher, vol, weight)
-        mixer.set_gain(:sample, weight)
-        { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
-          picked: events.map { |e| e[:slice_index] }, motif: true, events: events.length }
+        sample_flip_chops!(mixer, samples, slice_data, groove, plan, crusher, vol, weight)
       end
-    else
-      chop_plan = SampleFlip.plan_chops(slice_data, sample_chord_slots(plan))
+    mixer.set_gain(:sample, weight)
+    { source: File.expand_path(source), slices: slices, vol: vol, weight: weight }.merge(result)
+  end
+
+  def sample_flip_levels(opts)
+    vol = (opts.sample_vol || ENV["SAMPLE_LOOP_VOL"] || SampleFlip::DEFAULT_VOL).to_f.clamp(0.0, 1.5)
+    weight = (opts.sample_weight || ENV["SAMPLE_LOOP_WEIGHT"] || SampleFlip::DEFAULT_WEIGHT).to_f.clamp(0.0, 1.0)
+    slices = (opts.sample_slices || SampleFlip::DEFAULT_SLICES).to_i.clamp(2, 16)
+    [vol, weight, slices]
+  end
+
+  def sample_flip_motif!(mixer, samples, slice_data, groove, plan, crusher, vol, weight, rng)
+    chord_slots = sample_chord_slots(plan)
+    events = SampleFlip.plan_phrases(slice_data, chord_slots, bars: plan[:bars], seed: rng.seed)
+    if events.empty?
+      chop_plan = SampleFlip.plan_chops(slice_data, chord_slots)
       mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
-      mixer.set_gain(:sample, weight)
-      { source: File.expand_path(source), slices: slices, vol: vol, weight: weight,
-        picked: chop_plan.map { |c| c[:index] }, motif: false }
+      { picked: chop_plan.map { |c| c[:index] }, motif: false }
+    else
+      mix_sample_phrases!(mixer, samples, slice_data, events, groove, plan, crusher, vol, weight)
+      { picked: events.map { |e| e[:slice_index] }, motif: true, events: events.length }
     end
+  end
+
+  def sample_flip_chops!(mixer, samples, slice_data, groove, plan, crusher, vol, weight)
+    chop_plan = SampleFlip.plan_chops(slice_data, sample_chord_slots(plan))
+    mix_sample_chops!(mixer, samples, slice_data, chop_plan, groove, plan, crusher, vol, weight)
+    { picked: chop_plan.map { |c| c[:index] }, motif: false }
   end
 
   def sample_chord_slots(plan)

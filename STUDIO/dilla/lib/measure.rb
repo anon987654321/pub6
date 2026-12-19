@@ -258,7 +258,9 @@ module Dilla
 
     def band(path, lo, hi) = measure(path, "highpass=f=#{lo},lowpass=f=#{hi},volumedetect")
 
-    def checks
+    def checks = bus_checks + space_checks
+
+    def bus_checks
       [
         Check.new(name: "bus saturation", signal: :sine,
                   filter: "volume=6,alimiter=limit=0.2:level_out=1,volume=0.25",
@@ -280,6 +282,11 @@ module Dilla
         Check.new(name: "loop delay", signal: :sine,
                   filter: "aecho=0.8:0.32:489:0.28",
                   measure: ->(f) { measure(f, "volumedetect") }, expect: :any, min_delta: 0.3),
+      ]
+    end
+
+    def space_checks
+      [
         # vibrato works; this check did not.
         #
         # It was pinned as "known bad" on the conclusion that the filter was
@@ -431,38 +438,9 @@ module Dilla
     def verify!(dir = Dir.tmpdir, colour: true)
       src = {}
       begin
-        %i[sine sine_high noise wide hot_wide].each do |kind|
-          p = File.join(dir, "vfx_#{kind}.wav")
-          send(kind, p)
-          src[kind] = p
-        end
-
-        rows = checks.map do |c|
-          before = c.measure.call(src[c.signal])
-          out = File.join(dir, "vfx_out.wav")
-          ok_run = run("-i", src[c.signal], "-filter_complex", c.filter, "-ac", "2", out)
-          after = ok_run && File.file?(out) ? c.measure.call(out) : nil
-          FileUtils.rm_f(out)
-          delta = after ? (after - before) : nil
-          pass =
-            if delta.nil? then false
-            elsif c.expect == :up then delta >= c.min_delta
-            elsif c.expect == :down then delta <= -c.min_delta
-            else delta.abs >= c.min_delta
-            end
-          [c.name, before, after, delta, pass, c.expect, c.min_delta]
-        end
-
-        puts format("  %-16s %8s %8s %8s  %-8s %s", "stage", "before", "after", "delta", "expect", "")
-        rows.each do |name, before, after, delta, pass, expect, min_delta|
-          puts format("  %-16s %8.1f %8s %8s  %-8s %s",
-                      name, before, after ? format("%.1f", after) : "n/a",
-                      delta ? format("%+.1f", delta) : "n/a",
-                      "#{expect} #{min_delta}", pass ? "ok" : "FAILED — stage is transparent")
-        end
-        failed = rows.count { |r| !r[4] }
-        puts
-        puts failed.zero? ? "  all #{rows.size} stages verified" : "  #{failed} of #{rows.size} FAILED"
+        render_sources(dir, src)
+        rows = run_checks(dir, src)
+        failed = report_checks(rows)
 
         # The colour pass is optional: it needs dilla.rb's registry, which a
         # standalone run does not have. Patch-chain scanning is likewise an
@@ -472,6 +450,50 @@ module Dilla
       ensure
         src.each_value { |p| FileUtils.rm_f(p) }
       end
+    end
+
+    def render_sources(dir, src)
+      %i[sine sine_high noise wide hot_wide].each do |kind|
+        p = File.join(dir, "vfx_#{kind}.wav")
+        send(kind, p)
+        src[kind] = p
+      end
+    end
+
+    def run_checks(dir, src)
+      checks.map do |c|
+        before = c.measure.call(src[c.signal])
+        out = File.join(dir, "vfx_out.wav")
+        ok_run = run("-i", src[c.signal], "-filter_complex", c.filter, "-ac", "2", out)
+        after = ok_run && File.file?(out) ? c.measure.call(out) : nil
+        FileUtils.rm_f(out)
+        delta = after ? (after - before) : nil
+        [c.name, before, after, delta, check_passed?(c, delta), c.expect, c.min_delta]
+      end
+    end
+
+    def check_passed?(check, delta)
+      return false if delta.nil?
+
+      case check.expect
+      when :up then delta >= check.min_delta
+      when :down then delta <= -check.min_delta
+      else delta.abs >= check.min_delta
+      end
+    end
+
+    def report_checks(rows)
+      puts format("  %-16s %8s %8s %8s  %-8s %s", "stage", "before", "after", "delta", "expect", "")
+      rows.each do |name, before, after, delta, pass, expect, min_delta|
+        puts format("  %-16s %8.1f %8s %8s  %-8s %s",
+                    name, before, after ? format("%.1f", after) : "n/a",
+                    delta ? format("%+.1f", delta) : "n/a",
+                    "#{expect} #{min_delta}", pass ? "ok" : "FAILED — stage is transparent")
+      end
+      failed = rows.count { |r| !r[4] }
+      puts
+      puts failed.zero? ? "  all #{rows.size} stages verified" : "  #{failed} of #{rows.size} FAILED"
+      failed
     end
   end
 end

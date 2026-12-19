@@ -77,7 +77,7 @@ module Deploy
       ].freeze,
       "/etc/doas.conf" => %w[
         a326efbd013a2b1da4604e628efb54970a238075c998b054fbf554e3a5e74f70
-        63023992c4374cd80cb9b044a8ca25f530085271266493d63fcf1cdf54feaada
+        5dd6ed938f7df507a9287c07dffb162ac1c7a8dfb20a5b6fbc57eea05f3c7899
       ].freeze
     }.freeze
 
@@ -96,11 +96,11 @@ module Deploy
       ].freeze,
       "/etc/rc.d/amber" => %w[
         ea13db2460b3894f826efd3a3ed62ff194cada359604529a23c7fb0f472e3d3e
-        c94777736f4308cde2a6f4b96a6d552568e831911d4c4b906eb561874ebc0c09
+        04c1f47f6848b45340b9b4a34e55a6f9b7076b13ec17aa29fd2df86f79e71453
       ].freeze,
       "/etc/rc.d/amber_jobs" => %w[
         8151b2c435078df425ebc8652361800acecfa416a0f32381b8488f0bef2bf330
-        150b7371686f56ea52782fabf45e2019f2f4cc2ebd9d64320fc6dcef0f684a15
+        2c00a5ddbb890798090bb56af663d4dc80bf764ec564f44a12433ab68d08a9a3
       ].freeze,
       "/etc/rc.d/brgen" => %w[
         de374f108df2dd10f4dc699c473531a2c071b8fe562daa3623cec170ee4d25e6
@@ -108,15 +108,15 @@ module Deploy
       ].freeze,
       "/etc/rc.d/brgen_jobs" => %w[
         34923979ba321b72ba316834d0bbdde853dbe65a9a90748f5f74883f5650c375
-        2380d70df112401e1d7d5187824d2a703b994c94e20de57b7f378d2d6f6b58c6
+        a36a5c970c228a50b11f03d8ef7145514aee5bb41d502741c1fc5ae9a19d90dc
       ].freeze,
       "/etc/rc.d/bsdports" => %w[
         0f740c4e5c9384d99581dcccd9b8247183d9b2ebf1e31535b55de0317c87ea44
-        757f9d5c1f24a68e79fa7e3c07bcbc33f0d9f3934b946e5ea33ea3a796dee8bd
+        f9b963f6db35c96e89fdf8a3875c339ae89135a932470b5138a63ff031d37297
       ].freeze,
       "/etc/rc.d/bsdports_jobs" => %w[
         6380e81144e99f01f3c9ddccc2c2506f95487be6bdad4e4a2da3d495608600c8
-        c1c8dbdf4ebd81c6d602b143bdaa4fafca87d961546bc9eebb8885ac42ae598d
+        3a136ea8f4942c7c9a72d7661f8e7f7cab1bbc13855246d9959e84c773757838
       ].freeze
     }.freeze
 

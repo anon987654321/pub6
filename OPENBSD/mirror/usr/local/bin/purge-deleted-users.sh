@@ -11,6 +11,7 @@
 # This entry runs purge_deleted_users.rb directly, load-gated, no Solid Queue
 # scheduler required. Crontab slot 03:55, tag purge-deleted-users.
 
+# scan: intentional - STRICT_SHELL: the wrapper captures the runner's exit status (status=$?) and greps its output to drive the explicit failure report; strict mode would abort at the first non-zero capture and skip the logger alert.
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 export PATH
 
@@ -59,10 +60,6 @@ if ! wait_for_quiet; then
   exit 0
 fi
 
-# scan: intentional - STRICT_SHELL: this wrapper captures the runner's exit
-# status (status=$?) and greps its output to drive the explicit failure report
-# below; strict mode would abort at the first non-zero capture and skip the
-# logger alert.
 out=$(su -m amber -c "cd /home/amber/app && set -a && . /etc/amber.env && set +a && HOME=/home/amber RAILS_ENV=production $RUBY bin/rails runner /usr/local/bin/purge_deleted_users.rb" 2>&1)
 status=$?
 
