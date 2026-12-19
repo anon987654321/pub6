@@ -45,9 +45,10 @@ module Master
       @history = []
     end
 
-    def run(task, scope:, visual_scope: [], detector_laws: {}, control: nil)
+    def run(task, scope:, visual_scope: [], detector_laws: {}, control: nil, refine: true)
       raise ArgumentError, "turn cancellation requires a read-only agent" if control && !@read_only
 
+      @refine = refine && !@read_only
       history_size = @history.size
       @turn_control = control
       first_receipt = begin_turn(visual_scope, detector_laws)
@@ -77,6 +78,7 @@ module Master
     end
 
     def run_steps(scope, first_receipt, review_requested, failures, observations)
+      reviewed_states = {}
       @max_steps.times do
         return cancelled_turn if @turn_control&.cancelled?
 
@@ -91,6 +93,16 @@ module Master
         evidence = @ledger.since(first_receipt)
         requested = request_integration_review(reply, evidence, review_requested, first_receipt)
         if requested
+          if @refine
+            state = evidence.latest_writes.sort_by(&:target).map { |write| [write.target, write.after] }
+            if reviewed_states.key?(state)
+              reason = "MEASURED_REFINEMENT: repeated source state; stop oscillation"
+              @ledger.record(tool: "agent_stop", target: scope, ok: false, output: reason)
+              return Verdict.result("INCONCLUSIVE", reason)
+            end
+            reviewed_states[state] = true
+          end
+          @history << { role: :user, text: review_prompt(evidence) }
           review_requested = requested
           next
         end
@@ -177,10 +189,9 @@ module Master
       return unless last && Verdict.claimed_status(reply[:text]) == "PASS" && Verdict.evidence_gaps(reply[:text]).empty?
 
       @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
-      return if @ledger.since(first_receipt).integration_gap.nil?
+      return if !@refine && @ledger.since(first_receipt).integration_gap.nil?
       return if requested == last.id
 
-      @history << { role: :user, text: review_prompt(evidence) }
       last.id
     end
 
@@ -188,9 +199,17 @@ module Master
       changes = evidence.writes.map { |r| "#{r.target}: #{r.output}" }.join("\n")
       "Observed writes (size signals only):\n#{changes}\n" \
         "Apply SEAMLESS_INTEGRATION and MINIMUM_EXPRESSION to the final work, original task and surrounding code. " \
-        "State what breaks without each material addition; compare subtraction and record skipped checks. Fix remaining issues; " \
+        "#{refinement_prompt}State what breaks without each material addition; compare subtraction and record skipped checks. Fix remaining issues; " \
         "otherwise include one concrete integration: line naming the owner, subtraction or justified growth, " \
         "and give the final status. This is your contextual review, not independent proof."
+    end
+
+    def refinement_prompt
+      return "" unless @refine
+
+      "MEASURED_REFINEMENT: compare the baseline with the current revision using the same checks. " \
+        "Inspect remaining defects and regressions, refine only for a supported gain, and verify the last write. " \
+        "If nothing improves, finish unchanged and report the evidence; if material proof is missing, report the gap. "
     end
 
     def available_tools

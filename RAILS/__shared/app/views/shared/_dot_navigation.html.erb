@@ -1,0 +1,10 @@
+<%# locals: (label:, toggle_label:) %>
+<nav id="app-tab-bar" class="dot_nav" aria-label="<%= label %>" data-controller="dot-navigation">
+  <button class="dot_nav_trigger" type="button" data-dot-trigger hidden
+          aria-label="<%= toggle_label %>" aria-expanded="false" aria-controls="dot-destinations">
+    <span aria-hidden="true"></span>
+  </button>
+  <div class="dot_nav_links" id="dot-destinations" data-dot-links>
+    <%= yield %>
+  </div>
+</nav>

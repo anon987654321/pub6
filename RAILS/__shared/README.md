@@ -292,3 +292,5 @@ Brgen's vote, comment and repost counters are emitted by their own commits. A po
 `shared/feed_card` remains the generic entity-card primitive for communities, channels, shows, matches, orders and other vertical records. It is not a second implementation of the social-post card. Marketplace listings, dating profiles, live video, maps, takeaway restaurants, ports and order flows keep their own content hierarchy and primary interaction.
 
 Future post capabilities should extend the existing shared card through explicit data/slots and narrowly scoped stream targets. Prefer one event with independently replaceable facts to a full-card redraw; prefer a server-rendered reader-specific control replacement to optimistic state that can lie after a failed request. Keep the feed useful without JavaScript, respect reduced motion, preserve stable IDs, and test both the markup contract and the stream destinations.
+
+The dot navigation owns the flat expanding menu for Amber, Brgen and MASTER. Rails uses the shared partial and Stimulus adapter; MASTER loads the same CSS and JavaScript. The menu shows text links without JavaScript. Each label has 20px padding at both ends.

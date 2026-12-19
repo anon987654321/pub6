@@ -3,6 +3,7 @@ en:
     resume: Draft restored
     discard: Discard draft
   playlist:
+    studio: Studio
     name: Playlist
     page_title: Playlist · brgen
     kicker: Discover and share

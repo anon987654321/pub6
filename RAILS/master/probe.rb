@@ -62,7 +62,7 @@ module FaceProbe
 
   def verify_page_assets(session, host, page, preview)
     source = File.read(File.join(WEB, "index.html"), encoding: "UTF-8")
-    source = source.sub("<style>", "<style>\n#{Master::Web.tokens_block}")
+    source = source.sub("<style>", "<style>\n#{Master::Web.face_styles}")
     expected = {
       "/" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'),
       "/preview" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
@@ -80,6 +80,7 @@ module FaceProbe
     %w[particles.js speech.js manifest.webmanifest icon.svg].each do |name|
       verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
     end
+    verify_asset(session.get("/dot_navigation.js", "Host" => host), File.binread(Master::Web::DOT_SCRIPT), "/dot_navigation.js")
     font_path = "/fonts/#{Master::Web::FONT_NAME}"
     font = session.get(font_path, "Host" => host)
     verify_asset(font, File.binread(Master::Web::FONT), font_path)
@@ -90,7 +91,7 @@ module FaceProbe
     worker = session.get("/worker.js", "Host" => host)
     template = File.binread(File.join(WEB, "worker.js"))
     digest = Digest::SHA256.new.update(offline.body.b)
-    ["particles.js", "speech.js", Master::Web::FONT, "manifest.webmanifest", "icon.svg"].each do |name|
+    ["particles.js", "speech.js", Master::Web::DOT_SCRIPT, Master::Web::FONT, "manifest.webmanifest", "icon.svg"].each do |name|
       digest.update(File.binread(File.expand_path(name, WEB)))
     end
     verify_asset(worker, template.sub("__MASTER_ASSET_VERSION__", digest.update(template).hexdigest), "/worker.js")

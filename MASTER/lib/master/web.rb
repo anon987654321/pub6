@@ -30,6 +30,8 @@ module Master
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
     SPEECH = File.join(FACE_ROOT, "speech.js")
+    DOT_SCRIPT = File.join(File.dirname(FACE_ROOT), "__shared", "frontend", "dot_navigation.js")
+    DOT_STYLE = File.join(File.dirname(FACE_ROOT), "__shared", "app", "assets", "stylesheets", "dot_navigation.css")
     FONT_NAME = "JetBrainsMonoNerdFont-Regular.woff2"
     FONT = File.join(File.dirname(FACE_ROOT), "__shared", "public", "fonts", FONT_NAME)
 
@@ -203,6 +205,8 @@ module Master
 
     # The face keeps no palette of its own. The engine's token block is inlined
     # ahead of the face's rules, so one file owns the colours both faces draw.
+    def self.face_styles(tokens: TOKENS, dot: DOT_STYLE) = tokens_block(tokens) + File.read(dot, encoding: "UTF-8")
+
     def self.tokens_block(path = TOKENS)
       # The light-mode block is a preference for readers of the engine's pages.
       # This face is dark by declaration, so it takes the dark palette and the
@@ -215,13 +219,13 @@ module Master
     end
 
     def load_assets(env)
-      source = File.read(FACE, encoding: "UTF-8").sub("<style>", "<style>\n#{self.class.tokens_block}")
+      source = File.read(FACE, encoding: "UTF-8").sub("<style>", "<style>\n#{self.class.face_styles}")
       @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
       @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
       @offline = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="offline"')
       @embed_origins = @public ? self.class.embed_origins(env) : []
       @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
-                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
+                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8"), "/dot_navigation.js" => File.read(DOT_SCRIPT, encoding: "UTF-8") }.freeze
       @font = File.binread(FONT).freeze
       load_pwa_assets
     end
@@ -247,7 +251,7 @@ module Master
       when ["GET", "/preview"], ["HEAD", "/preview"] then serve_preview(response)
       when ["GET", "/offline"], ["HEAD", "/offline"] then serve_offline(response)
       when ["GET", "/manifest.webmanifest"], ["HEAD", "/manifest.webmanifest"], ["GET", "/icon.svg"], ["HEAD", "/icon.svg"], ["GET", "/worker.js"], ["HEAD", "/worker.js"] then serve_pwa_asset(request, response)
-      when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"] then serve_script(request, response)
+      when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"], ["GET", "/dot_navigation.js"], ["HEAD", "/dot_navigation.js"] then serve_script(request, response)
       when ["GET", "/fonts/#{FONT_NAME}"], ["HEAD", "/fonts/#{FONT_NAME}"] then serve_font(request, response)
       when ["GET", "/up"], ["HEAD", "/up"] then serve_health(response)
       when ["POST", "/session"] then connect_session(request, response)

@@ -65,7 +65,7 @@
   #open-master, #info-panel a { color: inherit; min-height: 44px; display: grid; align-items: center; }
   .panel { width: 100%; max-height: 46svh; overflow: auto; padding: 12px; background: var(--bg); border: 1px solid var(--border); }
   .panel p { margin: 0; }
-  #info, #settings { color: var(--text-secondary); justify-items: start; padding-inline: 0; }
+  #info, #settings { color: inherit; justify-items: center; padding-inline: 20px; }
   #settings-panel { display: grid; gap: 4px; }
   #settings-panel button { justify-items: start; text-align: left; }
   #settings-panel button:has(svg) { grid-template-columns: 22px 1fr; gap: 12px; }
@@ -104,9 +104,12 @@
     <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="Type a message" autocomplete="off" spellcheck="false" enterkeyhint="enter"></textarea><button id="send" type="submit" aria-label="Run command" disabled>Send</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden>Stop</button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
-  <nav aria-label="MASTER controls">
-    <button id="settings" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
-    <button id="info" type="button" aria-expanded="false" aria-controls="info-panel">About</button>
+  <nav class="dot_nav dot_nav_inline" aria-label="MASTER controls" data-dot-standalone>
+    <button class="dot_nav_trigger" type="button" data-dot-trigger hidden aria-label="Show menu" aria-expanded="false" aria-controls="dot-destinations"><span aria-hidden="true"></span></button>
+    <div class="dot_nav_links" id="dot-destinations" data-dot-links>
+      <button id="settings" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+      <button id="info" type="button" aria-expanded="false" aria-controls="info-panel">About</button>
+    </div>
   </nav>
   <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. Intelligence with discipline. Type a question or /help. The public face is read-only; repairs run in the native terminal. Microphone, camera and speech are optional and local.</p><p><a href="/about">About MASTER</a></p></section>
   <section class="panel" id="settings-panel" aria-label="Settings" hidden>
@@ -123,6 +126,7 @@
 </footer>
 <script src="particles.js"></script>
 <script src="speech.js"></script>
+<script type="module" src="dot_navigation.js"></script>
 <script>
 "use strict";
 

@@ -28,6 +28,8 @@ module Deploy
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt
       RAILS/__shared/public/styles/tokens.css
+      RAILS/__shared/frontend/dot_navigation.js
+      RAILS/__shared/app/assets/stylesheets/dot_navigation.css
     ].freeze
     SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
 

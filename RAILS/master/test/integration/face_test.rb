@@ -28,16 +28,17 @@ class FaceTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     expected = File.read(Rails.root.join("index.html")).sub(
-      "<style>", "<style>\n#{Master::Web.tokens_block}").sub(
+      "<style>", "<style>\n#{Master::Web.face_styles}").sub(
       'name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
     assert_equal expected.b, response.body.b
     assert_includes response.headers.fetch("content-security-policy"), "frame-ancestors 'none'"
     refute_includes response.body, @token
 
-    %w[particles.js speech.js].each do |name|
+    { "particles.js" => Master::Web::PARTICLES, "speech.js" => Master::Web::SPEECH,
+      "dot_navigation.js" => Master::Web::DOT_SCRIPT }.each do |name, path|
       get "/#{name}"
       assert_response :success
-      assert_equal File.binread(Rails.root.join(name)), response.body.b
+      assert_equal File.binread(path), response.body.b
     end
   end
 

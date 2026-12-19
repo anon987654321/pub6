@@ -73,6 +73,9 @@ SHARED_MAIN:
 FOREIGN_WORK:
   types: [mechanical, semantic]
   criterion: "Check for a restorable snapshot of pre-existing uncommitted changes and an operator decision before they were committed or discarded."
+MEASURED_REFINEMENT:
+  types: [mechanical, semantic, perceptual]
+  criterion: Reproducible baseline and repeated checks on the final bytes; unchanged contextual review, rendered evidence for surfaces, and explicit blockers.
 DO_THE_WORK_NOW:
   types: [mechanical, semantic]
   criterion: "Compare authorized executable steps with completed receipts and explicit blockers."
@@ -381,7 +384,7 @@ INTERACTION_MODEL:
   criterion: "Exercise complete user flows, states and recovery; observe whether interactions match expectations."
 WAYFINDING:
   types: [mechanical, perceptual, human]
-  criterion: "Exercise navigation, orientation and return paths; inspect current-location cues."
+  criterion: "Exercise navigation, orientation and return paths; inspect current-location cues; for dot navigation, measure padding, target geometry, viewport clearance, visible states, timeout and input journeys."
 PATTERNS_IN_CONTEXT:
   types: [semantic, perceptual, human]
   criterion: "Compare established patterns against actual local needs, accessibility and task outcomes."

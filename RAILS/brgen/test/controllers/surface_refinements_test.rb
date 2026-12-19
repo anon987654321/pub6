@@ -60,8 +60,32 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select ".mobile_sheet_links a[href=?]", account_path
-    # scroll-chrome owns the bar and re-marks its current tab after each visit.
-    assert_select "[data-controller~=scroll-chrome] nav#app-tab-bar[data-scroll-chrome-target=bar]"
+    # The dot owns the menu and re-marks its current destination after each visit.
+    assert_select "nav#app-tab-bar[data-controller=dot-navigation]"
+  end
+
+  test "every city vertical renders the shared dot with a mounted destination" do
+    {
+      "brgen.no" => ["/", "/communities"],
+      "markedsplass.brgen.no" => ["/", "/cart"],
+      "takeaway.brgen.no" => ["/", "/orders"],
+      "playlist.brgen.no" => ["/", "/studio"],
+      "dating.brgen.no" => ["/", "/matches"],
+      "tv.brgen.no" => ["/", "/feed"],
+      "maps.brgen.no" => ["/", "/places"],
+      "messenger.brgen.no" => ["/", "/"]
+    }.each do |host, (path, destination)|
+      host! host
+      get path
+      assert_response :success
+      assert_select "nav.dot_nav[data-controller=dot-navigation]", 1
+      assert_select "nav.dot_nav a[href=?]", destination
+      assert_select "nav.dot_nav button[data-dot-trigger][aria-expanded=false]"
+    end
+    host! "markedsplass.brgen.no"
+    get "/food/"
+    assert_response :success
+    assert_select "nav.dot_nav a[href=?]", "/food/orders"
   end
 
   test "the onboarding dialog titles itself below the page heading, with decorative art" do

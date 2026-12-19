@@ -29,13 +29,18 @@ module Master
       "RAILS/bsdports" => "test/system/public_navigation_test.rb",
     }.freeze
     FACE_FILES = %w[RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js].freeze
+    FACE_INPUTS = (FACE_FILES + %w[
+      RAILS/__shared/frontend/dot_navigation.js RAILS/__shared/app/assets/stylesheets/dot_navigation.css
+      RAILS/__shared/public/styles/tokens.css
+      RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
+    ]).freeze
     SURFACE = /\.(?:html?|erb|haml|slim|css|scss|sass|svg|pdf|png|jpe?g|webp|wav|mp3|ogg|flac|mp4|webm)\z/i
 
     SERVED_SCRIPT = %r{(?:^|/)(?:assets/javascripts|frontend|public|static|js)/[^/]+\.m?js\z}i
 
     def self.targets(files, root: nil)
       files.select do |path|
-        SURFACE.match?(path) || FACE_FILES.include?(path) || rails_ui?(path) || served_script?(path, root)
+        SURFACE.match?(path) || FACE_INPUTS.include?(path) || rails_ui?(path) || served_script?(path, root)
       end
     end
 
@@ -139,7 +144,7 @@ module Master
     def review_pages(files)
       targets = self.class.targets(files, root: @root)
       pages = targets.grep(/\.html?\z/i)
-      pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
+      pages |= [FACE_FILES.first] if (targets & FACE_INPUTS).any?
       reviews = pages.to_h { |page| [page, review(page)] }
       targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
       RAILS_HOME_TESTS.each_key do |app|
@@ -295,7 +300,7 @@ module Master
     end
 
     def inputs(page)
-      files = page == FACE_FILES.first ? FACE_FILES : [page]
+      files = page == FACE_FILES.first ? FACE_INPUTS : [page]
       files.to_h do |path|
         full = File.expand_path(path, @root)
         raise ArgumentError, "render input escapes root" unless full.start_with?("#{@root}/")
@@ -475,6 +480,7 @@ module Master
     def capture_views(page, files)
       Dir.mktmpdir("master-view-") do |dir|
         files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
+        stage_face_preview(dir) if page == FACE_FILES.first && files.fetch(page).include?('src="dot_navigation.js"')
         VIEWPORTS.map do |width, height|
           review = capture_review(dir, page, width, height)
           next review unless document_page?(page)
@@ -484,6 +490,20 @@ module Master
           review.merge(typography: metrics)
         end
       end
+    end
+
+    # A file:// preview cannot fetch the HTTP module or root-relative font.
+    # Stage the same bytes inline; do not grant file access to the browser.
+    def stage_face_preview(dir)
+      require_relative "web"
+      path = File.join(dir, "index.html")
+      styles = Web.face_styles(tokens: File.join(dir, "tokens.css"), dot: File.join(dir, "dot_navigation.css"))
+      script = File.binread(File.join(dir, "dot_navigation.js"))
+      font = "JetBrainsMonoNerdFont-Regular.woff2"
+      html = File.binread(path).sub("<style>") { "<style>\n" + styles.b }
+        .sub('<script type="module" src="dot_navigation.js"></script>') { '<script type="module">' + script + '</script>' }
+        .sub("/fonts/" + font, font)
+      File.binwrite(path, html)
     end
 
     # Measure a passive copy. Never execute document scripts or log the text.

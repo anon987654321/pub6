@@ -238,7 +238,7 @@ class TestConstitution < Minitest::Test
     assert_empty errors
     Master::Constitution::ENTRY_PATHS.each do |path|
       text = File.read(File.join(root, path))
-      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE].each do |law|
+      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE MEASURED_REFINEMENT].each do |law|
         assert_includes text, law, path
       end
       assert_includes text, constitution.source_blob

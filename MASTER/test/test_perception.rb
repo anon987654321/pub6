@@ -17,7 +17,7 @@ class TestPerception < Minitest::Test
 
   def setup
     @dir = File.realpath(Dir.mktmpdir)
-    Master::Perception::FACE_FILES.each do |path|
+    Master::Perception::FACE_INPUTS.each do |path|
       file = File.join(@dir, path)
       FileUtils.mkdir_p(File.dirname(file))
       File.write(file, "fixture")
@@ -131,6 +131,21 @@ class TestPerception < Minitest::Test
     end
     assert @ledger.receipts.last.ok
     refute_empty @ledger.receipts.last.before
+  end
+
+  def test_face_preview_uses_owned_styles_module_and_font_without_network
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "index.html"), '<style></style><script type="module" src="dot_navigation.js"></script><style>@font-face{src:url("/fonts/JetBrainsMonoNerdFont-Regular.woff2")}</style>')
+      File.write(File.join(dir, "tokens.css"), ":root { --bg: #000; }")
+      File.write(File.join(dir, "dot_navigation.css"), ".dot_nav { color: white; }")
+      File.write(File.join(dir, "dot_navigation.js"), "export default class DotNavigation {}")
+      perception.send(:stage_face_preview, dir)
+      preview = File.read(File.join(dir, "index.html"))
+      assert_includes preview, ":root { --bg: #000; }"
+      assert_includes preview, ".dot_nav { color: white; }"
+      assert_includes preview, '<script type="module">export default class DotNavigation {}</script>'
+      refute_includes preview, "/fonts/"
+    end
   end
 
   def test_script_beside_an_entry_page_cannot_disappear_from_review

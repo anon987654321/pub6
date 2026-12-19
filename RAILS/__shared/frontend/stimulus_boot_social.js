@@ -4,7 +4,7 @@
 import MediaExclusive from "shared/media_exclusive"
 import BrowserFingerprint from "shared/browser_fingerprint"
 import DirectUpload from "shared/direct_upload"
-import ScrollChrome from "shared/scroll_chrome"
+import DotNavigation from "shared/dot_navigation_controller"
 import Autosave from "shared/autosave"
 import DraftStore from "shared/draft_store"
 import MediaPicker from "shared/media_picker"
@@ -19,7 +19,7 @@ export function bootSocialStimulus(application) {
   application.register("media-exclusive", MediaExclusive)
   application.register("browser-fingerprint", BrowserFingerprint)
   application.register("direct-upload", DirectUpload)
-  application.register("scroll-chrome", ScrollChrome)
+  application.register("dot-navigation", DotNavigation)
   application.register("autosave", Autosave)
   application.register("draft-store", DraftStore)
   application.register("media-picker", MediaPicker)

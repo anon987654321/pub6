@@ -278,6 +278,8 @@ class TestWeb < Minitest::Test
     assert_includes page, "const interval = motionInterval(now);"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
+    assert_includes request("GET", "/").body, 'src="dot_navigation.js"'
+    assert_equal File.read(Master::Web::DOT_SCRIPT), request("GET", "/dot_navigation.js").body
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
   end
 

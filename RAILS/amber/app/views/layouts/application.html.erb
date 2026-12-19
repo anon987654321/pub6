@@ -11,7 +11,7 @@
     mechanism: _theme_bootstrap overwrites this from localStorage before paint
     if the reader has chosen, so a saved preference still wins and nothing
     flashes. %>
-<html lang="<%= I18n.locale %>" data-theme="light" class="chrome_hidden">
+<html lang="<%= I18n.locale %>" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="view-transition" content="same-origin">
@@ -120,7 +120,7 @@
   </nav>
 <% end %>
 
-<div class="app_shell" data-controller="scroll-chrome" data-scroll-chrome-storage-key-value="pub5:tab-bar:open">
+<div class="app_shell">
   <div class="layout">
     <%# The home page is the logo, the four looks and the footer: no rails. %>
     <% unless home %>
@@ -161,58 +161,22 @@
       shape Shared::Authentication documents. %>
   <%= render "shared/nearby_chat_widget", title: t("nav.messages") %>
 
-  <div class="tab_bar_coach"
-       data-scroll-chrome-target="coach"
-       hidden
-       role="status"
-       aria-live="polite">
-    <p class="tab_bar_coach_text"><%= t("nav.menu_coach") %></p>
-    <div class="tab_bar_coach_actions">
-      <button type="button" class="tab_bar_coach_dismiss" data-action="scroll-chrome#dismissCoach"><%= t("nav.menu_coach_dismiss") %></button>
-      <button type="button" class="tab_bar_coach_show" data-action="scroll-chrome#reveal"><%= t("nav.show_menu") %></button>
-    </div>
-  </div>
-  <button type="button"
-          class="tab_bar_peel"
-          data-scroll-chrome-target="peel"
-          data-action="scroll-chrome#reveal"
-          aria-controls="app-tab-bar"
-          aria-expanded="false"
-          aria-label="<%= t("nav.show_menu") %>"></button>
   <%= kept_between_visits "tab-bar" do %>
-  <nav id="app-tab-bar"
-       role="navigation"
-       class="tab_bar"
-       aria-label="<%= t("nav.mobile_nav") %>"
-       data-scroll-chrome-target="bar">
-    <%= link_to root_path, class: "tab_item", aria: { label: t("nav.home"), current: current_page?(root_path) ? "page" : nil } do %>
-      <%= icon :home, size: 26 %>
-    <% end %>
-    <% if authenticated? %>
-      <%= link_to feed_posts_path, class: "tab_item", aria: { label: t("nav.feed"), current: current_page?(feed_posts_path) ? "page" : nil } do %>
-        <%= icon :explore, size: 26 %>
-      <% end %>
-      <%= link_to items_path, class: "tab_item",
-            aria: { label: t("nav.wardrobe"), current: nav_current(items_path, section: "items") } do %>
-        <%= icon :shirt, size: 26 %>
-      <% end %>
-      <% outfits_current = nav_current(outfits_path, section: "outfits", except: %w[dressing_room]) %>
-      <%= link_to outfits_path, class: "tab_item", aria: { label: t("nav.outfits"), current: outfits_current } do %>
-        <%= icon :layers, size: 26 %>
-      <% end %>
-    <% else %>
-      <%= link_to posts_path, class: "tab_item", aria: { label: t("nav.feed"), current: current_page?(posts_path) ? "page" : nil } do %>
-        <%= icon :explore, size: 26 %>
-      <% end %>
-      <%= link_to demo_wardrobe_path, class: "tab_item", aria: { label: t("nav.demo"), current: current_page?(demo_wardrobe_path) ? "page" : nil } do %>
-        <%= icon :play, size: 26 %>
-      <% end %>
-      <%= link_to new_session_path, class: "tab_item", aria: { label: t("nav.sign_in"), current: current_page?(new_session_path) ? "page" : nil } do %>
-        <%= icon :sign_in, size: 26 %>
+    <%= render layout: "shared/dot_navigation", locals: { label: t("nav.mobile_nav"), toggle_label: t("nav.show_menu") } do %>
+      <%= link_to t("nav.home"), root_path, aria: { current: current_page?(root_path) ? "page" : nil } %>
+      <% if authenticated? %>
+        <%= link_to t("nav.wardrobe"), items_path, data: { dot_section: true }, aria: { current: (nav_current(items_path, section: "items") unless current_page?(new_item_path)) } %>
+        <%= link_to t("nav.add_item"), new_item_path, aria: { current: current_page?(new_item_path) ? "page" : nil } %>
+        <%= link_to t("nav.outfits"), outfits_path, data: { dot_section: true, dot_except: "dressing_room" }, aria: { current: nav_current(outfits_path, section: "outfits", except: %w[dressing_room]) } %>
+        <%= link_to t("nav.feed"), feed_posts_path, aria: { current: current_page?(feed_posts_path) ? "page" : nil } %>
+      <% else %>
+        <%= link_to t("nav.feed"), posts_path, aria: { current: current_page?(posts_path) ? "page" : nil } %>
+        <%= link_to t("nav.demo"), demo_wardrobe_path, aria: { current: current_page?(demo_wardrobe_path) ? "page" : nil } %>
+        <%= link_to t("nav.sign_in"), new_session_path, aria: { current: current_page?(new_session_path) ? "page" : nil } %>
       <% end %>
     <% end %>
-  </nav>
   <% end %>
+
 </div>
 </div>
 

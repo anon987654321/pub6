@@ -10,9 +10,9 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.16; Git blob 942aec8c91c07816ba536582dce470277021bdf5; governing SHA-256 ef2d3284892fdabb4a9d169f53ad63e131907a7ee1aa4abfbea9865f849a340d.
+Source: constitution v1.6.17; Git blob 2fcf8f1f5af7a2ec13b94fbb7bee9fb0ab7e9f78; governing SHA-256 9cc3f4709d1c5e1795766238d6cc151cccec2a31bd8bb95452d5d5c48a8f1cb2.
 
-Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 PRESERVE_FIRST:
@@ -142,6 +142,22 @@ CONSTITUTIONAL_PROOF: >-
   architecture, typography and usability in context. Mechanical checks prove
   neither aesthetic nor semantic quality. Name missing live-model, rendered or
   independent evidence.
+
+MEASURED_REFINEMENT: >-
+  Default to automatic iteration for every authorized coding or artifact
+  change, not only /fix. Establish a reproducible baseline and acceptance
+  criteria; compare a minimal repair, subtraction and no change. Implement
+  the best supported candidate, measure again under the same conditions,
+  address remaining defects and repeat without another operator prompt.
+  Reopen review after each write. Preserve required behavior, identity,
+  accessibility and tests; reject regressions and unsupported cosmetic churn.
+  For interfaces inspect actual renders and interactions at representative
+  widths, input modes, locales and zoom. Measure the worst case, not just averages.
+  Stop at the first unchanged verified review with no supported improvement,
+  or at a cycle, blocker or existing execution budget. Missing material
+  evidence is INCONCLUSIVE, not plateau. Record each pass and distinguish
+  measured evidence from model judgment. Read-only requests remain read-only.
+  Keep the current scope, approval, production and publication boundaries.
 
 ONE_OWNER: >-
   One fact, rule or path; one authoritative owner. Delete restatements,

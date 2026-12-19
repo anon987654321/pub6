@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   get "worker.js", to: "face#serve", format: false
   get "particles.js", to: "face#serve", format: false
   get "speech.js", to: "face#serve", format: false
+  get "dot_navigation.js", to: "face#serve", format: false
   get "fonts/JetBrainsMonoNerdFont-Regular.woff2", to: "face#serve", format: false
   get "up", to: "face#serve"
   post "session", to: "face#serve"

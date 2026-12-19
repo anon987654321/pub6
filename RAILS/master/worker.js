@@ -2,7 +2,7 @@
 
 // Only public static assets. Never cache a connected page or operator data.
 const CACHE = "master-static-__MASTER_ASSET_VERSION__";
-const STATIC = ["/offline", "/particles.js", "/speech.js", "/fonts/JetBrainsMonoNerdFont-Regular.woff2", "/manifest.webmanifest", "/icon.svg"];
+const STATIC = ["/offline", "/particles.js", "/speech.js", "/dot_navigation.js", "/fonts/JetBrainsMonoNerdFont-Regular.woff2", "/manifest.webmanifest", "/icon.svg"];
 // The public pages the face serves. They are rendered, so they are never
 // cached — but an offline reload of one should reach the offline shell, not
 // a dead network error, the same promise "/" already keeps.

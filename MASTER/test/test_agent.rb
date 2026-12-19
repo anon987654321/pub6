@@ -29,7 +29,7 @@ class TestAgent < Minitest::Test
     session.run("Inspect the logs", scope: @dir)
     session.run("Improve the design", scope: @dir)
     provider.requests.each do |request|
-      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE CONSTITUTIONAL_PROPAGATION TRANSITIVE_ADHERENCE SEAMLESS_INTEGRATION].each do |law|
+      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE CONSTITUTIONAL_PROPAGATION TRANSITIVE_ADHERENCE SEAMLESS_INTEGRATION MEASURED_REFINEMENT].each do |law|
         assert_includes request[:system], law
       end
       assert_includes request[:system], Master::Constitution.load.digest
@@ -302,11 +302,12 @@ class TestAgent < Minitest::Test
       act(call("read", { "path" => "a.rb" }, id: "original"), call("read", { "path" => "b.rb" }, id: "neighbor")),
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
       act(call("read", { "path" => "a.rb" }, id: "final"), call("run", { "command" => "ruby -c a.rb" }, id: "syntax")),
+      say("integration: a.rb owns the value; no extra layer.\n\nstatus: PASS"),
       say("integration: a.rb owns the value; no extra layer.\n\nstatus: PASS")
     )
     result = agent(provider).run("Change the value", scope: @dir)
     assert_equal "PASS", result.status, result.reason
-    assert_equal 4, provider.requests.size
+    assert_equal 5, provider.requests.size
     assert_equal %w[original neighbor final syntax].sort,
                  provider.requests.last[:history].select { |m| m[:role] == :tool }.map { |m| m[:id] }.reject { |id| id.start_with?("c") }.sort
     assert_nil @ledger.integration_gap
@@ -329,18 +330,67 @@ class TestAgent < Minitest::Test
     assert_includes provider.requests.last[:history].last[:text], "lines 1 -> 1"
   end
 
-  def test_complete_contextual_review_needs_no_extra_model_round_trip
+  def test_complete_contextual_review_still_requires_refinement
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "a.rb" })),
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
       act(call("read", { "path" => "a.rb" })),
       act(call("run", { "command" => "ruby -c a.rb" })),
-      say("integration: a.rb owns the value; no extra layer.\n\nSyntax passes.\n\nstatus: PASS")
+      say("integration: a.rb owns the value; no extra layer.\n\nSyntax passes.\n\nstatus: PASS"),
+      say("No supported improvement; syntax remains verified.\n\nstatus: PASS")
     )
     result = agent(provider).run("Change the value", scope: @dir)
     assert_equal "PASS", result.status, result.reason
-    assert_equal 5, provider.requests.size
+    assert_equal 6, provider.requests.size
+    assert_includes provider.requests.last[:history].last[:text], "MEASURED_REFINEMENT"
     assert_nil @ledger.integration_gap
+  end
+
+  def test_refinement_write_reopens_review_and_verification
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("integration: a.rb owns the value.\n\nstatus: PASS"),
+      act(call("edit", { "path" => "a.rb", "old" => "2", "new" => "3" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("integration: a.rb owns the revised value.\n\nstatus: PASS"),
+      say("No supported improvement; unchanged final review.\n\nstatus: PASS")
+    )
+    result = agent(provider).run("Change the value", scope: @dir)
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 2, provider.requests.last[:history].count { |m| m[:role] == :user && m[:text].include?("MEASURED_REFINEMENT") }
+    assert_equal Digest::SHA256.file(File.join(@dir, "a.rb")).hexdigest, @ledger.verification.after
+  end
+
+  def test_refinement_stops_repeated_source_state
+    replies = [act(call("read", { "path" => "a.rb" }))]
+    %w[2 3 2].zip(%w[1 2 3]).each do |new_value, old_value|
+      replies += [
+        act(call("edit", { "path" => "a.rb", "old" => old_value, "new" => new_value })),
+        act(call("read", { "path" => "a.rb" })),
+        act(call("run", { "command" => "ruby -c a.rb" })),
+        say("integration: a.rb owns the revised value.\n\nstatus: PASS")
+      ]
+    end
+    result = agent(ScriptedProvider.new(*replies)).run("Change the value", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "repeated source state"
+  end
+
+  def test_fix_owns_its_outer_refinement_loop
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("integration: a.rb owns the value.\n\nstatus: PASS")
+    )
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log)
+    assert_equal "PASS", session.run("Repair pass", scope: @dir, refine: false).status
+    assert_equal 5, provider.requests.size
   end
 
   def test_exit_zero_listing_does_not_verify_a_write

@@ -23,10 +23,11 @@ class PublicNavigationTest < ApplicationSystemTestCase
     assert_no_selector "meta[name='turbo-cache-control'][content='no-cache']", visible: :all
 
     page.current_window.resize_to(390, 844)
-    # Progressive disclosure: tab bar closed by default; peel (+ coach) is the path in.
-    assert_selector "button.tab_bar_peel", visible: :all
-    assert_selector ".tab_bar_coach", visible: :all
-    assert_selector "nav.tab_bar", visible: :all
-    assert_selector "nav.tab_bar a[aria-current='page']", visible: :all
+    assert_selector "nav.dot_nav[data-ready] button[data-dot-trigger]", visible: true
+    assert_selector "nav.dot_nav [data-dot-links][hidden]", visible: :all
+    find("nav.dot_nav button[data-dot-trigger]").click
+    assert_selector "nav.dot_nav[data-open] a[aria-current='page']", visible: true
+    find("nav.dot_nav[data-open] a[aria-current='page']").send_keys(:escape)
+    assert_selector "nav.dot_nav button[data-dot-trigger]", visible: true
   end
 end

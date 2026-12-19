@@ -1261,7 +1261,7 @@ module Master
       findings = scan.findings.select { |f| chunk.include?(f.path) }
       task, pending = ask_task(chunk, findings)
       first = @ledger.receipts.size
-      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
+      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk), refine: false)
       evidence = @ledger.since(first)
       observe_foreign(Scan.new(chunk, root: @root).measure.fetch(:identities))
       conflicts = chunk.select { |path| @foreign_paths.include?(path) }

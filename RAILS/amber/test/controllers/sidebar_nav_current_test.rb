@@ -19,7 +19,7 @@ class SidebarNavCurrentTest < ActionDispatch::IntegrationTest
     get item_path(item)
     assert_response :success
     assert_select ".sidebar a.nav_item[href=?][aria-current=true]", items_path
-    assert_select ".tab_bar a.tab_item[href=?][aria-current=true]", items_path
+    assert_select ".dot_nav a[href=?][aria-current=true]", items_path
     assert_select ".sidebar a.nav_item[href=?][aria-current]", outfits_path, 0
   end
 
