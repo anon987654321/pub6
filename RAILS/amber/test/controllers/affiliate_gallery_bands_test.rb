@@ -7,7 +7,6 @@ require "test_helper"
 # more garment tile. These pin the placement and that modifier, because getting
 # it wrong is invisible to a test that only asserts the markup is present.
 class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
-  FEED_EVERY = Shared::AffiliateHelper::FEED_EVERY
 
   def sign_in_as(email)
     user = User.strict_loading(false).create!(email_address: email, password: "password")
@@ -33,7 +32,7 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
   def test_the_wardrobe_grid_carries_the_band_between_garments
     user = sign_in_as("wardrobe-band@example.test")
     seed_products(4)
-    seed_items(user, FEED_EVERY + 1)
+    seed_items(user, Shared::FeedSlots::CADENCE + 1)
 
     get items_url
 
@@ -46,7 +45,7 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
   def test_the_band_spans_the_grid_row_rather_than_sitting_in_it
     user = sign_in_as("wardrobe-span@example.test")
     seed_products(4)
-    seed_items(user, FEED_EVERY + 1)
+    seed_items(user, Shared::FeedSlots::CADENCE + 1)
 
     get items_url
 
@@ -56,7 +55,7 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
   def test_a_wardrobe_shorter_than_the_cadence_gets_no_band
     user = sign_in_as("wardrobe-short@example.test")
     seed_products(4)
-    seed_items(user, FEED_EVERY)
+    seed_items(user, Shared::FeedSlots::CADENCE)
 
     get items_url
 
@@ -67,7 +66,7 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
   def test_the_outfit_gallery_uses_the_same_cadence_and_modifier
     user = sign_in_as("outfits-band@example.test")
     seed_products(4)
-    (FEED_EVERY + 1).times { |i| Outfit.create!(user: user, name: "Look #{i}") }
+    (Shared::FeedSlots::CADENCE + 1).times { |i| Outfit.create!(user: user, name: "Look #{i}") }
 
     get outfits_url
 
@@ -80,7 +79,7 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
   def test_the_modifier_is_opt_in_rather_than_always_on
     user = sign_in_as("feed-plain@example.test")
     seed_products(4)
-    (FEED_EVERY + 1).times { |i| Post.create!(user: user, body: "Outfit note #{i}") }
+    (Shared::FeedSlots::CADENCE + 1).times { |i| Post.create!(user: user, body: "Outfit note #{i}") }
 
     get feed_posts_url
 

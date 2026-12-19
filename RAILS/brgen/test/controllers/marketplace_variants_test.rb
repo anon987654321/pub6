@@ -165,7 +165,8 @@ class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
 
     get marketplace.listing_path(@listing)
     assert_response :success
-    assert_includes response.body, "order[variant_id]"
-    assert_includes response.body, "M —"
+    options = ".listing_buy_bar select[name='order[variant_id]'] option[value=?]"
+    assert_select options, @medium.id.to_s, text: /\bM\b/
+    assert_select options, @large.id.to_s, count: 0
   end
 end

@@ -15,9 +15,6 @@ module Shared
   # sidebar unit asks a seventh time with a different limit. Keyed by the
   # arguments, so the units stay independent of one another without re-querying.
   module AffiliateHelper
-    # Kept for callers that already name the rhythm. The value lives in
-    # Shared::FeedSlots, where Brgen and amber both read it.
-    FEED_EVERY = Shared::FeedSlots::CADENCE
     WOLT_NOR_PROGRAM = "332863".freeze
     CATALOG_POOL_MAX = 120
 

@@ -22,12 +22,15 @@ class PasswordlessSessionsTest < ActionDispatch::IntegrationTest
     end
 
     mail = ActionMailer::Base.deliveries.last
-    body = [ mail.html_part, mail.text_part ].compact.map { |part| part.body.to_s }.join
-    token = @user.reload.magic_link_token
-
-    assert_predicate token, :present?, "the request must mint a token"
-    assert_includes body, "http", "a mail client cannot follow a relative path"
-    assert_includes body, magic_session_url(token:)
+    html = (mail.html_part || mail).body.decoded
+    url = Nokogiri::HTML(html).css("a[href]").map { |a| a["href"] }.find do |href|
+      href.start_with?(magic_session_url + "?")
+    end
+    assert url, "expected an absolute sign-in link"
+    token = Rack::Utils.parse_query(URI.parse(url).query).fetch("token")
+    assert_predicate token, :present?
+    assert_equal User.magic_link_digest(token), @user.reload.magic_link_token
+    assert_equal magic_session_url(token:), url
   end
 
   def test_an_unknown_address_answers_the_same_and_sends_nothing
@@ -40,8 +43,7 @@ class PasswordlessSessionsTest < ActionDispatch::IntegrationTest
   end
 
   def test_a_valid_link_signs_in_and_burns_the_token
-    post request_magic_session_url, params: { email_address: @user.email_address }
-    token = @user.reload.magic_link_token
+    token = @user.generate_magic_link_token!
 
     get magic_session_url(token:)
     assert_response :redirect
@@ -50,9 +52,9 @@ class PasswordlessSessionsTest < ActionDispatch::IntegrationTest
   end
 
   def test_replaying_a_used_link_is_refused
-    post request_magic_session_url, params: { email_address: @user.email_address }
-    token = @user.reload.magic_link_token
+    token = @user.generate_magic_link_token!
     get magic_session_url(token:)
+    assert_nil @user.reload.magic_link_token
     delete session_url
 
     get magic_session_url(token:)
@@ -61,8 +63,7 @@ class PasswordlessSessionsTest < ActionDispatch::IntegrationTest
   end
 
   def test_an_expired_link_is_refused
-    post request_magic_session_url, params: { email_address: @user.email_address }
-    token = @user.reload.magic_link_token
+    token = @user.generate_magic_link_token!
     @user.update_column(:magic_link_expires_at, 1.minute.ago)
 
     get magic_session_url(token:)
@@ -71,18 +72,17 @@ class PasswordlessSessionsTest < ActionDispatch::IntegrationTest
   end
 
   def test_a_deletion_pending_account_cannot_use_an_existing_magic_link
+    token = @user.generate_magic_link_token!
     @user.update_columns(
-      magic_link_token: "live-token",
-      magic_link_expires_at: 5.minutes.from_now,
       deletion_scheduled_at: 1.day.from_now,
       deleted_at: Time.current
     )
 
-    get magic_session_url(token: "live-token")
+    get magic_session_url(token:)
 
     assert_redirected_to new_session_url
     assert_equal I18n.t("shared.flash.magic_link_invalid"), flash[:alert]
-    assert_equal "live-token", @user.reload.magic_link_token, "rejected links are not consumed"
+    assert_equal User.magic_link_digest(token), @user.reload.magic_link_token, "rejected links are not consumed"
   end
 
   def test_a_missing_or_empty_token_is_refused

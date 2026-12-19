@@ -7,7 +7,6 @@ require "test_helper"
 # that the shared band actually renders here, because a partial that is moved
 # but never reached is the failure this whole move was for.
 class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
-  FEED_EVERY = Shared::AffiliateHelper::FEED_EVERY
 
   def seed_products(count, category: "fashion")
     count.times do |i|
@@ -36,7 +35,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
 
   def test_the_band_renders_between_posts_once_there_is_inventory
     seed_products(4)
-    seed_posts(FEED_EVERY + 1)
+    seed_posts(Shared::FeedSlots::CADENCE + 1)
 
     get feed_posts_url
 
@@ -77,7 +76,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
   # falls back to the STUDIO-rendered demo products. They must stay labelled.
   def test_placeholder_catalogue_fills_the_feed_without_tracked_inventory
     Shared::AffiliatePlaceholders.seed!
-    seed_posts(FEED_EVERY + 1)
+    seed_posts(Shared::FeedSlots::CADENCE + 1)
 
     Rails.env.stub(:production?, true) do
       get feed_posts_url
@@ -91,7 +90,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
 
   def test_the_bands_strings_resolve_rather_than_reporting_missing
     seed_products(4)
-    seed_posts(FEED_EVERY + 1)
+    seed_posts(Shared::FeedSlots::CADENCE + 1)
 
     get feed_posts_url
 
@@ -103,7 +102,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
   # as the app working. The category filter is the difference.
   def test_inventory_outside_the_category_is_not_shown
     seed_products(4, category: "electronics")
-    seed_posts(FEED_EVERY + 1)
+    seed_posts(Shared::FeedSlots::CADENCE + 1)
 
     get feed_posts_url
 
@@ -115,7 +114,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
   # A band in the last slot reads as the end of the feed.
   def test_a_feed_shorter_than_the_cadence_gets_no_band
     seed_products(4)
-    seed_posts(FEED_EVERY)
+    seed_posts(Shared::FeedSlots::CADENCE)
 
     get feed_posts_url
 
@@ -175,7 +174,7 @@ class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
   end
 
   def test_no_inventory_renders_no_band_rather_than_an_empty_one
-    seed_posts(FEED_EVERY + 1)
+    seed_posts(Shared::FeedSlots::CADENCE + 1)
 
     get feed_posts_url
 

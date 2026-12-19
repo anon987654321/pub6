@@ -47,8 +47,8 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
 
     get dating.new_profile_path
 
-    assert_redirected_to new_session_path
-    assert flash[:alert].present?
+    assert_redirected_to root_path
+    assert_equal I18n.t("dating.identity_unavailable"), flash[:alert]
   end
 
   test "the demo bypass opens the locked gate because the operator named it" do
@@ -68,7 +68,8 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
 
     get dating.new_profile_path
 
-    assert_redirected_to new_session_path
+    assert_redirected_to root_path
+    assert_equal I18n.t("dating.identity_unavailable"), flash[:alert]
   end
 
   test "with Vipps configured the gate answers to verification, not the bypass" do
