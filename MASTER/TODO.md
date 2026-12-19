@@ -1481,3 +1481,28 @@ Receipts at revision `7c3cfec`. Host: Debian 13, Ruby 3.3.14. The same six host-
 - [x] MN-071 — Bind receipts to an exact revision. Source `MASTER/lib/master/fix.rb` (`record_verification_scope`). Acceptance: the receipt names the mission HEAD as `revision` and its base tree as `base_tree`, beside the measured file-identity digest, the constitution digest and `reusable: false`. `stable_scope?` still refuses a moved HEAD, so a stale receipt cannot certify new code (MN-076). Receipt: `ruby MASTER/test/test_fix.rb` — 108 runs, 1023 assertions, 0 failures.
 
 Observed owners, no change needed: MN-046, MN-047, MN-076, MN-080, MN-084, as recorded in the first pass.
+
+### Disposition — 2026-12-19, third pass
+
+Receipts at revision `ff7f986`. This pass closes what source and unit evidence can close; the rest are named by range so none is silently open.
+
+New acceptance:
+
+- [x] MN-061 — Overlapping laws. `MASTER/test/test_law_lookup.rb` now refuses two ids with the same statement and refuses a statement short enough to be a heading. Receipt: 13 runs, 1267 assertions, 0 failures.
+
+Covered by an existing owner, no change needed:
+
+- MN-021..030 — `MASTER/lib/master/council.rb`; `test/test_council.rb` proves reciprocal rounds exclude self, complete ballots need every id and a specific reason, three distinct alternatives are required, reviewers must be distinct, a model cannot certify its own evidence, and an unavailable reviewer's votes are retained without approval. 30 runs, 4393 assertions.
+- MN-031..040 — `MASTER/lib/master/reasoning.rb`; `test/test_reasoning.rb` proves bounded budgets, best-of-n, tree and graph search, counterfactual assumption flips, chain of verification and reflexion memory across instances. 28 runs, 112 assertions.
+- MN-041, 043, 048, 050 — `model_probe.rb`, provider usage accounting (uncached, cache-read, cache-write) and `fix_metrics.rb`; `test_model_probe.rb`, `test_provider.rb`, `test_fix_metrics.rb`.
+- MN-063, 065, 066 — every law has an evidence criterion and allowed type; every detector is accounted for once; `test_law_lookup.rb`.
+- MN-067 — `agent-contracts --check` passes against the current constitution.
+- MN-080 — `Fix#review_coverage` and `#review_findings`; `test_fix.rb`.
+
+Evidence gap, needs a viewport, a second revision or listening:
+
+- MN-051..060, MN-077..079, MN-081..090, MN-091..100.
+
+Not closed, not a confirmed defect, needs a live provider, human judgement or a product decision:
+
+- MN-003, 007, 008, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.

@@ -332,3 +332,22 @@ Remaining unreconciled candidates, not confirmed defects: all entries not named 
 Receipts at revision `7c3cfec`. Host: Debian 13, Node 24.22.3.
 
 - [x] MN-129 — Accidental double submissions. Source `RAILS/brgen/app/javascript/controllers/form_submit_controller.js`; the guard existed but had no acceptance. New `RAILS/test/form_submit_controller.test.mjs` proves the lock disables the submit button on the next tick, unlock restores it, a valid submit is left to Turbo, and a blank submit is cancelled without leaving the button dead. Receipt: `node --test test/form_submit_controller.test.mjs` — 5 pass, 0 fail.
+
+### Disposition — 2026-12-19, third pass
+
+Receipts at revision `ff7f986`.
+
+New acceptance:
+
+- [x] MN-125 — Restore focus after dismissal. `post_menu_controller.js` already returned focus to the trigger; `post_menu_controller.test.mjs` now proves show focuses the first item, close and Escape return focus, an outside click closes without stealing focus, and another key leaves it open. Receipt: 5 pass, 0 fail.
+
+Covered by an existing owner:
+
+- MN-121 — Turbo Drive restores scroll on history visits; a controller that overrode it would fight the platform.
+- MN-126 — `swipe_controller.js` locks the gesture axis before acting; `test/swipe_controller.test.mjs`.
+- MN-129 — `form_submit_controller.js`; `test/form_submit_controller.test.mjs` (5 pass).
+- MN-130 — `__shared/frontend/optimistic_send_controller.js` keeps a failed line and removes it on retry; not re-tested here.
+
+Evidence gap, needs a rendered page, both themes, a device or a database:
+
+- MN-101..120, 122..124, 127..128, 131..220. A source-level pass cannot certify contrast, spacing, touch size, feed position, price clarity or map behaviour without rendering and data.

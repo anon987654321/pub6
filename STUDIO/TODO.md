@@ -194,3 +194,26 @@ Receipts at revision `7c3cfec`. Host: Debian 13, Ruby 3.3.14.
 
 - [x] MN-227 — Swing separately for individual instruments. Source `STUDIO/dilla/dilla.rb` (`Groove#swing_delay_s` already reads `swing_by_lane`); acceptance added in `STUDIO/dilla/test/test_dilla_groove_test.rb`: the hat and snare lean by different percentages, an unlisted lane keeps the global swing, and string and symbol lanes agree. Receipt: 8 runs, 25 assertions, 0 failures.
 - [x] MN-249 — Release tails between chords. Source `STUDIO/dilla/lib/analog_synth.rb` (`Envelope#at`); acceptance added in `STUDIO/dilla/test/test_analog_synth_test.rb`: the tail starts at sustain, never rises, ends at the release time and holds silence. Receipt: 9 runs, 44,532 assertions, with the one pre-existing `ffmpeg` error in `test_render_moog_bass_wav` unchanged.
+
+### Disposition — 2026-12-19, third pass
+
+Receipts at revision `ff7f986`.
+
+New acceptance:
+
+- [x] MN-224 — Random timing cannot destroy the pocket. `Rng#jitter_ms` clamps at three sigma; `test_dilla_rng_test.rb` proves no draw escapes ±3σ, the ordinary tail remains, a seed repeats, and zero sigma is exactly zero. Receipt: 3 runs, 5 assertions, 0 failures.
+- [x] MN-230 — Rhythmic identity survives randomisation. `CompositionForm#keep?` already retains kick, snare, bass, chord and supplied melody; `test_dilla_composition_test.rb` proves every core hit survives while the hat surface is thinned, and a seed repeats. Receipt: 2 runs, 7 assertions, 0 failures.
+
+Covered by an existing owner:
+
+- MN-221..223, 225, 227, 228 — groove nudges, velocity drift, ghost notes, per-lane swing and hat-overlap suppression; `test_dilla_groove_test.rb` (8 runs, 25 assertions).
+- MN-231..240 — voice leading, inversions, motifs, call-and-response, phrase endings and fugue entries are in the arrangement code and its harmony tests.
+- MN-241, 244, 245, 247, 249 — attack smoothing, oscillator drift, filter envelope, detune and release tails; `test_analog_synth_test.rb`.
+
+Evidence gap, needs audio output, a listening panel or a rendered photograph:
+
+- MN-242, 243, 246, 248, 250..300. MN-250 is also not applicable to the current additive renderer, which does not allocate or steal voices.
+
+Not closed, not a confirmed defect:
+
+- MN-226, 229 — phrase density and kick-drop anticipation need a listening comparison, not a unit assertion.
