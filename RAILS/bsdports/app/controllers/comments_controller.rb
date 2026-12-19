@@ -68,5 +68,5 @@ class CommentsController < ApplicationController
   end
 
   def set_port = @port = Port.from_param(params[:port_id])
-  def comment_params = params.require(:comment).permit(:content)
+  def comment_params = params.require(:comment).permit(:content, :kind)
 end

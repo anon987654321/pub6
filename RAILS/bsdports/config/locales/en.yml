@@ -49,6 +49,20 @@ en:
     no_ports: "No ports list this maintainer after the latest import."
     meta_description: "%{name} maintains %{ports} in the OpenBSD ports tree."
     email_obfuscated: "%{user} (at) %{domain}"
+  comments:
+    kind_legend: What kind of submission is this?
+    kinds:
+      note: Note
+      port: Port
+      report: Report
+      announcement: Announcement
+    # The guidance under the box switches with the kind: typed structure
+    # raises contribution quality without adding an account wall.
+    kind_hints:
+      note: Say what the port did for you, or ask the maintainer something.
+      port: Name the port, its category and version, and link the Makefile or patch. Say what you tested it on.
+      report: Name the port and version, then paste the shortest build-log excerpt that shows the failure.
+      announcement: One release line first; details after.
   ports:
     copy_pkg_add: "pkg_add command"
     required_by_count: "Required by %{count}"

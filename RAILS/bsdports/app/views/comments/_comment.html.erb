@@ -1,5 +1,10 @@
 <article id="<%= dom_id(comment) %>">
   <%= tag.small comment_author_name(comment) %>
+  <%# The kind a reader is looking at changes what they expect from the
+      text under it: a report is a bug, an announcement is a release. %>
+  <% unless comment.kind == "note" %>
+    <%= tag.span t("comments.kinds.#{comment.kind}"), class: "chip comment_kind" %>
+  <% end %>
   <%= tag.p comment.content %>
   <% if authenticated? && comment.user == Current.user %>
     <%= button_to t("actions.delete"), port_comment_path(comment.port || @port, comment), method: :delete, data: { turbo_stream: true, turbo_confirm: t("ports.confirm_delete_comment") } %>

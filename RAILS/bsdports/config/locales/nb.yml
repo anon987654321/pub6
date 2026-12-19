@@ -49,6 +49,20 @@ nb:
     no_ports: "Ingen porter står på denne vedlikeholderen etter siste import."
     meta_description: "%{name} vedlikeholder %{ports} i OpenBSD-porttreet."
     email_obfuscated: "%{user} (at) %{domain}"
+  comments:
+    kind_legend: Hva slags innspill er dette?
+    kinds:
+      note: Notat
+      port: Port
+      report: Rapport
+      announcement: Kunngjøring
+    # Veiledningen under boksen bytter med typen: struktur hever
+    # innspillkvaliteten uten å sette en konto mur mellom.
+    kind_hints:
+      note: Si hva porten gjorde for deg, eller spør vedlikeholderen om noe.
+      port: Navngi porten, kategori og versjon, og lenk Makefilen eller patchen. Si hva du testet på.
+      report: Navngi port og versjon, og lim inn den korteste byggblogg-utdraget som viser feilen.
+      announcement: Én utgivelseslinje først; detaljene etterpå.
   ports:
     copy_pkg_add: "pkg_add-kommando"
     required_by_count: "Kreves av %{count}"
