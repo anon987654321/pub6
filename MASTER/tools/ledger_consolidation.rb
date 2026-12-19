@@ -38,16 +38,16 @@ module Master
                            .map { |line| "#{tree}: #{line.strip}" })
       end
 
-      Log.out("claims: #{claims.empty? ? "none" : claims.join("; ")}", io: io)
-      rows.each { |tree, table| Log.out("#{tree}: #{table.size} ledger rows", io: io) }
+      Log.line("claims: #{claims.empty? ? "none" : claims.join("; ")}", io: io)
+      rows.each { |tree, table| Log.line("#{tree}: #{table.size} ledger rows", io: io) }
 
       total = rows.values.sum(&:size)
       due = total >= threshold
-      Log.out("consolidation #{due ? "due" : "not due"}: #{total} rows across #{rows.size} indexes, threshold #{threshold}", io: io)
+      Log.line("consolidation #{due ? "due" : "not due"}: #{total} rows across #{rows.size} indexes, threshold #{threshold}", io: io)
 
       working_set = {}
       if due
-        Log.out("working set follows", io: io)
+        Log.line("working set follows", io: io)
         rows.each do |tree, table|
           working_set[tree] = table.map do |line|
             cells = line.split("|").map(&:strip)
@@ -55,7 +55,7 @@ module Master
             # framing; cell 3 is the head or run, 4 is the subject.
             [cells.fetch(1).delete("`"), cells.fetch(4)]
           end
-          working_set[tree].each { |log, subject| Log.out("#{tree} #{log}: #{subject}", io: io) }
+          working_set[tree].each { |log, subject| Log.line("#{tree} #{log}: #{subject}", io: io) }
         end
       end
       working_set

@@ -51,7 +51,7 @@ class TestFixMetrics < Minitest::Test
     data = valid_document
     data["baselines"]["receipt_output_bytes"] = { "ceiling" => 300, "since" => "2026-12-01" }
     data["records"] << { "at" => "2026-12-20", "kind" => "suite_run", "target" => "brgen",
-                         "status" => "PASS", "source" => "receipt", "noise_bytes" => 100 }
+                         "status" => "PASS", "source" => "receipt", "receipt_output_bytes" => 100 }
     assert_empty Master::FixMetrics.over_baseline(data)
   end
 
@@ -64,7 +64,7 @@ class TestFixMetrics < Minitest::Test
       "record_kinds" => %w[fix_pass check_run suite_run audit],
       "baselines" => { "receipt_output_bytes" => { "ceiling" => 300, "since" => "2026-12-01" } },
       "records" => [{ "at" => "2026-12-02", "kind" => "suite_run", "target" => "brgen",
-                      "status" => "FAIL", "source" => "receipt", "noise_bytes" => 300 }],
+                      "status" => "FAIL", "source" => "receipt", "receipt_output_bytes" => 300 }],
     }
   end
 end

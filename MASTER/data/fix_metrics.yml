@@ -30,7 +30,7 @@ records:
     kind: suite_run
     target: brgen
     status: FAIL
-    noise_bytes: 204800
+    receipt_output_bytes: 204800
     findings: {}
     source: "RAILS/COUNCIL_LOGS/llm_ergonomics_glm_20261219.md, item 2: 6 reds proved inherited by a base rebuild; item 4: two assertion dumps of about 100 KB each buried the failure output"
   - at: "2026-12-19"

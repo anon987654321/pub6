@@ -78,7 +78,7 @@ class TestStandingIntents < Minitest::Test
   def evaluate_intent(now:, counts: ->(_s, _k) { 10 }, **overrides)
     data = valid_document
     intent = data["intents"].first
-    overrides.each { |field, value| intent[field] = value }
+    overrides.each { |field, value| intent[field.to_s] = value }
     Master::StandingIntents.evaluate(data, now: now, counts: counts)
   end
 

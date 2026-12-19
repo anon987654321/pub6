@@ -18,7 +18,7 @@ module Master
     Error = Class.new(StandardError)
 
     REQUIRED = %w[at kind target status source].freeze
-    OPTIONAL = %w[head repairs findings noise_bytes].freeze
+    OPTIONAL = %w[head repairs findings receipt_output_bytes].freeze
 
     module_function
 
@@ -68,12 +68,21 @@ module Master
         raise Error, "fix_metrics record: expected a mapping"
       end
 
+      validate_fields!(record)
+      validate_enumerations!(data, record)
+      validate_measurements!(record)
+      record
+    end
+
+    def validate_fields!(record)
       missing = REQUIRED - record.keys
       unknown = record.keys - REQUIRED - OPTIONAL
       unless missing.empty? && unknown.empty?
         raise Error, "fix_metrics record: missing #{missing.join(", ")}; unknown #{unknown.join(", ")}"
       end
+    end
 
+    def validate_enumerations!(data, record)
       unless data.fetch("record_kinds").include?(record.fetch("kind"))
         raise Error, "fix_metrics record: unknown kind #{record["kind"].inspect}"
       end
@@ -91,18 +100,18 @@ module Master
       unless record.fetch("findings", {}).is_a?(Hash)
         raise Error, "fix_metrics record: findings must be a mapping"
       end
+    end
 
+    def validate_measurements!(record)
       repairs = record["repairs"]
       if repairs && !(repairs.is_a?(Integer) && repairs >= 0)
         raise Error, "fix_metrics record: repairs must be a nonnegative integer"
       end
 
-      noise = record["noise_bytes"]
-      if noise && !(noise.is_a?(Integer) && noise >= 0)
-        raise Error, "fix_metrics record: noise_bytes must be a nonnegative integer"
+      bytes = record["receipt_output_bytes"]
+      if bytes && !(bytes.is_a?(Integer) && bytes >= 0)
+        raise Error, "fix_metrics record: receipt_output_bytes must be a nonnegative integer"
       end
-
-      record
     end
 
     # Baseline breaches: records on or after each baseline's `since` date

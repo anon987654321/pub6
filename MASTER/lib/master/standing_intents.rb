@@ -88,18 +88,23 @@ module Master
           raise Error, "standing_intents #{id}: time trigger needs an ISO at date"
         end
       when "count"
-        begin
-          trigger.fetch("source")
-          trigger.fetch("record_kind")
-          at_least = trigger.fetch("at_least")
-        rescue KeyError
-          raise Error, "standing_intents #{id}: count trigger needs source, record_kind and at_least"
-        end
-        unless at_least.is_a?(Integer) && at_least.positive?
-          raise Error, "standing_intents #{id}: at_least must be a positive integer"
-        end
+        validate_count_trigger!(trigger, id)
       end
       trigger
+    end
+
+    def validate_count_trigger!(trigger, id)
+      begin
+        trigger.fetch("source")
+        trigger.fetch("record_kind")
+        at_least = trigger.fetch("at_least")
+      rescue KeyError
+        raise Error, "standing_intents #{id}: count trigger needs source, record_kind and at_least"
+      end
+
+      unless at_least.is_a?(Integer) && at_least.positive?
+        raise Error, "standing_intents #{id}: at_least must be a positive integer"
+      end
     end
 
     def validate_date!(intent, field, id)
@@ -130,7 +135,7 @@ module Master
       expiry = intent["expiry"]
       return "expired" if expiry && Date.iso8601(expiry) < now
 
-      if resting?(intent, now) || !trigger_holds?(intent.fetch("trigger"), now: now, counts: counts)
+      if resting?(intent, now: now) || !trigger_holds?(intent.fetch("trigger"), now: now, counts: counts)
         "pending"
       else
         "due"
