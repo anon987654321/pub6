@@ -1019,13 +1019,16 @@ module Dilla
 
     def chance(p) = @rng.rand < p
 
-    # Gaussian-ish jitter in ms from a sigma.
+    # Gaussian-ish jitter in ms from a sigma. The tail is clamped at three
+    # sigma: an unbounded draw can move a hit far enough to break the pocket,
+    # and the clamp changes no ordinary draw.
     def jitter_ms(sigma)
       return 0.0 if sigma.to_f <= 0
 
       u1 = @rng.rand
       u2 = @rng.rand
-      Math.sqrt(-2.0 * Math.log(u1 + 1e-12)) * Math.cos(2.0 * Math::PI * u2) * sigma
+      value = Math.sqrt(-2.0 * Math.log(u1 + 1e-12)) * Math.cos(2.0 * Math::PI * u2) * sigma
+      value.clamp(-3.0 * sigma, 3.0 * sigma)
     end
   end
 

@@ -51,6 +51,20 @@ class TestLawLookup < Minitest::Test
     assert_raises(ArgumentError) { @constitution.search_laws(" ") }
   end
 
+  # Two laws with the same statement are one law with two ids: a reviewer
+  # cannot tell which applies, and a detector can cite either. The corpus is
+  # also required to carry a real statement, not a heading.
+  def test_law_statements_are_distinct_and_substantial
+    statements = @constitution.law_ids.to_h do |id|
+      [id, @constitution.lookup_law(id).downcase.gsub(/\s+/, " ").strip]
+    end
+    duplicates = statements.group_by(&:last).select { |_, rows| rows.size > 1 }
+    assert_empty duplicates, "laws share a statement: #{duplicates.values.map { |rows| rows.map(&:first) }.inspect}"
+    statements.each do |id, text|
+      assert_operator text.length, :>, 40, "#{id} must state a rule, not a heading"
+    end
+  end
+
   def test_audit_accounts_for_every_law_and_detector
     audit = @constitution.law_audit
     assert_equal @constitution.law_ids, audit.keys
