@@ -44,6 +44,12 @@ module Brgen
 
     private
 
+    # Long-form posts stay out of the test database unless asked for: bin/ci
+    # seeds it, and every counting test would then carry them.
+    def editorial?
+      !Rails.env.test? || ENV["SEED_EDITORIAL"] == "1"
+    end
+
     def ensure_neighborhoods
       # Keyed by slug, which is how PLACES names one.
       NEIGHBORHOODS.to_h do |name, slug|
@@ -92,7 +98,8 @@ module Brgen
     end
 
     def seed_posts(communities)
-      (FEATURED_POSTS + POSTS + Shared::LinkEmbed.demo_posts(:brgen)).each do |row|
+      rows = FEATURED_POSTS + POSTS + (editorial? ? EDITORIAL_POSTS : []) + Shared::LinkEmbed.demo_posts(:brgen)
+      rows.each do |row|
         next if Post.exists?(city: @city, title: row[:title])
 
         user = @users_by_username.fetch(row[:user])
@@ -221,20 +228,26 @@ module Brgen
       end
     end
 
+    # Rows are strings or { body:, reply_to: index } hashes. Replies insert in
+    # list order so a reply to a reply still finds its parent's id.
     def seed_comments!(post, bodies)
-      rows = Array(bodies).each_with_index.filter_map do |body, index|
-        commenter = @users_by_username.values.sample
+      ids = {}
+      Array(bodies).each_with_index do |row, index|
+        body, reply_to = row.is_a?(Hash) ? [ row.fetch(:body), row[:reply_to] ] : [ row, nil ]
+        parent_id = reply_to.nil? ? nil : ids.fetch(reply_to) { raise ArgumentError, "comment #{index} replies to unknown #{reply_to}" }
         created_at = post.created_at + (index + 1).minutes + rand(10..90).seconds
-        {
-          user_id: commenter.id,
+        Comment.insert_all([ {
+          user_id: @users_by_username.values.sample.id,
           commentable_type: post.class.name,
           commentable_id: post.id,
+          parent_id: parent_id,
           content: body,
           created_at: created_at,
           updated_at: created_at,
-        }
+        } ])
+        ids[index] = Comment.where(commentable_type: post.class.name, commentable_id: post.id,
+                                   content: body, parent_id: parent_id).pick(:id)
       end
-      Comment.insert_all(rows) if rows.any?
       post.touch
     end
 

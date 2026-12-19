@@ -35,10 +35,17 @@ module Brgen
       %w[Silje silje_korall],
       %w[Torbjørn tor_fana],
       %w[Live live_bergenlive],
+      %w[Nora nora_nordnes],
+      %w[Eirik eirik_askoy],
+      %w[Tiril tiril_mohlenpris],
+      %w[Sondre sondre_ulriken],
+      %w[Amina amina_sentrum],
+      %w[Vetle vetle_fyllingsdalen],
     ].freeze
 
     FEATURED_POSTS = BergenDemoFeaturedPosts::FEATURED_POSTS
     POSTS = BergenDemoPosts::POSTS
+    EDITORIAL_POSTS = BergenDemoEditorialPosts::EDITORIAL_POSTS
 
     LISTINGS = [
       { user: "anders_fisketorget", title: "Brukt sykkel — Bergen sentrum", price_cents: 3_500_00, image: "bergen-bike-sale" },

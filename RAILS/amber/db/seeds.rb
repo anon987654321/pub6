@@ -94,6 +94,16 @@ posts.sample(30 * scale).each do |post|
   post.reactions.create!(user: liker, kind: %w[like love].sample) if post.respond_to?(:reactions)
 end
 
+# Named creators with a real wardrobe, real looks and threads under them. The
+# flood above is volume; this is what a demo actually opens. Development only,
+# for the same reason as the demo wardrobe below: bin/ci seeds the test
+# database, and these rows would join every counting test.
+if Rails.env.development? || ENV["SEED_EDITORIAL"] == "1"
+  Amber::EditorialSeed.new.seed!
+  looks = Amber::EditorialSeed::LOOKS.values.sum(&:size)
+  puts "Editorial: #{Amber::EditorialSeed::CREATORS.size} creators, #{looks} looks with comments"
+end
+
 puts "Seeded Amber fictive data successfully."
 puts "Users: #{User.count}, Items: #{Item.count}, Outfits: #{Outfit.count}, Posts: #{Post.count}"
 

@@ -66,6 +66,15 @@ Full Rails 8 app in this directory. `brgen.sh` copy-tree deploys to
 - Do not: enable `force_ssl` behind relayd; edit `OPENBSD/deploy_inventory.json`
   without updating `apps.yml`; add a fourth public Brgen city-network app.
 
+## Demo content is two layers
+
+`BergenDemoSeeder` seeds the short curated feed and the verticals. The
+long-form posts live in `lib/brgen/bergen_demo_editorial_posts.rb` and are
+skipped in test unless `SEED_EDITORIAL=1`, so `bin/ci`'s seeded database keeps
+its row counts. A comment row there is a string or `{ body:, reply_to: index }`;
+the seeder resolves `reply_to` to `parent_id`, which is how demo threads have
+replies.
+
 ## BergenDemoSeeder stays one class
 
 `lib/brgen/bergen_demo_seeder.rb` breaches `NO_GOD_CLASS` on length (about 330

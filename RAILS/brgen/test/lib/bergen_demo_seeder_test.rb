@@ -47,6 +47,26 @@ class BergenDemoSeederTest < ActiveSupport::TestCase
     assert live.all? { |p| p.anonymous? && p.latitude.present? && p.longitude.present? }
   end
 
+  test "seeds long-form editorial posts with threaded comments when asked" do
+    ENV["SEED_EDITORIAL"] = "1"
+    ActsAsTenant.with_tenant(@city) do
+      Brgen::BergenDemoSeeder.new(@city, attach_media: false).seed!
+    end
+
+    post = Post.strict_loading(false).find_by!(
+      city: @city, title: "Flyttet hit i august: sju ting jeg skulle ønske noen hadde sagt"
+    )
+    assert_equal "nora_nordnes", post.user.username
+    assert_operator post.content.length, :>, 500
+    refute post.image.attached?
+
+    thread = Comment.where(commentable: post)
+    assert_operator thread.count, :>=, 4
+    assert thread.where.not(parent_id: nil).exists?, "editorial comments must carry a reply"
+  ensure
+    ENV.delete("SEED_EDITORIAL")
+  end
+
   test "seeds radio bergen playlist from manifest" do
     ActsAsTenant.with_tenant(@city) do
       Brgen::BergenDemoSeeder.new(@city, attach_media: false).seed!
