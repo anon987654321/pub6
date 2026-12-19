@@ -23,6 +23,16 @@ class TestBizVerify < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
+  # APFS/default macOS is case-insensitive, so a name like plan.HTML would
+  # collide with plan.html and the pair could never carry the extra member
+  # this test intends. Skip there; the assertion still runs where names differ.
+  def case_insensitive_fs?
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "caseprobe"), "x")
+      File.exist?(File.join(dir, "CASEPROBE"))
+    end
+  end
+
   def pair(name = "plan")
     File.write(File.join(@root, "#{name}.html"), "<html><body><h1>Plan</h1></body></html>\n")
     File.write(File.join(@root, "#{name}.pdf"), "fixture")
@@ -74,6 +84,7 @@ class TestBizVerify < Minitest::Test
   end
 
   def test_unexpected_member_fails
+    skip "case-insensitive filesystem cannot express the extra member" if case_insensitive_fs?
     pair
     File.write(File.join(@root, "plan.HTML"), "<html><body></body></html>\n")
     refute verify
