@@ -27,3 +27,19 @@ Review schema diffs and exclude unrelated Solid schema header changes.
 For the MASTER face, run `bin/ci` and `bin/dev` in RAILS/master. The latter
 rehearses Falcon on loopback, checks the served assets and releases the listener.
 Report focused and full runs separately. Recheck remote ancestry after publishing.
+
+## What each test context needs
+
+`MASTER/tools/lane/env_check.sh <app>` checks this list on the host in front
+of you; each app's `bin/env-check` runs the same table. A dependency known
+absent is a named skip, not a red.
+
+| context | needs | notes |
+| --- | --- | --- |
+| contract suite (`ruby RAILS/test/run_all.rb`) | ruby, zlib/openssl/ffi, zsh, ksh | ksh only `test_maintenance_coordination`; the runner records its documented skip |
+| brgen suite | libvips, sqlite3 dev, built stylesheet | `bin/rails dartsass:build` before any test that renders a page |
+| amber suite | libvips, sqlite3 dev, built stylesheet | same dart rule; WardrobeMediaJob grades through postpro |
+| bsdports suite | sqlite3 dev | 291 runs measure green without libvips |
+| master suite | sqlite3 dev, webrick | `test_browser.rb` shells out to webrick |
+| capture lanes / system tests | chromium | `RAILS/test/capture_*` and Capybara system cases |
+| STUDIO (dilla, postpro, repligen, selfie) | libvips, numo | postpro `--help` under the lane Ruby says whether it can start |

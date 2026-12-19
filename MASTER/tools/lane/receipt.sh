@@ -18,7 +18,7 @@ set -euo pipefail
 CMD="$1"; APP="$2"; shift 2
 LANE="${LANE_DIR:-$HOME/pub6-lane}"
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
-export PATH="$LANE/ruby/bin:$PATH"
+export PATH="$LANE/pkgs/root/bin:$LANE/pkgs/root/usr/bin:$LANE/ruby/bin:$PATH"
 export GEM_HOME="$LANE/ruby" GEM_PATH="$LANE/ruby"
 export LD_LIBRARY_PATH="$LANE/pkgs/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export BUNDLE_FROZEN=true BUNDLE_PATH="$LANE/bundle"

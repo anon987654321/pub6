@@ -1,0 +1,3 @@
+#!/bin/bash
+# What a full receipt of bsdports needs on this host; the shared checker owns the logic.
+exec "$(git rev-parse --show-toplevel 2>/dev/null || echo ..)"/MASTER/tools/lane/env_check.sh bsdports

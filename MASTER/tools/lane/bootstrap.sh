@@ -14,12 +14,16 @@ mkdir -p "$LANE/pkgs" "$LANE/src"
 
 # 1. The packages Debian does not install on a bare lane host, extracted
 #    user-space. libyaml-dev is the Ruby build's one hard dev requirement;
-#    libvips and its transitive debs are what the app suites and STUDIO need.
+#    libvips and its transitive debs are what the app suites and STUDIO need;
+#    zsh is what test_tool_gates shells out to.
 cd "$LANE/pkgs"
-for p in libyaml-dev libvips42t64 libcgif0 libmatio13 libspng0; do
+for p in libyaml-dev libvips42t64 libcgif0 libmatio13 libspng0 zsh; do
   if ! ls "${p}"_*.deb >/dev/null 2>&1; then apt-get download "$p"; fi
 done
 for d in *.deb; do dpkg-deb -x "$d" "$LANE/pkgs/root"; done
+# The extracted zsh goes on PATH for every later receipt run of this lane;
+# receipt.sh and env_check.sh add the same two directories.
+export PATH="$LANE/pkgs/root/bin:$LANE/pkgs/root/usr/bin:$PATH"
 
 # 2. Ruby, built against the extracted yaml headers and the system dev pair
 #    (zlib1g-dev, libssl-dev, libffi-dev must already be present — the
