@@ -120,6 +120,22 @@ class CommentThreadTest < ApplicationSystemTestCase
     visit_city(nil, post_path(@post))
     decline_optional_cookies
     scroll_to(find("#comments", visible: :all), align: :bottom)
+    # The controller holds a comment back when the thread's bottom edge is below
+    # the viewport, so this test is only about a reader at the end. The page
+    # scrolls inside .app_shell, and content that loads late above the thread
+    # grows the page after a single scroll: this keeps scrolling to the bottom
+    # until the end is really in view, which is what a reader does.
+    scrolled = wait_until(5) do
+      evaluate_script(<<~JS)
+        (() => {
+          const shell = document.querySelector(".app_shell")
+          if (shell) shell.scrollTo(0, shell.scrollHeight)
+          window.scrollTo(0, document.body.scrollHeight)
+          return document.querySelector("[data-live-comments-target=thread]").getBoundingClientRect().bottom <= innerHeight
+        })()
+      JS
+    end
+    assert scrolled, "the thread's end did not come into view"
     await_live_thread
     late = Comment.create!(user: @author, commentable: @post, content: "<p>Rett inn</p>")
 
