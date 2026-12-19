@@ -5,18 +5,24 @@ require "application_system_test_case"
 # A home look's track is a focusable scroll group. It steps one slide at a
 # time from the arrow keys and from the previous/next buttons under it.
 class HomeLookTrackTest < ApplicationSystemTestCase
-  test "the first outfit starts in the initial viewport" do
+  test "the first outfit starts above the cookie banner on the initial desktop viewport" do
+    current_window.resize_to(1363, 936)
     visit root_path
     assert_selector ".amber_masthead__home .amber_logo_home"
     assert_selector ".amber_mannequin_outfit.swiper-slide-active img"
+    assert_selector "#cookie-consent-banner", visible: true
     position = page.evaluate_script(<<~JS)
       (() => {
         const stage = document.querySelector(".amber_mannequin_stage");
-        return { top: stage.getBoundingClientRect().top, height: window.innerHeight };
+        const banner = document.querySelector("#cookie-consent-banner");
+        return { top: stage.getBoundingClientRect().top,
+                 visibleBottom: Math.min(window.innerHeight, banner.getBoundingClientRect().top) };
       })()
     JS
-    assert_operator position.fetch("top") + 96, :<=, position.fetch("height"),
-                    "the first screen should show at least the start of the outfit"
+    assert_operator position.fetch("top") + 96, :<=, position.fetch("visibleBottom"),
+                    "the first screen should show the start of the outfit above consent"
+  ensure
+    current_window.resize_to(1400, 1000)
   end
 
   test "home looks give every outfit an editorial media frame" do
