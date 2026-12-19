@@ -134,6 +134,31 @@ class StripeBillingTest < ActiveSupport::TestCase
     end
   end
 
+  test "checkout pins the plan and the caller on the subscription's metadata" do
+    plan = Shared::BillingPlan.find("brgen_business_presence")
+    with_env("STRIPE_SECRET_KEY" => "sk_live_x", "STRIPE_WEBHOOK_SECRET" => "whsec_test", plan.price_env => "price_1") do
+      form = nil
+      capture = lambda { |path, body|
+        form = body
+        { "url" => "https://checkout.stripe.com/c/pay/test" }
+      }
+      Shared::StripeBilling.stub(:post, capture) do
+        url = Shared::StripeBilling.checkout_url(user: @user, plan: plan,
+                                                 success_url: "https://brgen.no/billing/ok",
+                                                 cancel_url: "https://brgen.no/billing/stop")
+        assert_equal "https://checkout.stripe.com/c/pay/test", url
+      end
+      # The webhook that grants the entitlement reads nothing but the
+      # subscription's metadata: a mangled nested form key here would take
+      # money and leave the subscriber locked out, which is exactly the class
+      # this assertion owns.
+      assert_equal "subscription", form["mode"]
+      assert_equal "price_1", form["line_items[0][price]"]
+      assert_equal "brgen_business_presence", form["subscription_data[metadata][plan]"]
+      assert_equal @user.id.to_s, form["subscription_data[metadata][user_id]"]
+    end
+  end
+
   def with_env(values)
     previous = values.keys.to_h { |key| [ key, ENV[key] ] }
     values.each { |key, value| value ? ENV[key] = value : ENV.delete(key) }
