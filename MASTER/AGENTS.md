@@ -462,6 +462,35 @@ Building that 3.4 from source needs `libssl-dev` and `libyaml-dev` too, not just
 installs, then `gem` stops at "OpenSSL is not available" and `require "psych"`
 fails, so the contracts cannot start.
 
+### A host with no Ollama
+
+`models prepare --auto` installs Ollama through Homebrew and refuses on any other
+host ("automatic installation requires an existing Homebrew installation"), so a
+Debian image needs the release tarball first. Measured 2026-12-18 on the same
+disposable image:
+
+```console
+$ sudo apt-get install -y zstd
+$ curl -fsSL -o /tmp/ollama.tar.zst \
+    https://github.com/ollama/ollama/releases/download/v0.40.24/ollama-linux-amd64.tar.zst
+$ zstd -dc /tmp/ollama.tar.zst | tar -x -C ~/.local
+$ OLLAMA_CONTEXT_LENGTH=16384 ~/.local/bin/ollama serve &
+$ MASTER_MODEL=ollama:qwen3.5:2b ruby bin/master models prepare
+model0: success
+master0: PASS configured local model files present: qwen3.5:2b; inference not verified
+```
+
+`https://ollama.com/download/ollama-linux-amd64.tgz` answers 404; the release
+asset is `.tar.zst`. Setting `MASTER_MODEL` is what keeps the download to one
+model: without it, `--auto` configures the whole memory profile, which plans
+about 8.4 GB of weights for the lead, vision and two council models.
+
+The context setting is not optional. The daemon serves a 4,096 token window by
+default, MASTER's repair prompt is longer, and `/fix` then stops with a 400 whose
+own words say the prompt exceeds the context. `models verify` also reports
+INCONCLUSIVE until three distinct council models and a vision model are
+installed, which is the council requirement and not a fault in the lead lane.
+
 Two host facts the suite now states instead of flaking on. `Master::ParserBinding`
 probes CSS translation at load and `test_parser_binding.rb` fails when it is
 broken, so a libxml2 older than Nokogiri's build is one line rather than one red

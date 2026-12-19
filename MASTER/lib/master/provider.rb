@@ -38,6 +38,8 @@ module Master
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
     }.freeze
     DEFAULT = "anthropic:claude-opus-5-5"
+    CONTEXT_OVERFLOW = "longer than the context length"
+
     RETRIES = 2
     MODEL_TIMEOUT = 900
     INVENTORY_TIMEOUT = 3
@@ -728,6 +730,15 @@ module Master
       state[:finished] = true if reason == "stop"
     end
 
+    # A local daemon serves a 4,096 token window by default and refuses a longer
+    # prompt with a 400 whose own words name the cause. Reading one known phrase
+    # lets the refusal name the remedy without putting the body in the message.
+    def overflow_hint(bytes)
+      return "" unless self.class.loopback?(@base) && bytes.include?(CONTEXT_OVERFLOW)
+
+      "; the prompt exceeds the daemon context: start ollama with OLLAMA_CONTEXT_LENGTH=16384"
+    end
+
     def post(url, body, headers)
       uri = URI(url)
       attempt = 0
@@ -746,7 +757,7 @@ module Master
         retryable = response.code.to_i == 429 || response.code.to_i >= 500
         unless retryable && attempt < RETRIES
           bytes = response.body.to_s
-          raise Error, "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})"
+          raise Error, "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})#{overflow_hint(bytes)}"
         end
 
         attempt += 1
