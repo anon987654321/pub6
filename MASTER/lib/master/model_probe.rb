@@ -172,7 +172,7 @@ module Master
     # Shared free gateways are transient; one flaky turn must not poison
     # the whole admission. Retry each check up to three times before
     # rejecting the model.
-    def admit_with_retry(model, name, retries: 3)
+    def admit_with_retry(model, name, retries: 3, &check)
       result = false
       retries.times do |attempt|
         result = observe(model, name, &check)
