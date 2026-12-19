@@ -22,7 +22,15 @@ module Shared
       before_validation :assign_slug
       validates :slug, presence: true,
                        format: { with: /\A[a-z0-9][a-z0-9\-]*\z/, message: "must be url-safe" }
-      validates :slug, uniqueness: { scope: (column_names.include?("city_id") ? :city_id : nil) }
+      # Eager load runs before db:prepare in a fresh clone, so ask the table only
+      # when it is there. Without one the scope falls back to nil, which is
+      # stricter than the tenant scope, never looser.
+      tenant_scope = begin
+        column_names.include?("city_id") ? :city_id : nil
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+      validates :slug, uniqueness: { scope: tenant_scope }
     end
 
     class_methods do
