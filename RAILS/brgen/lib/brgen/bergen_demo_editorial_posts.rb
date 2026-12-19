@@ -14,7 +14,7 @@ module Brgen
       {
         user: "nora_nordnes", community: "bergen", hours_ago: 6, votes: 42,
         title: "Flyttet hit i august: sju ting jeg skulle ønske noen hadde sagt",
-        content: "Et halvt år inn og jeg begynner å få oversikt. Her er det jeg brukte lengst tid på å skjønne. Regnet er ikke problemet — det er at det kommer sidelengs, så paraply hjelper bare mot hodet. Skotøy med såle som tåler våt asfalt slår alt annet. Buss og Bybane går dit de går, ikke dit du skal, så bo nær en linje du faktisk bruker. Bydelene har hver sin rytme: Nordnes er stille om kvelden, sentrum er det ikke. Handle mat på lørdag formiddag, ikke søndag ettermiddag. Si ja til den første fjellturen noen foreslår, for det er der vennene dine blir laget. Og sist: kjøp en ordentlig jakke før du kjøper møbler. Møblene kan vente, det kan ikke været.",
+        content: "Et halvt år inn og jeg begynner å få oversikt. Her er det jeg brukte lengst tid på å skjønne. Regnet er ikke problemet – det er at det kommer sidelengs, så paraply hjelper bare mot hodet. Skotøy med såle som tåler våt asfalt slår alt annet. Buss og Bybane går dit de går, ikke dit du skal, så bo nær en linje du faktisk bruker. Bydelene har hver sin rytme: Nordnes er stille om kvelden, sentrum er det ikke. Handle mat på lørdag formiddag, ikke søndag ettermiddag. Si ja til den første fjellturen noen foreslår, for det er der vennene dine blir laget. Og sist: kjøp en ordentlig jakke før du kjøper møbler. Møblene kan vente, det kan ikke været.",
         image: "bergen-nordnes-morning",
         comments: [
           "Jakka før møblene er den mest bergenske setningen jeg har lest i år.",
@@ -51,18 +51,18 @@ module Brgen
         user: "sondre_ulriken", community: "kultur", hours_ago: 15, votes: 24,
         title: "Ulriken før jobb: rute, tid og hva du bør ha i sekken",
         image: "bergen-ulriken-trail",
-        content: "Jeg har gått opp fra Montana klokka 06:15 tre ganger i uka siden i høst. Det tar 45 minutter opp i rolig tempo, og du er på toppen før skyene legger seg på fjellet. Ta med ett par liter vann, en tynn vindjakke og en lue — det blåser alltid de siste hundre meterne. Skal du ned igjen før jobb, ta banen, den sparer knærne dine og koster mindre enn du tror. Unngå å gå ned samme vei hvis det er vått, steinene på Montana-siden blir glatte. Beste tips: legg skift i bilen eller på jobb, ikke i sekken. Du kommer ned svett, og det er helt greit.",
+        content: "Jeg har gått opp fra Montana klokka 06:15 tre ganger i uka siden i høst. Det tar 45 minutter opp i rolig tempo, og du er på toppen før skyene legger seg på fjellet. Ta med ett par liter vann, en tynn vindjakke og en lue – det blåser alltid de siste hundre meterne. Skal du ned igjen før jobb, ta banen, den sparer knærne dine og koster mindre enn du tror. Unngå å gå ned samme vei hvis det er vått, steinene på Montana-siden blir glatte. Beste tips: legg skift i bilen eller på jobb, ikke i sekken. Du kommer ned svett, og det er helt greit.",
         comments: [
           "Banen ned er det beste tipset i hele tråden.",
           "Hvor lang tid bruker du ned?",
           { body: "Omtrent 35 minutter på banen, inkludert kø hvis du treffer turistene.", reply_to: 1 },
-          "Vindjakke, lue og hansker — selv i mai. Lærte det i fjor.",
+          "Vindjakke, lue og hansker – selv i mai. Lærte det i fjor.",
         ]
       },
       {
         user: "amina_sentrum", community: "musikk", hours_ago: 20, votes: 19,
         title: "Hvor spiller de små bandene nå?",
-        content: "Jeg har prøvd å finne ut hvor de faktisk spiller, de som ikke er store nok for de store scenene. Det jeg har funnet: det skjer mest på torsdager, det annonseres sent, og det koster nesten ingenting. Følg med på oppslagstavla på kafeen ved siden av øvingslokalene, og spør folk i bandet etter neste konsert — de vet alltid om noe som ikke står noe sted. Ta med kontanter til døra. Og går du alene, gå tidlig, for de første to låtene er alltid de beste og lokalet er fullt etter tjue minutter.",
+        content: "Jeg har prøvd å finne ut hvor de faktisk spiller, de som ikke er store nok for de store scenene. Det jeg har funnet: det skjer mest på torsdager, det annonseres sent, og det koster nesten ingenting. Følg med på oppslagstavla på kafeen ved siden av øvingslokalene, og spør folk i bandet etter neste konsert – de vet alltid om noe som ikke står noe sted. Ta med kontanter til døra. Og går du alene, gå tidlig, for de første to låtene er alltid de beste og lokalet er fullt etter tjue minutter.",
         comments: [
           "Torsdag er den nye fredagen, bekreftet.",
           "Kontanter til døra er så sant. Vipps funker ikke når nettet er dårlig i kjelleren.",
@@ -71,11 +71,11 @@ module Brgen
       },
       {
         user: "vetle_fyllingsdalen", community: "bergen", hours_ago: 26, votes: 22,
-        title: "Sykkel til jobb hele året — hva som faktisk fungerer",
+        title: "Sykkel til jobb hele året – hva som faktisk fungerer",
         image: "bergen-bike-commute",
-        content: "Etter fire vintre på sykkel: skjermer er viktigere enn dempere. Våte bein er grunnen til at folk slutter, ikke kulde. Dekk med mønster og litt lavere trykk gir bedre grep enn piggdekk i byen, men i januar bytter jeg likevel. Lys foran og bak, alltid, også i dagslys — du vil bli sett i regnet. Klær i lag, og skift liggende på jobb, ikke i sekken. Vask kjeden oftere enn du tror, saltsørpa spiser den. Og det viktigste: planlegg ruta etter hvor det er lov å sykle, ikke etter korteste vei. Den korteste veien er alltid en tunnel du ikke har lyst til å ta.",
+        content: "Etter fire vintre på sykkel: skjermer er viktigere enn dempere. Våte bein er grunnen til at folk slutter, ikke kulde. Dekk med mønster og litt lavere trykk gir bedre grep enn piggdekk i byen, men i januar bytter jeg likevel. Lys foran og bak, alltid, også i dagslys – du vil bli sett i regnet. Klær i lag, og skift liggende på jobb, ikke i sekken. Vask kjeden oftere enn du tror, saltsørpa spiser den. Og det viktigste: planlegg ruta etter hvor det er lov å sykle, ikke etter korteste vei. Den korteste veien er alltid en tunnel du ikke har lyst til å ta.",
         comments: [
-          "Skjermer over dempere — skriver under på den.",
+          "Skjermer over dempere – skriver under på den.",
           "Hva gjør du med hendene? Mine blir iskalde uansett hansker.",
           { body: "Skjermer foran på styret og gode votter, ikke hansker. Det er forskjellen.", reply_to: 1 },
           "Tunneltipset burde stått på plakater. Jeg brukte en måned på å finne ut det.",
@@ -84,7 +84,7 @@ module Brgen
       {
         user: "marte_kode24", community: "norge", hours_ago: 30, votes: 17,
         title: "Tre ting som gjorde hjemmekontoret i Bergen levelig",
-        content: "Etter to år hjemme har jeg landet på tre ting som faktisk betyr noe. Ett: et rom eller et hjørne som bare er jobb, med dør eller skjerm mellom. To: en fast tur klokka elleve, uansett vær, fordi dagslys i november er en knapp ressurs. Tre: si nei til møter som kunne vært en melding, og ja til de få som krever en tavle. Resten — stol, skjerm, tastatur — er detaljer du kan fikse senere. Det er grensen mellom jobb og hjem som avgjør om du holder i to år, ikke utstyret.",
+        content: "Etter to år hjemme har jeg landet på tre ting som faktisk betyr noe. Ett: et rom eller et hjørne som bare er jobb, med dør eller skjerm mellom. To: en fast tur klokka elleve, uansett vær, fordi dagslys i november er en knapp ressurs. Tre: si nei til møter som kunne vært en melding, og ja til de få som krever en tavle. Resten – stol, skjerm, tastatur – er detaljer du kan fikse senere. Det er grensen mellom jobb og hjem som avgjør om du holder i to år, ikke utstyret.",
         comments: [
           "Dagslys i november er ikke en knapp ressurs, det er en valuta.",
           "Turen klokka elleve er den eneste grunnen til at jeg fortsatt ser folk.",
@@ -97,7 +97,7 @@ module Brgen
         image: "bergen-sunday-bread",
         content: "Fire ingredienser og tid, det er hele hemmeligheten. 500 gram mel, 350 gram vann, 10 gram salt, og en halv teskje tørrgjær. Bland, dekk til, la stå på benken over natta. Neste morgen: brett deigen sammen tre ganger med tjue minutters mellomrom, form til et brød, og stek på 250 grader med en skål vann i bunnen de første ti minuttene. Senk til 220 og stek i tretti minutter til. Det jeg har endret opp gjennom årene er ikke mengdene, men tålmodigheten: deigen skal ha tid, og ovnen skal være ordentlig varm. Brødet blir bedre av at du gjør mindre.",
         comments: [
-          "Halv teskje gjær og over natta — det er den eneste metoden som har fungert her.",
+          "Halv teskje gjær og over natta – det er den eneste metoden som har fungert her.",
           "Steker du i gryte eller på plate?",
           { body: "Gryte med lokk de første ti, så uten lokk. Skorpa blir helt annerledes.", reply_to: 1 },
           "Takk for at du skrev gram og ikke kopper.",
@@ -106,7 +106,7 @@ module Brgen
       {
         user: "henrik_vestland", community: "norge", hours_ago: 44, votes: 15,
         title: "Turen som ble kortere enn planlagt (og hvorfor det var greit)",
-        content: "Vi skulle gå hele runden, men værmeldingen snudde i løpet av den første timen. Vi tok beslutningen ved neste skilt: ned igjen, heller enn å fortsette og håpe. Det er den beste beslutningen jeg har tatt på fjellet i år. Ingenting dramatisk skjedde — vi ble våte, vi ble kalde, og vi var hjemme før det ble mørkt. Poenget er at turen ikke ble dårligere av å være kortere. Den ble bare en annen tur. Neste gang tar vi den lange runden, med bedre margin og en ekstra jakke i sekken.",
+        content: "Vi skulle gå hele runden, men værmeldingen snudde i løpet av den første timen. Vi tok beslutningen ved neste skilt: ned igjen, heller enn å fortsette og håpe. Det er den beste beslutningen jeg har tatt på fjellet i år. Ingenting dramatisk skjedde – vi ble våte, vi ble kalde, og vi var hjemme før det ble mørkt. Poenget er at turen ikke ble dårligere av å være kortere. Den ble bare en annen tur. Neste gang tar vi den lange runden, med bedre margin og en ekstra jakke i sekken.",
         comments: [
           "Å snu i tide er en ferdighet, ikke et nederlag.",
           "Værmeldingen her er et forslag, ikke en kontrakt.",
@@ -118,7 +118,7 @@ module Brgen
         title: "Askøy–sentrum hver dag: hva pendlingen koster i tid og kroner",
         content: "Jeg har regnet på det, fordi alle spør og ingen vet. Ti turer i uka, fem hver vei. Bussen tar 25 til 40 minutter avhengig av broen, og broen bestemmer alt. I kroner er månedskortet det billigste alternativet hvis du reiser mer enn tolv ganger i uka, og det gjør de fleste. I tid er det verre: regn 20 prosent påslag på alt, fordi det alltid er noe. Det som hjalp meg var å slutte å regne på spart tid og begynne å regne på brukt tid: jeg leser på bussen, og da er pendlingen ikke tapt, bare flyttet.",
         comments: [
-          "Broen bestemmer alt — det er hele sannheten om Askøy.",
+          "Broen bestemmer alt – det er hele sannheten om Askøy.",
           "20 prosent påslag er optimistisk i rushtiden.",
           { body: "Enig. Men 20 prosent er nok til å planlegge med.", reply_to: 1 },
           "Bussen som pendlekontor er undervurdert. Jeg har lest mer på bussen enn hjemme.",
