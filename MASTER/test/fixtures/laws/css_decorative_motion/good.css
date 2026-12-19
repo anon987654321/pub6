@@ -1,0 +1,9 @@
+.mannequin {
+  animation: breathe 3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mannequin {
+    animation: none;
+  }
+}
