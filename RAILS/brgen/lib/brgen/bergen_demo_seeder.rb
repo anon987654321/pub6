@@ -228,8 +228,6 @@ module Brgen
       end
     end
 
-    # Rows are strings or { body:, reply_to: index } hashes. Replies insert in
-    # list order so a reply to a reply still finds its parent's id.
     # A row names a leaf slug; the reader-facing label comes from the locale,
     # so the stored name only has to be readable where it is shown raw.
     def listing_category(slug)
@@ -238,6 +236,8 @@ module Brgen
       Marketplace::Category.find_or_create_by!(slug: slug) { |category| category.name = slug.split("-").last.capitalize }
     end
 
+    # Rows are strings or { body:, reply_to: index } hashes. Replies insert in
+    # list order so a reply to a reply still finds its parent's id.
     def seed_comments!(post, bodies)
       ids = {}
       Array(bodies).each_with_index do |row, index|
