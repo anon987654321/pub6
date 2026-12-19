@@ -189,26 +189,26 @@ class TestStudioLoraCli < Minitest::Test
     assert_empty error
   end
   def test_photograph_cli_defaults_to_four_images
-    options = studio_photograph_options([])
+    options = photograph_options([])
 
     assert_equal 4, options.fetch(:count)
   end
 
   def test_photograph_cli_parses_a_named_inference_profile
-    options = studio_photograph_options(%w[--inference-profile identity])
+    options = photograph_options(%w[--inference-profile identity])
 
     assert_equal "identity", options.fetch(:inference_profile)
   end
 
   def test_photograph_cli_only_opens_the_wizard_without_explicit_arguments
-    assert studio_photograph_interactive?([], tty: true)
-    refute studio_photograph_interactive?(%w[--all-subjects --count 4], tty: true)
-    refute studio_photograph_interactive?([], tty: false)
+    assert interactive?([], tty: true)
+    refute interactive?(%w[--all-subjects --count 4], tty: true)
+    refute interactive?([], tty: false)
   end
 
   def test_photograph_cli_parses_batch_flags_for_non_tty_automation
     arguments = %w[--all-subjects --count 4]
-    options = studio_photograph_options(arguments)
+    options = photograph_options(arguments)
 
     assert_equal true, options.fetch(:all_subjects)
     assert_equal 4, options.fetch(:count)
@@ -219,7 +219,7 @@ class TestStudioLoraCli < Minitest::Test
   # to remember: the flags that once set it are gone.
   def test_photograph_cli_rejects_flags_for_the_house_development_defaults
     %w[--heavy --chain-preset --discard-raw].each do |flag|
-      assert_raises(OptionParser::InvalidOption) { studio_photograph_options([flag]) }
+      assert_raises(OptionParser::InvalidOption) { photograph_options([flag]) }
     end
   end
 
@@ -238,7 +238,7 @@ class TestStudioLoraCli < Minitest::Test
       captured[:overrides] = rest
       fake_series
     }) do
-      result = studio_photograph_actions.fetch("series").call({})
+      result = photograph_actions.fetch("series").call({})
       assert_equal [], result.fetch("rendered")
     end
 
@@ -254,7 +254,7 @@ class TestStudioLoraCli < Minitest::Test
     events = []
     factory = preflight_event_factory(events)
 
-    report = studio_all_subjects_render(
+    report = all_subjects_render(
       subjects: %w[ready blocked], count: 1, series_factory: factory
     )
 
@@ -280,7 +280,7 @@ class TestStudioLoraCli < Minitest::Test
       series
     end
 
-    report = studio_all_subjects_render(
+    report = all_subjects_render(
       subjects: %w[first second], count: 1, series_factory: factory
     )
 

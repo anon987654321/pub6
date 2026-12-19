@@ -10,21 +10,21 @@ require_relative "selfie_series"
 
 # The API actions MASTER reaches over the subprocess boundary. Same classes the
 # CLI uses, no prompt, one JSON response.
-def studio_photograph_actions
+def photograph_actions
   {
-    "engines" => ->(_request) { studio_engines_report },
+    "engines" => ->(_request) { engines_report },
     "plan" => ->(request) { Studio::Lora::Craft.compile_shot(request.fetch("shot")) },
-    "render_shot" => ->(request) { studio_render_shot(request) },
+    "render_shot" => ->(request) { render_shot(request) },
     "refinement" => ->(request) { Studio::Lora::Judge.refinement(request.fetch("quality")) },
-    "render_candidates" => ->(request) { studio_render_candidates(request) },
-    "series_plan" => ->(request) { studio_series_plan(request) },
+    "render_candidates" => ->(request) { render_candidates(request) },
+    "series_plan" => ->(request) { series_plan(request) },
     "preferences" => lambda do |request|
       Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).preferences
     end,
-    "review_candidate" => ->(request) { studio_review_candidate(request) },
-    "render" => ->(request) { studio_render_picture(request) },
-    "series" => ->(request) { studio_render_series(request) },
-    "animate" => ->(request) { studio_animate_still(request) },
+    "review_candidate" => ->(request) { review_candidate(request) },
+    "render" => ->(request) { render_picture(request) },
+    "series" => ->(request) { render_series(request) },
+    "animate" => ->(request) { animate_still(request) },
     "check_model" => lambda do |request|
       { "subject" => request.fetch("subject", "ragnhild"),
         "model" => Studio::Visual::IdeaPicture.new(subject: request.fetch("subject", "ragnhild")).validate_model! }
@@ -32,7 +32,7 @@ def studio_photograph_actions
   }
 end
 
-def studio_engines_report
+def engines_report
   default = Studio::ReplicateClient::Models.default_engine
   Studio::ReplicateClient::Models.engines.map do |name, spec|
     { "name" => name, "likeness" => spec["likeness"], "free" => !!spec["free"],
@@ -40,7 +40,7 @@ def studio_engines_report
   end
 end
 
-def studio_render_shot(request)
+def render_shot(request)
   shot = request.fetch("shot")
   Studio::Lora::Craft.compile_shot(shot)
   picture = Studio::Visual::IdeaPicture.new(
@@ -52,7 +52,7 @@ def studio_render_shot(request)
   result.merge("quality" => quality, "refinement" => Studio::Lora::Judge.refinement(quality))
 end
 
-def studio_series_plan(request)
+def series_plan(request)
   count = Integer(request.fetch("count", 4))
   raise ArgumentError, "count must be between 1 and 24" unless count.between?(1, 24)
   (1..count).map do |number|
@@ -60,14 +60,14 @@ def studio_series_plan(request)
   end
 end
 
-def studio_review_candidate(request)
+def review_candidate(request)
   Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).review_candidate(
     series_id: request.fetch("series_id"), index: request.fetch("index"),
     sha256: request.fetch("sha256"), decision: request.fetch("decision")
   )
 end
 
-def studio_render_picture(request)
+def render_picture(request)
   prompt = request["prompt"].to_s
   raise ArgumentError, "render needs a prompt" if prompt.empty?
 
@@ -83,7 +83,7 @@ def studio_render_picture(request)
   )
 end
 
-def studio_render_series(request)
+def render_series(request)
   subject = request.fetch("subject", "ragnhild")
   paths = Studio::Visual::SelfieSeries.new(
     subject:, engine: request["engine"], inference_profile: request["inference_profile"],
@@ -94,7 +94,7 @@ def studio_render_series(request)
   { "subject" => subject, "rendered" => paths, "prior_renders_retained" => true }
 end
 
-def studio_animate_still(request)
+def animate_still(request)
   source = request["source"].to_s
   prompt = request["prompt"].to_s
   raise ArgumentError, "animate needs a source and a prompt" if source.empty? || prompt.empty?
@@ -111,7 +111,7 @@ end
 
 # A bounded comparison of operator-chosen shots. All plans are validated
 # before the first provider prediction; failed and skipped takes remain visible.
-def studio_render_candidates(request)
+def render_candidates(request)
   shots = request.fetch("shots")
   unless shots.is_a?(Array) && shots.size.between?(1, 4)
     raise ArgumentError, "candidate batch needs 1 to 4 shots"
@@ -137,19 +137,19 @@ def studio_render_candidates(request)
     "candidates" => results, "review" => "AWAITING_OPERATOR" }
 end
 
-def studio_photograph_options(argv)
+def photograph_options(argv)
   options = {
     film: false, duration: 5, count: 4, all_subjects: false, inference_profile: nil,
     subject: ENV.fetch("STUDIO_PHOTOGRAPH_SUBJECT", "ragnhild")
   }
   OptionParser.new do |parser|
-    studio_capture_options(parser, options)
-    studio_engine_options(parser, options)
+    capture_options(parser, options)
+    engine_options(parser, options)
   end.parse!(argv)
   options
 end
 
-def studio_capture_options(parser, options)
+def capture_options(parser, options)
   parser.on("--film", "also render the short film") { options[:film] = true }
   parser.on("--animate SOURCE", "animate an existing LoRA still into a short clip") { |value| options[:animate] = value }
   parser.on("--prompt TEXT", "motion direction for --animate") { |value| options[:prompt] = value }
@@ -165,7 +165,7 @@ def studio_capture_options(parser, options)
   parser.on("--keep", "compatibility flag; prior generated stills are always retained") { options[:keep] = true }
 end
 
-def studio_engine_options(parser, options)
+def engine_options(parser, options)
   parser.on("--engine NAME", "render with a model from STUDIO/repligen/models.yml") { |value| options[:engine] = value }
   parser.on("--chain NAME", "development chain: native (default) or explicit stills development") { |value| options[:chain] = value }
   parser.on("--inference-profile NAME", "LoRA profile from training_standards.yml (identity, balanced, detail, draft)") { |value| options[:inference_profile] = value }
@@ -179,10 +179,10 @@ end
 # All-subject generation is independent per person. Every subject is preflighted
 # before the first prediction, but one person's missing permission/model must not
 # prevent another subject with a complete, valid preflight from proceeding.
-def studio_all_subjects_render(subjects:, count:, inference_profile: nil, series_factory: nil)
+def all_subjects_render(subjects:, count:, inference_profile: nil, series_factory: nil)
   factory = series_factory || ->(subject) { Studio::Visual::SelfieSeries.new(subject:, inference_profile:) }
-  prepared = studio_prepare_subject_series(subjects, factory)
-  rendered, subject_status = studio_render_prepared_series(prepared, count: count)
+  prepared = prepare_subject_series(subjects, factory)
+  rendered, subject_status = render_prepared_series(prepared, count: count)
 
   statuses = subject_status.values
   all_complete = !statuses.empty? && statuses.all? { |item| item.fetch("state") == "RENDERED" }
@@ -195,7 +195,7 @@ def studio_all_subjects_render(subjects:, count:, inference_profile: nil, series
   }
 end
 
-def studio_prepare_subject_series(subjects, factory)
+def prepare_subject_series(subjects, factory)
   subjects.map do |subject|
     begin
       series = factory.call(subject)
@@ -208,7 +208,7 @@ def studio_prepare_subject_series(subjects, factory)
   end
 end
 
-def studio_render_prepared_series(prepared, count:)
+def render_prepared_series(prepared, count:)
   rendered = {}
   subject_status = {}
   prepared.each do |entry|
@@ -219,12 +219,12 @@ def studio_render_prepared_series(prepared, count:)
       next
     end
 
-    studio_render_ready_subject(entry, subject, count:, rendered:, subject_status:)
+    render_ready_subject(entry, subject, count:, rendered:, subject_status:)
   end
   [rendered, subject_status]
 end
 
-def studio_render_ready_subject(entry, subject, count:, rendered:, subject_status:)
+def render_ready_subject(entry, subject, count:, rendered:, subject_status:)
   begin
     paths = entry.fetch("series").run(count: count)
     rendered[subject] = paths
@@ -243,19 +243,19 @@ def studio_render_ready_subject(entry, subject, count:, rendered:, subject_statu
   end
 end
 
-def studio_photograph_interactive?(arguments, tty:)
+def interactive?(arguments, tty:)
   arguments.empty? && tty
 end
 
 if $PROGRAM_NAME == __FILE__
   if Studio::Api.requested?(ARGV)
-    exit Studio::Api.respond(studio_photograph_actions, argv: ARGV)
+    exit Studio::Api.respond(photograph_actions, argv: ARGV)
   end
 
   wizard = Studio::Interactive.new
-  interactive = studio_photograph_interactive?(ARGV, tty: wizard.tty?)
+  interactive = interactive?(ARGV, tty: wizard.tty?)
   # Capture the original invocation mode before OptionParser consumes flags.
-  options = studio_photograph_options(ARGV)
+  options = photograph_options(ARGV)
 
   if interactive
     mode = wizard.choose("What shall STUDIO photograph?", [
@@ -299,7 +299,7 @@ if $PROGRAM_NAME == __FILE__
     elsif options[:all_subjects]
       raise ArgumentError, "--all-subjects requires the subject's trained LoRA; --engine is not allowed" if options[:engine]
 
-      studio_all_subjects_render(
+      all_subjects_render(
         subjects: %w[johann ragnhild merethe], count: options[:count] || 4,
         inference_profile: options[:inference_profile]
       )
