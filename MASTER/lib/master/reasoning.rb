@@ -91,72 +91,36 @@ module Master
 
     def registry
       {
-        best_of_n: {
-          kind: :native,
-          run: ->(runner, task, opts) { best_of_n(runner, task, **opts) }
-        },
-        tree_of_thoughts: {
-          kind: :native,
-          run: ->(runner, task, opts) { tree_of_thoughts(runner, task, **opts) }
-        },
-        graph_of_thoughts: {
-          kind: :native,
-          run: ->(runner, task, opts) { graph_of_thoughts(runner, task, **opts) }
-        },
-        self_consistency: {
-          kind: :native,
-          run: ->(runner, task, opts) { self_consistency(runner, task, **opts) }
-        },
-        mixture_of_agents: {
-          kind: :native,
-          run: ->(runner, task, opts) { mixture_of_agents(runner, task, **opts) }
-        },
-        reflexion: {
-          kind: :native,
-          run: ->(runner, task, opts) { reflexion(runner, task, **opts) }
-        },
-        self_refine: {
-          kind: :native,
-          run: ->(runner, task, opts) { self_refine(runner, task, **opts) }
-        },
+        best_of_n: native_entry(:best_of_n),
+        tree_of_thoughts: native_entry(:tree_of_thoughts),
+        graph_of_thoughts: native_entry(:graph_of_thoughts),
+        self_consistency: native_entry(:self_consistency),
+        mixture_of_agents: native_entry(:mixture_of_agents),
+        reflexion: native_entry(:reflexion),
+        self_refine: native_entry(:self_refine),
         react: {
           kind: :carried,
           carrier: "MASTER/lib/master/agent.rb",
           note: "the tool-call loop with receipts and step budgets"
         },
-        deterministic: {
-          kind: :native,
-          run: ->(runner, task, opts) { deterministic(runner, task, **opts) }
-        },
-        chain_of_verification: {
-          kind: :native,
-          run: ->(runner, task, opts) { chain_of_verification(runner, task, **opts) }
-        },
-        step_back: {
-          kind: :native,
-          run: ->(runner, task, opts) { step_back(runner, task, **opts) }
-        },
-        analogical: {
-          kind: :native,
-          run: ->(runner, task, opts) { analogical(runner, task, **opts) }
-        },
-        counterfactual: {
-          kind: :native,
-          run: ->(runner, task, opts) { counterfactual(runner, task, **opts) }
-        },
-        process_supervision: {
-          kind: :native,
-          run: ->(runner, task, opts) { process_supervision(runner, task, **opts) }
-        },
-        adaptive_compute: {
-          kind: :native,
-          run: ->(runner, task, opts) { adaptive_compute(runner, task, **opts) }
-        },
+        deterministic: native_entry(:deterministic),
+        chain_of_verification: native_entry(:chain_of_verification),
+        step_back: native_entry(:step_back),
+        analogical: native_entry(:analogical),
+        counterfactual: native_entry(:counterfactual),
+        process_supervision: native_entry(:process_supervision),
+        adaptive_compute: native_entry(:adaptive_compute),
         route: {
           kind: :native,
           run: ->(_runner, task, opts) { route(task, **opts) }
         }
       }
+    end
+
+    # One native entry per technique, so the table above reads as names
+    # rather than a screen of identical lambdas.
+    def native_entry(handler)
+      { kind: :native, run: ->(runner, task, opts) { send(handler, runner, task, **opts) } }
     end
 
     def native_strategies = registry.select { |_, s| s[:kind] == :native }
@@ -210,23 +174,7 @@ module Master
       frontier = [{ path: [], text: task }]
       best_leaf = nil
       depth.times do |d|
-        branches = frontier.flat_map do |node|
-          Array.new(breadth) do |b|
-            thought = runner.chat(
-              system: SYSTEM, label: "depth #{d + 1} branch #{b + 1}",
-              history: [{ role: "user", content: "Task: #{task}\n\nReasoning so far:\n#{node[:path].join("\n")}\n\nPropose the next intermediate reasoning step." }]
-            )
-            { path: node[:path] + [thought], text: thought, parent: node }
-          end
-        end
-        scored = branches.each_with_index.map do |br, i|
-          score = runner.chat(
-            system: SYSTEM, label: "score depth #{d + 1} branch #{i + 1}",
-            history: [{ role: "user", content: "Task: #{task}\n\nStep under review:\n#{br[:text]}\n\nScore promise 1-10. Reply with the number only." }]
-          )
-          { path: br[:path], text: br[:text], score: score.to_s.strip[/\d+/].to_i }
-        end
-        frontier = scored.sort_by { |s| -s[:score] }.first(keep)
+        frontier = score_thoughts(runner, task, tot_branches(runner, task, frontier, d, breadth), d).first(keep)
         best_leaf = frontier.first
       end
       answer = if best_leaf
@@ -236,6 +184,28 @@ module Master
       Result.new(strategy: :tree_of_thoughts, answer: answer, verdict: :pass,
                  steps: [], meta: { breadth: breadth, depth: depth, keep: keep,
                                     path: best_leaf&.fetch(:path), score: best_leaf&.fetch(:score) })
+    end
+
+    def tot_branches(runner, task, frontier, depth_index, breadth)
+      frontier.flat_map do |node|
+        Array.new(breadth) do |b|
+          thought = runner.chat(
+            system: SYSTEM, label: "depth #{depth_index + 1} branch #{b + 1}",
+            history: [{ role: "user", content: "Task: #{task}\n\nReasoning so far:\n#{node[:path].join("\n")}\n\nPropose the next intermediate reasoning step." }]
+          )
+          { path: node[:path] + [thought], text: thought, parent: node }
+        end
+      end
+    end
+
+    def score_thoughts(runner, task, branches, depth_index)
+      branches.each_with_index.map do |br, i|
+        score = runner.chat(
+          system: SYSTEM, label: "score depth #{depth_index + 1} branch #{i + 1}",
+          history: [{ role: "user", content: "Task: #{task}\n\nStep under review:\n#{br[:text]}\n\nScore promise 1-10. Reply with the number only." }]
+        )
+        { path: br[:path], text: br[:text], score: score.to_s.strip[/\d+/].to_i }
+      end.sort_by { |s| -s[:score] }
     end
 
     # 3. Graph of Thoughts: n initial thought nodes, then aggregation rounds
@@ -252,23 +222,29 @@ module Master
       round = 0
       while graph.size > 1 && round < nodes
         round += 1
-        merged = []
-        graph.each_slice(2) do |pair|
-          if pair.size == 2
-            text = runner.chat(
-              system: SYSTEM, label: "merge round #{round}",
-              history: [{ role: "user", content: "Task: #{task}\n\nMerge these two partial solutions into one stronger solution:\n\nA: #{pair[0][:text]}\n\nB: #{pair[1][:text]}" }]
-            )
-            merged << { id: "#{round}-#{merged.size + 1}", text: text }
-            edges << [pair[0][:id], pair[1][:id], merged.last[:id]]
-          else
-            merged << pair.first
-          end
-        end
-        graph = merged
+        graph, merge_edges = got_merge_round(runner, task, graph, round)
+        edges.concat(merge_edges)
       end
       Result.new(strategy: :graph_of_thoughts, answer: graph.first[:text], verdict: :pass,
                  steps: [], meta: { initial_nodes: nodes, edges: edges, rounds: round })
+    end
+
+    def got_merge_round(runner, task, graph, round)
+      merged = []
+      edges = []
+      graph.each_slice(2) do |pair|
+        if pair.size == 2
+          text = runner.chat(
+            system: SYSTEM, label: "merge round #{round}",
+            history: [{ role: "user", content: "Task: #{task}\n\nMerge these two partial solutions into one stronger solution:\n\nA: #{pair[0][:text]}\n\nB: #{pair[1][:text]}" }]
+          )
+          merged << { id: "#{round}-#{merged.size + 1}", text: text }
+          edges << [pair[0][:id], pair[1][:id], merged.last[:id]]
+        else
+          merged << pair.first
+        end
+      end
+      [merged, edges]
     end
 
     # 4. Self-consistency: n independent samples, Ruby-side normalization,

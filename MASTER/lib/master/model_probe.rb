@@ -183,7 +183,6 @@ module Master
     # so a rate-limited gateway does not burn every retry before the next
     # candidate gets a turn.
     def admit_with_retry(model, name, retries: 3, &check)
-      result = false
       retries.times do |attempt|
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
@@ -194,27 +193,36 @@ module Master
             Log.out("model", "#{model.label}: #{name} rate limited (HTTP 429); failing fast to next candidate", io: @io)
             return false
           end
-          Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} HTTP #{status} (#{elapsed(start)}s); retrying", io: @io)
-          next if attempt == retries - 1
-          sleep((5 * 2**attempt) + rand(0..2))
-          next
+          next if log_failed_attempt(model, name, attempt, retries, "HTTP #{status} (#{elapsed(start)}s)")
+
+          break
         rescue JSON::ParserError, KeyError, TypeError => e
-          Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive (#{e.class}, #{elapsed(start)}s); retrying", io: @io)
-          next if attempt == retries - 1
-          sleep((5 * 2**attempt) + rand(0..2))
-          next
+          next if log_failed_attempt(model, name, attempt, retries, "inconclusive (#{e.class}, #{elapsed(start)}s)")
+
+          break
         end
 
         Log.out("model", "#{model.label} #{name}: #{result ? 'PASS' : 'INCONCLUSIVE'} (#{elapsed(start)}s)", io: @io)
         return true if result
-        next if attempt == retries - 1
+        break if attempt == retries - 1
 
-        delay = (5 * 2**attempt) + rand(0..2)
+        delay = backoff_delay(attempt)
         Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} inconclusive; retrying in #{delay}s", io: @io)
         sleep delay
       end
-      result
+      false
     end
+
+    # Logs one failed attempt and sleeps before the next; returns true when
+    # the retries are spent.
+    def log_failed_attempt(model, name, attempt, retries, reason)
+      Log.out("model", "#{model.label}: #{name} attempt #{attempt + 1}/#{retries} #{reason}; retrying", io: @io)
+      spent = attempt == retries - 1
+      sleep backoff_delay(attempt) unless spent
+      spent
+    end
+
+    def backoff_delay(attempt) = (5 * 2**attempt) + rand(0..2)
 
     # Persist admission results so /resume skips re-probing a model that
     # already proved tool use, full context and synthetic repair. Free
