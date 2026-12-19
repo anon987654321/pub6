@@ -1,23 +1,14 @@
 #!/bin/sh
-# Nightly amber declutter hygiene, when the box is actually quiet.
+# Run amber's declutter hygiene once the box is quiet.
 #
-# DeclutterHygieneJob sits in amber's recurring.yml for 6am, but a recurring
-# schedule only fires while a Solid Queue scheduler is resident to notice the
-# time has come, and amber holds no resident worker. drain-jobs.sh cannot
-# substitute for it: it only starts a worker for an app that already has due
-# rows, and this job's sole trigger is the recurring schedule itself, so
-# drain-jobs.sh never has a reason to start one. Same load-check shape as
-# prune-guests.sh, next door.
+# DeclutterHygieneJob's only trigger is its recurring schedule, and amber holds
+# no resident Solid Queue worker, so drain-jobs.sh can never start the worker
+# it needs. This entry runs declutter_hygiene.rb directly, load-gated, no
+# Solid Queue scheduler required. Crontab slot 06:00, tag declutter-hygiene.
 
-# scan: intentional - STRICT_SHELL: this wrapper captures the runner's exit status
-# (status=$?) and greps its output to drive the explicit failure report below;
-# strict mode would abort at the first non-zero capture and skip the logger alert.
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 export PATH
 
-# This installed helper cannot source the checkout's selector. Prefer
-# generic packaged Ruby, then discover any versioned package dynamically.
-# A portable checkout can name its Ruby here; the box below keeps its pin.
 RUBY=${PUB5_RUBY:-}
 if [ -z "$RUBY" ]; then
   RUBY=/usr/local/bin/ruby
@@ -32,19 +23,14 @@ if [ -z "$RUBY" ]; then
     done
   fi
 fi
-[ -n "$RUBY" ] || { echo "installed helper: no runnable Ruby found" >&2; exit 1; }
+[ -n "$RUBY" ] || { echo "declutter-hygiene: no runnable Ruby found" >&2; exit 1; }
 
 CEILING=${DECLUTTER_HYGIENE_LOAD_CEILING:-3.0}
 WAIT_TICKS=${DECLUTTER_HYGIENE_WAIT_TICKS:-15}
 TICK_SECONDS=${DECLUTTER_HYGIENE_TICK_SECONDS:-120}
 
-stamp() {
-  date -u +%FT%TZ
-}
+stamp() { date -u +%FT%TZ; }
 
-# The 5-minute average, so waiting for it to fall does not spike on the Rails
-# boot this wrapper is about to cause. See prune-guests.sh for the measurement
-# that found the 1-minute figure self-defeating.
 load_is_low() {
   "$RUBY" -e '
     n = `sysctl -n vm.loadavg 2>/dev/null`.scan(/\d+(?:\.\d+)?/)
@@ -56,9 +42,7 @@ load_is_low() {
 wait_for_quiet() {
   i=0
   while [ "$i" -lt "$WAIT_TICKS" ]; do
-    if load_is_low; then
-      return 0
-    fi
+    if load_is_low; then return 0; fi
     i=$((i + 1))
     sleep "$TICK_SECONDS"
   done
@@ -70,6 +54,10 @@ if ! wait_for_quiet; then
   exit 0
 fi
 
+# scan: intentional - STRICT_SHELL: this wrapper captures the runner's exit
+# status (status=$?) and greps its output to drive the explicit failure report
+# below; strict mode would abort at the first non-zero capture and skip the
+# logger alert.
 out=$(su -m amber -c "cd /home/amber/app && set -a && . /etc/amber.env && set +a && HOME=/home/amber RAILS_ENV=production $RUBY bin/rails runner /usr/local/bin/declutter_hygiene.rb" 2>&1)
 status=$?
 
