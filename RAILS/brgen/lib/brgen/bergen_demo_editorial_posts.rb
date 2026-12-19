@@ -20,7 +20,7 @@ module Brgen
           "Jakka før møblene er den mest bergenske setningen jeg har lest i år.",
           { body: "Helt enig. Jeg bodde tre måneder på en madrass og hadde en Bergans-jakke. Prioriteringene var riktige.", reply_to: 0 },
           "Bybanen tipset er undervurdert. Jeg flyttet fra Danmarksplass til Nesttun og sparer 25 minutter hver vei.",
-          "Legg til: meld deg på en tur med DNT med en gang. Billigere enn å finne folk på bar.", 
+          "Legg til: meld deg på en tur med DNT med en gang. Billigere enn å finne folk på bar.",
         ]
       },
       {

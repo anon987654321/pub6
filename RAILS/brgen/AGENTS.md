@@ -75,6 +75,16 @@ its row counts. A comment row there is a string or `{ body:, reply_to: index }`;
 the seeder resolves `reply_to` to `parent_id`, which is how demo threads have
 replies.
 
+The verticals carry the same kind of copy. Marketplace rows live in
+`lib/brgen/bergen_demo_vertical_listings.rb`: each names a leaf category slug,
+a graded condition and the paragraph a seller would write, so a filtered
+marketplace page has something true to show. `RAILS/test/seed_data_contract_test.rb`
+loads that file, the editorial posts and amber's editorial seed on a bare Ruby
+and checks the invariants the seeders assume: every handle exists in `USERS`,
+every `reply_to` points at an earlier comment, every look wears an item its own
+wardrobe holds, and every named photograph is shipped. A broken row is red
+there instead of halfway through `db:seed`.
+
 ## BergenDemoSeeder stays one class
 
 `lib/brgen/bergen_demo_seeder.rb` breaches `NO_GOD_CLASS` on length (about 330

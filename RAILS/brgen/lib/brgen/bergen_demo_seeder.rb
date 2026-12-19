@@ -137,7 +137,6 @@ module Brgen
     end
 
     def seed_listings
-      category = Marketplace::Category.first || Marketplace::Category.create!(name: "Diverse", slug: "diverse-bergen")
       base_lat, base_lng = base_coordinates
 
       LISTINGS.each do |row|
@@ -147,9 +146,10 @@ module Brgen
         listing = Marketplace::Listing.create!(
           user: user,
           title: row[:title],
-          description: "Hentes i #{@city.name}. Send melding for detaljer. Du kan by uten konto.",
+          description: row[:description],
+          condition: row[:condition],
           price_cents: row[:price_cents],
-          category: category,
+          category: listing_category(row[:category]),
           location: @city.name,
           latitude: base_lat + rand(-0.03..0.03),
           longitude: base_lng + rand(-0.04..0.04),
@@ -230,6 +230,14 @@ module Brgen
 
     # Rows are strings or { body:, reply_to: index } hashes. Replies insert in
     # list order so a reply to a reply still finds its parent's id.
+    # A row names a leaf slug; the reader-facing label comes from the locale,
+    # so the stored name only has to be readable where it is shown raw.
+    def listing_category(slug)
+      return Marketplace::Category.first || Marketplace::Category.create!(name: "Diverse", slug: "diverse-bergen") if slug.blank?
+
+      Marketplace::Category.find_or_create_by!(slug: slug) { |category| category.name = slug.split("-").last.capitalize }
+    end
+
     def seed_comments!(post, bodies)
       ids = {}
       Array(bodies).each_with_index do |row, index|

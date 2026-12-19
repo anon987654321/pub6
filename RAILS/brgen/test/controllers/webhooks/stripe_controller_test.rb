@@ -138,7 +138,7 @@ class Webhooks::StripeControllerTest < ActionDispatch::IntegrationTest
       data: { object: {
         id: id, status: status, customer: "cus_http_1", cancel_at_period_end: false,
         items: { data: [ { current_period_end: 30.days.from_now.to_i } ] },
-        metadata: { plan: plan, user_id: user_id&.to_s },
+        metadata: { plan: plan, user_id: user_id&.to_s }
       } },
     }.to_json
   end

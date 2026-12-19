@@ -7,7 +7,6 @@ require "test_helper"
 # more garment tile. These pin the placement and that modifier, because getting
 # it wrong is invisible to a test that only asserts the markup is present.
 class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
-
   def sign_in_as(email)
     user = User.strict_loading(false).create!(email_address: email, password: "password")
     post session_path, params: { email_address: user.email_address, password: "password" }

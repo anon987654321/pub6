@@ -7,7 +7,6 @@ require "test_helper"
 # that the shared band actually renders here, because a partial that is moved
 # but never reached is the failure this whole move was for.
 class AffiliateFeedUnitTest < ActionDispatch::IntegrationTest
-
   def seed_products(count, category: "fashion")
     count.times do |i|
       Shared::AffiliateProduct.create!(

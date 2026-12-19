@@ -39,13 +39,13 @@ class StripeBillingTest < ActiveSupport::TestCase
       next remote if path == "/subscriptions/sub_1"
 
       assert_equal "/events", path
-      { "data" => [event.merge("id" => "evt_1")], "has_more" => !query.key?("starting_after") }
+      { "data" => [ event.merge("id" => "evt_1") ], "has_more" => !query.key?("starting_after") }
     end
     billing.stub(:get, fetch) do
-      assert_equal ["sub_1"], billing.reconciliation_ids(since: 1.day.ago)
+      assert_equal [ "sub_1" ], billing.reconciliation_ids(since: 1.day.ago)
       assert_empty billing.drift("sub_1")
       remote["status"] = "past_due"
-      assert_equal [:status], billing.drift("sub_1")
+      assert_equal [ :status ], billing.drift("sub_1")
       assert_equal "active", Shared::BillingSubscription.find_by!(stripe_subscription_id: "sub_1").status
     end
   end

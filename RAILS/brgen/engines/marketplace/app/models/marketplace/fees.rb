@@ -26,7 +26,7 @@ module Marketplace
     end
 
     def self.net_cents(total_cents, bps: rate_bps)
-      [total_cents.to_i - take_cents(total_cents, bps:), 0].max
+      [ total_cents.to_i - take_cents(total_cents, bps:), 0 ].max
     end
   end
 end

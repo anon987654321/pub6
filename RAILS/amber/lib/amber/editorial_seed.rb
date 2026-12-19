@@ -158,8 +158,6 @@ module Amber
       ],
     }.freeze
 
-    WARDROBE = Rails.root.join("app/assets/images/wardrobe")
-
     def initialize(attach_media: !Shared::DemoMedia.skip_attach?)
       @attach_media = attach_media
     end
@@ -253,9 +251,13 @@ module Amber
       end
     end
 
+    # Read lazily, not in a class-body constant: the contract test loads this
+    # file on a bare Ruby, where Rails is not defined.
+    def wardrobe = Rails.root.join("app/assets/images/wardrobe")
+
     def attach_photo!(item, image)
       filename = "#{image}.webp"
-      path = WARDROBE.join(filename)
+      path = wardrobe.join(filename)
       return unless path.exist?
       return if item.photos.map { |photo| photo.filename.to_s } == [ filename ]
 

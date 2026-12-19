@@ -1,4 +1,5 @@
 #!/bin/bash
+set -eu
 # What a full receipt run of one app needs, checked on the host you are
 # standing on. The wishlist item this answers: the suites quietly needed
 # libvips, zsh, ksh, webrick, chromium and a built stylesheet, and five

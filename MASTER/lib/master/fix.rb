@@ -298,23 +298,33 @@ module Master
       integration = nil
 
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
-        route.prepare(active, io)
-        outcome = execute_mission(active, ledger, root: root, io: io, confirm: confirm, **route.to_h)
-        log_mission(active, outcome, io)
-        if closes_sequence?(root, active)
-          active.checkpoint("integration review")
-          integration = integration_review(root, ledger, io)
-          outcome = integration_outcome(outcome, integration)
-        end
-        if outcome.status == "PASS" && env["MASTER_FIX_PUSH"] != "0"
-          pushed = RepairPublication.new(File.realpath(root), active, ledger).publish
-          Log.out("fix", "pushed #{pushed}", io: io) if pushed
-        end
+        outcome, integration = run_sequence_step(active, ledger, route, root: root, env: env, io: io, confirm: confirm)
         outcome
       end
       sequence_result(journal, results, integration)
     end
     private_class_method :execute_sequence
+
+    # One mission in a sequence: prepare its route, execute it, log it, record
+    # the integration review when the sequence closes, and publish a PASS.
+    # Returns the outcome and that review, which the caller reports beside the
+    # sequence result.
+    def self.run_sequence_step(journal, ledger, route, root:, env:, io:, confirm:)
+      route.prepare(journal, io)
+      outcome = execute_mission(journal, ledger, root: root, io: io, confirm: confirm, **route.to_h)
+      log_mission(journal, outcome, io)
+      if closes_sequence?(root, journal)
+        journal.checkpoint("integration review")
+        integration = integration_review(root, ledger, io)
+        outcome = integration_outcome(outcome, integration)
+      end
+      if outcome.status == "PASS" && env["MASTER_FIX_PUSH"] != "0"
+        pushed = RepairPublication.new(File.realpath(root), journal, ledger).publish
+        Log.out("fix", "pushed #{pushed}", io: io) if pushed
+      end
+      [outcome, integration]
+    end
+    private_class_method :run_sequence_step
 
     def self.log_mission(journal, outcome, io)
       return unless journal.state["prior_missions"] || journal.state["remaining_groups"]

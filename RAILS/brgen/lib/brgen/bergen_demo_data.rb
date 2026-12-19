@@ -47,13 +47,7 @@ module Brgen
     POSTS = BergenDemoPosts::POSTS
     EDITORIAL_POSTS = BergenDemoEditorialPosts::EDITORIAL_POSTS
 
-    LISTINGS = [
-      { user: "anders_fisketorget", title: "Brukt sykkel — Bergen sentrum", price_cents: 3_500_00, image: "bergen-bike-sale" },
-      { user: "marte_kode24", title: "MacBook Air M1, pent brukt", price_cents: 6_500_00, image: "bergen-macbook" },
-      { user: "tor_fana", title: "IKEA sofa, hentes Fana", price_cents: 2_000_00, image: "bergen-sofa" },
-      { user: "hanne_sandviken", title: "Barnevogn, god stand", price_cents: 1_800_00, image: "bergen-stroller" },
-      { user: "per_laksevag", title: "Telemarkski + støvler", price_cents: 2_400_00, image: "bergen-skis" },
-    ].freeze
+    LISTINGS = BergenDemoVerticalListings::LISTINGS
 
     DATING_BIOS = [
       {

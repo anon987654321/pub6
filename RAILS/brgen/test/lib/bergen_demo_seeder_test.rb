@@ -47,6 +47,21 @@ class BergenDemoSeederTest < ActiveSupport::TestCase
     assert live.all? { |p| p.anonymous? && p.latitude.present? && p.longitude.present? }
   end
 
+  test "seeds marketplace listings with a condition and the leaf category a buyer filters by" do
+    ActsAsTenant.with_tenant(@city) do
+      Brgen::BergenDemoSeeder.new(@city, attach_media: false).seed!
+    end
+
+    listing = Marketplace::Listing.strict_loading(false).find_by!(title: "MacBook Air M1, pent brukt")
+    assert_equal "electronics-computers", listing.category.slug
+    assert_equal "very_good", listing.condition
+    assert_operator listing.description.length, :>, 120
+
+    service = Marketplace::Listing.strict_loading(false).find_by!(title: "Sykkelreparasjon: hjul og gir")
+    assert_equal "services-repair", service.category.slug
+    assert_nil service.condition, "a service has no condition to grade"
+  end
+
   test "seeds long-form editorial posts with threaded comments when asked" do
     ENV["SEED_EDITORIAL"] = "1"
     ActsAsTenant.with_tenant(@city) do
