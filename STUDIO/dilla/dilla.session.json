@@ -1,0 +1,397 @@
+{
+  "engine": "dilla 4.4.0",
+  "seed": 20261124,
+  "progression": {
+    "id": "players",
+    "title": "Players (recovered)",
+    "key": "Ebm",
+    "bpm": 93,
+    "loop_bars": 4,
+    "chords": [
+      "Ebm9",
+      "Abm7",
+      "Fm9",
+      "Bbm7"
+    ],
+    "source": "recovered"
+  },
+  "arrangement": null,
+  "drums": "dilla_shadow_full",
+  "groove_profile": "los_angeles",
+  "groove_scale": 1.0,
+  "kit": "kit_dust",
+  "voice": "rhodes_mark1",
+  "rig": "dilla_night",
+  "bars": 24,
+  "performer": {
+    "id": "dusty_44",
+    "name": "Dusty 44"
+  },
+  "event_counts": {
+    "drum": 1107,
+    "chord": 40,
+    "bass": 96,
+    "melody": 68,
+    "foley": 0
+  },
+  "composition": {
+    "form": "unchanged",
+    "planned_phases": [],
+    "bars": [
+      {
+        "bar": 1,
+        "onsets": {
+          "drum": 47,
+          "chord": 2,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 20.23,
+          "chord": 0.887,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 2,
+        "onsets": {
+          "drum": 45,
+          "chord": 1,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 19.052,
+          "chord": 0.617,
+          "bass": 3.2,
+          "melody": 3.152
+        }
+      },
+      {
+        "bar": 3,
+        "onsets": {
+          "drum": 46,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 19.559,
+          "chord": 0.995,
+          "bass": 3.2,
+          "melody": 3.055
+        }
+      },
+      {
+        "bar": 4,
+        "onsets": {
+          "drum": 48,
+          "chord": 2,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 23.11,
+          "chord": 0.859,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 5,
+        "onsets": {
+          "drum": 46,
+          "chord": 1,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 19.398,
+          "chord": 0.602,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 6,
+        "onsets": {
+          "drum": 45,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 19.159,
+          "chord": 0.936,
+          "bass": 3.2,
+          "melody": 3.055
+        }
+      },
+      {
+        "bar": 7,
+        "onsets": {
+          "drum": 47,
+          "chord": 3,
+          "bass": 5,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 20.481,
+          "chord": 1.504,
+          "bass": 4.0,
+          "melody": 2.53
+        }
+      },
+      {
+        "bar": 8,
+        "onsets": {
+          "drum": 46,
+          "bass": 3,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 20.856,
+          "bass": 2.4,
+          "melody": 3.266
+        }
+      },
+      {
+        "bar": 9,
+        "onsets": {
+          "drum": 47,
+          "chord": 2,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 20.22,
+          "chord": 0.888,
+          "bass": 3.2,
+          "melody": 2.218
+        }
+      },
+      {
+        "bar": 10,
+        "onsets": {
+          "drum": 46,
+          "chord": 1,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 20.093,
+          "chord": 0.595,
+          "bass": 3.2,
+          "melody": 3.113
+        }
+      },
+      {
+        "bar": 11,
+        "onsets": {
+          "drum": 47,
+          "chord": 2,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 20.095,
+          "chord": 0.915,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 12,
+        "onsets": {
+          "drum": 47,
+          "chord": 2,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 22.125,
+          "chord": 0.955,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 13,
+        "onsets": {
+          "drum": 46,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 19.671,
+          "chord": 0.893,
+          "bass": 3.2,
+          "melody": 3.201
+        }
+      },
+      {
+        "bar": 14,
+        "onsets": {
+          "drum": 44,
+          "chord": 3,
+          "bass": 5,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 18.059,
+          "chord": 1.496,
+          "bass": 4.0,
+          "melody": 2.854
+        }
+      },
+      {
+        "bar": 15,
+        "onsets": {
+          "drum": 47,
+          "chord": 1,
+          "bass": 3
+        },
+        "velocity_sum": {
+          "drum": 20.309,
+          "chord": 0.33,
+          "bass": 2.4
+        }
+      },
+      {
+        "bar": 16,
+        "onsets": {
+          "drum": 46,
+          "chord": 1,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 21.643,
+          "chord": 0.623,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 17,
+        "onsets": {
+          "drum": 46,
+          "chord": 1,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 19.684,
+          "chord": 0.547,
+          "bass": 3.2,
+          "melody": 2.274
+        }
+      },
+      {
+        "bar": 18,
+        "onsets": {
+          "drum": 46,
+          "chord": 1,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 19.69,
+          "chord": 0.599,
+          "bass": 3.2,
+          "melody": 2.631
+        }
+      },
+      {
+        "bar": 19,
+        "onsets": {
+          "drum": 46,
+          "chord": 2,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 19.592,
+          "chord": 0.995,
+          "bass": 3.2,
+          "melody": 2.565
+        }
+      },
+      {
+        "bar": 20,
+        "onsets": {
+          "drum": 46,
+          "chord": 2,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 21.427,
+          "chord": 0.951,
+          "bass": 3.2
+        }
+      },
+      {
+        "bar": 21,
+        "onsets": {
+          "drum": 46,
+          "chord": 2,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 19.776,
+          "chord": 0.938,
+          "bass": 3.2,
+          "melody": 2.503
+        }
+      },
+      {
+        "bar": 22,
+        "onsets": {
+          "drum": 45,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 19.132,
+          "chord": 0.946,
+          "bass": 3.2,
+          "melody": 3.19
+        }
+      },
+      {
+        "bar": 23,
+        "onsets": {
+          "drum": 47,
+          "chord": 2,
+          "bass": 4,
+          "melody": 4
+        },
+        "velocity_sum": {
+          "drum": 20.26,
+          "chord": 0.946,
+          "bass": 3.2,
+          "melody": 2.533
+        }
+      },
+      {
+        "bar": 24,
+        "onsets": {
+          "drum": 45,
+          "chord": 1,
+          "bass": 4
+        },
+        "velocity_sum": {
+          "drum": 19.136,
+          "chord": 0.606,
+          "bass": 3.2
+        }
+      }
+    ],
+    "listening": "NOT_REVIEWED",
+    "interpretation": "score onset and velocity proxies; not acoustic loudness, perceived tension or beauty"
+  },
+  "sample_flip": {
+    "source": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/fixtures/royal_garden_seed11.wav",
+    "slices": 8,
+    "vol": 0.42,
+    "weight": 0.6,
+    "picked": [
+      4,
+      1,
+      0,
+      4
+    ]
+  }
+}
