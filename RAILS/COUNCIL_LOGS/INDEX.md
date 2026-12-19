@@ -35,9 +35,8 @@ name, and check `origin/main` first. A claim clears when its landing lands.
 | `rails_council_critique_perplexity_20261218.md` | council critique | 2026-12-18 | Perplexity relay-seat session |
 | `rails_field_state_a9d4d51c.md` | mission ledger | `a9d4d51c` | rejected-field state (owner `__shared`, consumer amber) |
 | `rails_fix_disposition_glm_54121ef0.md` | disposition ledger | `54121ef0` | the 54121ef0 critique findings resolved or recorded |
+| `rails_fix_landing_glm_1520a80b.md` | mission ledger | `1520a80b` | the 9aa7c41e required actions landed: seed-corpus em-dash law and sweep, session policy owner, typed payout error, integer minor units, checkout metadata test; check RAILS first PASS at this revision |
 | `rails_full_roster_e15dbef8.md` | relay-seat roster ledger | review run `r4` | advisory roster critique over the whole RAILS tree |
 | `rails_receipt_lane_glm_20261218.md` | mission ledger | `0ce82153` @ `3c41ae4f` | off-host receipt-lane landing session: ten boundaries, full-suite receipts, inherited-red census with base evidence |
 | `rails_council_critique_glm_9aa7c41e.md` | council critique | `9aa7c41e` | GLM advisory over the `cd3a46e7..9aa7c41e` delta: auth batch and dead-letter dispositions re-verified, one discarded phantom finding recorded on codepoint evidence; seed-copy dashes repaired |
 | `wishlist_batch4_glm_20261218.md` | advisory ledger | `3c41ae4f` | batch-4 wish list with evidence classes; corrections after the landing session name what upstream already satisfied |
-
-claims: RAILS at `1520a80b` by `rails_fix_landing_glm_1520a80b` (GLM landing session for the 9aa7c41e critique's required actions, claimed 2026-12-19)

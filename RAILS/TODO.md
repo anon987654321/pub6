@@ -131,10 +131,10 @@ From `COUNCIL_LOGS/rails_council_critique_glm_cd3a46e7.md` (indexed in
 
 - [x] Drop-log assertion on the stripe billing warn line — landed with the dead-letter work below; asserted against the live message in `stripe_billing_test`.
 - [x] Auth hardening batch, failing test first: TOTP consumption, magic-link token digests, server-side session expiry — landed 2026-12-18 on user-space Ruby 3.4.13 with real suite receipts (brgen full suite 2880 runs; the ROTP drift unit bug fixed alongside: its drift arguments are seconds, not steps).
-- [ ] One session policy owner for the cookie flags/expiry/rotation triple ownership.
+- [x] One session policy owner for the cookie flags/expiry/rotation triple ownership — landed 2026-12-19: `Shared::SessionPolicy` (`__shared/lib/shared/session_policy.rb`) owns the flag shape and re-exports `MAX_AGE`; the store initializer, the signed `session_id` cookie and the fingerprint marker all read it; rotation named in the policy header. Contract test in `cross_subdomain_session_test`; suites authored, not run (no Rails lane).
 - [x] `billing:reconcile[7]` reports drift against current Stripe subscriptions from recent events and stored drops. Read-only. Pagination and drift tested with a stubbed provider.
-- [ ] Retire substring-matching rescues tree-wide on the `OutOfStockError` precedent.
+- [x] Retire substring-matching rescues tree-wide on the `OutOfStockError` precedent — landed 2026-12-19: the last one (`payouts_controller` classifying the held guard by `"held"`) rescues the typed `Marketplace::PayoutHeldError`; `payout_test` pins the raise and the bare-`ArgumentError` contract.
 - [x] Shared::FeedSlots::CADENCE owns feed spacing in both apps.
-- [ ] Integer minor units end-to-end (`fees.rb:24`, `s2s_postback_job.rb:53,61`).
-- [x] `LinkEmbedRefreshJob` accepts only Post. Amber exercises rejection of other model names.
+- [x] Integer minor units end-to-end — `fees.rb` was already integer (`dff8f597`, before the 9aa7c41e critique carried the lead forward; verified by source, the citation was stale); `s2s_postback_job.rb` now composes the MediaGo decimal and the Revcontent whole dollars from integer minor units with no Float on the path; wire values pinned by `s2s_postback_job_test`.
+- [x] `LinkEmbedRefreshJob` accepts only Post. Amber exercises rejection of other model names. The bare-constant residual is retired too: the model resolves by name through `safe_constantize` and fails closed with the same `ArgumentError` in an app without the model.
 - [x] Stripe request tests in Amber and Brgen, Dintero requests in Marketplace. All three password apps test normalized reset delivery and an identical response for unknown addresses.
