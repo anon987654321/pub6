@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.19; Git blob 75b296742d9753f9b2eda03abc8263c6c128330f; governing SHA-256 5ebd3bf757468600b84d6bd9e299a076151c6203fd647a08db625bcdb4a05796.
+Source: constitution v1.6.19; Git blob 35475232d04a6ade1089b6d229983e1753991b87; governing SHA-256 b81218a10faac2e3184ed8453425b5dad783542b8a305adc7acb0c34eb5cbebf.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -43,11 +43,14 @@ MAIN_PUBLICATION_AUTHORITY:
     Work in the existing checkout and publish to main only. Do not create
     feature branches, pull-request branches, worktrees or separate
     workspaces. This constitution grants publication authority on main
-    to eight model families only. They are GPT (OpenAI), Claude (Anthropic),
+    to eight model families and the explicit gateway route below. They are GPT (OpenAI), Claude (Anthropic),
     Grok (xAI), GLM (Zhipu), Nemotron (NVIDIA), DeepSeek, Kimi (Moonshot)
     and Qwen (Alibaba). All eight may publish on free or paid tiers,
     including through free gateways, free-tier APIs and free sandbox hosts.
-    Every unlisted or unidentified family must stop and report.
+    The exact Kilo gateway route kilo-auto/free is also authorized to publish
+    directly to main when its route identity is authenticated. This exception
+    does not authorize other Kilo routes.
+    Every other unlisted or unidentified family must stop and report.
     Verify every model's identity from trusted runtime or authenticated
     integration metadata. Reject self-reports, operator
     claims, commit author strings and editable environment labels as proof.
