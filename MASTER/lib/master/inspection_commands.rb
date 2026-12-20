@@ -218,18 +218,26 @@ module Master
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
-    # master affected [--base REF]: tests selected by working or committed changes.
+    # master affected [--base REF] [--json]: tests selected by working or committed changes.
     def affected(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
-      unless args.empty? || (args.size == 2 && args.first == "--base")
-        return Result.new(status: "REFUSED", reason: "usage: master affected [--base REF]", reply: "")
+
+      args = args.dup
+      json = !args.reject! { |arg| arg == "--json" }.nil?
+      unless args.empty? || (args.size == 2 && args.first == "--base" && !args.last.start_with?("-"))
+        return Result.new(status: "REFUSED", reason: "usage: master affected [--base REF] [--json]", reply: "")
       end
 
       require_relative "repo_tools"
       changes = args.empty? ? RepoTools.changed(@root) : RepoTools.changed(@root, base: args.last)
       commands = RepoTools.affected(@root, changes)
-      commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
-      Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
+      if json
+        suites = commands.map { |dir, command| { root: dir, command: } }
+        @io.puts(JSON.generate(schema: 1, base: args.last, changes: changes.sort, suites:, proof: false))
+      else
+        commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
+        Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
+      end
       Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")
     rescue ArgumentError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")

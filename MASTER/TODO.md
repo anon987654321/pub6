@@ -1253,7 +1253,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
 - [ ] `UX055` — Copyable paths
-- [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; the rest of the surface is unproven)
+- [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
 - [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
 - [ ] `UX059` — Risk-aware confirmation
@@ -1514,7 +1514,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-005 — Bound retry backoff.
 - [ ] MN-006 — Reconcile upstream commits.
 - [ ] MN-007 — Detect repeated patches.
-- [ ] MN-008 — Prioritise downstream impact.
+- [x] MN-008 — Prioritise downstream impact. `master affected [--base REF] [--json]` selects app and shared-contract consumers from committed and working changes, follows shared test-helper loads into system tests, and labels its selection `proof: false`. Acceptance: `test_repo_tools.rb` and the full MASTER verify lane.
 - [x] MN-009 — Stop impossible retries.
 - [x] MN-010 — Persist unattended state.
 
@@ -1657,7 +1657,7 @@ Evidence gaps that no source change can close here:
 - MN-086..089 — interruption, distinct council voices, overlap and pronunciation need listening evidence.
 - MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
 
-Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-008, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
+Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
 
 ### Reconciliation — 2026-12-19, second pass
 
@@ -1690,7 +1690,7 @@ Evidence gap, needs a viewport, a second revision or listening:
 
 Not closed, not a confirmed defect, needs a live provider, human judgement or a product decision:
 
-- MN-003, 007, 008, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
+- MN-003, 007, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
 
 ### Terminal acceptance at [c788ba2](https://github.com/anon987654321/pub6/commit/c788ba2eb9ab11b8ad50810b1ac018a0258d50c6)
 

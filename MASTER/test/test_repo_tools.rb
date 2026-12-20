@@ -162,6 +162,27 @@ class TestRepoTools < Minitest::Test
                  coverage.fetch("RAILS/city")
   end
 
+  def test_affected_json_has_a_stable_non_proof_shape_and_normalized_flags
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    write("RAILS/city/app/models/category.rb", "class Category; end\n")
+
+    plans = [["--json", "--base", "HEAD"], ["--base", "HEAD", "--json"]].map do |args|
+      out = StringIO.new
+      cli = Master::CLI.new(root: @dir, env: {}, io: out, provider: nil, voice: nil)
+      assert_equal "PASS", cli.affected(args).status
+      JSON.parse(out.string)
+    end
+
+    assert_equal plans.first, plans.last
+    plan = plans.first
+    assert_equal 1, plan.fetch("schema")
+    assert_equal "HEAD", plan.fetch("base")
+    assert_equal ["RAILS/city/app/models/category.rb"], plan.fetch("changes")
+    assert_equal [{ "root" => "RAILS/city", "command" => ["bin/rails", "test", "test/models/category_test.rb"] }],
+                 plan.fetch("suites")
+    assert_equal false, plan.fetch("proof")
+  end
+
   def test_affected_rejects_unknown_arguments
     cli = Master::CLI.new(root: @dir, env: {}, provider: nil, voice: nil)
     assert_equal "REFUSED", cli.affected(["--base"]).status
