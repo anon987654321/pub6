@@ -483,6 +483,13 @@ body.vertical_marketplace :is(.also_nearby h2, .section_heading__md) {
   z-index: 50;
   font-family: var(--font);
   font-size: var(--text-base);
+  /* The stage wears the dark palette in every theme — "the player is a stage,
+     not a page" above. The body's theme-tracking mappings left light ink on
+     the black glass, and the tunnel nav measured contrast 1.0 in light
+     (capture 2026-12-20). The stage is this fixed overlay alone: the
+     vertical's scrolling pages keep the theme's ink, which measured healthy
+     in the same capture. */
+  @include x.dark-stage-tokens;
   color: var(--color-text);
   background: var(--color-bg);
   overflow: hidden;

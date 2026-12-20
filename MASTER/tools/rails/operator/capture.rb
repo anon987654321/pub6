@@ -404,7 +404,7 @@ module Master
     end
 
     def validate_navigation!(page, url)
-      final = URI(page.current_url)
+      final = URI(page.url)
       expected = URI(url)
       unless final.scheme == "http" && final.port == expected.port && @hosts.include?(final.host) &&
              self.class.same_site?(final.to_s, @domain) && final.userinfo.nil?
@@ -422,7 +422,7 @@ module Master
     def capture(browser, url)
       first = visit(browser, url, 390, 844, true, "dark")
       status = first.network.status
-      final_url = first.current_url
+      final_url = first.url
       links = Array(first.evaluate(LINKS_JS))
       slug = self.class.slug(@app, final_url)
       tracked = File.join(SCREENSHOTS, "screenshot_#{slug}.png")

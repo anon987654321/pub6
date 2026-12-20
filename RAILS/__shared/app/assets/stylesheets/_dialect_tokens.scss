@@ -191,6 +191,18 @@ $vertical-accent-ink: #110f19;
   @include light-tokens;
 }
 
+// The immersive stage: near-black panes and light ink worn regardless of the
+// page theme — the player is a stage, not a page. brgen's playlist tunnel
+// cites it; the values are the dark scheme's, so a stage cannot drift from
+// the palette. The accent is not here: the vertical accent map owns it.
+@mixin dark-stage-tokens {
+  --color-bg: #000000;
+  --color-text: #efefef;
+  --color-muted: #a3a3a3;
+  --color-overlay: color-mix(in srgb, #000000 92%, transparent);
+  --color-elevated: #1a1a1a;
+}
+
 // What an app root sets over a dialect palette: the typeface, and nothing
 // that a palette should be able to change as a side effect. The dialect
 // mixins set --bg/--text/--accent directly, so there is no raw layer to
