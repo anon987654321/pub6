@@ -197,7 +197,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-126 — Nested gesture conflicts.
 - [x] MN-127 — Horizontal versus vertical swipes.
 - [ ] MN-128 — 44-pixel targets.
-- [ ] MN-129 — Prevent double submissions.
+- [x] MN-129 — Prevent double submissions. [36ff7f6](https://github.com/anon987654321/pub6/commit/36ff7f694c72f39b14cff71589257eb10e186f34) rejects a second Brgen composer event before and after deferred disabling. Both listener orders allow correction after validation and retry after unlock. `node --test RAILS/test/form_submit_controller.test.mjs` passed 9/9 twice. Controller tests only. Chromium unavailable for browser verification.
 - [ ] MN-130 — Reversible optimistic updates.
 
 - [ ] MN-131 — Reduce author metadata.
