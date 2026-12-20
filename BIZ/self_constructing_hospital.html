@@ -96,6 +96,11 @@ footer a strong { color: var(--color-link-bold); }
 @media (max-width: 768px) {
   :root { --font-size-h1: 2.1rem; --font-size-h2: 1.35rem; }
 }
+@media screen and (max-width: 768px) {
+  h1, h2, h3, p, li, dt, dd, caption, th, td { overflow-wrap: anywhere; }
+  table.numbers td:not(:first-child) { overflow-wrap: normal; }
+  th, td { padding-inline-end: 0.25rem; }
+}
 @media print {
   /* Match FETAT's Chrome print layout: add page size, folio and breaks only.
      Zero top margin on page one gives the cover the full page. */
