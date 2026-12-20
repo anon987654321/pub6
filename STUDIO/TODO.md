@@ -69,13 +69,13 @@ These require the named environment, evidence or operator decision; do not manuf
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
 
-- [ ] MN-221 — Kick-snare timing personalities.
+- [x] MN-221 — Kick-snare timing personalities.
 - [ ] MN-222 — Closed-hat microtiming.
 - [x] MN-223 — Correlated velocities.
 - [ ] MN-224 — Preserve pocket.
-- [ ] MN-225 — Ghost notes.
+- [x] MN-225 — Ghost notes.
 - [ ] MN-226 — Phrase percussion density.
-- [ ] MN-227 — Instrument-specific swing.
+- [x] MN-227 — Instrument-specific swing.
 - [x] MN-228 — Prevent hat overlap.
 - [ ] MN-229 — Kick-drop anticipation.
 - [ ] MN-230 — Randomisation identity.
@@ -94,12 +94,12 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [x] MN-241 — Pad attacks.
 - [ ] MN-242 — Rhodes velocity.
 - [ ] MN-243 — Oscillator harshness.
-- [ ] MN-244 — Oscillator drift.
-- [ ] MN-245 — Filter envelopes.
+- [x] MN-244 — Oscillator drift.
+- [x] MN-245 — Filter envelopes.
 - [ ] MN-246 — Bass phase.
-- [ ] MN-247 — Unison detuning.
+- [x] MN-247 — Unison detuning.
 - [ ] MN-248 — Distinct timbres.
-- [ ] MN-249 — Release tails.
+- [x] MN-249 — Release tails.
 - [ ] MN-250 — Voice-stealing artefacts.
 
 - [ ] MN-251 — Tape asymmetry.
@@ -124,8 +124,8 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-269 — Repetition versus stagnation.
 - [ ] MN-270 — Complete default arrangements.
 
-- [ ] MN-271 — Headroom.
-- [ ] MN-272 — Intersample peaks.
+- [x] MN-271 — Headroom.
+- [x] MN-272 — Intersample peaks.
 - [ ] MN-273 — Kick-bass masking.
 - [ ] MN-274 — Stereo bass.
 - [ ] MN-275 — Upper-mid harshness.
@@ -217,3 +217,12 @@ Evidence gap, needs audio output, a listening panel or a rendered photograph:
 Not closed, not a confirmed defect:
 
 - MN-226, 229 — phrase density and kick-drop anticipation need a listening comparison, not a unit assertion.
+
+### Dilla acceptance, 20 December 2026
+
+At [fd855f3](https://github.com/anon987654321/pub6/commit/fd855f31a56de17fa63be03e65a1dccfba4d53af), Ruby 4.0.5 ran the groove, RNG, loudness and analog synth suites twice. Each run passed 36 tests and 45,088 assertions.
+
+- MN-221/225/227 — The sequencer placed kicks 16 ms late and snares 11 ms early with jitter disabled. Hats followed their own swing. Seeded ghost notes preceded snare and hat hits by 10–22% of a sixteenth, bounded at zero. Kicks gained no ghosts.
+- MN-244/245/247/249 — The string oscillators kept their 10-cent interval under seeded ±4-cent drift. The bass filter opened from 220 to 2,620 Hz, sustained at 508 Hz and returned to 220 Hz. The release test checks the amplitude tail independently.
+- MN-271/272 — Chromium 156 rendered four bars plus a 650 ms tail at 44.1 kHz stereo through the preset preview graph before audition gain. No clipped or invalid samples. Maximum sample peak −6.327 dBFS. Maximum estimated intersample peak −6.322 dBFS. A synthetic 0, 0.95, 0.95, 0 sequence reached +0.578 dB by cubic interpolation despite a −0.446 dBFS sample peak. These estimates cover previews only.
+- MN-274/279 remain open. Across Haunted Fridge, Dentist at 4 AM, Pressure Print, Submarine Divorce, Bach’s Slippers, Moon Parking, Buttered Stairs and Drunk Trolley, mono fold-down lost 0.016–1.684 dB. Low-band side/mid reached −4.194 dB on Bach’s Slippers. Compare the full songs before narrowing the bass.
