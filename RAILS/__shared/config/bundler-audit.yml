@@ -11,4 +11,11 @@
 # reach this tree, and delete the entry the moment that stops being true.
 
 ignore:
-  []
+  # GHSA-gp6v-qjfx-hrxc (jwt < 3.3.1, a non-numeric nbf bypasses the Not Before
+  # check): every decode in this tree is signature-gated first — bankid_oidc.rb
+  # verifies the token against BankID's own JWK before claims matter, so an
+  # attacker cannot mint the non-numeric nbf the bypass needs. webpush only
+  # encodes VAPID assertions. webpush 1.1.0, the latest release, pins jwt ~> 2.0,
+  # so >= 3.3.1 is unsatisfiable; delete this entry the moment a webpush release
+  # lifts that pin.
+  - GHSA-gp6v-qjfx-hrxc

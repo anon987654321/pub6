@@ -142,28 +142,28 @@ end
   def dot_primary_links(scope)
     case scope
     when :marketplace
-      [[t("storefront.listings"), marketplace.root_path], [t("storefront.sell"), marketplace.new_listing_path],
-       [t("storefront.cart"), marketplace.cart_path], [t("storefront.your_orders"), marketplace.orders_path],
-       [t("storefront.restaurants"), marketplace_food.root_path]]
+      [ [ t("storefront.listings"), marketplace.root_path ], [ t("storefront.sell"), marketplace.new_listing_path ],
+       [ t("storefront.cart"), marketplace.cart_path ], [ t("storefront.your_orders"), marketplace.orders_path ],
+       [ t("storefront.restaurants"), marketplace_food.root_path ] ]
     when :takeaway
       food = active_vertical == :marketplace ? marketplace_food : takeaway
-      [[t("storefront.restaurants"), food.root_path], [t("storefront.your_orders"), food.orders_path]]
+      [ [ t("storefront.restaurants"), food.root_path ], [ t("storefront.your_orders"), food.orders_path ] ]
     when :dating
-      [[t("dating.discover"), dating.root_path], [t("dating.who_liked_you"), dating.likes_path],
-       [t("dating.matches"), dating.matches_path], [t("nav.profile"), dating.profile_path]]
+      [ [ t("dating.discover"), dating.root_path ], [ t("dating.who_liked_you"), dating.likes_path ],
+       [ t("dating.matches"), dating.matches_path ], [ t("nav.profile"), dating.profile_path ] ]
     when :playlist
-      [[t("playlist.play"), playlist.root_path], [t("playlist.library"), playlist.playlists_path],
-       [t("playlist.sets"), playlist.sets_path], [t("playlist.studio"), playlist.studio_path]]
+      [ [ t("playlist.play"), playlist.root_path ], [ t("playlist.library"), playlist.playlists_path ],
+       [ t("playlist.sets"), playlist.sets_path ], [ t("playlist.studio"), playlist.studio_path ] ]
     when :tv
-      [[nav_label("tv"), tv.root_path], [t("tv.feed.title"), tv.feed_path],
-       [t("tv.live_streams.title"), tv.live_streams_path]]
+      [ [ nav_label("tv"), tv.root_path ], [ t("tv.feed.title"), tv.feed_path ],
+       [ t("tv.live_streams.title"), tv.live_streams_path ] ]
     when :maps
-      [[t("maps.map"), maps.root_path], [t("maps.browse_list"), maps.places_path]]
+      [ [ t("maps.map"), maps.root_path ], [ t("maps.browse_list"), maps.places_path ] ]
     when :messenger
-      [[t("nav.home"), brand_mark_href], [t("nav.nearby"), main_app.nearby_path]]
+      [ [ t("nav.home"), brand_mark_href ], [ t("nav.nearby"), main_app.nearby_path ] ]
     else
-      [[t("nav.home"), brand_mark_href], [t("nav.explore"), main_app.communities_path],
-       [t("nav.new_post"), main_app.new_post_path], [nav_label("ai"), brgen_ai_url], [t("nav.nearby"), main_app.nearby_path]]
+      [ [ t("nav.home"), brand_mark_href ], [ t("nav.explore"), main_app.communities_path ],
+       [ t("nav.new_post"), main_app.new_post_path ], [ nav_label("ai"), brgen_ai_url ], [ t("nav.nearby"), main_app.nearby_path ] ]
     end
   end
 

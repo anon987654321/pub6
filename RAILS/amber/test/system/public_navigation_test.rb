@@ -25,6 +25,11 @@ class PublicNavigationTest < ApplicationSystemTestCase
     page.current_window.resize_to(390, 844)
     assert_selector "nav.dot_nav[data-ready] button[data-dot-trigger]", visible: true
     assert_selector "nav.dot_nav [data-dot-links][hidden]", visible: :all
+    # The consent notice and the welcome dialog overlay the bottom chrome until
+    # answered, so a guest reaches the trigger the way a person does: by
+    # answering both first.
+    find("#cookie-consent-banner button[data-action='cookie-consent#reject']").click
+    find(".welcome_onboarding .welcome_onboarding_secondary").click
     find("nav.dot_nav button[data-dot-trigger]").click
     assert_selector "nav.dot_nav[data-open] a[aria-current='page']", visible: true
     find("nav.dot_nav[data-open] a[aria-current='page']").send_keys(:escape)

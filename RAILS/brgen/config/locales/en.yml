@@ -218,8 +218,6 @@ en:
     clear_recent_searches: Clear recent searches
     confirm_clear_recent_searches: Delete all recent searches?
     show_menu: Show menu
-    menu_coach: Menu is down here — tap the bar or scroll up.
-    menu_coach_dismiss: Got it
     mobile_nav: Mobile navigation
     primary_nav: Primary navigation
     switch_vertical: "– choose a service"
@@ -1871,7 +1869,6 @@ en:
     city_link: "%{city} (%{domain})"
     reports_header: Reports
     report: Report
-    ai_assistant: AI assistant
     unfollow_user: Unfollow %{name}
     follow_user: Follow %{name}
     report_target: Report %{type}

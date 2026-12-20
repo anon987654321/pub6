@@ -66,14 +66,14 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
 
   test "every city vertical renders the shared dot with a mounted destination" do
     {
-      "brgen.no" => ["/", "/communities"],
-      "markedsplass.brgen.no" => ["/", "/cart"],
-      "takeaway.brgen.no" => ["/", "/orders"],
-      "playlist.brgen.no" => ["/", "/studio"],
-      "dating.brgen.no" => ["/", "/matches"],
-      "tv.brgen.no" => ["/", "/feed"],
-      "maps.brgen.no" => ["/", "/places"],
-      "messenger.brgen.no" => ["/", "/"]
+      "brgen.no" => [ "/", "/communities" ],
+      "markedsplass.brgen.no" => [ "/", "/cart" ],
+      "takeaway.brgen.no" => [ "/", "/orders" ],
+      "playlist.brgen.no" => [ "/", "/studio" ],
+      "dating.brgen.no" => [ "/", "/matches" ],
+      "tv.brgen.no" => [ "/", "/feed" ],
+      "maps.brgen.no" => [ "/", "/places" ],
+      "messenger.brgen.no" => [ "/", "/" ],
     }.each do |host, (path, destination)|
       host! host
       get path

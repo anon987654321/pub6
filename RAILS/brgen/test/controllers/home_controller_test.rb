@@ -42,10 +42,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "search_palette"
     # The city right now is the feed, not a strip of links above it.
     assert_not_includes response.body, "city-today"
-    # Through the key, not the English: the tab bar's AI link is named by
-    # t("a11y.ai_assistant") in shared/_ai_nav_link. brgen renders nb; an English
-    # literal in an assertion here is testing the locale, not the markup.
-    assert_includes response.body, I18n.t("a11y.ai_assistant", locale: :nb)
+    # Through the keys, not the English: the front dot nav's AI entry is named
+    # by t("nav.vertical.ai") and opens the shared MASTER face. brgen renders
+    # nb; an English literal in an assertion here is testing the locale, not
+    # the markup.
+    assert_includes response.body, I18n.t("nav.vertical.ai", locale: :nb)
+    assert_includes response.body, ApplicationController.helpers.brgen_ai_url
     assert_includes response.body, "form-submit-blank"
     # No sign-up link on root any more, and that is a decision rather than a
     # regression that slipped through: the "sign up" chip rode the nav bar, and
@@ -159,7 +161,9 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_response :success
 
-    sheet = response.body[/<section class="mobile_sheet".*?<\/section>/m]
+    # The shared dot navigation names the sheet with an id before its class,
+    # so the match anchors on the section tag and the class, not a position.
+    sheet = response.body[/<section [^>]*class="mobile_sheet".*?<\/section>/m]
     refute_nil sheet, "the more sheet should render"
     refute_match(%r{href="/posts/new"}, sheet, "New post is a tab; the sheet is what the bar has no room for")
     refute_match(%r{href="/nearby"}, sheet, "Nearby is a tab")

@@ -27,7 +27,6 @@
   block-size: var(--dot-open-height);
   transition-duration: 280ms;
 }
-.dot_nav [hidden] { display: none !important; }
 .dot_nav_trigger {
   display: grid;
   place-items: center;
@@ -63,6 +62,9 @@
 }
 .dot_nav_links[data-layout="grid"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dot_nav_links[data-layout="stack"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* [hidden] outranks the layout display rules above by source order alone: same
+   specificity, no force, so the cascade stays honest. */
+.dot_nav [hidden] { display: none; }
 .dot_nav_links :is(a, button) {
   display: flex;
   align-items: center;

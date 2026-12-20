@@ -23,6 +23,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "chunky_png", ">= 1.4"
   spec.add_dependency "omniauth", ">= 2.1"
   spec.add_dependency "omniauth-oauth2", ">= 1.9", "< 2"
+  # jwt stays < 3: webpush 1.1.0 (latest) pins jwt ~> 2.0, so >= 3.3.1 is
+  # unsatisfiable here; GHSA-gp6v-qjfx-hrxc is argued in bundler-audit.yml.
   spec.add_dependency "jwt", ">= 2.10", "< 3"
   spec.add_dependency "omniauth-google-oauth2", ">= 1.1"
   spec.add_dependency "omniauth-github", ">= 2.0"

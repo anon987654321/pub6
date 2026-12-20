@@ -223,8 +223,6 @@ nb:
     clear_recent_searches: Tøm nylige søk
     confirm_clear_recent_searches: Slette alle nylige søk?
     show_menu: Vis meny
-    menu_coach: Menyen er nederst – trykk på stripen eller scroll opp.
-    menu_coach_dismiss: Skjønner
     mobile_nav: Mobilnavigasjon
     primary_nav: Hovednavigasjon
     switch_vertical: "– velg tjeneste"
@@ -1881,7 +1879,6 @@ nb:
     city_link: "%{city} (%{domain})"
     reports_header: Rapporter
     report: Rapport
-    ai_assistant: AI-assistent
     unfollow_user: Avfølg %{name}
     follow_user: Følg %{name}
     report_target: Rapporter %{type}
