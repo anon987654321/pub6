@@ -26,3 +26,4 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `use_case_critique_E_20261220.md` | session log | 2026-12-20 | Cluster E (perceptual & media) semantic critique; E1–E3 opened; face/Dilla/Selfie gated on device, listening, human review; campaign A–E complete |
 | `d1_without_tenant_audit_20261220.md` | audit | 2026-12-20 | D1 without_tenant inventory; 14 sites classified; 3 review items + concurrent tests remain |
 | `standing_intents_design_council_captures_20261220.md` | standing intents | 2026-12-20 | SI-A2 front-page, SI-A3 compact Playlist player, SI-C3 Amber destinations/remembered start — rendered evidence required |
+| `si_a2_ocd_checklist_20261220.md` | checklist | 2026-12-20 | SI-A2 zero-optional-steps capture/candidate/ballot checklist; close criteria explicit |
