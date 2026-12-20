@@ -321,13 +321,14 @@ class TestConstitution < Minitest::Test
     assert_includes error.message, "unknown corpus parent: NOT_A_LAW"
   end
 
-  def test_main_publication_authority_includes_glm_and_preserves_identity_checks
+  def test_main_publication_authority_limits_free_tier_exceptions
     statement = Master::Constitution.load.data.fetch("absolute").fetch("MAIN_PUBLICATION_AUTHORITY").fetch("statement")
     assert_includes statement, "Work in the existing checkout and publish to main only."
     assert_includes statement, "Do not create feature branches"
-    assert_includes statement, "must not publish at all"
-    assert_includes statement, "with verified non-free publication authority may publish to main"
-    assert_includes statement, "DeepSeek, Qwen and every other or unidentified model family must stop and report rather than publish"
+    assert_includes statement, "Grok (xAI) and GLM (Zhipu) agents with verified non-free publication authority"
+    assert_includes statement, "NVIDIA Nemotron, DeepSeek and Moonshot Kimi publication authority on main for both free and paid inference"
+    assert_includes statement, "Qwen and every other unlisted or unidentified family must stop and report"
+    assert_includes statement, "Verify every model's identity"
     assert_includes statement, "trusted runtime or authenticated integration metadata"
     assert_includes statement, "No force pushes."
   end

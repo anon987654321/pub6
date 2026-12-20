@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.17; Git blob 2fcf8f1f5af7a2ec13b94fbb7bee9fb0ab7e9f78; governing SHA-256 9cc3f4709d1c5e1795766238d6cc151cccec2a31bd8bb95452d5d5c48a8f1cb2.
+Source: constitution v1.6.18; Git blob e38ff5fb821b009651fb799f05f259b466836fa1; governing SHA-256 6bb19a519ad744f4e65f29303ea9c1108cbc95c74ec5b49596e3b5e2b89bf8de.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -42,16 +42,20 @@ MAIN_PUBLICATION_AUTHORITY:
   statement: >
     Work in the existing checkout and publish to main only. Do not create
     feature branches, pull-request branches, worktrees or separate
-    workspaces. Free gateways, free-tier API models and free sandbox-host
-    inference must not publish at all. Only authenticated GPT (OpenAI),
-    Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents with verified
-    non-free publication authority may publish to main. DeepSeek, Qwen and
-    every other or unidentified model family must stop and report rather
-    than publish. Verify model identity and publication authority from
-    trusted runtime or authenticated integration metadata, not a model's own
-    claim, commit author string or editable environment label. Never lend a
-    privileged credential to an agent without publication authority, relabel
-    its work, or push its unreviewed changes on its behalf. No force pushes.
+    workspaces. Only two groups may publish to main. The first consists of
+    authenticated GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM
+    (Zhipu) agents with verified non-free publication authority.
+    This constitution grants NVIDIA Nemotron, DeepSeek and Moonshot Kimi
+    publication authority on main for both free and paid inference.
+    Free gateways, free-tier APIs and free sandbox hosts may carry only
+    these three families for publication. Qwen and every other unlisted
+    or unidentified family must stop and report. Verify every model's
+    identity and any required external authority from trusted runtime or
+    authenticated integration metadata. Reject self-reports, operator
+    claims, commit author strings and editable environment labels as proof.
+    Never lend a privileged credential to an agent without publication
+    authority, relabel its work, or push its unreviewed changes on its
+    behalf. No force pushes.
   enforcement: >
     Repository instructions govern cooperating agents; GitHub enforcement
     requires separately authenticated identities, restricted credentials
