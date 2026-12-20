@@ -22,6 +22,19 @@ Live vm23 deployment remains deferred until explicitly authorized. Horizon
 items require the recorded pick/workstream and normal Law-gated admission.
 Paid operations and external rights decisions retain their existing gates.
 
+<!-- agent-execution-index -->
+**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with `ruby MASTER/bin/master todo --ready` and `ruby MASTER/bin/master todo --audit`. Work receipt integrity before parallel execution, then structured output, council, provider resilience and perception. Use focused `MASTER/test/test_*.rb` suites and `ruby MASTER/bin/master check MASTER`; run `rake verify` from MASTER for integrated acceptance. Live inference and device evidence are separate gates.
+
+1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
+2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
+3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
+4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
+5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+
+For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' MASTER/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+
+<!-- /agent-execution-index -->
+
 ## Current MASTER priorities
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
