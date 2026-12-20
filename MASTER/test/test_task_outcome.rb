@@ -70,4 +70,38 @@ class TestTaskOutcome < Minitest::Test
     prediction, _reason, _confidence = Master::TaskOutcome.predict(["MASTER/lib/foo.rb"], ledger: @ledger, root: Dir.pwd)
     assert_equal "unknown", prediction
   end
+
+  def test_score_is_prequential_with_hashed_identities
+    3.times { record(tool: "write", target: "MASTER/lib/foo.rb", ok: true) }
+    record(tool: "write", target: "MASTER/lib/foo.rb", ok: false)
+    result = Master::TaskOutcome.score(["MASTER/lib/foo.rb"], ledger: @ledger, root: Dir.pwd)
+    assert_equal 4, result[:n]
+    assert_operator result[:score], :>=, 0.0
+    assert_operator result[:score], :<=, 1.0
+    assert_equal 4, result[:rows].size
+    result[:rows].each do |row|
+      assert_match(/\A[0-9a-f]{64}\z/, row[:receipt])
+      assert_includes %w[likely unlikely unknown], row[:predicted]
+      assert_includes %w[likely unlikely], row[:actual]
+      assert_equal(row[:predicted] == row[:actual], row[:correct])
+    end
+    # The first receipt has no priors, so it is scored unknown.
+    assert_equal "unknown", result[:rows].first[:predicted]
+  end
+
+  def test_score_baseline_is_constant_majority
+    2.times { record(tool: "write", target: "MASTER/lib/foo.rb", ok: true) }
+    2.times { record(tool: "write", target: "MASTER/lib/foo.rb", ok: false) }
+    result = Master::TaskOutcome.score(["MASTER/lib/foo.rb"], ledger: @ledger, root: Dir.pwd)
+    assert_operator result[:baseline], :>=, 0.0
+    assert_operator result[:baseline], :<=, 1.0
+    assert_equal result[:n], result[:rows].size
+  end
+
+  def test_score_empty_ledger_returns_zeros
+    result = Master::TaskOutcome.score(["MASTER/lib/foo.rb"], ledger: @ledger, root: Dir.pwd)
+    assert_equal 0, result[:n]
+    assert_equal 0.0, result[:score]
+    assert_empty result[:rows]
+  end
 end

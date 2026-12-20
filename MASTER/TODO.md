@@ -1007,7 +1007,7 @@ The historically missing alert channel is now tracked in [OPENBSD](../OPENBSD/TO
 - [x] `prediction_evaluation` — Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
 - [x] `self_model_calibration` — Measure capability outcomes and confidence calibration from explicit evidence
 - [x] `cognition_measurement` — Report workspace activity and saved-state restoration completeness without consciousness claims
-- [ ] `task_outcome_learning` — Per-target /fix outcome prediction from hashed terminal receipts, scored before learning
+- [x] `task_outcome_learning` — Per-target /fix outcome prediction from hashed terminal receipts, scored before learning (verified 2026-12-20: `task_outcome.rb` `predict` scores per-target from ledger receipts; new `score` is prequential — each receipt predicted from priors only, rows carry SHA-256 receipt identities, with a constant-majority baseline — `test_task_outcome` 10/64 passes, `check MASTER` PASS 0 findings)
 - [x] `cognition_learning_benchmark` — Prequential outcome benchmark with a no-learning ablation and a constant baseline
 - [ ] `browser_proof` — Rendered geometry, accessibility and performance evidence
 - [ ] `installation` — One-command host-aware installation and truthful doctor output

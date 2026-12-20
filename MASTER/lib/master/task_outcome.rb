@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "digest"
 
 module Master
   # Predicts /fix outcome from observed receipts. Evidence-based, not a
@@ -18,21 +19,49 @@ module Master
       relevant = relevant_receipts(scope_files, receipts)
       return ["unknown", "no prior receipts touch #{scope_files.join(', ')}", 0.0] if relevant.empty?
 
-      total = relevant.size
-      ok_count = relevant.count(&:ok)
-      ok_ratio = ok_count.to_f / total
+      analyze(relevant)
+    end
 
-      # Recent receipts weigh more: last 10 count double.
-      recent = relevant.last(10)
-      recent_ok = recent.count(&:ok)
-      recent_ratio = recent_ok.to_f / recent.size
+    # Prequential score for a scope: for each terminal receipt in order, predict
+    # from the receipts before it and score the outcome, so no receipt is scored
+    # against knowledge of itself. Rows carry a SHA-256 receipt identity. Returns
+    # {score:, baseline:, n:, rows:}; baseline is the constant majority predictor.
+    def score(scope_files, ledger:, root:)
+      receipts = relevant_receipts(scope_files, ledger.receipts)
+      return { score: 0.0, baseline: 0.0, n: 0, rows: [] } if receipts.empty?
 
-      combined = (ok_ratio * 0.4 + recent_ratio * 0.6).round(2)
+      rows = receipts.each_with_index.map do |receipt, index|
+        prior = receipts[0...index]
+        predicted = prior.empty? ? "unknown" : analyze(prior).first
+        actual = receipt.ok ? "likely" : "unlikely"
+        { receipt: Digest::SHA256.hexdigest(receipt.to_h.to_json), predicted:, actual:, correct: predicted == actual }
+      end
+      n = rows.size
+      { score: rows.count { |row| row[:correct] }.to_f / n, baseline: baseline_score(receipts), n:, rows: }
+    end
 
-      interruption_ratio = interruption_ratio(relevant, total)
+    def baseline_score(receipts)
+      hits = receipts.each_with_index.count do |receipt, index|
+        prior = receipts[0...index]
+        majority = prior.empty? ? "unknown" : (prior.count(&:ok) * 2 > prior.size ? "likely" : "unlikely")
+        majority == (receipt.ok ? "likely" : "unlikely")
+      end
+      receipts.empty? ? 0.0 : hits.to_f / receipts.size
+    end
+
+    # Classify a receipt list, ignoring which scope it came from; used by the
+    # prequential score, which classifies one receipt at a time from its priors.
+    def analyze(receipts)
+      return ["unknown", "no receipts", 0.0] if receipts.empty?
+
+      total = receipts.size
+      ok_count = receipts.count(&:ok)
+      recent = receipts.last(10)
+      recent_ratio = recent.count(&:ok).to_f / recent.size
+      combined = ((ok_count.to_f / total) * 0.4 + recent_ratio * 0.6).round(2)
+      interruptions = interruption_count(receipts)
       confidence = [[total.to_f / 20.0, 1.0].min, 0.1].max
-
-      classify(combined, interruption_ratio, ok_count, total, interruption_count(relevant), confidence)
+      classify(combined, interruption_ratio(receipts, total), ok_count, total, interruptions, confidence)
     end
 
     def relevant_receipts(scope_files, receipts)
