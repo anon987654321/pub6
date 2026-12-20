@@ -71,6 +71,45 @@ class TestDillaGroove < Minitest::Test
     assert_operator groove(swing: 20.0).swing_delay_s, :==, 0.0,
                     "past the straight side there is nothing to un-lean"
   end
+
+  def sequencer(profile = {})
+    Dilla::Sequencer.new(progress: {}, groove: groove(profile: profile), drums: {},
+                         rig: {}, rng: Dilla::Rng.new(91), performer: {})
+  end
+
+  def test_rendered_event_clock_keeps_the_lane_offsets
+    engine = sequencer("spread_ms" => 0.0, "swing_by_lane" => { "hat" => 60.0 })
+    { "kick" => 16, "snare" => -11, "hats" => -5 }.each do |lane, ms|
+      event = engine.send(:drum_hit, 0, 2, lane, 0.75)
+      assert_in_delta 2 * groove.sixteenth_s + ms / 1000.0, event.time, 1e-8
+    end
+    hat = engine.send(:drum_hit, 0, 3, "hats", 0.75)
+    assert_in_delta 3 * groove.sixteenth_s + groove(swing: 60).swing_delay_s("hat") - 0.005, hat.time, 1e-8
+  end
+
+  def test_ghosts_lead_the_parent_and_never_precede_zero
+    engine = sequencer("ghost_notes" => true)
+    %i[snare hats kick].each do |lane|
+      originals = Array.new(100) { |i| Dilla::Event.new(i.to_f, 0.0, lane, nil, 0.8, nil) }
+      events = originals.dup
+      engine.send(:append_ghost_notes, events)
+      assert_equal originals, events.first(100)
+      ghosts = events.drop(100)
+      if lane == :kick
+        assert_empty ghosts
+        next
+      end
+      refute_empty ghosts
+      ghosts.each do |hit|
+        assert_equal(lane == :snare ? :ghost : :hats, hit.lane)
+        assert_operator hit.time, :>=, 0
+        assert_operator hit.vel, :<, 0.8
+        next if hit.time.zero?
+
+        assert_includes 0.10..0.22, (hit.time.ceil - hit.time) / groove.sixteenth_s
+      end
+    end
+  end
 end
 
 class TestDillaCorrelatedDynamics < Minitest::Test
