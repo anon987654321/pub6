@@ -225,8 +225,6 @@ nb:
     confirm_clear_recent_searches: Slette alle nylige søk?
     show_menu: Vis meny
     mobile_nav: Mobilnavigasjon
-    menu_coach: "Menyen er nederst – trykk på stripen eller scroll opp."
-    menu_coach_dismiss: "Skjønner"
     primary_nav: Hovednavigasjon
     switch_vertical: "– velg tjeneste"
     cities: Byer
@@ -1880,7 +1878,6 @@ nb:
       messages: meldinger
       general: generelt
   a11y:
-    ai_assistant: AI-assistent
     city_link: "%{city} (%{domain})"
     reports_header: Rapporter
     report: Rapport
