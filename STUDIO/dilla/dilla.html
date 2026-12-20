@@ -2900,7 +2900,7 @@ st_.uiDirty=false;
 function updateHarmonyDisplay(){
 const row=HARMONIES[pat_.k],id=pat_.k;
 $id('harmony-pat').value=row&&pat_.b===id&&pat_.p===id?id:"";
-$id('harmony-info').textContent=row?row.segments.map(chord=>chord.symbol).join(" · ")+" — "+row.status.replaceAll("_"," "):"";
+$id('harmony-info').textContent=row?row.segments.map(chord=>chord.symbol).join(" · ")+(row.status?" — "+row.status.replaceAll("_"," "):""):"";
 }
 function updateHarmonyTimeline(tick=0){
 const el=$id("harmony-timeline");if(!el)return;const row=HARMONIES[pat_.k];
@@ -2979,7 +2979,7 @@ aud_.bpm=clamp(aud_.bpm+Math.round((randomAt(seed,0,"k",38)-.5)*8),60,170,aud_.b
 for(const lane of LANES){
 const instrument=DRUM_LANES.includes(lane)?"drum":{b:"bass",keys:"keys",p:"pads"}[lane];
 if(locked(instrument))continue;
-seq_[lane]=seq_[lane].map((step,i)=>({v:.76+randomAt(seed,i,lane,5)*.23,t:club?0:(randomAt(seed,i,lane,7)-.5)*20,p:100,r:1,g:step.g??1,cond:1,pitch:DRUM_LANES.includes(lane)?0:key}));
+seq_[lane]=seq_[lane].map((step,i)=>({v:.76+randomAt(seed,i,lane,5)*.23,t:club?0:(randomAt(seed,i,lane,7)-.5)*20,p:100,r:1,g:step.g??1,cond:1,pitch:DRUM_LANES.includes(lane)?0:key,off:false}));
 }
 if(club)varyClubTake(seq_,pat_,seed,locked);
 for(const lane of ["drum","bass","keys","pads"])if(!locked(lane))mix_[lane]=clamp(mix_[lane]+Math.round((randomAt(seed,0,lane,63)-.5)*14),0,100,mix_[lane]);
@@ -3035,6 +3035,8 @@ previous.forEach(node=>node.dispose());
 applyFX();
 }
 function randomizeFX(){
+if(st_.exporting||st_.offlineRendering||st_.booting)return;
+pushHistory();
 fxSeed=newSeed();
 if(laneRoutes)refreshLaneFX();else st_.randomizeFxPending=true;
 saveSession();log("FX randomized","k");
