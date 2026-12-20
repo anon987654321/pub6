@@ -113,6 +113,26 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 021: Review underscore-prefixed directories; 022: Remove needless filename prefixes; 023: Remove needless filename suffixes; 024: Review old/new/final names; 025: Review single-child hierarchies.
 026: Review repeated parent names; 027: Match executable modes to entrypoints; 028: Remove accidental source executable modes; 029: Verify symlinks and their names; 030: Prefer existing natural owners.
 
+Mechanical form sweep, 2026-12-20, at the revision carrying this paragraph:
+items 031 to 038 measured over every tracked text file. Trailing whitespace
+remained in four files. The two vendored OFL licence texts keep their bytes.
+The six whitespace-only lines in `STUDIO/dilla/dilla.html` and one trailing
+space in `STUDIO/postpro/README.md` are gone. Three text files gained their
+final newline: `BIZ/PDF_MANIFEST.md`, `BIZ/__templates/bob.html` and
+`RAILS/COUNCIL_LOGS/rails_council_critique_openhands_303044c.md`; every other
+file without one is an image, font or archive. Seven runs of three or more
+blank lines in `STUDIO/dilla/dilla.html` collapsed to one blank line; the
+only other run is vendored `RAILS/brgen/vendor/javascript/maplibre-gl.js`,
+left as upstream shipped it. Tabs remain only in the embedded worker script
+inside `dilla.html`, which is verbatim upstream text. No ASCII separator and
+no comment-box line exists in a tracked Ruby or Markdown file. Executable
+bits sit on `.githooks/*` and the OpenBSD `rc.d` and `daily` entrypoints.
+Ruby files without `frozen_string_literal` are the Rails-generated
+`db/schema.rb` files and the two 2026-12-19 migrations. Evidence:
+`check MASTER` PASS 0 findings over 252 files, `check STUDIO` PASS over 253,
+`check BIZ` PASS over 12; `dilla.html` parses to 479 nodes under Nokogiri.
+Not closed here: items 034 to 050 beyond these measurements, and 001 to 030.
+
 **Mechanical form.**
 031: Remove insignificant trailing whitespace; 032: Normalize final newlines; 033: Remove excess blank lines; 034: Use language-native indentation; 035: Remove manual tab alignment.
 036: Remove ASCII separators; 037: Remove comment boxes; 038: Remove oversized file banners; 039: Normalize intended frozen-string declarations; 040: Normalize Ruby quoting without changing strings.

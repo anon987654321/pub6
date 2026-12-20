@@ -353,7 +353,7 @@ through `image_presenter.rb`. The replicate tool hands every fresh generation he
 and lora grades its renders the same way. Programmatic invocation goes through
 `Master::Io::ScriptDispatch` under the tool name `postpro`, and natural-language routing goes
 through `Io::MediaIntent` as `/postpro`. Route new path references through those, and do not
-hardcode the file location. 
+hardcode the file location.
 
 The file `video.yml` remains the video-generation recipe contract. Postpro no longer starts a
 separate Ruby process per frame: `postpro.rb --video` streams frames through the live in-process

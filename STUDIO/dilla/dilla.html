@@ -257,8 +257,6 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
     <h1>TRYM3000</h1><p class="brand_subline">Ragnhild’s Dream Machine</p>
   </div>
 
-    
-  
 <button id="install-app" type="button" hidden>Install</button><button id="studio-menu" type="button" aria-label="Session settings">···</button></header>
 
 <section id="player" aria-label="Player"><div class="track_presets"><label for="track-preset">Track</label><select id="track-preset"><option value="">Choose a preset</option></select><button type="button" id="track-preview" aria-pressed="false" aria-describedby="track-preview-status" disabled>Audition</button><button type="button" id="track-load">Load</button><small id="track-description">Techno and hip-hop</small><small id="track-preview-status" role="status"></small></div><div class="transport transport_primary" role="group" aria-label="Playback"><button id="play" data-kind="primary" aria-label="Play sequencer" aria-pressed="false" title="Play or pause (Space)">▶ Play</button><button id="stop" type="button" aria-label="Stop" title="Stop (S)">■ Stop</button><button id="record" data-kind="danger" title="Record">Record</button><button id="panic" data-kind="danger" title="Panic (Esc)">Panic</button><span id="pos-display" aria-hidden="true">●</span></div><div class="song_heading"><label>Harmony<select id="harmony-pat"><option value="">Independent patterns</option></select></label><div id="song-position" aria-live="off"></div></div><div id="harmony-timeline" aria-label="Chord progression"></div><canvas id="viz" width="400" height="28" title="Waveform" aria-label="Audio waveform visualizer" role="img"></canvas><div class="tempo_row"><label class="ctrl_bpm">BPM <input id="bpm" type="range" min="60" max="170" value="138"> <output id="bpm-o">138</output></label><output id="root-display" aria-label="Current chord"></output><button id="random" title="Randomize (R)">Generate</button></div><div class="level_meter_row"><span class="hardware_label">Output</span><div class="vu_meter" id="vu" aria-label="VU Meter"></div><span class="meter_scale">−12 · −6 · 0 dB</span></div><p id="status" role="status" aria-live="polite">Ready</p></section><button id="quick-audio-test" type="button" hidden>Test audio output</button>
@@ -273,16 +271,11 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
 
 <fieldset><legend>Master</legend>
 
-
-
-
 <label for="width">Width <output id="width-o">52</output></label><input id="width" type="range" min="0" max="100" value="52" title="Width">
 </fieldset>
 <fieldset><legend>FX</legend>
 
 <label for="delay">Delay <output id="delay-o">26</output></label><input id="delay" type="range" min="0" max="100" value="26" title="Delay send"><label for="dub-feedback">Delay feedback <output id="dub-feedback-o">28</output></label><input id="dub-feedback" type="range" min="0" max="100" value="28">
-
-
 
 <label for="crackle">Vinyl crackle <output id="crackle-o">8</output></label><input id="crackle" type="range" min="0" max="100" value="8" title="Crackle"><label for="fugue">Fugue counterpoint <output id="fugue-o">0</output></label><input id="fugue" type="range" min="0" max="100" value="0" title="Bach-style subject, answer and countersubject over the keys harmony">
 </fieldset>
@@ -306,13 +299,12 @@ h2,.module_heading h2,legend,main>details>summary,#terminal-panel summary{font:7
 </details>
 <details id="session-panel" data-view="song"><summary>Session</summary><button id="song-mode" type="button" aria-pressed="true" title="Switch between arranged song and loop">Song</button>  <svg class="pony" viewBox="0 0 180 144" aria-hidden="true" focusable="false"><use href="#pony-art"/></svg>
 <div class="transport_actions"><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme (T)">Theme</button>
-    
+
     <button id="export" title="Export WAV (E)">WAV</button><button id="export-midi">MIDI</button>
-    
+
     <button id="shareBtn" title="Copy share link">Share</button><button id="save-session">Save</button><button id="load-session">Load</button><input id="session-file" type="file" accept="application/json,.json" aria-label="Load session file" hidden>
     <button id="audio-test" type="button" title="Test direct sound and report mixer diagnostics">Audio test</button><button id="reset-mix" type="button" title="Restore all eight tracks and default mixer levels">Reset mix</button><button id="club-preset" type="button" title="Load Pressure Print, the default techno track">Techno</button><button id="layout" type="button" aria-label="Switch to compact sequencer spacing" title="Switch to compact spacing">Compact layout</button>
-    
-    
+
   </div>
 </details>
 <details id="experimental-panel" data-view="fx"><summary>Experimental DSP</summary><fieldset><label for="lab-space">Convolution space <output id="lab-space-o">0</output></label><input id="lab-space" type="range" min="0" max="100" value="0"><label for="lab-morph">Spectral colour morph <output id="lab-morph-o">0</output></label><input id="lab-morph" type="range" min="0" max="100" value="0"><label for="lab-chaos">Chaotic modulation <output id="lab-chaos-o">0</output></label><input id="lab-chaos" type="range" min="0" max="100" value="0"><label for="lab-grain">Sample grains <output id="lab-grain-o">0</output></label><input id="lab-grain" type="range" min="0" max="100" value="0"><label for="lab-notch">50 Hz hum rejection <output id="lab-notch-o">0</output></label><input id="lab-notch" type="range" min="0" max="100" value="0"></fieldset><fieldset><legend>Signal laboratory</legend><label for="lab-freeze">Spectral freeze <output id="lab-freeze-o">0</output></label><input id="lab-freeze" type="range" min="0" max="100" value="0"><label for="lab-spatial">Headphone spatialization <output id="lab-spatial-o">0</output></label><input id="lab-spatial" type="range" min="0" max="100" value="0"><label for="lab-adaptive">Adaptive hum filter <output id="lab-adaptive-o">0</output></label><input id="lab-adaptive" type="range" min="0" max="100" value="0"><label for="lab-denoise">Sample spectral denoise <output id="lab-denoise-o">0</output></label><input id="lab-denoise" type="range" min="0" max="100" value="0"></fieldset><p class="shield_note">Freeze and denoise use loaded samples. Hum rejection filters the music signal, not room noise. Headphone spatialization uses browser HRTF, not head tracking.</p></details>
@@ -1561,7 +1553,6 @@ button.title=`Switch to ${next} spacing`;
 $id("meta").textContent=`TRYM3000 / ${density} spacing`;
 }
 
-
 // Helper for efficient deep clone without JSON overhead
 function deepClone(obj){
 if(obj===null||typeof obj!=='object')return obj;
@@ -2734,7 +2725,6 @@ synths[voice].triggerAttackRelease(...args,...(event.articulation?[event.articul
 if(opts.sampleGraph){try{playSample(index,time,opts);}catch(error){if(!opts.onError)throw error;opts.onError('sample',error);}}
 }
 
-
 function scheduleLoop(time){
 if(!st_.playing||st_.songEndAt)return;
 const scene=takeQueuedScene(st_,pat_);
@@ -3020,7 +3010,6 @@ case'Chebyshev':eff=new Tone.Chebyshev(2+Math.floor(random()*7));break;
 case'Chorus':eff=new Tone.Chorus(1+random()*5,1+random()*4,0.3+random()*0.6);eff.start();break;
 case'Distortion':eff=new Tone.Distortion(0.1+random()*0.7);break;
 case'FeedbackDelay':{const dt=60/bpm*[.5,.25,.75,1][Math.floor(random()*4)];eff=new Tone.FeedbackDelay(dt,0.15+random()*0.45);}break;
-
 
 case'Phaser':eff=new Tone.Phaser({frequency:0.2+random()*3.8,octaves:1+random()*4,baseFrequency:200+random()*1300});break;
 case'PingPongDelay':{const dt=60/bpm*[.5,.25,.75,1][Math.floor(random()*4)];eff=new Tone.PingPongDelay(dt,0.1+random()*0.4);}break;
