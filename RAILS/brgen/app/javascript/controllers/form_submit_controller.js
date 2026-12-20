@@ -29,15 +29,25 @@ export default class extends Controller {
   // The disable is deferred a tick on purpose: a submit button that is already
   // disabled while the submit event is still dispatching drops its own
   // name/value from the entry list, and Turbo reads the submitter from its own
-  // listener whose order relative to this one is not defined. Nothing can tap
-  // twice inside one tick, so deferring costs no protection.
-  //
-  lock() {
+  // listener whose order relative to this one is not defined. Reject repeat events immediately while keeping the
+  // original submitter available to Turbo and native form serialization.
+  lock(event) {
+    if (event?.defaultPrevented || this.duplicate(event)) return
+
+    this.pendingSubmit = event
     this.locked = true
     setTimeout(() => { if (this.locked) this._setDisabled(true) }, 0)
   }
 
+  duplicate(event) {
+    if (!this.locked || event === this.pendingSubmit) return false
+
+    event.preventDefault()
+    return true
+  }
+
   unlock() {
+    this.pendingSubmit = null
     this.locked = false
     this._setDisabled(false)
   }
@@ -62,6 +72,8 @@ export default class extends Controller {
   // Measured on localhost: button.click() produced zero POST /posts.
   // Validation failure still cancels. Success lets Turbo take the native event.
   submit(event) {
+    if (this.duplicate(event)) return
+
     this.deriveTitle()
     const errors = this.validate()
     if (errors.length) {

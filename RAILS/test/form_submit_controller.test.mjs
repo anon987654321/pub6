@@ -137,3 +137,34 @@ test("a blank submit is cancelled and does not leave the button dead", () => {
   assert.equal(contentField.validity, "Write something first.")
   assert.equal(wrap.children.length, 1, "the inline error list is rendered")
 })
+
+for (const order of [["lock", "submit"], ["submit", "lock"]]) {
+  const dispatch = c => {
+    const e = event()
+    for (const method of order) c[method](e)
+    return e.defaultPrevented
+  }
+
+  test(`${order.join(" then ")} permits one submit until completion`, async () => {
+    const { c, button } = controller()
+    assert.equal(dispatch(c), false)
+    assert.equal(dispatch(c), true)
+    assert.equal(button.disabled, false)
+    await tick()
+    assert.equal(button.disabled, true)
+    assert.equal(dispatch(c), true)
+    c.unlock()
+    assert.equal(dispatch(c), false)
+    c.unlock()
+  })
+
+  test(`${order.join(" then ")} allows correction after rejection`, async () => {
+    const { c, button, contentField } = controller({ title: "", content: "" })
+    assert.equal(dispatch(c), true)
+    await tick()
+    assert.equal(button.disabled, false)
+    contentField.value = "Corrected"
+    assert.equal(dispatch(c), false)
+    c.unlock()
+  })
+}
