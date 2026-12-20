@@ -52,15 +52,35 @@ module Payments
       end
     end
 
+    test "stopping an agreement sends the provider status and mirrors it locally" do
+      agreement = VippsAgreement.create!(
+        user: @buyer, agreement_id: "agr-stop", entitlement_name: "amber_premium",
+        amount_minor: 7900, state: "ACTIVE",
+      )
+      calls = []
+      stub_client(patch: { "recurring/v3/agreements/agr-stop" => { "status" => "STOPPED" } }, calls: calls) do
+        VippsAdapter.stop_agreement(agreement)
+      end
+
+      assert_equal [ [ "recurring/v3/agreements/agr-stop", { status: "STOPPED" }, "stop-agr-stop" ] ], calls
+      assert_equal "STOPPED", agreement.reload.state
+    end
+
     private
 
-    # Point the client's HTTP door at a table of canned replies; the adapter's
-    # behaviour is what is under test, not Faraday's.
-    def stub_client(post: {})
+    # Point the client's HTTP doors at a table of canned replies; the adapter's
+    # behaviour is what is under test, not the HTTP client's.
+    def stub_client(post: {}, patch: {}, calls: [])
       VippsClient.stub(:configured?, true) do
         VippsClient.stub(:post_json,
                          ->(path, _body, auth: true, idempotency_key: nil) { post.fetch(path) }) do
-          yield
+          VippsClient.stub(:patch_json,
+                           ->(path, body, auth: true, idempotency_key: nil) {
+                             calls << [ path, body, idempotency_key ]
+                             patch.fetch(path)
+                           }) do
+            yield
+          end
         end
       end
     end

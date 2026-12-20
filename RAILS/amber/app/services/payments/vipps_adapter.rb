@@ -74,6 +74,18 @@ module Payments
         )
       end
 
+      # Stop the agreement at the provider and mirror the answer. Vipps cancels
+      # due and pending charges; a reservation already taken stays capturable,
+      # which the caller owns. No other change is allowed in the stop request.
+      def stop_agreement(agreement)
+        VippsClient.patch_json(
+          "recurring/v3/agreements/#{agreement.agreement_id}",
+          { status: "STOPPED" },
+          idempotency_key: "stop-#{agreement.agreement_id}",
+        )
+        agreement.update!(state: "STOPPED")
+      end
+
       # The next charge against a live agreement; a successful charge extends
       # the entitlement window it carries.
       def charge_agreement(agreement)

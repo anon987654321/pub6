@@ -49,7 +49,19 @@ class UserPurgeJob < ApplicationJob
     { model: "Outfit", key: :user_id },
     { model: "Item", key: :user_id },
     { model: "WardrobeItem", key: :user_id },
+    { model: "Entitlement", key: :user_id },
+    # The local handle on an agreement EndVippsAgreementsJob stopped when the
+    # deletion was scheduled. The row exists only to describe this person.
+    { model: "VippsAgreement", key: :user_id },
     { model: "Session", key: :user_id },
+  ].freeze
+
+  # Money and bookkeeping rows are retained; the user row is anonymised, so the
+  # pointer no longer names anyone. Stated here so the next table gets a
+  # decision rather than silence.
+  KEEP = [
+    { model: "VippsPayment", reason: "provider payment record with the amount, reference and state" },
+    { model: "PaymentTransaction", reason: "append-only payment ledger entry for the same charge" },
   ].freeze
 
   # Public posts and comments remain on the anonymised user so conversations

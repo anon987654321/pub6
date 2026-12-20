@@ -36,16 +36,14 @@ module Payments
         Rails.cache.fetch("vipps/access_token", expires_in: 30.minutes) { fetch_access_token }
       end
 
-      # The one HTTP doors: POST and GET with the subscription key header on
-      # every call and the bearer token where the endpoint wants one.
+      # The HTTP doors, all carrying the subscription key and the bearer token
+      # where the endpoint wants one.
       def post_json(path, body, auth: true, idempotency_key: nil)
-        request = Net::HTTP::Post.new(uri_for(path))
-        request["Content-Type"] = "application/json"
-        request["Ocp-Apim-Subscription-Key"] = subscription_key
-        request["Authorization"] = "Bearer #{access_token}" if auth
-        request["Idempotency-Key"] = idempotency_key if idempotency_key
-        request.body = JSON.generate(body) if body
-        send(request)
+        write(Net::HTTP::Post.new(uri_for(path)), body, auth:, idempotency_key:)
+      end
+
+      def patch_json(path, body, auth: true, idempotency_key: nil)
+        write(Net::HTTP::Patch.new(uri_for(path)), body, auth:, idempotency_key:)
       end
 
       def get_json(path)
@@ -56,6 +54,15 @@ module Payments
       end
 
       private
+
+      def write(request, body, auth:, idempotency_key:)
+        request["Content-Type"] = "application/json"
+        request["Ocp-Apim-Subscription-Key"] = subscription_key
+        request["Authorization"] = "Bearer #{access_token}" if auth
+        request["Idempotency-Key"] = idempotency_key if idempotency_key
+        request.body = JSON.generate(body) if body
+        send(request)
+      end
 
       def fetch_access_token
         # Vipps issues the token from the client credentials; the post_json

@@ -111,6 +111,10 @@ class User < ApplicationRecord
   # reaches a user by id instead has to ask this the same way.
   def departing? = deleted_at.present? || deletion_scheduled_at.present?
 
+  # Account deletion ends what the account pays for. Vipps agreements are this
+  # app's rail beside Stripe, so it answers the concern's protocol method.
+  def end_vipps_agreements_later = EndVippsAgreementsJob.perform_later(id)
+
   def self.master_bot
     bot = find_or_initialize_by(email_address: "master@amber.local")
     bot.username = "master" if bot.respond_to?(:username=)

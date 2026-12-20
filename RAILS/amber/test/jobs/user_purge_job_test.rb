@@ -201,6 +201,33 @@ class UserPurgeJobTest < ActiveJob::TestCase
                "reviewer identity must be removed while another person's audit is retained"
   end
 
+  # The four money rows are a decision, not an omission: the agreement and the
+  # access grant describe the person and go; the provider payment and its
+  # ledger entry are bookkeeping and stay.
+  test "agreements and entitlements go while payment records stay" do
+    agreement = VippsAgreement.create!(
+      user: @user, agreement_id: "agr-#{@suffix}", entitlement_name: "amber_premium",
+      amount_minor: 7900, state: "STOPPED",
+    )
+    entitlement = Entitlement.create!(user: @user, source: "subscription", entitlement_name: "amber_premium")
+    payment = VippsPayment.create!(
+      user: @user, reference: "ref-#{@suffix}", amount_minor: 7900,
+      idempotency_key: "idem-#{@suffix}", state: "CAPTURED",
+    )
+    transaction = PaymentTransaction.create!(
+      user: @user, rail: "vipps", reference: "ref-#{@suffix}", amount_minor: 7900, state: "captured",
+    )
+
+    schedule_purge!
+    UserPurgeJob.perform_now
+
+    refute VippsAgreement.exists?(agreement.id), "the agreement handle survived erasure"
+    refute Entitlement.exists?(entitlement.id), "the access grant survived erasure"
+    assert VippsPayment.exists?(payment.id), "the provider payment record was not retained"
+    assert PaymentTransaction.exists?(transaction.id), "the payment ledger entry was not retained"
+    assert_equal %w[PaymentTransaction VippsPayment], UserPurgeJob::KEEP.map { |row| row[:model] }.sort
+  end
+
   test "accounts outside the deletion grace period are untouched" do
     original_email = @user.email_address
     original_post = Post.create!(user: @user, body: "Keep this post")
