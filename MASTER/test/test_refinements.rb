@@ -126,6 +126,21 @@ class TestRefinements < Minitest::Test
     assert_includes paths, "plain.html.erb"
   end
 
+  def test_plain_css_import_is_reported_only_when_the_browser_drops_it_or_repeats_it
+    write("leading.css", %(@import url("/styles/tokens.css");\nbody { color: #111; }\n))
+    write("late.css", %(body { color: #111; }\n@import url("/styles/tokens.css");\n))
+    write("repeated.css", %(@import url("/a.css");\n@import url("/a.css");\n))
+    write("partial.scss", %(@import "shared";\n))
+
+    paths = Master::Refinements.discover(root: @root)
+                                     .select { |lead| lead.kind == "css_import_chain" }
+                                     .map(&:path)
+    refute_includes paths, "leading.css"
+    assert_includes paths, "late.css"
+    assert_includes paths, "repeated.css"
+    assert_includes paths, "partial.scss"
+  end
+
   def test_erb_controls_are_not_static_accessibility_leads
     write("index.html.erb", %(<html><body><button aria-label="<%= t("go") %>"><%= icon(:play) %></button><a href="x"><%= t("next") %></a></body></html>))
 
