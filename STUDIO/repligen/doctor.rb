@@ -28,7 +28,7 @@ module Studio
       selfie/consent.rb selfie/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
       selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb
       selfie/selfies_gallery.rb selfie/selfie.rb repligen/client.rb repligen/models.yml
-      dilla/dilla_synth.rb dilla/dilla.html
+      dilla/lib/analog_synth.rb dilla/dilla.html
       selfie/selfies/selfies.html selfie/selfies/selfies.css selfie/selfies/selfies.js
       selfie/vendor/swiper/swiper-bundle.min.js selfie/vendor/swiper/swiper-bundle.min.css
       dilla/vendor/tone/Tone.min.js

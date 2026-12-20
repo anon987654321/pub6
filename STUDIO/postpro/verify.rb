@@ -30,7 +30,7 @@ module Postpro
   module Verify
     DIR = File.expand_path(__dir__).freeze
     ENTRY = File.join(DIR, "postpro.rb").freeze
-    ANALOG_CORE = File.expand_path("../dilla/dilla_synth.rb", DIR).freeze
+    ANALOG_CORE = File.expand_path("../dilla/lib/analog_synth.rb", DIR).freeze
     REPLAY_TIMEOUT = 600
 
     class Error < StandardError; end

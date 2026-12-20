@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "tempfile"
-require_relative "../dilla/dilla_synth"
+require_relative "../dilla/lib/analog_synth"
 
 module Postpro
   module Motion

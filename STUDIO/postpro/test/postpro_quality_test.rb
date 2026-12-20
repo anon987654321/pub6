@@ -24,7 +24,7 @@ class TestPostproQualityAnalyzer < Minitest::Test
     skip "system libvips absent - ruby-vips cannot bind; install libvips to run postpro" unless POSTPRO_VIPS_OK
   end
   def report_pixel(red, green, blue)
-    image = Vips::Image.new_from_memory(
+    image = Vips::Image.new_from_memory_copy(
       [red, green, blue].pack("C*"), 1, 1, 3, :uchar
     ).copy(interpretation: :srgb)
     Postpro::QualityAnalyzer.report_image(image)
@@ -80,7 +80,7 @@ class TestPostproQualityAnalyzer < Minitest::Test
     # ruby-vips does not retain the memory buffer, so keep it alive until the
     # lazy dodge/burn pipelines have been evaluated.
     bytes = ([96, 96, 96] * 81).pack("C*")
-    image = Vips::Image.new_from_memory(bytes, 9, 9, 3, :uchar)
+    image = Vips::Image.new_from_memory_copy(bytes, 9, 9, 3, :uchar)
                        .copy(interpretation: :srgb)
     region = { "x" => 0.5, "y" => 0.5, "radius_x" => 0.3, "radius_y" => 0.3, "stops" => 1 }
     dodged = local_dodge_burn(image, region)
@@ -152,7 +152,7 @@ class TestPostproQualityAnalyzer < Minitest::Test
   end
 
   def test_compare_images_reports_zero_for_identical_reference
-    image = Vips::Image.new_from_memory([128, 128, 128].pack("C*"), 1, 1, 3, :uchar)
+    image = Vips::Image.new_from_memory_copy([128, 128, 128].pack("C*"), 1, 1, 3, :uchar)
                   .copy(interpretation: :srgb)
     report = Postpro::QualityAnalyzer.compare_images(image, image)
 
@@ -162,8 +162,8 @@ class TestPostproQualityAnalyzer < Minitest::Test
   end
 
   def test_compare_images_refuses_unaligned_dimensions
-    reference = Vips::Image.new_from_memory([0, 0, 0].pack("C*"), 1, 1, 3, :uchar)
-    actual = Vips::Image.new_from_memory([0, 0, 0, 0, 0, 0].pack("C*"), 2, 1, 3, :uchar)
+    reference = Vips::Image.new_from_memory_copy([0, 0, 0].pack("C*"), 1, 1, 3, :uchar)
+    actual = Vips::Image.new_from_memory_copy([0, 0, 0, 0, 0, 0].pack("C*"), 2, 1, 3, :uchar)
 
     assert_raises(ArgumentError) do
       Postpro::QualityAnalyzer.compare_images(reference, actual)

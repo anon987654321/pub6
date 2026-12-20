@@ -67,7 +67,10 @@ class TestPostproSuper8Flicker < Minitest::Test
     width = pixels.length / 3
     raise ArgumentError, "RGB test pixels must contain complete triples" unless width.positive? && (pixels.length % 3).zero?
 
-    Vips::Image.new_from_memory(pixels.pack("C*"), width, 1, 3, :uchar)
+    # Copy-owned load: vips's operation cache keys a memory image by its
+    # buffer address, and this suite builds equal-shaped buffers that the
+    # allocator recycles, so a shared load can hit a stale cached frame.
+    Vips::Image.new_from_memory_copy(pixels.pack("C*"), width, 1, 3, :uchar)
                 .copy(interpretation: :srgb)
   end
 

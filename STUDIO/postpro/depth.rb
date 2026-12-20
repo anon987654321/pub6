@@ -143,7 +143,10 @@ module Postpro
       end
       return unless bytes.bytesize == MODEL_EDGE * MODEL_EDGE * 4
 
-      Vips::Image.new_from_memory(bytes, MODEL_EDGE, MODEL_EDGE, 1, :float)
+      # Copy-owned load: vips's operation cache keys a memory image by its
+      # buffer address, so a re-read at a recycled address can hit a stale
+      # entry and hand back a freed frame. The copy breaks that identity.
+      Vips::Image.new_from_memory_copy(bytes, MODEL_EDGE, MODEL_EDGE, 1, :float)
     rescue StandardError
       nil
     end
