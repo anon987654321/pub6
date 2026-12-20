@@ -18,3 +18,4 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `studio_fix2_c445d87.md` | session log | `c445d87` | STUDIO fix pass two critique, over the first pass landed as `c445d87` |
 | `design_methodology_internalisation_glm_20261219.md` | reconciliation ledger | 2026-12-19 | three relayed mandates reconciled: reasoning strategies landed with contract tests, constitution v1.6.14 fills the design-law gaps, three design detectors landed; render-dependent rows stay INCONCLUSIVE |
 | `studio_fix4_0a4fd1f9.md` | session log | `0a4fd1f9` | STUDIO fix pass four: three inert shelf terms, a dead fx-selftest dispatch, a wizard-default test on a renamed method |
+| `use_case_critique_campaign_20261220.md` | campaign definition | 2026-12-20 | semantic & perceptual use-case critique campaign; clusters A–E; mechanical floor demoted to background |
