@@ -447,9 +447,28 @@ module Dilla
     when "mirror" then apply_mode(opts, args, :mirror)
     when "demo-each" then apply_mode(opts, args, :demo_each)
     when "--help", "-h", nil
-      opts.mode = (first == "--help" || first == "-h") ? :help : :showcase
+      if first == "--help" || first == "-h"
+        opts.mode = :help
+      else
+        apply_melody_demo_defaults(opts)
+      end
       args.shift if first
     end
+  end
+
+  # Bare `ruby dilla.rb` now renders the melody merge demo provenance
+  # (haunted-fridge, club_stab voice, kit_basement, club rig, 2 bars) as
+  # the default instead of the showcase.
+  def apply_melody_demo_defaults(opts)
+    opts.mode = :render
+    opts.style = "j_dilla"
+    opts.progression = "haunted-fridge"
+    opts.voice = "club_stab"
+    opts.kit = "kit_basement"
+    opts.rig = "club"
+    opts.bars = "2"
+    opts.seed = 336171681
+    opts.out = "dilla_melody_demo"
   end
 
   def output_path_query(opts, args)
