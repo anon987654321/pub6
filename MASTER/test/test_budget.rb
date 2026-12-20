@@ -23,7 +23,8 @@ class TestBudget < Minitest::Test
     # touching the map contract; restoring the files and the entries is what
     # keeps both tests honest.
     native = %w[.claude .editorconfig .gitattributes .githooks .github .gitignore
-                AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md]
+                AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md
+                TODO.md]
     assert_equal projects, roots & projects
     assert_empty roots - projects - native, "unexpected repository root entries"
   end
