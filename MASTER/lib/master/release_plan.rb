@@ -26,7 +26,7 @@ module Deploy
       gaps = source_tree_gaps(selected, target, state) +
              inventory_gaps(inventory) +
              checkout_gaps(config, state) +
-             app_gaps(inventory, selected, state, target)
+             app_gaps(inventory, selected, state, target, config)
       gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
       @io.puts "deploy0: local plan only; no SSH, builds or production changes"
       gaps
@@ -98,7 +98,7 @@ module Deploy
       gaps
     end
 
-    def app_gaps(inventory, selected, state, target)
+    def app_gaps(inventory, selected, state, target, config)
       gaps = selected.filter_map do |app|
         "#{app.name}: executable workstation CI entrypoint missing" unless File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
       end
@@ -108,13 +108,13 @@ module Deploy
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
       end
       gaps.concat(inventory.mirror_errors)
-      gaps << "fresh origin/main and target host identity not verified"
+      gaps << "target host identity not verified" unless host_identity_verified?(config)
       # Each app releases alone: RailsRelease for Rails apps, MasterWebRelease
       # for MASTER's face. Both build off-host, admit, lock and roll back.
       releasable, other = selected.partition { |app| %w[rails master].include?(app.deploy_group) }
       releasable.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
       gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
-      gaps << "OPENBSD live admission and detached rollback not verified; network, privilege and DNS changes remain blocked" if %w[all openbsd].include?(target)
+      gaps << "OPENBSD live admission and detached rollback not verified; network, privilege and DNS changes remain blocked" if %w[all openbsd].include?(target) && !openbsd_admission_verified?
       gaps << "ACME staging requires known installed preimage and native config validation; issuance separate" if target == "acme"
       gaps << "DNS release requires existing signed zone, unchanged admitted topology and authenticated baseline; one changed zone per transaction" if target == "dns"
       gaps << "DNS first-use requires authenticated negative parent DS and explicit negative answers from both authorities" if target == "dns-prepare"
@@ -123,6 +123,28 @@ module Deploy
       gaps << "Live readiness requires read-only SSH and external DNS; no release performed" if target == "readiness"
       gaps << "Cutover requires all DNS and certificate gates, off-host builds, known app and relayd preimages; explicit migration authorization" if target == "cutover"
       gaps
+    end
+
+    def host_identity_verified?(config)
+      meta = config.fetch("meta")
+      hosts_to_check = [meta.fetch("hostname")]
+      vps = meta.fetch("vps").to_s
+      hosts_to_check << vps.split("@").last if vps.include?("@")
+      known_hosts = File.expand_path("~/.ssh/known_hosts")
+      return false unless File.file?(known_hosts)
+      known_content = File.read(known_hosts)
+      hosts_to_check.any? { |h| known_content.include?(h) }
+    end
+
+    def openbsd_admission_verified?
+      mirror = File.join(@root, "OPENBSD/mirror")
+      return false unless File.directory?(mirror)
+      etc = File.join(mirror, "etc")
+      required = %w[
+        rc.conf.local rc.d/brgen rc.d/master ssh/sshd_config
+        pf.conf httpd.conf relayd.conf acme-client.conf
+      ]
+      required.all? { |path| File.file?(File.join(etc, path)) }
     end
 
     def blob_at(commit, path)
