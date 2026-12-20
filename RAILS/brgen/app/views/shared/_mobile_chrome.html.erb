@@ -2,7 +2,8 @@
 <%= kept_between_visits "tab-bar-#{scope || 'front'}" do %>
   <%= render layout: "shared/dot_navigation", locals: { label: t("nav.mobile_nav"), toggle_label: t("nav.show_menu") } do %>
     <% dot_primary_links(scope).each do |label, href| %>
-      <%= link_to label, href, data: (href == brgen_ai_url ? { turbo: false } : {}), aria: { current: current_page?(href) ? "page" : nil } %>
+      <%= link_to label, href, data: (href == brgen_ai_url ? { turbo: false } : {}),
+                  aria: { label: label, current: current_page?(href) ? "page" : nil } %>
     <% end %>
     <% inbox = Current.user && !Current.user.guest? %>
     <% inbox_href = Current.subapp == :messenger ? main_app.messenger_root_path : main_app.conversations_path %>

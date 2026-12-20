@@ -33,15 +33,14 @@ module Deploy
           [/Search|t\(["']nav\.search["']\)/i, "Search"],
           SIGN_IN_NAV,
         ],
-        # Mobile tab aria: either English literal or t("nav.*")
+        # Mobile tab aria: the five tabs are built by dot_primary_links, so
+        # their labels come from i18n in the helper and no literal key can
+        # appear in the view. What the view must show is an aria label on
+        # every link the loop emits, plus the two links it writes itself.
         mobile_tabs: [
-          /aria:\s*\{[^}]*\blabel:\s*["']Home["']|t\(["']nav\.home["']\)/i,
-          /aria:\s*\{[^}]*\blabel:\s*["']Explore[^"']*["']|t\(["']nav\.explore["']\)|t\(["']nav\.communities["']\)/i,
-          /aria:\s*\{[^}]*\blabel:\s*["']Messages["']|t\(["']nav\.messages["']\)/i,
-          /aria:\s*\{[^}]*\blabel:\s*["']Nearby["']|t\(["']nav\.nearby["']\)/i,
-          # a11y, not nav: the AI link is shared between the desktop rail and
-          # the mobile tab bar, and it labels itself out of the a11y namespace.
-          /AI\s*assistant|t\(["'](?:nav|a11y)\.ai_assistant["']\)/i,
+          /dot_primary_links\(scope\)\.each[^\n]*\n[\s\S]{0,600}?aria:\s*\{[^}]*\blabel:\s*label\b/i,
+          /aria:\s*\{[^}]*\blabel:\s*t\(["']nav\.messages["']\)/i,
+          /aria:\s*\{[^}]*\blabel:\s*t\(["']nav\.more["']\)/i,
         ],
       },
       "bsdports" => {
