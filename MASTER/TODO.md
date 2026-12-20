@@ -1088,38 +1088,38 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX006` — Duplicate-submit prevention
 - [x] `UX007` — Command history navigation. Native PTY: Up restored and executed the preceding help command.
 - [x] `UX008` — Searchable history. Native PTY: Ctrl-R recalled a previous misspelled command, which was refused again.
-- [ ] `UX009` — Filesystem path completion
+- [x] `UX009` — Filesystem path completion
 - [x] `UX010` — Command completion. Native PTY: `/he` plus Tab completed `/help` and Enter displayed help.
-- [ ] `UX011` — Visible interaction mode
-- [ ] `UX012` — Empty-input guard
+- [x] `UX011` — Visible interaction mode
+- [x] `UX012` — Empty-input guard
 - [x] `UX013` — Unicode editing safety. Native PTY: Backspace removed `æ` intact from the command being edited.
 - [x] `UX014` — Explicit end-of-input behavior. Native PTY: Ctrl-D at an empty prompt exited successfully.
 - [ ] `UX015` — Recovery after command exception
 
 ### terminal
 
-- [ ] `UX016` — Active target indicator
-- [ ] `UX017` — Model/provider indicator
+- [x] `UX016` — Active target indicator
+- [x] `UX017` — Model/provider indicator
 - [ ] `UX018` — Idle versus waiting distinction
 - [ ] `UX019` — Truthful busy state
 - [ ] `UX020` — Cancellation affordance
-- [ ] `UX021` — Degraded-capability state
+- [x] `UX021` — Degraded-capability state
 - [ ] `UX022` — Stable visual baseline
 - [ ] `UX023` — Bounded status text
 - [ ] `UX024` — Narrow terminal layout
 - [ ] `UX025` — Face never intercepts prompt authority
 - [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
-- [ ] `UX027` — No decorative banners
-- [ ] `UX028` — Repository context visibility
+- [x] `UX027` — No decorative banners
+- [x] `UX028` — Repository context visibility
 - [ ] `UX029` — Canonical prompt vocabulary
-- [ ] `UX030` — REPL versus system shell distinction
+- [x] `UX030` — REPL versus system shell distinction
 
 ### diagnostics
 
 - [ ] `UX031` — Outcome-first diagnostics
 - [ ] `UX032` — Standard status verbs
-- [ ] `UX033` — Elapsed-time reporting
-- [ ] `UX034` — Actionable failure recovery
+- [x] `UX033` — Elapsed-time reporting
+- [x] `UX034` — Actionable failure recovery
 - [ ] `UX035` — FAILED versus INCONCLUSIVE
 - [ ] `UX036` — No duplicate summaries
 - [ ] `UX037` — Stable event prefixes
@@ -1127,7 +1127,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX039` — Precise failure location
 - [ ] `UX040` — Bounded diagnostic traces
 - [ ] `UX041` — Meaningful exit codes
-- [ ] `UX042` — Predictable piped output
+- [x] `UX042` — Predictable piped output
 - [ ] `UX043` — Secret redaction
 - [ ] `UX044` — Run identifiers
 - [ ] `UX045` — Intentional quiet mode
@@ -1137,18 +1137,18 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX046` — Registry-generated completions. Shell command choices match native dispatch; the interactive editor uses the session registry.
 - [ ] `UX047` — Canonical command spellings
 - [x] `UX048` — Helpful unknown-command suggestions. Native CLI and PTY return a bounded suggestion from their own command registries; no suggested command executes and invalid input is not echoed by the diagnostic.
-- [ ] `UX049` — Explicit read/write boundary
+- [x] `UX049` — Explicit read/write boundary
 - [ ] `UX050` — Target preview before mutation
 - [ ] `UX051` — Normalized flags
 - [ ] `UX052` — Dry-run semantics
-- [ ] `UX053` — Clear usage errors
-- [ ] `UX054` — Argument completion
+- [x] `UX053` — Clear usage errors
+- [x] `UX054` — Argument completion
 - [ ] `UX055` — Copyable paths
 - [ ] `UX056` — Machine-readable output schema
-- [ ] `UX057` — Stdout and stderr ownership
+- [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
 - [ ] `UX059` — Risk-aware confirmation
-- [ ] `UX060` — Conservative natural-language routing
+- [x] `UX060` — Conservative natural-language routing
 
 ### browser_recovery
 
@@ -1187,7 +1187,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX082` — Remove repeated metadata
 - [ ] `UX083` — Clear primary action hierarchy
 - [ ] `UX084` — Useful empty states
-- [ ] `UX085` — Aligned field labels
+- [x] `UX085` — Aligned field labels
 - [ ] `UX086` — Contextual validation errors
 - [ ] `UX087` — Stable loading layout
 - [ ] `UX088` — Bounded animation duration
@@ -1582,3 +1582,16 @@ Evidence gap, needs a viewport, a second revision or listening:
 Not closed, not a confirmed defect, needs a live provider, human judgement or a product decision:
 
 - MN-003, 007, 008, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
+
+### Terminal acceptance at [c788ba2](https://github.com/anon987654321/pub6/commit/c788ba2eb9ab11b8ad50810b1ac018a0258d50c6)
+
+Ruby 4.0.5, Linux PTY, offline shell and piped CLI. `test_terminal_boot.rb` passed twice with 30 tests and 204 assertions per run. The configured model was a fixture.
+
+- UX009, UX054 — Tab expanded `/statu` to `/status` and `/read MASTER/constit` to the tracked constitution. The read completed. Tests exclude untracked paths, `/ask`, parent traversal and production. Generated zsh completion passed `zsh -n`.
+- UX012, UX033 — A misspelt command followed by whitespace and `/status` retained the refusal and its elapsed seconds.
+- UX011, UX017, UX021, UX027, UX085 — Compact startup printed one identity line plus offline recovery when disconnected. `/status` reported no provider offline and named the configured fixture route in a separate session. Neither boot ran inference.
+- UX016, UX028 — `/status` showed the checkout root, branch and dirty marker. Tests also verified the active workspace and branch context.
+- UX030, UX049 — Interactive `/help` separated shell escape from slash commands and distinguished read-only `/check` from modifying `/fix`.
+- UX034, UX053 — `/statuz` suggested `/status`. Missing `/read` arguments printed the required path syntax and the same session accepted `/status`.
+- UX042, UX057 — Piped `master read MASTER/AGENTS.md` produced byte-identical stdout with PASS on stderr and exit 0. Missing arguments produced empty stdout, REFUSED on stderr and exit 3.
+- UX060 — Terminal tests dispatch exact GitHub and Dilla requests, reject mixed requests and keep operator commands out of public compute. A PTY `/ask` with public compute disabled returned REFUSED.
