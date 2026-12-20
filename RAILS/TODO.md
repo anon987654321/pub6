@@ -193,12 +193,12 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-122 — Prevent loading jumps.
 - [ ] MN-123 — Skeleton dimensions.
 - [ ] MN-124 — Focus visibility. [f819182](https://github.com/anon987654321/pub6/commit/f819182a8d57fb9a3919b548d5ca5ce697c174eb) fixed lost focus with a hidden or disabled first dot destination. Chromium 156 rendered the shared partial with fixture links at 320, 390 and 1024 px. Enter focused the first available link with a solid outline and Escape restored the trigger in all six cases. Link heights were 48 px with 20 px horizontal padding (MN-128). Other surfaces remain open.
-- [ ] MN-125 — Modal focus restoration.
-- [ ] MN-126 — Nested gesture conflicts.
+- [x] MN-125 — Modal focus restoration. The shared dialog returned focus to its invoker on close, Escape, backdrop dismissal and turbo:before-render. Chromium 156 controller fixture with simulated Turbo events at [e32aaba](https://github.com/anon987654321/pub6/commit/e32aaba67d3b940199e9279f84a1d7a30be1f597).
+- [x] MN-126 — Nested gesture conflicts. Nested carousels retain drag ownership inside dating cards and notification rows. Plain rows still accept gestures. The swipe axis suite passed 4/4. Chromium 156 controller fixture with simulated Turbo events at [e32aaba](https://github.com/anon987654321/pub6/commit/e32aaba67d3b940199e9279f84a1d7a30be1f597).
 - [x] MN-127 — Horizontal versus vertical swipes.
 - [ ] MN-128 — 44-pixel targets.
 - [x] MN-129 — Prevent double submissions. [36ff7f6](https://github.com/anon987654321/pub6/commit/36ff7f694c72f39b14cff71589257eb10e186f34) rejects a second Brgen composer event before and after deferred disabling. Both listener orders allow correction after validation and retry after unlock. `node --test RAILS/test/form_submit_controller.test.mjs` passed 9/9 twice. Chromium 156 also exercised native requestSubmit twice in one tick and again after turbo:submit-end in both listener orders. Each accepted submission preserved the named submitter. The fixture used a Stimulus stand-in and simulated Turbo completion.
-- [ ] MN-130 — Reversible optimistic updates.
+- [x] MN-130 — Reversible optimistic updates. Shared chat restores an uncertain send for manual retry, reuses its token, removes the echo on success and preserves a newer draft on failure. Reconnect did not submit the changed draft. Chromium 156 controller fixture with simulated Turbo events at [e32aaba](https://github.com/anon987654321/pub6/commit/e32aaba67d3b940199e9279f84a1d7a30be1f597).
 
 - [ ] MN-131 — Reduce author metadata.
 - [ ] MN-132 — Photo cropping.
