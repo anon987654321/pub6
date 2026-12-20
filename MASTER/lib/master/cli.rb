@@ -23,7 +23,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free|--list|--dry-run] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
+        fix [TREE|PATH|all] [--free|--list|--dry-run|--json] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
@@ -417,8 +417,10 @@ module Master
     end
 
     def fix(paths, resume_only: false)
-      return list_fix_targets if paths == ["--list"]
-      return dry_run(paths - ["--dry-run"]) if paths.include?("--dry-run")
+      if paths.include?("--list")
+        return list_fix_targets(json: paths.include?("--json"))
+      end
+      return dry_run(paths - ["--dry-run", "--json"], json: paths.include?("--json")) if paths.include?("--dry-run")
 
       selection = interactive_fix(paths, resume_only)
       return selection if selection.is_a?(Result)
@@ -432,8 +434,10 @@ module Master
     # The preview behind `fix --dry-run`: the scopes, the endpoint that would
     # answer, free admission and push, from the router a real run uses. It
     # writes nothing, takes no lease and asks no model.
-    def dry_run(paths)
+    def dry_run(paths, json: false)
       plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead)
+      return dry_run_json(plan) if json
+
       @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
       @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
       @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
@@ -443,10 +447,18 @@ module Master
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
+    def dry_run_json(plan)
+      @io.puts(JSON.generate(scope: plan.scopes, endpoint: plan.endpoint, free: plan.free_only, push: plan.push,
+                             status: plan.endpoint ? "PASS" : "INCONCLUSIVE"))
+      Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
+    end
+
     # The same two lists the terminal offers, for a script or a quick look.
-    def list_fix_targets
-      rows = FixTargets.rows(root: @root)
+    def list_fix_targets(json: false)
+      rows = FixTargets.rows(root: @root, state_dir: state_dir)
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider)
+      return list_fix_targets_json(rows, endpoints) if json
+
       @io.puts("  repair")
       rows.each { |row| @io.puts(Chooser.line(row, Chooser.width(rows))) }
       @io.puts("  endpoint")
@@ -460,12 +472,22 @@ module Master
       Result.new(status: "PASS", reason: "#{rows.size} repair targets, #{endpoints.size} endpoints", reply: "")
     end
 
+    def list_fix_targets_json(rows, endpoints)
+      @io.puts(JSON.pretty_generate(
+                 targets: rows.map { |row| { name: row.label, detail: row.detail } },
+                 endpoints: endpoints.map { |row| { spec: row.label, detail: row.detail } },
+                 absence: Provider.absence_line(@env)
+               ))
+      Result.new(status: "PASS", reason: "#{rows.size} repair targets, #{endpoints.size} endpoints", reply: "")
+    end
+
     # Bare `fix` in a terminal asks which tree, and which model when the host
     # offers more than one. Pipes and MASTER_SELECT=0 keep every tree.
     def interactive_fix(paths, resume_only)
       return [paths, @env] unless paths.empty? && !resume_only && selectable?
 
-      choice = FixSelection.new(root: @root, env: @env, input: @input, output: @io, provider: @provider).choose
+      choice = FixSelection.new(root: @root, env: @env, input: @input, output: @io, provider: @provider,
+                             state_dir: state_dir).choose
       choice || Result.new(status: "REFUSED", reason: "no repair target chosen", reply: "")
     end
 

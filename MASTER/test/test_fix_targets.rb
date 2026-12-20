@@ -17,6 +17,51 @@ class TestFixTargets < Minitest::Test
     assert_equal rows.map(&:label), rows.map(&:value)
   end
 
+  def test_an_unfinished_mission_is_named_instead_of_a_file_count
+    Dir.mktmpdir do |dir|
+      checkout = File.join(dir, "checkout")
+      Dir.mkdir(checkout)
+      git_repo(checkout)
+      Master::Fix::TREES.each { |tree| Dir.mkdir(File.join(checkout, tree)) }
+      File.write(File.join(checkout, "MASTER", "constitution.yml"), "")
+      File.write(File.join(checkout, "MASTER", "a.rb"), "x = 1\n")
+      commit_all(checkout)
+      state = File.join(dir, "state")
+      journal = Master::RepairJournal.new(root: checkout, base: state)
+      begin
+        journal.run(["MASTER"]) do |mission, _ledger|
+          mission.admit(["MASTER/a.rb"], [])
+          raise Interrupt
+        end
+      rescue Interrupt
+        nil
+      end
+
+      rows = Master::FixTargets.rows(root: checkout, state_dir: state)
+
+      assert_match(/\Aunfinished at \w+, (just now|.+ ago)\z/, rows.first.detail)
+      assert_equal "0 files", rows[1].detail
+      assert_equal "every tree, each its own mission", rows.last.detail
+    end
+  end
+
+  def test_scope_of_reads_names_paths_and_all
+    assert_equal Master::Fix::TREES, Master::FixTargets.scope_of([])
+    assert_equal Master::Fix::TREES, Master::FixTargets.scope_of(["all"])
+    assert_equal ["RAILS"], Master::FixTargets.scope_of(["RAILS/app/models/user.rb"])
+    assert_equal %w[MASTER BIZ], Master::FixTargets.scope_of(%w[MASTER BIZ])
+  end
+
+  def test_age_reads_seconds_minutes_hours_and_days
+    now = Time.now
+
+    assert_equal "just now", Master::FixTargets.age((now - 5).iso8601, now: now)
+    assert_equal "12m ago", Master::FixTargets.age((now - 720).iso8601, now: now)
+    assert_equal "3h ago", Master::FixTargets.age((now - 10_800).iso8601, now: now)
+    assert_equal "2d ago", Master::FixTargets.age((now - 172_800).iso8601, now: now)
+    assert_equal "unknown time", Master::FixTargets.age(nil, now: now)
+  end
+
   def test_a_missing_tree_still_yields_a_row
     Dir.mktmpdir do |dir|
       git_repo(dir)
@@ -107,6 +152,18 @@ class TestFixListing < Minitest::Test
     assert_includes out.string, "looked for  no key for 9 providers; no listener on 11434"
   end
 
+  def test_the_listing_can_be_read_as_json
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
+
+    cli.fix(["--list", "--json"])
+
+    data = JSON.parse(out.string)
+    assert_equal Master::Fix::TREES + ["all"], data.fetch("targets").map { |row| row.fetch("name") }
+    assert_empty data.fetch("endpoints")
+    assert data.fetch("absence")
+  end
+
   def test_a_pipe_is_not_offered_a_menu
     input = StringIO.new
     cli = Master::CLI.new(io: StringIO.new, input: input, env: {}, root: root)
@@ -144,6 +201,19 @@ class TestFixDryRun < Minitest::Test
     assert_equal "PASS", result.status
     assert_includes out.string, "scope     RAILS"
     assert_includes out.string, "endpoint  ollama:a"
+  end
+
+  def test_a_dry_run_can_be_read_as_json
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
+
+    cli.fix(["--dry-run", "RAILS", "--json"])
+
+    data = JSON.parse(out.string)
+    assert_equal [["RAILS"]], data.fetch("scope")
+    assert_nil data.fetch("endpoint")
+    assert data.fetch("free")
+    assert_equal "INCONCLUSIVE", data.fetch("status")
   end
 
   def test_the_flag_may_follow_the_scope

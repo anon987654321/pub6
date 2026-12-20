@@ -2,6 +2,7 @@
 
 require_relative "chooser"
 require_relative "fix"
+require_relative "repair_journal"
 
 module Master
   # The two choices a repair run needs before it starts: which tree, and which
@@ -10,9 +11,52 @@ module Master
   module FixTargets
     ALL = "all"
 
-    def self.rows(root:)
-      Fix::TREES.map { |tree| Chooser::Row.new(label: tree, detail: count(root, tree), value: tree) } +
-        [Chooser::Row.new(label: ALL, detail: "every tree, each its own mission", value: ALL)]
+    def self.rows(root:, state_dir: nil)
+      unfinished = unfinished_mission(state_dir)
+      Fix::TREES.map { |tree| Chooser::Row.new(label: tree, detail: detail(root, tree, unfinished), value: tree) } +
+        [Chooser::Row.new(label: ALL, detail: detail(root, ALL, unfinished), value: ALL)]
+    end
+
+    def self.detail(root, tree, unfinished)
+      if unfinished && unfinished[:scope].include?(tree)
+        return "unfinished at #{unfinished[:phase]}, #{age(unfinished[:updated])}"
+      end
+      return "every tree, each its own mission" if tree == ALL
+
+      count(root, tree)
+    end
+
+    # The last durable checkpoint, when it is not finished. Reading it takes no
+    # lease, so a preview can never disturb the mission it describes.
+    def self.unfinished_mission(state_dir)
+      return nil unless state_dir
+
+      state = RepairJournal.current(base: state_dir)
+      return nil unless state.is_a?(Hash) && state["phase"] && state["phase"] != "finished"
+
+      { scope: scope_of(state["args"]), phase: state["phase"], updated: state["updated"] }
+    rescue RepairJournal::Error, SystemCallError
+      nil
+    end
+
+    def self.scope_of(args)
+      named = Array(args).map(&:to_s)
+      return Fix::TREES if named.empty? || named.include?(ALL)
+
+      named.filter_map { |path| Fix::TREES.find { |tree| path == tree || path.start_with?("#{tree}/") } }.uniq
+    end
+
+    def self.age(updated, now: Time.now)
+      return "unknown time" unless updated
+
+      seconds = (now - Time.iso8601(updated)).round
+      return "just now" if seconds < 60
+      return "#{seconds / 60}m ago" if seconds < 3600
+      return "#{seconds / 3600}h ago" if seconds < 86_400
+
+      "#{seconds / 86_400}d ago"
+    rescue ArgumentError
+      "unknown time"
     end
 
     def self.count(root, tree)
@@ -46,17 +90,18 @@ module Master
   # Asks for the target, then for the model only when the host really offers a
   # choice. Returns [scope, env], or nil when the operator quits.
   class FixSelection
-    def initialize(root:, env: ENV, input: $stdin, output: $stdout, provider: nil, installed: nil)
+    def initialize(root:, env: ENV, input: $stdin, output: $stdout, provider: nil, installed: nil, state_dir: nil)
       @root = root
       @env = env
       @input = input
       @output = output
       @provider = provider
       @installed = installed
+      @state_dir = state_dir
     end
 
     def choose
-      target = ask("repair", FixTargets.rows(root: @root))
+      target = ask("repair", FixTargets.rows(root: @root, state_dir: @state_dir))
       return nil unless target
 
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider, installed: @installed)
