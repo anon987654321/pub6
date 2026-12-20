@@ -8,7 +8,7 @@ module Shared
     included do
       allow_unauthenticated_access if respond_to?(:allow_unauthenticated_access)
       before_action :authenticate_internal_caller
-      skip_before_action :verify_authenticity_token, raise: false
+      skip_forgery_protection
     end
 
     private
