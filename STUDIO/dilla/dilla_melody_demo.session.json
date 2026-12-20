@@ -27,7 +27,7 @@
     "drum": 64,
     "chord": 6,
     "bass": 8,
-    "melody": 4,
+    "melody": 8,
     "foley": 0
   },
   "composition": {
@@ -40,13 +40,13 @@
           "drum": 32,
           "chord": 3,
           "bass": 4,
-          "melody": 4
+          "melody": 6
         },
         "velocity_sum": {
           "drum": 15.086,
           "chord": 1.5,
           "bass": 3.2,
-          "melody": 2.195
+          "melody": 3.101
         }
       },
       {
@@ -54,12 +54,14 @@
         "onsets": {
           "drum": 32,
           "chord": 3,
-          "bass": 4
+          "bass": 4,
+          "melody": 2
         },
         "velocity_sum": {
           "drum": 15.146,
           "chord": 1.5,
-          "bass": 3.2
+          "bass": 3.2,
+          "melody": 1.4
         }
       }
     ],
