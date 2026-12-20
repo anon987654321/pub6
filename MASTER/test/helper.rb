@@ -37,6 +37,25 @@ class ScriptedProvider
   end
 end
 
+# A terminal stand-in: keys arrive as keystrokes, output is collected.
+class FakeTerminal
+  attr_reader :written
+
+  def initialize(keys = [], tty: true)
+    @keys = keys.dup
+    @tty = tty
+    @written = +""
+  end
+
+  def tty? = @tty
+  def raw = yield
+  def getch = @keys.shift
+  def wait_readable(_timeout = nil) = true
+  def print(text) = @written << text.to_s
+  def puts(text = "") = @written << "#{text}\n"
+  def gets = "#{@keys.shift}\n"
+end
+
 module TestHelpers
   # A check that needs a host tool the checkout does not own skips by name.
   # Verification accepts only the skips this declares, and prints them.

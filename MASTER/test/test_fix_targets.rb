@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestFixTargets < Minitest::Test
+  include TestHelpers
+
+  def root = File.expand_path("..", __dir__)
+
+  def test_rows_name_every_tree_and_all_with_file_counts
+    rows = Master::FixTargets.rows(root: root)
+
+    assert_equal Master::Fix::TREES + [Master::FixTargets::ALL], rows.map(&:label)
+    assert(rows.first(5).all? { |row| row.detail.match?(/\A\d+ files\z/) })
+    assert_equal "every tree, each its own mission", rows.last.detail
+    assert_equal rows.map(&:label), rows.map(&:value)
+  end
+
+  def test_a_missing_tree_still_yields_a_row
+    Dir.mktmpdir do |dir|
+      git_repo(dir)
+      rows = Master::FixTargets.rows(root: dir)
+
+      assert_equal ["0 files"] * 5, rows.first(5).map(&:detail)
+    end
+  end
+
+  def test_endpoints_are_the_configured_and_installed_specs_only
+    env = { "MASTER_MODEL" => "anthropic:claude", "MASTER_LOCAL_MODELS" => "ollama:qwen" }
+
+    rows = Master::FixTargets.endpoint_rows(env: env, installed: ["ollama:qwen", "ollama:qwen"])
+
+    assert_equal %w[anthropic:claude ollama:qwen], rows.map(&:label)
+    assert_equal ["configured", "configured locally"], rows.map(&:detail)
+  end
+
+  def test_an_installed_model_is_marked_apart_from_the_configured_one
+    rows = Master::FixTargets.endpoint_rows(env: {}, installed: ["ollama:qwen"])
+
+    assert_equal ["ollama:qwen"], rows.map(&:label)
+    assert_equal ["installed locally"], rows.map(&:detail)
+  end
+
+  def test_a_host_with_no_model_offers_no_endpoints
+    assert_empty Master::FixTargets.endpoint_rows(env: {}, installed: [])
+  end
+
+  def test_choosing_a_target_keeps_the_environment_when_there_is_no_model_choice
+    terminal = FakeTerminal.new(["j", "\r"])
+    selection = Master::FixSelection.new(root: root, env: {}, input: terminal, output: terminal, installed: [])
+
+    assert_equal ["RAILS", {}], selection.choose
+  end
+
+  def test_choosing_an_endpoint_sets_the_model_for_that_run
+    terminal = FakeTerminal.new(["j", "\r", "j", "\r"])
+    selection = Master::FixSelection.new(root: root, env: {}, input: terminal, output: terminal,
+                                         installed: ["ollama:a", "ollama:b"])
+
+    target, env = selection.choose
+    assert_equal "RAILS", target
+    assert_equal "ollama:b", env["MASTER_MODEL"]
+  end
+
+  def test_quitting_the_target_list_chooses_nothing
+    terminal = FakeTerminal.new(["q"])
+    selection = Master::FixSelection.new(root: root, env: {}, input: terminal, output: terminal, installed: [])
+
+    assert_nil selection.choose
+  end
+
+  def test_a_pipe_gets_the_numbered_list_and_can_decline
+    input = StringIO.new("q\n")
+    selection = Master::FixSelection.new(root: root, env: {}, input: input, output: StringIO.new, installed: [])
+
+    assert_nil selection.choose
+  end
+end
+
+class TestFixListing < Minitest::Test
+  include TestHelpers
+
+  def root = File.expand_path("..", __dir__)
+
+  def test_the_listing_names_every_target_and_admits_an_empty_endpoint_list
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: { "MASTER_SELECT" => "0" }, root: root)
+
+    result = cli.fix(["--list"])
+
+    assert_equal "PASS", result.status
+    assert_match(/6 repair targets, 0 endpoints/, result.reason)
+    assert_includes out.string, "  repair"
+    Master::Fix::TREES.each { |tree| assert_includes out.string, tree }
+    assert_includes out.string, "none reachable; a run stops at the model gate"
+  end
+
+  def test_a_pipe_is_not_offered_a_menu
+    input = StringIO.new
+    cli = Master::CLI.new(io: StringIO.new, input: input, env: {}, root: root)
+
+    paths, env = cli.interactive_fix([], false)
+
+    assert_empty paths
+    assert_same env, cli.instance_variable_get(:@env)
+  end
+end

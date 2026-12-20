@@ -9,6 +9,7 @@ require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "inspection_commands"
 require_relative "todo_commands"
+require_relative "fix_targets"
 
 module Master
   class CLI
@@ -22,7 +23,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix runs every tree, each as its own mission
+        fix [TREE|PATH|all] [--free|--list] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
@@ -416,8 +417,53 @@ module Master
     end
 
     def fix(paths, resume_only: false)
-      Fix.execute(paths, root: @root, state_dir: state_dir, env: @env, provider: @provider,
-                  explicit_lead: @explicit_lead, io: @io, confirm: method(:confirm), resume_only:)
+      return list_fix_targets if paths == ["--list"]
+
+      selection = interactive_fix(paths, resume_only)
+      return selection if selection.is_a?(Result)
+
+      paths, env = selection
+      Fix.execute(paths, root: @root, state_dir: state_dir, env: env, provider: provider_for(env),
+                  explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?, io: @io, confirm: method(:confirm),
+                  resume_only:)
+    end
+
+    # The same two lists the terminal offers, for a script or a quick look.
+    def list_fix_targets
+      rows = FixTargets.rows(root: @root)
+      endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider)
+      @io.puts("  repair")
+      rows.each { |row| @io.puts(Chooser.line(row, Chooser.width(rows))) }
+      @io.puts("  endpoint")
+      if endpoints.empty?
+        @io.puts("  none reachable; a run stops at the model gate")
+      else
+        endpoints.each { |row| @io.puts(Chooser.line(row, Chooser.width(endpoints))) }
+      end
+      Result.new(status: "PASS", reason: "#{rows.size} repair targets, #{endpoints.size} endpoints", reply: "")
+    end
+
+    # Bare `fix` in a terminal asks which tree, and which model when the host
+    # offers more than one. Pipes and MASTER_SELECT=0 keep every tree.
+    def interactive_fix(paths, resume_only)
+      return [paths, @env] unless paths.empty? && !resume_only && selectable?
+
+      choice = FixSelection.new(root: @root, env: @env, input: @input, output: @io, provider: @provider).choose
+      choice || Result.new(status: "REFUSED", reason: "no repair target chosen", reply: "")
+    end
+
+    def selectable?
+      @env["MASTER_SELECT"] != "0" && @input.respond_to?(:tty?) && @input.tty? &&
+        @io.respond_to?(:tty?) && @io.tty?
+    end
+
+    def provider_for(env)
+      return @provider if env.equal?(@env)
+
+      Provider.from_env(env)
+    rescue Provider::Error => e
+      Log.out("model", e.message, io: @io)
+      nil
     end
 
     def prepare_models(args)
