@@ -1338,6 +1338,13 @@ Receipts live in commit messages and Git history (`git log -- MASTER`).
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
 
+Verified at [c833e0d](https://github.com/anon987654321/pub6/commit/c833e0d7bca42a34342fc1ba06c8aacbf1a64c22) with Ruby 4.0.5. The provider, agent, council and constitution suites passed 170 tests and 6,346 assertions using scripted replies.
+
+- MN-021/022/026 — `test_council.rb` verifies distinct reviewers, isolated first observations and refusal on missing evidence or a veto.
+- MN-028/029/032 — The same suite requires distinct alternatives, preserves the rejecting reviewer's reason and compares revisions by ballot.
+- MN-030 — `test_agent.rb` verifies that repeating an identical task reuses its completed deliberation.
+- MN-043/046/047 — `test_provider.rb` checks cache reuse against reported totals, rejects incomplete replies and prevents malformed tool arguments from reaching dispatch. Live provider performance remains unmeasured.
+
 - [ ] MN-001 — Resume interrupted missions.
 - [x] MN-002 — Detect stale ownership.
 - [ ] MN-003 — Continue past local blockers.
@@ -1360,19 +1367,19 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [x] MN-019 — Weight findings by severity.
 - [x] MN-020 — Require independent convergence evidence.
 
-- [ ] MN-021 — Independent ballots.
-- [ ] MN-022 — Blind initial voting.
+- [x] MN-021 — Independent ballots.
+- [x] MN-022 — Blind initial voting.
 - [ ] MN-023 — Self-challenge conclusions.
 - [ ] MN-024 — Counterexamples.
 - [ ] MN-025 — Cross-examine contradictions.
-- [ ] MN-026 — Detect unsupported consensus.
+- [x] MN-026 — Detect unsupported consensus.
 - [ ] MN-027 — Separate taste from principles.
-- [ ] MN-028 — Competing solutions.
-- [ ] MN-029 — Preserve minority objections.
-- [ ] MN-030 — Avoid repeat voting.
+- [x] MN-028 — Competing solutions.
+- [x] MN-029 — Preserve minority objections.
+- [x] MN-030 — Avoid repeat voting.
 
 - [ ] MN-031 — Select reasoning strategies.
-- [ ] MN-032 — Compare independent answers.
+- [x] MN-032 — Compare independent answers.
 - [ ] MN-033 — Identify assumptions.
 - [ ] MN-034 — Counterfactual architectures.
 - [ ] MN-035 — Falsifiable hypotheses.
@@ -1384,11 +1391,11 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 - [ ] MN-041 — Probe model capabilities.
 - [ ] MN-042 — Verify GLM context limits.
-- [ ] MN-043 — Track cache effectiveness.
+- [x] MN-043 — Track cache effectiveness.
 - [ ] MN-044 — Reuse constitutional context.
 - [ ] MN-045 — Preserve tool calls during failover.
-- [ ] MN-046 — Detect truncation.
-- [ ] MN-047 — Detect malformed output.
+- [x] MN-046 — Detect truncation.
+- [x] MN-047 — Detect malformed output.
 - [ ] MN-048 — Cost per verified improvement.
 - [ ] MN-049 — Qualified vision routing.
 - [ ] MN-050 — Benchmark provider quality.
