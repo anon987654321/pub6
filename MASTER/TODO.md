@@ -106,6 +106,23 @@ The target rows counted files and nothing else. They now read the last durable c
 
 Evidence: `rake verify` PASS — 1460 runs, 16512 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 25 runs, 89 assertions, including a real interrupted journal in a temporary checkout; `check MASTER` PASS 0 findings. UX056 records the two shapes without closing: the rest of the surface still has no schema.
 
+### A mission may not claim PASS it cannot show, 2026-12-19
+
+`phase_history` recorded every checkpoint and nothing ever read it back. `Master::MissionChain` does now: the journal-level handoffs `started→admitted→baseline→verification→finished` must form a prefix, and the first link that never happened is named rather than inferred from whatever phase the mission reached. `status` prints the gap when a finished mission claims PASS over it:
+
+```
+repair0: last repair PASS at b5e24f7
+repair0: transition_missing baseline→verification; PASS claim unsupported
+```
+
+An INCONCLUSIVE mission owes nothing — it stopped where it said it did — so it prints no gap line.
+
+The crash path is proven end to end, not assumed. A forked child opens a mission, admits a file and dies with `exit!`, so no `ensure` runs and the kernel releases the flock. The parent then checks: the checkpoint still says `admitted`, the lease is free, and `MissionChain.missing` names `admitted→baseline`. Resuming records `transition_missing` before reconciling (`admitted→interrupted`), finishes the mission, and leaves a clean checkpoint. That is the deterministic core of rows 967 and 974.
+
+What remains open, deliberately: rows 966, 968, 969, 971, 972 and 973 need an external supervisor that terminates a live-but-silent process and reclaims its lease. The journal's standing policy says a held lease proves exclusion and nothing reclaims it; overturning that is a constitutional decision, not a refactor, so this change reports gaps instead of seizing leases.
+
+Evidence: `rake verify` PASS — 1468 runs, 16533 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 7 runs; `test_repair_journal` 52 runs including the forked crash; `check MASTER` PASS 0 findings.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.

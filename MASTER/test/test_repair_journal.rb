@@ -181,6 +181,32 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_a_process_that_dies_mid_mission_is_named_at_resume
+    base = File.join(@tmp, "state")
+    pid = fork do
+      Master::RepairJournal.new(root: @root, base: base).run(["a.rb"]) do |mission, _ledger|
+        mission.admit(["a.rb"], [])
+        exit! 9
+      end
+    end
+    Process.wait(pid)
+
+    crashed = Master::RepairJournal.current(base: base)
+    assert_equal "admitted", crashed.fetch("phase")
+    refute Master::RepairJournal.lease_held?(base: base), "a dead writer must not keep the lease"
+    assert_equal ["admitted→baseline"], Master::MissionChain.missing(crashed)
+
+    journal.run([], resume_only: true) do |mission, _ledger|
+      assert_equal "transition_missing", mission.state.fetch("interruption_reason")
+      done
+    end
+
+    resumed = Master::RepairJournal.current(base: base)
+    assert_equal "finished", resumed.fetch("phase")
+    assert(resumed.fetch("phase_history").any? { |row| row["from"] == "admitted" && row["to"] == "interrupted" },
+           "the missing transition must be recorded before reconciliation")
+  end
+
   def test_clean_advanced_head_starts_a_new_mission_without_reusing_old_evidence
     old_dir = interrupt_before_receipt(apply: true)
     old_checkpoint = File.binread(File.join(old_dir, "mission.json"))

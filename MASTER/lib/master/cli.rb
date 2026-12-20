@@ -7,6 +7,7 @@ require "io/console"
 require "did_you_mean"
 require_relative "deploy_inventory"
 require_relative "repair_journal"
+require_relative "mission_chain"
 require_relative "inspection_commands"
 require_relative "todo_commands"
 require_relative "fix_targets"
@@ -592,6 +593,8 @@ module Master
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
+      gap = MissionChain.unsupported_claim(state)
+      @io.puts "repair0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
     rescue RepairJournal::Error, KeyError => e
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
     end
