@@ -49,3 +49,9 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
 These require the named environment, evidence or operator decision; do not manufacture acceptance.
 
 - [ ] `biz_template_preserve_first` — material
+
+### Offline print and narrow-screen review, 20 December 2026
+
+[68494ce](https://github.com/anon987654321/pub6/commit/68494ce18462de7fb53eed23980319916f0d5cc6) corrected horizontal overflow in the shoes, hospital and spacecraft plans. At 390 px the pages had measured 446, 444 and 429 px. Chromium 156 with external requests blocked found no page overflow at 320, 360, 375, 390, 412, 430, 640, 768, 769, 1024 or 1280 px after the change.
+
+Regenerated all eight tagged PDFs locally from the HTML with CSS page sizes. The three edited plans retained identical before/after `pdftotext -layout` output. `ruby BIZ/verify.rb --compare` passed eight pairs. Verifier tests passed 26 cases and 162 assertions. Remote fonts, visual reading order, screen-reader navigation, editorial and financial acceptance remain open. No PDF was committed.
