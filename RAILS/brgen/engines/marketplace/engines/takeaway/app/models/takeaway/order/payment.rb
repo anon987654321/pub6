@@ -11,6 +11,8 @@ class Takeaway::Order
     extend ActiveSupport::Concern
 
     PAYMENT_STATUSES = %w[unpaid pending paid failed refunded].freeze
+    # The failure digest names an order once it has been retried this often.
+    REFUND_ALERT_AFTER = 3
 
     included do
       validates :payment_status, inclusion: { in: PAYMENT_STATUSES }
@@ -112,10 +114,21 @@ class Takeaway::Order
       return unless paid? && payment_provider == "vipps"
 
       Marketplace::Payments::VippsRefund.submit!(order: self, idempotency_key: "brgen-takeaway-#{id}-cancel")
-      update!(payment_status: "refunded")
+      update!(payment_status: "refunded", refund_failed_attempts: 0, refund_failed_at: nil)
     rescue Marketplace::Payments::NotConfigured, Marketplace::Payments::ProviderError, ArgumentError => error
-      Rails.logger.warn("[takeaway] refund held for order #{id}: #{error.class}: #{error.message}")
+      record_refund_failure!(error)
       nil
+    end
+
+    # The money is still owed, so the order stays in refund_owed and the sweep
+    # retries. The count is what makes a sustained outage visible to the digest.
+    def record_refund_failure!(error)
+      Rails.logger.warn("[takeaway] refund held for order #{id}: #{error.class}: #{error.message}")
+      update_columns(
+        refund_failed_attempts: refund_failed_attempts.to_i + 1,
+        refund_failed_at: Time.current,
+        updated_at: Time.current,
+      )
     end
 
     private

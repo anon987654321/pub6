@@ -10,7 +10,9 @@ class TakeawayRefundSweepJob < ApplicationJob
     Takeaway::Order.refund_owed.strict_loading(false).find_each do |order|
       order.refund_cancelled_payment!
     rescue StandardError => error
-      Rails.logger.error("[takeaway] refund for order #{order.id}: #{error.class}: #{error.message}")
+      # The provider failures inside the order record themselves; this catches
+      # anything else so no failed attempt stays only in a log line.
+      order.record_refund_failure!(error)
     end
   end
 end

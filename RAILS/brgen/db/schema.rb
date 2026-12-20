@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_19_011000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_20_120000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -1889,6 +1889,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_19_011000) do
     t.integer "total_cents"
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.integer "refund_failed_attempts", default: 0, null: false
+    t.datetime "refund_failed_at"
     t.index ["delivery_driver_id", "status"], name: "index_takeaway_orders_on_delivery_driver_id_and_status"
     t.index ["delivery_driver_id"], name: "index_takeaway_orders_on_delivery_driver_id"
     t.index ["group_token"], name: "index_takeaway_orders_on_group_token", unique: true
