@@ -34,6 +34,8 @@ module Master
         voice render PATH [cli|web] render the original Lysbue WAV off-host
         voice speech PATH [en|nb] render spoken stdin through the historical house DSP
         voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
+        voice-browser CHARACTER show a browser voice character preset (archivist, engineer, archivist_nb)
+        voice-preset TEMPERATURE show a default voice temperature preset (calm, neutral, alert, grave)
         /chime play the original Lysbue sound locally
         dilla render a short local beat and repeat it until Ctrl-C
         research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
@@ -45,6 +47,13 @@ module Master
         council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
+        ext-tracked ROOT [PATH ...] tracked text files in an authorised external git root, read-only
+        ext-read ROOT PATH read one tracked file from an authorised external git root, read-only
+        ext-grep ROOT REGEX [PATH ...] grep tracked files in an authorised external git root, read-only and bounded
+        ext-changed ROOT changed files in an authorised external git root, read-only
+        receipts redacted run-specific receipt of the event ledger; metadata only
+        council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
+        event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
         affected test commands the working change most likely touches; not proof
         web start the authenticated local browser face
       MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
@@ -144,6 +153,13 @@ module Master
       "lint" => :lint, "refinements" => :refinements, "read" => :repo_read, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
+      "ext-tracked" => :ext_tracked, "ext-read" => :ext_read, "ext-grep" => :ext_grep, "ext-changed" => :ext_changed,
+      "receipts" => :receipts,
+      "council-admit" => :council_admit,
+      "event-replay" => :event_replay,
+      "capability-graph" => :capability_graph,
+      "voice-browser" => :voice_browser,
+      "voice-preset" => :voice_preset,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
       "snapshot" => :snapshot, "dilla" => :dilla
     }.freeze
@@ -1277,6 +1293,32 @@ module Master
       Log.out("voice", played ? "Lysbue player completed; audible quality unverified" : "INCONCLUSIVE: local chime disabled or player unavailable", io: @io)
     rescue SystemCallError, IOError => e
       Log.out("voice", "INCONCLUSIVE: #{e.message}", io: @io)
+    end
+
+    # master voice browser CHARACTER — show a browser voice character preset:
+    # rate/pitch contour, FM ratio, detune, gain and EQ tilt. Metadata only;
+    # never synthesizes or transmits audio.
+    def voice_browser(args)
+      return Log.out("voice", "REFUSED: browser voice presets are prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
+      return Log.out("voice", "usage: master voice browser CHARACTER", io: @io) unless args.one?
+
+      require_relative "voice_shaping"
+      preset = Voice.browser_voice(args.first)
+      return Log.out("voice", "no browser voice preset for #{args.first}", io: @io) unless preset
+
+      Log.out("voice", "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']} ratio=#{preset['ratio']} detune=#{preset['detune_cents']}c gain=#{preset['gain']} eq_low=#{preset.fetch('eq_tilt', {})['low']} eq_high=#{preset.fetch('eq_tilt', {})['high']}", io: @io)
+    end
+
+    # master voice-preset TEMPERATURE — show a default voice temperature
+    # preset: base rate/pitch offset applied before per-sentence contours.
+    # Metadata only; never synthesizes or transmits audio.
+    def voice_preset(args)
+      return Log.out("voice", "REFUSED: voice presets are prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
+      return Log.out("voice", "usage: master voice-preset TEMPERATURE", io: @io) unless args.one?
+
+      require_relative "voice_shaping"
+      preset = Voice.voice_preset(args.first)
+      Log.out("voice", "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']}", io: @io)
     end
 
     def listen

@@ -325,6 +325,24 @@ module Master
       end
     end
 
+    def find_receipt(id)
+      @session.receipts.find { |r| r.id == id }
+    end
+
+    def candidates_from_receipt(receipt)
+      data = evidence(receipt)
+      candidates = {}
+      data.fetch("alternative_review", {}).fetch("candidates", {}).each do |id, idea|
+        candidates[id] = idea
+      end
+      data.fetch("roster", {}).fetch("proposals", {}).each do |role, ideas|
+        Array(ideas).each_with_index do |idea, index|
+          candidates["p#{role[0].upcase}#{index + 1}"] = { role: role, proposal: idea }
+        end
+      end
+      candidates
+    end
+
     def emit(status, reason, **data)
       # JSON escapes terminal control characters and preserves full text.
       if @text

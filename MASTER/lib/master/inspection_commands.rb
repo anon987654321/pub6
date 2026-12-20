@@ -231,6 +231,69 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
+    # master ext-tracked ROOT [PATH ...] — tracked text files in an authorised
+    # external git root, read-only; nothing crosses the boundary.
+    def ext_tracked(args)
+      return Result.new(status: "REFUSED", reason: "external root observation is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master ext-tracked ROOT [PATH ...]", reply: "") unless args.any?
+
+      require_relative "external_root"
+      root = args.shift
+      paths = RepoTools.pathspecs(root, args)
+      files = ExternalRoot.tracked(root, paths)
+      files.each { |path| @io.puts path }
+      Result.new(status: "PASS", reply: "", reason: "#{files.size} tracked files observed read-only")
+    rescue ArgumentError, SystemCallError, IOError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # master ext-read ROOT PATH — read one tracked file from an authorised
+    # external git root, read-only.
+    def ext_read(args)
+      return Result.new(status: "REFUSED", reason: "external root reads are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master ext-read ROOT PATH", reply: "") unless args.size == 2
+
+      require_relative "external_root"
+      root, path = args
+      text = ExternalRoot.read_file(root, path)
+      @io.write(text)
+      Result.new(status: "PASS", reason: "#{text.bytesize} bytes read read-only; no local effect", reply: "")
+    rescue ArgumentError, SystemCallError, IOError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # master ext-grep ROOT REGEX [PATH ...] — grep tracked files in an
+    # authorised external git root, read-only and bounded.
+    def ext_grep(args)
+      return Result.new(status: "REFUSED", reason: "external root searches are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master ext-grep ROOT REGEX [PATH ...]", reply: "") unless args.size >= 2
+
+      require_relative "external_root"
+      root = args.shift
+      pattern = args.shift
+      paths = RepoTools.pathspecs(root, args)
+      hits, more = ExternalRoot.grep(root, pattern, paths)
+      hits.each { |hit| @io.puts hit }
+      Log.out("grep", "#{more} more matches not shown; narrow the pattern or the paths", io: @io) if more.positive?
+      Result.new(status: "PASS", reply: "", reason: "#{hits.size + more} matches observed read-only")
+    rescue RegexpError, ArgumentError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    # master ext-changed ROOT — changed files in an authorised external git
+    # root, read-only.
+    def ext_changed(args)
+      return Result.new(status: "REFUSED", reason: "external root change inventory is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master ext-changed ROOT", reply: "") unless args.one?
+
+      require_relative "external_root"
+      changes = ExternalRoot.changed(args.first)
+      changes.each { |path| @io.puts path }
+      Result.new(status: "PASS", reply: "", reason: "#{changes.size} changed files observed read-only")
+    rescue ArgumentError, SystemCallError, IOError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
     # master probe URL SELECTOR ... [--width N] [--theme dark|light]
     def probe(args)
       return Result.new(status: "REFUSED", reason: "probe is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -378,6 +441,102 @@ module Master
       0
     rescue KeyError, Psych::Exception => error
       raise ArgumentError, "invalid constitution: #{error.message}"
+    end
+
+    # master receipts — redacted run-specific receipt of the event ledger;
+    # metadata only, no file content, safe to expose.
+    def receipts(_args)
+      return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "receipts"
+      ledger = Ledger.new(dir: state_dir, read_only: true)
+      redacted = ledger.redacted_receipts
+      redacted.each { |r| @io.puts JSON.generate(r) }
+      summary = ledger.redacted_summary
+      Log.out("receipts", "receipts:#{summary[:receipts]} writes:#{summary[:writes]} unreviewed:#{summary[:unreviewed]} verification:#{summary[:verification]}", io: @io)
+      Result.new(status: "PASS", reply: "", reason: "#{summary[:receipts]} receipts redacted and exposed")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # master council-admit — check candidate-level consensus for council
+    # admission. Two affirmative votes and no explicit veto; abstention is
+    # not consent. Metadata only; never runs a reviewer.
+    def council_admit(args)
+      return Result.new(status: "REFUSED", reason: "council inspection is local and off production", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master council-admit RECEIPT_ID [CANDIDATE_ID ...]", reply: "") unless args.any?
+
+      require_relative "council_report"
+      report = CouncilReport.new(base: state_dir, root: @root, session: @ledger, env: @env, io: @io)
+
+      receipt = report.send(:find_receipt, args.first)
+      return Result.new(status: "REFUSED", reason: "council receipt not found: #{args.first}", reply: "") unless receipt
+
+      candidates = report.send(:candidates_from_receipt, receipt)
+      return Result.new(status: "REFUSED", reason: "no candidates recorded on receipt #{args.first}", reply: "") if candidates.empty?
+
+      requested = args[1..].empty? ? candidates.keys : args[1..]
+      admissions = requested.map { |id| candidate_admission(receipt, id, candidates) }
+
+      admissions.each { |a| @io.puts("#{a[:id]}: #{a[:decision]} (#{a[:keep]}/#{a[:total]} keep#{a[:reject] ? '; veto present' : ''})") }
+
+      all_kept = admissions.all? { |a| a[:decision] == "KEEP" }
+      Result.new(status: all_kept ? "PASS" : "INCONCLUSIVE", reply: "",
+                 reason: "#{admissions.size} candidate(s) admitted; #{admissions.count { |a| a[:decision] != 'KEEP' }} not admitted")
+    rescue JSON::ParserError, KeyError, TypeError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def candidate_admission(receipt, id, candidates)
+      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
+
+      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
+      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
+      keep_count = decisions.count("KEEP")
+      has_reject = decisions.include?("REJECT")
+      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
+      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
+    end
+
+    # master event-replay [RECEIPT_ID] — replay ledger events in canonical
+    # order, metadata only, read-only. Without an ID replays from the start.
+    def event_replay(args)
+      return Result.new(status: "REFUSED", reason: "event replay is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "receipts"
+      ledger = Ledger.new(dir: state_dir, read_only: true)
+      receipts = ledger.receipts
+      return Result.new(status: "PASS", reply: "", reason: "no events recorded") if receipts.empty?
+
+      if args.any?
+        start_id = args.first
+        idx = receipts.index { |r| r.id == start_id }
+        return Result.new(status: "REFUSED", reason: "receipt not found: #{start_id}", reply: "") unless idx
+        receipts = receipts[idx..]
+      end
+
+      receipts.each do |r|
+        @io.puts("#{r.at} #{r.id} #{r.tool} #{r.target || '-'} ok=#{r.ok} exit=#{r.exit}")
+      end
+      Result.new(status: "PASS", reply: "", reason: "#{receipts.size} events replayed")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # master capability-graph — list the capability ownership graph:
+    # every runtime capability, its owner module, execution boundary, and
+    # production restriction. Metadata only; never grants or revokes.
+    def capability_graph(_args)
+      return Result.new(status: "REFUSED", reason: "capability graph is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "capability_graph"
+      Master::CapabilityGraph.capabilities.each do |name, meta|
+        @io.puts("#{name}: owner=#{meta[:owner]} boundary=#{meta[:boundary]} production=#{meta[:production]}")
+      end
+      @io.puts(Master::CapabilityGraph.summary)
+      Result.new(status: "PASS", reply: "", reason: "#{Master::CapabilityGraph.capabilities.size} capabilities mapped")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
     def law_git(*args)

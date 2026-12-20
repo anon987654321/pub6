@@ -14,6 +14,7 @@ require_relative "repair_batch"
 require_relative "retry_policy"
 require_relative "convergence"
 require_relative "refinements"
+require_relative "task_outcome"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -691,21 +692,27 @@ module Master
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless files
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
+      predict_and_log(files)
+
       baseline = establish_baseline(files, source)
       return offline(baseline) unless @agent
 
-      observe_audio(files)
-
-      @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
-      @visual_feedback = nil
-      @test_feedback = nil
-      repair(files, baseline)
+      run_repair(files, baseline)
     rescue ScopeError => e
       result("REFUSED", e.message)
     rescue Paused => e
       result("INCONCLUSIVE", e.message)
     rescue ArgumentError, SystemCallError => e
       result("INCONCLUSIVE", e.message)
+    end
+
+    def run_repair(files, baseline)
+      observe_audio(files)
+
+      @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
+      @visual_feedback = nil
+      @test_feedback = nil
+      repair(files, baseline)
     end
 
     private
@@ -734,6 +741,12 @@ module Master
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       baseline
+    end
+
+    def predict_and_log(files)
+      require_relative "task_outcome" unless defined?(Master::TaskOutcome)
+      prediction, reason, confidence = Master::TaskOutcome.predict(files, ledger: @ledger, root: @root)
+      @log.out("fix", "predict#{files.size}: /fix #{files.join(', ')} #{prediction} (#{reason}, confidence #{(confidence * 100).round}%)")
     end
 
     def scope(args)

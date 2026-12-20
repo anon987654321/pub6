@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
+require "yaml"
 
 module Master
   class Voice
@@ -169,6 +170,42 @@ module Master
           end
         end
       end
+    end
+
+    # Browser voice character presets loaded from data/voice_sound.yml.
+    # Returns the preset hash for a character name, or nil when absent.
+    def self.browser_voice(character)
+      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      data = YAML.safe_load_file(path)
+      presets = data.fetch("boot_sound", {}).fetch("browser_voices", {})
+      presets[character.to_s]
+    end
+
+    # Apply a browser voice preset's rate/pitch to a shaped line.
+    def self.apply_browser_voice(line, character)
+      preset = browser_voice(character)
+      return line unless preset
+
+      rate = line.rate + (preset["rate"] || 0)
+      pitch = line.pitch + (preset["pitch"] || 0)
+      Shaping::Line.new(line.text, rate, pitch)
+    end
+
+    # Default voice temperature presets loaded from data/voice_sound.yml.
+    # Returns the preset hash for a temperature name, or "neutral" when absent.
+    def self.voice_preset(temperature)
+      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      data = YAML.safe_load_file(path)
+      presets = data.fetch("boot_sound", {}).fetch("voice_presets", {})
+      presets[temperature.to_s] || presets["neutral"]
+    end
+
+    # Apply a voice temperature preset's rate/pitch to a shaped line.
+    def self.apply_voice_preset(line, temperature)
+      preset = voice_preset(temperature)
+      rate = line.rate + (preset["rate"] || 0)
+      pitch = line.pitch + (preset["pitch"] || 0)
+      Shaping::Line.new(line.text, rate, pitch)
     end
   end
 end

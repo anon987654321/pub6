@@ -146,13 +146,16 @@ module Master
       @path = dir && File.join(File.expand_path(dir), "receipts.jsonl")
       if @path
         FileUtils.mkdir_p(File.dirname(@path), mode: 0o700) unless read_only
-        stat = File.lstat(File.dirname(@path))
-        unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
-          raise ArgumentError, "receipt state directory must be private"
+        dirname = File.dirname(@path)
+        if File.directory?(dirname)
+          stat = File.lstat(dirname)
+          unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+            raise ArgumentError, "receipt state directory must be private"
+          end
         end
       end
       @durable = resume
-      load_receipts if @path && (read_only || resume && (File.exist?(@path) || File.symlink?(@path)))
+      load_receipts if @path && File.exist?(@path) && (read_only || resume)
     end
 
     def record(**fields)
@@ -297,6 +300,46 @@ module Master
         end
       end
       candidate if candidate&.passed_run?
+    end
+
+    # A redacted, run-specific view of the ledger: metadata only, no file
+    # content or sensitive fields. Safe to expose as a receipt.
+    def redacted_receipts
+      receipts.map do |r|
+        {
+          id: r.id,
+          at: r.at,
+          tool: r.tool,
+          target: r.target,
+          ok: r.ok,
+          exit: r.exit,
+          before: redact_digest(r.before),
+          after: redact_digest(r.after),
+          output_sha256: r.output.is_a?(String) ? Digest::SHA256.hexdigest(r.output) : nil,
+          verification: r.verification,
+          subject: r.subject,
+          intent: r.intent,
+        }.compact
+      end
+    end
+
+    # A single-line redacted summary of the ledger state.
+    def redacted_summary
+      {
+        receipts: receipts.size,
+        writes: writes.size,
+        unreviewed: unreviewed_changes.size,
+        integration_gap: integration_gap,
+        verification: verification&.tool,
+      }.compact
+    end
+
+    private
+
+    def redact_digest(value)
+      return nil if value.nil?
+      return value if value.to_s.match?(/\A[0-9a-f]{64}\z/) # already a digest
+      Digest::SHA256.hexdigest(value.to_s) # redact raw content
     end
   end
 end
