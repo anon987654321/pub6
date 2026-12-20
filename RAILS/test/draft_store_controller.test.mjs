@@ -223,3 +223,22 @@ test("confirmed submission removes an obsolete autosave", async () => {
   await controller.clearSubmitted()
   assert.equal(await get("submitted", "autosave"), undefined)
 })
+
+test("disconnect saves the last edit before the debounce expires", async () => {
+  const { controller, input } = draft("leaving")
+  input.value = "Siste tegn"
+  controller.scheduleSave()
+  controller.disconnect()
+  await controller.pendingSave
+  assert.equal((await get("leaving", "entries"))["post[content]"], "Siste tegn")
+})
+
+test("discard cancels delayed writes and waits for in-flight saves", async () => {
+  const { controller } = draft("discarding")
+  controller.save()
+  controller.scheduleSave()
+  await controller.discardDraft()
+  controller.disconnect()
+  await controller.pendingSave
+  assert.equal(await get("discarding", "entries"), undefined)
+})

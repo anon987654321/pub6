@@ -15,6 +15,7 @@ export default class extends Controller {
     this.saveTimer = null
     this.revision = 0
     this.pendingSave = Promise.resolve()
+    this.onPageHide = () => this.flushDraft()
     this.onInput = this.scheduleSave.bind(this)
     this.onOnline = this.flushQueue.bind(this)
     this.onSubmit = this.handleSubmit.bind(this)
@@ -30,6 +31,7 @@ export default class extends Controller {
     this.element.addEventListener("submit", this.onSubmit)
     this.element.addEventListener("turbo:submit-end", this.onSubmitEnd)
     this.element.addEventListener("pub5:offline-queued", this.onQueued)
+    window.addEventListener("pagehide", this.onPageHide)
     window.addEventListener("online", this.onOnline)
     this.restore()
   }
@@ -41,13 +43,25 @@ export default class extends Controller {
     this.element.removeEventListener("turbo:submit-end", this.onSubmitEnd)
     this.element.removeEventListener("pub5:offline-queued", this.onQueued)
     window.removeEventListener("online", this.onOnline)
-    if (this.saveTimer) clearTimeout(this.saveTimer)
+    window.removeEventListener("pagehide", this.onPageHide)
+    this.flushDraft()
+  }
+
+  cancelSave() {
+    clearTimeout(this.saveTimer)
+    this.saveTimer = null
+  }
+
+  flushDraft() {
+    if (this.saveTimer == null) return this.pendingSave
+    this.cancelSave()
+    return this.save()
   }
 
   async handleSubmit(event) {
     const payload = this.snapshot()
     this.submittedRevision = this.revision
-    clearTimeout(this.saveTimer)
+    this.cancelSave()
     const saved = this.save(payload)
 
     // The canonical PWA runtime owns offline submissions from marked forms.
@@ -66,7 +80,7 @@ export default class extends Controller {
   scheduleSave() {
     this.revision += 1
     clearTimeout(this.saveTimer)
-    this.saveTimer = setTimeout(() => this.save(), 150)
+    this.saveTimer = setTimeout(() => this.flushDraft(), 150)
   }
 
   async restore() {
@@ -104,6 +118,8 @@ export default class extends Controller {
   }
 
   async discardDraft() {
+    this.cancelSave()
+    await this.pendingSave
     await del(this.keyValue, STORE)
     if (globalThis.window?.location) window.location.reload()
   }
@@ -114,7 +130,8 @@ export default class extends Controller {
   }
 
   save(payload = this.snapshot()) {
-    this.pendingSave = this.pendingSave.then(() => set(this.keyValue, payload, STORE))
+    const key = this.keyValue
+    this.pendingSave = this.pendingSave.then(() => set(key, payload, STORE))
       .catch(error => console.warn("draft-store save:", error))
     return this.pendingSave
   }
@@ -124,7 +141,7 @@ export default class extends Controller {
     if (revision == null || revision !== this.revision) return this.pendingSave
 
     this.submittedRevision = null
-    clearTimeout(this.saveTimer)
+    this.cancelSave()
     // An earlier save must finish first; a newer edit must never be erased.
     this.pendingSave = this.pendingSave.then(() => {
       if (revision === this.revision) return del(this.keyValue, STORE)
