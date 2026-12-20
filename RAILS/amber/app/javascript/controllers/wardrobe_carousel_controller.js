@@ -31,7 +31,8 @@ export default class extends Controller {
     this.paused = false
     this.hovered = this.element.matches(":hover")
     this.focused = this.element.matches(":focus-within")
-    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
+    this.motion = window.matchMedia?.("(prefers-reduced-motion: reduce)")
+    this.motion?.addEventListener("change", this.motionChanged)
 
     ZONES.forEach(zone => this.render(zone))
 
@@ -47,6 +48,7 @@ export default class extends Controller {
 
   disconnect() {
     this.stop()
+    this.motion?.removeEventListener("change", this.motionChanged)
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.element.removeEventListener("pointerenter", this.enter)
     this.element.removeEventListener("pointerleave", this.leave)
@@ -54,6 +56,7 @@ export default class extends Controller {
     this.element.removeEventListener("focusout", this.focusOut)
   }
 
+  motionChanged = () => this.motion.matches ? this.stop() : this.start()
   enter = () => { this.hovered = true; this.stop() }
   leave = () => { this.hovered = false; this.start() }
   focusIn = () => { this.focused = true; this.stop() }
@@ -64,7 +67,7 @@ export default class extends Controller {
   }
 
   start = () => {
-    if (this.paused || this.reducedMotion || document.hidden || this.hovered || this.focused) return
+    if (this.paused || this.motion?.matches || document.hidden || this.hovered || this.focused) return
     ZONES.forEach((zone, i) => {
       if (this.timers.has(zone)) return
       if ((this.zonesValue[zone] || []).length < 2) return
@@ -75,7 +78,7 @@ export default class extends Controller {
         const id = window.setInterval(() => this.step(zone, DIRECTION[zone]), this.intervalValue)
         this.timers.set(zone, { kind: "interval", id })
         this.step(zone, DIRECTION[zone])
-      }, offset)
+      }, this.intervalValue + offset)
       this.timers.set(zone, { kind: "timeout", id: handle })
     })
   }

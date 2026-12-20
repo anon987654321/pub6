@@ -23,10 +23,13 @@ function mount(t, { focused = false } = {}) {
   const room = { ...events(), contains: target => target === "inside", querySelector: () => null }
   room.matches = selector => selector === ":focus-within" && focused
   const document = { ...events(), hidden: false }
+  const motion = { ...events(), matches: false }
   const timers = new Set()
   globalThis.document = document
   globalThis.window = {
-    setTimeout: () => {
+    matchMedia: () => motion,
+    setTimeout: (_, delay) => {
+      assert.ok(delay >= 4200, "keep the selected garment for a full interval")
       const handle = Symbol()
       timers.add(handle)
       return handle
@@ -42,7 +45,7 @@ function mount(t, { focused = false } = {}) {
     delete globalThis.document
     delete globalThis.window
   })
-  return { room, document, timers, carousel }
+  return { room, document, timers, carousel, motion }
 }
 
 test("autoplay stays stopped while focus moves within the room", t => {
@@ -78,4 +81,22 @@ test("disconnect clears timer and listeners", t => {
   assert.equal(timers.size, 0)
   assert.equal(room.listeners.size, 0)
   assert.equal(document.listeners.size, 0)
+})
+
+test("changing motion preference respects focus and manual pause", t => {
+  const { motion, room, timers, carousel } = mount(t)
+  const reduce = value => { motion.matches = value; motion.emit("change") }
+  reduce(true)
+  assert.equal(timers.size, 0)
+  room.emit("focusin")
+  reduce(false)
+  assert.equal(timers.size, 0)
+  room.emit("focusout")
+  assert.equal(timers.size, 1)
+  carousel.toggle()
+  reduce(true)
+  reduce(false)
+  assert.equal(timers.size, 0)
+  carousel.disconnect()
+  assert.equal(motion.listeners.size, 0)
 })
