@@ -1035,33 +1035,6 @@ elaborations:
       relevant output. Redact secrets without disguising results. Before
       consequential repairs state the problem, evidence and cost of inaction.
     question: What proves the claim?
-  DO_THE_WORK_NOW:
-    parent: STEWARDSHIP
-    statement: >-
-      A clear authorized request permits every independent in-scope step
-      available now. Implement, verify, correct failures and deliver; do not
-      substitute plans, patch sketches or TODOs. Retain a remainder only for
-      unavailable credentials, devices, decisions, consent, remote authority or
-      dependencies. Name the blocker, responsible actor and evidence needed.
-      Continue independent work; never promise later work possible now.
-  DRY:
-    statement: >-
-      Semantic duplication crosses agents, detectors and modules when decisions
-      co-change for the same reason. Consolidate at the owner; distinguish
-      divergent clients and reasons to change.
-    rule_of_three: >-
-      Three co-changing sites are a strong signal to consolidate. Below three,
-      weigh the cost of a wrong abstraction against repeated knowledge. Keep
-      divergent clients distinct.
-    lineage: "Hunt & Thomas, The Pragmatic Programmer"
-  KISS:
-    statement: >-
-      Compile proven agent trajectories into deterministic code when causal
-      evidence establishes the settled workflow; a live model on that hot path
-      is surplus. Judge total complexity across owners and callers, not local
-      counts. Flatten wrappers, containers and configuration sections when no
-      contract or capability is lost.
-    lineage: "Kelly Johnson, Lockheed Skunk Works"
   MINIMUM_EXPRESSION:
     parent: KISS
     statement: >-
@@ -1076,6 +1049,33 @@ elaborations:
       verified behavior. Reject gratuitous analogies and needless control.
       Document consequential uncertainty.
     lineage: "Dieter Rams; thematic synthesis"
+  DO_THE_WORK_NOW:
+    parent: STEWARDSHIP
+    statement: >-
+      A clear authorized request permits every independent in-scope step
+      available now. Implement, verify, correct failures and deliver; do not
+      substitute plans, patch sketches or TODOs. Retain a remainder only for
+      unavailable credentials, devices, decisions, consent, remote authority or
+      dependencies. Name the blocker, responsible actor and evidence needed.
+      Continue independent work; never promise later work possible now.
+  KISS:
+    statement: >-
+      Compile proven agent trajectories into deterministic code when causal
+      evidence establishes the settled workflow; a live model on that hot path
+      is surplus. Judge total complexity across owners and callers, not local
+      counts. Flatten wrappers, containers and configuration sections when no
+      contract or capability is lost.
+    lineage: "Kelly Johnson, Lockheed Skunk Works"
+  DRY:
+    statement: >-
+      Semantic duplication crosses agents, detectors and modules when decisions
+      co-change for the same reason. Consolidate at the owner; distinguish
+      divergent clients and reasons to change.
+    rule_of_three: >-
+      Three co-changing sites are a strong signal to consolidate. Below three,
+      weigh the cost of a wrong abstraction against repeated knowledge. Keep
+      divergent clients distinct.
+    lineage: "Hunt & Thomas, The Pragmatic Programmer"
   YAGNI:
     statement: >-
       Unused features drift, mislead and impose removal costs; speculative
@@ -1094,40 +1094,10 @@ elaborations:
       code. Continuous architecture checks must surface dependency cycles and
       tangles.
     lineage: Robert C. Martin
-  CQS:
-    statement: >-
-      Queries must be safe to call without causing changes.
-    lineage: Bertrand Meyer
-  LAW_OF_DEMETER:
-    statement: >-
-      Call methods on self, parameters, created objects and owned components. Do
-      not depend on the shape of strangers.
-    lineage: "Lieberherr & Holland, 1987"
   UNIX_PHILOSOPHY:
     statement: >-
       Separate unrelated responsibilities without creating one-use indirection.
     lineage: "Doug McIlroy, Unix philosophy"
-  RAILS_DOCTRINE:
-    statement: >-
-      Common workflows need sensible context-aware defaults, not memorized flags
-      or environment variables.
-    lineage: "David Heinemeier Hansson, The Rails Doctrine"
-  ABSTRACTION:
-    statement: >-
-      Expose what matters; hide implementation details behind coherent
-      boundaries.
-    question: What does the recipient need to know?
-  BOUNDED_LOAD:
-    statement: >-
-      Bound context, recursion, retries and iteration. Preserve goals,
-      constraints, decisions, sources and unresolved evidence across compaction.
-      Never sacrifice evidence for apparent brevity.
-  SPARE_COMMENTS:
-    statement: >-
-      Keep a present-tense line for reasons code cannot reveal. Put historical
-      narrative in commits and enduring rationale in the project's guide. Remove
-      punctuation-only dividers; preserve directives, meaningful explanations
-      and literals.
   ENGINEERING_FIT:
     parent: KISS
     statement: >-
@@ -1138,6 +1108,36 @@ elaborations:
       targets; missing evidence is INCONCLUSIVE. Prefer proven tools to churn.
       Compare viable shapes, including reuse and no change, under the candidate
       contract; no artificial quota. Remove unloaded machinery.
+  ABSTRACTION:
+    statement: >-
+      Expose what matters; hide implementation details behind coherent
+      boundaries.
+    question: What does the recipient need to know?
+  BOUNDED_LOAD:
+    statement: >-
+      Bound context, recursion, retries and iteration. Preserve goals,
+      constraints, decisions, sources and unresolved evidence across compaction.
+      Never sacrifice evidence for apparent brevity.
+  CQS:
+    statement: >-
+      Queries must be safe to call without causing changes.
+    lineage: Bertrand Meyer
+  LAW_OF_DEMETER:
+    statement: >-
+      Call methods on self, parameters, created objects and owned components. Do
+      not depend on the shape of strangers.
+    lineage: "Lieberherr & Holland, 1987"
+  RAILS_DOCTRINE:
+    statement: >-
+      Common workflows need sensible context-aware defaults, not memorized flags
+      or environment variables.
+    lineage: "David Heinemeier Hansson, The Rails Doctrine"
+  SPARE_COMMENTS:
+    statement: >-
+      Keep a present-tense line for reasons code cannot reveal. Put historical
+      narrative in commits and enduring rationale in the project's guide. Remove
+      punctuation-only dividers; preserve directives, meaningful explanations
+      and literals.
   STEWARDSHIP:
     statement: >-
       State the problem and baseline; examine alternatives, implement the

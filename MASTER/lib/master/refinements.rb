@@ -259,6 +259,7 @@ module Master
 
         size = File.size(full)
         next if size < 250 * 1024
+        next if File.extname(full).downcase == ".svg"
         next if image.attribute("srcset") || image.attribute("sizes")
 
         candidate(
@@ -477,6 +478,7 @@ module Master
     end
 
     def line_for(text, node)
+      return node.line if node.respond_to?(:line) && node.line&.positive?
       fragment = node.attribute("class") || node.attribute("id") || node.name
       line = line_for_fragment(text, fragment.to_s)
       line.zero? ? 1 : line
