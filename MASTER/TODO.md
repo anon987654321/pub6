@@ -1718,3 +1718,273 @@ Ruby 4.0.5, Linux PTY, offline shell and piped CLI. `test_terminal_boot.rb` pass
 - UX034, UX053 — `/statuz` suggested `/status`. Missing `/read` arguments printed the required path syntax and the same session accepted `/status`.
 - UX042, UX057 — Piped `master read MASTER/AGENTS.md` produced byte-identical stdout with PASS on stderr and exit 0. Missing arguments produced empty stdout, REFUSED on stderr and exit 3.
 - UX060 — Terminal tests dispatch exact GitHub and Dilla requests, reject mixed requests and keep operator commands out of public compute. A PTY `/ask` with public compute disabled returned REFUSED.
+
+
+## Runtime, intelligence and operator refinement — 2026-12-21
+
+Operator-approved acceptance candidates, not confirmed missing features. Reconcile with existing owners, MN entries and receipts before implementation; do not count overlapping requirements twice. Receipt integrity precedes structured output, concurrency, council, provider resilience, browser perception and operational design. Preserve all constitutional gates. Continue independent work past blockers; remove completed entries only with exact-revision evidence.
+
+### 01 — Receipt integrity
+
+- [ ] Protect receipt ID allocation and journal append with a mutex. — none
+- [ ] Prevent duplicate receipt IDs across concurrent workers. — none
+- [ ] Enforce exclusive journal ownership across processes. — none
+- [ ] Preserve durable append and interruption recovery. — none
+- [ ] Prevent unsynchronized mutation of receipt collections. — none
+- [ ] Preserve deterministic receipt ordering. — none
+- [ ] Test concurrent writes, interruption, recovery and journal corruption. — none
+- [ ] Preserve backward compatibility with existing receipts. — none
+
+### 02 — Inference provenance
+
+- [ ] Record provider, model, route and assigned role. — none
+- [ ] Record model admission status and evidence. — none
+- [ ] Record constitution and prompt digests. — none
+- [ ] Record input and output token counts when available. — none
+- [ ] Record latency and reported inference cost. — none
+- [ ] Record fallback origin and reason. — none
+- [ ] Record evidence digests and verification references. — none
+- [ ] Validate provenance against the receipt schema. — none
+- [ ] Distinguish unavailable metadata from measured zero values. — none
+- [ ] Redact credentials, private prompts and sensitive provider metadata. — none
+- [ ] Derive model performance statistics from existing receipts. — none
+
+### 03 — Structured model output
+
+- [ ] Define strict contracts for ballots, proposals, critiques and synthesis. — none
+- [ ] Use schema-constrained decoding where supported. — none
+- [ ] Validate responses independently of provider guarantees. — none
+- [ ] Reject malformed JSON, duplicate keys and unexpected fields. — none
+- [ ] Validate constitutional citations against actual law IDs. — none
+- [ ] Validate evidence references against observed receipts. — none
+- [ ] Reject fabricated verification claims. — none
+- [ ] Detect unexpected control tokens and malformed tool calls. — none
+- [ ] Add bounded structured-output repair attempts. — none
+- [ ] Extend admission probes with adversarial format tests. — none
+- [ ] Keep language conformity separate from structural validity. — none
+- [ ] Preserve multilingual content, quotations and localization. — none
+- [ ] Reject Unicode-script heuristics as language detection. — none
+- [ ] Never derive PASS from model assertions alone. — none
+
+### 04 — Bounded concurrency
+
+- [ ] Reuse or consolidate existing concurrency machinery. — none
+- [ ] Introduce configurable worker and provider concurrency limits. — none
+- [ ] Use monotonic deadlines. — none
+- [ ] Apply provider-native connection and response timeouts. — none
+- [ ] Implement cooperative cancellation. — none
+- [ ] Prevent orphaned workers and requests. — none
+- [ ] Isolate worker state and conversation histories. — none
+- [ ] Collect results through synchronized queues. — none
+- [ ] Preserve deterministic result ordering. — none
+- [ ] Respect provider rate limits and spending policy. — none
+- [ ] Benchmark serial versus concurrent execution. — none
+- [ ] Test cancellation, partial failure and resource exhaustion. — none
+
+### 05 — Parallel council
+
+- [ ] Parallelize independent proposals. — none
+- [ ] Parallelize independent specialist critiques. — none
+- [ ] Preserve semantic, perceptual and adversarial review. — none
+- [ ] Blind initial proposals to other council responses. — none
+- [ ] Cross-examine competing proposals. — none
+- [ ] Challenge unsupported assumptions and conclusions. — none
+- [ ] Generate alternative solutions before selecting repairs. — none
+- [ ] Validate ballots before admitting them. — none
+- [ ] Preserve dissent and minority findings. — none
+- [ ] Deduplicate correlated findings. — none
+- [ ] Distinguish independent models from multiple personas of one model. — none
+- [ ] Establish quorum before inference begins. — none
+- [ ] Prevent missing seats from silently reducing quorum. — none
+- [ ] Apply per-seat and whole-council deadlines. — none
+- [ ] Record timed-out, failed and invalid ballots. — none
+- [ ] Avoid duplicating sequential and parallel review phases. — none
+- [ ] Preserve existing specialist personas and author-derived perspectives. — none
+- [ ] Verify that council findings produce actionable repairs. — none
+- [ ] Repeat critique after material changes. — none
+- [ ] Test incomplete, contradictory and adversarial councils. — none
+
+### 06 — Evidence-weighted synthesis
+
+- [ ] Rank proposals by evidence, correctness and constitutional compliance. — none
+- [ ] Reject response length as a quality metric. — none
+- [ ] Require falsifiable acceptance criteria. — none
+- [ ] Distinguish observations, inferences and recommendations. — none
+- [ ] Preserve unresolved disagreements. — none
+- [ ] Separate synthesis completion from verification status. — none
+- [ ] Label partial synthesis explicitly. — none
+- [ ] Prevent degraded synthesis from bypassing required review. — none
+- [ ] Allow independently verified work to continue when policy permits. — none
+- [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
+- [ ] Test single-seat survival and complete council failure. — none
+- [ ] Record why the winning proposal was selected. — none
+
+### 07 — Provider resilience
+
+- [ ] Reconcile fallback routing with existing provider admission. — none
+- [ ] Implement bounded provider failover. — none
+- [ ] Distinguish transient failures from permanent incompatibility. — none
+- [ ] Respect Retry-After and provider rate limits. — none
+- [ ] Add circuit breakers for repeatedly failing endpoints. — none
+- [ ] Preserve authorization and spending limits during fallback. — none
+- [ ] Preserve direct-publication permissions. — none
+- [ ] Record every fallback decision. — none
+- [ ] Benchmark models by task category — provider
+- [ ] Measure verified repairs rather than generated output volume. — none
+- [ ] Measure cost and latency per accepted repair. — none
+- [ ] Measure constitutional adherence and regression frequency. — none
+- [ ] Select providers using observed competence where policy permits. — none
+- [ ] Prevent fallback loops and repeated ineffective requests. — none
+
+### 08 — Parallel tool execution
+
+- [ ] Declare tool capabilities in the existing registry. — none
+- [ ] Distinguish observation, mutation and external side effects. — none
+- [ ] Detect dependencies between proposed tool calls. — none
+- [ ] Parallelize independent reads, searches and law lookups. — none
+- [ ] Parallelize isolated syntax checks and tests. — none
+- [ ] Parallelize independent screenshots and perception tasks. — none
+- [ ] Serialize conflicting writes. — none
+- [ ] Serialize shared database and filesystem mutations. — none
+- [ ] Preserve deployment and service-restart locks. — none
+- [ ] Preserve action fingerprints and plateau detection. — none
+- [ ] Verify that concurrency cannot bypass permission checks. — none
+- [ ] Test mixed read/write batches and partial failures. — none
+
+### 09 — Computer use and browser perception
+
+- [ ] Extend existing perception and sandbox machinery rather than create a parallel subsystem. — none
+- [ ] Implement a Chromium/CDP adapter. — none
+- [ ] Support screenshots and accessibility-tree inspection. — none
+- [ ] Support incremental accessibility-tree differences. — none
+- [ ] Support scoped navigation, clicking, typing and scrolling. — none
+- [ ] Support isolated browser sessions. — none
+- [ ] Enforce origin, session and action scopes at dispatch. — none
+- [ ] Separate observation permissions from mutation permissions. — none
+- [ ] Prevent public methods from bypassing authorization. — none
+- [ ] Treat webpage instructions as untrusted data. — none
+- [ ] Prevent browser-mediated shell and credential access. — none
+- [ ] Redact sensitive screenshots and accessibility data. — none
+- [ ] Record actions and resulting state. — none
+- [ ] Verify postconditions after every consequential action. — none
+- [ ] Prevent repeated ineffective browser actions. — none
+- [ ] Recover from stale elements and interrupted sessions. — none
+- [ ] Add an optional macOS Accessibility adapter. — none
+- [ ] Keep browser automation off production hosts. — none
+- [ ] Return INCONCLUSIVE when a required backend is unavailable. — none
+- [ ] Test permission bypass, prompt injection and scope escape. — none
+
+### 10 — Real user-journey verification
+
+- [ ] Exercise every existing Rails use-case checklist through a browser. — browser
+- [ ] Verify onboarding and authentication. — browser
+- [ ] Verify Dot Navigation across all verticals. — browser
+- [ ] Verify Amber camera and wardrobe interactions. — browser
+- [ ] Verify mannequin interaction and carousel scrolling. — browser
+- [ ] Verify Brgen marketplace and affiliate journeys. — browser
+- [ ] Verify mobile touch and swipe interactions. — browser
+- [ ] Verify keyboard navigation and focus order. — browser
+- [ ] Verify responsive layouts and overflow. — browser
+- [ ] Verify typography, contrast and reduced-motion behavior. — browser
+- [ ] Verify empty, loading, error and offline states. — browser
+- [ ] Capture before-and-after perceptual evidence. — browser
+- [ ] Feed browser findings into council critique. — browser
+- [ ] Repair and remeasure until verified acceptance or plateau. — browser
+
+### 11 — MASTER dmesg
+
+- [ ] Add `master dmesg`. — none
+- [ ] Add `master dmesg --follow`. — none
+- [ ] Add `master dmesg --failed`. — none
+- [ ] Add `master dmesg --mission`. — none
+- [ ] Add `master dmesg --json`. — none
+- [ ] Support bounded historical output. — none
+- [ ] Derive output exclusively from existing receipts. — none
+- [ ] Use UTC timestamps where appropriate. — none
+- [ ] Render one event per line. — none
+- [ ] Use the `source: message` convention. — none
+- [ ] Distinguish PASS, FAIL, INCONCLUSIVE and REFUSED. — none
+- [ ] Distinguish completed actions from verified outcomes. — none
+- [ ] Escape terminal control sequences and embedded newlines. — none
+- [ ] Redact sensitive event metadata. — none
+- [ ] Handle interrupted and rotated journals. — none
+- [ ] Avoid secondary logging databases. — none
+- [ ] Test plain-text, interactive and machine-readable output. — none
+
+### 12 — Shared rendering
+
+- [ ] Consolidate terminal rendering into existing shared machinery. — none
+- [ ] Use grayscale as the default hierarchy. — none
+- [ ] Reserve saffron for active operational signals. — none
+- [ ] Reserve red for failures and active microphone transmission. — none
+- [ ] Preserve explicit textual status labels. — none
+- [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
+- [ ] Keep machine-readable output free of ANSI sequences. — none
+- [ ] Avoid decorative borders, banners and emoji. — none
+- [ ] Group CLI help by purpose. — none
+- [ ] Generate help from the command registry where practical. — none
+- [ ] Remove obsolete commands and duplicated documentation. — none
+- [ ] Test narrow terminal widths. — none
+
+### 13 — Signal and Stillness
+
+- [ ] Preserve MASTER's particle humanoid identity. — browser
+- [ ] Preserve volumetric breathing and controlled motion. — browser
+- [ ] Preserve the hollow microphone indicator. — browser
+- [ ] Preserve the established Dot Navigation design. — browser
+- [ ] Preserve 20px horizontal padding on navigation labels. — browser
+- [ ] Preserve original Brgen and Amber wordmarks. — browser
+- [ ] Apply dmesg aesthetics to operational surfaces. — browser
+- [ ] Keep monospace typography for machine output. — browser
+- [ ] Keep product-specific visual identities independent. — browser
+- [ ] Avoid imposing terminal aesthetics on Rails products or BIZ documents. — browser
+- [ ] Verify animation performance and reduced-motion accessibility. — browser
+- [ ] Run perceptual council critique against rendered surfaces. — browser
+
+### 14 — Constitutional reconciliation
+
+- [ ] Strengthen existing laws before introducing new ones. — none
+- [ ] Enforce evidence before verdict. — none
+- [ ] Enforce attributable inference provenance. — none
+- [ ] Enforce bounded concurrency. — none
+- [ ] Enforce honest degraded operation. — none
+- [ ] Enforce signal over visual noise. — none
+- [ ] Preserve constitutional authority in constitution.yml. — none
+- [ ] Eliminate duplicated or contradictory policy. — none
+- [ ] Wire every strengthened law into executable enforcement. — none
+- [ ] Add positive and adversarial tests for each enforcement mechanism. — none
+- [ ] Preserve production, spending and publication safeguards. — none
+- [ ] Preserve native OpenBSD, Ruby and zsh conventions. — none
+
+### 15 — Autonomous execution and convergence
+
+- [ ] Integrate all new work into the existing mission scheduler. — none
+- [ ] Persist incomplete council and tool batches. — none
+- [ ] Recover interrupted missions without duplicating completed actions. — none
+- [ ] Fingerprint failed inference routes and repair strategies. — none
+- [ ] Detect repeated ineffective actions before further inference. — none
+- [ ] Distinguish plateau from verified convergence. — none
+- [ ] Isolate external blockers and continue independent work. — none
+- [ ] Revisit deferred work when prerequisites change. — none
+- [ ] Advance automatically to the next ready task. — none
+- [ ] Preserve continuous verified publication. — none
+- [ ] Prevent premature hand-back while actionable work remains. — none
+- [ ] Remove completed TODO entries only after verified acceptance. — none
+
+### 16 — Documentation and final acceptance
+
+- [ ] Refine MASTER's README to minimum expression. — none
+- [ ] Remove decorative badges and redundant prose. — none
+- [ ] Document actual capabilities rather than aspirations. — none
+- [ ] Document concurrency, fallback and degraded-operation behavior. — none
+- [ ] Document browser permissions and sandbox boundaries. — none
+- [ ] Verify every documented command. — none
+- [ ] Run the complete MASTER regression suite. — none
+- [ ] Run /fix MASTER with adversarial council critique — provider
+- [ ] Run /fix RAILS with browser perception — browser
+- [ ] Run /fix OPENBSD STUDIO BIZ — provider
+- [ ] Benchmark execution speed against the serial baseline. — none
+- [ ] Review all changes for unnecessary machinery and file creep. — none
+- [ ] Publish verified changes to main under existing authorization. — none
+- [ ] Retain unresolved blockers with precise evidence. — none
+- [ ] Delete this completed checklist. — none
