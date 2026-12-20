@@ -218,12 +218,16 @@ module Master
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
-    # master affected: the test commands a working change most likely touches.
-    def affected(_args)
+    # master affected [--base REF]: tests selected by working or committed changes.
+    def affected(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      unless args.empty? || (args.size == 2 && args.first == "--base")
+        return Result.new(status: "REFUSED", reason: "usage: master affected [--base REF]", reply: "")
+      end
 
       require_relative "repo_tools"
-      commands = RepoTools.affected(@root)
+      changes = args.empty? ? RepoTools.changed(@root) : RepoTools.changed(@root, base: args.last)
+      commands = RepoTools.affected(@root, changes)
       commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
       Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
       Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")

@@ -2,6 +2,7 @@
 
 require "open3"
 require "pathname"
+require "set"
 
 module Master
   # Two shell chores this tree forbids doing with grep and friends, done in
@@ -95,12 +96,21 @@ module Master
       [hits, more]
     end
 
-    def changed(root)
-      diff, diff_status = Open3.capture2("git", "-C", root, "diff", "--name-only", "-z", "HEAD")
-      untracked, untracked_status = Open3.capture2("git", "-C", root, "ls-files", "-z", "--others", "--exclude-standard")
-      raise ArgumentError, "git change inventory failed in #{root}" unless diff_status.success? && untracked_status.success?
+    def changed(root, base: nil)
+      targets = ["HEAD"]
+      if base
+        revision, _error, status = Open3.capture3("git", "-C", root, "rev-parse", "--verify", "--end-of-options", "#{base}^{commit}")
+        raise ArgumentError, "unknown change base: #{base}" unless status.success?
 
-      (diff.split("\0") + untracked.split("\0")).uniq
+        targets.unshift("#{revision.strip}...HEAD")
+      end
+      diffs = targets.map { |target| Open3.capture2("git", "-C", root, "diff", "--name-only", "-z", target) }
+      untracked, untracked_status = Open3.capture2("git", "-C", root, "ls-files", "-z", "--others", "--exclude-standard")
+      unless diffs.all? { |_, status| status.success? } && untracked_status.success?
+        raise ArgumentError, "git change inventory failed in #{root}"
+      end
+
+      (diffs.flat_map { |diff, _| diff.split("\0") } + untracked.split("\0")).uniq
     end
 
     # Test files that mention a changed file by its stem, per runner. A
@@ -111,21 +121,59 @@ module Master
       commands = {}
       commands["MASTER"] = %w[rake test] if changes.any? { |path| path.start_with?("MASTER/") }
       shared = changes.select { |path| path.start_with?("RAILS/__shared/") }
+      shared_test = shared.select { |path| path.start_with?("RAILS/__shared/test/") }
       apps = Dir[File.join(root, "RAILS", "*", "bin", "rails")].map { |rails| rails.split("/")[-3] }.sort
       apps.each do |app|
         # An app sees its own files and __shared; another app's change cannot touch it.
         pattern = stem_pattern(changes.select { |path| path.start_with?("RAILS/#{app}/") } + shared)
-        next unless pattern
+        next unless pattern || shared_test.any?
 
         tests = tracked(root, ["RAILS/#{app}/test", "RAILS/#{app}/engines"])
-                .select { |path| path.end_with?("_test.rb") && !path.include?("/system/") }
-                .select { |path| path.match?(pattern) || matches_source?(root, path, pattern) }
+                .select { |path| path.end_with?("_test.rb") }
+                .select do |path|
+                  (pattern && (path.match?(pattern) || matches_source?(root, path, pattern))) ||
+                    loads_test_support?(root, path, shared_test)
+                end
         commands["RAILS/#{app}"] = ["bin/rails", "test", *tests.map { |path| path.delete_prefix("RAILS/#{app}/") }] unless tests.empty?
       end
       pattern = stem_pattern(changes.select { |path| path.start_with?("RAILS/") })
       contracts = pattern ? tracked(root, ["RAILS/test"]).select { |path| path.end_with?("_test.rb") && matches_source?(root, path, pattern) } : []
       commands["RAILS"] = ["ruby", "-e", "ARGV.each { |file| load file }", *contracts.map { |path| path.delete_prefix("RAILS/") }] unless contracts.empty?
       commands
+    end
+
+    def loads_test_support?(root, path, support_paths, seen = Set.new)
+      return false if support_paths.empty? || !seen.add?(path)
+
+      required_test_files(root, path).any? do |dependency|
+        support_paths.include?(dependency) || loads_test_support?(root, dependency, support_paths, seen)
+      end
+    end
+
+    def required_test_files(root, path)
+      source = File.read(File.join(root, path))
+      source.scan(/^\s*require(_relative)?\s*\(?\s*["']([^"']+)["']/).filter_map do |relative, name|
+        candidates = if relative
+                       [File.expand_path("#{name}.rb", File.dirname(File.join(root, path)))]
+                     elsif %w[test_helper application_system_test_case].include?(name)
+                       [File.join(root, File.dirname(path), "#{name}.rb"),
+                        File.join(root, "RAILS", path.split("/")[1], "test", "#{name}.rb")]
+                     else
+                       []
+                     end
+        candidates.filter_map do |candidate|
+          next unless File.file?(candidate)
+
+          dependency = Pathname(candidate).relative_path_from(Pathname(root)).to_s
+          dependency if test_support_path?(dependency)
+        end
+      end.flatten.uniq
+    rescue Errno::ENOENT, Errno::ENOTDIR
+      []
+    end
+
+    def test_support_path?(path)
+      path.start_with?("RAILS/__shared/test/") || path.match?(%r{\ARAILS/[^/]+/(?:test|engines/.+/test)/})
     end
 
     def matches_source?(root, path, pattern)

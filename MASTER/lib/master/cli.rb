@@ -59,7 +59,7 @@ module Master
         receipts redacted run-specific receipt of the event ledger; metadata only
         council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
         event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
-        affected test commands the working change most likely touches; not proof
+        affected [--base REF] test commands selected by working or committed changes; not proof
         web start the authenticated local browser face
       MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
