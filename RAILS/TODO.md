@@ -208,7 +208,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-136 — Empty following feed.
 - [ ] MN-137 — Reduce repeated recommendations.
 - [ ] MN-138 — Explain local relevance.
-- [ ] MN-139 — Preserve drafts.
+- [x] MN-139 — Preserve drafts.
 - [ ] MN-140 — Recognisable sponsored posts.
 
 - [ ] MN-141 — Product image consistency.
@@ -267,7 +267,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-190 — Shared place identities.
 
 - [ ] MN-191 — Discoverable camera.
-- [ ] MN-192 — Permission failures.
+- [x] MN-192 — Permission failures.
 - [ ] MN-193 — Photo orientation.
 - [ ] MN-194 — Garment segmentation.
 - [ ] MN-195 — Garment proportions.
@@ -281,8 +281,8 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-202 — Simplify silhouette.
 - [ ] MN-203 — Garment alignment.
 - [ ] MN-204 — Garment flicker.
-- [ ] MN-205 — Pause rotation on interaction.
-- [ ] MN-206 — Carousel scroll trapping.
+- [x] MN-205 — Pause rotation on interaction.
+- [x] MN-206 — Carousel scroll trapping.
 - [ ] MN-207 — Speech-motion synchronisation.
 - [ ] MN-208 — Editorial collages.
 - [ ] MN-209 — White photographic backgrounds.
@@ -296,7 +296,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-216 — Sized image variants.
 - [ ] MN-217 — Defer media.
 - [ ] MN-218 — Mobile layout shift.
-- [ ] MN-219 — Offline PWA recovery.
+- [x] MN-219 — Offline PWA recovery.
 - [ ] MN-220 — Stale release assets.
 
 ### Reconciliation — 2026-12-19
@@ -351,3 +351,13 @@ Covered by an existing owner:
 Evidence gap, needs a rendered page, both themes, a device or a database:
 
 - MN-101..120, 122..124, 127..128, 131..220. A source-level pass cannot certify contrast, spacing, touch size, feed position, price clarity or map behaviour without rendering and data.
+
+### Chromium 156 browser checks, 20 December 2026
+
+At [b6358df](https://github.com/anon987654321/pub6/commit/b6358dff832d2dd285411857bce600b02ea0d353), all 68 local Node controller tests passed twice. Browser fixtures exercised the repository controllers with Stimulus bindings supplied by the test. No production services or physical camera were used.
+
+- MN-139 — Typed offline, triggered pagehide before the debounce expired, awaited IndexedDB commit, reloaded and recovered the draft. Disconnect and discard have separate regression tests. Abrupt process termination can still interrupt storage.
+- MN-192 — With Chromium camera permission denied, Amber requested its file input once, left the dialog closed and cleared the opening flag.
+- MN-205 — Focus stopped the wardrobe timer. Reduced motion held the pause after blur. Restoring motion restarted one timer. Manual pause survived preference changes in the controller suite.
+- MN-206 — At 320 and 390 CSS pixels, the vendored Swiper with mannequin options and pan-y styling advanced one slide horizontally with zero page movement. Vertical touchscreen drags then scrolled 317 and 320 px without changing slides.
+- MN-219 — The offline mutation survived reload and a simulated HTTP 503. Concurrent replay calls produced one retry with the original idempotency key. The queue went from one entry to zero after success.
