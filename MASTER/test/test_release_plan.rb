@@ -33,7 +33,7 @@ class TestReleasePlan < Minitest::Test
       refute_includes out.string, "app0: master"
       assert_includes out.string, "git0: clean"
       refute_includes gaps, "checkout must be clean on main at cached origin/main"
-      assert_includes gaps, "fresh origin/main and target host identity not verified"
+      assert_includes gaps, "target host identity not verified"
       assert_includes out.string, "no SSH, builds or production changes"
     end
   end
@@ -64,7 +64,7 @@ class TestReleasePlan < Minitest::Test
       refute gaps.any? { |gap| gap.include?("committed native source missing or unsafe") }
       refute gaps.any? { |gap| gap.include?("workflow not restored") }
       assert_includes out.string, "release0: master releases only through: master deploy master --release"
-      assert_includes gaps, "fresh origin/main and target host identity not verified"
+      assert_includes gaps, "target host identity not verified"
     end
   end
 
@@ -94,7 +94,7 @@ class TestReleasePlan < Minitest::Test
       gaps = Deploy::ReleasePlan.new(root: root, io: out).run("openbsd")
       assert_match(/source0: OPENBSD\/mirror tree [0-9a-f]{40,64}/, out.string)
       refute_includes out.string, "app0:"
-      assert_includes gaps, "fresh origin/main and target host identity not verified"
+      assert_includes gaps, "target host identity not verified"
     end
   end
 
@@ -123,12 +123,21 @@ class TestReleasePlan < Minitest::Test
   def with_checkout
     skip "production" if Master::ProductionHost.detected?
     Dir.mktmpdir do |root|
-      write_checkout_fixtures(root)
-      git(root, "init", "-q", "-b", "main")
-      git(root, "add", ".")
-      git(root, "commit", "-qm", "fixture")
-      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      yield root
+      # The plan verifies host identity against the operator's known_hosts.
+      # Point HOME at the fixture root so no real ~/.ssh/known_hosts can make
+      # the identity check pass and the gap assertion nondeterministic.
+      home = ENV["HOME"]
+      ENV["HOME"] = root
+      begin
+        write_checkout_fixtures(root)
+        git(root, "init", "-q", "-b", "main")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "fixture")
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        yield root
+      ensure
+        ENV["HOME"] = home
+      end
     end
   end
 
@@ -166,6 +175,7 @@ class TestReleasePlan < Minitest::Test
       meta:
         vps: dev@brgen.no
         ssh_identity_file: /nonexistent/test-key
+        hostname: brgen.openbsd.amsterdam
     YAML
   end
 

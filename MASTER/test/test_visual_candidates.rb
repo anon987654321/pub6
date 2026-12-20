@@ -245,7 +245,9 @@ class TestVisualCandidates < Minitest::Test
   end
 
   def test_changed_owned_dependency_invalidates_selection
-    files = Master::Perception::FACE_FILES
+    # Every render input the face page reads, not just the face files: the
+    # shared dot navigation, tokens and the display font are owned inputs too.
+    files = Master::Perception::FACE_INPUTS
     files.each do |path|
       FileUtils.mkdir_p(File.dirname(File.join(@dir, path)))
       File.write(File.join(@dir, path), "fixture")

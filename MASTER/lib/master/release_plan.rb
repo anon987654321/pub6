@@ -127,9 +127,12 @@ module Deploy
 
     def host_identity_verified?(config)
       meta = config.fetch("meta")
-      hosts_to_check = [meta.fetch("hostname")]
+      # A config without a hostname has nothing to verify against: fail closed
+      # to "not verified" instead of crashing the plan on its gap report.
+      hosts_to_check = [meta["hostname"]].compact
       vps = meta.fetch("vps").to_s
       hosts_to_check << vps.split("@").last if vps.include?("@")
+      return false if hosts_to_check.empty? || hosts_to_check.any?(&:empty?)
       known_hosts = File.expand_path("~/.ssh/known_hosts")
       return false unless File.file?(known_hosts)
       known_content = File.read(known_hosts)
