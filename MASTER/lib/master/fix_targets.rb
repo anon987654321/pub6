@@ -60,10 +60,10 @@ module Master
       return nil unless target
 
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider, installed: @installed)
-      return [target, @env] if endpoints.size < 2
+      return [[target], @env] if endpoints.size < 2
 
       spec = ask("endpoint", endpoints)
-      spec ? [target, @env.merge("MASTER_MODEL" => spec)] : [target, @env]
+      [[target], spec ? @env.merge("MASTER_MODEL" => spec) : @env]
     end
 
     private

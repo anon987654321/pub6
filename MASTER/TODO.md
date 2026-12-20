@@ -73,7 +73,7 @@ Publication authority: the two commits above were pushed to `main` on the operat
 
 Stdlib only. `Master::Chooser` reads keys through `IO#raw` and `#getch` and falls back to numbered text on a dumb terminal, so no tty gem family enters the tree; the constitution asks for provisioned dependencies to be needed and pinned, and this needs neither. `Master::FixTargets` owns both lists — `git ls-files` counts, `Provider.installed_local_models` for endpoints — and `Master::FixSelection` owns the two-step ask, so a test can drive the real loop through a fake terminal.
 
-Evidence: `rake verify` PASS — 1443 runs, 16419 assertions, 0 failures, 0 errors, 9 declared skips (`capability-skips: 9 ksh,vips`); `check MASTER` PASS 0 findings over 284 measured files; driven end to end through a real pty, where the list rendered, `j` moved and `q` returned `REFUSED no repair target chosen`. New tests: `test_chooser` 10 runs, `test_fix_targets` 11 runs. No model ran.
+Evidence: `rake verify` PASS — 1446 runs, 16459 assertions, 0 failures, 0 errors, 9 declared skips (`capability-skips: 9 ksh,vips`); `check MASTER` PASS 0 findings over 284 measured files; driven end to end through a real pty, where the list rendered, `j` moved, `q` returned `REFUSED no repair target chosen`, and `enter` ran the chosen tree to its model-gate `INCONCLUSIVE`. New tests: `test_chooser` 10 runs, `test_fix_targets` 11 runs. No model ran.
 
 ## Refinement discovery (2026-12-19)
 

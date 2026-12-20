@@ -49,7 +49,7 @@ class TestFixTargets < Minitest::Test
     terminal = FakeTerminal.new(["j", "\r"])
     selection = Master::FixSelection.new(root: root, env: {}, input: terminal, output: terminal, installed: [])
 
-    assert_equal ["RAILS", {}], selection.choose
+    assert_equal [["RAILS"], {}], selection.choose
   end
 
   def test_choosing_an_endpoint_sets_the_model_for_that_run
@@ -58,7 +58,7 @@ class TestFixTargets < Minitest::Test
                                          installed: ["ollama:a", "ollama:b"])
 
     target, env = selection.choose
-    assert_equal "RAILS", target
+    assert_equal ["RAILS"], target
     assert_equal "ollama:b", env["MASTER_MODEL"]
   end
 
