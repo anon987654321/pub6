@@ -139,6 +139,26 @@ class IngressCheckTest < Minitest::Test
     assert_equal Brgen::DomainRegistry::MESSENGER_SUBDOMAINS, parsed.fetch(:messenger)
   end
 
+  def test_city_audio_hosts_share_dns_certificates_and_routes
+    check = Deploy::DomainAlignmentCheck.new
+    zones = StaticDns.city_zones
+    certs = StaticDns.certificates
+    relay = File.read(File.join(ROOT, "OPENBSD/mirror/etc/relayd.conf")).lines.map(&:strip)
+    cities = check.send(:parse_registry_entries).keys & zones.keys
+    assert_includes cities, "brgen.no"
+    assert_includes cities, "oshlo.no"
+    cities.each do |domain|
+      Brgen::DomainRegistry::PLAYLIST_SUBDOMAINS.each do |label|
+        host = "#{label}.#{domain}"
+        assert_includes zones.fetch(domain), label, domain
+        assert_includes certs.fetch(domain), host
+        [host, "#{host}:443"].each do |name|
+          assert_equal 1, relay.count(%(pass request header "Host" value "#{name}" forward to <brgen>)), name
+        end
+      end
+    end
+  end
+
   def test_certificate_inventory_distinguishes_unowned_missing_and_unverified
     result = Deploy::CheckResult.new
     check = Deploy::DomainAlignmentCheck.new

@@ -13,7 +13,7 @@ module Deploy
     REGISTRY = ROOT.join("RAILS", "brgen", "lib", "brgen", "domain_registry.rb")
     CITY_CATALOGUE = ROOT.join("RAILS", "brgen", "config", "cities.yml")
     RELAYD = ROOT.join("OPENBSD", "mirror", "etc", "relayd.conf")
-    COMMON_SUBAPPS = %w[radio dating tv takeaway maps messenger].freeze
+    COMMON_SUBAPPS = %w[playlist radio dating tv takeaway maps messenger].freeze
     MASTER_ONLY_SUBAPPS = %w[ai].freeze
 
     def self.run
@@ -200,12 +200,7 @@ module Deploy
       # registry row (markedsplass, marknadsplats, marktplatz, mercato, ...).
       # Everything else is the same word in every city.
       subs = [marketplace_subdomain, *COMMON_SUBAPPS]
-      if domain == "brgen.no"
-        subs << "ai"
-        # playlist.brgen.no: the radio engine's second host, restored 2026-11-19.
-        # brgen.no only — the other cities keep radio.<city> alone.
-        subs << "playlist"
-      end
+      subs << "ai" if domain == "brgen.no"
       subs.uniq
     end
 

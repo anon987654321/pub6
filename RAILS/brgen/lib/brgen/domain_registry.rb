@@ -40,10 +40,8 @@ module Brgen
     # second host on 2026-11-19; this pass makes playlist canonical and keeps
     # `radio` as the legacy accept-alias, so every URL that has ever resolved
     # still resolves. `playlist` stays first: it is the canonical host every
-    # generated URL uses (city_subdomain_for takes .first). DNS and certificate
-    # facts are separate: radio.<city-apex> resolves today, while playlist.<city-apex>
-    # has records only where provisioned (brgen.no so far); the remaining
-    # apexes belong to the OPENBSD owner's rename worklist.
+    # generated URL uses (city_subdomain_for takes .first). The OpenBSD mirror covers both
+    # labels. Live DNS and TLS require separate deployment checks.
     #
     # Not translated, for the reason this file applies to the whole group:
     # marketplace is translated per country because the word is part of the brand in
