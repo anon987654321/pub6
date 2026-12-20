@@ -96,6 +96,17 @@ class TestFixListing < Minitest::Test
     assert_includes out.string, "none reachable; a run stops at the model gate"
   end
 
+  def test_the_listing_says_what_it_looked_for_when_nothing_is_reachable
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
+
+    Master::Provider.stub(:absence_line, "no key for 9 providers; no listener on 11434") do
+      cli.fix(["--list"])
+    end
+
+    assert_includes out.string, "looked for  no key for 9 providers; no listener on 11434"
+  end
+
   def test_a_pipe_is_not_offered_a_menu
     input = StringIO.new
     cli = Master::CLI.new(io: StringIO.new, input: input, env: {}, root: root)
@@ -172,5 +183,26 @@ class TestFixDryRun < Minitest::Test
       assert_equal Master::Fix::TREES.size, plan.scopes.size
       assert_equal before, Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).sort
     end
+  end
+end
+
+class TestProviderAbsence < Minitest::Test
+  include TestHelpers
+
+  def test_absence_names_missing_keys_ports_and_the_relay
+    line = Master::Provider.absence_line({}, probe: ->(_port) { false })
+
+    assert_match(/no key for \d+ providers/, line)
+    assert_includes line, "no listener on 11434, 8080, 3001"
+    assert_includes line, "no MASTER_RELAY_DIR"
+  end
+
+  def test_absence_is_silent_when_a_key_a_listener_and_a_relay_exist
+    env = Master::Provider::PRESETS.each_with_object({}) do |(_name, preset), acc|
+      acc[preset[:key]] = "k" if preset[:key]
+    end
+    env["MASTER_RELAY_DIR"] = "/tmp/relay"
+
+    assert_nil Master::Provider.absence_line(env, probe: ->(_port) { true })
   end
 end

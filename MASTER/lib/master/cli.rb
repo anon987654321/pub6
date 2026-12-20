@@ -452,6 +452,8 @@ module Master
       @io.puts("  endpoint")
       if endpoints.empty?
         @io.puts("  none reachable; a run stops at the model gate")
+        absence = Provider.absence_line(@env)
+        @io.puts("  looked for  #{absence}") if absence
       else
         endpoints.each { |row| @io.puts(Chooser.line(row, Chooser.width(endpoints))) }
       end

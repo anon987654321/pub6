@@ -10,6 +10,7 @@ require "set"
 require "timeout"
 require "fileutils"
 require "tempfile"
+require "socket"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -57,6 +58,36 @@ module Master
     end
 
     # The configured provider, or nil when none is usable (offline mode).
+    # What a repair run looked for and did not find, in one line, so an empty
+    # endpoint list teaches instead of dead-ending. A probe is injected so a
+    # test never opens a socket.
+    def self.absence_line(env = ENV, probe: method(:listening?))
+      missing = PRESETS.count { |_name, preset| preset[:key] && env[preset[:key]].to_s.empty? }
+      ports = PRESETS.filter_map { |_name, preset| loopback_port(env[preset[:base_env].to_s] || preset[:base]) }
+                     .uniq.reject { |port| probe.call(port) }
+      parts = []
+      parts << "no key for #{missing} providers" if missing.positive?
+      parts << "no listener on #{ports.join(', ')}" unless ports.empty?
+      parts << "no MASTER_RELAY_DIR" if env["MASTER_RELAY_DIR"].to_s.empty?
+      parts.empty? ? nil : parts.join("; ")
+    end
+
+    def self.loopback_port(base)
+      uri = URI.parse(base.to_s)
+      return nil unless %w[127.0.0.1 localhost].include?(uri.host)
+
+      uri.port
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    def self.listening?(port, timeout: 0.15)
+      Socket.tcp("127.0.0.1", port, connect_timeout: timeout).close
+      true
+    rescue SystemCallError
+      false
+    end
+
     def self.from_env(env = nil, local_only: false, external_review: nil, **variables)
       env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
       external_review = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1" if external_review.nil?
