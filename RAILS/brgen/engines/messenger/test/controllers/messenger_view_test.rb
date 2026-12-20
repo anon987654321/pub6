@@ -42,6 +42,15 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     assert_select "form#new_message textarea[maxlength=?]", Message::MAX_LENGTH.to_s
   end
 
+  test "a thread discloses that messages are not end-to-end encrypted" do
+    sign_in_as(@user)
+    get conversation_path(@conversation)
+
+    assert_response :success
+    assert_select ".messenger_conversation_header .messenger_privacy_note",
+                  text: I18n.t("messages.privacy_note", locale: :nb)
+  end
+
   test "the inbox has one h1 and its unread count is spoken" do
     line("uleste ord")
     sign_in_as(@user)
@@ -225,3 +234,4 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
   end
 end
+

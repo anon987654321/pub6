@@ -194,6 +194,7 @@ en:
       front: Front
       ai: AI
       playlist: Playlist
+      radio: Radio
       marketplace: Marketplace
       takeaway: Takeaway
       messenger: Messenger
@@ -219,6 +220,8 @@ en:
     confirm_clear_recent_searches: Delete all recent searches?
     show_menu: Show menu
     mobile_nav: Mobile navigation
+    menu_coach: "Menu is down here — tap the bar or scroll up."
+    menu_coach_dismiss: "Got it"
     primary_nav: Primary navigation
     switch_vertical: "– choose a service"
     cities: Cities
@@ -640,6 +643,7 @@ en:
       "24h": 24 hours
       after_read: Once read
     disappearing_note: A screenshot cannot be prevented. The person you write to can still photograph the screen or copy the text.
+    privacy_note: Messages are stored by Brgen. They are not end-to-end encrypted.
     disappearing_changed: "Changed disappearing messages to “%{setting}”."
     view_once_chip: disappears once read
     here_now:
@@ -1866,6 +1870,7 @@ en:
       messages: messages
       general: general
   a11y:
+    ai_assistant: AI assistant
     city_link: "%{city} (%{domain})"
     reports_header: Reports
     report: Report
@@ -2287,3 +2292,4 @@ en:
     referral_claim: "Accept invitation"
     referral_redeemed: "Invitation accepted. The curator's 30-day Pro credit is now active."
     referral_invalid: "This invitation is invalid, expired or already used."
+

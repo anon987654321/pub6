@@ -52,6 +52,7 @@
         <% if @conversation.group_dm? %>
           <p class="messenger_header_meta"><%= t("messages.member_count", count: @conversation.participants.size) %></p>
         <% end %>
+        <p class="messenger_header_meta messenger_privacy_note"><%= t("messages.privacy_note") %></p>
       </div>
 
       <nav class="messenger_header_actions" aria-label="<%= t("messages.nav_label") %>">
@@ -286,3 +287,4 @@
   <% end %>
 
 </section>
+

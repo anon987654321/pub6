@@ -199,6 +199,7 @@ nb:
       front: Forsiden
       ai: AI
       playlist: Playlist
+      radio: Radio
       marketplace: Markedsplass
       takeaway: Takeaway
       messenger: Messenger
@@ -224,6 +225,8 @@ nb:
     confirm_clear_recent_searches: Slette alle nylige søk?
     show_menu: Vis meny
     mobile_nav: Mobilnavigasjon
+    menu_coach: "Menyen er nederst – trykk på stripen eller scroll opp."
+    menu_coach_dismiss: "Skjønner"
     primary_nav: Hovednavigasjon
     switch_vertical: "– velg tjeneste"
     cities: Byer
@@ -646,6 +649,7 @@ nb:
       "24h": 24 timer
       after_read: Når den er lest
     disappearing_note: Skjermbilde kan ikke hindres. Den du skriver til kan fortsatt ta bilde av skjermen eller kopiere teksten.
+    privacy_note: Meldinger lagres av Brgen. De er ikke ende-til-ende-kryptert.
     disappearing_changed: "Endret forsvinnende meldinger til «%{setting}»."
     view_once_chip: forsvinner når den er lest
     here_now:
@@ -1876,6 +1880,7 @@ nb:
       messages: meldinger
       general: generelt
   a11y:
+    ai_assistant: AI-assistent
     city_link: "%{city} (%{domain})"
     reports_header: Rapporter
     report: Rapport
@@ -2298,3 +2303,4 @@ nb:
     referral_claim: "Godta invitasjon"
     referral_redeemed: "Invitasjonen er godtatt. Kuratorens 30-dagers Pro-kreditt er aktiv."
     referral_invalid: "Invitasjonen er ugyldig, utløpt eller allerede brukt."
+
