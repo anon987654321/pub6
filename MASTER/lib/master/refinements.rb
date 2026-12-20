@@ -251,13 +251,11 @@ module Master
     end
 
     # An image inside a container that reserves its box cannot shift layout,
-    # and a receipt above the image records that. Honour the receipt only when
-    # a stylesheet in this tree declares the reservation for the container's
-    # own class, so a stale receipt still reports the lead.
-    # The parsed document has its ERB comments scrubbed away, so the receipt is
-    # read from the source: a container element, then receipts and control tags,
-    # then the image. Only that container's own class is asked for a
-    # reservation, and a class without one still reports the lead.
+    # and a receipt above the image records that. The parsed document has its
+    # ERB comments scrubbed away, so the receipt is read from the source: a
+    # container element, then receipts and control tags, then the image. The
+    # container's own class must carry the aspect-ratio declaration, so a stale
+    # receipt still reports the lead.
     def reserved_container?(text, image)
       classes = image.parent ? image.parent["class"].to_s.split : []
       return false if classes.empty?
