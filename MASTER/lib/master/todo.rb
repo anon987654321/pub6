@@ -1,0 +1,135 @@
+# frozen_string_literal: true
+
+require "yaml"
+
+module Master
+  # MASTER/TODO.md read as a ledger: every open row resolves to the gate it
+  # waits for, so a session can ask which rows this host can act on instead of
+  # reading the whole file.
+  #
+  # A row may declare its gate inline ("- [ ] `android_consent_ux` — device");
+  # otherwise the section default in data/todo_gates.yml applies. An explicit
+  # override wins over both. A row that resolves to nothing is an audit
+  # finding, so a new section cannot land ungated.
+  class Todo
+    ROW = /\A-\s+\[(?<state>[ x])\]\s+(?<body>.+?)\s*\z/
+    HEADING = /\A(?<hashes>\#{2,3})\s+(?<title>.+?)\s*\z/
+    INLINE_GATE = /\s+[—–-]\s+(?<gate>[a-z][a-z-]*)\s*\z/
+    BACKTICK_ID = /\A`(?<id>[^`]+)`/
+    SERIAL_ID = /\A(?<id>[A-Z]{2,4}-\d{3})\b/
+    FENCE = /\A\s*```/
+    MAX_SLUG = 48
+
+    Row = Struct.new(:id, :title, :state, :section, :declared, :gate, :origin, :line, keyword_init: true) do
+      def open? = state == " "
+      def done? = state == "x"
+    end
+
+    attr_reader :rows, :vocabulary
+
+    def initialize(todo_path:, gates_path:)
+      @todo_path = todo_path
+      config = YAML.safe_load_file(gates_path) || {}
+      @vocabulary = config.fetch("vocabulary", {})
+      @sections = config.fetch("sections", {})
+      @overrides = config.fetch("overrides", {})
+      @rows = parse
+      @rows.each { |row| resolve(row) }
+    end
+
+    def open_rows = rows.select(&:open?)
+
+    # Open rows this checkout can act on without waiting for anything outside it.
+    def ready = open_rows.select { |row| row.gate == "none" }
+
+    def gate(name) = open_rows.select { |row| row.gate == name }
+
+    def summary
+      vocabulary.keys.sort.to_h do |name|
+        group = rows.select { |row| row.gate == name }
+        [name, { open: group.count(&:open?), done: group.count(&:done?) }]
+      end
+    end
+
+    def audit
+      problems = []
+      rows.each do |row|
+        problems << "line #{row.line}: unknown gate #{row.declared.inspect} on #{row.id}" if row.declared && !vocabulary.key?(row.declared)
+        problems << "line #{row.line}: open row has no gate: #{row.id}" if row.open? && row.gate.nil?
+      end
+      (@overrides.keys - rows.map(&:id)).each { |id| problems << "override names a row that no longer exists: #{id}" }
+      (@sections.values + @overrides.values).uniq.reject { |name| vocabulary.key?(name) }.each do |name|
+        problems << "unknown gate in data/todo_gates.yml: #{name}"
+      end
+      problems
+    end
+
+    private
+
+    def parse
+      rows = []
+      section = nil
+      fenced = false
+      File.readlines(@todo_path, chomp: true).each_with_index do |line, index|
+        if line.match?(FENCE)
+          fenced = !fenced
+          next
+        end
+        next if fenced
+
+        if (heading = line.match(HEADING))
+          section = heading[:title]
+          next
+        end
+        row = line.match(ROW) or next
+        rows << build_row(row, section, index + 1)
+      end
+      rows
+    end
+
+    def build_row(row, section, line)
+      body = row[:body]
+      declared = inline_gate(body)
+      Row.new(id: identifier(body), title: body, state: row[:state], section: section,
+              declared: declared, gate: vocabulary.key?(declared) ? declared : nil, line: line)
+    end
+
+    def inline_gate(body)
+      candidate = body.match(INLINE_GATE)
+      candidate && candidate[:gate]
+    end
+
+    def identifier(body)
+      backticked = body.match(BACKTICK_ID)
+      return backticked[:id] if backticked
+
+      serial = body.match(SERIAL_ID)
+      return serial[:id] if serial
+
+      slug(body)
+    end
+
+    def slug(body)
+      slug = +""
+      body.downcase.scan(/[a-z0-9]+/).each do |word|
+        break if slug.length + word.length + 1 > MAX_SLUG
+
+        slug << "-" unless slug.empty?
+        slug << word
+      end
+      slug
+    end
+
+    def resolve(row)
+      if (override = @overrides[row.id])
+        row.gate = override
+        row.origin = "override"
+      elsif row.gate
+        row.origin = "declared"
+      elsif (gate = @sections[row.section])
+        row.gate = gate
+        row.origin = "section"
+      end
+    end
+  end
+end

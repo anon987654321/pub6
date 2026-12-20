@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "process_runner"
+require_relative "capabilities"
 require_relative "production_host"
 require_relative "../outbound/ssrf_guard"
 require "digest"
@@ -511,10 +512,21 @@ module Master
       summary = output.lines.filter_map do |line|
         line.match(/\A(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors, (\d+) skips\s*\z/)
       end
-      !summary.empty? && summary.all? do |entry|
+      return false if summary.empty?
+
+      declared = capability_skips(output)
+      summary.all? do |entry|
         runs, assertions, failures, errors, skips = entry.captures.map(&:to_i)
-        runs > skips && assertions.positive? && failures.zero? && errors.zero? && (allow_skips || skips.zero?)
+        explained = skips.zero? || declared == skips
+        runs > skips && assertions.positive? && failures.zero? && errors.zero? && (allow_skips || explained)
       end
+    end
+
+    # Skips a host limitation explains, declared once at the end of the run by
+    # Capabilities. An undeclared skip still fails core verification.
+    def self.capability_skips(output)
+      line = output.lines.find { |candidate| candidate.start_with?("#{Capabilities::SKIP_PREFIX}-skips:") }
+      line && line.split.fetch(1).to_i
     end
 
     # Network calls are constrained to public catalog vocabulary and previously

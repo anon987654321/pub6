@@ -5,6 +5,8 @@ require "open3"
 require "shellwords"
 
 class TestMaintenanceCoordination < Minitest::Test
+  include TestHelpers
+
   BIN = File.expand_path("../../OPENBSD/mirror/usr/local/bin", __dir__)
   LOCK = "/var/run/pub6-apply.lock"
 
@@ -63,7 +65,7 @@ class TestMaintenanceCoordination < Minitest::Test
     load_helper = source[/^GUARD_HELPER=.*?^fi\n/m].sub(/^GUARD_HELPER=.*/) { "GUARD_HELPER=#{helper.shellescape}" }
     cleanup = source[/^echo "=== kill stale CI.*?^fi\n/m]
     script = "set -euo pipefail\nlogger() { :; }\npkill() { print -r -- \"pkill $*\"; }\n#{load_helper}#{cleanup}"
-    skip "requires ksh for the OpenBSD cleanup script" unless ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, "ksh")) }
+    requires "ksh"
     output, status = Open3.capture2e("ksh", "-c", script)
     assert status.success?, output
     assert_includes output, "pkill -f bin/rails test"
@@ -88,8 +90,7 @@ class TestMaintenanceCoordination < Minitest::Test
   end
 
   def test_uptime_requires_direct_http_200
-    shell = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).find { |dir| File.executable?(File.join(dir, "zsh")) }
-    skip "requires zsh in ksh mode for the monitored script" unless shell
+    requires "zsh"
 
     Dir.mktmpdir do |fixture|
       uptime_command(fixture, "ruby", "echo 'brgen,https://example.test/up'")
@@ -100,7 +101,7 @@ class TestMaintenanceCoordination < Minitest::Test
         env = { "UPTIME_PATH_PREFIX" => fixture, "UPTIME_FAIL_STATE" => File.join(fixture, "failures"),
                 "PUB4_ALERT" => File.join(fixture, "no-alert"), "HTTP_CODE" => code,
                 "CURL_EXIT" => (code == "000" ? "28" : "0") }
-        output, status = Open3.capture2e(env, File.join(shell, "zsh"), "-fc",
+        output, status = Open3.capture2e(env, "zsh", "-fc",
                                        'emulate ksh; . "$1"', "--", File.join(BIN, "uptime-check.sh"))
         assert_equal expected, status.exitstatus, output
         assert_includes output, "DOWN https://example.test/up (#{code})" unless expected.zero?

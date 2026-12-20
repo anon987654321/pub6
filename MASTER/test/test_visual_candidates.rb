@@ -66,6 +66,7 @@ class TestVisualCandidates < Minitest::Test
   end
 
   def test_document_profiles_compare_pixels_without_changing_votes
+    requires "vips"
     require "vips"
     mark = Vips::Image.black(4, 2)
     samples = [1, 3].map { |x| mark.embed(x, 2, 8, 8, extend: :white).pngsave_buffer }
@@ -82,8 +83,6 @@ class TestVisualCandidates < Minitest::Test
     assert_equal 0.0, profiles["c1"].first[:density_change_pp]
     assert_equal "blank viewport", profiles["c2"].first[:gap]
     assert reviewer.send(:ink_profile, "invalid")[:gap]
-  rescue LoadError
-    skip "libvips unavailable"
   end
 
   def test_blind_editor_maps_anonymous_pairs_without_disclosing_history

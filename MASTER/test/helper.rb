@@ -38,6 +38,16 @@ class ScriptedProvider
 end
 
 module TestHelpers
+  # A check that needs a host tool the checkout does not own skips by name.
+  # Verification accepts only the skips this declares, and prints them.
+  def requires(*names)
+    absent = Master::Capabilities.missing(names)
+    return if absent.empty?
+
+    Master::Capabilities.record_skip(absent)
+    skip "#{Master::Capabilities::SKIP_PREFIX}: #{absent.join(', ')} unavailable"
+  end
+
   def call(name, args, id: "c#{rand(1000)}") = { id: id, name: name, args: args }
   def say(text) = { text: text, calls: [] }
   def act(*calls) = { text: "", calls: calls }
@@ -92,3 +102,5 @@ module TestHelpers
     end
   end
 end
+
+Minitest.after_run { Master::Capabilities.report }

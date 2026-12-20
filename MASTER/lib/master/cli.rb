@@ -8,10 +8,12 @@ require "did_you_mean"
 require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "inspection_commands"
+require_relative "todo_commands"
 
 module Master
   class CLI
     include InspectionCommands
+    include TodoCommands
 
     HELP = <<~HELP
       usage: master [command] [paths]
@@ -25,6 +27,7 @@ module Master
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
         refinements [TREE|PATH] [--json] list refinement leads with source, proposed change, acceptance and evidence; no model, no changes
+        todo [--ready|--audit|--json|--gate NAME] list TODO rows by the environment each waits for; no model, no changes
         read PATH print one tracked UTF-8 file locally; no model, no changes
         lint scan explicitly named files, including external build outputs
         prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
@@ -163,7 +166,7 @@ module Master
       "voice-preset" => :voice_preset,
       "voice-tone" => :voice_tone,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
-      "snapshot" => :snapshot, "dilla" => :dilla
+      "snapshot" => :snapshot, "dilla" => :dilla, "todo" => :todo
     }.freeze
 
     DIRECT_COMMANDS = {

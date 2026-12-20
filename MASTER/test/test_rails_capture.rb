@@ -56,6 +56,7 @@ class TestRailsCapture < Minitest::Test
   # A page whose published screenshot repeats an earlier one is kept once and
   # names the page it repeats; a different page keeps its own screenshot.
   def test_near_identical_published_screenshots_are_kept_once
+    requires "vips"
     require "vips"
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
     File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
@@ -173,6 +174,7 @@ class TestRailsCapture < Minitest::Test
   end
 
   def image(value)
+    requires "vips"
     require "vips"
     path = File.join(@dir, "layer-#{value}-#{rand(1_000_000)}.png")
     (Vips::Image.black(8, 6, bands: 3) + value).cast(:uchar).write_to_file(path)
@@ -180,6 +182,7 @@ class TestRailsCapture < Minitest::Test
   end
 
   def test_review_plan_reuses_exact_images_but_keeps_route_state_and_near_matches
+    requires "vips"
     require "vips"
     original = image(40)
     duplicate = File.join(@dir, "duplicate.png")
@@ -207,6 +210,7 @@ class TestRailsCapture < Minitest::Test
   end
 
   def test_png_compression_preserves_pixels_and_never_increases_size
+    requires "vips"
     require "vips"
     path = File.join(@dir, "uncompressed.png")
     image = (Vips::Image.black(256, 256, bands: 3) + [30, 90, 160]).cast(:uchar)
@@ -226,6 +230,7 @@ class TestRailsCapture < Minitest::Test
   end
 
   def test_pixel_check_rejects_colour_changes
+    requires "vips"
     require "vips"
     original = (Vips::Image.black(8, 8, bands: 3) + [30, 90, 160]).cast(:uchar)
     changed = (original + [0, 0, 1]).cast(:uchar)
@@ -233,6 +238,7 @@ class TestRailsCapture < Minitest::Test
   end
 
   def test_thumbprint_keeps_colour_distinctions
+    requires "vips"
     require "vips"
     red = File.join(@dir, "red.png")
     green = File.join(@dir, "green.png")

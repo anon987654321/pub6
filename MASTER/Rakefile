@@ -27,6 +27,8 @@ task :verify do
   print output
   abort "test0: FAIL" unless status.success?
   abort "test0: INCONCLUSIVE: missing or skipped tests" unless Master::Tools.completed_tests?(output, allow_skips: false)
+  skips = Master::Tools.capability_skips(output)
+  puts "test0: PASS with #{skips} declared capability skips" if skips
   sh ruby, "MASTER/tools/boot_smoke.rb", chdir: root
 end
 

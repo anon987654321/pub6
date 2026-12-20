@@ -1,0 +1,78 @@
+# Gates for MASTER/TODO.md.
+#
+# Every open row resolves to the environment it waits for: a row may say so
+# inline ("- [ ] `android_consent_ux` — device"), its section may supply the
+# default below, or an override here names the row. `master todo --audit`
+# fails on a row that resolves to nothing, so a new section cannot land
+# ungated, and `master todo --ready` lists only the rows a development host
+# can act on now.
+vocabulary:
+  none: actionable in this checkout on any development host
+  tool: needs a local tool the checkout does not own
+  provider: needs a model provider credential or a live API
+  browser: needs a real browser run against a rendered page
+  device: needs a physical device
+  ears: needs a human listening judgement
+  credential: needs an operator-held credential or account
+  idle-host: needs an idle release host window
+  rights: needs a rights or licence decision
+  material: needs private material, media or a dataset
+  console: needs a host console or root session
+  operator: needs an operator decision or authorisation
+  product: owned by a tree backlog or product owner, not this file
+
+sections:
+  "Current MASTER priorities": none
+  "Refinement discovery (2026-12-19)": none
+  "Execution order": none
+  "/fix MASTER open decisions": operator
+  "December proposal disposition": none
+  "MASTER refinement leads disposition — 2026-12-20": none
+  "PR reconciliation, 2026-12-09": none
+  "Offline repair receipts, 2026-12-06": idle-host
+  "Scientific invention and physical embodiment": material
+  "MASTER web continuity": browser
+  "Recent /fix and product requirements": none
+  "/fix transition supervision": none
+  "GLM five-root /fix receipt, 2026-12-10": none
+  "GLM RAILS /fix receipt, 2026-12-10": none
+  "GLM TODO reconciliation receipt, 2026-12-10": none
+  "GLM dependency and browser receipt, 2026-12-10": browser
+  "GLM finish audit, 2026-12-10": none
+  "GLM Rails lane receipt, 2026-12-10": none
+  "Session handoff reconciliation, 2026-12-13": none
+  "GLM offline verification receipt, 2026-12-17": idle-host
+  "Convergence workstreams": none
+  "Partial at recovery baseline": none
+  "Evidence outstanding at recovery baseline": operator
+  "Capability gaps": tool
+  "Active Rails refinements": product
+  "Product horizon (aspirational; reconcile overlapping or already implemented slices)": product
+  "Operator-dependent acceptance": operator
+  MASTER: operator
+  RAILS: product
+  OPENBSD: product
+  STUDIO: product
+  BIZ: product
+  "UX acceptance": browser
+  input: browser
+  terminal: browser
+  diagnostics: browser
+  command_help: none
+  browser_recovery: browser
+  visual_accessibility: browser
+  "Historical reconciliation and release": operator
+  "Micro and nano refinement campaign — 2026-12-19": none
+
+# Rows whose own text names an environment the section default does not.
+# Keep this list short: prefer the inline gate or a better section default.
+overrides:
+  deploy-and-verify-vm23-when-authorized: operator
+  secure-credentials-and-establish-supported: credential
+  complete-authorized-rails-features-and: operator
+  complete-the-december-9-cosmetic-review-300: operator
+  browser_proof: browser
+  conversation_quality_replay: provider
+  "MN-050": provider
+  "MN-092": ears
+  "MN-096": device

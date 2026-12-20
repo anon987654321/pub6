@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+# MASTER/TODO.md is a ledger: every open row resolves to the environment it
+# waits for, and only the ungated rows are work a development host can start.
+class TestTodo < Minitest::Test
+  GATES = <<~YAML
+    vocabulary:
+      none: actionable here
+      device: needs a device
+      ears: needs listening
+      operator: needs a decision
+    sections:
+      Work: none
+    overrides:
+      named_row: operator
+  YAML
+
+  TODO = <<~MD
+    # Ledger
+
+    ## Work
+
+    - [ ] Keep the detectors green.
+    - [ ] `named_row` — device
+    - [x] MN-001 — Done thing.
+
+    ### Narrow
+
+    - [ ] `narrow_row` — ears
+
+    ```
+    - [ ] fenced rows are examples, not work
+    ```
+  MD
+
+  def setup
+    @dir = Dir.mktmpdir("master-todo-")
+    @todo = File.join(@dir, "TODO.md")
+    @gates = File.join(@dir, "todo_gates.yml")
+    File.write(@todo, TODO)
+    File.write(@gates, GATES)
+  end
+
+  def teardown = FileUtils.rm_r(@dir)
+
+  def ledger(todo: TODO, gates: GATES)
+    File.write(@todo, todo)
+    File.write(@gates, gates)
+    Master::Todo.new(todo_path: @todo, gates_path: @gates)
+  end
+
+  def test_rows_carry_a_stable_id_and_skip_fenced_examples
+    rows = ledger.rows
+    assert_equal %w[keep-the-detectors-green named_row MN-001 narrow_row], rows.map(&:id)
+    assert_equal [5, 6, 7, 11], rows.map(&:line)
+  end
+
+  def test_an_override_wins_over_an_inline_gate_and_a_section_supplies_the_rest
+    rows = ledger.rows.to_h { |row| [row.id, row] }
+    assert_equal %w[operator override], [rows.fetch("named_row").gate, rows.fetch("named_row").origin]
+    assert_equal %w[none section], [rows.fetch("keep-the-detectors-green").gate, rows.fetch("keep-the-detectors-green").origin]
+    assert_equal %w[ears declared], [rows.fetch("narrow_row").gate, rows.fetch("narrow_row").origin]
+  end
+
+  def test_ready_lists_only_open_rows_this_host_can_act_on
+    assert_equal %w[keep-the-detectors-green], ledger.ready.map(&:id)
+    assert_equal %w[narrow_row], ledger.gate("ears").map(&:id)
+    assert_equal({ open: 1, done: 1 }, ledger.summary.fetch("none"))
+  end
+
+  def test_audit_passes_when_every_open_row_resolves
+    assert_empty ledger.audit
+  end
+
+  def test_audit_names_an_ungated_row
+    broken = "#{TODO}\n## Unmapped\n\n- [ ] Nothing claims this section.\n"
+    problems = ledger(todo: broken).audit
+    assert_equal 1, problems.size
+    assert_match(/open row has no gate: nothing-claims-this-section/, problems.first)
+  end
+
+  def test_audit_names_an_unknown_inline_gate_and_a_stale_override
+    broken = TODO.sub("— ears", "— wibble")
+    problems = ledger(todo: broken, gates: GATES.sub("named_row: operator", "gone_row: operator")).audit
+    assert_includes problems, "line 11: unknown gate \"wibble\" on narrow_row"
+    assert_includes problems, "override names a row that no longer exists: gone_row"
+  end
+
+  def test_audit_names_an_unknown_gate_in_the_map
+    problems = ledger(gates: GATES.sub("Work: none", "Work: moonlight")).audit
+    assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
+  end
+
+  def test_the_command_reports_ready_rows_and_passes_the_audit
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --audit]) }
+    assert_equal 0, status
+    assert_includes err, "PASS 3 open rows all resolve to a gate"
+
+    io.truncate(0)
+    io.rewind
+    _, err = capture_io { status = cli.dispatch(%w[todo --ready]) }
+    assert_equal 0, status
+    assert_includes io.string, "keep-the-detectors-green (line 5)"
+    assert_includes err, "PASS 1 row ready on this host"
+    refute_includes io.string, "named_row"
+
+    io.truncate(0)
+    io.rewind
+    _, err = capture_io { status = cli.dispatch(%w[todo --gate moonlight]) }
+    assert_equal 3, status
+    assert_includes err, "unknown gate: moonlight"
+  end
+end
