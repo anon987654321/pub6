@@ -595,6 +595,10 @@ module Master
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
       gap = MissionChain.unsupported_claim(state)
       @io.puts "repair0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
+      point = MissionChain.resume_point(state)
+      if point
+        @io.puts "repair0: resumed from #{plain_terminal(point[:from])} after #{plain_terminal(point[:action])}"
+      end
     rescue RepairJournal::Error, KeyError => e
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
     end

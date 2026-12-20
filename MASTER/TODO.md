@@ -123,6 +123,20 @@ What remains open, deliberately: rows 966, 968, 969, 971, 972 and 973 need an ex
 
 Evidence: `rake verify` PASS — 1468 runs, 16533 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 7 runs; `test_repair_journal` 52 runs including the forked crash; `check MASTER` PASS 0 findings.
 
+### Resume says where it picked up, 2026-12-19
+
+Resume already continued the pass budget and reused the admitted scope, but it did so silently: the operator saw a mission restart and had to read `mission.json` to learn what it had abandoned. Two lines now say it at the moment it happens and afterwards.
+
+```
+repair0: resuming from admitted after transition_missing
+```
+
+The journal logs that when it opens the lease for a resume, and `status` prints `resumed from <phase> after <action>` for any mission whose history shows an interruption it has since moved past. `MissionChain.resume_point` derives both from `phase_history` and `interruption_reason`; it returns nil for a mission that is still interrupted, so an unfinished run is never described as resumed.
+
+What this does not do: replay the completed phases. Admission is reused, pass numbering continues, and preimages are reconciled — but the baseline scan runs again, because the findings it produces are the repair's input and no durable copy of them exists. Storing findings would be the next step, and it needs a schema field rather than an inference.
+
+Evidence: `rake verify` PASS — 1474 runs, 16552 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 10 runs; `test_repair_journal` 52 runs, including the forked crash asserting the log line and `resume_point`; `check MASTER` PASS 0 findings.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.
@@ -1017,7 +1031,7 @@ directories and native files only. Facts that still govern current work:
 - [ ] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
 - [x] Parse flagged `/fix` targets consistently in process status, mission routing and lifecycle receipts.
 - [ ] Supervise blocking phases outside the repair process; on missed liveness, capture bounded diagnostics, terminate the process group, roll back and release the lease.
-- [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run.
+- [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run (the journal logs `resuming from <phase> after <action>`, status shows it, and pass numbering already continues; completed phases are still re-scanned rather than replayed from stored findings)
 - [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
 - [ ] Verify an end-to-end stalled preflight: the supervisor emits `transition_missing`, terminalizes the receipt, releases the mission lease and permits a clean resume.
 

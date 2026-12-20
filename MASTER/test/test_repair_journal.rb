@@ -196,13 +196,17 @@ class TestRepairJournal < Minitest::Test
     refute Master::RepairJournal.lease_held?(base: base), "a dead writer must not keep the lease"
     assert_equal ["admitted→baseline"], Master::MissionChain.missing(crashed)
 
-    journal.run([], resume_only: true) do |mission, _ledger|
-      assert_equal "transition_missing", mission.state.fetch("interruption_reason")
-      done
+    _out, err = capture_io do
+      journal.run([], resume_only: true) do |mission, _ledger|
+        assert_equal "transition_missing", mission.state.fetch("interruption_reason")
+        done
+      end
     end
+    assert_match(/resuming from admitted after transition_missing/, err)
 
     resumed = Master::RepairJournal.current(base: base)
     assert_equal "finished", resumed.fetch("phase")
+    assert_equal({ from: "admitted", action: "transition_missing" }, Master::MissionChain.resume_point(resumed))
     assert(resumed.fetch("phase_history").any? { |row| row["from"] == "admitted" && row["to"] == "interrupted" },
            "the missing transition must be recorded before reconciliation")
   end

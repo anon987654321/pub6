@@ -35,6 +35,21 @@ module Master
       gaps.empty? ? nil : gaps.join(", ")
     end
 
+    # Where a resumed mission picked up: the phase its last interruption
+    # abandoned, and the recovery action that named the break. Nil until the
+    # mission has actually moved past that interruption.
+    def self.resume_point(state)
+      history = state["phase_history"]
+      return nil unless history.is_a?(Array)
+
+      index = history.rindex { |row| row.is_a?(Hash) && row["to"] == "interrupted" }
+      return nil unless index
+      return nil unless history[(index + 1)..].to_a.any? { |row| row.is_a?(Hash) && row["to"] == "resuming" }
+
+      action = state["interruption_reason"].to_s
+      { from: history[index]["from"], action: action.empty? ? "interrupted" : action }
+    end
+
     def self.visited(state)
       history = state["phase_history"]
       return [] unless history.is_a?(Array)

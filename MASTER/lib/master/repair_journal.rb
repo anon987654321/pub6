@@ -450,7 +450,10 @@ module Master
       # attempting reconciliation; never infer completion from a dead process.
       interrupt_phase("transition_missing") unless @state.fetch("phase") == "interrupted"
       policy = free_only || @state["free_only"] ? { free_only: true } : {}
+      abandoned = @state.fetch("interrupted_phase")
+      action = @state.fetch("interruption_reason")
       checkpoint("resuming", status: nil, reason: nil, **policy)
+      Log.out("repair", "resuming from #{abandoned} after #{action}")
     end
 
     def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)
