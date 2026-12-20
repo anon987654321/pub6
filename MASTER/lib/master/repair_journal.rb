@@ -353,6 +353,7 @@ module Master
         # Append first: a crash before the checkpoint leaves an unfinished mission.
         # A result receipt records the runtime's verdict, not a new verification.
         receipt = ledger.record(tool: "mission_result", target: File.basename(@dir), ok: result.status == "PASS",
+                                status: result.status,
                                 output: JSON.generate(status: result.status, reason: result.reason, cause: result.cause,
                                                       head: @state.fetch("head"), constitution: @state["constitution_digest"],
                                                       scope: scope || args))

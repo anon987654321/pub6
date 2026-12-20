@@ -458,25 +458,25 @@ module Master
       raise ArgumentError, "invalid constitution: #{error.message}"
     end
 
-    # master dmesg — every receipt as one plain event line:
-    # <at> <unit> <verb> <target> <result>. No colour, no columns, no decoration.
+    # master dmesg — every receipt as one plain event line from the existing
+    # journal. --follow tails appends; --failed, --mission, --json and --last
+    # bound the view. Nothing here writes a second log.
     def dmesg(args)
       return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
-      return Result.new(status: "REFUSED", reason: "usage: master dmesg", reply: "") unless args.empty?
 
-      require_relative "receipts"
-      ledger = Ledger.new(dir: state_dir, read_only: true)
-      ledger.receipts.each { |receipt| @io.puts(receipt_event(receipt)) }
-      Result.new(status: "PASS", reason: "#{ledger.receipts.size} events", reply: "")
+      require_relative "dmesg"
+      report = Dmesg.new(base: state_dir, io: @io, input: @input, env: @env).run(args)
+      warnings = report.fetch(:warnings)
+      if warnings.any?
+        Result.new(status: "INCONCLUSIVE",
+                   reason: "#{report.fetch(:count)} events; #{warnings.join('; ')}", reply: "")
+      else
+        Result.new(status: "PASS", reason: "#{report.fetch(:count)} events", reply: "")
+      end
+    rescue Dmesg::Error => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue ArgumentError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
-    end
-
-    def receipt_event(receipt)
-      result = receipt.ok ? "ok" : "fail"
-      result += " exit=#{receipt.exit}" unless receipt.exit.nil?
-      result += " #{receipt.verification}" if receipt.verification
-      "#{receipt.at} #{receipt.id} #{receipt.tool} #{receipt.target || '-'} #{result}"
     end
 
     # master render --toolkit — one deterministic line for the whole visual

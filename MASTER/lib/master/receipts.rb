@@ -143,6 +143,7 @@ module Master
     def initialize(dir: nil, resume: false, read_only: false)
       @receipts = []
       @read_only = read_only
+      @mutex = Mutex.new
       @path = dir && File.join(File.expand_path(dir), "receipts.jsonl")
       if @path
         FileUtils.mkdir_p(File.dirname(@path), mode: 0o700) unless read_only
@@ -161,40 +162,64 @@ module Master
     def record(**fields)
       raise ArgumentError, "receipt journal is read-only" if @read_only
 
-      # Defer a Ruby interrupt across the durable append and in-memory ID update.
-      Thread.handle_interrupt(Interrupt => :never) do
-        receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
-        ReceiptSchema.validate!("receipt", receipt.to_h)
-        persist(receipt) if @path
-        @receipts << receipt
+      # Serialize both in-memory collection changes and the durable append.
+      # The process lock makes the ID read and append one transaction, so two
+      # workers cannot allocate the same rN.
+      @mutex.synchronize do
+        Thread.handle_interrupt(Interrupt => :never) do
+          receipt = @path ? append_receipt(**fields) : memory_receipt(**fields)
+          @receipts << receipt unless receipt.equal?(@receipts.last)
+          receipt
+        end
+      end
+    end
+
+    def memory_receipt(**fields)
+      build_receipt("r#{@receipts.size + 1}", **fields)
+    end
+
+    def append_receipt(**fields)
+      with_private_file(File::RDWR | File::CREAT) do |file|
+        file.flock(File::LOCK_EX)
+        existing = parse_receipts(file)
+        receipt = build_receipt("r#{existing.size + 1}", **fields)
+        file.seek(0, IO::SEEK_END)
+        file.puts(JSON.generate(receipt.to_h))
+        file.flush
+        file.fsync if @durable
+        @receipts = existing
         receipt
       end
     end
 
-    def persist(receipt)
-      with_private_file(File::WRONLY | File::APPEND | File::CREAT) do |file|
-        file.flock(File::LOCK_EX)
-        file.puts(JSON.generate(receipt.to_h))
-        file.flush
-        file.fsync if @durable
-      end
+    def build_receipt(id, **fields)
+      receipt = Receipt.new(id: id, at: Time.now.utc.iso8601, **fields)
+      ReceiptSchema.validate!("receipt", receipt.to_h)
+      receipt
     end
 
     def load_receipts
       with_private_file(File::RDONLY) do |file|
         file.flock(File::LOCK_SH)
-        file.each_line do |line|
-          raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
-
-          fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
-          receipt = Receipt.new(**fields)
-          raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{@receipts.size + 1}"
-
-          @receipts << receipt
-        end
+        @receipts = parse_receipts(file)
       end
     rescue JSON::ParserError
       raise ArgumentError, "invalid repair receipt journal"
+    end
+
+    def parse_receipts(file)
+      file.rewind
+      receipts = []
+      file.each_line do |line|
+        raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
+
+        fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
+        receipt = Receipt.new(**fields)
+        raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{receipts.size + 1}"
+
+        receipts << receipt
+      end
+      receipts
     end
 
     # Validate the opened inode before reading or writing any evidence.
@@ -319,6 +344,7 @@ module Master
           verification: r.verification,
           subject: r.subject,
           intent: r.intent,
+          status: r.status,
         }.compact
       end
     end
