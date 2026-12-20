@@ -142,7 +142,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-285 — Playback during preset changes.
 - [ ] MN-286 — Playhead alignment.
 - [ ] MN-287 — Restrained active-step colour.
-- [ ] MN-288 — Reversible randomisation.
+- [x] MN-288 — Reversible randomisation. [1093fe5](https://github.com/anon987654321/pub6/commit/1093fe51f9c527ff8353ff7a452cbf8b9b6ee4b8) passed two Chromium 156 runs of 24 FX and 24 pattern changes each. Every change altered the session. Undo restored the original serialized fields and redo restored the changed fields across all 96 cycles. Playback was stopped.
 - [ ] MN-289 — Parameter-change clicks.
 - [ ] MN-290 — Mobile ergonomics.
 
