@@ -113,6 +113,21 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 021: Review underscore-prefixed directories; 022: Remove needless filename prefixes; 023: Remove needless filename suffixes; 024: Review old/new/final names; 025: Review single-child hierarchies.
 026: Review repeated parent names; 027: Match executable modes to entrypoints; 028: Remove accidental source executable modes; 029: Verify symlinks and their names; 030: Prefer existing natural owners.
 
+Structure sweep, 2026-12-20, covering the items the second pass left open:
+016, 017 and 018 are clean — no `*.bak`, `*~`, `*.orig`, `*.rej`, swap file,
+`.DS_Store`, `Thumbs.db`, `.idea`, `.vscode` or `.iml` is tracked, and the
+working tree holds no stray untracked file. 007: every tracked placeholder is
+a Rails `.keep` in a directory Rails must find at boot; none is unnecessary.
+027 and 028: executable bits sit only on entrypoints — `.githooks/*`, the
+OpenBSD `rc.d` scripts and `daily.local`, and shell or Ruby scripts under
+`bin/`. 029: two symlinks are tracked and both resolve inside their own
+directory. 020 and 024: no tracked path differs only by case, and the
+`_copy_test.rb` and `screenshot_*_new.png` names are feature and route names,
+not `old`/`new`/`final` residue. 006 and 009 to 014 stay with the earlier
+receipts above: the ignore review, the retired `RAILS/.pub5`, the screenshot
+move to `RAILS/test/screenshots/` and the projection identities are already
+recorded there.
+
 Mechanical form sweep, 2026-12-20, at the revision carrying this paragraph:
 items 031 to 038 measured over every tracked text file. Trailing whitespace
 remained in four files. The two vendored OFL licence texts keep their bytes.
@@ -131,7 +146,11 @@ Ruby files without `frozen_string_literal` are the Rails-generated
 `db/schema.rb` files and the two 2026-12-19 migrations. Evidence:
 `check MASTER` PASS 0 findings over 252 files, `check STUDIO` PASS over 253,
 `check BIZ` PASS over 12; `dilla.html` parses to 479 nodes under Nokogiri.
-Not closed here: items 034 to 050 beyond these measurements, and 001 to 030.
+Items 034 to 039 follow from the same measurements: indentation and tab
+alignment are clean outside the embedded worker, 036 to 038 have no
+occurrence, and the only Ruby files without a frozen-string declaration are
+Rails-generated. Items 040 to 050 are formatting decisions left open, and the
+structure receipts above cover 001 to 030.
 
 **Mechanical form.**
 031: Remove insignificant trailing whitespace; 032: Normalize final newlines; 033: Remove excess blank lines; 034: Use language-native indentation; 035: Remove manual tab alignment.
