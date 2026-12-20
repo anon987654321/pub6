@@ -321,16 +321,19 @@ class TestConstitution < Minitest::Test
     assert_includes error.message, "unknown corpus parent: NOT_A_LAW"
   end
 
-  def test_main_publication_authority_allows_eight_verified_families_on_all_tiers
+  def test_main_publication_authority_allows_eight_families_and_kilo_route_on_all_tiers
     statement = Master::Constitution.load.data.fetch("absolute").fetch("MAIN_PUBLICATION_AUTHORITY").fetch("statement")
     assert_includes statement, "Work in the existing checkout and publish to main only."
     assert_includes statement, "Do not create feature branches"
-    assert_includes statement, "eight model families only"
+    assert_includes statement, "eight model families and the explicit gateway route"
+    assert_includes statement, "The exact Kilo gateway route kilo-auto/free is also authorized to publish"
+    assert_includes statement, "when its route identity is authenticated"
+    assert_includes statement, "does not authorize other Kilo routes"
     assert_includes statement, "GPT (OpenAI), Claude (Anthropic), Grok (xAI), GLM (Zhipu),"
     assert_includes statement, "Nemotron (NVIDIA), DeepSeek, Kimi (Moonshot) and Qwen (Alibaba)."
     assert_includes statement, "All eight may publish on free or paid tiers"
     refute_includes statement, "non-free"
-    assert_includes statement, "Every unlisted or unidentified family must stop and report"
+    assert_includes statement, "Every other unlisted or unidentified family must stop and report"
     assert_includes statement, "Verify every model's identity"
     assert_includes statement, "trusted runtime or authenticated integration metadata"
     assert_includes statement, "No force pushes."
