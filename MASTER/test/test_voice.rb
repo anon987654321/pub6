@@ -5,6 +5,41 @@ require_relative "helper"
 class TestVoice < Minitest::Test
   include TestHelpers
 
+  def test_replacement_waits_for_a_slow_player_and_stop_is_repeatable
+    Dir.mktmpdir do |dir|
+      marker = File.join(dir, "stopped")
+      child = 'trap("TERM") { sleep 0.04; File.write(ARGV.first, "done"); exit! }; puts "ready"; STDOUT.flush; sleep 5'
+      started = []
+      spawn_player = lambda do |_argv|
+        started << File.exist?(marker)
+        IO.pipe do |reader, writer|
+          pid = Process.spawn(RbConfig.ruby, "-e", child, marker, out: writer, pgroup: true)
+          writer.close
+          assert_equal "ready\n", reader.gets
+          pid
+        end
+      end
+      voice = Master::Voice.new("say", spawner: spawn_player)
+      voice.speak("First.")
+      voice.speak("Second.")
+      assert_equal [false, true], started
+      File.unlink(marker)
+      voice.stop
+      voice.stop
+      assert_equal "done", File.read(marker)
+    ensure
+      voice&.stop
+    end
+  end
+
+  def test_council_voices_are_distinct_and_stable_across_engines
+    { "say" => %w[A B], "espeak" => [] }.each do |engine, voices|
+      names = [0, 1, 0].map { |i| Master::Voice.council_argv(engine, "Hello", {}, i, voices).fetch(2) }
+      refute_equal names.first, names[1]
+      assert_equal names.first, names.last
+    end
+  end
+
   def with_engine(name)
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, name), "#!/bin/sh\n")

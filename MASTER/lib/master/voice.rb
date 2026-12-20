@@ -175,7 +175,7 @@ module Master
       @language = language == "nb" ? "nb" : "en"
       @native_voice = native_voice
       @spawner = spawner
-      @pid = nil
+      @playback = Mutex.new
     end
 
     # Each reply is spoken in its own language: Norwegian by Pernille,
@@ -185,25 +185,38 @@ module Master
       words = self.class.spoken(text, language: language)
       return if words.empty?
 
-      stop
       if words.bytesize > MAX_SPEECH_BYTES
         Log.out("voice", "INCONCLUSIVE: speech exceeds #{MAX_SPEECH_BYTES} bytes; transcript preserved")
         return
       end
-      @pid = @spawner.call(speech_argv(words, language))
-      Process.detach(@pid) if @pid.is_a?(Integer)
+      @playback.synchronize do
+        next unless stop_player
+
+        pid = @spawner.call(speech_argv(words, language))
+        @player = Process.detach(pid) if pid.is_a?(Integer)
+      end
     end
 
     def stop
-      return unless @pid.is_a?(Integer)
-
-      Process.kill("TERM", -@pid)
-    rescue Errno::ESRCH
-      # The process has already finished speaking.
-      nil
-    ensure
-      @pid = nil
+      @playback.synchronize { stop_player }
     end
+
+    def stop_player
+      return true unless @player&.alive?
+
+      # A slow player must exit before the next utterance starts.
+      Process.kill("TERM", -@player.pid)
+      return true if @player.join(0.25)
+
+      Process.kill("KILL", -@player.pid)
+      return true if @player.join(1)
+
+      Log.out("voice", "INCONCLUSIVE: previous player still running")
+      false
+    rescue Errno::ESRCH
+      !@player.join(1).nil?
+    end
+    private :stop_player
 
     # Prose may open with a dash; -- keeps it from being read as an option.
     def speech_argv(words, language = @language)
