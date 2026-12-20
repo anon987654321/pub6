@@ -7,6 +7,7 @@ drift into the lie the tree elsewhere refuses to tell.
 | question | answer |
 | --- | --- |
 | What owns what | `MASTER/` governance, CLI and tools; `RAILS/` the four Rails apps (`brgen`, `amber`, `bsdports`, `master`) plus the shared engine `__shared`; `OPENBSD/` host contracts; `STUDIO/` media tools (dilla, postpro, repligen, selfie); `BIZ/` the business documents |
+| Where the backlog lives | `MASTER/TODO.md` (19-step execution order); scoped TODOs at `RAILS/TODO.md`, `STUDIO/TODO.md`, `BIZ/TODO.md`, `OPENBSD/TODO.md` |
 | Which suite runs which layer | `ruby RAILS/test/run_all.rb` — the contract suite (one process per file, cheap, runs on push). `RAILS/test/run_apps.rb` — the four app suites with the red ledger (slow, session granularity). Per app: `bin/ci` from its directory |
 | Where session receipts and critique ledgers go | `RAILS/COUNCIL_LOGS/`, one row per landing in its `INDEX.md` |
 | Where the red ledgers live | `RAILS/test/known_failures.yml` (contract files), `RAILS/test/known_app_failures.yml` (app-suite red files) |
