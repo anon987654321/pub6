@@ -52,6 +52,9 @@ module Master
     CONFIDENCE_RANK = { "high" => 2, "medium" => 1, "low" => 0 }.freeze
     MAX_LEADS = 300
     CSS_DECLARATION = /(?<selector>[^{}]{0,300})\{(?<body>[^}]*)\}/m
+    CSS_COMMENT = %r{/\*.*?\*/}m
+    RESERVED_RECEIPT = /reserved:\s*container\b/
+    RESERVED_IMAGE = /<(\w+)[^>]*\bclass="([^"]*)"[^>]*>((?:\s|<%[^>]*%>)*)<img\b/m
     DECLARATION = /(?<property>[a-z-]+)\s*:\s*(?<value>[^;]+);/i
 
     class << self
@@ -233,6 +236,7 @@ module Master
     def missing_dimension_leads(path, text, document)
       document.css("img").filter_map do |image|
         next if image.attribute("width") || image.attribute("height")
+        next if reserved_container?(text, image)
 
         candidate(
           dimension: :performance, path: path, line: line_for(text, image),
@@ -243,6 +247,40 @@ module Master
           evidence: "Attribute absence only; rendered layout and cumulative shift not measured.",
           confidence: "medium", mechanism: "nokogiri performance"
         )
+      end
+    end
+
+    # An image inside a container that reserves its box cannot shift layout,
+    # and a receipt above the image records that. Honour the receipt only when
+    # a stylesheet in this tree declares the reservation for the container's
+    # own class, so a stale receipt still reports the lead.
+    # The parsed document has its ERB comments scrubbed away, so the receipt is
+    # read from the source: a container element, then receipts and control tags,
+    # then the image. Only that container's own class is asked for a
+    # reservation, and a class without one still reports the lead.
+    def reserved_container?(text, image)
+      classes = image.parent ? image.parent["class"].to_s.split : []
+      return false if classes.empty?
+
+      (classes & reserved_containers(text)).any? { |name| reservation_declared?(name) }
+    end
+
+    def reserved_containers(text)
+      text.scan(RESERVED_IMAGE).filter_map do |_tag, classes, gap|
+        classes if RESERVED_RECEIPT.match?(gap)
+      end.flat_map(&:split).uniq
+    end
+
+    def reservation_declared?(class_name)
+      stylesheet_declarations.any? do |selector, body|
+        selector.include?(".#{class_name}") && body.match?(/aspect-ratio\s*:/)
+      end
+    end
+
+    def stylesheet_declarations
+      @stylesheet_declarations ||= @files.select { |path| path.match?(/\.(?:css|scss|sass)\z/) }.flat_map do |path|
+        text = read_text(path).to_s.gsub(CSS_COMMENT, " ")
+        text.scan(CSS_DECLARATION).map { |selector, body| [selector.to_s, body.to_s] }
       end
     end
 
@@ -287,7 +325,7 @@ module Master
         candidate(
           dimension: :usability, path: path, line: line.zero? ? 1 : line,
           kind: "focus_outline_removed",
-          source: "outline removed near #{selector.strip.split("\n").first.strip[0, 80]}",
+          source: "outline removed near #{css_selector_text(selector)}",
           proposed: "Replace the removed outline with a visible focus indicator that preserves contrast and does not rely on colour alone.",
           acceptance: "Keyboard-only review shows a clear focus ring on every interactive state at 320, 768 and 1280 widths; contrast is measurable.",
           evidence: "Selector and declaration only; focus states and rendering not observed.",
@@ -310,7 +348,7 @@ module Master
           leads << candidate(
             dimension: :usability, path: path, line: line_for_declaration(text, property, value),
             kind: "text_below_12px",
-            source: "#{property}: #{value.strip} in #{selector.strip.split("\n").first.strip[0, 80]}",
+            source: "#{property}: #{value.strip} in #{css_selector_text(selector)}",
             proposed: "Raise the size to at least 12 px, or justify a smaller size only for non-text metadata with a rendered readability check.",
             acceptance: "Rendered text is legible at 320 px and in the actual language/weight; no overlap or clipping.",
             evidence: "Declared value only; rendering and actual root font size not observed.",
@@ -336,7 +374,7 @@ module Master
           leads << candidate(
             dimension: :usability, path: path, line: line_for_declaration(text, property, value),
             kind: "tight_body_leading",
-            source: "line-height: #{value.strip} in running-text selector #{selector.strip.split("\n").first.strip[0, 80]}",
+            source: "line-height: #{value.strip} in running-text selector #{css_selector_text(selector)}",
             proposed: "Use a 1.4–1.6 leading for running text, retaining single leading for labels, buttons and headings.",
             acceptance: "Line boxes and paragraph rhythm are measured at 320/768/1280; no overlapping lines or excessive gaps; Norwegian and English wraps are checked.",
             evidence: "Declaration and selector only; actual line boxes and wrap points not observed.",
@@ -424,10 +462,25 @@ module Master
       !text.strip.empty?
     end
 
+    # The captured selector carries any comment sitting between the previous
+    # rule and this one, and a group speaks through its last compound. Judge
+    # that subject, so a heading, label or control keeps single leading.
     def running_text_selector?(selector)
-      plain = selector.downcase
-      return true if plain.match?(/\b(?:body|p|li|dd|dt|blockquote|span|a|div)\b/)
-      plain.match?(/(?:text|prose|paragraph|copy|body|content|lead)/)
+      selector.to_s.gsub(CSS_COMMENT, " ").split(",").any? do |part|
+        running_text_subject?(part.split(/[\s>+~]+/).reject(&:empty?).last.to_s.downcase)
+      end
+    end
+
+    def running_text_subject?(subject)
+      return false if subject.match?(/\A(?:h[1-6]|button|label|input|select|textarea|legend|summary)\b/)
+      return false if subject.match?(/(?:^|[-_])(?:title|heading|display|btn|button|label|tab|chip|badge|trigger)\z/)
+      return true if subject.match?(/\b(?:body|p|li|dd|dt|blockquote|span|a|div)\b/)
+
+      subject.match?(/(?:text|prose|paragraph|copy|body|content|lead)/)
+    end
+
+    def css_selector_text(selector)
+      selector.to_s.gsub(CSS_COMMENT, " ").lines.map(&:strip).reject(&:empty?).last.to_s[0, 80]
     end
 
     def parse_px(value)

@@ -86,6 +86,46 @@ class TestRefinements < Minitest::Test
     assert_equal first.map(&:id), first.map(&:id).uniq
   end
 
+  def test_leading_is_judged_on_the_subject_not_on_comment_prose
+    write("style.scss", <<~CSS)
+      /* 28px rather than a full tap target: a 44px button would cover the photo. */
+      .preview .thumb_move,
+      .preview .thumb_rm {
+        line-height: 1;
+      }
+      body.hero .hero_copy h2 {
+        line-height: 1;
+      }
+      main#main-content .splash_title {
+        line-height: 1;
+      }
+      .card p {
+        line-height: 1.1;
+      }
+    CSS
+
+    leads = Master::Refinements.discover(root: @root).select { |lead| lead.kind == "tight_body_leading" }
+    assert_equal 1, leads.size
+    assert_includes leads.first.source, ".card p"
+  end
+
+  def test_reserved_container_receipt_is_honoured_only_with_a_stylesheet_reservation
+    write("style.scss", <<~CSS)
+      .reserved { aspect-ratio: 1 / 1; }
+      .bare { display: grid; }
+    CSS
+    write("reserved.html.erb", %(<div class="reserved">\n  <%# reserved: container %>\n  <img src="a.png">\n</div>\n))
+    write("bare.html.erb", %(<div class="bare">\n  <%# reserved: container %>\n  <img src="b.png">\n</div>\n))
+    write("plain.html.erb", %(<div class="reserved">\n  <img src="c.png">\n</div>\n))
+
+    paths = Master::Refinements.discover(root: @root)
+                                     .select { |lead| lead.kind == "image_missing_dimensions" }
+                                     .map(&:path)
+    refute_includes paths, "reserved.html.erb"
+    assert_includes paths, "bare.html.erb"
+    assert_includes paths, "plain.html.erb"
+  end
+
   def test_erb_controls_are_not_static_accessibility_leads
     write("index.html.erb", %(<html><body><button aria-label="<%= t("go") %>"><%= icon(:play) %></button><a href="x"><%= t("next") %></a></body></html>))
 
