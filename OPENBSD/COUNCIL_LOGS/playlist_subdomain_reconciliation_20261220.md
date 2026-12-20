@@ -37,7 +37,8 @@ For each of the ten apexes, in the OpenBSD mirror only:
 3. **acme-client.conf** — add `"playlist.<apex>"` to the domain's alternative
    names list next to `"radio.<apex>"`.
 
-`radio` records and rules are preserved. No live deploy, registrar mutation,
+`radio` records and rules are preserved. SOA serials on the ten zones bumped
+from `2026121002` to `2026122001`. No live deploy, registrar mutation,
 or key rotation was performed.
 
 ## What this does *not* claim
