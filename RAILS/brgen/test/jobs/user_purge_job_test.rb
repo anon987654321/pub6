@@ -416,6 +416,45 @@ class UserPurgeJobTest < ActiveJob::TestCase
     end
   end
 
+  # A last owner cannot leave a community (CommunityMembership#last_owner_cannot_leave).
+  # Erasure must not read that abort as a completed destroy and then anonymise the
+  # account over the surviving membership and everything after it in the list.
+  test "a destroy callback that aborts keeps the account due" do
+    ActsAsTenant.with_tenant(@city) do
+      community = Community.create!(name: "Purge owners #{SecureRandom.hex(3)}", user: @user, city: @city)
+      membership = CommunityMembership.create!(user: @user, community: community, role: "owner")
+      @user.update_columns(deleted_at: Time.current, deletion_scheduled_at: 1.day.ago)
+
+      assert_raises(ActiveRecord::RecordNotDestroyed) { UserPurgeJob.perform_now }
+
+      assert CommunityMembership.exists?(membership.id), "the aborted row survived and was never retried"
+      @user.reload
+      assert_equal "erase-me@brgen.no", @user.email_address, "a failed erasure must not anonymise the account"
+      assert_equal 1.day.ago.to_date, @user.deletion_scheduled_at.to_date,
+                   "a failed erasure must remain eligible for the next purge run"
+    end
+  end
+
+  # The sender's message metadata sits in several tables. A missing one used to
+  # skip that table and still clear the marker; the DESTROY list already fails
+  # closed for the same condition.
+  test "a missing message-metadata table keeps the account due" do
+    ActsAsTenant.with_tenant(@city) do
+      conversation = Conversation.create!(conversation_type: "direct")
+      Message.create!(conversation: conversation, sender: @user, content: "private", message_type: "text")
+      @user.update_columns(deleted_at: Time.current, deletion_scheduled_at: 1.day.ago)
+
+      metadata = UserPurgeJob::MESSAGE_METADATA + [ [ "AbsentMessageMetadata", nil, :message_id ] ]
+      job = UserPurgeJob.new
+
+      job.stub(:message_metadata, metadata) do
+        assert_raises(RuntimeError) { job.send(:erase!, @user) }
+      end
+      assert_equal 1.day.ago.to_date, @user.reload.deletion_scheduled_at.to_date,
+                   "a missing metadata table must remain eligible for the next purge run"
+    end
+  end
+
   test "erasure runs as one database transaction" do
     ActsAsTenant.with_tenant(@city) do
       transactional = false

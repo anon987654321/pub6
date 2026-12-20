@@ -149,7 +149,9 @@ class UserPurgeJob < ApplicationJob
         # Destroy callbacks read the record a row points at (a reaction's
         # target), which strict loading refuses.
         owned = model.strict_loading(false).where(row[:key] => user.id)
-        owned.find_each(&:destroy)
+        # A callback that aborts must stop the erasure, not silently skip the
+        # row and let the marker clear over data that survived.
+        owned.find_each(&:destroy!)
       end
 
       erase_authored_messages(user)
@@ -185,9 +187,11 @@ class UserPurgeJob < ApplicationJob
     message_ids = ::Message.where(sender_id: user.id).select(:id)
     return unless message_ids.exists?
 
-    MESSAGE_METADATA.each do |name, type_column, id_column|
+    message_metadata.each do |name, type_column, id_column|
+      # The DESTROY loop raises on a missing table so the marker survives; this
+      # pass owes the same failure semantics for the sender's private messages.
       model = name.safe_constantize
-      next unless model&.table_exists?
+      raise "erasure dependency unavailable: #{name}" unless model&.table_exists?
 
       rows = model.strict_loading(false).where(id_column => message_ids)
       rows = rows.where(type_column => "Message") if type_column
@@ -206,6 +210,8 @@ class UserPurgeJob < ApplicationJob
       end
     end
   end
+
+  def message_metadata = MESSAGE_METADATA
 
   # The profile photo hangs on the users row, which is kept, so no destroy
   # reaches it.
@@ -246,7 +252,7 @@ class UserPurgeJob < ApplicationJob
     return if email.blank?
     return unless defined?(::EmailSubscription)
 
-    ::EmailSubscription.where(email: email).find_each(&:destroy)
+    ::EmailSubscription.where(email: email).find_each(&:destroy!)
   end
 
   # An engine may not be mounted, and a table may predate a migration on a box
