@@ -6,7 +6,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## MASTER
 
-[Canonical ledger](MASTER/TODO.md) · 434 open rows. Consult its section context and gates before acting.
+[Canonical ledger](MASTER/TODO.md) · 409 open rows. Consult its section context and gates before acting.
 
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
@@ -225,14 +225,14 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [ ] MN-098 — Actual microphone indicator.
 - [ ] MN-099 — Restore keyboard focus.
 - [ ] MN-100 — Microphone-response latency.
-- [ ] Protect receipt ID allocation and journal append with a mutex. — none
-- [ ] Prevent duplicate receipt IDs across concurrent workers. — none
-- [ ] Enforce exclusive journal ownership across processes. — none
-- [ ] Preserve durable append and interruption recovery. — none
-- [ ] Prevent unsynchronized mutation of receipt collections. — none
-- [ ] Preserve deterministic receipt ordering. — none
-- [ ] Test concurrent writes, interruption, recovery and journal corruption. — none
-- [ ] Preserve backward compatibility with existing receipts. — none
+- [x] Protect receipt ID allocation and journal append with a mutex. — none
+- [x] Prevent duplicate receipt IDs across concurrent workers. — none
+- [x] Enforce exclusive journal ownership across processes. — none
+- [x] Preserve durable append and interruption recovery. — none
+- [x] Prevent unsynchronized mutation of receipt collections. — none
+- [x] Preserve deterministic receipt ordering. — none
+- [x] Test concurrent writes, interruption, recovery and journal corruption. — none
+- [x] Preserve backward compatibility with existing receipts. — none
 - [ ] Record provider, model, route and assigned role. — none
 - [ ] Record model admission status and evidence. — none
 - [ ] Record constitution and prompt digests. — none
@@ -362,23 +362,23 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [ ] Capture before-and-after perceptual evidence. — browser
 - [ ] Feed browser findings into council critique. — browser
 - [ ] Repair and remeasure until verified acceptance or plateau. — browser
-- [ ] Add `master dmesg`. — none
-- [ ] Add `master dmesg --follow`. — none
-- [ ] Add `master dmesg --failed`. — none
-- [ ] Add `master dmesg --mission`. — none
-- [ ] Add `master dmesg --json`. — none
-- [ ] Support bounded historical output. — none
-- [ ] Derive output exclusively from existing receipts. — none
-- [ ] Use UTC timestamps where appropriate. — none
-- [ ] Render one event per line. — none
-- [ ] Use the `source: message` convention. — none
-- [ ] Distinguish PASS, FAIL, INCONCLUSIVE and REFUSED. — none
-- [ ] Distinguish completed actions from verified outcomes. — none
-- [ ] Escape terminal control sequences and embedded newlines. — none
-- [ ] Redact sensitive event metadata. — none
-- [ ] Handle interrupted and rotated journals. — none
-- [ ] Avoid secondary logging databases. — none
-- [ ] Test plain-text, interactive and machine-readable output. — none
+- [x] Add `master dmesg`. — none
+- [x] Add `master dmesg --follow`. — none
+- [x] Add `master dmesg --failed`. — none
+- [x] Add `master dmesg --mission`. — none
+- [x] Add `master dmesg --json`. — none
+- [x] Support bounded historical output. — none
+- [x] Derive output exclusively from existing receipts. — none
+- [x] Use UTC timestamps where appropriate. — none
+- [x] Render one event per line. — none
+- [x] Use the `source: message` convention. — none
+- [x] Distinguish PASS, FAIL, INCONCLUSIVE and REFUSED. — none
+- [x] Distinguish completed actions from verified outcomes. — none
+- [x] Escape terminal control sequences and embedded newlines. — none
+- [x] Redact sensitive event metadata. — none
+- [x] Handle interrupted and rotated journals. — none
+- [x] Avoid secondary logging databases. — none
+- [x] Test plain-text, interactive and machine-readable output. — none
 - [ ] Consolidate terminal rendering into existing shared machinery. — none
 - [ ] Use grayscale as the default hierarchy. — none
 - [ ] Reserve saffron for active operational signals. — none
