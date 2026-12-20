@@ -23,6 +23,24 @@ class TestTerminalBoot < Minitest::Test
     @output.define_singleton_method(:tty?) { true }
   end
 
+  def test_blank_line_keeps_the_previous_verdict
+    input = StringIO.new("/statuz\n   \n/status\n/quit\n")
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, input: input, provider: nil, voice: nil)
+    assert_equal 0, cli.send(:repl_loop, boot: false)
+    assert_includes @output.string, "last turn: refused"
+  end
+
+  def test_read_completion_is_scoped_to_tracked_text
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: nil, voice: nil)
+    File.write(File.join(@cwd, "absent.rb"), "private")
+    assert_equal ["MASTER/a.rb"], cli.send(:terminal_completions, "MASTER/a", "/read ")
+    assert_empty cli.send(:terminal_completions, "MASTER/a", "/ask ")
+    assert_empty cli.send(:terminal_completions, "../", "/read ")
+    assert_includes cli.send(:terminal_completions, "/sta", ""), "/status"
+    production = Master::CLI.new(root: @root, env: {"MASTER_PRODUCTION" => "1"}, io: @output, provider: nil, voice: nil)
+    assert_empty production.send(:terminal_completions, "MASTER/a", "/read ")
+  end
+
   def teardown = FileUtils.remove_entry(@tmp)
 
   def launch(env: {}, input: "hello\n/quit\n", tty: true, provider: :env)

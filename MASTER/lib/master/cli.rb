@@ -699,6 +699,7 @@ module Master
     def repl_loop(boot: true)
       boot_ready if boot
       while (line = prompt_line)
+        next if line.empty?
         break if %w[/quit /exit].include?(line)
 
         outcome = repl_turn(line)
@@ -1025,11 +1026,25 @@ module Master
       @input.gets&.strip
     end
 
+    def terminal_completions(word, before)
+      if before.empty?
+        return SESSION_COMPLETIONS.map { |name| "/#{name}" }.select { |name| name.start_with?(word) }
+      end
+      return [] unless before.match?(%r{\A/read +\z}) && !production?
+
+      require_relative "repo_tools"
+      RepoTools.tracked(@root).select do |path|
+        path.valid_encoding? && path.start_with?(word) && !path.match?(/[[:cntrl:]]/)
+      end
+    rescue ArgumentError, SystemCallError
+      []
+    end
+
     def line_editor
       return @line_editor if defined?(@line_editor)
 
       require "reline"
-      Reline.completion_proc = ->(word) { word.start_with?("/") ? SESSION_COMPLETIONS.map { |name| "/#{name}" }.grep(/\A#{Regexp.escape(word)}/) : [] }
+      Reline.completion_proc = ->(word, before) { terminal_completions(word, before) }
       Reline.completion_append_character = " "
       Reline::HISTORY.clear
       @line_editor = Reline
