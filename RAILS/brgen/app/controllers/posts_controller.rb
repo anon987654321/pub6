@@ -35,7 +35,7 @@ class PostsController < ApplicationController
   # contract: a forced cross-site POST can only land media in the visitor's
   # own ShareDraft, which expires unpublished; ShareDraftsController requires
   # a real user, a verified email and a CSRF token to publish anything.
-  skip_before_action :verify_authenticity_token, only: [ :share ]
+  skip_forgery_protection only: [ :share ]
 
   def index
     scope = Post.sorted_lane(params[:sort], viewer: Current.user)

@@ -30,7 +30,7 @@ class ItemsController < ApplicationController
   # The effect was the reverse of the intent above -- closing the /share hole
   # opened index, new, create, edit, update and destroy to anyone. Measured on
   # the running app before this fix: anonymous GET /items/new returned 200.
-  skip_before_action :verify_authenticity_token, only: [ :share ]
+  skip_forgery_protection only: [ :share ]
 
   def index
     read_wardrobe_filters

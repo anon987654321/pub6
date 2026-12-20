@@ -18,7 +18,7 @@
 class OutboundClicksController < ::ApplicationController
   # No allow_unauthenticated_access: guests already get a soft Current.user in
   # the apps with a guest column, where that macro is a documented no-op.
-  skip_before_action :verify_authenticity_token, only: :create
+  skip_forgery_protection only: :create
 
   # sendBeacon cannot set headers, so it arrives without a CSRF token. That is
   # why forgery protection is skipped, and why this action writes nothing a
