@@ -3,6 +3,7 @@
 # Chrome 158 refuses Storage.clearDataForOrigin with origin "*", which
 # Capybara 3.40 (the latest release) sends from ChromeDriver#reset! after every
 # system test. Clear every cookie browser-wide and each origin a test visited.
+# CDP does not clear the tab's sessionStorage, so clear that in each origin.
 require "uri"
 require "capybara/selenium/driver"
 require "capybara/selenium/driver_specializations/chrome_driver"
@@ -20,7 +21,15 @@ module Pub5ChromeStorageReset
     return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
 
     super("Network.clearBrowserCookies")
-    Array(@pub5_origins).each { |origin| super(cmd, params.merge(origin:)) }
+    origins = Array(@pub5_origins)
+    origins.each { |origin| super(cmd, params.merge(origin:)) }
+    unless options[:clear_session_storage] == false
+      origins.each do |origin|
+        browser.navigate.to(origin)
+        clear_session_storage
+      end
+      browser.navigate.to("about:blank") unless origins.empty?
+    end
     @pub5_origins&.clear
   end
 end
