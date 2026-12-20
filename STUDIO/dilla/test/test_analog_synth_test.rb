@@ -5,6 +5,38 @@ require_relative "../dilla"
 require "ostruct"
 
 class TestAnalogSynth < Minitest::Test
+  def test_seeded_voice_drift_preserves_unison_intervals
+    synth = Dilla::AnalogSynth
+    pairs = []
+    capture = ->(_left, _right, _spec, hz, *) { pairs << hz.map { |f| 1200 * Math.log2(f / 220.0) } }
+    synth.stub(:render_frames!, capture) do
+      [7, 7, 11, 29, 37].each do |seed|
+        synth.render_note!([0.0], [0.0], patch: :poly_strings, hz: 220.0, at: 0, held: 1, seed: seed)
+      end
+    end
+    assert_equal pairs.first, pairs[1]
+    refute_equal pairs.first, pairs[2]
+    pairs.each do |low, high|
+      assert_in_delta 10.0, high - low, 1e-8
+      assert_includes(-4.0..4.0, low + 4.0)
+    end
+  end
+
+  def test_filter_opens_and_returns_to_base_during_release
+    synth = Dilla::AnalogSynth
+    cutoffs = []
+    ladder = Object.new
+    ladder.define_singleton_method(:process) { |sample, hz, _q| cutoffs << hz; sample }
+    synth::Ladder.stub(:new, ladder) do
+      synth.render_note!(Array.new(22050, 0.0), Array.new(22050, 0.0),
+                         patch: :moog_bass, hz: 110.0, at: 0, held: 0.25)
+    end
+    assert_in_delta 220, cutoffs.first, 0.1
+    assert_in_delta 2620, cutoffs.max, 2
+    assert_in_delta 508, cutoffs.fetch((0.23 * synth::RATE).round), 1
+    assert_in_delta 220, cutoffs.last, 0.1
+  end
+
   def test_wave_shapes_stay_in_range
     Dilla::AnalogSynth::PATCHES.each_key do |patch|
       refute_nil patch
