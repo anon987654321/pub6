@@ -2,6 +2,7 @@
 
 require "json"
 require "open3"
+require "shellwords"
 require_relative "repair_plan"
 require_relative "refinements"
 
@@ -235,7 +236,9 @@ module Master
         suites = commands.map { |dir, command| { root: dir, command: } }
         @io.puts(JSON.generate(schema: 1, base: args.last, changes: changes.sort, suites:, proof: false))
       else
-        commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
+        commands.each do |dir, command|
+          Log.out("affected", "#{Shellwords.join(['cd', dir])} && #{Shellwords.join(command)}", io: @io)
+        end
         Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
       end
       Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")

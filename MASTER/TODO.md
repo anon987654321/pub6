@@ -1293,7 +1293,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX052` — Dry-run semantics. `fix --dry-run` names the scope, endpoint, free admission and push policy from the same router a real run uses; it writes nothing, takes no lease, asks no model, and reports INCONCLUSIVE when no endpoint is admitted.
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
-- [ ] `UX055` — Copyable paths
+- [ ] `UX055` — Copyable paths (`master affected` emits shell-escaped `cd ROOT && COMMAND` lines, including paths with spaces; the remaining command surface is unproven)
 - [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
 - [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.

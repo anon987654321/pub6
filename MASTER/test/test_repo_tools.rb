@@ -183,6 +183,21 @@ class TestRepoTools < Minitest::Test
     assert_equal false, plan.fetch("proof")
   end
 
+  def test_affected_text_commands_are_copyable_from_the_repository_root
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    write("RAILS/city council/bin/rails", "")
+    write("RAILS/city council/test/models/category test_test.rb", "Category.new # category\n")
+    write("RAILS/city council/app/models/category.rb", "class Category; end\n")
+    assert system("git", "-C", @dir, "add", ".")
+    out = StringIO.new
+    cli = Master::CLI.new(root: @dir, env: {}, io: out, provider: nil, voice: nil)
+
+    assert_equal "PASS", cli.affected([]).status
+    command = out.string.lines.first.chomp.delete_prefix("affected0: ")
+    assert_equal ["cd", "RAILS/city council", "&&", "bin/rails", "test", "test/models/category test_test.rb"],
+                 Shellwords.split(command)
+  end
+
   def test_affected_rejects_unknown_arguments
     cli = Master::CLI.new(root: @dir, env: {}, provider: nil, voice: nil)
     assert_equal "REFUSED", cli.affected(["--base"]).status
