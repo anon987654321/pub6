@@ -18,6 +18,7 @@ module Master
 
     REQUIRED = %w[at kind target status source].freeze
     OPTIONAL = %w[head repairs findings receipt_output_bytes].freeze
+    OPTIONAL_METRICS = %w[repairs receipt_output_bytes].freeze
 
     module_function
 
@@ -109,14 +110,12 @@ module Master
     end
 
     def validate_measurements!(record)
-      repairs = record["repairs"]
-      if repairs && !(repairs.is_a?(Integer) && repairs >= 0)
-        raise Error, "fix_metrics record: repairs must be a nonnegative integer"
-      end
-
-      bytes = record["receipt_output_bytes"]
-      if bytes && !(bytes.is_a?(Integer) && bytes >= 0)
-        raise Error, "fix_metrics record: receipt_output_bytes must be a nonnegative integer"
+      OPTIONAL_METRICS.each do |metric|
+        value = record[metric]
+        next if value.nil?
+        unless value.is_a?(Integer) && value >= 0
+          raise Error, "fix_metrics record: #{metric} must be a nonnegative integer"
+        end
       end
     end
 
