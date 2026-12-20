@@ -23,3 +23,4 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `use_case_critique_C_20261220.md` | session log | 2026-12-20 | Cluster C (transaction & decision) semantic critique; C1–C4 opened; Marketplace/Takeaway/Amber residuals gated on renders |
 | `use_case_critique_B_20261220.md` | session log | 2026-12-20 | Cluster B (connection & communication) semantic critique; B1–B3 opened; Dating/Messenger/consent gated on renders and journeys |
 | `use_case_critique_D_20261220.md` | session log | 2026-12-20 | Cluster D (failure, tenancy & boundaries) semantic critique; D1–D3 opened; isolation/ledger/OpenBSD gated on tests and off-host |
+| `use_case_critique_E_20261220.md` | session log | 2026-12-20 | Cluster E (perceptual & media) semantic critique; E1–E3 opened; face/Dilla/Selfie gated on device, listening, human review; campaign A–E complete |
