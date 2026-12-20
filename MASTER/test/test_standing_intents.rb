@@ -73,6 +73,16 @@ class TestStandingIntents < Minitest::Test
     assert_match(/expected a mapping/, error.message)
   end
 
+  def test_unimplemented_trigger_kind_refuses_instead_of_staying_pending
+    data = valid_document
+    data["trigger_kinds"] << "event"
+    data["intents"].first["trigger"] = { "kind" => "event" }
+    error = assert_raises(Master::StandingIntents::Error) do
+      Master::StandingIntents.evaluate(data: data, now: Date.new(2026, 12, 19), counts: ->(_s, _k) { 10 })
+    end
+    assert_match(/no evaluator for trigger kind/, error.message)
+  end
+
   def test_non_array_intents_is_refused
     data = valid_document
     data["intents"] = "not-a-sequence"

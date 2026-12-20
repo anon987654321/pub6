@@ -164,6 +164,8 @@ module Master
         Date.iso8601(trigger.fetch("at")) <= now
       when "count"
         counts.call(trigger.fetch("source"), trigger.fetch("record_kind")) >= trigger.fetch("at_least")
+      else
+        raise Error, "standing_intents: no evaluator for trigger kind #{trigger["kind"].inspect}"
       end
     end
 
