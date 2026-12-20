@@ -28,7 +28,7 @@ class ParticleIdentityContractTest < Minitest::Test
   def test_master_face_ground_and_reduced_motion
     js = File.read(FACE)
     html = File.read(FACE_HTML)
-    assert_match(/#080808/, js)
+    assert_match(/#FFFFFF/, js)
     assert_match(/prefers-reduced-motion/, html)
   end
 

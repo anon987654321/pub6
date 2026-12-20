@@ -451,11 +451,13 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "model public text; discovery on first request"
   end
 
-  def test_prompt_marks_failure_and_slow_turns_and_colours_only_real_terminals
+  def test_prompt_marks_failure_and_slow_turns_without_colour
     cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
     cli.define_singleton_method(:run_command) { |_| 3 }
     cli.send(:repl_turn, "/anything")
-    assert_includes cli.send(:shell_prompt), "\e[31mrefused\e[0m \e[31m%\e[0m "
+    prompt = cli.send(:shell_prompt)
+    assert_includes prompt, "refused % "
+    refute_includes prompt, "\e["
     cli.define_singleton_method(:run_command) { |_| 0 }
     cli.send(:repl_turn, "/anything")
     refute_includes cli.send(:shell_prompt), "refused"

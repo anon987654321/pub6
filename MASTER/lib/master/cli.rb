@@ -58,6 +58,8 @@ module Master
         ext-grep ROOT REGEX [PATH ...] grep tracked files in an authorised external git root, read-only and bounded
         ext-changed ROOT changed files in an authorised external git root, read-only
         receipts redacted run-specific receipt of the event ledger; metadata only
+        dmesg every receipt as one plain event line; no colour or decoration
+        render --toolkit one deterministic line for the visual surface
         council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
         event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
         affected [--base REF] [--json] test commands selected by working or committed changes; not proof
@@ -161,6 +163,8 @@ module Master
       "grep" => :repo_grep, "affected" => :affected,
       "ext-tracked" => :ext_tracked, "ext-read" => :ext_read, "ext-grep" => :ext_grep, "ext-changed" => :ext_changed,
       "receipts" => :receipts,
+      "dmesg" => :dmesg,
+      "render" => :render,
       "council-admit" => :council_admit,
       "event-replay" => :event_replay,
       "capability-graph" => :capability_graph,
@@ -1247,7 +1251,7 @@ module Master
     end
 
     # Context, then where text goes, then what the last turn did; "%" waits.
-    # Public text is amber and a refusal or failure red, on a colour terminal.
+    # Plain text only: the report surface carries no colour.
     def shell_prompt
       parts = []
       parts << "#{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}!" if production?
@@ -1258,12 +1262,12 @@ module Master
       elsif !compact_terminal?
         parts.concat(context_prompt)
       end
-      parts << paint(lane, lane == "public" ? 33 : nil)
+      parts << lane
       unless compact_terminal?
-        parts << paint(@last_failure, 31) if @last_failure
+        parts << @last_failure if @last_failure
         parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
       end
-      parts << paint("%", !compact_terminal? && @last_failure ? 31 : nil)
+      parts << "%"
       "#{parts.join(' ')} "
     end
 
@@ -1285,12 +1289,6 @@ module Master
       branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
       [plain_terminal(path), (plain_terminal(branch) if branch)].compact
-    end
-
-    def paint(text, colour)
-      return text unless colour && @io.tty? && !@env.key?("NO_COLOR") && !@env["TERM"].to_s.empty? && @env["TERM"] != "dumb"
-
-      "\e[#{colour}m#{text}\e[0m"
     end
 
     def git_terminal(*args)

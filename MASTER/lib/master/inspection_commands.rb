@@ -455,6 +455,41 @@ module Master
       raise ArgumentError, "invalid constitution: #{error.message}"
     end
 
+    # master dmesg — every receipt as one plain event line:
+    # <at> <unit> <verb> <target> <result>. No colour, no columns, no decoration.
+    def dmesg(args)
+      return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master dmesg", reply: "") unless args.empty?
+
+      require_relative "receipts"
+      ledger = Ledger.new(dir: state_dir, read_only: true)
+      ledger.receipts.each { |receipt| @io.puts(receipt_event(receipt)) }
+      Result.new(status: "PASS", reason: "#{ledger.receipts.size} events", reply: "")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def receipt_event(receipt)
+      result = receipt.ok ? "ok" : "fail"
+      result += " exit=#{receipt.exit}" unless receipt.exit.nil?
+      result += " #{receipt.verification}" if receipt.verification
+      "#{receipt.at} #{receipt.id} #{receipt.tool} #{receipt.target || '-'} #{result}"
+    end
+
+    # master render --toolkit — one deterministic line for the whole visual
+    # surface. The tokens are the manifest; no screenshot or second report.
+    def render(args)
+      unless args == [ "--toolkit" ]
+        return Result.new(status: "REFUSED", reason: "usage: master render --toolkit", reply: "")
+      end
+
+      require_relative "render"
+      Log.out("render", Render.toolkit, io: @io)
+      Result.new(status: "PASS", reason: "toolkit manifest", reply: "")
+    rescue ArgumentError, Psych::Exception => e
+      Result.new(status: "REFUSED", reason: "invalid design tokens: #{e.message}", reply: "")
+    end
+
     # master receipts — redacted run-specific receipt of the event ledger;
     # metadata only, no file content, safe to expose.
     def receipts(_args)
