@@ -28,6 +28,14 @@ Architect
 - Home views and feed compose partials are present; playlist unit can appear
   on the home surface (`_playlist_unit.html.erb`).
 
+**Current-revision browser evidence (2026-12-20)**
+- Chromium rendered the unauthenticated Bergen first visit at 390 by 844 and
+  1280 by 800 with HTTP 200 and no console errors. The first viewport names
+  Bergen in the prompt and primary action, states that guests can post without
+  an account, and exposes Feed, Media wall and Messages.
+- This proves one city apex and two viewports. A second city and the required
+  semantic ballot remain **INCONCLUSIVE**.
+
 **Persona pressure**
 - **Layperson / User Advocate:** What does a first-time visitor to e.g.
   `brgen.no` or a city apex actually see in the first viewport without an
@@ -106,6 +114,15 @@ same captures.
 - **Architect:** Is the place/POI substrate actually shared, or do verticals
   still carry parallel, drift-prone representations?
 
+**Current-revision browser evidence (2026-12-20)**
+- Chromium rendered the Maps root at 390 by 844 with HTTP 200. Twelve Tab
+  presses reached, in order, the skip link, brand, search control, vertical
+  chooser, place search, list disclosure, OpenStreetMap attribution, menu and
+  all three consent actions. The map-tile request was deliberately unavailable
+  off-host; the page retained the searchable place-list fallback.
+- This is keyboard and failure-fallback evidence, not a screen-reader journey
+  or a same-place handoff to another vertical. A4 remains **INCONCLUSIVE**.
+
 **Evidence gap:** Journey (keyboard + screen reader) across Maps → related
 vertical for the same place; confirmation that the shared substrate is the
 one used at runtime, not only in design docs.
@@ -130,10 +147,12 @@ shared place model.
 
 ## Required follow-ups (in order)
 
-1. Unauthenticated first-viewport captures for ≥2 city apexes (A1).
+1. Capture one additional city apex and run the semantic ballot against both
+   first viewports (A1); Bergen mobile and desktop are now rendered.
 2. visual_candidates run for front-page selection (A2) under AESTHETIC_CONVERGENCE.
 3. Compact vs full player captures + listening sample (A3).
-4. Keyboard/screen-reader Maps → place-linked vertical journey (A4).
+4. Screen-reader Maps → place-linked vertical journey (A4); the Maps root
+   keyboard order and missing-tile fallback are now browser verified.
 5. Publish full persona ballots against the captures; feed rejections into
    `/fix` as `@council_feedback`.
 6. Promote any durable semantic finding into a standing intent or a precise

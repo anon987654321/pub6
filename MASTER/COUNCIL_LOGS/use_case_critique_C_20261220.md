@@ -24,6 +24,18 @@ Web Designer · Photographer · Accessibility · Performance · Ethics & Policy
   comparison.
 - Listings and stores controllers carry comparison-related paths.
 
+**Current-revision browser evidence (2026-12-20)**
+- Chromium rendered the empty Marketplace at 390 by 844 with HTTP 200 and no
+  console errors. The first capture found the fixed consent sheet covering the
+  only empty-state action by 59 pixels.
+- The mobile empty state now omits its decorative stipple and surplus padding.
+  A second capture measured the action bottom at 676.6 pixels and the consent
+  sheet top at 695 pixels: the action is fully visible with 18.4 pixels clear.
+  The stylesheet contract passed 9 runs and 102 assertions.
+- This repairs the first-visit obstruction. The database held no realistic
+  multi-listing comparison set, so comparison acceptance remains
+  **INCONCLUSIVE**.
+
 **Persona pressure**
 - **User Advocate / Product Strategist:** Does the comparison surface reduce
   decision cost or increase it? A price-sorted list is not the same as a
@@ -50,6 +62,14 @@ path vs 2–3 alternative layouts; User Advocate + Skeptic ballot; a11y check.
 - Takeaway lives under the marketplace engine; order, allergen, group-order,
   and payment tests exist.
 - Restaurant show views and cuisine/allergen handling are present.
+
+**Current-revision browser evidence (2026-12-20)**
+- Chromium rendered the empty Takeaway first visit at 390 by 844 with HTTP 200
+  and no console errors; navigation, search, suitability copy and the kitchen
+  onboarding action were visible.
+- The off-host database contained no kitchens or menu prices. Cost-first,
+  allergen and timed suitable-choice acceptance therefore remains
+  **INCONCLUSIVE**, not a plateau.
 
 **Persona pressure**
 - **User Advocate / Product Strategist:** Cost-first can serve "quickly" only
@@ -141,10 +161,10 @@ Photographer ballot.
 
 ## Required follow-ups (in order)
 
-1. Marketplace comparison captures that show real multi-attribute comparison,
-   not only sort (C1).
-2. Takeaway list/show captures under allergen + distance constraints; cost-
-   first vs suitability-balanced candidates (C2).
+1. Seed a realistic multi-attribute listing set and capture comparison, not
+   only sort (C1). The empty first-visit action obstruction is repaired.
+2. Seed kitchens and menus, then capture Takeaway list/show under allergen +
+   distance constraints; cost-first vs suitability-balanced candidates (C2).
 3. Amber destination-reduction candidates + return-visit / shared-device
    continuity captures (C3).
 4. Outfit decision with vs without mannequin (C4).

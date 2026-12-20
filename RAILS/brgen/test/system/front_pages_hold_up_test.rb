@@ -77,6 +77,26 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
     assert_operator room, :>=, 8, "the primary button is cut by the card"
   end
 
+  test "the empty marketplace action starts above consent on a phone" do
+    current_window.resize_to(390, 844)
+    visit_city("markedsplass", "/")
+    assert_selector ".bol_catalog_layout__bare .empty_state_action"
+    assert_selector "#cookie-consent-banner", visible: true
+
+    position = evaluate_script(<<~JS)
+      (() => {
+        const action = document.querySelector(".bol_catalog_layout__bare .empty_state_action");
+        const banner = document.querySelector("#cookie-consent-banner");
+        return { actionBottom: action.getBoundingClientRect().bottom,
+                 bannerTop: banner.getBoundingClientRect().top };
+      })()
+    JS
+    assert_operator position.fetch("actionBottom"), :<=, position.fetch("bannerTop"),
+                    "the consent sheet covers the empty marketplace action"
+  ensure
+    current_window.resize_to(1400, 1000)
+  end
+
   test "playlist names the outside player and opens it only on play" do
     visit_city("playlist", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", visible: true, wait: 2)

@@ -996,6 +996,18 @@ body.vertical_marketplace .deal_grid.top_offers_rail {
     gap: 16px;
   }
 
+  /* On an empty first visit the shared stipple and block padding pushed the
+     only useful action under the fixed consent sheet. Keep the words and the
+     action; remove decoration and surplus air so "Sell something" remains
+     visible before the visitor has answered the cookie question. */
+  body.vertical_marketplace .bol_catalog_layout__bare .empty_state {
+    padding-block: var(--space-2);
+  }
+
+  body.vertical_marketplace .bol_catalog_layout__bare .empty_state::before {
+    display: none;
+  }
+
   body.vertical_marketplace .bol_filter_column .listing_filters > summary {
     display: flex;
     align-items: center;

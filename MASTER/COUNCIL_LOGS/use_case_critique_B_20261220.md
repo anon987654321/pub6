@@ -61,6 +61,15 @@ prompt-forward alternatives; Ethics + User Advocate ballot; a11y check.
 - Presence controller exists; device-presence contract was previously
   receipted as passing unit tests (live device journeys still open).
 
+**Current-revision evidence (2026-12-20)**
+- Commit `62baab5` puts an always-visible storage and non-E2E disclosure in
+  every conversation header in English and Norwegian.
+- The exact-current Messenger view suite passed off-host: 18 runs, 47
+  assertions, zero failures/errors/skips. Locale integrity passed: 1 run, 12
+  assertions.
+- This closes the disclosure source/render contract only. Delayed delivery,
+  presence loss and real multi-device behaviour remain **INCONCLUSIVE**.
+
 **Persona pressure**
 - **Reliability / User Advocate:** What does the user see when presence or
   delivery fails? Can they distinguish sent / delivered / read / failed
@@ -73,8 +82,9 @@ prompt-forward alternatives; Ethics + User Advocate ballot; a11y check.
   and failure-injection journeys do not. Unit green is not reliability proof.
 
 **Evidence gap:** Journey + failure injection (presence drop, delayed
-delivery, multi-device). Explicit UI treatment of non-E2E and of delivery
-state. Real-device presence remains operator-dependent.
+delivery, multi-device) and explicit UI treatment of delivery state.
+Non-E2E disclosure is now present and controller-render verified; real-device
+presence remains operator-dependent.
 
 **Next:** Failure-injection captures or scripted journeys for presence and
 delivery states; Reliability + User Advocate ballot; confirm non-E2E
@@ -90,6 +100,16 @@ disclosure is visible where it matters.
   commercial/affiliate context in README.
 - Account erasure policy is documented (30 days, thread structure preserved).
 
+**Current-revision evidence (2026-12-20)**
+- Exact-current block/report controller journeys passed off-host: 28 runs, 97
+  assertions, zero failures/errors/skips. They cover block creation and scoped
+  removal, blocked two-way sends, hidden composers, report creation against a
+  signed message target, report controls on the thread, and moderator access.
+- The repository keyboard-reachability contract passed: 12 runs, 30
+  assertions, zero failures/errors/skips.
+- These are durable controller and static accessibility contracts, not a
+  screen-reader or real-browser keyboard journey. B3 remains **INCONCLUSIVE**.
+
 **Persona pressure**
 - **Ethics & Policy / User Advocate:** Can every party complete consent,
   block, and report flows without dead ends? Is the evidence trail (who
@@ -103,10 +123,11 @@ disclosure is visible where it matters.
   visible guarantee that a block cannot be silently ignored after a race or
   cache?
 
-**Evidence gap:** Journey (including a11y) for block and report from profile,
-thread, and feed; audit-log / evidence-trail inspection; confirmation that
-block is enforced under concurrency. Consent for commercial use is a
-separate path and must not be conflated with interpersonal consent.
+**Evidence gap:** Real-browser keyboard and screen-reader journeys for block
+and report from profile, thread, and feed; audit-log / evidence-trail
+inspection; confirmation that block is enforced under concurrency. Consent
+for commercial use is a separate path and must not be conflated with
+interpersonal consent.
 
 **Next:** End-to-end block/report journeys with a11y; Security + Ethics ballot
 on enforcement and evidence durability.
@@ -129,10 +150,10 @@ on enforcement and evidence durability.
 ## Required follow-ups (in order)
 
 1. Dating home/card/profile captures varying photo-vs-prompt hierarchy (B1).
-2. Messenger presence/delivery failure-injection journeys + non-E2E disclosure
-   check (B2).
-3. Block and report journeys from profile, thread, and feed, including a11y
-   and enforcement under concurrency (B3).
+2. Messenger presence/delivery failure-injection journeys (B2); the non-E2E
+   disclosure check is complete at the controller-render level.
+3. Real-browser block and report journeys from profile, thread, and feed,
+   including screen-reader use and enforcement under concurrency (B3).
 4. Full persona ballots against the captures; feed into `/fix`.
 5. Promote durable findings (especially trust and consent visibility) into
    standing intents that name their evidence class.
