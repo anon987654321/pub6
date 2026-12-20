@@ -61,6 +61,9 @@ product_intent:
 # Remove this list to require authenticated DNSSEC for every release again.
 # No registrar changes or key deletion. Each admission proves parent DS absence.
 # All delegation, replica, address and TLS checks remain mandatory.
+# Review by this date, not indefinitely: the contract suite refuses to carry
+# the exemption past it.
+temporary_unsigned_delegations_review_by: "2027-01-10"
 temporary_unsigned_delegations:
   - amber.nu
   - brgen.no
