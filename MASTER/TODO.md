@@ -1641,7 +1641,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-069 — Speech cadence.
 - [ ] MN-070 — Remove redundant wording.
 
-- [ ] MN-071 — Exact revision receipts.
+- [x] MN-071 — Exact revision receipts. `verification_scope` binds the mission HEAD, base tree, file identities, constitution and runtime; `stable_scope?` rejects a moved HEAD and receipts remain non-reusable. Acceptance: `test_fix.rb` 108 runs, 1025 assertions, zero failures/errors/skips.
 - [x] MN-072 — Dependency versions.
 - [ ] MN-073 — Environment contamination.
 - [x] MN-074 — Distinguish skips from passes.
