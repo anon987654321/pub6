@@ -57,13 +57,15 @@ Two detector defects surfaced from the same leads and are fixed at `1dc8c1c`: `t
 
 Two questions the ledger could not answer: which open rows this host can act on, and what the suite needs that the host lacks. Both are now answered by code rather than by reading the whole file.
 
-Gates. Every open row resolves to the environment it waits for — named inline (`voice_by_ear — ears`), by its section, or by `MASTER/data/todo_gates.yml`. `master todo` counts open and done rows per gate; `master todo --ready` lists the rows a development host can start (121 of 223 at this revision); `master todo --gate NAME` reads one gate; `master todo --audit` fails on a row that resolves to nothing, on an unknown gate and on an override whose row is gone, so a new section cannot land ungated. Read-only, no model, no changes.
+Gates. Every open row resolves to the environment it waits for — named inline (`voice_by_ear — ears`), by its section, or by `MASTER/data/todo_gates.yml`. `master todo` counts open and done rows per gate; `master todo --ready` lists the rows a development host can start (121 of 224 at this revision); `master todo --gate NAME` reads one gate; `master todo --audit` fails on a row that resolves to nothing, on an unknown gate and on an override whose row is gone, so a new section cannot land ungated. Read-only, no model, no changes.
 
 Capabilities. `Master::Capabilities` observes zsh, ksh and libvips once through the existing `Sandbox` probes and answers by name. A check that needs an absent tool calls `requires "vips"` and skips with `capability: vips unavailable`; the suite prints one `capability-skips: N names` line, and `rake verify` accepts skips only when that declaration accounts for every skip in the run, so an unexplained skip still fails. The seven `test_rails_capture` and `test_visual_candidates` libvips skips, and the two `test_maintenance_coordination` ksh skips, now arrive through this path.
 
-Evidence: `rake verify` exits 0 at this revision — `master agent-contracts --check` PASS, dogfood `master check MASTER` PASS 0 findings across 280 measured files, suite 1422 runs / 16355 assertions / 0 failures / 0 errors / 9 skips, all declared (`capability-skips: 9 ksh,vips`), boot smoke green; `master todo --audit` PASS, 223 open rows all resolve to a gate. New tests: `test_capabilities` 6 runs, `test_todo` 8 runs. No browser, model or provider ran.
+Evidence: `rake verify` exits 0 at this revision — `master agent-contracts --check` PASS, dogfood `master check MASTER` PASS 0 findings across 280 measured files, suite 1422 runs / 16355 assertions / 0 failures / 0 errors / 9 skips, all declared (`capability-skips: 9 ksh,vips`), boot smoke green; `master todo --audit` PASS, 224 open rows all resolve to a gate. New tests: `test_capabilities` 6 runs, `test_todo` 8 runs. No browser, model or provider ran.
 
 `master fix all` ran to its mechanical baseline over the five roots and stopped at the model gate: 0 detector findings in MASTER, RAILS, OPENBSD, STUDIO and BIZ, integration PASS with 0 missing cross-tree loads, every tree INCONCLUSIVE `no model configured; 0 findings listed, nothing repaired`. This sandbox exposes no model to the shell — no provider key, no local ollama, freellmapi or oxllm listener on 8080/8000/3001/11434, and the managed LLM key endpoint answers 401 without the session key the agent itself uses — so the repair loop is unproved here rather than falsely green. The mechanical floor it did run is clean.
+
+Publication authority: the two commits above were pushed to `main` on the operator's explicit instruction with the operator's own PAT. MAIN_PUBLICATION_AUTHORITY requires model-family identity from trusted runtime or authenticated integration metadata, and this sandbox exposes none to the shell — no `LLM_MODEL`-class variable, no provider key, no session key for the managed LLM endpoint. The authority check therefore could not be satisfied from trusted metadata; the push rested on the operator's direct authorisation, and `publication_authority_attestation` stays open for the operator to confirm or revoke that basis. No force push ran and no history was rewritten.
 
 ## Refinement discovery (2026-12-19)
 
@@ -1094,6 +1096,7 @@ These require the named external environment, evidence or decision, not silent i
   the operator's own PAT at the operator's explicit instruction; the token
   was pasted in plain chat and needs rotation, which stays its own open gate)
 - [ ] `github_token_rotation` — credential
+- [ ] `publication_authority_attestation` — operator
 - [ ] `release_acceptance_on_an_idle_host` — idle-host
 - [ ] `external_assessment_on_authorised_targets` — credential
 - [ ] `nmap_licence_boundary` — rights
