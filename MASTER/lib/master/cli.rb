@@ -24,7 +24,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free|--list|--dry-run|--json] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
+        fix [TREE|PATH|all] [--free|--list|--dry-run|--json|--leads] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
@@ -419,7 +419,7 @@ module Master
 
     def fix(paths, resume_only: false)
       if paths.include?("--list")
-        return list_fix_targets(json: paths.include?("--json"))
+        return list_fix_targets(json: paths.include?("--json"), leads: paths.include?("--leads"))
       end
       return dry_run(paths - ["--dry-run", "--json"], json: paths.include?("--json")) if paths.include?("--dry-run")
 
@@ -455,8 +455,8 @@ module Master
     end
 
     # The same two lists the terminal offers, for a script or a quick look.
-    def list_fix_targets(json: false)
-      rows = FixTargets.rows(root: @root, state_dir: state_dir)
+    def list_fix_targets(json: false, leads: false)
+      rows = FixTargets.rows(root: @root, state_dir: state_dir, leads: leads)
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider)
       return list_fix_targets_json(rows, endpoints) if json
 
@@ -475,7 +475,7 @@ module Master
 
     def list_fix_targets_json(rows, endpoints)
       @io.puts(JSON.pretty_generate(
-                 targets: rows.map { |row| { name: row.label, detail: row.detail } },
+                 targets: rows.map { |row| { name: row.label, detail: row.detail, leads: row.leads } },
                  endpoints: endpoints.map { |row| { spec: row.label, detail: row.detail } },
                  absence: Provider.absence_line(@env)
                ))

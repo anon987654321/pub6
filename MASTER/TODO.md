@@ -150,6 +150,20 @@ What this does not do: replay the completed phases. Admission is reused, pass nu
 
 Evidence: `rake verify` PASS — 1474 runs, 16552 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 10 runs; `test_repair_journal` 52 runs, including the forked crash asserting the log line and `resume_point`; `check MASTER` PASS 0 findings.
 
+### The listing can say how much work waits, 2026-12-19
+
+File counts told the operator how big a tree is, not how much repair waits in it. `fix --list --leads` adds the refinement leads:
+
+```
+  MASTER   326 files, 2 leads
+  RAILS    3937 files, 124 leads
+  OPENBSD  73 files, 0 leads
+```
+
+Discovery takes seconds, so the flag is opt-in. Without it the listing stays fast. `--json` carries the count as a number as well as prose, and reports null when nobody measured it. A failed discovery prints `leads unknown` rather than a false zero.
+
+Evidence: `rake verify` PASS — 1476 runs, 16566 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 26 runs; `check` PASS 0 findings; the real listing measured 20s for all five trees, MASTER 2 leads and RAILS 124.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.

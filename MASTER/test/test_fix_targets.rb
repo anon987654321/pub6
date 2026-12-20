@@ -45,6 +45,23 @@ class TestFixTargets < Minitest::Test
     end
   end
 
+  def test_lead_counts_are_opt_in_and_kept_as_numbers
+    Dir.mktmpdir do |dir|
+      git_repo(dir)
+      Dir.mkdir(File.join(dir, "MASTER"))
+      File.write(File.join(dir, "MASTER", "a.rb"), "x = 1\n")
+      commit_all(dir)
+
+      plain = Master::FixTargets.rows(root: dir).first
+      measured = Master::FixTargets.rows(root: dir, leads: true).first
+
+      assert_equal "1 files", plain.detail
+      assert_nil plain.leads
+      assert_match(/\A1 files, \d+ leads\z/, measured.detail)
+      assert_kind_of Integer, measured.leads
+    end
+  end
+
   def test_scope_of_reads_names_paths_and_all
     assert_equal Master::Fix::TREES, Master::FixTargets.scope_of([])
     assert_equal Master::Fix::TREES, Master::FixTargets.scope_of(["all"])

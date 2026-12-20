@@ -5,7 +5,7 @@ module Master
   # enter. A dumb terminal gets the same rows as numbered text, so the caller
   # never has to know whether a human is watching.
   class Chooser
-    Row = Struct.new(:label, :detail, :value, keyword_init: true) do
+    Row = Struct.new(:label, :detail, :value, :leads, keyword_init: true) do
       def to_s = [label, detail].compact.join("  ")
     end
 

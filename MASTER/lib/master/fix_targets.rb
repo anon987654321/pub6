@@ -2,6 +2,7 @@
 
 require_relative "chooser"
 require_relative "fix"
+require_relative "refinements"
 require_relative "repair_journal"
 
 module Master
@@ -11,19 +12,35 @@ module Master
   module FixTargets
     ALL = "all"
 
-    def self.rows(root:, state_dir: nil)
+    def self.rows(root:, state_dir: nil, leads: false)
       unfinished = unfinished_mission(state_dir)
-      Fix::TREES.map { |tree| Chooser::Row.new(label: tree, detail: detail(root, tree, unfinished), value: tree) } +
-        [Chooser::Row.new(label: ALL, detail: detail(root, ALL, unfinished), value: ALL)]
+      Fix::TREES.map do |tree|
+        detail, count = detail(root, tree, unfinished, leads: leads)
+        Chooser::Row.new(label: tree, detail: detail, value: tree, leads: count)
+      end + [Chooser::Row.new(label: ALL, detail: detail(root, ALL, unfinished, leads: leads).first, value: ALL)]
     end
 
-    def self.detail(root, tree, unfinished)
+    # Returns the row's text and the lead count when it was measured, so a
+    # machine reader gets the number instead of parsing prose.
+    def self.detail(root, tree, unfinished, leads: false)
       if unfinished && unfinished[:scope].include?(tree)
-        return "unfinished at #{unfinished[:phase]}, #{age(unfinished[:updated])}"
+        return ["unfinished at #{unfinished[:phase]}, #{age(unfinished[:updated])}", nil]
       end
-      return "every tree, each its own mission" if tree == ALL
+      return ["every tree, each its own mission", nil] if tree == ALL
+      return [count(root, tree), nil] unless leads
 
-      count(root, tree)
+      found = lead_count(root, tree)
+      return ["#{count(root, tree)}, leads unknown", nil] if found.nil?
+
+      ["#{count(root, tree)}, #{found} leads#{'+' if found >= Refinements::MAX_LEADS}", found]
+    end
+
+    # Discovery is the slow part: a tree with thousands of files takes seconds.
+    # The listing asks for it only when the operator does.
+    def self.lead_count(root, tree)
+      Refinements.discover(root: root, paths: [tree], limit: Refinements::MAX_LEADS).size
+    rescue StandardError
+      nil
     end
 
     # The last durable checkpoint, when it is not finished. Reading it takes no
