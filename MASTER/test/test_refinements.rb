@@ -141,6 +141,29 @@ class TestRefinements < Minitest::Test
     assert_includes paths, "partial.scss"
   end
 
+  def test_law_fixtures_are_not_leads
+    write("test/fixtures/laws/html_img_alt/bad.html", %(<html><body><img src="a.png"></body></html>))
+    write("page.html", %(<html><body><img src="b.png" alt="A still"></body></html>))
+
+    paths = Master::Refinements.discover(root: @root).map(&:path)
+    refute paths.any? { |path| path.start_with?("test/fixtures/laws/") }
+    assert_includes paths, "page.html"
+  end
+
+  def test_generated_entry_projections_are_one_owner
+    marker = Master::Constitution::ENTRY_BEGIN
+    write("CLAUDE.md", "#{marker}\n# entry\nread the constitution\n")
+    write("QWEN.md", "#{marker}\n# entry\nread the constitution\n")
+    write("notes.md", "# one\nread the constitution\n")
+    write("other.md", "# one\nread the constitution\n")
+
+    sources = Master::Refinements.discover(root: @root)
+                                 .select { |lead| lead.kind == "identical_content" }
+                                 .map(&:source)
+    refute sources.any? { |source| source.include?("CLAUDE.md") }
+    assert sources.any? { |source| source.include?("notes.md") && source.include?("other.md") }
+  end
+
   def test_erb_controls_are_not_static_accessibility_leads
     write("index.html.erb", %(<html><body><button aria-label="<%= t("go") %>"><%= icon(:play) %></button><a href="x"><%= t("next") %></a></body></html>))
 

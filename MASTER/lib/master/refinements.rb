@@ -11,6 +11,7 @@ module Master
 end
 
 require_relative "law"
+require_relative "constitution"
 
 module Master
   # Discovers refinement leads from observed source without changing it.
@@ -67,9 +68,10 @@ module Master
       end
     end
 
+    # A law fixture is written to be caught, so it is not a lead.
     def initialize(root:, paths: nil)
       @root = File.realpath(root)
-      @files = Scan.files(@root, paths || ["."])
+      @files = Scan.files(@root, paths || ["."]).reject { |path| Scan.fixture?(path) }
       @scan = Scan.new(@files, root: @root).run
     end
 
@@ -92,6 +94,7 @@ module Master
     def identical_content_leads(architecture)
       Array(architecture[:identical_content]).filter_map do |group|
         next if group.size < 2
+        next if group.all? { |path| generated_projection?(path) }
 
         candidate(
           dimension: :simplicity, path: group.first, line: 1, kind: "identical_content",
@@ -102,6 +105,14 @@ module Master
           confidence: "low", mechanism: "scan architecture"
         )
       end
+    end
+
+    # A projection is written by the constitution generator, so the generator
+    # owns it; two projections that agree are that generator working.
+    def generated_projection?(path)
+      File.read(File.join(@root, path), 200).to_s.include?(Constitution::ENTRY_BEGIN)
+    rescue SystemCallError
+      false
     end
 
     def method_clone_leads(architecture)
