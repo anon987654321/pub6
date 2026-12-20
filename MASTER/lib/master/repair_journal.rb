@@ -77,6 +77,14 @@ module Master
       current_record(base:)&.last
     end
 
+    # The last checkpoint when it is not finished. Read-only, like current.
+    def self.unfinished(base:)
+      state = current(base: base)
+      return nil unless state.is_a?(Hash) && state["phase"] && state["phase"] != "finished"
+
+      state
+    end
+
     # Observe the actual checkout lease, not a PID or historical checkpoint.
     # A held lease proves exclusion only; it does not prove worker progress.
     def self.lease_held?(base:)

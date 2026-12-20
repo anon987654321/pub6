@@ -440,21 +440,26 @@ module Master
     # answer, free admission and push, from the router a real run uses. It
     # writes nothing, takes no lease and asks no model.
     def dry_run(paths, json: false)
-      plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead)
+      plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead,
+                      state_dir: state_dir)
       return dry_run_json(plan) if json
 
       @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
       @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
       @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
       @io.puts("  push      #{plan.push ? 'yes' : 'no'}")
+      if plan.resume
+        @io.puts("  resume    unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}")
+      end
       Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
     rescue Fix::ScopeError => error
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
     def dry_run_json(plan)
+      resume = plan.resume && plan.resume.merge(age: FixTargets.age(plan.resume[:updated]))
       @io.puts(JSON.generate(scope: plan.scopes, endpoint: plan.endpoint, free: plan.free_only, push: plan.push,
-                             status: plan.endpoint ? "PASS" : "INCONCLUSIVE"))
+                             resume: resume, status: plan.endpoint ? "PASS" : "INCONCLUSIVE"))
       Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
     end
 

@@ -164,6 +164,22 @@ Discovery takes seconds, so the flag is opt-in. Without it the listing stays fas
 
 Evidence: `rake verify` PASS — 1476 runs, 16566 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 26 runs; `check` PASS 0 findings; the real listing measured 20s for all five trees, MASTER 2 leads and RAILS 124.
 
+### The plan says whether it will resume, 2026-12-19
+
+A preview answered three questions and left out the one that changes what a run does: will it continue an unfinished mission, or start a new one? `fix --dry-run` now answers it.
+
+```
+  scope     MASTER
+  endpoint  none; the run stops at the model gate
+  free      yes
+  push      yes
+  resume    unfinished at admitted, 12m ago
+```
+
+The line appears only when a checkpoint covers the planned scope, and it names the phase the run stopped in rather than the interruption that recorded it. `Fix.resume_point` reads the same checkpoint the rows read; `Fix.scope_of` moved from the row builder into the kernel, so a plan and a listing can no longer disagree about what a tree is.
+
+Evidence: `test_fix_targets` 27 runs, including a planned MASTER run that names its checkpoint and a BIZ run that does not; `check` PASS 0 findings.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.

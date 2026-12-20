@@ -48,19 +48,13 @@ module Master
     def self.unfinished_mission(state_dir)
       return nil unless state_dir
 
-      state = RepairJournal.current(base: state_dir)
-      return nil unless state.is_a?(Hash) && state["phase"] && state["phase"] != "finished"
+      state = RepairJournal.unfinished(base: state_dir)
+      return nil unless state
 
-      { scope: scope_of(state["args"]), phase: state["phase"], updated: state["updated"] }
+      { scope: Fix.scope_of(state["args"]), phase: state["interrupted_phase"] || state["phase"],
+        updated: state["updated"] }
     rescue RepairJournal::Error, SystemCallError
       nil
-    end
-
-    def self.scope_of(args)
-      named = Array(args).map(&:to_s)
-      return Fix::TREES if named.empty? || named.include?(ALL)
-
-      named.filter_map { |path| Fix::TREES.find { |tree| path == tree || path.start_with?("#{tree}/") } }.uniq
     end
 
     def self.age(updated, now: Time.now)

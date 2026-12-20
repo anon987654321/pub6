@@ -2,8 +2,36 @@
 
 require_relative "helper"
 
+module FixCheckoutFixture
+  # A checkout with every tree present and one mission interrupted at admission.
+  def interrupted_checkout(dir)
+    checkout = File.join(dir, "checkout")
+    Dir.mkdir(checkout)
+    git_repo(checkout)
+    Master::Fix::TREES.each { |tree| Dir.mkdir(File.join(checkout, tree)) }
+    File.write(File.join(checkout, "MASTER", "constitution.yml"), "")
+    File.write(File.join(checkout, "MASTER", "a.rb"), "x = 1\n")
+    commit_all(checkout)
+    state = File.join(dir, "state")
+    begin
+      Master::RepairJournal.new(root: checkout, base: state).run(["MASTER"]) do |mission, _ledger|
+        mission.admit(["MASTER/a.rb"], [])
+        raise Interrupt
+      end
+    rescue Interrupt
+      nil
+    end
+    [checkout, state]
+  end
+
+  def cli_for(root, state, out)
+    Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root, state_dir: state)
+  end
+end
+
 class TestFixTargets < Minitest::Test
   include TestHelpers
+  include FixCheckoutFixture
 
   def root = File.expand_path("../..", __dir__)
 
@@ -63,10 +91,10 @@ class TestFixTargets < Minitest::Test
   end
 
   def test_scope_of_reads_names_paths_and_all
-    assert_equal Master::Fix::TREES, Master::FixTargets.scope_of([])
-    assert_equal Master::Fix::TREES, Master::FixTargets.scope_of(["all"])
-    assert_equal ["RAILS"], Master::FixTargets.scope_of(["RAILS/app/models/user.rb"])
-    assert_equal %w[MASTER BIZ], Master::FixTargets.scope_of(%w[MASTER BIZ])
+    assert_equal Master::Fix::TREES, Master::Fix.scope_of([])
+    assert_equal Master::Fix::TREES, Master::Fix.scope_of(["all"])
+    assert_equal ["RAILS"], Master::Fix.scope_of(["RAILS/app/models/user.rb"])
+    assert_equal %w[MASTER BIZ], Master::Fix.scope_of(%w[MASTER BIZ])
   end
 
   def test_age_reads_seconds_minutes_hours_and_days
@@ -194,6 +222,7 @@ end
 
 class TestFixDryRun < Minitest::Test
   include TestHelpers
+  include FixCheckoutFixture
 
   def root = File.expand_path("../..", __dir__)
 
@@ -231,6 +260,20 @@ class TestFixDryRun < Minitest::Test
     assert_nil data.fetch("endpoint")
     assert data.fetch("free")
     assert_equal "INCONCLUSIVE", data.fetch("status")
+  end
+
+  def test_a_dry_run_names_the_checkpoint_it_would_continue
+    Dir.mktmpdir do |dir|
+      checkout, state = interrupted_checkout(dir)
+
+      out = StringIO.new
+      cli_for(checkout, state, out).fix(["--dry-run", "MASTER"])
+      assert_match(/resume {4}unfinished at admitted/, out.string)
+
+      other = StringIO.new
+      cli_for(checkout, state, other).fix(["--dry-run", "BIZ"])
+      refute_match(/resume /, other.string)
+    end
   end
 
   def test_the_flag_may_follow_the_scope
