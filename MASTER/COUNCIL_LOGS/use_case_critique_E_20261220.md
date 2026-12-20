@@ -91,6 +91,21 @@ JSON inspection alone.
 - Private media stays out of the public repo unless explicit operator
   publication approval is recorded.
 
+**Current-revision gate evidence (2026-12-20)**
+- The consent, approval-decay, provenance, spend and gallery contracts passed
+  off-host: 57 runs, 215 assertions, zero failures/errors/skips. They verify
+  action-specific generation, training, retention, likeness-review,
+  publication and distribution permissions; private owner-only evidence;
+  fail-closed gallery manifests; consent revocation; and no provider request
+  before consent.
+- Review, training, command-line, IdeaPicture and SelfieSeries contracts passed:
+  153 runs, 647 assertions, zero failures/errors/skips. Paid training remained
+  blocked without an explicit spend approval, and completed training remained
+  `TRAINED_NEEDS_LIKENESS_REVIEW` rather than self-approving.
+- No private subject record or media was admitted and no provider request or
+  paid action ran. Human likeness and publication judgment therefore remains
+  **INCONCLUSIVE**.
+
 **Persona pressure**
 - **Ethics & Policy / User Advocate:** Is consent action-specific and
   durable (this subject, this use, this model version), or can a broad prior
@@ -144,8 +159,11 @@ record every gate hit and every INCONCLUSIVE.
   measured 15.60 s, -7.62 dBFS peak, -17.15 estimated LUFS, 0.391 stereo
   correlation, no clipping and no invalid samples. These measurements do not
   replace the required human listening session.
-- **E3:** No real subject or private media was admitted. Consent, paid
-  provider, likeness and publication acceptance remain INCONCLUSIVE.
+- **E3:** Current-revision fail-closed gates passed 210 runs and 862
+  assertions across consent, provenance, spend, gallery, review, training,
+  command-line, IdeaPicture and SelfieSeries paths. No real subject or private
+  media was admitted; no provider request or paid action ran. Human likeness
+  and publication acceptance remain INCONCLUSIVE.
 
 ## Required follow-ups (in order)
 
@@ -154,8 +172,9 @@ record every gate hit and every INCONCLUSIVE.
    multi-face / no-face (E1).
 2. Listening sessions on current Dilla/TRYM renders with the music seats;
    the off-host gesture-start and reduced-motion checks are complete (E2).
-3. Full subject consent → likeness → publish-decision walk with Ethics and
-   Photographer; confirm every paid/export path hits the gates (E3).
+3. Full private-subject consent → likeness → publish-decision walk with Ethics
+   and Photographer (E3). The synthetic exit-path gates are green; only a real
+   subject record and human review can supply the remaining evidence.
 4. Persona ballots against the above; feed into `/fix` and standing intents.
 5. Promote durable findings (especially shared reduced-motion / gesture-start
    and consent durability) into standing intents that name their evidence
