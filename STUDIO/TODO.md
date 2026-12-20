@@ -9,6 +9,13 @@ Current source review: `d9b741e7` on `main`, 2026-12-18. Offline on hosted Linux
 1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged: Dilla v2 input validation and no-overwrite publication landed. `dilla/engine_v2.rb` remains additive; preserve the original renderer. The [Dilla v2 render smoke test](dilla/README.md#dilla-v2-render-smoke-test) passed for all 14 progressions. Compare engines by ear, record listening evidence, and cover render/replay and catalogue discovery before consolidation.
 2. Verify TRYM3000, timing, chord source tiers, dynamics, sequencing, instruments, analog texture and mobile install. Keep generated studies distinct from recovered material; require rights-cleared samples, provenance and actual audition. Verify the Rails playlist integration with authorized audio rather than inventing playable links.
 3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
+   Current exact-source receipt, 2026-12-20: [`541956c`](https://github.com/anon987654321/pub6/commit/541956c0bc22e380ab4eb135250df2ba38aaa0c8)
+   records 210 runs / 862 assertions across consent, approval decay,
+   provenance, spend, gallery, review, training, CLI, IdeaPicture and
+   SelfieSeries paths. No provider request or paid action ran; training without
+   spend admission stayed blocked and completed training stayed
+   `TRAINED_NEEDS_LIKENESS_REVIEW`. Real subject consent, private media and
+   human likeness/publication review remain INCONCLUSIVE.
 4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.
 5. At `6c16f37`, suite receipts reported Dilla 171/2314, selfie 299/1340, postpro 67/251, repligen 142/878; one existing skip and 136 advisory BOUNDED_LOAD leads remained. Recheck current source with scoped per-file review; no mass-refactor, no production processing. Preserve all approved takes and atomic export semantics.
 6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. The pipeline READMEs ([dilla](dilla/README.md), [postpro](postpro/README.md), [repligen](repligen/README.md), [selfie](selfie/README.md)) are the owners of their own guidance.

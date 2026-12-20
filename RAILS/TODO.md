@@ -163,6 +163,15 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   ladder before any landing. Adopting a row on wireframes alone is a
   constitutional violation, not an acceptance.
 
+  Current rendered evidence, 2026-12-20: [`a626f7a`](https://github.com/anon987654321/pub6/commit/a626f7aa8a5a5a041c7bbc89c8b847ede1a69de3)
+  records current-main Chromium journeys for A1, A4, C1 and C2. It repairs a
+  measured C1 first-visit defect: at 390 by 844 the consent sheet covered the
+  empty Marketplace action by 59 pixels; after the scoped mobile repair the
+  action ends at 676.6 pixels and the sheet starts at 695 pixels, with HTTP
+  200, no console errors and the chrome contract green at 9 runs / 102
+  assertions. Empty fixtures cannot prove comparison or cost-first choice;
+  every council row above remains open for its named candidate evidence.
+
 ## Micro and nano refinement campaign — 2026-12-19
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
