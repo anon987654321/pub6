@@ -69,7 +69,13 @@ export default class DotNavigation {
     this.element.dataset.open = ""
     this.trigger.setAttribute("aria-expanded", "true")
     this.trigger.hidden = true
-    if (keyboard) this.links.querySelector("a, button")?.focus({ preventScroll: true })
+    if (keyboard) {
+      for (const item of this.links.querySelectorAll("a[href], button:enabled")) {
+        item.focus({ preventScroll: true })
+        if (document.activeElement === item) break
+      }
+      if (!this.links.contains(document.activeElement)) return this.close(true)
+    }
     this.resume()
   }
 
