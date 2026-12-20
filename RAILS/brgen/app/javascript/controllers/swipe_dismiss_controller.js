@@ -29,7 +29,9 @@ export default class extends Controller {
   }
 
   start(event) {
-    if (!event.isPrimary || event.button > 0 || event.target.closest("a, button, input, textarea")) return
+    const owner = event.target.closest("[data-controller~=carousel], [data-controller~=swipe], [data-controller~=swipe-dismiss]")
+    if (owner && owner !== this.element && this.element.contains(owner)) return
+    if (!event.isPrimary || event.button > 0 || event.target.closest("a, button, input, textarea, select, summary, [contenteditable], [data-swipe-ignore]")) return
 
     this.origin = { x: event.clientX, y: event.clientY }
     this.dragging = false

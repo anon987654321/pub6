@@ -129,11 +129,11 @@ export default class extends Controller {
       return
     }
 
-    if (event.detail?.success === false) {
+    if (event.detail?.success !== true) {
       // Keep the line, say why, and put the text back rather than lose it. No
       // fetchResponse means the request never got an answer: a dropped
       // connection, which is the case worth retrying by itself.
-      const offline = !event.detail?.fetchResponse
+      const offline = event.detail?.success === false && !event.detail.fetchResponse
       this.failed = this.pending
       this.pending = null
       const article = this.failed.querySelector("article")

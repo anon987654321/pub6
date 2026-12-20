@@ -91,3 +91,13 @@ test("small movement does not commit to an axis", () => {
   assert.equal(controller.isDragging, true)
   assert.equal(controller.currentX, 0)
 })
+
+test("a nested carousel owns its drag even inside a dating card", () => {
+  const c = mount()
+  const nested = {}
+  c.element.contains = node => node === nested
+  const event = gesture(40, 10)
+  event.target.closest = selector => selector.includes("carousel") ? nested : null
+  c.pointerDown(event)
+  assert.ok(!c.isDragging)
+})

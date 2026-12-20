@@ -36,7 +36,9 @@ export default class extends Controller {
   }
 
   _interactiveTarget(e) {
-    const interactive = e.target.closest("button, input, textarea, select, option, [data-swipe-ignore='true']")
+    const owner = e.target.closest("[data-controller~=carousel], [data-controller~=swipe], [data-controller~=swipe-dismiss]")
+    if (owner && owner !== this.element && this.element.contains(owner)) return owner
+    const interactive = e.target.closest("button, input, textarea, select, option, summary, [contenteditable], [data-swipe-ignore]")
     if (interactive) return interactive
     if (this.mode !== "carousel" && e.target.closest("a")) return e.target.closest("a")
     return null
