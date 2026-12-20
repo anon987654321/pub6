@@ -192,12 +192,12 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-121 — Turbo scroll restoration.
 - [ ] MN-122 — Prevent loading jumps.
 - [ ] MN-123 — Skeleton dimensions.
-- [ ] MN-124 — Focus visibility.
+- [ ] MN-124 — Focus visibility. [f819182](https://github.com/anon987654321/pub6/commit/f819182a8d57fb9a3919b548d5ca5ce697c174eb) fixed lost focus with a hidden or disabled first dot destination. Chromium 156 rendered the shared partial with fixture links at 320, 390 and 1024 px. Enter focused the first available link with a solid outline and Escape restored the trigger in all six cases. Link heights were 48 px with 20 px horizontal padding (MN-128). Other surfaces remain open.
 - [ ] MN-125 — Modal focus restoration.
 - [ ] MN-126 — Nested gesture conflicts.
 - [x] MN-127 — Horizontal versus vertical swipes.
 - [ ] MN-128 — 44-pixel targets.
-- [x] MN-129 — Prevent double submissions. [36ff7f6](https://github.com/anon987654321/pub6/commit/36ff7f694c72f39b14cff71589257eb10e186f34) rejects a second Brgen composer event before and after deferred disabling. Both listener orders allow correction after validation and retry after unlock. `node --test RAILS/test/form_submit_controller.test.mjs` passed 9/9 twice. Controller tests only. Chromium unavailable for browser verification.
+- [x] MN-129 — Prevent double submissions. [36ff7f6](https://github.com/anon987654321/pub6/commit/36ff7f694c72f39b14cff71589257eb10e186f34) rejects a second Brgen composer event before and after deferred disabling. Both listener orders allow correction after validation and retry after unlock. `node --test RAILS/test/form_submit_controller.test.mjs` passed 9/9 twice. Chromium 156 also exercised native requestSubmit twice in one tick and again after turbo:submit-end in both listener orders. Each accepted submission preserved the named submitter. The fixture used a Stimulus stand-in and simulated Turbo completion.
 - [ ] MN-130 — Reversible optimistic updates.
 
 - [ ] MN-131 — Reduce author metadata.
