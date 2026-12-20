@@ -5,13 +5,14 @@ require_relative "helper"
 class TestFixTargets < Minitest::Test
   include TestHelpers
 
-  def root = File.expand_path("..", __dir__)
+  def root = File.expand_path("../..", __dir__)
 
   def test_rows_name_every_tree_and_all_with_file_counts
     rows = Master::FixTargets.rows(root: root)
 
     assert_equal Master::Fix::TREES + [Master::FixTargets::ALL], rows.map(&:label)
     assert(rows.first(5).all? { |row| row.detail.match?(/\A\d+ files\z/) })
+    refute_equal "0 files", rows.first.detail, "the checkout's own MASTER tree must be countable"
     assert_equal "every tree, each its own mission", rows.last.detail
     assert_equal rows.map(&:label), rows.map(&:value)
   end
@@ -80,7 +81,7 @@ end
 class TestFixListing < Minitest::Test
   include TestHelpers
 
-  def root = File.expand_path("..", __dir__)
+  def root = File.expand_path("../..", __dir__)
 
   def test_the_listing_names_every_target_and_admits_an_empty_endpoint_list
     out = StringIO.new
@@ -103,5 +104,73 @@ class TestFixListing < Minitest::Test
 
     assert_empty paths
     assert_same env, cli.instance_variable_get(:@env)
+  end
+end
+
+class TestFixDryRun < Minitest::Test
+  include TestHelpers
+
+  def root = File.expand_path("../..", __dir__)
+
+  def test_bare_dry_run_plans_every_tree_and_admits_there_is_no_endpoint
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
+
+    result = cli.fix(["--dry-run"])
+
+    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "dry run; nothing changed", result.reason
+    assert_includes out.string, "scope     MASTER | RAILS | OPENBSD | STUDIO | BIZ"
+    assert_includes out.string, "endpoint  none; the run stops at the model gate"
+  end
+
+  def test_a_named_scope_and_its_model_appear_in_the_plan
+    out = StringIO.new
+    cli = Master::CLI.new(io: out, input: StringIO.new, env: { "MASTER_MODEL" => "ollama:a" }, root: root)
+
+    result = cli.fix(["--dry-run", "RAILS"])
+
+    assert_equal "PASS", result.status
+    assert_includes out.string, "scope     RAILS"
+    assert_includes out.string, "endpoint  ollama:a"
+  end
+
+  def test_the_flag_may_follow_the_scope
+    cli = Master::CLI.new(io: StringIO.new, input: StringIO.new, env: {}, root: root)
+
+    result = cli.fix(["MASTER", "--dry-run"])
+
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/dry run; nothing changed/, result.reason)
+  end
+
+  def test_free_admission_and_push_policy_are_reported
+    plan = Master::Fix.plan(["MASTER", "--free"], root: root, env: { "MASTER_FIX_PUSH" => "0" })
+
+    assert_equal [["MASTER"]], plan.scopes
+    assert plan.free_only
+    refute plan.push
+  end
+
+  def test_a_path_without_a_product_owner_is_refused
+    cli = Master::CLI.new(io: StringIO.new, input: StringIO.new, env: {}, root: root)
+
+    result = cli.fix(["--dry-run", "NOPE"])
+
+    assert_equal "REFUSED", result.status
+    assert_match(/no product owner/, result.reason)
+  end
+
+  def test_planning_a_scope_writes_nothing
+    Dir.mktmpdir do |dir|
+      Dir.mkdir(File.join(dir, "MASTER"))
+      File.write(File.join(dir, "MASTER", "constitution.yml"), "")
+      before = Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).sort
+
+      plan = Master::Fix.plan([], root: dir, env: {})
+
+      assert_equal Master::Fix::TREES.size, plan.scopes.size
+      assert_equal before, Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).sort
+    end
   end
 end

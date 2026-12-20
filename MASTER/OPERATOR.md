@@ -20,6 +20,7 @@ cd MASTER
 bin/master
 ruby bin/master check MASTER
 ruby bin/master fix --list
+ruby bin/master fix --dry-run MASTER
 ruby bin/master fix MASTER
 ruby bin/master status
 ruby bin/master deploy all --plan
@@ -34,7 +35,7 @@ For committed Rails changes, run `BASE=origin/main rake rails_lint` from
 `MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
 separate. No hosted CI or automatic dependency installation is required.
 
-Bare `ruby bin/master fix` in a terminal shows the repair targets — the five trees and `all` — with their tracked file counts, and then the endpoints this host can run, when it offers more than one. Arrows or `j`/`k` move, `enter` chooses, `q` leaves without a run. `--list` prints both lists without starting one, and a pipe or `MASTER_SELECT=0` keeps the older behaviour of repairing every tree.
+Bare `ruby bin/master fix` in a terminal shows the repair targets — the five trees and `all` — with their tracked file counts, and then the endpoints this host can run, when it offers more than one. Arrows or `j`/`k` move, `enter` chooses, `q` leaves without a run. `--list` prints both lists without starting one, `--dry-run` prints the plan a named scope would run — endpoint, free admission, push — and changes nothing, and a pipe or `MASTER_SELECT=0` keeps the older behaviour of repairing every tree.
 
 `/fix` edits tracked files by default. After each passing mission on pub6
 main, it commits verified edits on `main` and pushes to origin. Staged paths

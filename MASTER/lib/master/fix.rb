@@ -22,6 +22,8 @@ module Master
     Paused = Class.new(StandardError)
     ScopeError = Class.new(ArgumentError)
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
+    # What a run would do, computed without a model, a write or a lease.
+    Plan = Struct.new(:scopes, :endpoint, :free_only, :push, keyword_init: true)
     # Aggression is budget, not permission: more passes and more files per
     # pass, so a run covers a tree instead of sampling it. Evidence rules are
     # unchanged; a bigger budget can only find more work, never admit more.
@@ -234,6 +236,14 @@ module Master
 
       def to_h = { env: @env, provider: @provider, explicit_lead: @explicit }
 
+      def endpoint_label
+        label = @provider.respond_to?(:label) ? @provider.label.to_s : ""
+        return label unless label.empty?
+
+        spec = @env["MASTER_MODEL"].to_s.strip
+        spec.empty? ? nil : spec
+      end
+
       def free_only?(paths)
         paths.include?("--free") || Provider.free_policy?(@env) ||
           (@provider.is_a?(Provider) && Provider.free_gateway_spec?(@provider.label)) ||
@@ -293,6 +303,18 @@ module Master
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    # The preview behind `fix --dry-run`: the scopes a run would take, the
+    # endpoint that would answer, and whether free admission and push are on.
+    # It reads the same router and scope rules as execute, and changes nothing.
+    def self.plan(paths, root:, env: ENV, provider: nil, explicit_lead: nil)
+      env = env.to_h
+      explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty? if explicit_lead.nil?
+      route = Route.new(env, provider, explicit_lead)
+      groups = mission_scopes(root, paths.reject { |path| path == "--free" })
+      Plan.new(scopes: groups, endpoint: route.endpoint_label, free_only: route.free_only?(paths),
+               push: env["MASTER_FIX_PUSH"] != "0")
     end
 
     def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)

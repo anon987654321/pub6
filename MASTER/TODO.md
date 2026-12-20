@@ -75,6 +75,22 @@ Stdlib only. `Master::Chooser` reads keys through `IO#raw` and `#getch` and fall
 
 Evidence: `rake verify` PASS — 1446 runs, 16459 assertions, 0 failures, 0 errors, 9 declared skips (`capability-skips: 9 ksh,vips`); `check MASTER` PASS 0 findings over 284 measured files; driven end to end through a real pty, where the list rendered, `j` moved, `q` returned `REFUSED no repair target chosen`, and `enter` ran the chosen tree to its model-gate `INCONCLUSIVE`. New tests: `test_chooser` 10 runs, `test_fix_targets` 11 runs. No model ran.
 
+### A repair plan, 2026-12-19
+
+The chooser answered "what would you like to repair"; it did not answer "what will happen if I do". `fix --dry-run [TREE|all]` now prints the plan a run would follow, from the router a real run uses rather than a second opinion:
+
+```
+  scope     MASTER
+  endpoint  none; the run stops at the model gate
+  free      yes
+  push      yes
+master0: INCONCLUSIVE dry run; nothing changed
+```
+
+`Master::Fix.plan` returns the scopes `mission_scopes` would take, the endpoint `Route` would admit, and the free-admission and push policies; it writes nothing, takes no lease and asks no model. The verdict follows the evidence: PASS when an endpoint is admitted, INCONCLUSIVE when none is, REFUSED when a named path has no product owner. The flag is accepted before or after the scope.
+
+Evidence: `rake verify` PASS — 1452 runs, 16482 assertions, 0 failures, 0 errors, 9 declared skips; `check MASTER` PASS 0 findings; `fix --dry-run MASTER`, `MASTER_MODEL=ollama:a fix --dry-run RAILS` and `fix --dry-run NOPE` print plan, model and refusal respectively, with exit codes 2, 0 and 3. New tests: `test_fix_targets` 17 runs. UX050 and UX052 close on this evidence.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.
@@ -1199,9 +1215,9 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX047` — Canonical command spellings
 - [x] `UX048` — Helpful unknown-command suggestions. Native CLI and PTY return a bounded suggestion from their own command registries; no suggested command executes and invalid input is not echoed by the diagnostic.
 - [x] `UX049` — Explicit read/write boundary
-- [ ] `UX050` — Target preview before mutation
+- [x] `UX050` — Target preview before mutation. `fix` previews its scope and endpoint before any change: bare `fix` in a terminal lists the five trees with tracked file counts and the endpoints the host can run, and `fix --dry-run [TREE|all]` prints the same plan as text.
 - [ ] `UX051` — Normalized flags
-- [ ] `UX052` — Dry-run semantics
+- [x] `UX052` — Dry-run semantics. `fix --dry-run` names the scope, endpoint, free admission and push policy from the same router a real run uses; it writes nothing, takes no lease, asks no model, and reports INCONCLUSIVE when no endpoint is admitted.
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
 - [ ] `UX055` — Copyable paths

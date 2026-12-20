@@ -23,7 +23,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free|--list] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model
+        fix [TREE|PATH|all] [--free|--list|--dry-run] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
@@ -418,6 +418,7 @@ module Master
 
     def fix(paths, resume_only: false)
       return list_fix_targets if paths == ["--list"]
+      return dry_run(paths - ["--dry-run"]) if paths.include?("--dry-run")
 
       selection = interactive_fix(paths, resume_only)
       return selection if selection.is_a?(Result)
@@ -426,6 +427,20 @@ module Master
       Fix.execute(paths, root: @root, state_dir: state_dir, env: env, provider: provider_for(env),
                   explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?, io: @io, confirm: method(:confirm),
                   resume_only:)
+    end
+
+    # The preview behind `fix --dry-run`: the scopes, the endpoint that would
+    # answer, free admission and push, from the router a real run uses. It
+    # writes nothing, takes no lease and asks no model.
+    def dry_run(paths)
+      plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead)
+      @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
+      @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
+      @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
+      @io.puts("  push      #{plan.push ? 'yes' : 'no'}")
+      Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
+    rescue Fix::ScopeError => error
+      Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
     # The same two lists the terminal offers, for a script or a quick look.
