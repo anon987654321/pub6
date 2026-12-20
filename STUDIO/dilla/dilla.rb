@@ -8,9 +8,9 @@
 # NumPy, SciPy or Demucs runtime is required.
 #
 # Everything MASTER expects from `STUDIO/dilla/dilla.rb` is answered here:
-#   ruby dilla.rb                       original F-minor Dub Study showcase
-#   ruby dilla.rb --random --out X      random progression, random drums
+#   ruby dilla.rb                       melody merge demo (haunted-fridge, 2 bars)
 #   ruby dilla.rb --showcase [--no-video] --out X
+#                                      the section-aware 24-bar showcase
 #   ruby dilla.rb --progression N [--drums ID] [--profile P] [--groove S]
 #                      [--bpm X] [--kit K] [--voice V] [--rig R]
 #                      [--sonitex P] [--sonitex-instances N] [--vcs X]
@@ -394,7 +394,20 @@ module Dilla
     args = argv.dup
     apply_positional(opts, args)
     parse_flags(opts, args)
+    apply_plain_default(opts)
     opts
+  end
+
+  # Flag-only invocations (e.g. `--overwrite`) must still render the default
+  # melody merge demo instead of silently falling through to the showcase.
+  # Any explicit musical target keeps its own rendering path.
+  def apply_plain_default(opts)
+    return unless opts.mode == :render
+    return if opts.progression || opts.bars || opts.seed || opts.out ||
+              opts.voice || opts.kit || opts.rig || opts.drums || opts.profile ||
+              opts.bpm || opts.groove || opts.piece || opts.form || opts.performer ||
+              opts.sonitex || opts.style != "j_dilla"
+    apply_melody_demo_defaults(opts)
   end
 
   # Positional modes first: they read like commands, not flags.
@@ -712,8 +725,10 @@ module Dilla
     <<~TEXT
       dilla #{VERSION} - the STUDIO beat engine
       usage:
-        ruby dilla.rb                            render the section-aware 24-bar showcase
+        ruby dilla.rb                            render the melody merge demo (haunted-fridge, 2 bars)
+        ruby dilla.rb --showcase [--no-video] --out X   render the section-aware 24-bar showcase
         ruby dilla.rb --list                     progressions, drums, grooves and profiles
+        ruby dilla.rb --random --out X           random progression, random drums
         ruby dilla.rb --style PROFILE             j_dilla/flying_lotus/jazz_soul/funk/
                                                  ambient/drum_and_bass/noise_sound_design/royksopp
         ruby dilla.rb --random --out PATH         random progression and drum grammar

@@ -885,6 +885,34 @@ class TestDillaRender < Minitest::Test
     refute Dilla.parse_cli(["--showcase", "--no-video"]).video
   end
 
+  def test_flag_only_invocations_render_the_melody_default
+    plain = Dilla.parse_cli([])
+    assert_equal "haunted-fridge", plain.progression
+    assert_equal "2", plain.bars
+    assert_equal 336171681, plain.seed
+    assert_equal "dilla_melody_demo", plain.out
+    assert_equal "j_dilla", plain.style
+    assert_equal :render, plain.mode
+
+    overwritten = Dilla.parse_cli(["--overwrite"])
+    assert_equal "haunted-fridge", overwritten.progression
+    assert_equal "2", overwritten.bars
+    assert_equal 336171681, overwritten.seed
+    assert_equal "dilla_melody_demo", overwritten.out
+    assert_equal :render, overwritten.mode
+    assert overwritten.overwrite
+  end
+
+  def test_showcase_and_explicit_options_do_not_become_the_melody_default
+    showcase = Dilla.parse_cli(["--showcase"])
+    assert_equal :showcase, showcase.mode
+    assert_nil showcase.progression
+
+    styled = Dilla.parse_cli(["--style", "flying_lotus"])
+    assert_nil styled.progression
+    assert_equal "flying_lotus", styled.style
+  end
+
   def test_render_refuses_existing_take_until_overwrite_is_requested
     Dir.mktmpdir do |dir|
       base = File.join(dir, "protected-take")
