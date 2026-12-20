@@ -93,15 +93,9 @@ module Master
         evidence = @ledger.since(first_receipt)
         requested = request_integration_review(reply, evidence, review_requested, first_receipt)
         if requested
-          if @refine
-            state = evidence.latest_writes.sort_by(&:target).map { |write| [write.target, write.after] }
-            if reviewed_states.key?(state)
-              reason = "MEASURED_REFINEMENT: repeated source state; stop oscillation"
-              @ledger.record(tool: "agent_stop", target: scope, ok: false, output: reason)
-              return Verdict.result("INCONCLUSIVE", reason)
-            end
-            reviewed_states[state] = true
-          end
+          stalled = repeated_refinement?(reviewed_states, evidence, scope)
+          return stalled if stalled
+
           @history << { role: :user, text: review_prompt(evidence) }
           review_requested = requested
           next
@@ -109,6 +103,21 @@ module Master
         return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
       end
       Result.new(status: "INCONCLUSIVE", reason: "stopped at the #{@max_steps}-step limit without a final status", reply: "")
+    end
+
+    # A refinement that returns to an already reviewed source state is an
+    # oscillation, not progress.
+    def repeated_refinement?(reviewed_states, evidence, scope)
+      return unless @refine
+
+      state = evidence.latest_writes.sort_by(&:target).map { |write| [write.target, write.after] }
+      if reviewed_states.key?(state)
+        reason = "MEASURED_REFINEMENT: repeated source state; stop oscillation"
+        @ledger.record(tool: "agent_stop", target: scope, ok: false, output: reason)
+        return Verdict.result("INCONCLUSIVE", reason)
+      end
+      reviewed_states[state] = true
+      nil
     end
 
     def record_turn(first_receipt, scope)
