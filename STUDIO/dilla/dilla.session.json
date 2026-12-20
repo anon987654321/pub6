@@ -1,5 +1,5 @@
 {
-  "engine": "dilla 4.4.0",
+  "engine": "dilla 4.7.0",
   "seed": 20261124,
   "progression": {
     "id": "players",
@@ -46,7 +46,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 20.23,
+          "drum": 20.46,
           "chord": 0.887,
           "bass": 3.2
         }
@@ -60,7 +60,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 19.052,
+          "drum": 19.281,
           "chord": 0.617,
           "bass": 3.2,
           "melody": 3.152
@@ -75,7 +75,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 19.559,
+          "drum": 19.863,
           "chord": 0.995,
           "bass": 3.2,
           "melody": 3.055
@@ -89,7 +89,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 23.11,
+          "drum": 23.489,
           "chord": 0.859,
           "bass": 3.2
         }
@@ -102,7 +102,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 19.398,
+          "drum": 19.516,
           "chord": 0.602,
           "bass": 3.2
         }
@@ -116,7 +116,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 19.159,
+          "drum": 19.347,
           "chord": 0.936,
           "bass": 3.2,
           "melody": 3.055
@@ -131,7 +131,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 20.481,
+          "drum": 20.79,
           "chord": 1.504,
           "bass": 4.0,
           "melody": 2.53
@@ -145,7 +145,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 20.856,
+          "drum": 21.143,
           "bass": 2.4,
           "melody": 3.266
         }
@@ -159,7 +159,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 20.22,
+          "drum": 20.341,
           "chord": 0.888,
           "bass": 3.2,
           "melody": 2.218
@@ -174,7 +174,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 20.093,
+          "drum": 20.233,
           "chord": 0.595,
           "bass": 3.2,
           "melody": 3.113
@@ -188,7 +188,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 20.095,
+          "drum": 20.206,
           "chord": 0.915,
           "bass": 3.2
         }
@@ -201,7 +201,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 22.125,
+          "drum": 22.017,
           "chord": 0.955,
           "bass": 3.2
         }
@@ -215,7 +215,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 19.671,
+          "drum": 19.621,
           "chord": 0.893,
           "bass": 3.2,
           "melody": 3.201
@@ -230,7 +230,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 18.059,
+          "drum": 18.039,
           "chord": 1.496,
           "bass": 4.0,
           "melody": 2.854
@@ -244,7 +244,7 @@
           "bass": 3
         },
         "velocity_sum": {
-          "drum": 20.309,
+          "drum": 20.128,
           "chord": 0.33,
           "bass": 2.4
         }
@@ -257,7 +257,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 21.643,
+          "drum": 21.42,
           "chord": 0.623,
           "bass": 3.2
         }
@@ -271,7 +271,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 19.684,
+          "drum": 19.484,
           "chord": 0.547,
           "bass": 3.2,
           "melody": 2.274
@@ -286,7 +286,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 19.69,
+          "drum": 19.498,
           "chord": 0.599,
           "bass": 3.2,
           "melody": 2.631
@@ -301,7 +301,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 19.592,
+          "drum": 19.438,
           "chord": 0.995,
           "bass": 3.2,
           "melody": 2.565
@@ -315,7 +315,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 21.427,
+          "drum": 21.187,
           "chord": 0.951,
           "bass": 3.2
         }
@@ -329,7 +329,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 19.776,
+          "drum": 19.505,
           "chord": 0.938,
           "bass": 3.2,
           "melody": 2.503
@@ -344,7 +344,7 @@
           "melody": 5
         },
         "velocity_sum": {
-          "drum": 19.132,
+          "drum": 18.911,
           "chord": 0.946,
           "bass": 3.2,
           "melody": 3.19
@@ -359,7 +359,7 @@
           "melody": 4
         },
         "velocity_sum": {
-          "drum": 20.26,
+          "drum": 20.101,
           "chord": 0.946,
           "bass": 3.2,
           "melody": 2.533
@@ -373,7 +373,7 @@
           "bass": 4
         },
         "velocity_sum": {
-          "drum": 19.136,
+          "drum": 18.97,
           "chord": 0.606,
           "bass": 3.2
         }
@@ -392,6 +392,7 @@
       1,
       0,
       4
-    ]
+    ],
+    "motif": false
   }
 }

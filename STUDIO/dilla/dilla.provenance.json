@@ -1,7 +1,7 @@
 {
   "engine": "dilla",
-  "version": "4.4.0",
-  "created_at": "2026-12-19T03:49:23Z",
+  "version": "4.7.0",
+  "created_at": "2026-12-20T01:30:28Z",
   "ruby": "4.0.5",
   "ruby_engine": "ruby",
   "ruby_platform": "arm64-darwin25",
@@ -9,25 +9,33 @@
     "mode": "render",
     "style": "j_dilla",
     "renderer_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
-    "renderer_sha256": "a6b94be9db45c80a587ed7347bfd1fbc8497579bab9d809f945dabc4e2a5e094",
+    "renderer_sha256": "0e2baa0184da5b356abff728e2579eceb79e852b0cee152ec4653b673bea0f5e",
     "music_theory_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
     "music_theory_sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9",
     "engine_sources": {
       "dilla.rb": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
-        "sha256": "a6b94be9db45c80a587ed7347bfd1fbc8497579bab9d809f945dabc4e2a5e094"
+        "sha256": "0e2baa0184da5b356abff728e2579eceb79e852b0cee152ec4653b673bea0f5e"
       },
-      "analog_core.rb": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/analog_core.rb",
-        "sha256": "ded8a99663803658be9859f0f048a38b2809ef91edbde03ad9b78a405cb538b9"
+      "lib/analog_synth.rb": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/lib/analog_synth.rb",
+        "sha256": "4c11745383a620872e8c3f79f16d3643a35d3f1fb0d669db24296852c06c61be"
       },
       "data/curated_references.json": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/curated_references.json",
-        "sha256": "4faea30864b70ec14f8c668e81241d1515b59522382f7557ca2b0a5b93b2ed65"
+        "sha256": "2f60b963373d5beb9a266bc7ff9df96903251a6eb3863523300aca861f634a41"
       },
       "data/dilla.json": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/dilla.json",
-        "sha256": "4430c5805cf05150456ab82c6d81307fa14fd51fed32dc39ed0431bfc4362089"
+        "sha256": "d5f3feac3f30618c49f9c37f34e7bcb0b92c129aff5e512e97e00fd12a081ebe"
+      },
+      "data/grooves.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/grooves.json",
+        "sha256": "be5de4d573c3ab6677de84f3c096386de1b6c80b8ec51c9026552f42ca499b34"
+      },
+      "data/in_space.json": {
+        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/in_space.json",
+        "sha256": "1f04b2f8654f263dfc6524761abbb4c4c4a3ea762f3030b1004a3dbcc1161961"
       },
       "data/music_theory.json": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
@@ -35,7 +43,7 @@
       },
       "data/recovered_music.json": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/recovered_music.json",
-        "sha256": "7e0213dc314cd74c7a54f616d26300c086e4a95c7687cd56ab1206efb10eef3e"
+        "sha256": "f0ac9b381ad55e305fcb580aea67c02481169f81bf5eecf54421ff16d7647561"
       },
       "data/showcase.json": {
         "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/showcase.json",
@@ -62,8 +70,8 @@
     "reviewed_at": null
   },
   "flags": {
-    "out": "STUDIO/dilla/dilla.wav",
-    "progression": null,
+    "out": "dilla.wav",
+    "progression": "players",
     "drums": null,
     "midi": false,
     "midi_out": null,
@@ -76,15 +84,15 @@
     "bpm": null,
     "bars": "24",
     "form": null,
-    "kit": null,
-    "voice": null,
-    "rig": null,
+    "kit": "kit_dust",
+    "voice": "rhodes_mark1",
+    "rig": "dilla_night",
     "sonitex": null,
     "sonitex_instances": 1,
     "vcs": null,
     "drum_balance": null,
     "chord_balance": null,
-    "sample_loop": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/fixtures/royal_garden_seed11.wav",
+    "sample_loop": "fixtures/royal_garden_seed11.wav",
     "sample_vol": null,
     "sample_weight": null,
     "sample_slices": null
@@ -92,20 +100,20 @@
   "render": {
     "wav": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.wav",
     "duration_s": 64.54,
-    "lufs": -10.0,
+    "lufs": -14.0,
     "bytes": 11384104,
-    "sha256": "1cf3176be3b9ad792ab493008e809f0dc8cb0c8a00b26f0e96391fc76baf8b46"
+    "sha256": "326826318610527ed883fa0aef0b018468f9d35c197d39f51c442e8ca46a69ae"
   },
   "files": {
     "quality": {
       "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.quality.json",
       "bytes": 451,
-      "sha256": "41adfce04d1d1f0e77f9b258b2c6dcd16c8d3527961e2ffb9604aba13034cafa"
+      "sha256": "acc9374d08fd66fed770b0e4831e63d53fab8d710560bbdf253ed81f01e38832"
     },
     "session": {
       "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.session.json",
-      "bytes": 7597,
-      "sha256": "18909d1483086aeb2d039ae2df5da763109537e56df17e23bcaf93ba27a0da64"
+      "bytes": 7618,
+      "sha256": "7f7cba1fc31b36cf0f058961058fd85b354d8f557def18739f551585674ded8b"
     }
   }
 }
