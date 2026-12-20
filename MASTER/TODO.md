@@ -1001,7 +1001,7 @@ The historically missing alert channel is now tracked in [OPENBSD](../OPENBSD/TO
 
 ### Partial at recovery baseline
 
-- [ ] `security_capability_graph` — Capability ownership and least-privilege graph
+- [x] `security_capability_graph` — Capability ownership and least-privilege graph (verified 2026-12-20: `MASTER/lib/master/capability_graph.rb` maps every runtime capability to its owner module, execution boundary and production restriction (`refused`/`restricted`), with `refused_on_production?` least-privilege enforcement and owned_by/at_boundary lookups; `test_capability_graph` 6/179 passes, `check MASTER` PASS 0 findings)
 - [ ] `event_replay` — Canonical event vocabulary, provenance and replay
 - [x] `task_scoped_prediction` — Keep event prediction streams separate across correlated tasks
 - [x] `prediction_evaluation` — Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
