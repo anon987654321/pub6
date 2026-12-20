@@ -64,7 +64,7 @@ class VippsRefundTest < ActiveSupport::TestCase
     calls, api = recording(
       "aggregate" => {
         "capturedAmount" => { "value" => 25_000 },
-        "refundedAmount" => { "value" => 10_000 }
+        "refundedAmount" => { "value" => 10_000 },
       }
     )
 
