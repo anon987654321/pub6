@@ -259,7 +259,7 @@ class DnssecContractTest < Minitest::Test
     bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)
     assert_equal StaticDns.zone_declarations(root: ROOT).map(&:first).sort, release.send(:acme_handles, bytes).sort
     assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes + "\n" + bytes) }
-    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes.sub('domain "amber.nu"', 'domain "foreign.example"')) }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes.sub("domain amber.nu", "domain foreign.example")) }
     assert release.send(:mirror_apply_path?, "/etc/acme-client.conf")
     refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
   end

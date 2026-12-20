@@ -244,15 +244,18 @@ module Deploy
     end
 
     def acme_handles(bytes)
-      names = bytes.scan(/^domain[ \t]+"([a-z0-9][a-z0-9.-]*[a-z0-9])"[ \t]*\{/).flatten
+      names = bytes.scan(/^domain[ \t]+"?([a-z0-9][a-z0-9.-]*[a-z0-9])"?[ \t]*\{/).flatten
       count = bytes.lines.count { |line| line.match?(/^domain[ \t]+/) }
       raise Failure, "invalid or duplicate ACME handles" if names.empty? || names.size != count || names.uniq != names
       raise Failure, "ACME handle inventory differs from admitted zones" unless names.sort == StaticDns.zone_declarations(root: @root).map(&:first).sort
 
-      bytes.scan(/^domain\s+"([^"]+)"\s*\{(.*?)^\}/m).each do |domain, body|
+      bytes.scan(/^domain\s+"?([a-z0-9][a-z0-9.-]*[a-z0-9])"?\s*\{(.*?)^\}/m).each do |domain, body|
+        # challengedir is optional in acme-client.conf(5) and defaults to
+        # /var/www/acme; when a block names one it must name that default.
         unless body.scan(/^\s*domain key "([^"]+)"/).flatten == ["/etc/ssl/private/#{domain}.key"] &&
+               body.scan(/^\s*domain certificate "([^"]+)"/).flatten == ["/etc/ssl/#{domain}.crt"] &&
                body.scan(/^\s*domain full chain certificate "([^"]+)"/).flatten == ["/etc/ssl/#{domain}.fullchain.pem"] &&
-               body.scan(/^\s*challengedir "([^"]+)"/).flatten == ["/var/www/acme"]
+               body.scan(/^\s*challengedir "([^"]+)"/).flatten.all?("/var/www/acme")
           raise Failure, "noncanonical ACME paths for #{domain}"
         end
       end

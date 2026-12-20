@@ -61,7 +61,7 @@ module StaticDns
   end
 
   def certificates(root: ROOT)
-    read(ACME_CONF, root: root).scan(/^domain\s+"([^"]+)"\s*\{(.*?)^\}/m).to_h do |domain, body|
+    read(ACME_CONF, root: root).scan(/^domain\s+"?([a-z0-9][a-z0-9.-]*[a-z0-9])"?\s*\{(.*?)^\}/m).to_h do |domain, body|
       names = body[/alternative names\s*\{([^}]*)\}/m, 1].to_s.scan(/"([^"]+)"/).flatten
       [domain, names]
     end
