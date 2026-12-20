@@ -6,6 +6,8 @@ require "tmpdir"
 require "open3"
 
 class TestPromo < Minitest::Test
+  include FfmpegAvailable
+
   def stills(count)
     (1..count).map { |n| "/tmp/still#{n}.jpg" }
   end
@@ -200,6 +202,8 @@ class TestPromo < Minitest::Test
   end
 
   def test_render_refuses_a_missing_segment
+    skip "ffmpeg is not on PATH" unless ffmpeg?
+
     Dir.mktmpdir do |dir|
       audio = File.join(dir, "tone.wav")
       File.write(audio, "not really audio")

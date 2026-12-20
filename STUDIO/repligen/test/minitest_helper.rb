@@ -7,6 +7,8 @@
 # tool_test_helper.rb pins the same way for the tool suites.
 ENV["MT_NO_PLUGINS"] = "1"
 
+require "open3"
+
 begin
   gem "minitest", "~> 5.25"
   require "minitest/autorun"
@@ -53,5 +55,28 @@ end
 module SyntheticSubjectConsent
   def run
     Studio::Lora::Consent.stub(:require!, { "valid" => true }) { super }
+  end
+end
+
+# ffmpeg is optional on these hosts; a suite that needs it skips instead of failing.
+module FfmpegAvailable
+  def ffmpeg?
+    @ffmpeg ||= Open3.capture2e("ffmpeg", "-version").last.success?
+  rescue Errno::ENOENT
+    false
+  end
+end
+
+# minitest's Object#stub aliases an existing method, so it cannot stub an ENV
+# key that is not already set. Save and restore instead.
+module EnvironmentRestore
+  private
+
+  def with_environment(name, value)
+    previous = ENV[name]
+    value.nil? ? ENV.delete(name) : ENV[name] = value
+    yield
+  ensure
+    previous.nil? ? ENV.delete(name) : ENV[name] = previous
   end
 end

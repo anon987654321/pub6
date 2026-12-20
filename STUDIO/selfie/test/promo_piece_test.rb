@@ -8,6 +8,8 @@ require_relative "../../repligen/test/minitest_helper"
 require_relative "../promo_piece"
 
 class TestPromoPiece < Minitest::Test
+  include FfmpegAvailable
+
   # The piece only orchestrates: still, clips, cut. This stand-in records what
   # it was asked for and never talks to a provider.
   class FakeSeries
@@ -33,12 +35,6 @@ class TestPromoPiece < Minitest::Test
       @asked = { clips:, seconds:, still: }
       ["/tmp/clip1.mp4", "/tmp/clip2.mp4"]
     end
-  end
-
-  def ffmpeg?
-    @ffmpeg ||= Open3.capture2e("ffmpeg", "-version").last.success?
-  rescue Errno::ENOENT
-    false
   end
 
   def test_an_existing_still_is_reused_and_the_piece_is_cut_beside_it

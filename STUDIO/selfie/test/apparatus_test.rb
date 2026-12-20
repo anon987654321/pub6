@@ -10,6 +10,8 @@ require_relative "../apparatus"
 # The apparatus pieces are local: ffmpeg and vips, no provider call, so these
 # tests run the real operations on a synthetic clip rather than stubbing them.
 class TestStudioApparatus < Minitest::Test
+  include FfmpegAvailable
+
   WIDTH = 1080
   HEIGHT = 1920
 
@@ -240,11 +242,6 @@ class TestStudioApparatus < Minitest::Test
 
   def vips_still(clip, path)
     run_ffmpeg(["-i", clip, "-frames:v", "1", "-f", "image2", path])
-  end
-
-  def ffmpeg?
-    _, status = Open3.capture2e("ffmpeg", "-version")
-    status.success?
   end
 
   def tone(path, seconds)

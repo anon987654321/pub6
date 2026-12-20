@@ -10,6 +10,8 @@ require_relative "../idea_picture"
 # Synthetic subject authorization: real consent is tested separately.
 
 class TestStudioOutputPaths < Minitest::Test
+  include EnvironmentRestore
+
   def test_relative_xdg_data_home_uses_an_absolute_fallback_from_any_directory
     with_environment("POSTPRO_OUTPUT_DIR", nil) do
       with_environment("XDG_DATA_HOME", "relative/data") do
@@ -111,15 +113,6 @@ class TestStudioOutputPaths < Minitest::Test
     end
   end
 
-  private
-
-  def with_environment(name, value)
-    previous = ENV[name]
-    value.nil? ? ENV.delete(name) : ENV[name] = value
-    yield
-  ensure
-    previous.nil? ? ENV.delete(name) : ENV[name] = previous
-  end
 end
 
 class TestIdeaPictureOutput < Minitest::Test
