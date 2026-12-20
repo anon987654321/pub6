@@ -65,26 +65,30 @@ Exact line numbers may drift; search `without_tenant` in `RAILS/**/*.rb` excludi
    `without_tenant` and assert city_id grouping is the only partition, or
    refuse to run under a request tenant.
 
-### Concurrent isolation (still open)
+### Concurrent isolation evidence
 
-This audit does **not** replace concurrent multi-tenant load tests. It only
-classifies every `without_tenant` site. D1 remains open until:
+[d77ad56](https://github.com/anon987654321/pub6/commit/d77ad56ccc877d99ef8ea8765e47dd948f349c6c)
+adds `concurrent_tenant_isolation_test.rb`. Two threads hold different tenants
+on separate database connections, synchronize before querying, and prove each
+can see only its own city’s `Post`. A cross-city `update_all` matches zero rows.
+A second injected-failure case proves `without_tenant` restores the original
+tenant independently in both threads.
 
-- concurrent requests for two cities cannot read or write each other’s
-  tenant-scoped rows, and
-- the three review items above have tests or an explicit “seed-only” guard.
+The concurrent test passed twice at 2 runs and 12 assertions. Combined with
+the three review-item tests in `without_tenant_review_test.rb`, the D1 off-host
+batch passed 7 runs and 30 assertions with no failures, errors or skips.
 
 ## Next actions
 
-1. Add/confirm association constraints + tests for channel/nearby message
-   preloads (#1, #2).
-2. Add bot `reply_to` cross-tenant create test (#5).
-3. Guard or document `community_twin_merge` call path (#12).
-4. Optional: DB unique index on `tv_channels.slug` if missing (#8).
-5. Do not remove accepted `without_tenant` sites without replacing the
+1. Run the separate browser-backed `tenant_isolation_live` soak when that
+   environment is available. Missing live evidence remains INCONCLUSIVE.
+2. Optional: DB unique index on `tv_channels.slug` if missing (#8).
+3. Do not remove accepted `without_tenant` sites without replacing the
    cross-city invariant they encode.
 
 ## Status
 
-Audit complete for source inventory. **D1 not closed.** Three review items
-and concurrent tests remain. Mechanical form was not in scope.
+Audit, review-item regressions and off-host concurrent isolation are complete.
+**D1 live soak remains INCONCLUSIVE**, not passed or plateaued. Mechanical form
+was not in scope.
+

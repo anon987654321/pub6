@@ -125,14 +125,35 @@ record every gate hit and every INCONCLUSIVE.
 4. **Reduced-motion and user-gesture audio start** appear in multiple
    surfaces and should be treated as a shared perceptual law, not a
    per-demo courtesy.
-5. **No completion claims.** E1–E3 remain open with explicit evidence classes.
+5. **No device or human completion claims.** Off-host browser evidence narrows
+   E1 and E2 below. Device timing, listening and subject review remain open.
+
+## Off-host execution evidence — 2026-12-20
+
+- **E1:** [c843cfe](https://github.com/anon987654321/pub6/commit/c843cfede06982cde9717d32497665c5a981a8cd)
+  lets the existing face contract use an explicitly installed Chromium.
+  Chromium 156 passed WebGL layouts at 1280×800, 390×844 and 320×568 while
+  exercising breathing, input response, session restoration and recovery.
+  This is rendered browser evidence, not microphone latency or real-device
+  acceptance.
+- **E2:** The current exact Dilla page passed `trym_browser_test.mjs` twice in
+  Chromium 156 at 390 and 1280 px over file and HTTP origins. Autoplay was
+  launched with `user-gesture-required`; Play started audio, reduced motion
+  hid the visualizer, pause returned the output gate to silence, and every
+  path produced measured voices with no invalid samples. The render pass
+  measured 15.60 s, -7.62 dBFS peak, -17.15 estimated LUFS, 0.391 stereo
+  correlation, no clipping and no invalid samples. These measurements do not
+  replace the required human listening session.
+- **E3:** No real subject or private media was admitted. Consent, paid
+  provider, likeness and publication acceptance remain INCONCLUSIVE.
 
 ## Required follow-ups (in order)
 
-1. Real-device face motion/latency captures under load, reduced-motion, and
+1. Real-device face motion/latency captures under load and multi-face / no-face
+   conditions, building on the off-host reduced-motion browser pass (E1).
    multi-face / no-face (E1).
 2. Listening sessions on current Dilla/TRYM renders with the music seats;
-   gesture-start and reduced-motion checks (E2).
+   the off-host gesture-start and reduced-motion checks are complete (E2).
 3. Full subject consent → likeness → publish-decision walk with Ethics and
    Photographer; confirm every paid/export path hits the gates (E3).
 4. Persona ballots against the above; feed into `/fix` and standing intents.
@@ -142,9 +163,9 @@ record every gate hit and every INCONCLUSIVE.
 
 ## Status
 
-Cluster E critique opened. Semantic pressure applied to perceptual and media
-integrity surfaces. Real-device, listening, and human review remain correctly
-gated. Mechanical form was not the subject of this session.
+Cluster E now has off-host rendered face and Web Audio evidence. Real-device
+timing, human listening and subject review remain correctly gated and
+INCONCLUSIVE. Mechanical form was not the subject of this session.
 
 ---
 
@@ -157,3 +178,4 @@ and perceptual critique against real use cases is the primary work. The next
 productive step is no longer “another cluster” but **evidence production**
 (captures, visual_candidates, listening sessions, isolation tests, consent
 walks) against the highest-leverage rows already opened.
+

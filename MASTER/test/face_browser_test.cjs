@@ -474,7 +474,10 @@ test(`MASTER breathes, follows input, restores sessions and recovers in ${engine
   try {
     service = await startService(state);
     await ready(service);
-    const options = engine === "chromium" ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {};
+    const options = engine === "chromium" ? {
+      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+      ...(process.env.MASTER_FACE_EXECUTABLE ? { executablePath: process.env.MASTER_FACE_EXECUTABLE } : {}),
+    } : {};
     browser = await engines[engine].launch(options);
     console.log(`browser0: ${engine} ${browser.version()}`);
     await checkLayouts(browser);
@@ -485,3 +488,4 @@ test(`MASTER breathes, follows input, restores sessions and recovers in ${engine
     await rm(state, { recursive: true, force: true });
   }
 });
+

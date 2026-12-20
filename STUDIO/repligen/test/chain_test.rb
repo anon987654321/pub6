@@ -8,7 +8,6 @@ require_relative "minitest_helper"
 require_relative "../chain"
 require_relative "../../selfie/idea_picture"
 
-Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
 
 # A provider stand-in that records what each step asked for and hands back a
 # real file, so the chain's feed-forward behaviour is observable.
@@ -39,6 +38,8 @@ class ChainClient
 end
 
 class TestStudioReplicateChain < Minitest::Test
+  include SyntheticSubjectConsent
+
   def setup
     @dir = Dir.mktmpdir
     @frame = File.join(@dir, "frame.jpg")

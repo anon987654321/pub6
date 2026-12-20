@@ -12,10 +12,10 @@ h1{font:700 clamp(22px,5vw,44px)/1 Helvetica,"Helvetica Neue",Arial,sans-serif;l
 .header_sub{color:var(--acc);font-size:0.4em;font-weight:400;letter-spacing:0.08em;vertical-align:middle}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0}
 .subject_filter{display:flex;flex-wrap:wrap;gap:4px}
-.gallery_status{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:0.08em}
+.gallery_status{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:0.08em}
 
 /* buttons — flat, text-forward, always keyboard-reachable */
-button{background:none;border:1px solid var(--brd);color:var(--mut);padding:4px 10px;font:10px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:0.05em;cursor:pointer;touch-action:manipulation;min-height:44px}
+button{background:none;border:1px solid var(--brd);color:var(--mut);padding:4px 10px;font:12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:0.05em;cursor:pointer;touch-action:manipulation;min-height:44px}
 button:hover{border-color:var(--mut);color:var(--txt)}
 button:active{opacity:0.5}
 button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
@@ -35,12 +35,12 @@ a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .gallery_media{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#111}
 body.gallery_fill .gallery_media{object-fit:fill}
 .is_film .gallery_media{aspect-ratio:16/9;object-fit:contain;background:#000}
-.gallery_caption{padding:6px 8px;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:0.06em;border-top:1px solid var(--brd)}
+.gallery_caption{padding:6px 8px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:0.06em;border-top:1px solid var(--brd)}
 
 /* empty state and footer */
 .gallery_empty{border:1px dashed var(--brd);padding:16px;color:var(--mut);max-width:640px}
 .gallery_empty code{color:var(--acc)}
-.gallery_footer{border-top:1px solid var(--brd);margin-top:10px;padding-top:6px;font-size:10px;color:var(--mut)}
+.gallery_footer{border-top:1px solid var(--brd);margin-top:10px;padding-top:6px;font-size:12px;color:var(--mut)}
 
 /* reduced motion: no smooth panning, no transitions */
 @media (prefers-reduced-motion: reduce){

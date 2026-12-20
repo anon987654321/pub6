@@ -2055,6 +2055,13 @@
     font-size: var(--text-small);
   }
 
+  /* The note inside the mannequin sits on the white media ground, where the
+     page secondary measured 2.52 (capture 2026-12-20); the page-ground twin
+     keeps the theme ink. */
+  .amber_mannequin .amber_generated_note {
+    color: var(--on-media-muted);
+  }
+
   .amber_purpose {
     margin: 0 auto var(--space-4);
     max-inline-size: 34ch;
@@ -2205,7 +2212,7 @@
   }
 
   .amber_mannequin_captions span {
-    color: var(--text-secondary);
+    color: var(--on-media-muted);
     font-size: var(--text-small);
   }
 

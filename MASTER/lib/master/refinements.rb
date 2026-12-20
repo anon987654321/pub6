@@ -11,6 +11,7 @@ module Master
 end
 
 require_relative "law"
+require_relative "constitution"
 
 module Master
   # Discovers refinement leads from observed source without changing it.
@@ -67,9 +68,10 @@ module Master
       end
     end
 
+    # A law fixture is written to be caught, so it is not a lead.
     def initialize(root:, paths: nil)
       @root = File.realpath(root)
-      @files = Scan.files(@root, paths || ["."])
+      @files = Scan.files(@root, paths || ["."]).reject { |path| Scan.fixture?(path) }
       @scan = Scan.new(@files, root: @root).run
     end
 
@@ -92,6 +94,7 @@ module Master
     def identical_content_leads(architecture)
       Array(architecture[:identical_content]).filter_map do |group|
         next if group.size < 2
+        next if group.all? { |path| generated_projection?(path) }
 
         candidate(
           dimension: :simplicity, path: group.first, line: 1, kind: "identical_content",
@@ -102,6 +105,14 @@ module Master
           confidence: "low", mechanism: "scan architecture"
         )
       end
+    end
+
+    # A projection is written by the constitution generator, so the generator
+    # owns it; two projections that agree are that generator working.
+    def generated_projection?(path)
+      File.read(File.join(@root, path), 200).to_s.include?(Constitution::ENTRY_BEGIN)
+    rescue SystemCallError
+      false
     end
 
     def method_clone_leads(architecture)
@@ -358,6 +369,17 @@ module Master
       leads
     end
 
+    def import_defect(path, text, match)
+      return "stylesheet @import serializes the cascade at build/load time" if path.match?(/\.s[ac]ss\z/)
+
+      urls = text.scan(/@import\s+(?:url\()?["']?([^"')\s;]+)/i).flatten
+      repeated = urls.tally.find { |_url, count| count > 1 }
+      return "@import repeats #{repeated.first}" if repeated
+      return "@import follows a rule, so the browser drops it" if text[0, match.begin(0)].include?("{")
+
+      nil
+    end
+
     def css_aesthetics(path, text)
       leads = []
       text.scan(CSS_DECLARATION) do |selector, body|
@@ -408,14 +430,21 @@ module Master
       leads
     end
 
+    # A plain .css file has no @use, so a leading @import is the only way it can
+    # compose a stylesheet and the module advice does not apply. There, only a
+    # repeated URL or an import the browser drops is reported.
     def css_performance(path, text)
-      match = text.match(/@import\b/i)
+      plain = text.to_s.gsub(CSS_COMMENT, " ")
+      match = plain.match(/@import\b/i)
       return [] unless match
 
+      source = import_defect(path, plain, match)
+      return [] unless source
+
       [candidate(
-        dimension: :performance, path: path, line: text[0, match.begin(0)].count("\n") + 1,
+        dimension: :performance, path: path, line: plain[0, match.begin(0)].count("\n") + 1,
         kind: "css_import_chain",
-        source: "stylesheet @import serializes the cascade at build/load time",
+        source: source,
         proposed: "Convert @import to @use/@forward where the module system applies, or load the resource once with an explicit link/preload.",
         acceptance: "Build succeeds with identical cascade; render and request/byte budgets are measured before and after.",
         evidence: "Import presence only; build output and network sequence not measured.",

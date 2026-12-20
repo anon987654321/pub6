@@ -123,7 +123,7 @@ class TestRailsCapture < Minitest::Test
       page = Object.new
       page.define_singleton_method(:command) { |*| }
       page.define_singleton_method(:go_to) { |_| }
-      page.define_singleton_method(:current_url) { url }
+      page.define_singleton_method(:url) { url }
       page.define_singleton_method(:network) { Struct.new(:status).new(status) }
       closed = false
       page.define_singleton_method(:close) { closed = true }

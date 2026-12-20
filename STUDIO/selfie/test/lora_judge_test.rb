@@ -13,6 +13,8 @@ rescue LoadError
 end
 
 class TestStudioLoraJudge < Minitest::Test
+  include EnvironmentRestore
+
 
   Judge = defined?(Studio::Lora::Judge) ? Studio::Lora::Judge : nil
 
@@ -203,15 +205,4 @@ class TestStudioLoraJudge < Minitest::Test
     end
   end
 
-  private
-
-  # minitest's Object#stub aliases an existing method, so it cannot stub an
-  # ENV key that is not already set. Use the tree's save/restore pattern.
-  def with_environment(name, value)
-    previous = ENV[name]
-    value.nil? ? ENV.delete(name) : ENV[name] = value
-    yield
-  ensure
-    previous.nil? ? ENV.delete(name) : ENV[name] = previous
-  end
 end

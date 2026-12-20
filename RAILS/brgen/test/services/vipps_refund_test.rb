@@ -60,6 +60,47 @@ class VippsRefundTest < ActiveSupport::TestCase
     assert_equal [ :get ], calls.map { _1[:verb] }
   end
 
+  test "a partial provider refund sends only the unreconciled remainder" do
+    calls, api = recording(
+      "aggregate" => {
+        "capturedAmount" => { "value" => 25_000 },
+        "refundedAmount" => { "value" => 10_000 }
+      }
+    )
+
+    Marketplace::Payments::VippsRefund.stub(:call_api, api) do
+      Marketplace::Payments::VippsRefund.submit!(order: order, idempotency_key: "brgen-return-3-refund")
+    end
+
+    assert_equal 15_000, calls.last.dig(:body, :modificationAmount, :value)
+    assert_equal "brgen-return-3-refund", calls.last[:idempotency_key]
+  end
+
+  test "a timeout retry reuses the refund key and records no false success" do
+    writes = []
+    attempts = 0
+    api = lambda do |verb, _path, idempotency_key: nil, body: nil|
+      next({ "aggregate" => { "capturedAmount" => { "value" => 25_000 }, "refundedAmount" => { "value" => 0 } } }) if verb == :get
+
+      writes << [ idempotency_key, body ]
+      attempts += 1
+      raise Marketplace::Payments::ProviderError, "timeout" if attempts == 1
+
+      { "pspReference" => "psp-after-timeout" }
+    end
+
+    Marketplace::Payments::VippsRefund.stub(:call_api, api) do
+      assert_raises(Marketplace::Payments::ProviderError) do
+        Marketplace::Payments::VippsRefund.submit!(order: order, idempotency_key: "brgen-return-3-refund")
+      end
+      assert_equal "psp-after-timeout",
+                   Marketplace::Payments::VippsRefund.submit!(order: order, idempotency_key: "brgen-return-3-refund")
+    end
+
+    assert_equal [ "brgen-return-3-refund", "brgen-return-3-refund" ], writes.map(&:first)
+    assert_equal writes.first.last, writes.last.last
+  end
+
   test "without Vipps keys nothing is sent" do
     KEYS.each { ENV.delete(_1) }
     assert_raises(Marketplace::Payments::NotConfigured) do

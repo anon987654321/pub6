@@ -122,19 +122,44 @@ ten apexes that lack it; (2) off-host failure rehearsal when authorized;
    produces real user-facing 404s today and should not wait for vm23.
 4. **Honesty about temporary unsigned delegations and non-E2E** must continue
    to appear at the decision point, not only in TODOs and READMEs.
-5. **No completion claims.** D1–D3 remain open with explicit evidence classes.
+5. **No production completion claims.** Off-host evidence below closes the
+   scripted gaps while browser soak, provider staging and vm23 stay open.
+
+## Off-host execution evidence — 2026-12-20
+
+- **D1:** [d77ad56](https://github.com/anon987654321/pub6/commit/d77ad56ccc877d99ef8ea8765e47dd948f349c6c)
+  added a two-thread, two-connection tenant isolation test. It passed twice at
+  2 runs and 12 assertions. The combined `without_tenant` review and concurrent
+  suite passed 7 runs and 30 assertions. Browser-backed live soak remains
+  INCONCLUSIVE.
+- **D2:** [1ec6992](https://github.com/anon987654321/pub6/commit/1ec6992c447ed951c3884e17e19b582f0fb3847d)
+  injected provider timeout and partial-refund state into Vipps. The retry kept
+  one idempotency key and the partial refund sent only the unreconciled amount.
+  The combined append-only ledger, Stripe reconciliation, duplicate callback,
+  signed webhook and Vipps suite passed 28 runs and 66 assertions. Provider
+  staging remains INCONCLUSIVE.
+- **D3:** Playlist source reconciliation landed in
+  [f86a664](https://github.com/anon987654321/pub6/commit/f86a664ba700a6b16d1cf9c3a3ab2708095fee18)
+  and [ea280f1](https://github.com/anon987654321/pub6/commit/ea280f119551788aa77b57b4559a7addb8eeb9c7).
+  The disposable-directory rollback rehearsal executed real `mv` operations,
+  preserved the SQLite storage directory, restored exact revision and shared
+  source after full and partial activation failure, and waited for restored
+  health. The current exact-revision cutover subset of
+  `test_dnssec_contract.rb` passed 5 runs and 126 assertions.
+  `test_rails_release.rb` passed 131 runs and 914 assertions. Nothing ran on
+  vm23. Native OpenBSD and production acceptance remain INCONCLUSIVE.
 
 ## Required follow-ups (in order)
 
-1. Concurrent multi-tenant isolation tests + `without_tenant` audit (D1).
-2. Ledger/idempotency failure-injection cases; keep live payment gated (D2).
-3. Playlist subdomain reconciliation plan (source-visible, user-facing) (D3).
-4. Off-host failure rehearsal when explicitly authorized (D3).
-5. Persona ballots on the above; promote durable findings into standing
+1. Browser-backed tenant isolation soak when available (D1).
+2. Provider-staging payment acceptance when credentials are available (D2).
+3. Native OpenBSD and vm23 acceptance under separate deploy authority (D3).
+4. Persona ballots on the above; promote durable findings into standing
    intents that name their evidence class.
 
 ## Status
 
-Cluster D critique opened. Semantic pressure applied to isolation, ledger,
-and failure domains. Live deploy and registrar work remain correctly gated.
-Mechanical form was not the subject of this session.
+Cluster D off-host acceptance is now evidenced. Live browser soak, provider
+staging, native OpenBSD, deploy and registrar work remain correctly gated and
+INCONCLUSIVE. Mechanical form was not the subject of this session.
+

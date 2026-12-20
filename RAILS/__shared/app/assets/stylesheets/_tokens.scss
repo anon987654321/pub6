@@ -95,6 +95,11 @@ $palette: true !default;
     /* Ink over photos and video stills, the same in both themes: the image
        underneath, not the page, is what it sits on. */
     --on-media: #fff;
+    /* The muted ink that pairs with it, same in both themes for the same
+       reason: the light scheme's secondary (#4d4d4d), 7.4:1 on the white
+       ground. The dark scheme's secondary (#a3a3a3) measured 2.52:1 here —
+       captions inside .amber_mannequin, capture 2026-12-20. */
+    --on-media-muted: #4d4d4d;
     /* The backdrop media plays on in cinema mode: near-black, so white ink and
        the images carry the page. */
     --cinema-backdrop: #0a0a0a;

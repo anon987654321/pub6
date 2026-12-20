@@ -6,11 +6,7 @@ require_relative "minitest_helper"
 require_relative "../motion"
 
 class TestStudioReplicateMotion < Minitest::Test
-  def ffmpeg?
-    @ffmpeg ||= Open3.capture2e("ffmpeg", "-version").last.success?
-  rescue Errno::ENOENT
-    false
-  end
+  include FfmpegAvailable
 
   def test_the_last_frame_of_a_clip_is_a_readable_photograph
     skip "ffmpeg is not on PATH" unless ffmpeg?

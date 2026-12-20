@@ -33,7 +33,11 @@ class GraphClient
 end
 
 class TestStudioReplicateRepligen < Minitest::Test
+  include FfmpegAvailable
+
   def setup
+    skip "ffmpeg is not on PATH" unless ffmpeg?
+
     @dir = Dir.mktmpdir
     @frame = File.join(@dir, "frame.png")
     assert system("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
