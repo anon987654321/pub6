@@ -20,3 +20,4 @@ council logs have their own [index](../../RAILS/COUNCIL_LOGS/INDEX.md).
 | `studio_fix4_0a4fd1f9.md` | session log | `0a4fd1f9` | STUDIO fix pass four: three inert shelf terms, a dead fx-selftest dispatch, a wizard-default test on a renamed method |
 | `use_case_critique_campaign_20261220.md` | campaign definition | 2026-12-20 | semantic & perceptual use-case critique campaign; clusters A–E; mechanical floor demoted to background |
 | `use_case_critique_A_20261220.md` | session log | 2026-12-20 | Cluster A (discovery & first session) semantic critique; A1–A4 opened with evidence classes; perceptual rows remain gated on renders |
+| `use_case_critique_C_20261220.md` | session log | 2026-12-20 | Cluster C (transaction & decision) semantic critique; C1–C4 opened; Marketplace/Takeaway/Amber residuals gated on renders |
