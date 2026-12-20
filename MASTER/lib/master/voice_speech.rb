@@ -31,9 +31,15 @@ module Master
           mixed = File.join(dir, "house.wav")
           input = synthesis_input(runner, engine, language, words, dir, env)
           run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", *input,
-                        "-af", HOUSE_CHAIN, "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
+                        "-af", speech_chain(env), "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
           publish_wav!(path, mixed)
         end
+      end
+
+      # The house chain with the voice tone on top: the doubler and the room
+      # ship on by default, and MASTER_VOICE_TONE swaps in an alternate tone.
+      def speech_chain(env)
+        "#{HOUSE_CHAIN},#{Voice.voice_tone_chain(env)}"
       end
 
       def synthesis_input(runner, engine, language, words, dir, env)

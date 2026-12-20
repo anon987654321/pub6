@@ -27,9 +27,31 @@ class TestVoiceSpeech < Minitest::Test
       path = File.join(dir, "speech.wav")
       assert_operator Speech.render_file(path, text: "2 GB", env: {"PATH" => dir}, runner: runner), :>, 44
       assert_equal "2 gigabytes", calls.first.first.last
-      assert_includes calls.last.first, Speech::HOUSE_CHAIN
+      assert_includes calls.last.join(" "), Speech::HOUSE_CHAIN
       refute File.exist?(calls.first[1])
       assert_raises(Errno::EEXIST) { Speech.render_file(path, text: "x", env: {"PATH" => dir}, runner: runner) }
+    end
+  end
+
+  def test_default_render_applies_doubler_and_room_and_tone_can_swap
+    Dir.mktmpdir do |dir|
+      %w[espeak ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }
+      runner = Object.new
+      calls = []
+      runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+        calls << argv
+        target = File.basename(argv.first) == "espeak" ? argv[argv.index("-w") + 1] : argv.last
+        File.binwrite(target, "RIFF" + "\0" * 4 + "WAVE" + "\0" * 80)
+        ["", 0]
+      end
+      Speech.render_file(File.join(dir, "speech.wav"), text: "hello", env: {"PATH" => dir}, runner: runner)
+      chain = calls.last.find { |arg| arg.start_with?("highpass=f=58") }
+      assert_includes chain, "chorus"
+      assert_includes chain, "aecho"
+      Speech.render_file(File.join(dir, "speech2.wav"), text: "hello", env: {"PATH" => dir, "MASTER_VOICE_TONE" => "midnight"}, runner: runner)
+      swap = calls.last.find { |arg| arg.start_with?("highpass=f=58") }
+      assert_includes swap, "lowpass=f=6000"
+      refute_includes swap, "chorus"
     end
   end
 
@@ -50,7 +72,7 @@ class TestVoiceSpeech < Minitest::Test
       assert(edge.all? { |argv| argv[argv.index("--voice") + 1] == "en-US-ChristopherNeural" })
       assert_includes edge.map(&:to_a).flatten, "--text=Is it lively?"
       assert_includes calls.last, "concat"
-      assert_includes calls.last, Speech::HOUSE_CHAIN
+      assert_includes calls.last.join(" "), Speech::HOUSE_CHAIN
     end
   end
 

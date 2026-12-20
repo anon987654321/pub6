@@ -207,5 +207,21 @@ module Master
       pitch = line.pitch + (preset["pitch"] || 0)
       Shaping::Line.new(line.text, rate, pitch)
     end
+
+    # Voice tone filter chains loaded from data/voice_sound.yml. The default
+    # ships the doubler and the room; a named tone replaces the pair. Returns
+    # the chain for a name, or the default when absent.
+    def self.voice_tone(name = nil)
+      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      data = YAML.safe_load_file(path)
+      tones = data.fetch("boot_sound", {}).fetch("voice_tones", {})
+      tones[name.to_s] || tones["default"]
+    end
+
+    # The tone chain for an environment: MASTER_VOICE_TONE selects an alternate,
+    # and an unset or unknown name keeps the doubler-and-room default.
+    def self.voice_tone_chain(env = ENV)
+      voice_tone(env["MASTER_VOICE_TONE"])
+    end
   end
 end

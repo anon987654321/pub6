@@ -36,6 +36,7 @@ module Master
         voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
         voice-browser CHARACTER show a browser voice character preset (archivist, engineer, archivist_nb)
         voice-preset TEMPERATURE show a default voice temperature preset (calm, neutral, alert, grave)
+        voice-tone [TONE] show the voice tone filter chain (default, ionosphere, midnight, shortwave)
         /chime play the original Lysbue sound locally
         dilla render a short local beat and repeat it until Ctrl-C
         research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
@@ -160,6 +161,7 @@ module Master
       "capability-graph" => :capability_graph,
       "voice-browser" => :voice_browser,
       "voice-preset" => :voice_preset,
+      "voice-tone" => :voice_tone,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
       "snapshot" => :snapshot, "dilla" => :dilla
     }.freeze
@@ -1299,26 +1301,41 @@ module Master
     # rate/pitch contour, FM ratio, detune, gain and EQ tilt. Metadata only;
     # never synthesizes or transmits audio.
     def voice_browser(args)
-      return Log.out("voice", "REFUSED: browser voice presets are prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
-      return Log.out("voice", "usage: master voice browser CHARACTER", io: @io) unless args.one?
+      return Result.new(status: "REFUSED", reason: "browser voice presets are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master voice browser CHARACTER", reply: "") unless args.one?
 
       require_relative "voice_shaping"
       preset = Voice.browser_voice(args.first)
-      return Log.out("voice", "no browser voice preset for #{args.first}", io: @io) unless preset
+      return Result.new(status: "REFUSED", reason: "no browser voice preset for #{args.first}", reply: "") unless preset
 
-      Log.out("voice", "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']} ratio=#{preset['ratio']} detune=#{preset['detune_cents']}c gain=#{preset['gain']} eq_low=#{preset.fetch('eq_tilt', {})['low']} eq_high=#{preset.fetch('eq_tilt', {})['high']}", io: @io)
+      Result.new(status: "PASS", reason: "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']} ratio=#{preset['ratio']} detune=#{preset['detune_cents']}c gain=#{preset['gain']} eq_low=#{preset.fetch('eq_tilt', {})['low']} eq_high=#{preset.fetch('eq_tilt', {})['high']}", reply: "")
     end
 
     # master voice-preset TEMPERATURE — show a default voice temperature
     # preset: base rate/pitch offset applied before per-sentence contours.
     # Metadata only; never synthesizes or transmits audio.
     def voice_preset(args)
-      return Log.out("voice", "REFUSED: voice presets are prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
-      return Log.out("voice", "usage: master voice-preset TEMPERATURE", io: @io) unless args.one?
+      return Result.new(status: "REFUSED", reason: "voice presets are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: master voice-preset TEMPERATURE", reply: "") unless args.one?
 
       require_relative "voice_shaping"
       preset = Voice.voice_preset(args.first)
-      Log.out("voice", "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']}", io: @io)
+      Result.new(status: "PASS", reason: "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']}", reply: "")
+    end
+
+    # master voice-tone [TONE] — show the voice tone filter chain. With no
+    # argument, shows the effective chain for MASTER_VOICE_TONE. The doubler
+    # and the room ship on as the default; ionosphere, midnight and shortwave
+    # are one env var away. Metadata only; never synthesizes or transmits audio.
+    def voice_tone(args)
+      return Result.new(status: "REFUSED", reason: "voice tones are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "voice_shaping"
+      name = args.first || @env["MASTER_VOICE_TONE"] || "default"
+      chain = Voice.voice_tone(name)
+      return Result.new(status: "REFUSED", reason: "no voice tone for #{name}", reply: "") unless chain
+
+      Result.new(status: "PASS", reason: "#{name}: #{chain}", reply: "")
     end
 
     def listen

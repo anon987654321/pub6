@@ -50,4 +50,36 @@ class TestVoicePresets < Minitest::Test
     assert_equal -1, result.rate
     assert_equal -6, result.pitch
   end
+
+  def test_default_tone_ships_doubler_and_room
+    chain = Master::Voice.voice_tone("default")
+    assert_includes chain, "chorus"
+    assert_includes chain, "aecho"
+  end
+
+  def test_alternate_tones_replace_the_default_pair
+    %w[ionosphere midnight shortwave].each do |name|
+      chain = Master::Voice.voice_tone(name)
+      refute_equal Master::Voice.voice_tone("default"), chain
+      assert_includes chain, "aecho"
+    end
+  end
+
+  def test_unknown_tone_falls_back_to_default
+    assert_equal Master::Voice.voice_tone("default"), Master::Voice.voice_tone("nonexistent")
+  end
+
+  def test_tone_chain_reads_the_environment
+    assert_equal Master::Voice.voice_tone("midnight"), Master::Voice.voice_tone_chain("MASTER_VOICE_TONE" => "midnight")
+    assert_equal Master::Voice.voice_tone("default"), Master::Voice.voice_tone_chain({})
+  end
+
+  def test_voice_tone_cli_returns_a_result_not_nil
+    require_relative "../lib/master/cli"
+    cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: Dir.pwd, env: {})
+    result = cli.send(:voice_tone, [])
+    assert_instance_of Master::Result, result
+    assert_equal "PASS", result.status
+    assert_includes result.reason, "chorus"
+  end
 end
