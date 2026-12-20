@@ -78,7 +78,8 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
   end
 
   test "the empty marketplace action starts above consent on a phone" do
-    current_window.resize_to(390, 844)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+                                    width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
     visit_city("markedsplass", "/")
     assert_selector ".bol_catalog_layout__bare .empty_state_action"
     assert_selector "#cookie-consent-banner", visible: true
@@ -94,6 +95,7 @@ class FrontPagesHoldUpTest < ApplicationSystemTestCase
     assert_operator position.fetch("actionBottom"), :<=, position.fetch("bannerTop"),
                     "the consent sheet covers the empty marketplace action"
   ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     current_window.resize_to(1400, 1000)
   end
 
