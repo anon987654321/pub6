@@ -210,6 +210,7 @@ class TestProvider < Minitest::Test
       assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat(system: "S", history: [], tools: []))
     end
     assert_includes log, "tokens0: p:m: input 100; cache_read 80; output 3 (provider reported)"
+    assert_includes log, "80/100 input tokens reused (80.0%)"
   end
 
   def test_anthropic_reports_separate_input_and_cache_counts
@@ -220,6 +221,22 @@ class TestProvider < Minitest::Test
     end
     _, log = capture_io { provider(:anthropic, http).chat(system: "S", history: [], tools: []) }
     assert_includes log, "tokens0: p:m: uncached_input 20; cache_read 80; cache_write 0; output 3 (provider reported)"
+    assert_includes log, "80/100 input tokens reused (80.0%)"
+  end
+
+  def test_cache_share_needs_consistent_counts_and_includes_writes
+    a = provider(:anthropic, nil)
+    b = provider(:openai, nil)
+    _, log = capture_io do
+      a.send(:log_usage, "input_tokens" => 10, "cache_read_input_tokens" => 10)
+      b.send(:log_usage, "prompt_tokens" => 0, "prompt_tokens_details" => { "cached_tokens" => 0 })
+      b.send(:log_usage, "prompt_tokens" => 3, "prompt_tokens_details" => { "cached_tokens" => 4 })
+    end
+    refute_includes log, "input tokens reused"
+    _, log = capture_io do
+      a.send(:log_usage, "input_tokens" => 10, "cache_read_input_tokens" => 10, "cache_creation_input_tokens" => 20)
+    end
+    assert_includes log, "10/40 input tokens reused (25.0%)"
   end
 
   def test_missing_or_malformed_usage_is_not_invented_or_logged
@@ -574,10 +591,34 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env(local.merge("MASTER_GATEWAY_URL" => "http://example.invalid/v1")) }
   end
 
+  def test_invalid_tool_arguments_never_reach_dispatch
+    [nil, "{", "[]", "null", 4].each do |raw|
+      call = { "function" => { "name" => "read", "arguments" => raw } }
+      responses = {
+        openai: { "choices" => [{ "message" => { "tool_calls" => [call] } }] },
+        anthropic: { "content" => [{ "type" => "tool_use", "name" => "read", "input" => raw }] }
+      }
+      responses.each do |format, response|
+        client = provider(format, ->(*) { response })
+        assert_raises(Master::Provider::Error) { client.chat(system: "S", history: [], tools: []) }
+      end
+    end
+  end
+
+  def test_empty_or_non_text_answers_are_rejected
+    ["  ", [], {}, nil].each do |text|
+      a = provider(:openai, ->(*) { { "choices" => [{ "message" => { "content" => text } }] } })
+      b = provider(:anthropic, ->(*) { { "content" => [{ "type" => "text", "text" => text }] } })
+      [a, b].each do |client|
+        assert_raises(Master::Provider::Error) { client.chat(system: "S", history: [], tools: []) }
+      end
+    end
+  end
+
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
-    %w[max_tokens model_context_window_exceeded refusal].each do |reason|
+    %w[max_tokens model_context_window_exceeded refusal pause_turn].each do |reason|
       p = provider(:anthropic, ->(*) { { "stop_reason" => reason, "content" => [{ "type" => "text", "text" => "partial" }] } })
       error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
       assert_includes error.message, reason

@@ -465,6 +465,7 @@ module Master
         data = @http.call("#{@base}#{OPENAI_PATH}", body, openai_headers)
         reply = parse_openai(data, tools)
       end
+      validate_reply(reply)
       log_usage(data["usage"])
       reply
     end
@@ -487,8 +488,23 @@ module Master
       return if counts.empty?
 
       Log.out("tokens", "#{label}: #{counts.map { |kind, count| "#{kind} #{count}" }.join('; ')} (provider reported)")
+      log_cache_share(counts)
     end
     private :log_usage
+
+    def log_cache_share(counts)
+      read = counts[:cache_read]
+      return unless read
+
+      total = counts[:input]
+      if @format == :anthropic && counts[:uncached_input] && counts[:cache_write]
+        total = counts[:uncached_input] + counts[:cache_write] + read
+      end
+      return unless total&.positive? && read <= total
+
+      Log.out("cache", "#{label}: #{read}/#{total} input tokens reused (#{(100.0 * read / total).round(1)}%)")
+    end
+    private :log_cache_share
 
     def anthropic_body(system, history, tools)
       messages = []
@@ -517,14 +533,17 @@ module Master
     end
 
     def parse_anthropic(data)
-      if %w[max_tokens model_context_window_exceeded refusal].include?(data["stop_reason"])
+      if %w[max_tokens model_context_window_exceeded refusal pause_turn].include?(data["stop_reason"])
         raise Error, "provider stopped before completing its reply: #{data["stop_reason"]}"
       end
 
       blocks = data.fetch("content")
+      unless blocks.is_a?(Array) && blocks.all? { |b| b.is_a?(Hash) && (b["type"] != "text" || b["text"].is_a?(String)) }
+        raise Error, "invalid provider content blocks"
+      end
       { text: blocks.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n"),
         calls: blocks.select { |b| b["type"] == "tool_use" }
-                     .map { |b| { id: b["id"], name: b["name"], args: b["input"] || {} } } }
+                     .map { |b| { id: b["id"], name: b["name"], args: b["input"] } } }
     end
 
     def openai_body(system, history, tools)
@@ -572,13 +591,27 @@ module Master
       end
       message = choice.fetch("message")
       calls = Array(message["tool_calls"]).map { |call| openai_call(call) }
+      unless message["content"].nil? || message["content"].is_a?(String)
+        raise Error, "invalid provider text"
+      end
       content = message["content"].to_s
       content, calls = recover_embedded_calls(content, calls, tools) if ollama_content?(message)
-      content = message["reasoning"].to_s if content.empty?
+      content = message["reasoning"] if content.empty? && message["reasoning"].is_a?(String)
       { text: content, calls: calls }
     end
 
     private
+
+    def validate_reply(reply)
+      if reply[:calls].empty? && reply[:text].strip.empty?
+        raise Error, "provider returned an empty reply"
+      end
+      reply[:calls].each do |call|
+        next if call[:name].is_a?(String) && !call[:name].strip.empty? && call[:args].is_a?(Hash)
+
+        raise Error, "invalid provider tool call"
+      end
+    end
 
     def openai_call(call)
       function = call.fetch("function")
@@ -658,9 +691,9 @@ module Master
     def arguments(raw)
       return raw if raw.is_a?(Hash)
 
-      JSON.parse(raw.to_s.empty? ? "{}" : raw)
-    rescue JSON::ParserError
-      { "_unparsed" => raw.to_s }
+      JSON.parse(raw)
+    rescue JSON::ParserError, TypeError
+      raise Error, "invalid provider tool arguments"
     end
 
     def anthropic_headers
@@ -693,7 +726,7 @@ module Master
           end
         end
       end
-      raise Error, "#{label}: incomplete stream; no final verdict" unless state[:done] && state[:finished] && buffer.strip.empty?
+      raise Error, "#{label}: incomplete stream; no final verdict" unless state[:done] && state[:finished] && buffer.strip.empty? && !state[:text].strip.empty?
 
       { text: state[:text], calls: [] }
     end
