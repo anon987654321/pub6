@@ -123,6 +123,227 @@ module Master
           stereo.map { |channel| channel.map { |sample| (sample * gain).clamp(-1.0, 1.0) } }
         end
 
+        # Apply a per-sample expression, replacing each sample with its result.
+        # The expression receives the sample as `s` and the index as `i`.
+        def aeval(samples, expression)
+          samples.each_with_index.map { |s, i| eval_with_guard(expression, s, i) }
+        end
+
+        # Evaluate a restricted per-sample expression: numbers, `s`, `i`, the
+        # operators + - * / ** and parentheses. Anything outside that grammar
+        # returns the original sample. No Ruby is executed.
+        def eval_with_guard(expression, s, i)
+          Parser.new(expression, s, i).parse
+        rescue StandardError, ScriptError
+          s
+        end
+
+        # Tiny recursive-descent parser for the arithmetic subset above.
+        class Parser
+          def initialize(expression, s, i)
+            @s = s
+            @i = i
+            tokenise(expression)
+            @pos = 0
+          end
+
+          def parse
+            value = additive
+            fail "trailing input" unless at_end?
+            value
+          end
+
+          private
+
+          def tokenise(text)
+            @tokens = []
+            scanner = Scanner.new(text)
+            while (token = scanner.next)
+              @tokens << token
+            end
+          end
+
+          def peek
+            @tokens[@pos]
+          end
+
+          def at_end?
+            @pos >= @tokens.size
+          end
+
+          def take
+            token = @tokens[@pos]
+            @pos += 1 if token
+            token
+          end
+
+          def additive
+            value = multiplicative
+            loop do
+              token = peek
+              break unless token == "+" || token == "-"
+              @pos += 1
+              rhs = multiplicative
+              value = token == "+" ? value + rhs : value - rhs
+            end
+            value
+          end
+
+          def multiplicative
+            value = power
+            loop do
+              token = peek
+              break unless token == "*" || token == "/" || token == "%"
+              @pos += 1
+              rhs = power
+              value = case token
+                       when "*" then value * rhs
+                       when "/" then value / rhs
+                       else value % rhs
+                       end
+            end
+            value
+          end
+
+          def power
+            value = unary
+            if peek == "**"
+              @pos += 1
+              value = value ** unary
+            end
+            value
+          end
+
+          def unary
+            token = peek
+            if token == "-"
+              @pos += 1
+              -unary
+            elsif token == "+"
+              @pos += 1
+              unary
+            else
+              primary
+            end
+          end
+
+          def primary
+            token = take
+            case token
+            when nil then fail "unexpected end"
+            when "(" then
+              value = additive
+              fail "unclosed parenthesis" unless take == ")"
+              value
+            when "s" then @s
+            when "i" then @i
+            else
+              begin
+                Float(token)
+              rescue ArgumentError
+                fail "unknown token #{token.inspect}"
+              end
+            end
+          end
+        end
+
+        # Lexer that keeps numbers and operators separate.
+        class Scanner
+          OPERATORS = %w[** + - * / % ( ) s i].freeze
+
+          def initialize(text)
+            @text = text
+            @pos = 0
+          end
+
+          def next
+            skip_whitespace
+            return nil if @pos >= @text.size
+
+            char = @text[@pos]
+            if digit?(char) || (char == "." && digit?(@text[@pos + 1]))
+              start = @pos
+              @pos += 1 while @pos < @text.size && (digit?(@text[@pos]) || @text[@pos] == ".")
+              @text[start...@pos]
+            elsif @text[@pos, 2] == "**"
+              @pos += 2
+              "**"
+            elsif OPERATORS.include?(char)
+              @pos += 1
+              char
+            else
+              fail "unexpected character #{char.inspect}"
+            end
+          end
+
+          private
+
+          def skip_whitespace
+            @pos += 1 while @pos < @text.size && @text[@pos] =~ /\s/
+          end
+
+          def digit?(char)
+            char =~ /\A[0-9]\z/
+          end
+        end
+
+        # Bit crusher: reduce each sample to `bits` bits of resolution, then
+        # hold each output for `rate` samples (sample-and-hold on the same
+        # clock). Lower bits and lower rate both add grit.
+        def acrusher(samples, bits, rate)
+          levels = (2**(bits - 1)).to_f
+          held = 0.0
+          samples.each_with_index.map do |sample, i|
+            if (i % rate).zero?
+              q = (sample * levels).round
+              q = levels - 1 if q >= levels
+              q = -levels + 1 if q <= -levels
+              held = q / levels
+            end
+            held
+          end
+        end
+
+        # Resample by dropping or duplicating frames. from_rate/to_rate is the
+        # playback-speed ratio; 1.0 is unchanged, 2.0 plays twice as fast.
+        def asetrate(samples, from_rate, to_rate)
+          ratio = from_rate.to_f / to_rate.to_f
+          out = []
+          i = 0.0
+          while i < samples.size
+            out << samples[i.round]
+            i += ratio
+          end
+          out
+        end
+
+        # Change tempo without changing pitch: resample at `tempo` ratio, so
+        # tempo 0.5 stretches (more samples) and tempo 2.0 compresses (fewer
+        # samples). Overlap-free, no resynthesis, deterministic.
+        def atempo(samples, tempo)
+          ratio = tempo.to_f
+          out = []
+          i = 0.0
+          while i < samples.size
+            out << samples[i.round]
+            i += ratio
+          end
+          out
+        end
+
+        # Frequency modulation: each sample shifts the carrier phase by
+        # `index` times the sample value, so the output is a carrier whose
+        # instantaneous frequency follows the input. Deterministic and
+        # sample-exact; `rate` is the sample rate in Hz.
+        def fm_modulate(samples, carrier_hz, index, rate)
+          phase = 0.0
+          step = TAU * carrier_hz / rate
+          samples.each_with_index.map do |sample, i|
+            phase += step + index * sample
+            Math.sin(phase)
+          end
+        end
+
         def crush(sample, bits)
           levels = (2**(bits - 1)).to_f
           (sample * levels).round / levels

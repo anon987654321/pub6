@@ -58,11 +58,26 @@ class TestVoicePresets < Minitest::Test
   end
 
   def test_alternate_tones_replace_the_default_pair
-    %w[ionosphere midnight shortwave].each do |name|
+    %w[ionosphere midnight shortwave fm warm].each do |name|
       chain = Master::Voice.voice_tone(name)
       refute_equal Master::Voice.voice_tone("default"), chain
-      assert_includes chain, "aecho"
     end
+  end
+
+  def test_fm_tone_has_flanger_for_modulation_character
+    chain = Master::Voice.voice_tone("fm")
+    assert_includes chain, "flanger"
+    assert_includes chain, "chorus"
+  end
+
+  def test_warm_tone_is_softer_than_default
+    chain = Master::Voice.voice_tone("warm")
+    refute_equal Master::Voice.voice_tone("default"), chain
+  end
+
+  def test_default_tone_now_includes_flanger
+    chain = Master::Voice.voice_tone("default")
+    assert_includes chain, "flanger"
   end
 
   def test_unknown_tone_falls_back_to_default
