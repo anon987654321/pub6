@@ -2525,7 +2525,9 @@ if(industrial&&pat.drumMachine==="club909")for(const hit of industrialHits(tick,
 if(allowed(hit.lane)&&!detail(hit.lane).off&&detail(hit.lane).hit!==0&&chance(hit.lane))synths[hit.voice].triggerAttackRelease(hit.duration,baseTime,hit.velocity*phrase(hit.lane));
 }
 ['k','s','c','h','o'].forEach(v=>{
-if(!allowed(v)||!keepNote(v))return;
+// Preserve authored backbeats when thinning ornamental percussion.
+const backbeat=v==="s"&&(tick%16===4||tick%16===12)&&drumHit(v,index(v),dp,seq)>0;
+if(!allowed(v)||detail(v).off||(!backbeat&&!keepNote(v)))return;
 const fill=frame?.fill&&tick%16>=12&&(!authored||frame.local%16===15);
 const extra=!breakFill&&fill&&(v==='s'||v==='h')&&tick%2===1?.42:0;
 const reply=club&&density>.5&&unedited(v)&&((v==="s"&&tick%16===15)||(v==="c"&&tick%16===7)||(v==="o"&&tick%16===11))&&enrich(v,107)?.22:0;
