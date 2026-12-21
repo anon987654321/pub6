@@ -1,9 +1,9 @@
 <html><body><h1>Plan</h1>
-<table><thead><tr><th scope="col">Kilde</th><th scope="col">Beløp</th></tr></thead>
+<table><caption>Finansieringskilder, NOK</caption><thead><tr><th scope="col">Kilde</th><th scope="col">Beløp</th></tr></thead>
 <tr><td>Innovasjon Norge</td><td>250 000</td></tr>
 <tr><td>Private funds</td><td>250 000</td></tr>
 <tr><td>Samlet kapitalbehov</td><td>500 000</td></tr></table>
-<table><tr><th scope="col">Kategori</th><th scope="col">Beløp (NOK)</th><th scope="col">Andel</th></tr>
+<table><caption>Budsjettallokering</caption><tr><th scope="col">Kategori</th><th scope="col">Beløp (NOK)</th><th scope="col">Andel</th></tr>
 <tr><td>Equipment</td><td>500 000</td><td>100 %</td></tr>
 <tr><td>Sum</td><td>500 000</td><td>100 %</td></tr></table>
 <table><caption>Resultatbudsjett, NOK millioner</caption>

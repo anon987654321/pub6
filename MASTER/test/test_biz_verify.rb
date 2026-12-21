@@ -189,11 +189,22 @@ class TestBizVerify < Minitest::Test
   def test_table_headers_declare_their_scope
     pair
     path = File.join(@root, "plan.html")
-    File.write(path, "<html><body><h1>Plan</h1><table><tr><th>Year</th><td>2026</td></tr></table></body></html>\n")
+    File.write(path, "<html><body><h1>Plan</h1><table aria-label=\"Forecast\"><tr><th>Year</th><td>2026</td></tr></table></body></html>\n")
     refute verify
     assert_includes @io.string, "table header 1 has no valid scope"
 
-    File.write(path, "<html><body><h1>Plan</h1><table><tr><th scope=\"row\">Year</th><td>2026</td></tr></table></body></html>\n")
+    File.write(path, "<html><body><h1>Plan</h1><table aria-label=\"Forecast\"><tr><th scope=\"row\">Year</th><td>2026</td></tr></table></body></html>\n")
+    assert verify
+  end
+
+  def test_tables_require_an_accessible_name
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><table><tr><td>2026</td></tr></table></body></html>\n")
+    refute verify
+    assert_includes @io.string, "table 1 has no accessible name"
+
+    File.write(path, "<html><body><h1>Plan</h1><table><caption>Forecast</caption><tr><td>2026</td></tr></table></body></html>\n")
     assert verify
   end
 
@@ -306,7 +317,7 @@ class TestBizVerify < Minitest::Test
   def test_financing_grant_is_not_relabelled_as_nok_from_another_currency
     pair
     path = File.join(@root, "plan.html")
-    File.write(path, finance_source.sub("<table><thead>", "<table><caption>Finansieringskilder, EUR</caption><thead>"))
+    File.write(path, finance_source.sub("Finansieringskilder, NOK", "Finansieringskilder, EUR"))
     refute verify
     assert_includes @io.string, "unsupported financing currency or units"
     refute_includes @io.string, "declared Innovasjon Norge request:"

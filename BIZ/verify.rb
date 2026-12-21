@@ -233,6 +233,12 @@ module Master
         scoped = tag.match?(/\bscope\s*=\s*["'](?:col|row|colgroup|rowgroup)["']/i)
         findings << "table header #{index + 1} has no valid scope" unless scoped
       end
+      source.scan(/<table\b[^>]*>.*?<\/table\s*>/mi).each_with_index do |table, index|
+        opening = table[/\A<table\b[^>]*>/mi]
+        named = table.match?(/<caption\b[^>]*>\s*\S.*?<\/caption\s*>/mi) ||
+                opening.match?(/\baria-label(?:ledby)?\s*=\s*["']\s*\S[^"']*["']/i)
+        findings << "table #{index + 1} has no accessible name" unless named
+      end
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
       findings.empty?
     end
