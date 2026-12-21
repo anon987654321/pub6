@@ -596,6 +596,39 @@ class TestAgent < Minitest::Test
     ENV["MASTER_COUNCIL_PARALLEL"] = previous
   end
 
+  def sleeping_specialists(seconds)
+    Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new
+      model.define_singleton_method(:label) { "local:#{i}" }
+      model.define_singleton_method(:chat) do |**_request|
+        sleep seconds
+        { text: "late answer", calls: [] }
+      end
+      [role, model]
+    end
+  end
+
+  def test_parallel_council_deadline_cuts_a_hung_seat_and_names_it
+    previous = ENV["MASTER_COUNCIL_PARALLEL"]
+    previous_deadline = ENV["MASTER_COUNCIL_DEADLINE"]
+    ENV["MASTER_COUNCIL_PARALLEL"] = "1"
+    ENV["MASTER_COUNCIL_DEADLINE"] = "0.05"
+    lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
+                                council: sleeping_specialists(0.5))
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.4,
+                   "the deadline must cut each seat instead of waiting out the sleep"
+    errors = @ledger.receipts.select { |r| r.tool == "provider_error" }
+    assert_equal %w[local:0 local:1 local:2], errors.map(&:target)
+    assert errors.map(&:output).all? { |message| message.include?("RosterDeadline") },
+           "a hung seat is a named timeout failure, not a silent absence"
+  ensure
+    ENV["MASTER_COUNCIL_PARALLEL"] = previous
+    ENV["MASTER_COUNCIL_DEADLINE"] = previous_deadline
+  end
+
   def parallel_specialists(entered)
     Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       model = ScriptedProvider.new

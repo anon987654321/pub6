@@ -429,9 +429,13 @@ module Master
                  history: [{ role: :user, text: yield(role) }], tools: [] }]
       end
       parallel = Council.parallel?(members)
+      # Parallel seats share one budget: each call is bounded per seat by the
+      # council deadline, so a hung seat is a named failure, not a stalled
+      # round. Unset MASTER_COUNCIL_DEADLINE leaves the transport limits.
+      expires = parallel ? Council.council_expires : nil
       observations = Council.observe(members, parallel: parallel) do |role, model|
         request = requests.fetch(role)
-        [role, parallel ? model.chat(**request) : provider_reply(model, **request)]
+        [role, parallel ? Council.within_deadline(expires) { model.chat(**request) } : provider_reply(model, **request)]
       rescue StandardError => error
         raise unless parallel
 
