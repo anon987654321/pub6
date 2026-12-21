@@ -118,7 +118,8 @@ module Master
     QUICK_HELP = <<~HELP
       Type a message to talk. These commands cover the rest:
       /check [PATH] finds problems and changes nothing
-      /fix [PATH] repairs them in your files; each change is tested and shown, and nothing is pushed
+      /fix [PATH] repairs them in your files; each change is tested
+      and shown, and nothing is pushed
       /work DIRECTORY TASK does one task in that folder
       /status shows the model, voice and unfinished repairs
       ! COMMAND runs one shell command here; read-only ones run unasked

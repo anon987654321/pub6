@@ -25,6 +25,23 @@ class TestEveryDocumentedCommand < Minitest::Test
     FileUtils.rm_rf(state)
   end
 
+  # Narrow terminals (80 columns) must read the quick help without wrapping
+  # mid-line; every line answers that width.
+  def test_quick_help_fits_a_narrow_terminal
+    wide = Master::CLI::QUICK_HELP.lines.map(&:chomp).select { |l| l.length > 80 }
+    assert_empty wide, "quick help lines exceed 80 columns: #{wide.inspect}"
+  end
+
+  # The two help texts are separate surfaces; a usage line documented in both
+  # would drift when only one copy changes.
+  def test_help_texts_do_not_duplicate_usage_lines
+    usage = lambda do |text|
+      text.lines.map(&:strip).select { |line| line.match?(/\Amaster /) }
+    end
+    shared = usage.call(Master::CLI::HELP) & usage.call(Master::CLI::OPERATOR_HELP)
+    assert_empty shared, "usage lines documented twice: #{shared.first(3).inspect}"
+  end
+
   private
 
   def assert_verdict(command, code, _err)

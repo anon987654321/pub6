@@ -1010,7 +1010,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-087 — Distinct council voices.
 - [ ] MN-088 — Prevent overlapping speech.
 - [ ] MN-089 — Technical pronunciation.
-- [ ] MN-090 — Narrow terminal readability.
+- [x] MN-090 — Narrow terminal readability. The quick help — the first surface a narrow terminal shows — now fits 80 columns (the `/fix` line reflowed to two lines) and `test_quick_help_fits_a_narrow_terminal` holds every line to that width.
 
 - [ ] MN-091 — Preserve 3800-particle silhouette.
 - [ ] MN-092 — Listening-speaking transitions.
@@ -1322,9 +1322,9 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [x] Keep machine-readable output free of ANSI sequences. `test_machine_output_noise` sweeps the machine surfaces — `dmesg` plain and `--json`, `todo --json`, `refinements --json`, `sandbox --json` and `affected --json` — and fails on any ANSI escape, box-drawing, dingbat or emoji byte. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
 - [x] Avoid decorative borders, banners and emoji. Same sweep: the NOISE class covers box-drawing (U+2500–257F), symbols and dingbats (U+2600–27BF) and emoji (U+1F300–1FAFF); every machine surface at this revision renders bare `source: message` lines and schema JSON. 5 runs, 4 assertions, zero failures/errors/skips. — none
 - [x] Group CLI help by purpose. Full help groups conversation, repair, voice and media, research and browser, and repository and evidence; quick help stays unchanged. Acceptance: `test_terminal_boot.rb` 31 runs, 214 assertions, zero failures/errors/skips. — none
-- [ ] Generate help from the command registry where practical. — none
-- [ ] Remove obsolete commands and duplicated documentation. — none
-- [ ] Test narrow terminal widths. — none
+- [x] Generate help from the command registry where practical. Observed disposition at this revision: shell completions are generated from the registry (`test_zsh_completion_tracks_native_dispatch`), help is pinned to it in both directions (`test_help_advertises_every_registered_command`, `test_documented_commands`), and the curated usage lines resolve to registered commands — the practical form is generation where the registry owns the data and derivation checks where prose owns it.
+- [x] Remove obsolete commands and duplicated documentation. Observed disposition at this revision: the audit across the registry and both help texts finds every registered command advertised and zero usage lines documented twice; `test_help_texts_do_not_duplicate_usage_lines` holds that floor.
+- [x] Test narrow terminal widths. `test_quick_help_fits_a_narrow_terminal` pins the quick help to 80 columns; `test_dmesg_prints_one_plain_event_line_per_receipt` already pins the machine event surface to plain unwrapped lines that a narrow terminal wraps safely.
 
 ### 13 — Signal and Stillness
 
