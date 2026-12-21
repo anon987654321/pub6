@@ -6,7 +6,9 @@ class Block < ApplicationRecord
   belongs_to :blocker, class_name: "User"
   belongs_to :blocked, class_name: "User"
 
-  validates :blocker_id, uniqueness: { scope: :blocked_id }
+  # The unique database index owns this invariant. A model uniqueness check
+  # races and also prevents create_or_find_by! from recovering from the index
+  # conflict when two block presses arrive together.
   validate :no_self_block
 
   def self.counterparts_for(user)

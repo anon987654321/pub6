@@ -135,9 +135,19 @@ class AccountMergerAndModerationTest < ActiveSupport::TestCase
 
   test "a report opens a flag and resolving it closes the flag and removes the content" do
     post = Post.create!(title: "spam", content: "kjøp klokker billig nå her", user: @guest)
-    report = ModerationWorkflow.report!(reporter: @member, target: post, reason: "spam")
+    report = nil
+    assert_difference -> { Shared::AuditEvent.where(action: "moderation.report.created").count }, 1 do
+      report = ModerationWorkflow.report!(reporter: @member, target: post, reason: "spam", details: "private context")
+    end
 
     assert_equal "open", report.status
+    created = Shared::AuditEvent.where(action: "moderation.report.created").last
+    assert_equal @member.id, created.actor_id
+    assert_equal "Post", created.target_type
+    assert_equal post.id, created.target_id
+    assert_equal report.id, created.metadata["report_id"]
+    assert_equal "spam", created.metadata["reason"]
+    refute_includes created.metadata.to_json, "private context", "free-text report details stay in the restricted report"
     flag = ModerationFlag.find_by(flaggable: post)
     assert flag, "reporting must flag the content"
     assert_equal "open", flag.status
@@ -174,7 +184,9 @@ class AccountMergerAndModerationTest < ActiveSupport::TestCase
     first = ModerationWorkflow.report!(reporter: @member, target: post, reason: "spam")
 
     assert_no_difference -> { ModerationReport.count } do
-      assert_equal first, ModerationWorkflow.report!(reporter: @member, target: post, reason: "spam")
+      assert_no_difference -> { Shared::AuditEvent.where(action: "moderation.report.created").count } do
+        assert_equal first, ModerationWorkflow.report!(reporter: @member, target: post, reason: "spam")
+      end
     end
   end
 end

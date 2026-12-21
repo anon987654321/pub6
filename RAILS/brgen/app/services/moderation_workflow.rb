@@ -34,6 +34,12 @@ class ModerationWorkflow
       )
       flag_for(report, status: "open")
       hold_for_review(report)
+      # The report row records its reporter, subject and time, but a later
+      # account erasure can anonymize that reporter. Preserve the action in the
+      # append-only audit stream too. Details stay on the restricted report;
+      # copying a reporter's free text into a second table would widen access.
+      Shared::Audit.record!(action: "moderation.report.created", actor: reporter, target: target,
+                            metadata: { report_id: report.id, reason: report.reason })
       report
     end
   end

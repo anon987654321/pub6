@@ -37,4 +37,33 @@ class BlockingTest < ActiveSupport::TestCase
     refute Follow.exists?(follower: @me, followed: @them)
     refute Follow.exists?(follower: @them, followed: @me)
   end
+
+  test "blocking and unblocking leave an append-only evidence trail" do
+    block = nil
+    assert_difference -> { Shared::AuditEvent.where(action: "user.block.created").count }, 1 do
+      block = @me.block!(@them)
+    end
+
+    created = Shared::AuditEvent.where(action: "user.block.created").last
+    assert_equal @me.id, created.actor_id
+    assert_equal "User", created.target_type
+    assert_equal @them.id, created.target_id
+    assert_equal block.id, created.metadata["block_id"]
+
+    assert_no_difference -> { Shared::AuditEvent.where(action: "user.block.created").count } do
+      assert_equal block, @me.block!(@them), "pressing block twice is not a second action"
+    end
+
+    assert_difference -> { Shared::AuditEvent.where(action: "user.block.lifted").count }, 1 do
+      @me.unblock!(@them)
+    end
+    lifted = Shared::AuditEvent.where(action: "user.block.lifted").last
+    assert_equal @me.id, lifted.actor_id
+    assert_equal @them.id, lifted.target_id
+    assert_equal block.id, lifted.metadata["block_id"], "the evidence must name the destroyed block"
+
+    assert_no_difference -> { Shared::AuditEvent.where(action: "user.block.lifted").count } do
+      assert_nil @me.unblock!(@them), "lifting an absent block is not an action"
+    end
+  end
 end

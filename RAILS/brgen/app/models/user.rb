@@ -208,11 +208,24 @@ class User < ApplicationRecord
 
     transaction do
       Follow.where(follower: self, followed: other).or(Follow.where(follower: other, followed: self)).destroy_all
-      blocks_as_blocker.create_or_find_by!(blocked: other)
+      block = blocks_as_blocker.create_or_find_by!(blocked: other)
+      if block.previously_new_record?
+        Shared::Audit.record!(action: "user.block.created", actor: self, target: other,
+                              metadata: { block_id: block.id })
+      end
+      block
     end
   end
 
-  def unblock!(other) = blocks_as_blocker.find_by(blocked: other)&.destroy
+  def unblock!(other)
+    block = blocks_as_blocker.find_by(blocked: other)
+    return unless block
+
+    block.destroy!
+    Shared::Audit.record!(action: "user.block.lifted", actor: self, target: other,
+                          metadata: { block_id: block.id })
+    block
+  end
   def blocking?(other) = blocks_as_blocker.exists?(blocked_id: other.id)
   def blocked_user_ids = blocks_as_blocker.pluck(:blocked_id)
 
