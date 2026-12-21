@@ -5,10 +5,11 @@ contracts:
   ballot:
     type: object
     required: [decision, reason]
-    optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap]
+    optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap, challenges]
     fields:
       decision: { kind: enum, values: [KEEP, REJECT, INCONCLUSIVE] }
       reason: { kind: nonempty_string }
+      challenges: { kind: string_list, min: 1 }
       proposals: { kind: proposal_set }
       evidence_class: { kind: nonempty_string }
       evidence_class_status: { kind: nonempty_string }

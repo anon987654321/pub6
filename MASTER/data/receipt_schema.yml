@@ -35,5 +35,5 @@ write_intent:
 
 ballot:
   required: [decision, reason]
-  optional: [declared_evidence_class, evidence_class, evidence_class_status, evidence, observed]
+  optional: [declared_evidence_class, evidence_class, evidence_class_status, evidence, observed, challenges]
   vote_values: [KEEP, REJECT, INCONCLUSIVE]

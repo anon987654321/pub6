@@ -1017,7 +1017,7 @@ module Master
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.cause == :council_review
 
-      @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output }
+      @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output, digest: receipt.before }
       @log.out("fix", "council rejected final diff; revising within remaining pass budget")
       nil
     end
@@ -1473,15 +1473,44 @@ module Master
       @advisory_digest = receipt&.before if objection&.include?(Council::INDEPENDENCE_GAP)
       @pass_critique_digest = receipt&.before if accepted
       @pass_critique_accepted = accepted
-      # The latest patch carries no outstanding objection once its critique accepted.
-      @council_feedback = nil if accepted
+      # The latest patch carries no outstanding objection once its critique
+      # accepted and the prior findings produced changed source. An accepted
+      # re-poll of unchanged bytes stays an open objection.
+      @council_feedback = nil if accepted && (@council_feedback.nil? || record_council_resolution(receipt, writes))
       return if objection.nil?
 
       @log.out("council", "pass critique: #{objection}")
       return unless receipt && Council.rejected_patch?(receipt)
 
       @critique_paths.merge(writes.map(&:target))
-      @council_feedback = { state: measured, reason: objection, votes: receipt.output }
+      @council_feedback = { state: measured, reason: objection, votes: receipt.output, digest: receipt.before }
+    end
+
+    # Accountability for a revised patch: every recorded finding from the
+    # rejected review must land on changed source, or the objection stays
+    # open. This receipt binds findings to the rejected and accepted digests
+    # and to the repair writes that carried the revision; the semantic
+    # adequacy of the resolution rests with the accepted ballots, which saw
+    # the new bytes.
+    def record_council_resolution(receipt, writes)
+      prior = JSON.parse(@council_feedback.fetch(:votes))
+      findings = prior.fetch("votes").select { |_, vote| vote.fetch("decision") == "REJECT" }
+                      .map { |role, vote| { "role" => role, "reason" => vote.fetch("reason").to_s[0, 200] } }
+      changed = !receipt.before.to_s.empty? && receipt.before != @council_feedback[:digest]
+      @ledger.record(tool: "council_resolution", target: receipt.target, ok: changed,
+                     before: @council_feedback[:digest], after: receipt.before,
+                     output: JSON.generate(
+                       findings: findings,
+                       repair_writes: writes.map(&:target).uniq.sort,
+                       acceptance: "byte-level accountability only; verify the resolved repair"
+                     ))
+      if changed
+        @log.out("council", "council findings carried into revised patch: #{findings.size} findings, " \
+                            "#{writes.map(&:target).uniq.size} repair paths")
+      else
+        @log.out("council", "accepted review observed unchanged bytes; council objections stay open")
+      end
+      changed
     end
 
     # Perceptual critique over the surfaces this pass touched. A visible

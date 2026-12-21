@@ -1196,7 +1196,7 @@ Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded
 - [x] Preserve semantic, perceptual and adversarial review. — none
 - [x] Blind initial proposals to other council responses. — none
 - [x] Cross-examine competing proposals. — none
-- [ ] Challenge unsupported assumptions and conclusions. — none
+- [x] Challenge unsupported assumptions and conclusions. Every admission prompt now carries the duty by name — `patch_instruction` charges seats to challenge unsupported assumptions and unproven conclusions with what would decide each and to vote INCONCLUSIVE rather than on unsupported grounds; `ballot_prompt` carries an optional `challenges` array whose entries state what would decide the question; `ROSTER_PROPOSAL_CHARGE` names the challenged assumption and treats an unverifiable claim as an evidence gap, not a defect; the deliberation round-1 critique charge says the same. Validated `challenges` survive `parse_votes` and `qualify_vote` into the qualified ballot and the receipt record; malformed ones are refused like any other field. `test_ballot_challenges_are_validated_and_preserved`, `test_prompts_charge_challenging_unsupported_assumptions`, `test_patch_vote_preserves_named_challenges`. — none
 - [x] Generate alternative solutions before selecting repairs. — none
 - [x] Validate ballots before admitting them. — none
 - [x] Preserve dissent and minority findings. — none
@@ -1213,7 +1213,7 @@ Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded
 - [x] Record timed-out, failed and invalid ballots. — (2026-12-21: a roster seat that times out or fails now writes its own receipt before the review stops: `persona proposal failed` or `persona peer critique failed`, with the persona, the model, `status: INCONCLUSIVE`, the failure class (`RosterDeadline`, `Error`) and the reason. The incomplete review receipt lists the failed seats, so a silent seat cannot read as agreement. `test_council` proves the named failure for both a provider error and an expired deadline.)
 - [x] Avoid duplicating sequential and parallel review phases. — none
 - [x] Preserve existing specialist personas and author-derived perspectives. — none
-- [ ] Verify that council findings produce actionable repairs. — none
+- [x] Verify that council findings produce actionable repairs. A council rejection revised into an accepted patch records a `council_resolution` receipt binding each finding (role and reason) to the rejected and accepted digests and to the repair writes that carried the change; the revision demand clears only when the accepted digest differs from the rejected one, so an accepted re-poll of unchanged bytes fails the receipt and the objection stays open through the existing unresolved-objection gates. Byte-level accountability only — the semantic adequacy of the resolution rests with the accepted ballots, which saw the new bytes. `test_accepted_revision_records_finding_resolution_accountability`, `test_accepted_repoll_of_unchanged_bytes_keeps_council_objections_open`. — none
 - [x] Repeat critique after material changes. — none
 - [x] Test incomplete, contradictory and adversarial councils. — none
 
@@ -1251,6 +1251,24 @@ bounds each ballot and alternatives round as a whole-council monotonic clock whi
 bounds each seat call, and correlated findings deduplicate through `Council.correlated_findings`.
 Tests: `test_council` 40 runs, 4473 assertions, 0 failures; `test_council_report` 16 runs,
 86 assertions; `test_agent` 42 runs, 430 assertions; full-suite receipts below.
+
+Evidence at this revision, closing the section's last two rows over the reconciled serial roster:
+unsupported-assumption challenges are a validated contract field — ballots may carry a `challenges`
+array (structured-output `string_list`, receipt-schema optional field, JSON-schema property), the
+admission prompts in `patch_instruction`, `ballot_prompt`, `ROSTER_PROPOSAL_CHARGE` and the
+deliberation round-1 critique charge the duty by name, and valid challenges survive into the
+qualified ballot and the published receipt while malformed ones are refused
+(`test_ballot_challenges_are_validated_and_preserved`, `test_patch_vote_preserves_named_challenges`).
+Findings are accountable to repairs: `Fix.record_council_resolution` records `council_resolution`
+with every prior REJECT finding, both patch digests and the carrying repair writes, and an accepted
+re-poll of unchanged bytes fails that receipt and keeps the objection open through the
+unresolved-objection gates (`test_accepted_revision_records_finding_resolution_accountability`,
+`test_accepted_repoll_of_unchanged_bytes_keeps_council_objections_open`). Tests: `test_council` 44
+runs, 4487 assertions; `test_agent` 46 runs, 452 assertions; `test_fix` 116 runs, 1052 assertions;
+`test_council_revision` 10 runs, 52 assertions, all green at this revision. Full suite at this
+revision: 1609 runs, 17546 assertions, 0 failures, 9 declared capability skips
+(`capability-skips: 9 ksh,vips`); `check MASTER` PASS, 0 findings over 304 measured files;
+`todo --audit` PASS, 222 open rows all resolve to a gate.
 
 ### 06 — Evidence-weighted synthesis
 

@@ -214,9 +214,10 @@ module Master
       paths = JSON.parse(receipt.output).fetch("paths", ledger.written_paths)
       patch = Council.current_patch(@root, ledger.latest_writes, paths: paths)
       rejected = Digest::SHA256.hexdigest(patch) == receipt.before
-      { state: rejected ? measured : nil, reason: "prior council rejection", votes: receipt.output }
+      { state: rejected ? measured : nil, reason: "prior council rejection",
+        votes: receipt.output, digest: receipt.before }
     rescue Provider::Error
-      { state: nil, reason: "prior council rejection", votes: receipt.output }
+      { state: nil, reason: "prior council rejection", votes: receipt.output, digest: receipt.before }
     end
 
     # A pause is an explicit interruption class, not a generic failure. Only

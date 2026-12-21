@@ -1851,6 +1851,64 @@ class TestFix < Minitest::Test
     assert_equal objection, repair.send(:pass_critique_summary)
   end
 
+  # A council rejection revised into an accepted patch leaves an
+  # accountability receipt: every finding, the rejected and accepted
+  # digests, and the repair writes that carried the change.
+  def test_accepted_revision_records_finding_resolution_accountability
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    votes = JSON.generate(paths: ["a.rb"], votes: { "Architect" => { "decision" => "REJECT", "reason" => "hides parse errors" } })
+    rejected = Digest::SHA256.hexdigest("rejected")
+    accepted = Digest::SHA256.hexdigest("revised")
+    repair.instance_variable_set(:@council_feedback,
+                                 { state: measured, reason: "prior council rejection", votes: votes, digest: rejected })
+    Master::Council.stub(:review_patch, lambda { |**_kwargs|
+      @ledger.record(tool: "council_patch", target: "a.rb", before: accepted, ok: true, output: votes)
+      nil
+    }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    resolution = @ledger.receipts.reverse.find { |receipt| receipt.tool == "council_resolution" }
+    assert resolution.ok
+    assert_equal rejected, resolution.before
+    assert_equal accepted, resolution.after
+    evidence = JSON.parse(resolution.output)
+    assert_equal [{ "role" => "Architect", "reason" => "hides parse errors" }], evidence.fetch("findings")
+    assert_equal %w[a.rb], evidence.fetch("repair_writes")
+    assert_match(/byte-level accountability/, evidence.fetch("acceptance"))
+    assert_nil repair.instance_variable_get(:@council_feedback)
+  end
+
+  # An accepted review of unchanged bytes is a re-poll, not a resolution:
+  # the accountability receipt fails and the objection stays open.
+  def test_accepted_repoll_of_unchanged_bytes_keeps_council_objections_open
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    votes = JSON.generate(paths: ["a.rb"], votes: { "Architect" => { "decision" => "REJECT", "reason" => "hides parse errors" } })
+    digest = Digest::SHA256.hexdigest("rejected")
+    repair.instance_variable_set(:@council_feedback,
+                                 { state: measured, reason: "prior council rejection", votes: votes, digest: digest })
+    Master::Council.stub(:review_patch, lambda { |**_kwargs|
+      @ledger.record(tool: "council_patch", target: "a.rb", before: digest, ok: true, output: votes)
+      nil
+    }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    resolution = @ledger.receipts.reverse.find { |receipt| receipt.tool == "council_resolution" }
+    refute resolution.ok
+    assert_equal digest, resolution.before
+    assert_equal digest, resolution.after
+    feedback = repair.instance_variable_get(:@council_feedback)
+    refute_nil feedback
+    assert_equal "prior council rejection", feedback.fetch(:reason)
+  end
+
   def test_pass_critique_acceptance_records_no_revision_demand
     seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
     repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)

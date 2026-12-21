@@ -400,7 +400,8 @@ module Master
       replies = council_round do |role|
         "#{task}\nRound 1. Critique every other specialist's candidate (#{other_ids.fetch(role).join(', ')}). " \
           "Return only a JSON object keyed by those IDs; each value has a critique string and a proposals array. #{Council::PROPOSAL_PROMPT} " \
-          "Identify regressions, tradeoffs and evidence gaps. #{Council::SUBTRACTIVE_REVIEW}\n#{evidence}"
+          "Identify regressions, tradeoffs and evidence gaps. Challenge unsupported assumptions and unproven conclusions by name. " \
+          "#{Council::SUBTRACTIVE_REVIEW}\n#{evidence}"
       end
       exchanges = replies.to_h { |role, text| [role, Council.critique_exchange(text, other_ids.fetch(role))] }
       critique = exchanges.transform_values(&:first)

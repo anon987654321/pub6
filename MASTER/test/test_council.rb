@@ -427,6 +427,58 @@ class TestCouncil < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes(JSON.generate(invalid), %w[c1]) }
   end
 
+  # A ballot may name the assumptions and conclusions it challenges, each
+  # with what would decide the question. Valid challenges survive contract
+  # validation and qualification; malformed ones are refused, not dropped.
+  def test_ballot_challenges_are_validated_and_preserved
+    challenges = ["assumes the page renders: a fresh render would decide it"]
+    vote = { "decision" => "REJECT", "reason" => "fixture", "challenges" => challenges }
+    parsed = Master::Council.parse_votes(JSON.generate("c1" => vote), %w[c1]).fetch("c1")
+    assert_equal challenges, parsed.fetch("challenges")
+    qualified = Master::Council.qualify_vote(vote, evidence_class: "git_diff_hash", evidence: { "sha256" => "a" * 64 })
+    assert_equal challenges, qualified.fetch("challenges")
+    assert Master::ReceiptSchema.validate!("ballot", qualified)
+    refute Master::Council.qualify_vote({ "decision" => "KEEP", "reason" => "fixture" }).key?("challenges")
+    ["a claim", ["", "x"], ["ok", 3], []].each do |bad|
+      refute Master::Council.valid_challenges?(bad)
+      broken = JSON.generate("c1" => { "decision" => "KEEP", "reason" => "fixture", "challenges" => bad })
+      assert_raises(Master::Provider::Error) { Master::Council.parse_votes(broken, %w[c1]) }
+    end
+    assert Master::Council.valid_challenges?(nil)
+    refute Master::Council.valid_vote?(JSON.parse(JSON.generate("decision" => "KEEP", "reason" => "r", "challenges" => "a claim")))
+    schema = Master::StructuredOutput.json_schema("ballot")
+    assert_equal({ "type" => "array", "items" => { "type" => "string", "minLength" => 1 }, "minItems" => 1 },
+                 schema.fetch("properties").fetch("challenges"))
+  end
+
+  # The challenge duty is charged in every admission prompt: name the
+  # assumption or conclusion, state what would decide it, and never rest a
+  # decision on an unverified claim.
+  def test_prompts_charge_challenging_unsupported_assumptions
+    assert_includes Master::Council.patch_instruction, "Challenge unsupported assumptions and unproven conclusions by name"
+    assert_includes Master::Council.patch_instruction, "vote INCONCLUSIVE rather than on unsupported grounds"
+    assert_includes Master::Council.ballot_prompt(%w[c1]), "challenges array"
+    assert_includes Master::Council.ballot_prompt(%w[c1]), "never rest a decision on an unverified claim"
+    assert_includes Master::Council::ROSTER_PROPOSAL_CHARGE, "assumption or conclusion you challenge"
+    assert_includes Master::Council::ROSTER_PROPOSAL_CHARGE, "evidence gap, not a defect"
+  end
+
+  # A patch ballot that names its challenges carries them through
+  # qualification into the receipt record.
+  def test_patch_vote_preserves_named_challenges
+    model = ScriptedProvider.new(say(JSON.generate(
+      decision: "INCONCLUSIVE", reason: "claimed behavior unobserved",
+      challenges: ["the diff assumes the page renders: a fresh render decides it"]
+    )))
+    model.define_singleton_method(:label) { "local:challenge" }
+    vote, chat = Master::Council.patch_vote("software architect", model, "diff", Master::Constitution.load)
+    assert_equal ["the diff assumes the page renders: a fresh render decides it"], vote.fetch("challenges")
+    assert_equal "INCONCLUSIVE", vote.fetch("decision")
+    assert_equal "git_diff_hash", vote.fetch("evidence_class")
+    assert_equal "observed_input", vote.fetch("evidence_class_status")
+    assert chat.key?("reply")
+  end
+
   def test_consequential_patch_requires_distinct_reviewers_and_exact_final_content
     with_patch do |path, args|
       ledger = args.fetch(:ledger)

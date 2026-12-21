@@ -172,10 +172,12 @@ module Master
       [ROSTER_DEADLINE, size * 12].max
     end
 
+    ROSTER_PROPOSAL_CHARGE = "Name the strongest supported objection, its consequence and the smallest correction in at most 60 words. Give a falsifying check. Name the assumption or conclusion you challenge and what would decide it; treat an unverifiable claim as an evidence gap, not a defect. State when no defect is supported or the task is outside your expertise.".freeze
+
     def roster_proposals(members, review, task, constitution, ledger, io, expires)
       members.each do |name, model|
         finding, chat = seat_reply(ledger, review, "persona proposal", name, model, expires, constitution, task,
-                                   "Name the strongest supported objection, its consequence and the smallest correction in at most 60 words. Give a falsifying check. State when no defect is supported or the task is outside your expertise.")
+                                   ROSTER_PROPOSAL_CHARGE)
         emit_receipt(io, record_stage(ledger, target: model.label, stage: "persona proposal", run: review.fetch(:review_run),
                                       specialists: { name => model.label }, proposals: { name => [finding] }, chat: chat))
         emit_line(io, name, finding)
@@ -414,7 +416,16 @@ module Master
 
     def valid_vote?(vote)
       vote.is_a?(Hash) && DECISIONS.include?(vote["decision"]) &&
-        vote["reason"].is_a?(String) && !vote["reason"].strip.empty?
+        vote["reason"].is_a?(String) && !vote["reason"].strip.empty? &&
+        valid_challenges?(vote["challenges"])
+    end
+
+    # A ballot may name the assumptions and conclusions it challenges, each
+    # with what would decide the question. Optional, but present-and-invalid
+    # is refused like any other malformed field.
+    def valid_challenges?(challenges)
+      challenges.nil? || (challenges.is_a?(Array) && challenges.any? &&
+        challenges.all? { |item| item.is_a?(String) && !item.strip.empty? })
     end
 
     # Identical normalized reasons are one finding voiced several times, not
@@ -445,6 +456,7 @@ module Master
 
       result = vote.slice("decision", "reason")
       result["declared_evidence_class"] = vote["evidence_class"] if vote["evidence_class"].is_a?(String)
+      result["challenges"] = vote["challenges"] if valid_challenges?(vote["challenges"]) && vote["challenges"]
       result["evidence_class"] = evidence_class
       result["evidence_class_status"] = evidence_class == "none" ? "inconclusive_evidence_class" : "observed_input"
       result["evidence"] = evidence unless evidence_class == "none"
@@ -705,6 +717,8 @@ module Master
         "Apply STRUCTURAL_ELEGANCE and STRUNK_WHITE: challenge added boundaries and repeated decisions; " \
         "compare subtraction and reuse, preserve meaning and behavior, justify growth, review editorial order. " \
         "#{SUBTRACTIVE_REVIEW} " \
+        "Challenge unsupported assumptions and unproven conclusions by name, with what would decide each; " \
+        "treat an unverifiable claim as an evidence gap and vote INCONCLUSIVE rather than on unsupported grounds. " \
         "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
         "For REJECT include a proposals array addressing the reason. #{PROPOSAL_PROMPT}"
     end
@@ -712,6 +726,8 @@ module Master
     def ballot_prompt(ids)
       "Vote on every candidate (#{ids.join(', ')}). Return only a JSON object keyed by candidate ID. " \
         'Each value must have "decision": "KEEP", "REJECT", or "INCONCLUSIVE", and a specific "reason". ' \
+        "Name the assumptions and conclusions you challenge in an optional challenges array, each entry stating what would decide it; " \
+        "never rest a decision on an unverified claim. " \
         "#{SUBTRACTIVE_REVIEW} " \
         "Optional evidence_class identifies claimed evidence (#{EVIDENCE_CLASSES.keys.join(', ')}); the runtime records actual inputs. " \
         "Do not claim tests, visual approval or independent verification."
