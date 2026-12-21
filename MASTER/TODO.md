@@ -1312,19 +1312,19 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 ### command_help
 
 - [x] `UX046` — Registry-generated completions. Shell command choices match native dispatch; the interactive editor uses the session registry.
-- [ ] `UX047` — Canonical command spellings
+- [x] `UX047` — Canonical command spellings. The command registries pin one spelling each (`FINISHED_COMMANDS` and `DIRECT_COMMANDS`; `test_completions` enforces the canonical shape and that every usage line in `master help` and `master help operator` resolves to a registered command), and an unknown spelling — including underscore and case variants such as `event_replay` — is refused with the canonical named: `did you mean master event-replay?`.
 - [x] `UX048` — Helpful unknown-command suggestions. Native CLI and PTY return a bounded suggestion from their own command registries; no suggested command executes and invalid input is not echoed by the diagnostic.
 - [x] `UX049` — Explicit read/write boundary
 - [x] `UX050` — Target preview before mutation. `fix` previews its scope and endpoint before any change: bare `fix` in a terminal lists the five trees with tracked file counts and the endpoints the host can run, and `fix --dry-run [TREE|all]` prints the same plan as text.
-- [ ] `UX051` — Normalized flags
+- [x] `UX051` — Normalized flags. The dispatcher normalizes pure flag tokens before routing, so `--JSON` and `--dry_run` reach the same parser as their canonical spelling, and a flag-shaped token no parse consumes is refused with its usage instead of silently becoming a path (`check`, `plan` and `refinements`; `todo` and `capture` already refused theirs).
 - [x] `UX052` — Dry-run semantics. `fix --dry-run` names the scope, endpoint, free admission and push policy from the same router a real run uses; it writes nothing, takes no lease, asks no model, and reports INCONCLUSIVE when no endpoint is admitted.
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
-- [ ] `UX055` — Copyable paths (`master affected` emits shell-escaped `cd ROOT && COMMAND` lines, including paths with spaces; the remaining command surface is unproven)
+- [x] `UX055` — Copyable paths. `Master::Copyable` prints every diagnostic path paste-safe — forward slashes, `path:line` for a known location, single-quoted only when the path itself needs it — and findings, grep hits, refinement leads and `lint` adopt it; a file inside the checkout prints root-relative like every other diagnostic, while an external artifact keeps its absolute path, and `master affected` keeps its own shell-escaped `cd ROOT && COMMAND` emission.
 - [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
 - [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
-- [ ] `UX059` — Risk-aware confirmation
+- [x] `UX059` — Risk-aware confirmation. The approval prompt names the risk class (`tool0: approve write: COMMAND [y/N]`; read-only commands ran unasked and destructive ones are refused before any prompt), and run receipts record who approved: `auto`, `operator`, `master_yes` or `repair_scope`, in the new optional `approval` receipt field.
 - [x] `UX060` — Conservative natural-language routing
 
 ### browser_recovery

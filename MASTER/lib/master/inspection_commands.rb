@@ -3,14 +3,23 @@
 require "json"
 require "open3"
 require "shellwords"
+require_relative "copyable"
 require_relative "repair_plan"
 require_relative "refinements"
 
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
   module InspectionCommands
+    # A flag-shaped token no parse consumes would silently become a path.
+    def unknown_flags(args, known)
+      args.grep(/\A--/) - known
+    end
+
     def check(paths)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      unless (unknown = unknown_flags(paths, [])).empty?
+        return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown.join(' ')}; usage: master check [PATH]", reply: "")
+      end
 
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
@@ -78,6 +87,9 @@ module Master
     # pass reviews, renames and proves. No model, no changes.
     def refinements(paths)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      unless (unknown = unknown_flags(paths, %w[--json])).empty?
+        return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown.join(' ')}; usage: master refinements [TREE|PATH] [--json]", reply: "")
+      end
 
       json = paths.delete("--json")
       candidates = Master::Refinements.discover(root: @root, paths: paths, limit: Master::Refinements::MAX_LEADS)
@@ -86,20 +98,23 @@ module Master
         @io.write("\n")
       else
         candidates.each do |lead|
-          Log.out("refinements", "#{lead.path}:#{lead.line} #{lead.dimension} #{lead.kind} #{lead.confidence}: #{lead.proposed}", io: @io)
+          Log.out("refinements", "#{Copyable.path(lead.path, line: lead.line)} #{lead.dimension} #{lead.kind} #{lead.confidence}: #{lead.proposed}", io: @io)
           Log.out("refinements", "  acceptance: #{lead.acceptance}", io: @io)
           Log.out("refinements", "  evidence: #{lead.evidence}", io: @io)
         end
       end
       Result.new(status: "PASS",
                  reason: "#{candidates.size} refinement leads; advisory, nothing changed",
-                 reply: candidates.first(3).map { |lead| "#{lead.path}:#{lead.line} #{lead.kind}" }.join(", "))
+                 reply: candidates.first(3).map { |lead| "#{Copyable.path(lead.path, line: lead.line)} #{lead.kind}" }.join(", "))
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
     def plan(paths)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      unless (unknown = unknown_flags(paths, [])).empty?
+        return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown.join(' ')}; usage: master plan [TREE|PATH]", reply: "")
+      end
 
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
@@ -134,7 +149,7 @@ module Master
       files.each do |file|
         scan = Scan.new([File.basename(file)], root: File.dirname(file)).run
         scan.findings.each do |finding|
-          finding.path = file
+          finding.path = Copyable.relative(@root, file)
           findings << finding
           Log.finding(finding, io: @io)
         end
@@ -142,7 +157,7 @@ module Master
         observed[:binaries] += scan.binaries.size
         observed[:declared] += scan.declared.size
       end
-      skipped.each { |file, reason| Log.out("law", "not scanned #{file}: #{reason}", io: @io) }
+      skipped.each { |file, reason| Log.out("law", "not scanned #{Copyable.relative(@root, file)}: #{reason}", io: @io) }
       measured = files.size - skipped.size
       status = findings.any? ? "FAIL" : measured.zero? || skipped.any? ? "INCONCLUSIVE" : "PASS"
       Result.new(status: status,

@@ -3,6 +3,7 @@
 require "open3"
 require "pathname"
 require "set"
+require_relative "copyable"
 
 module Master
   # Two shell chores this tree forbids doing with grep and friends, done in
@@ -88,7 +89,7 @@ module Master
         File.foreach(File.join(root, path)).with_index(1) do |line, number|
           next unless line.valid_encoding? && line.match?(regex)
 
-          hits.size < limit ? hits << "#{path}:#{number}: #{line.chomp}" : more += 1
+          hits.size < limit ? hits << "#{Copyable.path(path, line: number)}: #{line.chomp}" : more += 1
         end
       rescue ArgumentError, Errno::ENOENT, Errno::EISDIR
         next

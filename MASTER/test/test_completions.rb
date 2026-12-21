@@ -39,6 +39,47 @@ class TestCompletions < Minitest::Test
     assert_equal "master0: FAIL: unknown command; see master help\n", io.string
   end
 
+  # UX047: one canonical spelling per command; underscore and case variants
+  # name the canonical instead of failing silently.
+  def test_command_registry_uses_canonical_spellings
+    (Master::CLI::FINISHED_COMMANDS.keys + Master::CLI::DIRECT_COMMANDS.keys).each do |command|
+      assert_match(/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/, command)
+      refute_includes command, "_"
+    end
+  end
+
+  def test_underscore_spelling_suggests_the_canonical_command
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil)
+    assert_equal 1, cli.dispatch(%w[event_replay])
+    assert_includes io.string, "did you mean master event-replay?"
+  end
+
+  # UX047: help and dispatch cannot drift apart. The registries pin one
+  # canonical spelling per command and the help must advertise each one;
+  # reverse-parsing free-form prose lines would be brittle, so the contract
+  # runs in the complete direction.
+  def test_help_advertises_every_registered_command
+    text = Master::CLI::HELP + Master::CLI::OPERATOR_HELP
+    Master::CLI::NATIVE_COMPLETIONS.each do |command|
+      assert_includes text, command, "help never names registered command #{command}"
+    end
+  end
+
+  # UX051: flags normalize before routing, and a flag no parse consumes is
+  # refused with usage instead of silently becoming a path.
+  def test_flags_normalize_to_their_canonical_spelling
+    cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil)
+    _out, err = capture_io { assert_equal Master::EXIT_CODES.fetch("REFUSED"), cli.dispatch(%w[check --BOGUS]) }
+    assert_includes err, "unknown flag: --bogus; usage: master check [PATH]"
+  end
+
+  def test_plan_refuses_a_flag_it_does_not_parse
+    cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil)
+    _out, err = capture_io { assert_equal Master::EXIT_CODES.fetch("REFUSED"), cli.dispatch(%w[plan --json]) }
+    assert_includes err, "unknown flag: --json; usage: master plan [TREE|PATH]"
+  end
+
   def test_native_terminal_editor
     Dir.mktmpdir("master-pty-") do |home|
       root = File.expand_path("../..", __dir__)

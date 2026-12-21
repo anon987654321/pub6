@@ -722,23 +722,31 @@ module Master
       enforce_automation_command(cmd)
       raise Denied, "destructive command refused: #{cmd}" if DESTRUCTIVE.match?(cmd)
       argv = repair_command(cmd) if @write_scope
-      raise Denied, "operator did not approve: #{cmd}" unless argv || auto?(cmd) || @confirm.call(cmd)
+      approval = if argv
+                   "repair_scope"
+                 elsif auto?(cmd)
+                   "auto"
+                 else
+                   answer = @confirm.call(cmd)
+                   answer.is_a?(String) ? answer : (answer ? "operator" : false)
+                 end
+      raise Denied, "operator did not approve: #{cmd}" unless approval
 
       syntax = argv || syntax_command(cmd)
-      return run_syntax(cmd, syntax) if syntax
+      return run_syntax(cmd, syntax, approval) if syntax
 
       output, status = capture(argv || ["zsh", "-c", cmd])
-      @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output)
+      @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output, approval: approval)
       "exit #{status}\n#{output}"
     end
 
-    def run_syntax(command, argv)
+    def run_syntax(command, argv, approval)
       path = argv.last
       before = sha(File.binread(path)) if File.file?(path)
       output, status = capture(argv)
       after = sha(File.binread(path)) if File.file?(path)
       @ledger.record(tool: "run", target: command, ok: status.zero?, exit: status, output: output,
-                     verification: "syntax", subject: relative(path), before: before, after: after)
+                     verification: "syntax", subject: relative(path), before: before, after: after, approval: approval)
       "exit #{status}\n#{output}"
     end
 

@@ -36,9 +36,32 @@ class TestLint < Minitest::Test
       binary = cli.lint([image])
       assert_equal "PASS", binary.status
       assert_includes binary.reason, "1 measured (1 at binary level), 0 unmeasured"
-      File.write(path, "def parse\n  load\nrescue StandardError\nend\n")
+      offending = "def parse\n  load\nrescue StandardError\nend\n"
+      File.write(path, offending)
       assert_equal "FAIL", cli.lint([path]).status
-      assert_includes io.string, path
+      # UX055: a file inside the CLI root prints root-relative, like every
+      # other diagnostic; the finding still names the same file.
+      assert_includes io.string, "a.rb:3:"
+      assert_copyable_lint_names_paths_outside_the_root(io, offending)
     end
+  end
+
+  private
+
+  def assert_copyable_lint_names_paths_outside_the_root(io, offending)
+    parent = File.realpath(Dir.mktmpdir)
+    checkout = File.join(parent, "checkout")
+    FileUtils.mkdir_p(checkout)
+    external = File.join(parent, "outside", "b.rb")
+    FileUtils.mkdir_p(File.dirname(external))
+    File.write(external, offending)
+    io.truncate(0)
+    io.rewind
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: checkout,
+                          env: { "XDG_STATE_HOME" => parent })
+    assert_equal "FAIL", cli.lint([external]).status
+    assert_includes io.string, "#{external}:3:"
+  ensure
+    FileUtils.rm_r(parent)
   end
 end

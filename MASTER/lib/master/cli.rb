@@ -69,6 +69,7 @@ module Master
         render --toolkit one deterministic line for the visual surface
         council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
         event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
+        capability-graph capability ownership and least-privilege graph
         affected [--base REF] [--json] test commands selected by working or committed changes; not proof
         web start the authenticated local browser face
       MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
@@ -255,8 +256,13 @@ module Master
       "voice" => ["render PATH [cli|web]", "render spoken audio"],
       "web" => ["", "start the authenticated local browser face"]
     }.freeze
+    # UX051: flags normalize before routing, so `--JSON` and `--dry_run`
+    # reach the same parser as their canonical spelling. Only pure flag
+    # tokens normalize; values and paths pass untouched.
+    PURE_FLAG = /\A--[a-zA-Z0-9][a-zA-Z0-9_-]*\z/.freeze
 
     def dispatch(argv)
+      argv = argv.map { |arg| arg.match?(PURE_FLAG) ? arg.downcase.tr("_", "-") : arg }
       command, *paths = argv
       return send(DIRECT_COMMANDS.fetch(command), paths) if DIRECT_COMMANDS.key?(command)
 
@@ -276,10 +282,18 @@ module Master
       1
     end
 
+    # UX047: one canonical spelling per command. An unknown name corrects to
+    # the canonical it resembles; underscore and case variants name it too.
     def unknown_command(name, session: false)
       commands = session ? SESSION_COMPLETIONS : NATIVE_COMPLETIONS
       prefix = session ? "/" : "master "
-      matches = name.match?(/\A[a-z][a-z-]{0,31}\z/) ? DidYouMean::SpellChecker.new(dictionary: commands).correct(name) : []
+      canonical = name.tr("_", "-").downcase
+      matches = if canonical.match?(/\A[a-z][a-z-]{0,31}\z/)
+                  exact = commands.include?(canonical) ? [canonical] : []
+                  exact.empty? ? DidYouMean::SpellChecker.new(dictionary: commands).correct(canonical) : exact
+                else
+                  []
+                end
       hint = matches.empty? ? "" : "; did you mean #{matches.first(2).map { |match| prefix + match }.join(' or ')}?"
       "unknown command#{hint}; see #{session ? '/help all' : 'master help'}"
     end
@@ -1648,12 +1662,15 @@ module Master
       Log.out("voice", @voice ? "on: #{@voice.engine}" : "off")
     end
 
+    # Anything that reaches here mutates the checkout: read-only commands ran
+    # unasked and destructive ones were refused before this. The prompt says so,
+    # and the provenance lands in the run receipt.
     def confirm(cmd)
-      return true if @env["MASTER_YES"] == "1"
+      return "master_yes" if @env["MASTER_YES"] == "1"
       return false unless @input.respond_to?(:tty?) && @input.tty?
 
-      $stderr.print("tool0: approve: #{cmd} [y/N] ")
-      @input.gets.to_s.strip.match?(/\Ay(es)?\z/i)
+      $stderr.print("tool0: approve write: #{cmd} [y/N] ")
+      @input.gets.to_s.strip.match?(/\Ay(es)?\z/i) ? "operator" : false
     end
 
     def project_root

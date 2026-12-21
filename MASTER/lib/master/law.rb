@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
+require_relative "copyable"
+
 module Master
   class Law
     Finding = Struct.new(:law, :principle, :path, :line, :message) do
-      def to_s = "#{path}:#{line}: #{law} (#{principle}) #{message}"
+      def to_s = "#{Copyable.path(path, line:)}: #{law} (#{principle}) #{message}"
     end
 
     FIXTURES = File.join(ROOT, "test", "fixtures", "laws")

@@ -159,6 +159,40 @@ class TestTools < Minitest::Test
     assert_match(/did not approve/, @tools.call("run", "command" => "ls; touch b"))
   end
 
+  # UX059: the receipt says who approved a mutating run — the measured
+  # command, the operator at the prompt, MASTER_YES, or the repair scope.
+  def test_run_receipts_record_approval_provenance
+    @tools.call("run", "command" => "ls")
+    assert_equal "auto", @ledger.receipts.last.approval
+
+    yes = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { "master_yes" })
+    yes.call("run", "command" => "touch b")
+    assert_equal "master_yes", @ledger.receipts.last.approval
+
+    prompted = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { "operator" })
+    prompted.call("run", "command" => "touch c")
+    assert_equal "operator", @ledger.receipts.last.approval
+    assert File.exist?(File.join(@dir, "c"))
+
+    truthy = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    truthy.call("run", "command" => "touch d")
+    assert_equal "operator", @ledger.receipts.last.approval
+  end
+
+  def test_confirmation_prompt_names_the_write_risk
+    input = StringIO.new("y\n")
+    input.define_singleton_method(:tty?) { true }
+    cli = Master::CLI.new(io: StringIO.new, input: input, provider: nil, voice: nil)
+    _out, err = capture_io { assert_equal "operator", cli.send(:confirm, "touch b") }
+    assert_includes err, "tool0: approve write: touch b [y/N]"
+  end
+
+  def test_master_yes_approval_records_provenance_not_operator
+    cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil,
+                          env: { "MASTER_YES" => "1" })
+    assert_equal "master_yes", cli.send(:confirm, "touch b")
+  end
+
   def test_newline_cannot_smuggle_a_second_command_past_approval
     assert_match(/did not approve/, @tools.call("run", "command" => "ls\ntouch pwned"))
     refute File.exist?(File.join(@dir, "pwned"))
