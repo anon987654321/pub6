@@ -158,6 +158,7 @@ class TestTools < Minitest::Test
     Master::Tools::TOOL_EFFECTS.each_value { |effect| assert_includes Master::Tools::EFFECTS, effect }
     assert_equal %w[edit remove write], Master::Tools::TOOL_EFFECTS.select { |_, effect| effect == "mutation" }.keys.sort
     assert_equal %w[browse hear_drums research run], Master::Tools::TOOL_EFFECTS.select { |_, effect| effect == "external" }.keys.sort
+    assert_equal "observation", Master::Tools.effect("law")
     assert_raises(KeyError) { Master::Tools.effect("nope") }
   end
 
@@ -166,8 +167,8 @@ class TestTools < Minitest::Test
     assert_equal %w[apply_visual_candidate council law visual_candidates], effects.keys.sort
     effects.each_value { |effect| assert_includes Master::Tools::EFFECTS, effect }
     assert Master::Agent::PARALLEL_TOOLS.all? { |name| Master::Tools.effect(name) == "observation" }
-    assert_equal Master::Tools::TOOL_EFFECTS.count { |_, effect| effect == "observation" },
-                 Master::Agent::PARALLEL_TOOLS.size
+    assert_equal Master::Tools::TOOL_EFFECTS.select { |_, effect| effect == "observation" }.keys + ["law"],
+                 Master::Agent::PARALLEL_TOOLS
   end
 
   def test_read_only_commands_run_unasked_and_others_need_approval

@@ -74,8 +74,13 @@ module Master
       "run" => "external"
     }.freeze
 
+    # Agent-side dispatches live beside the registry, so one map answers for
+    # every callable name.
+    AGENT_EFFECTS = { "law" => "observation", "council" => "observation",
+                      "visual_candidates" => "external", "apply_visual_candidate" => "mutation" }.freeze
+
     def self.effect(name)
-      TOOL_EFFECTS.fetch(name)
+      TOOL_EFFECTS.fetch(name) { AGENT_EFFECTS.fetch(name) }
     end
 
     SPECS = [

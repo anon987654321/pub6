@@ -24,8 +24,7 @@ module Master
     FILE_TOOLS = %w[read list search].freeze
     # Agent-side dispatches join the effect registry: law and council observe,
     # capture is external, and applying a selection mutates source.
-    AGENT_EFFECTS = { "law" => "observation", "council" => "observation",
-                      "visual_candidates" => "external", "apply_visual_candidate" => "mutation" }.freeze
+    AGENT_EFFECTS = Tools::AGENT_EFFECTS
     # Observation-class Tools calls and law lookups may share a bounded
     # worker run: their arguments are fixed at proposal time and they write
     # nothing, so the calls cannot consume each other's results or conflict
