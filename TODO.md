@@ -2559,3 +2559,13 @@ Extend existing FM/CD/MC/HM100 patch owners; audit existing voices first. Resear
 - [ ] FW-08 — P-Vox / Polivoks: compare existing Dilla capabilities against nonlinear resonant filter and bounded aggressive drive; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
 - [ ] FW-09 — Consolidate eight personalities into existing patch registry and shared modulation, envelope, filter and effects machinery; preserve existing patch IDs and session compatibility; no separate engine per instrument unless evidence warrants it.
 - [ ] FW-10 — Original industrial/EBM/dark electro arrangement fixtures exercising these personalities, including syncopated bass, percussive sequences and dark pads; verify full-mix clarity, CPU budget, export and actual listening.
+
+### Cross-tree council — 2026-12-21 corrective admission
+
+Consolidate with existing EXEC/AC/AF/AR/AI/AS/AE owners; these are targeted review findings, not a second execution queue.
+
+- [ ] CR21-01 — Reconcile root migration and exact-revision closure evidence; reject nonexistent cited methods/tests (a10b0b0), preserve dissent and reopen unsupported closures.
+- [ ] CR21-02 — Verify council deadline cancellation and independence under shared-provider aliases and blocked transport (eafdf1e); retain named failure receipts.
+- [ ] CR21-03 — Consolidate STUDIO FB/FM/FW/HM100 and render four reference studies; test backbeat protection (5f726f3) against lane-relative timing and alternate meters; require actual listening and parity.
+- [ ] CR21-04 — Verify marketplace comparison (d60902a) against duplicate resolved IDs, tenant isolation, query counts and mobile keyboard/scroll journeys.
+- [ ] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures; reuse verifier.
