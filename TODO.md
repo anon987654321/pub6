@@ -1389,3 +1389,229 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 - [ ] AF-BIZ-49 — Forecast reported as actual: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-BIZ-50 — Decision without acceptance evidence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
+
+
+## Third cross-tree council — refinement and subtraction
+
+Design review hypotheses; reconcile with AC/AF and existing owners. For each target establish a baseline, compare a minimal alternative, verify relevant regressions and retain only demonstrated improvement. No production mutation or paid services implied.
+
+### MASTER — 50 refinement reviews
+
+- [ ] AR-MASTER-01 — authority precedence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-02 — scope minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-03 — mission granularity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-04 — dependency pruning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-05 — task deduplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-06 — acceptance specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-07 — evidence freshness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-08 — receipt compression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-09 — journal compaction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-10 — checkpoint portability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-11 — replay fidelity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-12 — semantic patch equivalence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-13 — strategy diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-14 — counterexample generation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-15 — reviewer independence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-16 — minority verdict retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-17 — candidate budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-18 — model escalation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-19 — model downgrade: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-20 — provider portability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-21 — prompt compression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-22 — context relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-23 — cache invalidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-24 — tool call batching: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-25 — tool result validation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-26 — read-only defaults: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-27 — mutation atomicity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-28 — rollback granularity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-29 — secret minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-30 — spend accounting: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-31 — offline parity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-32 — runtime discovery: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-33 — test selection: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-34 — mutation testing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-35 — fixture quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-36 — coverage gaps: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-37 — performance regression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-38 — accessibility evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-39 — visual baseline drift: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-40 — audio evidence provenance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-41 — design token ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-42 — documentation duplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-43 — configuration consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-44 — dead code removal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-45 — dependency removal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-46 — operator command ergonomics: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-47 — progress truthfulness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-48 — stop latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-49 — recovery latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-50 — whole mission acceptance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### RAILS — 50 refinement reviews
+
+- [ ] AR-RAILS-01 — first paint: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-02 — layout shift: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-03 — font loading: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-04 — image decoding: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-05 — responsive cropping: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-06 — logo alignment: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-07 — optical spacing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-08 — reading measure: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-09 — vertical rhythm: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-10 — navigation discoverability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-11 — thumb reach: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-12 — focus visibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-13 — form error recovery: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-14 — password manager compatibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-15 — guest conversion: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-16 — account deletion: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-17 — privacy defaults: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-18 — feed empty state: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-19 — feed diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-20 — pagination continuity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-21 — optimistic rollback: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-22 — comment threading: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-23 — message ordering: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-24 — notification grouping: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-25 — marketplace search relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-26 — offer freshness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-27 — affiliate disclosure placement: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-28 — merchant deduplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-29 — dating safety controls: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-30 — map clustering: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-31 — map accessibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-32 — playlist queue editing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-33 — audio crossfade: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-34 — radio metadata: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-35 — video captions: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-36 — wardrobe categorization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-37 — garment crop quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-38 — outfit diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-39 — mannequin frame budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-40 — camera preview latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-41 — offline conflict resolution: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-42 — service worker update: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-43 — cache cardinality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-44 — job idempotency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-45 — database index utility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-46 — query allocation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-47 — request memory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-48 — shared CSS pruning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-49 — JavaScript bundle reduction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-50 — cross-vertical journey consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### OPENBSD — 50 refinement reviews
+
+- [ ] AR-OPENBSD-01 — release manifest minimality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-02 — artifact provenance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-03 — ABI matrix: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-04 — dependency inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-05 — package pinning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-06 — configuration ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-07 — mirror normalization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-08 — permission least privilege: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-09 — service account isolation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-10 — doas command scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-11 — SSH auditability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-12 — PF rule redundancy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-13 — PF state preservation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-14 — DNS zone consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-15 — SOA monotonicity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-16 — delegation consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-17 — secondary convergence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-18 — DNSSEC rollover rehearsal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-19 — CAA coverage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-20 — ACME renewal lead time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-21 — certificate inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-22 — TLS protocol policy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-23 — HTTP redirect consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-24 — relayd timeout budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-25 — backend pool isolation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-26 — rc.d lifecycle consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-27 — pledge minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-28 — unveil minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-29 — process count budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-30 — memory headroom: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-31 — swap pressure: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-32 — disk reserve: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-33 — log retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-34 — backup frequency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-35 — restore time objective: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-36 — restore point objective: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-37 — database connection budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-38 — queue drain time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-39 — clock health: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-40 — resolver redundancy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-41 — IPv6 parity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-42 — domain ownership inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-43 — deployment dry run fidelity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-44 — lock scope reduction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-45 — rollback time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-46 — health probe specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-47 — external readiness latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-48 — receipt retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-49 — operator command simplification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-50 — disaster rehearsal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### BIZ — 50 refinement reviews
+
+- [ ] AR-BIZ-01 — value proposition clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-02 — customer segment evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-03 — market size assumptions: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-04 — conversion funnel leakage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-05 — activation definition: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-06 — retention cohort quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-07 — customer acquisition cost: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-08 — contribution margin: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-09 — affiliate payout reconciliation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-10 — partner concentration: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-11 — merchant approval pipeline: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-12 — offer editorial quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-13 — sponsorship readability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-14 — price comparison accuracy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-15 — refund attribution: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-16 — cash runway scenarios: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-17 — expense categorization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-18 — subscription consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-19 — domain portfolio rationalization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-20 — launch dependency order: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-21 — app store copy clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-22 — customer feedback triage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-23 — support response quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-24 — privacy inventory minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-25 — consent record quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-26 — data retention limits: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-27 — contract obligation tracking: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-28 — license inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-29 — photo consent scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-30 — music clearance scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-31 — legal chronology clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-32 — remedy specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-33 — citation verification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-34 — document heading hierarchy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-35 — serif legibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-36 — line length: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-37 — page break quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-38 — print margins: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-39 — template consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-40 — brand vocabulary: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-41 — translation consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-42 — outreach relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-43 — sales qualification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-44 — partner follow-up cadence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-45 — experiment stopping rules: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-46 — metric definition ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-47 — risk mitigation cost: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-48 — decision reversibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-49 — report reconciliation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-50 — commercial acceptance evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### STUDIO — cinematic expression
+
+- [ ] NH-01 — Neon Horizon: original cinematic brass study, shared Ruby/HTML score; verify full arrangement and render parity.
+- [ ] NH-02 — Extend existing brass voice with dual detuned layers, independent filter envelopes and bounded voice variation; compare dry renders.
+- [ ] NH-03 — Implement per-note pressure, pitch glide and vibrato curves with touch/MIDI fallback; verify independent sustained voices and release.
+- [ ] NH-04 — Refine shared modulated reverb with predelay, diffusion, frequency-dependent decay and bounded tails; compare gain-matched mixes.
+- [ ] NH-05 — Add cinematic orchestration grammar for drones, brass swells, suspended resolutions, silence and register contrast; verify original full-length study.
+- [ ] NH-06 — Simulated cinematic composer and sound-design critique of actual Neon Horizon renders; compare dry/wet and expression ablations; reconcile VP-05 and MC10 synthesis tasks. Reference: https://www.nemostudios.co.uk/bladerunner/ ; no copied score or samples.
