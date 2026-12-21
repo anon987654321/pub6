@@ -2,6 +2,7 @@
 
 require "json"
 require "open3"
+require "shellwords"
 require_relative "repair_plan"
 require_relative "refinements"
 
@@ -218,14 +219,28 @@ module Master
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
-    # master affected: the test commands a working change most likely touches.
-    def affected(_args)
+    # master affected [--base REF] [--json]: tests selected by working or committed changes.
+    def affected(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
+      args = args.dup
+      json = !args.reject! { |arg| arg == "--json" }.nil?
+      unless args.empty? || (args.size == 2 && args.first == "--base" && !args.last.start_with?("-"))
+        return Result.new(status: "REFUSED", reason: "usage: master affected [--base REF] [--json]", reply: "")
+      end
+
       require_relative "repo_tools"
-      commands = RepoTools.affected(@root)
-      commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
-      Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
+      changes = args.empty? ? RepoTools.changed(@root) : RepoTools.changed(@root, base: args.last)
+      commands = RepoTools.affected(@root, changes)
+      if json
+        suites = commands.map { |dir, command| { root: dir, command: } }
+        @io.puts(JSON.generate(schema: 1, base: args.last, changes: changes.sort, suites:, proof: false))
+      else
+        commands.each do |dir, command|
+          Log.out("affected", "#{Shellwords.join(['cd', dir])} && #{Shellwords.join(command)}", io: @io)
+        end
+        Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
+      end
       Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")
     rescue ArgumentError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
@@ -472,6 +487,41 @@ module Master
     rescue ArgumentError => e
       Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
       2
+    end
+
+    # master dmesg — every receipt as one plain event line from the existing
+    # journal. --follow tails appends; --failed, --mission, --json and --last
+    # bound the view. Nothing here writes a second log.
+    def dmesg(args)
+      return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "dmesg"
+      report = Dmesg.new(base: state_dir, io: @io, input: @input, env: @env).run(args)
+      warnings = report.fetch(:warnings)
+      if warnings.any?
+        Result.new(status: "INCONCLUSIVE",
+                   reason: "#{report.fetch(:count)} events; #{warnings.join('; ')}", reply: "")
+      else
+        Result.new(status: "PASS", reason: "#{report.fetch(:count)} events", reply: "")
+      end
+    rescue Dmesg::Error => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # master render --toolkit — one deterministic line for the whole visual
+    # surface. The tokens are the manifest; no screenshot or second report.
+    def render(args)
+      unless args == ["--toolkit"]
+        return Result.new(status: "REFUSED", reason: "usage: master render --toolkit", reply: "")
+      end
+
+      require_relative "render"
+      Log.out("render", Render.toolkit, io: @io)
+      Result.new(status: "PASS", reason: "toolkit manifest", reply: "")
+    rescue ArgumentError, Psych::Exception => e
+      Result.new(status: "REFUSED", reason: "invalid design tokens: #{e.message}", reply: "")
     end
 
     # master receipts — redacted run-specific receipt of the event ledger;

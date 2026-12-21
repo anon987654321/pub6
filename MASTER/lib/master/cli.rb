@@ -231,7 +231,7 @@ module Master
       "council-tally" => ["FILE", "apply the council rule to three members' ballots"],
       "probe" => ["URL SELECTOR ... [--width N] [--theme dark|light] [--proof]", "measure elements and the rules that style them"],
       "grep" => ["REGEX [PATH ...]", "search tracked text files in Ruby"],
-      "affected" => ["", "test commands the working change most likely touches"],
+      "affected" => ["[--base REF] [--json]", "test commands the working or committed change most likely touches"],
       "ext-tracked" => ["ROOT [PATH ...]", "tracked text files in an authorised external git root"],
       "ext-read" => ["ROOT PATH", "read one tracked file from an authorised external git root"],
       "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root"],
