@@ -838,6 +838,26 @@ Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no n
 - [ ] VP-06 — Reconcile with CD-02–06, GG-09 and HG-04; require independent Bach-theory and groove-focused council critique of actual renders, with structural and perceptual acceptance separate.
 
 
+### Manual adversarial musical council — 2026-12-21
+
+Design-level simulated disciplinary critique; not artist endorsements or listening evidence. Reconcile with CD, GG, RG, HG and VP tasks; extend existing owners rather than create parallel engines.
+
+- [ ] MC-01 — Track phrase-level musical memory (motifs, tension, orchestration and previous sections); test recognizable recurrence and transformed returns.
+- [ ] MC-02 — Model causal musical responses between bass, drums, harmony and melody; test controlled changes against independent randomization.
+- [ ] MC-03 — Add restraint and complexity budgets across notes, voices, effects and density; permit silence and deliberate repetition; compare sparse and dense full-track candidates.
+- [ ] MC-04 — Preserve musical identity across seeded variations using motif, groove, harmonic and timbral invariants; test controlled cross-genre violations.
+- [ ] MC-05 — Generate competing complete arrangements with bounded candidate budgets; use independent adversarial critiques and deterministic structural checks; select only on recorded evidence.
+- [ ] MC-06 — Model dissonance preparation, resolution and melodic independence with style-dependent counterpoint rules; test both strict and deliberately relaxed modes.
+- [ ] MC-07 — Model relational pocket between kick, snare, bass and melodic attacks rather than independent timing jitter; verify timing distributions and matched listening comparisons.
+- [ ] MC-08 — Require memorable hooks, emotional contrast, cumulative tension and purposeful repetition; evaluate full arrangements rather than isolated loops.
+- [ ] MC-09 — Evaluate originality and coherence across generated tracks; detect near-duplicate motifs and arrangements without penalizing intentional recurrence.
+- [ ] MC-10 — Audit full-mix masking, transient loss, low-end phase, correlated modulation and stable pitch centres; compare effect stages at matched loudness.
+- [ ] MC-11 — Provide blind randomized A/B listening with reproducible seeds, gain matching and separate structural/perceptual verdicts; do not claim human listening from automated metrics.
+- [ ] MC-12 — Consolidate controls into meaningful reversible macros with progressive disclosure and independent locks; test mobile ergonomics, undo and uninterrupted playback.
+- [ ] MC-13 — Establish ablation studies for each new grammar capability; retain features only when structural or listening evidence shows value, and preserve existing presets.
+- [ ] MC-14 — Reuse MASTER council and plateau machinery for bounded musical refinement; require independent dissent, actionable findings, regression checks and actual render evidence before perceptual PASS.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
