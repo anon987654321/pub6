@@ -2406,3 +2406,127 @@ Extend HT/CD/VP/MC/AJ owners; original study inspired by supplied description, n
 
 - [ ] HR-06 — Extend existing motif ancestry and phrase-lock acceptance cases with D–F–A–G: retrograde, chromatic inversion around D, diatonic sequence, fragmentation, ornamentation, duration scaling and metric displacement. Verify pitch/interval and duration invariants, tonal compatibility, seeded replay and unchanged locked lanes; reuse existing motif machinery rather than add another engine.
 - [ ] HR-07 — Compare original motif, development, contrast and transformed reprise in a complete arrangement; require audible thematic continuity, deliberate silence and phrase-aware variation in matched renders; consolidate with MC/AJ musical memory cases.
+
+### STUDIO — 100 musical critique cases (HM100)
+
+These are design-level review fixtures, not confirmed defects or independent feature requests. Assign to existing HR/HT/VP/MC/AJ/AM owners; deduplicate and close only against revision-bound evidence. No new engine or files solely for these cases.
+
+#### Harmony
+- [ ] HM100-01 — modal interchange: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-02 — secondary dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-03 — backdoor cadences: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-04 — tritone substitutions: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-05 — common-tone diminished: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-06 — chromatic mediants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-07 — pedal harmony: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-08 — sixth-diminished voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-09 — quartal voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-10 — altered dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Counterpoint
+- [ ] HM100-11 — contrary motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-12 — oblique motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-13 — suspensions: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-14 — anticipations: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-15 — passing tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-16 — neighbor tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-17 — independent bass: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-18 — inner-voice melodies: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-19 — imitative entries: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-20 — invertible counterpoint: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Motif
+- [ ] HM100-21 — retrograde: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-22 — inversion: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-23 — augmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-24 — diminution: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-25 — fragmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-26 — sequence: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-27 — ornamentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-28 — rhythmic displacement: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-29 — motif recombination: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-30 — transformed reprise: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Rhythm
+- [ ] HM100-31 — two-step DnB: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-32 — son clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-33 — rumba clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-34 — tresillo: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-35 — bossa clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-36 — broken beat: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-37 — dub techno: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-38 — microhouse: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-39 — boom bap: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-40 — half-time jungle: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Expression
+- [ ] HM100-41 — legato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-42 — staccato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-43 — velocity contours: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-44 — phrase rubato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-45 — ghost notes: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-46 — correlated drift: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-47 — per-voice vibrato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-48 — portamento: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-49 — aftertouch emulation: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-50 — intentional silence: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Synthesis
+- [ ] HM100-51 — felt piano: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-52 — Rhodes: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-53 — Juno strings: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-54 — CS-80 brass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-55 — FM keys: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-56 — PWM pads: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-57 — dub chords: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-58 — sub bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-59 — acid bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-60 — granular clouds: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Sampling
+- [ ] HM100-61 — break slicing: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-62 — reverse tails: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-63 — chord resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-64 — pitch-stable stretch: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-65 — tracker offsets: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-66 — loop crossfades: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-67 — retrigger: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-68 — velocity layers: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-69 — sample aging: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-70 — live resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Arrangement
+- [ ] HM100-71 — exposition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-72 — development: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-73 — contrast: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-74 — climax: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-75 — reprise: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-76 — dissolution: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-77 — false ending: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-78 — subtractive transition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-79 — long-range recall: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-80 — independent phrase lengths: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Mix
+- [ ] HM100-81 — sub mono: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-82 — kick-bass separation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-83 — transient preservation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-84 — filtered delay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-85 — reverb predelay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-86 — bounded feedback: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-87 — tape saturation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-88 — stereo depth: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-89 — dynamic headroom: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-90 — tail-safe export: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Performance
+- [ ] HM100-91 — rhythm macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-92 — tension macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-93 — texture macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-94 — space macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-95 — melody lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-96 — harmony lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-97 — scene launch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-98 — undo replay: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-99 — mobile touch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-100 — offline export: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
