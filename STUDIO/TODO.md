@@ -128,7 +128,11 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 
 - [ ] MN-251 — Tape asymmetry.
 - [ ] MN-252 — Wow and flutter timescales.
-- [ ] MN-253 — Sampler quantisation.
+- [x] MN-253 — Sampler quantisation. [`fa8e586`](https://github.com/anon987654321/pub6/commit/fa8e586e492f3d278c16bbf0f3db59475db3c6b1)
+  proves both phrase and chop sample-flip renderers select the 12-bit grid and
+  deliver the quantized segment to the sample bus. The quantizer and both path
+  contracts passed at 4 runs / 10 assertions; the rights-cleared end-to-end
+  sample-flip render passed at 1 run / 7 assertions.
 - [ ] MN-254 — Avoid aliasing.
 - [ ] MN-255 — Console gain staging.
 - [ ] MN-256 — Channel variation.
