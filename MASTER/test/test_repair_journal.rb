@@ -181,6 +181,43 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_status_reads_the_current_checkpoint_and_never_a_pid
+    session = journal
+    session.run(["a.rb"]) do |mission, _ledger|
+      mission.admit(["a.rb"], [])
+      done
+    end
+    base = File.join(@tmp, "state")
+    mission_path = File.join(session.dir, "mission.json")
+    record = JSON.parse(File.read(mission_path))
+    record["updated"] = (Time.now - 1200).iso8601
+    File.write(mission_path, JSON.generate(record))
+    File.chmod(0o600, mission_path)
+    File.write(File.join(base, "repair", "pid"), Process.pid.to_s)
+    File.write(File.join(base, "repair", "repair.log"), "phase repair at 2020-01-01T00:00:00Z\n")
+
+    out = StringIO.new
+    with_held_lease(base) do
+      Master::CLI.new(io: out, input: StringIO.new, env: {}, root: @root, state_dir: base).status
+    end
+
+    assert_match(/checkout lease held, no checkpoint for 120[01]s/, out.string)
+    refute_match(/\bpid\b/i, out.string)
+    refute_includes out.string, "repair.log"
+  end
+
+  # Hold the real lock the way a live writer does, so status sees exclusion
+  # without a PID claim to trust.
+  def with_held_lease(base)
+    path = File.join(base, "repair", "lock")
+    lock = File.open(path, File::RDWR | File::CREAT, 0o600)
+    File.chmod(0o600, path)
+    lock.flock(File::LOCK_EX)
+    yield
+  ensure
+    lock&.close
+  end
+
   def test_a_process_that_dies_mid_mission_is_named_at_resume
     base = File.join(@tmp, "state")
     pid = fork do

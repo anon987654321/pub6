@@ -180,6 +180,14 @@ The line appears only when a checkpoint covers the planned scope, and it names t
 
 Evidence: `test_fix_targets` 27 runs, including a planned MASTER run that names its checkpoint and a BIZ run that does not; `check` PASS 0 findings.
 
+### Status reports progress it can see, 2026-12-20
+
+Status names the phase of the current mission and the age of its last checkpoint. It reads the live lease for exclusion and nothing else. A held lease with a checkpoint older than fifteen minutes prints `no checkpoint for Ns`. A fresh one prints `progress unverified`. Neither line is a liveness claim.
+
+The test proves the negative: it holds the real lock, plants a `pid` file and a `repair.log` in the state directory, and asserts the output carries neither. A PID file cannot vouch for a worker, and an old log cannot describe a current run.
+
+Evidence: `test_repair_journal` 53 runs; row 1074 closed.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.
@@ -1068,10 +1076,10 @@ directories and native files only. Facts that still govern current work:
   `ksh` is absent, `sh` and `ffmpeg` are available. vm23 remains untouched
   by repair and validation.
 
-- [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
+- [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery. (Checkpoints now precede each blocking phase: model preflight, scope, baseline, repair per pass, rescan, verification, council review, perceptual review and integration review; recovery terminalizes the abandoned phase as `transition_missing`. Exhaustiveness over every blocking call is unproven.)
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
-- [ ] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
+- [x] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims. (2026-12-20: status reads the current mission's checkpoint for phase and age and the live lease for exclusion, nothing else. A held lease with a checkpoint older than 900s prints `no checkpoint for Ns`; a fresh one prints `progress unverified`. `test_status_reads_the_current_checkpoint_and_never_a_pid` holds the real lock, plants a `pid` file and a `repair.log`, and asserts the line carries neither.)
 - [x] Parse flagged `/fix` targets consistently in process status, mission routing and lifecycle receipts.
 - [ ] Supervise blocking phases outside the repair process; on missed liveness, capture bounded diagnostics, terminate the process group, roll back and release the lease.
 - [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run (the journal logs `resuming from <phase> after <action>`, status shows it, and pass numbering already continues; completed phases are still re-scanned rather than replayed from stored findings)
