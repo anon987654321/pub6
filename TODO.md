@@ -858,6 +858,25 @@ Design-level simulated disciplinary critique; not artist endorsements or listeni
 - [ ] MC-14 — Reuse MASTER council and plateau machinery for bounded musical refinement; require independent dissent, actionable findings, regression checks and actual render evidence before perceptual PASS.
 
 
+### Second adversarial musical council — depth and subtraction
+
+Simulated design critique, not artist testimony or listening evidence. Reconcile with MC-01–14 and existing grammar tasks; implement within existing owners.
+
+- [ ] MC2-01 — Model independent note, beat, bar, phrase, section and track timescales; verify bounded scheduling and coherent cross-scale transitions.
+- [ ] MC2-02 — Give independent melodic voices contour, destinations, rests and register preferences; compare against minimum-motion-only voicing.
+- [ ] MC2-03 — Add phrase anticipation, pickups, foreshadowing and transition preparation; test timing and harmonic targets.
+- [ ] MC2-04 — Preserve correlated timing and timbral imperfections across repeated motifs; compare against independent jitter and drift.
+- [ ] MC2-05 — Support interrupted phrases, false endings and unexpected section returns with bounded variation; verify continuity and intentional contrast.
+- [ ] MC2-06 — Define section-level emotional intent, foreground/background hierarchy and harmonic stillness; compare arrangements with and without density constraints.
+- [ ] MC2-07 — Distinguish microscopic hypnotic evolution from structural change; test long-form techno without gratuitous fills or transitions.
+- [ ] MC2-08 — Add long-range motif recall and transformed recapitulation; verify identifiable relationships across distant sections.
+- [ ] MC2-09 — Refine voice-dependent envelopes, oscillator phase and nonlinear interaction using existing synthesis owners; verify stability and matched-level renders.
+- [ ] MC2-10 — Adapt mix balance to changing orchestration with bounded automation; preserve internal dynamics, transients and intentional contrast.
+- [ ] MC2-11 — Include subtractive candidates in musical refinement: remove notes, instruments and effects; retain additions only when evidence supports improvement.
+- [ ] MC2-12 — Evaluate cross-genre originality, long-form coherence and repeated-listening value through independent blind critique; keep subjective findings separate from mechanical acceptance.
+- [ ] MC2-13 — Prioritize a minimal end-to-end playable study before expanding grammar breadth; reconcile dependencies, verify existing owners and avoid speculative feature accumulation.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
