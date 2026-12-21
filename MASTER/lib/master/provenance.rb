@@ -190,6 +190,37 @@ module Master
       end
     end
 
+    # Break the same counts down by the qualified outcome each inference
+    # produced: the verification receipts it references, else the writes it
+    # changed, else the pass it belongs to. A qualified outcome is one with a
+    # verification receipt; unqualified calls fall under :unqualified.
+    def outcome_stats(receipts)
+      rows = receipts.select { |receipt| receipt.respond_to?(:provenance) && receipt.provenance.is_a?(Hash) }
+      outcomes = rows.group_by do |receipt|
+        refs = value(receipt.provenance, "verification_refs")
+        if refs.is_a?(Array) && !refs.empty?
+          refs.first.to_s
+        elsif receipt.verification && !receipt.verification.to_s.empty?
+          receipt.verification.to_s
+        else
+          :unqualified
+        end
+      end
+      outcomes.sort_by { |outcome, _| outcome.to_s }.map do |outcome, calls|
+        latencies = calls.filter_map { |receipt| value(receipt.provenance, "latency_ms") }
+        {
+          outcome: outcome.to_s,
+          calls: calls.size,
+          measured: calls.count { |receipt| value(receipt.provenance, "metadata_status") != "unavailable" },
+          avg_latency_ms: latencies.empty? ? nil : (latencies.sum.to_f / latencies.size).round(1),
+          input_tokens: sum(calls, "input_tokens"),
+          output_tokens: sum(calls, "output_tokens"),
+          cache_read_tokens: sum(calls, "cache_read_tokens"),
+          cost: sum(calls, "cost")
+        }.compact
+      end
+    end
+
     def redact!(record)
       record.keys.each { |key| record[key.to_s] = record.delete(key) unless key.is_a?(String) }
       removed = false

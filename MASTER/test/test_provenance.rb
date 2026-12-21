@@ -102,4 +102,35 @@ class TestProvenance < Minitest::Test
     refute redacted.key?("authorization")
     assert_equal true, redacted["redacted"]
   end
+
+  def test_outcome_stats_group_by_verification_ref
+    ledger = Master::Ledger.new
+    ledger.record(tool: "run", target: "owner tests", ok: true, exit: 0,
+                output: "1 runs, 1 assertions", verification: "test_fix")
+
+    # record! enriches with the last verified receipt as verification_refs
+    Master::Provenance.record!(ledger, capture(usage: { "prompt_tokens" => 10, "completion_tokens" => 5 }),
+                             target: provider.label)
+    Master::Provenance.record!(ledger, capture(usage: { "prompt_tokens" => 7, "completion_tokens" => 2 }),
+                             target: provider.label)
+
+    outcomes = Master::Provenance.outcome_stats(ledger.receipts)
+    by_outcome = outcomes.to_h { |row| [row[:outcome], row] }
+    # Both inferences bind the last verified run; they group under it.
+    assert_equal 1, by_outcome.size
+    assert_equal 2, by_outcome.values.first[:calls]
+    assert_equal 17, by_outcome.values.first[:input_tokens]
+    assert_equal 7, by_outcome.values.first[:output_tokens]
+    refute by_outcome.key?("unqualified")
+  end
+
+  def test_outcome_stats_unqualified_when_no_verification
+    ledger = Master::Ledger.new
+    record = capture(usage: { "prompt_tokens" => 3, "completion_tokens" => 1 })
+    Master::Provenance.record!(ledger, record, target: provider.label)
+    outcomes = Master::Provenance.outcome_stats(ledger.receipts)
+    assert_equal 1, outcomes.size
+    assert_equal "unqualified", outcomes.first[:outcome]
+    assert_equal 3, outcomes.first[:input_tokens]
+  end
 end
