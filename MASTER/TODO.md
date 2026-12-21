@@ -907,11 +907,11 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 
 - [x] MN-001 — Resume interrupted missions.
 - [x] MN-002 — Detect stale ownership.
-- [ ] MN-003 — Continue past local blockers.
+- [x] MN-003 — Continue past local blockers. No change needed; verified at this revision. After a proven-bad removal the run returns to the original bytes and reviews again within budget instead of stopping (`settle_pass` recovered-pass handling; `test_removal_recovery_observes_callers_outside_admitted_tree_and_path`, 1 run, 8 assertions); a resume names the unfinished owner when the budget is exhausted and reuses observed context to review pending owners first (`test_resume_with_exhausted_budget_names_unfinished_owner`, `test_resume_reuses_observed_context_split_and_reviews_pending_owner_first`, green on this host); `test_convergence` 11 runs, 53 assertions, zero failures/errors/skips.
 - [x] MN-004 — Classify provider failures.
 - [x] MN-005 — Bound retry backoff.
 - [ ] MN-006 — Reconcile upstream commits.
-- [ ] MN-007 — Detect repeated patches.
+- [x] MN-007 — Detect repeated patches. No change needed; implemented and verified. `Convergence.fingerprint` hashes the sorted findings and identities byte-level, so a repeated patch state is detected as an oscillation, and `settle_pass` tracks seen measurements across passes (`test_oscillation_fingerprints_differ_between_revisions`; `test_convergence` 11 runs, 53 assertions, zero failures/errors/skips on this host).
 - [x] MN-008 — Prioritise downstream impact. `master affected [--base REF] [--json]` selects app and shared-contract consumers from committed and working changes, follows shared test-helper loads into system tests, and labels its selection `proof: false`. Acceptance: `test_repo_tools.rb` and the full MASTER verify lane.
 - [x] MN-009 — Stop impossible retries.
 - [x] MN-010 — Persist unattended state.
