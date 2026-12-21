@@ -39,6 +39,15 @@ Migrated open implementation and evidence requirements.
 
 - [ ] Verify BIZ document-specific composition, print output and accessibility.
 
+  Source-level accessibility repair, 2026-12-21:
+  [`e7978e4`](https://github.com/anon987654321/pub6/commit/e7978e4a831b1463caa3cde6d05d2d444b9077ce)
+  makes the document verifier reject raster images without an explicit `alt`
+  attribute and inline SVG figures that are neither hidden nor exposed as a
+  named image. The verifier suite passed at 28 runs / 171 assertions; all
+  current HTML sources satisfy the new contract. The local checkout lacks the
+  eight tagged PDFs, so print comparison remained **INCONCLUSIVE** and this row
+  remains open for PDF and screen-reader acceptance.
+
 ## Research and feasibility
 
 Existing research requirements, not experimental or spending authorization.
