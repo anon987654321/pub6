@@ -828,6 +828,16 @@ Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no n
 - [ ] HG-10 — Render and independently critique all three original studies at matched loudness; require actual listening evidence, preserve source rights and avoid claiming reference-track transcription.
 
 
+### Voice-first counterpoint
+
+- [ ] VP-01 — Ascending Shadows: original contrary-motion study with descending chromatic bass, ascending soprano and analog brass; verify independent voices and shared Ruby/HTML score.
+- [ ] VP-02 — Generate contrary, oblique, parallel and similar motion with explicit register, interval, crossing and stylistic constraints; test seeded reproducibility.
+- [ ] VP-03 — Add voice-first composition with independent soprano, alto, tenor and bass; derive chord labels from sounding pitches and preserve chord-first mode.
+- [ ] VP-04 — Support slash chords, passing tones, suspensions, appoggiaturas and expanding/contracting intervals; verify harmonic context and resolution.
+- [ ] VP-05 — Add velocity-sensitive analog brass, independent oscillator drift and per-voice legato/portamento using existing synthesis owners; verify matched-level renders and note release.
+- [ ] VP-06 — Reconcile with CD-02–06, GG-09 and HG-04; require independent Bach-theory and groove-focused council critique of actual renders, with structural and perceptual acceptance separate.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
