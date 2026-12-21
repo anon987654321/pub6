@@ -877,6 +877,71 @@ Simulated design critique, not artist testimony or listening evidence. Reconcile
 - [ ] MC2-13 — Prioritize a minimal end-to-end playable study before expanding grammar breadth; reconcile dependencies, verify existing owners and avoid speculative feature accumulation.
 
 
+### Ten further adversarial musical council rounds
+
+Simulated design critique only. Reconcile with CD/GG/RG/HG/VP/MC/MC2 before implementation; extend existing owners, not parallel engines. No paid calls or unlicensed media processing. Prioritize one verified playable study before broad expansion.
+
+#### Round 1 — Composition and necessity
+
+- [ ] MC10-01 — Model antecedent/consequent phrases and musical question/answer; verify relationships across phrases.
+- [ ] MC10-02 — Distinguish structural notes, ornaments and deliberate incompleteness; compare subtractive candidates.
+- [ ] MC10-03 — Generate alternative phrase endings with preserved motif identity and contextual resolution.
+
+#### Round 2 — Advanced harmony
+
+- [ ] MC10-04 — Model competing tonal centres and enharmonic reinterpretation; verify spelling and transitions.
+- [ ] MC10-05 — Support chromatic planing, modal ambiguity and bounded bitonality; test intentional non-functional harmony.
+- [ ] MC10-06 — Support optional alternative temperaments and microtonal tuning with consistent pitch mapping and export.
+
+#### Round 3 — Counterpoint
+
+- [ ] MC10-07 — Give each voice independent articulation, rhythmic vocabulary, climax and recovery; evaluate isolated voices.
+- [ ] MC10-08 — Support imitation, canon and stretto with bounded register and collision constraints.
+- [ ] MC10-09 — Model register changes and style-dependent intentional dissonance; verify voice continuity and contextual targets.
+
+#### Round 4 — Embodied rhythm
+
+- [ ] MC10-10 — Distinguish push, drag, swing and shuffle through correlated lane timing; verify distributions and listening comparisons.
+- [ ] MC10-11 — Model ghost-note velocity and accent hierarchies; preserve rhythmic anchors across variations.
+- [ ] MC10-12 — Support cross-rhythms, metric modulation and anticipatory fills; verify cycle alignment and tempo transitions.
+
+#### Round 5 — Analog synthesis
+
+- [ ] MC10-13 — Model oscillator beating, phase and envelope curvature with existing voices; verify pitch stability and spectral response.
+- [ ] MC10-14 — Add bounded oscillator sync, cross-modulation and audio-rate FM where existing DSP permits; test aliasing and CPU.
+- [ ] MC10-15 — Verify voice allocation, retrigger, legato and component variation across registers and dynamics.
+
+#### Round 6 — Sampling and electroacoustics
+
+- [ ] MC10-16 — Implement transient/zero-crossing-aware slicing and click-free resampling; verify boundaries and provenance.
+- [ ] MC10-17 — Support bounded pitched/unpitched granular clouds and spectral freeze; verify buffers, tails and aliasing.
+- [ ] MC10-18 — Generate percussion from rights-cleared environmental fixtures; preserve source provenance and dynamics.
+
+#### Round 7 — Long-form arrangement
+
+- [ ] MC10-19 — Generate exposition, development and recapitulation with recognizable thematic links.
+- [ ] MC10-20 — Support asymmetric sections, interrupted transitions and false climaxes; verify complete transport and form.
+- [ ] MC10-21 — Generate dissolving, resolved and suspended endings; render full tracks and verify tails.
+
+#### Round 8 — Mixing and space
+
+- [ ] MC10-22 — Model depth with early reflections and direct/reverberant balance; compare gain-matched full mixes.
+- [ ] MC10-23 — Manage dynamic masking, bass coherence and mono compatibility; verify low-band phase and headroom.
+- [ ] MC10-24 — Automate effect sends by phrase and arrangement; require gain-matched bypass comparisons.
+
+#### Round 9 — Performance
+
+- [ ] MC10-25 — Support quantized scenes and live arrangement capture; verify uninterrupted playback and deterministic replay.
+- [ ] MC10-26 — Reuse MIDI velocity, aftertouch and expressive controls where supported; test device disconnect and stuck notes.
+- [ ] MC10-27 — Consolidate constrained performance macros, independent locks and reversible edits; test mobile and keyboard operation.
+
+#### Round 10 — Artistic judgment
+
+- [ ] MC10-28 — Compare bounded competing complete compositions using independent concrete critiques and structural checks.
+- [ ] MC10-29 — Run additive/subtractive ablations and preserve successful invariants; reject regressions using actual render evidence.
+- [ ] MC10-30 — Detect repetitive repair strategies and false convergence; maintain separate technical, compositional and perceptual verdicts.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
