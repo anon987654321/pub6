@@ -66,7 +66,8 @@
      # on the loaded rows - any? + limit(8).each asked the database twice. %>
   <% restaurants = @place.restaurants.active.limit(8).to_a %>
   <% stores = @place.stores.active.limit(8).to_a %>
-  <% if restaurants.any? || stores.any? %>
+  <% events = @place.events.upcoming.limit(8).to_a %>
+  <% if restaurants.any? || stores.any? || events.any? %>
     <section>
       <%= tag.h2 t("maps.at_this_place") %>
       <ul>
@@ -75,6 +76,9 @@
         <% end %>
         <% stores.each do |store| %>
           <li><%= link_to store.name, record_public_href(store) %> · <%= t("nav.marketplace") %></li>
+        <% end %>
+        <% events.each do |event| %>
+          <li><%= link_to event.title, main_app.event_path(event) %> · <%= t("events.title") %></li>
         <% end %>
       </ul>
     </section>

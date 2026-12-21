@@ -31,7 +31,6 @@ class ForeignKeyDependencyTest < ActiveSupport::TestCase
     "Neighborhood <- dating_path_crossings.neighborhood_id",
     "Neighborhood <- events.neighborhood_id",
     "Neighborhood <- posts.neighborhood_id",
-    "Place <- events.place_id",
     # Reaction fills reactable in from post, so Shared::Reactable's cascade has them.
     "Post <- reactions.post_id",
     # MenuItemsController keeps a dish that has been ordered, as unavailable.

@@ -81,4 +81,21 @@ class MapsRefinementsTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller~=map][data-map-empty-label-value=?]", I18n.t("maps.no_points")
     assert_select "[data-controller~=map][data-map-open-label-value=?]", I18n.t("maps.popup_open")
   end
+
+  test "a place hands the visitor to upcoming events on the shared place record" do
+    upcoming = Event.create!(
+      city: @city, user: @user, place: @place, title: "Bryggen i kveld",
+      starts_at: 2.hours.from_now, status: "published"
+    )
+    Event.create!(
+      city: @city, user: @user, place: @place, title: "Skjult prøve",
+      starts_at: 3.hours.from_now, status: "draft"
+    )
+    host! "maps.brgen.no"
+
+    get maps.place_path(@place)
+    assert_response :success
+    assert_select "a[href=?]", main_app.event_path(upcoming), text: upcoming.title
+    assert_select "a", text: "Skjult prøve", count: 0
+  end
 end
