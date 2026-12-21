@@ -1175,3 +1175,19 @@ MASTER_BROWSER_ENGINE_SMOKE=1 ruby MASTER/test/test_perception.rb
 Use an egress-denied disposable sandbox for these fixtures. No remote sites,
 credentials or model calls are needed. The fixture verifies actual JavaScript
 execution and native face PNG capture; it does not prove aesthetic acceptance.
+
+### A sandbox that resets between turns
+
+This host loses `/tmp`, `$HOME` and apt packages between turns. Keep the toolchain in `/workspace/toolchain`, which survives. Measured on Debian 13, 2026-12-21:
+
+```console
+$ sudo apt-get install -y libssl-dev zlib1g-dev libyaml-dev build-essential zsh ksh libvips42
+$ curl -fsSL -o ruby-3.4.1.tar.gz https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.1.tar.gz
+$ sha256sum ruby-3.4.1.tar.gz   # 3d385e5d22d368b064c817a13ed8e3cc3f71a7705d7ed1bae78013c33aa7c87f
+$ tar xzf ruby-3.4.1.tar.gz && cd ruby-3.4.1
+$ ./configure --prefix=/workspace/toolchain/ruby --disable-install-doc --without-gmp
+$ make -j4 && make install
+$ /workspace/toolchain/ruby/bin/gem install --no-document nokogiri webrick ferrum sass-embedded ruby-vips
+```
+
+Put `/workspace/toolchain/ruby/bin` first on `PATH`. `rake verify` then reports 1484 runs, 16660 assertions, 0 failures, 0 skips.

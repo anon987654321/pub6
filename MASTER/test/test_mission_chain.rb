@@ -16,6 +16,26 @@ class TestMissionChain < Minitest::Test
 
   def complete
     state("started", "scope", "admitted", "baseline", "repair", "rescan", "verification", "finished", status: "PASS")
+      .merge("files" => ["a.rb"], "passes_started" => 1, "result_receipt" => "r1")
+  end
+
+  def test_a_finished_mission_without_a_proof_receipt_names_the_edge
+    assert_equal ["proof"], Master::MissionChain.missing_edges(complete.merge("result_receipt" => nil))
+  end
+
+  def test_a_repair_phase_without_a_started_pass_names_the_edge
+    repaired = complete.merge("passes_started" => 0)
+
+    assert_equal ["pass"], Master::MissionChain.missing_edges(repaired)
+  end
+
+  def test_an_admitted_mission_with_an_empty_scope_names_the_link_edge
+    assert_equal ["link"], Master::MissionChain.missing_edges(complete.merge("files" => []))
+  end
+
+  def test_an_edge_is_not_blamed_before_it_is_owed
+    assert_empty Master::MissionChain.missing_edges(state("started", "scope", "admitted"))
+    assert_empty Master::MissionChain.missing_edges(complete)
   end
 
   def test_a_complete_chain_has_no_gaps

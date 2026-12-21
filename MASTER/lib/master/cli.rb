@@ -810,14 +810,22 @@ module Master
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
-      gap = MissionChain.unsupported_claim(state)
-      @io.puts "repair0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
+      print_chain_gaps(state)
       point = MissionChain.resume_point(state)
       if point
         @io.puts "repair0: resumed from #{plain_terminal(point[:from])} after #{plain_terminal(point[:action])}"
       end
     rescue RepairJournal::Error, KeyError => e
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
+    end
+
+    def print_chain_gaps(state)
+      gap = MissionChain.unsupported_claim(state)
+      @io.puts "repair0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
+      edges = MissionChain.missing_edges(state)
+      return if edges.empty?
+
+      @io.puts "repair0: transition_missing #{plain_terminal(edges.join(', '))}; durable handoff missing"
     end
 
     def repair_detail(state, id, head, held, stale, ownership = {})

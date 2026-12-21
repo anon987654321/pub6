@@ -218,6 +218,24 @@ class TestRepairJournal < Minitest::Test
     lock&.close
   end
 
+  def test_status_names_a_finished_mission_with_no_proof_receipt
+    session = journal
+    session.run(["a.rb"]) do |mission, _ledger|
+      mission.admit(["a.rb"], [])
+      done
+    end
+    path = File.join(session.dir, "mission.json")
+    record = JSON.parse(File.read(path))
+    record.delete("result_receipt")
+    File.write(path, JSON.generate(record))
+    File.chmod(0o600, path)
+
+    out = StringIO.new
+    Master::CLI.new(io: out, input: StringIO.new, env: {}, root: @root, state_dir: File.join(@tmp, "state")).status
+
+    assert_includes out.string, "transition_missing proof; durable handoff missing"
+  end
+
   def test_a_process_that_dies_mid_mission_is_named_at_resume
     base = File.join(@tmp, "state")
     pid = fork do

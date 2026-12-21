@@ -26,6 +26,18 @@ module Master
       gaps
     end
 
+    # A later phase implies the record it depends on. Each rule is an
+    # implication, so a mission that never owed an edge is not blamed.
+    EDGES = {
+      "link" => ->(state) { state.key?("files") && Array(state["files"]).empty? },
+      "pass" => ->(state) { visited(state).include?("repair") && state["passes_started"].to_i.zero? },
+      "proof" => ->(state) { state["phase"] == "finished" && state["result_receipt"].to_s.empty? }
+    }.freeze
+
+    def self.missing_edges(state)
+      EDGES.filter_map { |name, broken| name if broken.call(state) }
+    end
+
     # A finished mission may claim PASS only when the whole chain is durable.
     # An INCONCLUSIVE mission owes nothing: it stopped where it said it did.
     def self.unsupported_claim(state)

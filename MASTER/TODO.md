@@ -191,6 +191,14 @@ The test proves the negative: it holds the real lock, plants a `pid` file and a 
 
 Evidence: `test_repair_journal` 53 runs; row 1074 closed.
 
+### The chain names a handoff edge, 2026-12-21
+
+A mission can reach a phase and forget the record that phase depends on. `MissionChain.missing_edges` names three such breaks: an admitted mission with an empty scope, a `repair` phase with no started pass, and a finished mission with no result receipt. Status prints the edge.
+
+The rules are implications. A mission that never owed an edge is not blamed, so a stopped mission stays quiet. Budget, plan and delivery need no rule here: `ReceiptSchema` refuses a mission that records one without the other.
+
+Evidence: `test_mission_chain` 14 runs, `test_repair_journal` 54 runs; `check MASTER` PASS 0 findings.
+
 ## Refinement discovery (2026-12-19)
 
 The 300-item list was treated as candidate seed, not 300 confirmed defects.
