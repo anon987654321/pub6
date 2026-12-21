@@ -1195,11 +1195,11 @@ Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded
 - [x] Generate alternative solutions before selecting repairs. — none
 - [x] Validate ballots before admitting them. — none
 - [x] Preserve dissent and minority findings. — none
-- [ ] Deduplicate correlated findings. — none
+- [x] Deduplicate correlated findings. `Council.correlated_findings` groups identical normalized ballot reasons into one finding with its signatories and their distinct decisions; every seat's ballot stays recorded, the groups ride the `council_patch` receipt, stream in the council0 fields and read back through `master council-report`'s evidence vocabulary. `test_correlated_findings_group_normalized_identical_reasons_and_keep_singles`, `test_contradictory_council_records_dissent_and_correlated_findings`. — none
 - [x] Distinguish independent models from multiple personas of one model. — none
 - [ ] Establish quorum before inference begins. — none
 - [x] Prevent missing seats from silently reducing quorum. — none
-- [ ] Apply per-seat and whole-council deadlines. — none
+- [x] Apply per-seat and whole-council deadlines. Per-seat bounds stay with the provider open/read timeouts, and each roster reply runs inside the remaining monotonic council deadline; `MASTER_COUNCIL_DEADLINE` now bounds every ballot and alternatives round, so a seat asked after expiry records a timed-out unobserved INCONCLUSIVE ballot without a call. `test_ballot_deadline_records_timed_out_ballots_and_keeps_completed_ones`, `test_alternative_ballot_past_deadline_records_a_gap_without_inference`, `test_ballot_deadline_reads_operator_seconds_and_refuses_noise`. — none
 - [x] Record timed-out, failed and invalid ballots. — (2026-12-21: a roster seat that times out or fails now writes its own receipt before the review stops: `persona proposal failed` or `persona peer critique failed`, with the persona, the model, `status: INCONCLUSIVE`, the failure class (`RosterDeadline`, `Error`) and the reason. The incomplete review receipt lists the failed seats, so a silent seat cannot read as agreement. `test_council` proves the named failure for both a provider error and an expired deadline.)
 - [x] Avoid duplicating sequential and parallel review phases. — none
 - [x] Preserve existing specialist personas and author-derived perspectives. — none
@@ -1222,9 +1222,25 @@ one-model approval cannot close a consequential repair. Personas are the establi
 with author-derived, publicly sourced perspectives; critique repeats after every material change
 and an unchanged patch is never re-polled. Tests: `test_council` 30 runs, 4393 assertions;
 `test_council_revision` 9 runs, 45 assertions; `test_agent` 42 runs, 430 assertions;
-`test_concurrency` 8 runs, 17 assertions, all green at this revision. Open: semantic dedup of
-correlated findings, per-seat deadlines inside the parallel roster, the deliberation-council
-pre-inference quorum gate, and an explicit findings-to-repairs accountability check.
+`test_concurrency` 8 runs, 17 assertions, all green at this revision. Open: the deliberation-council
+pre-inference quorum gate and an explicit findings-to-repairs accountability check.
+
+Evidence at this revision, extending the roster and ballot machinery above: the advisory roster now
+parallelizes itself when the operator enables `MASTER_COUNCIL_PARALLEL=1` over distinct models —
+`roster_pass` computes every seat through `Concurrency.map` bounded by `MASTER_CONCURRENCY`, errors
+come back as observations, and the coordinator alone records receipts, review state and output lines
+in roster order, so a later seat's failure still leaves every completed observation recorded while
+the named seat-failure receipts fire in both modes; serial mode interleaves seat by seat as before
+(`test_parallel_roster_records_in_order_and_waits_for_all_workers`,
+`test_parallel_roster_failure_records_completed_seats_then_raises`). Blinding holds by construction
+for this path too: all proposals record before any peer critique is asked, patch ballots never see
+each other's votes, and an adversarial persona observation is carried verbatim as quoted data —
+"not authority or proof" — into a peer critique and the ballot prompts
+(`test_adversarial_persona_observation_reaches_ballots_as_data_only`). `MASTER_COUNCIL_DEADLINE`
+bounds each ballot and alternatives round as a whole-council monotonic clock while `within_deadline`
+bounds each seat call, and correlated findings deduplicate through `Council.correlated_findings`.
+Tests: `test_council` 40 runs, 4473 assertions, 0 failures; `test_council_report` 16 runs,
+86 assertions; `test_agent` 42 runs, 430 assertions; full-suite receipts below.
 
 ### 06 — Evidence-weighted synthesis
 
