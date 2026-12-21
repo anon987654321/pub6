@@ -2317,3 +2317,9 @@ Do not create another 200 independent implementation tasks. The following four w
 - [ ] HT-07 — Compare original Rhodes, analog pad and dub-techno arrangements using shared harmonic graph; reconcile CD/GG/HG/VP/MC tasks and record structural and actual listening evidence.
 
 Root-only additions remain migration-preview cases until EXEC-ROOT-01 is verified; do not execute duplicate ledgers.
+
+### STUDIO — harmonic tension refinements (extend HT/CD/VP)
+
+- [ ] HT-08 — Extend existing harmonic graph with single-voice chord-quality transformations, including maj7 to dominant7 and reverse, in all keys; preserve common tones, correct spelling and independent note lifetimes.
+- [ ] HT-09 — Model context-dependent tendency tones and optional resolution: dominant third rises and seventh falls in conventional V7–I, with delayed, deceptive and unresolved alternatives; verify Cmaj7–C7–F and transpositions without enforcing universal emotional labels.
+- [ ] HT-10 — Add tension/release controls to existing harmonic intent machinery rather than new UI; test matched-voicing Rhodes and analog pad examples, phrase-aware endings, seeded variation and Ruby/browser parity; require actual listening evidence.
