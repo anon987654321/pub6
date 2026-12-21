@@ -2,6 +2,7 @@
 
 require "net/http"
 require "json"
+require "time"
 require "uri"
 require "digest"
 require "openssl"
@@ -12,6 +13,7 @@ require "fileutils"
 require "tempfile"
 require "socket"
 require_relative "provenance"
+require_relative "retry_policy"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -46,6 +48,9 @@ module Master
     FREE_GATEWAY_RETRIES = 6
     MODEL_TIMEOUT = 900
     INVENTORY_TIMEOUT = 3
+    RETRY_AFTER_CAP_S = 60.0
+    CIRCUIT_THRESHOLD = 3
+    CIRCUIT_COOLDOWN_S = 60.0
 
     attr_reader :name, :model, :format, :last_provenance
 
@@ -87,6 +92,69 @@ module Master
       true
     rescue SystemCallError
       false
+    end
+
+    # A per-route circuit breaker for repeated transport failures. State is
+    # process-local: one MASTER run, one breaker. A cooled route refuses new
+    # calls until the cooldown passes, then lets one call probe it.
+    def self.circuit_open?(label)
+      circuit_mutex.synchronize do
+        opened_at = circuits.dig(label, :opened_at)
+        return false unless opened_at
+
+        if monotonic - opened_at >= CIRCUIT_COOLDOWN_S
+          circuits[label][:opened_at] = nil
+          false
+        else
+          true
+        end
+      end
+    end
+
+    def self.circuit_remaining(label)
+      circuit_mutex.synchronize do
+        opened_at = circuits.dig(label, :opened_at)
+        return 0 unless opened_at
+
+        remaining = CIRCUIT_COOLDOWN_S - (monotonic - opened_at)
+        remaining.positive? ? remaining.round : 0
+      end
+    end
+
+    def self.circuit_failure(label)
+      circuit_mutex.synchronize do
+        state = circuits[label] ||= { failures: 0, opened_at: nil }
+        state[:failures] += 1
+        return if state[:opened_at] || state[:failures] < CIRCUIT_THRESHOLD
+
+        state[:opened_at] = monotonic
+        Log.out("model", "#{label}: circuit opened for #{CIRCUIT_COOLDOWN_S.to_i}s after #{state[:failures]} failed calls")
+      end
+    end
+
+    def self.circuit_success(label)
+      circuit_mutex.synchronize { circuits[label] = { failures: 0, opened_at: nil } }
+    end
+
+    def self.circuit_clear!
+      circuit_mutex.synchronize { @circuits = {} }
+    end
+
+    def self.circuits
+      @circuits ||= {}
+    end
+
+    def self.circuit_mutex
+      @circuit_mutex ||= Mutex.new
+    end
+
+    def self.monotonic
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    # Injectable boundary so a test never sleeps for real.
+    def self.retry_wait(seconds)
+      sleep(seconds) if seconds&.positive?
     end
 
     def self.from_env(env = nil, local_only: false, external_review: nil, **variables)
@@ -854,27 +922,61 @@ module Master
       attempt = 0
       max_retries = free_gateway? ? FREE_GATEWAY_RETRIES : RETRIES
       loop do
-        local = self.class.loopback?(@base)
-        proxy = local ? nil : :ENV
-        # Local CPU inference can legitimately remain silent during prefill.
-        # The elapsed request deadline still bounds every retry and response.
-        inactivity = local ? @timeout : [300, @timeout].min
-        response = Net::HTTP.start(uri.host, uri.port, proxy, use_ssl: uri.scheme == "https",
-                                                           open_timeout: 15, read_timeout: inactivity) do |http|
-          http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
+        if self.class.circuit_open?(label)
+          raise Error, "#{label}: circuit open for #{self.class.circuit_remaining(label)}s; skipping"
         end
-        return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
 
-        retryable = response.code.to_i == 429 || response.code.to_i >= 500
-        unless retryable && attempt < max_retries
-          bytes = response.body.to_s
-          raise Error, "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})#{overflow_hint(bytes)}"
+        response = post_once(uri, body, headers)
+        if response.is_a?(Net::HTTPSuccess)
+          self.class.circuit_success(label)
+          return JSON.parse(response.body)
         end
 
         attempt += 1
-        # Jittered exponential backoff: 1s, 2s, 4s, 8s, 16s, 32s plus up to +1s.
-        sleep(2**attempt + rand)
+        decision = RetryPolicy.decide(attempt: attempt, message: "HTTP #{response.code}", max_attempts: max_retries)
+        unless decision.retry?
+          self.class.circuit_failure(label) if decision.reason == "exhausted"
+          raise Error, http_failure(response)
+        end
+
+        self.class.retry_wait(retry_delay(response, attempt))
       end
+    end
+
+    def post_once(uri, body, headers)
+      local = self.class.loopback?(@base)
+      proxy = local ? nil : :ENV
+      # Local CPU inference can legitimately remain silent during prefill.
+      # The elapsed request deadline still bounds every retry and response.
+      inactivity = local ? @timeout : [300, @timeout].min
+      Net::HTTP.start(uri.host, uri.port, proxy, use_ssl: uri.scheme == "https",
+                      open_timeout: 15, read_timeout: inactivity) do |http|
+        http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
+      end
+    end
+
+    def http_failure(response)
+      bytes = response.body.to_s
+      "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})#{overflow_hint(bytes)}"
+    end
+
+    # A provider-declared Retry-After wins inside a bounded cap; otherwise
+    # the shared retry policy owns the backoff.
+    def retry_delay(response, attempt)
+      seconds = retry_after_seconds(response["Retry-After"].to_s.strip)
+      return [seconds, RETRY_AFTER_CAP_S].min if seconds
+
+      RetryPolicy.delay(attempt, base: 1.0, cap: 16.0, jitter: 0.5)
+    end
+
+    def retry_after_seconds(header)
+      return header.to_f if header.match?(/\A\d+(?:\.\d+)?\z/)
+      return nil unless header.match?(/\A[A-Z][a-z]{2},/)
+
+      seconds = Time.httpdate(header) - Time.now
+      seconds.positive? ? seconds : nil
+    rescue ArgumentError
+      nil
     end
 
     def free_gateway?

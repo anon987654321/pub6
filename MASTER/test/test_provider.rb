@@ -3,6 +3,13 @@
 require_relative "helper"
 
 class TestProvider < Minitest::Test
+  def setup
+    Master::Provider.circuit_clear!
+  end
+
+  def teardown
+    Master::Provider.circuit_clear!
+  end
   HISTORY = [
     { role: :user, text: "fix" },
     { role: :assistant, text: "", calls: [{ id: "t1", name: "read", args: { "path" => "a.rb" } }] },
@@ -34,6 +41,102 @@ class TestProvider < Minitest::Test
     provider(:openai, http).chat(system: "S", history: [], tools: [], schema: schema)
     assert_equal({ type: "json_schema", json_schema: schema }, seen[:response_format])
     refute provider(:anthropic, http).supports_schema?
+  end
+
+
+  def retry_response(code, retry_after: nil)
+    response = Net::HTTPResponse.new("1.1", code.to_s, "fixture")
+    response["Retry-After"] = retry_after if retry_after
+    response.body = "fixture body"
+    response.instance_variable_set(:@read, true)
+    response
+  end
+
+  def ok_response
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.body = JSON.generate("choices" => [{ "message" => { "content" => "ok" } }])
+    response.instance_variable_set(:@read, true)
+    response
+  end
+
+  def post_http(responses)
+    posts = []
+    http = Object.new
+    http.define_singleton_method(:post) do |_path, _body, _headers|
+      posts << 1
+      response = responses.shift
+      response.is_a?(StandardError) ? raise(response) : response
+    end
+    [http, posts]
+  end
+
+  def run_post(model, http)
+    waits = []
+    Master::Provider.stub(:retry_wait, ->(seconds) { waits << seconds }) do
+      Net::HTTP.stub(:start, ->(*_args, **_kwargs, &block) { block.call(http) }) do
+        yield model
+      end
+    end
+    waits
+  end
+
+  def test_post_honors_a_bounded_provider_retry_after
+    http, posts = post_http([retry_response(429, retry_after: "0.02"), ok_response])
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    waits = run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    assert_equal 2, posts.size
+    assert_in_delta 0.02, waits.first, 1e-6
+    assert Master::Provider.circuits.fetch("p:m").fetch(:failures).zero?
+  end
+
+  def test_retry_after_is_capped
+    http, = post_http([retry_response(429, retry_after: "120"), ok_response])
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    waits = run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    assert_operator waits.first, :<=, Master::Provider::RETRY_AFTER_CAP_S
+  end
+
+  def test_permanent_responses_are_never_retried_or_counted
+    http, posts = post_http([retry_response(400)])
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    error = assert_raises(Master::Provider::Error) do
+      run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    end
+    assert_match(/HTTP 400/, error.message)
+    assert_equal 1, posts.size
+    assert_nil Master::Provider.circuits["p:m"]
+  end
+
+  def test_transient_failures_retry_then_record_a_circuit_failure
+    http, posts = post_http([retry_response(500)] * 3)
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    error = assert_raises(Master::Provider::Error) do
+      run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    end
+    assert_match(/HTTP 500/, error.message)
+    assert_equal Master::Provider::RETRIES + 1, posts.size
+    assert_equal 1, Master::Provider.circuits.fetch("p:m").fetch(:failures)
+  end
+
+  def test_repeated_failures_open_a_circuit_that_refuses_new_calls
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    3.times { Master::Provider.circuit_failure(model.label) }
+    http, posts = post_http([ok_response])
+    error = assert_raises(Master::Provider::Error) do
+      run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    end
+    assert_match(/circuit open/, error.message)
+    assert_empty posts
+  end
+
+  def test_a_cooled_circuit_recovers_after_a_successful_call
+    model = Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: :openai)
+    Master::Provider.circuits[model.label] = { failures: Master::Provider::CIRCUIT_THRESHOLD, opened_at: nil }
+    refute Master::Provider.circuit_open?(model.label)
+    http, posts = post_http([ok_response])
+    run_post(model, http) { model.chat(system: "S", history: [], tools: []) }
+    assert_equal 1, posts.size
+    assert_equal 0, Master::Provider.circuits.fetch(model.label).fetch(:failures)
   end
 
   def test_ollama_recovers_tool_calls_embedded_in_content

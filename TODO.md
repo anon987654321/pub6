@@ -6,7 +6,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## MASTER
 
-[Canonical ledger](MASTER/TODO.md) · 329 open rows. Consult its section context and gates before acting.
+[Canonical ledger](MASTER/TODO.md) · 269 open rows. Consult its section context and gates before acting.
 
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.

@@ -21,6 +21,7 @@ Master::ParserBinding.verify!
 
 require_relative "master/log"
 require_relative "master/constitution"
+require_relative "master/concurrency"
 require_relative "master/receipts"
 require_relative "master/structured_output"
 require_relative "master/verdict"

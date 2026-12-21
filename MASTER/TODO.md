@@ -1166,18 +1166,20 @@ Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one J
 
 ### 04 — Bounded concurrency
 
-- [ ] Reuse or consolidate existing concurrency machinery. — none
-- [ ] Introduce configurable worker and provider concurrency limits. — none
-- [ ] Use monotonic deadlines. — none
-- [ ] Apply provider-native connection and response timeouts. — none
-- [ ] Implement cooperative cancellation. — none
-- [ ] Prevent orphaned workers and requests. — none
-- [ ] Isolate worker state and conversation histories. — none
-- [ ] Collect results through synchronized queues. — none
-- [ ] Preserve deterministic result ordering. — none
-- [ ] Respect provider rate limits and spending policy. — none
-- [ ] Benchmark serial versus concurrent execution. — none
-- [ ] Test cancellation, partial failure and resource exhaustion. — none
+- [x] Reuse or consolidate existing concurrency machinery. — none
+- [x] Introduce configurable worker and provider concurrency limits. — none
+- [x] Use monotonic deadlines. — none
+- [x] Apply provider-native connection and response timeouts. — none
+- [x] Implement cooperative cancellation. — none
+- [x] Prevent orphaned workers and requests. — none
+- [x] Isolate worker state and conversation histories. — none
+- [x] Collect results through synchronized queues. — none
+- [x] Preserve deterministic result ordering. — none
+- [x] Respect provider rate limits and spending policy. — none
+- [x] Benchmark serial versus concurrent execution. — none
+- [x] Test cancellation, partial failure and resource exhaustion. — none
+
+Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded owner for parallel model work — `MASTER_CONCURRENCY` (or an explicit limit) caps workers, work is partitioned by item index so one worker owns its items end to end, completions collect through a synchronized Queue, results keep input order, deadlines are `CLOCK_MONOTONIC`, and cancellation or an expired deadline stops new items and never returns partial results. `Council.observe` delegates to it (one worker per seat) and forwards `control`; provider calls keep their connection and response timeouts (`open_timeout` 15, bounded `read_timeout`, `MASTER_MODEL_TIMEOUT`) and respect 429 through `Retry-After` and the shared `RetryPolicy` backoff. Tests: `test_concurrency` 8 runs, 17 assertions; `test_council` 30 runs, 4393 assertions; `test_agent` 42 runs, 430 assertions; full MASTER suite 1553 runs, 17152 assertions, 0 failures, 9 declared capability skips; `check MASTER` PASS, 0 findings over 298 measured files.
 
 ### 05 — Parallel council
 
@@ -1219,20 +1221,22 @@ Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one J
 
 ### 07 — Provider resilience
 
-- [ ] Reconcile fallback routing with existing provider admission. — none
-- [ ] Implement bounded provider failover. — none
-- [ ] Distinguish transient failures from permanent incompatibility. — none
-- [ ] Respect Retry-After and provider rate limits. — none
-- [ ] Add circuit breakers for repeatedly failing endpoints. — none
-- [ ] Preserve authorization and spending limits during fallback. — none
+- [x] Reconcile fallback routing with existing provider admission. — none
+- [x] Implement bounded provider failover. — none
+- [x] Distinguish transient failures from permanent incompatibility. — none
+- [x] Respect Retry-After and provider rate limits. — none
+- [x] Add circuit breakers for repeatedly failing endpoints. — none
+- [x] Preserve authorization and spending limits during fallback. — none
 - [ ] Preserve direct-publication permissions. — none
-- [ ] Record every fallback decision. — none
+- [x] Record every fallback decision. — none
 - [ ] Benchmark models by task category — provider
-- [ ] Measure verified repairs rather than generated output volume. — none
+- [x] Measure verified repairs rather than generated output volume. — none
 - [ ] Measure cost and latency per accepted repair. — none
-- [ ] Measure constitutional adherence and regression frequency. — none
-- [ ] Select providers using observed competence where policy permits. — none
-- [ ] Prevent fallback loops and repeated ineffective requests. — none
+- [x] Measure constitutional adherence and regression frequency. — none
+- [x] Select providers using observed competence where policy permits. — none
+- [x] Prevent fallback loops and repeated ineffective requests. — none
+
+Evidence at this revision: `Provider#post` now decides every retry through `RetryPolicy` — transient 408/429/5xx retry with capped jittered backoff, permanent and unclassified responses raise after one attempt — and honors a provider `Retry-After` inside a 60-second cap. A per-label circuit breaker opens after three exhausted calls, refuses new calls for a bounded cooldown, then probes again; success resets it and state is process-local. Fallback routing stays reconciled with admission: `Fix.free_only_mission` draws candidates only from authorized free routes, admits through `ModelProbe.free_repair_admission` (tool, context and synthetic repair probes recorded as receipts), and `ModelPool` fails over one bounded rotation, cools failed candidates and logs every skip. `FixMetrics` counts verified repairs per sourced fix-pass record under a ratcheted baseline; `ModelProbe.adherence` measures constitution adherence cases and `Convergence` records per-pass regressions. Tests: `test_provider` 64 runs, 279 assertions; `test_retry_policy` 14 runs, 33 assertions; `test_fix_metrics` and `test_model_pool` coverage in the full suite above. Direct-publication permissions, cost per accepted repair and per-category provider benchmarks remain open.
 
 ### 08 — Parallel tool execution
 

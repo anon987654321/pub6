@@ -5,6 +5,7 @@ require "digest"
 require "open3"
 require "timeout"
 require "yaml"
+require_relative "concurrency"
 require_relative "receipts"
 
 module Master
@@ -209,25 +210,14 @@ module Master
     end
 
     # Local inference stays serial unless the operator has spare capacity.
-    # Workers return observations only; the caller owns receipts and writes.
-    def observe(members, parallel: false, &block)
+    # MASTER_CONCURRENCY bounds the workers; they return observations only,
+    # and the caller owns receipts, writes and error policy.
+    def observe(members, parallel: false, limit: nil, control: nil, &block)
       return members.to_h(&block) unless parallel && members.size == 3
 
-      workers = members.map do |role, model|
-        Thread.new do
-          [:ok, block.call(role, model)]
-        rescue StandardError => error
-          [:error, error]
-        end
-      end
-      workers.each(&:join)
-      workers.map(&:value).to_h do |status, value|
-        raise value if status == :error
-
-        value
-      end
-    ensure
-      workers&.each(&:join)
+      # One worker per seat: the roster contract starts every reviewer before
+      # any result is read. Generic callers keep the MASTER_CONCURRENCY cap.
+      Concurrency.map(members.to_a, limit: limit || members.size, control: control, &block).to_h
     end
 
     # Every reviewer observes independently before receiving the other
