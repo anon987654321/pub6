@@ -1318,10 +1318,10 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 ### 12 — Shared rendering
 
 - [ ] Consolidate terminal rendering into existing shared machinery. — none
-- [ ] Use grayscale as the default hierarchy. — none
+- [x] Use grayscale as the default hierarchy. The canonical `report_surface` uses white, black and two neutral grays, content-order hierarchy, no semantic hues and one variant; `Render.toolkit` reads that source directly. Acceptance: `test_dmesg_render.rb` 11 runs, 74 assertions, zero failures/errors/skips. — none
 - [ ] Reserve saffron for active operational signals. — none
 - [ ] Reserve red for failures and active microphone transmission. — none
-- [ ] Preserve explicit textual status labels. — none
+- [x] Preserve explicit textual status labels. Plain dmesg events print PASS, FAIL, INCONCLUSIVE or REFUSED and separately name action and verification; JSON retains the same status vocabulary without ANSI. Acceptance: `test_dmesg_render.rb` 11 runs, 74 assertions; `test_machine_output_noise.rb` 5 runs, 4 assertions — zero failures/errors/skips. — none
 - [x] Respect NO_COLOR, non-TTY output and dumb terminals. Interactive selection suppresses colour for NO_COLOR; non-TTY and dumb terminals use plain numbered rows without ANSI controls. Acceptance: `test_chooser.rb` 11 runs, 37 assertions, zero failures/errors/skips. — none
 - [x] Keep machine-readable output free of ANSI sequences. `test_machine_output_noise` sweeps the machine surfaces — `dmesg` plain and `--json`, `todo --json`, `refinements --json`, `sandbox --json` and `affected --json` — and fails on any ANSI escape, box-drawing, dingbat or emoji byte. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
 - [x] Avoid decorative borders, banners and emoji. Same sweep: the NOISE class covers box-drawing (U+2500–257F), symbols and dingbats (U+2600–27BF) and emoji (U+1F300–1FAFF); every machine surface at this revision renders bare `source: message` lines and schema JSON. 5 runs, 4 assertions, zero failures/errors/skips. — none
