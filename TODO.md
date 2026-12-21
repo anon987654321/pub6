@@ -2051,3 +2051,230 @@ Design-level audit hypotheses, not deletion authorization. Consolidate with AC/A
 - [ ] AS-BIZ-49 — decision logs: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
 - [ ] AS-BIZ-50 — business process complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
 
+
+
+## Sixth cross-tree council — acceptance evidence
+
+Review hypotheses, not verified defects. Merge into existing AC/AF/AR/AI/AS acceptance cases wherever possible. Establish a representative baseline, explicit pass/fail threshold justified by governing requirements or observed baseline, reproducible fixture, negative control and revision-bound evidence. Do not invent measurements, weaken tests or mutate production.
+
+### MASTER — 50 evidence reviews
+
+- [ ] AE-MASTER-01 — authority conflict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-02 — scope enforcement: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-03 — mission completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-04 — interruption recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-05 — blocked task progress: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-06 — plateau accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-07 — fingerprint equivalence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-08 — review independence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-09 — counterexample quality: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-10 — semantic outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-11 — visual evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-12 — audio evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-13 — receipt freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-14 — commit integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-15 — push conflict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-16 — rollback fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-17 — provider failover: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-18 — capability discovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-19 — context completeness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-20 — cache freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-21 — tool validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-22 — secret redaction: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-23 — budget limits: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-24 — sandbox isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-25 — offline verdict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-26 — contract validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-27 — injection resistance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-28 — journal recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-29 — worker ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-30 — task deduplication: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-31 — root ledger parity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-32 — dependency ordering: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-33 — scheduler fairness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-34 — regression detection: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-35 — ablation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-36 — file count tradeoff: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-37 — design consistency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-38 — typographic legibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-39 — voice fallback: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-40 — accessibility coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-41 — log usefulness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-42 — cold latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-43 — warm latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-44 — token efficiency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-45 — candidate diversity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-46 — replay fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-47 — bounded recursion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-48 — production refusal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-49 — cancellation latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-50 — whole mission outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### RAILS — 50 evidence reviews
+
+- [ ] AE-RAILS-01 — mobile first paint: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-02 — desktop first paint: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-03 — layout stability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-04 — navigation discoverability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-05 — label padding: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-06 — wordmark fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-07 — text zoom: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-08 — contrast: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-09 — touch target size: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-10 — keyboard completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-11 — reduced motion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-12 — onboarding completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-13 — OAuth recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-14 — guest conversion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-15 — tenant isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-16 — feed relevance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-17 — vote idempotence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-18 — comment recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-19 — message privacy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-20 — notification deduplication: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-21 — marketplace search: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-22 — sponsored disclosure: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-23 — offer freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-24 — merchant link integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-25 — takeaway availability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-26 — dating consent: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-27 — map privacy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-28 — video fallback: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-29 — playlist continuity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-30 — radio recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-31 — camera capture: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-32 — wardrobe ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-33 — outfit relevance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-34 — mannequin performance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-35 — carousel scroll: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-36 — image quality: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-37 — offline replay: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-38 — service worker update: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-39 — cache isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-40 — queue retries: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-41 — cable authorization: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-42 — Falcon concurrency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-43 — query count: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-44 — migration recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-45 — CSP enforcement: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-46 — upload rejection: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-47 — locale coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-48 — SEO visibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-49 — app packaging: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-50 — complete user journey: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### OPENBSD — 50 evidence reviews
+
+- [ ] AE-OPENBSD-01 — host identity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-02 — architecture compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-03 — release compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-04 — origin integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-05 — production refusal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-06 — artifact checksum: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-07 — bundle ABI: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-08 — lock exclusivity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-09 — stale lock handling: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-10 — rollback recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-11 — PF validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-12 — management connectivity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-13 — zone syntax: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-14 — SOA progression: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-15 — delegation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-16 — glue evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-17 — secondary convergence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-18 — DNSSEC policy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-19 — CAA validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-20 — ACME challenge: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-21 — certificate expiry: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-22 — HTTP routing: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-23 — relayd health: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-24 — TLS chain: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-25 — security headers: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-26 — rc.d lifecycle: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-27 — pledge coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-28 — unveil coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-29 — ownership metadata: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-30 — SSH verification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-31 — doas scope: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-32 — startup order: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-33 — readiness accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-34 — memory headroom: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-35 — queue drain: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-36 — disk reserve: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-37 — log retention: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-38 — backup integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-39 — restore fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-40 — database compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-41 — clock health: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-42 — resolver recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-43 — IPv6 reachability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-44 — domain admission: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-45 — mirror parity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-46 — package admission: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-47 — receipt binding: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-48 — alert specificity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-49 — deployment idempotence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-50 — external ingress: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### BIZ — 50 evidence reviews
+
+- [ ] AE-BIZ-01 — value proposition comprehension: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-02 — customer segment evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-03 — market assumption accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-04 — activation conversion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-05 — retention cohort: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-06 — acquisition cost: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-07 — contribution margin: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-08 — affiliate payout reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-09 — partner approval: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-10 — site verification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-11 — merchant availability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-12 — offer accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-13 — sponsorship visibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-14 — attribution integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-15 — refund reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-16 — cash runway: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-17 — expense completeness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-18 — subscription necessity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-19 — domain ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-20 — launch readiness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-21 — app store accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-22 — support resolution: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-23 — privacy minimization: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-24 — consent withdrawal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-25 — retention compliance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-26 — contract deadline: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-27 — license provenance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-28 — photo consent: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-29 — music clearance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-30 — legal chronology: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-31 — allegation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-32 — remedy clarity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-33 — citation validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-34 — typographic hierarchy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-35 — reading measure: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-36 — print margins: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-37 — pagination: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-38 — document accessibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-39 — template consistency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-40 — brand naming: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-41 — translation fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-42 — outreach accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-43 — sales qualification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-44 — partner follow-up: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-45 — experiment validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-46 — metric traceability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-47 — risk ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-48 — decision reversibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-49 — report reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-50 — realized commercial outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### STUDIO — DnB two-step grammar
+
+- [ ] DN-01 — Add original 174 BPM four-bar two-step fixture to shared Ruby/HTML score: zero-based sixteenths kick [0,10], snare [4,12], hats [0,2,4,6,8,10,12,14], ghost snare [7,9]; alternate hat accents and quiet ghosts; verify event parity.
+- [ ] DN-02 — Extend existing rhythm grammar with anchored backbeats, syncopated kicks, relational ghost timing and velocity; verify seeded variations preserve two-step identity.
+- [ ] DN-03 — Couple sub-bass articulation and ducking to kick/snare accents without suppressing intentional syncopation; verify low-band phase and matched renders.
+- [ ] DN-04 — Add rolling, liquid, atmospheric jungle, techstep, neurofunk and halftime variations using shared grammar; reconcile HG/RG tasks, avoid parallel engines.
+- [ ] DN-05 — Layer rights-cleared breakbeat slices over synthesized two-step patterns with transient alignment, phase and velocity controls; verify clean tails and provenance.
+- [ ] DN-06 — Provide quantized groove morphing and four-bar phrase fills with independent locks; verify uninterrupted transport and Ruby/browser parity.
+- [ ] DN-07 — Compare bare drums, bass/drums and full arrangements in matched-level renders; record independent rhythmic critique and separate technical/perceptual verdicts. Reference supplied Full FX Media description; no external MIDI required.
