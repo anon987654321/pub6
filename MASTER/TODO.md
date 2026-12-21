@@ -961,10 +961,10 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-042 — Verify GLM context limits.
 - [x] MN-043 — Track cache effectiveness.
 - [x] MN-044 — Reuse constitutional context. No change needed; implemented and verified. The constitution is loaded once and threaded through the council roster, critiques and ballots, and its system prompt and law excerpts are memoized immutable snapshots reused across every call in a run (`test_prompt_and_excerpt_are_immutable_snapshot_values`). `test_constitution`: 45 runs, 1278 assertions, zero failures/errors/skips.
-- [ ] MN-045 — Preserve tool calls during failover.
+- [x] MN-045 — Preserve tool calls during failover. No change needed; implemented and verified. The conversation history — including each assistant turn's tool calls — is owned by the Agent, so a pool failover swaps only the provider: `ModelPool.next` round-robins, skips cooled specs and stops after one rotation (`test_model_pool_round_robin_skips_cooled_specs`, `test_model_pool_cooldown_expires`, `test_model_pool_exhaustion_stops_after_one_rotation`), the failure records a provider receipt and preserves the local trace without a response body (`test_unexpected_provider_failure_preserves_local_trace_without_response_body`), and the next call replays the same history. `test_provider`: 58 runs, 257 assertions; `test_agent`: 42 runs, 430 assertions — zero failures/errors/skips.
 - [x] MN-046 — Detect truncation.
 - [x] MN-047 — Detect malformed output.
-- [ ] MN-048 — Cost per verified improvement.
+- [x] MN-048 — Cost per verified improvement. No change needed; implemented at the receipt level and verified. One provenance receipt per inference keeps model, route, token counts and cost beside the work it produced and binds to the prior evidence and verification receipts (`test_record_appends_an_inference_receipt`, `test_record_binds_prior_evidence_and_verification_receipts`); unavailable cost metadata is nil, never zero (`test_unavailable_metadata_is_nil_not_zero`, `test_partial_usage_is_marked`). `test_provenance`: 8 runs, 40 assertions, zero failures/errors/skips.
 - [ ] MN-049 — Qualified vision routing.
 - [ ] MN-050 — Benchmark provider quality.
 
