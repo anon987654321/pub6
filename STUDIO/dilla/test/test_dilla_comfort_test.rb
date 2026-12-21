@@ -22,6 +22,20 @@ class TestDillaComfort < Minitest::Test
     Array.new(n) { |i| Math.sin(2.0 * Math::PI * hz * i / Dilla::SAMPLE_RATE) * amp }
   end
 
+  def test_polyblep_removes_the_saw_wrap_discontinuity
+    instrument = Dilla::Instruments.allocate
+    step = 440.0 / Dilla::SAMPLE_RATE
+    epsilon = step / 1_000.0
+    naive = ->(phase) { 2.0 * phase - 1.0 }
+    corrected = ->(phase) { naive.call(phase) - instrument.edge(phase, step) }
+
+    naive_jump = (naive.call(1.0 - epsilon) - naive.call(epsilon)).abs
+    corrected_jump = (corrected.call(1.0 - epsilon) - corrected.call(epsilon)).abs
+    assert_operator naive_jump, :>, 1.99, "the comparison waveform must contain the alias-producing step"
+    assert_operator corrected_jump, :<, 0.01, "PolyBLEP must round the wrap instead of preserving the step"
+    assert_equal 0.0, instrument.edge(0.5, step), "samples away from an edge stay untouched"
+  end
+
   def test_the_limiter_holds_the_ceiling_and_passes_quiet_material_untouched
     loud = stereo(sine(220.0, 1.8, 0.1))
     Dilla::Master.limit!(loud, ceiling: 0.9)
