@@ -48,6 +48,12 @@ Migrated open implementation and evidence requirements.
   eight tagged PDFs, so print comparison remained **INCONCLUSIVE** and this row
   remains open for PDF and screen-reader acceptance.
 
+  Follow-up [`31bdbba`](https://github.com/anon987654321/pub6/commit/31bdbba45b0adb8b28901f7ade3c10d3cdbaa3aa)
+  adds an explicit column scope to all 68 table headers in the shoes, hospital
+  and spacecraft plans and makes the verifier reject an unscoped header. The
+  expanded suite passed at 29 runs / 175 assertions. PDF and assistive-
+  technology acceptance remain open.
+
 ## Research and feasibility
 
 Existing research requirements, not experimental or spending authorization.
