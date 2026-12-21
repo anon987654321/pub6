@@ -814,6 +814,20 @@ Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no n
 - [ ] RG-06 — Compare matched-level renders against rights-cleared references using independent listening critique; distinguish original studies from transcriptions and verify Ruby/browser score parity.
 
 
+### Harmonic expectation, string voicings and atmospheric jungle
+
+- [ ] HG-01 — Silver Strings: original guitar-derived study with open-string drones, spread voicings, add9/sus2 chords, sliding shapes and independent fingerpicked articulation; mirror Ruby/HTML scores.
+- [ ] HG-02 — Implement bounded sympathetic resonance and overlapping plucked-note lifetimes using existing synthesis owners; verify release, voice limits and matched-level renders.
+- [ ] HG-03 — Never Home: original tonic-avoidance study with deceptive and evaded cadences, delicate piano and analog pads; verify functional analysis and voice leading.
+- [ ] HG-04 — Add harmonic expectation rules for fulfilment, postponement, redirection and contradiction, including secondary dominants, backdoor cadences and deferred resolutions; test seeded outcomes and phrase-level tension.
+- [ ] HG-05 — Distant Atmosphere: original 168 BPM atmospheric jungle study with Dm9–Bbmaj9–Gm11–Am7, slow pads, Rhodes, rolling sub-bass and syncopated breaks; verify full arrangement and shared score.
+- [ ] HG-06 — Add rights-cleared breakbeat transient slicing, seeded rearrangement, ghost snares and independent percussion layers; verify slice boundaries, click-free playback and bounded buffers.
+- [ ] HG-07 — Extend genre grammar to intelligent drum and bass, liquid funk, darkside jungle, ambient techno, IDM and atmospheric breakcore; constrain rhythmic density, swing, sub-bass and arrangement.
+- [ ] HG-08 — Decouple harmonic, melodic and percussion timescales; verify polymetric scheduling, phrase alignment, transport and live/offline parity.
+- [ ] HG-09 — Reuse sampler coloration, granular ambience, reverse textures and diffuse reverb; verify low-band phase, headroom, tails and CPU bounds.
+- [ ] HG-10 — Render and independently critique all three original studies at matched loudness; require actual listening evidence, preserve source rights and avoid claiming reference-track transcription.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
