@@ -411,6 +411,32 @@ module Master
                    duplicate_excess_methods: Array(observation[:method_clones]).sum { |group| group.size - 1 })
     end
 
+    # Six counterfactual repair strategies measured against the observed
+    # architecture. Counts are leads, not verdicts: each candidate still needs
+    # behavior proof and growth rejection before it lands.
+    def self.architecture_survey(measure)
+      arch = measure.fetch(:architecture)
+      inventory = measure.fetch(:identities).to_h
+      files = inventory.keys
+      local_deps = Array(arch[:local_dependencies])
+      required_by = local_deps.each_with_object(Hash.new { |h, k| h[k] = [] }) do |(from, to), h|
+        h[to] << from
+      end
+      leaf_files = files.select { |p| required_by[p].empty? }
+      identical = arch.fetch(:identical_content)
+      duplicate_excess = identical.sum { |group| group.size - 1 }
+      duplicate_paths = identical.flat_map { |group| group.drop(1) }
+      leaf_files = files.reject { |p| duplicate_paths.include?(p) }.select { |p| required_by[p].empty? }
+      deletion = duplicate_excess + leaf_files.size
+      absorption = arch.fetch(:single_child_directories).size
+      derivation = Array(arch[:local_dependencies]).count { |_, target| inventory.key?(target) }
+      inversion = Array(arch[:method_clones]).sum { |group| group.size }
+      reuse = identical.size + Array(arch[:method_clones]).size
+      correction = Array(measure[:findings]).size
+      { deletion: deletion, absorption: absorption, derivation: derivation,
+        inversion: inversion, reuse: reuse, correction: correction }
+    end
+
     private
 
     def readable(path)

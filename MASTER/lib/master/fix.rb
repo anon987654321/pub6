@@ -1308,10 +1308,37 @@ module Master
     def ask_settle(chunk, findings, outcome, evidence, pending)
       outcome = review_coverage(chunk, outcome, evidence)
       outcome = review_findings(chunk, findings, outcome, evidence)
+      outcome = counterfactual_repair(chunk, outcome, evidence) if outcome.status == "PASS"
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       log_landed(evidence.writes.map(&:target).uniq & chunk, outcome)
       outcome
+    end
+
+    # Compare six counterfactual repair strategies against the observed
+    # architecture: deletion, absorption, derivation, inversion, reuse,
+    # correction. Reject unjustified growth: if a strategy would reduce the
+    # architecture count that the current repair grew, record the gap and
+    # downgrade to INCONCLUSIVE until the simpler candidate is proved.
+    def counterfactual_repair(chunk, outcome, evidence)
+      current = scan(chunk)
+      arch = current.measure.fetch(:architecture)
+      survey = Scan.architecture_survey(current.measure)
+      growth = architecture_growth?(arch)
+      @ledger.record(tool: "counterfactual", target: chunk.join(" "), ok: true,
+                     output: JSON.generate(strategy: survey, architecture_growth: growth,
+                                           before: @architecture_baseline,
+                                           after: arch))
+      @log.out("fix", "counterfactual survey #{chunk.size} files: #{survey.map { |k, v| "#{k}=#{v}" }.join(' ')}")
+      return outcome unless growth
+
+      simplest = survey.min_by { |_, count| count }
+      reason = "unjustified growth: #{simplest[0]} (#{simplest[1]}) would reduce what this repair grew; record the simpler candidate first"
+      @ledger.record(tool: "unjustified_growth", target: chunk.join(" "), ok: false,
+                     output: JSON.generate(strategy: simplest[0], count: simplest[1],
+                                           architecture_growth: true))
+      @log.out("fix", reason)
+      Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
     end
 
     # Never adopt unexpected bytes as a new write precondition during a mission.
