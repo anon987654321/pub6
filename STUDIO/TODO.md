@@ -133,7 +133,11 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
   deliver the quantized segment to the sample bus. The quantizer and both path
   contracts passed at 4 runs / 10 assertions; the rights-cleared end-to-end
   sample-flip render passed at 1 run / 7 assertions.
-- [ ] MN-254 — Avoid aliasing.
+- [x] MN-254 — Avoid aliasing. [`776a617`](https://github.com/anon987654321/pub6/commit/776a6173441c95e4b62984b049b2796bef114723)
+  compares the raw saw discontinuity with the existing PolyBLEP edge repair:
+  the raw wrap exceeds 1.99, the corrected wrap stays below 0.01, and samples
+  away from the edge remain unchanged. The comfort suite passed at 9 runs /
+  844 assertions. Listening remains a separate acceptance class.
 - [ ] MN-255 — Console gain staging.
 - [ ] MN-256 — Channel variation.
 - [ ] MN-257 — Vinyl dynamics.
