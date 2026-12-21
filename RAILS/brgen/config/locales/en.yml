@@ -220,8 +220,6 @@ en:
     confirm_clear_recent_searches: Delete all recent searches?
     show_menu: Show menu
     mobile_nav: Mobile navigation
-    menu_coach: "Menu is down here — tap the bar or scroll up."
-    menu_coach_dismiss: "Got it"
     primary_nav: Primary navigation
     switch_vertical: "– choose a service"
     cities: Cities
@@ -1870,7 +1868,6 @@ en:
       messages: messages
       general: general
   a11y:
-    ai_assistant: AI assistant
     city_link: "%{city} (%{domain})"
     reports_header: Reports
     report: Report

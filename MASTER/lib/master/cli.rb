@@ -7,6 +7,7 @@ require "io/console"
 require "did_you_mean"
 require_relative "deploy_inventory"
 require_relative "repair_journal"
+require_relative "mission_chain"
 require_relative "inspection_commands"
 require_relative "todo_commands"
 require_relative "fix_targets"
@@ -23,7 +24,7 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] [--free|--list|--dry-run] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
+        fix [TREE|PATH|all] [--free|--list|--dry-run|--json|--leads] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
@@ -59,9 +60,11 @@ module Master
         ext-grep ROOT REGEX [PATH ...] grep tracked files in an authorised external git root, read-only and bounded
         ext-changed ROOT changed files in an authorised external git root, read-only
         receipts redacted run-specific receipt of the event ledger; metadata only
+        dmesg [--follow] [--failed] [--mission ID] [--json] [--last N] receipt events as plain lines
+        render --toolkit one deterministic line for the visual surface
         council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
         event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
-        affected test commands the working change most likely touches; not proof
+        affected [--base REF] [--json] test commands selected by working or committed changes; not proof
         web start the authenticated local browser face
       MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -162,6 +165,8 @@ module Master
       "grep" => :repo_grep, "affected" => :affected,
       "ext-tracked" => :ext_tracked, "ext-read" => :ext_read, "ext-grep" => :ext_grep, "ext-changed" => :ext_changed,
       "receipts" => :receipts,
+      "dmesg" => :dmesg,
+      "render" => :render,
       "council-admit" => :council_admit,
       "event-replay" => :event_replay,
       "capability-graph" => :capability_graph,
@@ -602,8 +607,10 @@ module Master
     end
 
     def fix(paths, resume_only: false)
-      return list_fix_targets if paths == ["--list"]
-      return dry_run(paths - ["--dry-run"]) if paths.include?("--dry-run")
+      if paths.include?("--list")
+        return list_fix_targets(json: paths.include?("--json"), leads: paths.include?("--leads"))
+      end
+      return dry_run(paths - ["--dry-run", "--json"], json: paths.include?("--json")) if paths.include?("--dry-run")
 
       selection = interactive_fix(paths, resume_only)
       return selection if selection.is_a?(Result)
@@ -617,29 +624,55 @@ module Master
     # The preview behind `fix --dry-run`: the scopes, the endpoint that would
     # answer, free admission and push, from the router a real run uses. It
     # writes nothing, takes no lease and asks no model.
-    def dry_run(paths)
-      plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead)
+    def dry_run(paths, json: false)
+      plan = Fix.plan(paths, root: @root, env: @env, provider: @provider, explicit_lead: @explicit_lead,
+                      state_dir: state_dir)
+      return dry_run_json(plan) if json
+
       @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
       @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
       @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
       @io.puts("  push      #{plan.push ? 'yes' : 'no'}")
+      if plan.resume
+        @io.puts("  resume    unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}")
+      end
       Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
     rescue Fix::ScopeError => error
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
+    def dry_run_json(plan)
+      resume = plan.resume && plan.resume.merge(age: FixTargets.age(plan.resume[:updated]))
+      @io.puts(JSON.generate(scope: plan.scopes, endpoint: plan.endpoint, free: plan.free_only, push: plan.push,
+                             resume: resume, status: plan.endpoint ? "PASS" : "INCONCLUSIVE"))
+      Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
+    end
+
     # The same two lists the terminal offers, for a script or a quick look.
-    def list_fix_targets
-      rows = FixTargets.rows(root: @root)
+    def list_fix_targets(json: false, leads: false)
+      rows = FixTargets.rows(root: @root, state_dir: state_dir, leads: leads)
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider)
+      return list_fix_targets_json(rows, endpoints) if json
+
       @io.puts("  repair")
       rows.each { |row| @io.puts(Chooser.line(row, Chooser.width(rows))) }
       @io.puts("  endpoint")
       if endpoints.empty?
         @io.puts("  none reachable; a run stops at the model gate")
+        absence = Provider.absence_line(@env)
+        @io.puts("  looked for  #{absence}") if absence
       else
         endpoints.each { |row| @io.puts(Chooser.line(row, Chooser.width(endpoints))) }
       end
+      Result.new(status: "PASS", reason: "#{rows.size} repair targets, #{endpoints.size} endpoints", reply: "")
+    end
+
+    def list_fix_targets_json(rows, endpoints)
+      @io.puts(JSON.pretty_generate(
+                 targets: rows.map { |row| { name: row.label, detail: row.detail, leads: row.leads } },
+                 endpoints: endpoints.map { |row| { spec: row.label, detail: row.detail } },
+                 absence: Provider.absence_line(@env)
+               ))
       Result.new(status: "PASS", reason: "#{rows.size} repair targets, #{endpoints.size} endpoints", reply: "")
     end
 
@@ -648,7 +681,8 @@ module Master
     def interactive_fix(paths, resume_only)
       return [paths, @env] unless paths.empty? && !resume_only && selectable?
 
-      choice = FixSelection.new(root: @root, env: @env, input: @input, output: @io, provider: @provider).choose
+      choice = FixSelection.new(root: @root, env: @env, input: @input, output: @io, provider: @provider,
+                             state_dir: state_dir).choose
       choice || Result.new(status: "REFUSED", reason: "no repair target chosen", reply: "")
     end
 
@@ -753,6 +787,12 @@ module Master
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
+      gap = MissionChain.unsupported_claim(state)
+      @io.puts "repair0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
+      point = MissionChain.resume_point(state)
+      if point
+        @io.puts "repair0: resumed from #{plain_terminal(point[:from])} after #{plain_terminal(point[:action])}"
+      end
     rescue RepairJournal::Error, KeyError => e
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
     end
@@ -1401,7 +1441,7 @@ module Master
     end
 
     # Context, then where text goes, then what the last turn did; "%" waits.
-    # Public text is amber and a refusal or failure red, on a colour terminal.
+    # Plain text only: the report surface carries no colour.
     def shell_prompt
       parts = []
       parts << "#{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}!" if production?
@@ -1412,12 +1452,12 @@ module Master
       elsif !compact_terminal?
         parts.concat(context_prompt)
       end
-      parts << paint(lane, lane == "public" ? 33 : nil)
+      parts << lane
       unless compact_terminal?
-        parts << paint(@last_failure, 31) if @last_failure
+        parts << @last_failure if @last_failure
         parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
       end
-      parts << paint("%", !compact_terminal? && @last_failure ? 31 : nil)
+      parts << "%"
       "#{parts.join(' ')} "
     end
 
@@ -1439,12 +1479,6 @@ module Master
       branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
       [plain_terminal(path), (plain_terminal(branch) if branch)].compact
-    end
-
-    def paint(text, colour)
-      return text unless colour && @io.tty? && !@env.key?("NO_COLOR") && !@env["TERM"].to_s.empty? && @env["TERM"] != "dumb"
-
-      "\e[#{colour}m#{text}\e[0m"
     end
 
     def git_terminal(*args)

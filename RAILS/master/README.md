@@ -15,7 +15,7 @@ Off-host, install the frozen bundle, run `bin/ci`, then
 private external operator token, state directory, HTTPS origin and Rails
 secret. Never install or build on vm23.
 
-The approved resting composition uses the December 6 geometry (`e4f278d`): 3,800 deterministic particles with subtle facial geometry on `#080808`. WebGL and Canvas2D draw the same hard-edged, pixel-aligned stipple, inspired by [Joey Reinisch's Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple). No blur, glow or frame-random noise. Gentle breathing, bounded turns, pointer tracking, opt-in device tilt and a coherent compression wave bring it to life. A pending request forms an aperture; speech and microphone activity affect breathing. Status comes from real activity, never a fabricated boot sequence.
+The approved resting composition uses the December 6 geometry (`e4f278d`): 3,800 deterministic particles with subtle facial geometry on `#FFFFFF` in black ink. WebGL and Canvas2D draw the same hard-edged, pixel-aligned stipple, inspired by [Joey Reinisch's Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple). No blur, glow or frame-random noise. Gentle breathing, bounded turns, pointer tracking, opt-in device tilt and a coherent compression wave bring it to life. A pending request forms an aperture; speech and microphone activity affect breathing. Status comes from real activity, never a fabricated boot sequence.
 
 Typing reaches the prompt wherever the focus is, and text sent before the
 connection is up leaves once it is. The face yields space as conversation grows. Focus output in settings;

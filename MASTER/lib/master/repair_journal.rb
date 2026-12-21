@@ -77,6 +77,14 @@ module Master
       current_record(base:)&.last
     end
 
+    # The last checkpoint when it is not finished. Read-only, like current.
+    def self.unfinished(base:)
+      state = current(base: base)
+      return nil unless state.is_a?(Hash) && state["phase"] && state["phase"] != "finished"
+
+      state
+    end
+
     # Observe the actual checkout lease, not a PID or historical checkpoint.
     # A held lease proves exclusion only; it does not prove worker progress.
     def self.lease_held?(base:)
@@ -345,6 +353,7 @@ module Master
         # Append first: a crash before the checkpoint leaves an unfinished mission.
         # A result receipt records the runtime's verdict, not a new verification.
         receipt = ledger.record(tool: "mission_result", target: File.basename(@dir), ok: result.status == "PASS",
+                                status: result.status,
                                 output: JSON.generate(status: result.status, reason: result.reason, cause: result.cause,
                                                       head: @state.fetch("head"), constitution: @state["constitution_digest"],
                                                       scope: scope || args))
@@ -450,7 +459,10 @@ module Master
       # attempting reconciliation; never infer completion from a dead process.
       interrupt_phase("transition_missing") unless @state.fetch("phase") == "interrupted"
       policy = free_only || @state["free_only"] ? { free_only: true } : {}
+      abandoned = @state.fetch("interrupted_phase")
+      action = @state.fetch("interruption_reason")
       checkpoint("resuming", status: nil, reason: nil, **policy)
+      Log.out("repair", "resuming from #{abandoned} after #{action}")
     end
 
     def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)

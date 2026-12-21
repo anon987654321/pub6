@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="master-runtime" content="preview">
@@ -12,14 +12,14 @@
 <style>
   * { box-sizing: border-box; }
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
-  :root { color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
+  :root { color-scheme: light; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; letter-spacing: -.025em; color: var(--text); text-rendering: optimizeLegibility; }
+  h1 { margin: 0; font: 400 clamp(.9375rem, 2.8vw, 1.125rem)/1 var(--font); letter-spacing: 0; color: var(--text); text-rendering: optimizeLegibility; }
   nav { display: flex; align-items: center; gap: 12px; }
   #mic { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 0; color: var(--text-secondary); }
   #mic[aria-pressed="true"] { color: var(--text); }
-  #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid var(--text-secondary); border-radius: 50%; }
+  #mic::before { content: ""; width: 10px; height: 10px; border: 1px solid var(--text-secondary); }
   #mic[aria-pressed="true"]::before { border-color: var(--text-secondary); }
   #mic[data-hearing]::before { border: 2px solid var(--text); }
   #mic[data-delivered]::before { background: var(--danger); border-color: var(--danger); }
@@ -45,12 +45,6 @@
   .turn { display: block; }
   .turn + .turn { margin-top: 1lh; }
   #boot-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-  .code { color: #c8d3da; }
-  .word { color: #c3a6e0; }
-  .name { color: #8fc1e3; }
-  .text { color: #a9cf9b; }
-  .digit { color: #e2b47c; }
-  .comment { color: #8f8f8f; }
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }

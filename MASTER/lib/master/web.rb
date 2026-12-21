@@ -205,6 +205,8 @@ module Master
 
     # The face keeps no palette of its own. The engine's token block is inlined
     # ahead of the face's rules, so one file owns the colours both faces draw.
+    # The social block carries the family measurements; the report overlay
+    # makes the MASTER face plain paper and ink.
     def self.face_styles(tokens: TOKENS, dot: DOT_STYLE) = tokens_block(tokens) + File.read(dot, encoding: "UTF-8")
 
     def self.tokens_block(path = TOKENS)
@@ -215,7 +217,54 @@ module Master
       blocks = css.scan(/:root\s*\{.*?\}/m)
       raise ArgumentError, "tokens.css has no :root block" if blocks.empty?
 
-      blocks.join("\n")
+      "#{blocks.join("\n")}\n#{report_tokens_css}"
+    end
+
+    def self.report_tokens_css(path = File.join(ROOT, "data", "tokens.yml"))
+      tokens = YAML.safe_load_file(path, aliases: true).fetch("tokens")
+      surface = tokens.fetch("report_surface")
+      palette = surface.fetch("palette")
+      lines = [
+        ":root {",
+        "  color-scheme: #{surface.dig("constraints", "color_scheme")};",
+        *report_color_lines(palette),
+        *report_shape_lines(tokens.fetch("face_root")),
+        "}",
+      ]
+      "#{lines.join("\n")}\n"
+    end
+
+    def self.report_color_lines(palette)
+      canvas = palette.fetch("canvas")
+      ink = palette.fetch("ink")
+      [
+        "  --bg: #{canvas};",
+        "  --surface: #{canvas};",
+        "  --surface-elevated: #{canvas};",
+        "  --search-bg: #{canvas};",
+        "  --text: #{ink};",
+        "  --text-secondary: #{palette.fetch("dim")};",
+        "  --border: #{palette.fetch("rule")};",
+        "  --hover: color-mix(in srgb, var(--text) 8%, transparent);",
+        "  --hover-subtle: color-mix(in srgb, var(--text) 3%, transparent);",
+        "  --accent: #{ink};",
+        "  --danger: #{ink};",
+        "  --brand-signal: #{ink};",
+        "  --brand-signal-ink: #{canvas};",
+        "  --brand-signal-on-light: #{ink};",
+      ]
+    end
+
+    def self.report_shape_lines(face)
+      [
+        "  --font: #{face.fetch("font_mono")};",
+        "  --radius-extra-small: 0;",
+        "  --radius-small: 0;",
+        "  --radius-medium: 0;",
+        "  --radius-card: 0;",
+        "  --radius-large: 0;",
+        "  --radius-pill: 0;",
+      ]
     end
 
     def load_assets(env)

@@ -16,3 +16,14 @@ Work in the existing checkout and publish to `main` only.
   cannot be verified, stop and report; do not create a branch as a fallback.
 - No force pushes and no history rewrites.
 - Keep repository content local unless the operator authorizes publication.
+
+## Reply style
+
+Write to the operator in Strunk and White English.
+
+- Short sentences. One idea each.
+- Active voice. Name the actor.
+- Omit needless words. Cut adverbs and hedges.
+- Prefer the concrete and the definite. Give numbers.
+- Put statements in positive form. Say what is, not what is not.
+- Keep paragraphs to a few lines.

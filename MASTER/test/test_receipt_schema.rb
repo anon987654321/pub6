@@ -21,6 +21,57 @@ class TestReceiptSchema < Minitest::Test
     end
   end
 
+
+  def test_concurrent_threads_allocate_unique_sequential_ids
+    Dir.mktmpdir do |dir|
+      ledger = Master::Ledger.new(dir: dir)
+      ids = Queue.new
+      threads = Array.new(4) do
+        Thread.new { 10.times { ids << ledger.record(tool: "read", target: "a.rb", ok: true).id } }
+      end
+      threads.each(&:join)
+      values = Array.new(40) { ids.pop }
+      assert_equal Array.new(40) { |index| "r#{index + 1}" }, values.sort_by { |id| id.delete_prefix("r").to_i }
+      assert_equal 40, File.readlines(File.join(dir, "receipts.jsonl")).size
+      assert_equal Array.new(40) { |index| "r#{index + 1}" },
+                   Master::Ledger.new(dir: dir, resume: true).receipts.map(&:id)
+    end
+  end
+
+  def test_concurrent_processes_allocate_unique_sequential_ids
+    skip "fork is unavailable" unless Process.respond_to?(:fork)
+
+    Dir.mktmpdir do |dir|
+      pids = Array.new(4) do
+        fork do
+          5.times { Master::Ledger.new(dir: dir).record(tool: "read", target: "a.rb", ok: true) }
+          exit! 0
+        end
+      end
+      pids.each { |pid| Process.wait(pid) }
+      ids = Master::Ledger.new(dir: dir, resume: true).receipts.map(&:id)
+      assert_equal Array.new(20) { |index| "r#{index + 1}" }, ids
+    end
+  end
+
+  def test_stale_writer_reads_the_journal_before_allocating_an_id
+    Dir.mktmpdir do |dir|
+      first = Master::Ledger.new(dir: dir)
+      first.record(tool: "read", target: "a.rb", ok: true)
+      Master::Ledger.new(dir: dir).record(tool: "read", target: "b.rb", ok: true)
+      assert_equal "r3", first.record(tool: "read", target: "c.rb", ok: true).id
+    end
+  end
+
+  def test_incomplete_journal_tail_is_refused_on_resume
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "receipts.jsonl")
+      File.write(path, JSON.generate(id: "r1", tool: "read", target: "a.rb", ok: true,
+                                     at: "2026-12-07T00:00:00Z") + "\n{\"id\":", perm: 0o600)
+      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+    end
+  end
+
   def test_receipt_store_refuses_unsafe_existing_paths
     Dir.mktmpdir do |dir|
       path = File.join(dir, "receipts.jsonl")

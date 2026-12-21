@@ -131,6 +131,78 @@ class TestRepoTools < Minitest::Test
     assert_includes found.fetch("RAILS"), "test/post_card_contract_test.rb"
   end
 
+  def test_committed_changes_can_be_selected_from_a_verified_base
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    write("notes.txt", "committed change")
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qam", "second")
+
+    assert_equal ["notes.txt"], Master::RepoTools.changed(@dir, base: "HEAD~1")
+    write("RAILS/city/test/models/category_test.rb", "working change")
+    assert_equal ["RAILS/city/test/models/category_test.rb", "notes.txt"].sort,
+                 Master::RepoTools.changed(@dir, base: "HEAD~1").sort
+    assert_raises(ArgumentError) { Master::RepoTools.changed(@dir, base: "not-a-ref") }
+  end
+
+  def test_shared_test_helpers_select_the_tests_that_load_them
+    write("RAILS/__shared/test/capybara_chrome_reset.rb", "# browser reset\n")
+    write("RAILS/__shared/test/coverage.rb", "# coverage\n")
+    write("RAILS/city/test/test_helper.rb", "require_relative '../../__shared/test/coverage'\n")
+    write("RAILS/city/test/application_system_test_case.rb",
+          "require 'test_helper'\nrequire_relative '../../__shared/test/capybara_chrome_reset'\n")
+    write("RAILS/city/test/models/coverage_consumer_test.rb", "require 'test_helper'\n")
+    write("RAILS/city/test/system/map_canvas_test.rb", "require 'application_system_test_case'\n")
+    assert system("git", "-C", @dir, "add", ".")
+
+    browser = Master::RepoTools.affected(@dir, ["RAILS/__shared/test/capybara_chrome_reset.rb"])
+    assert_equal ["bin/rails", "test", "test/system/map_canvas_test.rb"], browser.fetch("RAILS/city")
+    refute browser.key?("RAILS/town")
+
+    coverage = Master::RepoTools.affected(@dir, ["RAILS/__shared/test/coverage.rb"])
+    assert_equal ["bin/rails", "test", "test/models/coverage_consumer_test.rb", "test/system/map_canvas_test.rb"],
+                 coverage.fetch("RAILS/city")
+  end
+
+  def test_affected_json_has_a_stable_non_proof_shape_and_normalized_flags
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    write("RAILS/city/app/models/category.rb", "class Category; end\n")
+
+    plans = [["--json", "--base", "HEAD"], ["--base", "HEAD", "--json"]].map do |args|
+      out = StringIO.new
+      cli = Master::CLI.new(root: @dir, env: {}, io: out, provider: nil, voice: nil)
+      assert_equal "PASS", cli.affected(args).status
+      JSON.parse(out.string)
+    end
+
+    assert_equal plans.first, plans.last
+    plan = plans.first
+    assert_equal 1, plan.fetch("schema")
+    assert_equal "HEAD", plan.fetch("base")
+    assert_equal ["RAILS/city/app/models/category.rb"], plan.fetch("changes")
+    assert_equal [{ "root" => "RAILS/city", "command" => ["bin/rails", "test", "test/models/category_test.rb"] }],
+                 plan.fetch("suites")
+    assert_equal false, plan.fetch("proof")
+  end
+
+  def test_affected_text_commands_are_copyable_from_the_repository_root
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    write("RAILS/city council/bin/rails", "")
+    write("RAILS/city council/test/models/category test_test.rb", "Category.new # category\n")
+    write("RAILS/city council/app/models/category.rb", "class Category; end\n")
+    assert system("git", "-C", @dir, "add", ".")
+    out = StringIO.new
+    cli = Master::CLI.new(root: @dir, env: {}, io: out, provider: nil, voice: nil)
+
+    assert_equal "PASS", cli.affected([]).status
+    command = out.string.lines.first.chomp.delete_prefix("affected0: ")
+    assert_equal ["cd", "RAILS/city council", "&&", "bin/rails", "test", "test/models/category test_test.rb"],
+                 Shellwords.split(command)
+  end
+
+  def test_affected_rejects_unknown_arguments
+    cli = Master::CLI.new(root: @dir, env: {}, provider: nil, voice: nil)
+    assert_equal "REFUSED", cli.affected(["--base"]).status
+  end
+
   def test_generic_names_select_nothing
     assert_empty Master::RepoTools.affected(@dir, ["RAILS/city/config/application.rb", "RAILS/city/app/views/x/show.html.erb"])
   end

@@ -89,4 +89,11 @@ class CoveragePolicyTest < Minitest::Test
     assert_includes source, 'ENV["FULL_COVERAGE"] == "1" || ENV["PUB5_CI_GUARD"] == "1"'
     assert_includes source, "minimum 100, per: own_source"
   end
+
+  def test_full_run_floors_judge_only_the_apps_own_groups
+    source = File.read(File.join(ROOT, "__shared/test/coverage.rb"))
+
+    assert_includes source, '%w[Application Libraries Engines].each do |name|'
+    assert_includes source, "minimum floors.fetch(criterion.to_s), per: group(name)"
+  end
 end

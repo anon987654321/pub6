@@ -24,7 +24,7 @@ module Master
     ScopeError = Class.new(ArgumentError)
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
     # What a run would do, computed without a model, a write or a lease.
-    Plan = Struct.new(:scopes, :endpoint, :free_only, :push, keyword_init: true)
+    Plan = Struct.new(:scopes, :endpoint, :free_only, :push, :resume, keyword_init: true)
     # Aggression is budget, not permission: more passes and more files per
     # pass, so a run covers a tree instead of sampling it. Evidence rules are
     # unchanged; a bigger budget can only find more work, never admit more.
@@ -309,13 +309,38 @@ module Master
     # The preview behind `fix --dry-run`: the scopes a run would take, the
     # endpoint that would answer, and whether free admission and push are on.
     # It reads the same router and scope rules as execute, and changes nothing.
-    def self.plan(paths, root:, env: ENV, provider: nil, explicit_lead: nil)
+    def self.plan(paths, root:, env: ENV, provider: nil, explicit_lead: nil, state_dir: nil)
       env = env.to_h
       explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty? if explicit_lead.nil?
       route = Route.new(env, provider, explicit_lead)
       groups = mission_scopes(root, paths.reject { |path| path == "--free" })
       Plan.new(scopes: groups, endpoint: route.endpoint_label, free_only: route.free_only?(paths),
-               push: env["MASTER_FIX_PUSH"] != "0")
+               push: env["MASTER_FIX_PUSH"] != "0", resume: resume_point(groups, state_dir))
+    end
+
+    # Which product trees a mission's args cover. A bare mission covers all.
+    def self.scope_of(args)
+      named = Array(args).map(&:to_s)
+      return TREES if named.empty? || named.include?("all")
+
+      named.filter_map { |path| TREES.find { |tree| path == tree || path.start_with?("#{tree}/") } }.uniq
+    end
+
+    # The checkpoint a planned run would continue, when one covers its scope.
+    def self.resume_point(groups, state_dir)
+      return nil unless state_dir
+
+      state = RepairJournal.unfinished(base: state_dir)
+      return nil unless state
+
+      planned = groups.flatten
+      covered = scope_of(state["args"])
+      return nil unless planned.empty? || (planned & covered).any?
+
+      # Name the phase the run stopped in, not the interruption that recorded it.
+      { phase: state["interrupted_phase"] || state["phase"], updated: state["updated"] }
+    rescue RepairJournal::Error, SystemCallError
+      nil
     end
 
     def self.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)

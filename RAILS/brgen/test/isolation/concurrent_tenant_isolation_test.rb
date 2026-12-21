@@ -35,7 +35,7 @@ class ConcurrentTenantIsolationTest < ActiveSupport::TestCase
 
     threads = [
       [ @bergen, @bergen_post, @oshlo_post ],
-      [ @oshlo, @oshlo_post, @bergen_post ]
+      [ @oshlo, @oshlo_post, @bergen_post ],
     ].map do |city, own_post, foreign_post|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do

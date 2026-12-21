@@ -91,7 +91,9 @@ SimpleCov.start "rails" do
     floors = YAML.safe_load_file(File.join(__dir__, "coverage_floors.yml")).fetch(app)
     %i[line branch method].each do |criterion|
       coverage criterion do
-        minimum floors.fetch(criterion.to_s)
+        %w[Application Libraries Engines].each do |name|
+          minimum floors.fetch(criterion.to_s), per: group(name)
+        end
       end
     end
   end

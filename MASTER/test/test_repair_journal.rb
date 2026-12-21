@@ -181,6 +181,73 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_status_reads_the_current_checkpoint_and_never_a_pid
+    session = journal
+    session.run(["a.rb"]) do |mission, _ledger|
+      mission.admit(["a.rb"], [])
+      done
+    end
+    base = File.join(@tmp, "state")
+    mission_path = File.join(session.dir, "mission.json")
+    record = JSON.parse(File.read(mission_path))
+    record["updated"] = (Time.now - 1200).iso8601
+    File.write(mission_path, JSON.generate(record))
+    File.chmod(0o600, mission_path)
+    File.write(File.join(base, "repair", "pid"), Process.pid.to_s)
+    File.write(File.join(base, "repair", "repair.log"), "phase repair at 2020-01-01T00:00:00Z\n")
+
+    out = StringIO.new
+    with_held_lease(base) do
+      Master::CLI.new(io: out, input: StringIO.new, env: {}, root: @root, state_dir: base).status
+    end
+
+    assert_match(/checkout lease held, no checkpoint for 120[01]s/, out.string)
+    refute_match(/\bpid\b/i, out.string)
+    refute_includes out.string, "repair.log"
+  end
+
+  # Hold the real lock the way a live writer does, so status sees exclusion
+  # without a PID claim to trust.
+  def with_held_lease(base)
+    path = File.join(base, "repair", "lock")
+    lock = File.open(path, File::RDWR | File::CREAT, 0o600)
+    File.chmod(0o600, path)
+    lock.flock(File::LOCK_EX)
+    yield
+  ensure
+    lock&.close
+  end
+
+  def test_a_process_that_dies_mid_mission_is_named_at_resume
+    base = File.join(@tmp, "state")
+    pid = fork do
+      Master::RepairJournal.new(root: @root, base: base).run(["a.rb"]) do |mission, _ledger|
+        mission.admit(["a.rb"], [])
+        exit! 9
+      end
+    end
+    Process.wait(pid)
+
+    crashed = Master::RepairJournal.current(base: base)
+    assert_equal "admitted", crashed.fetch("phase")
+    refute Master::RepairJournal.lease_held?(base: base), "a dead writer must not keep the lease"
+    assert_equal ["admitted→baseline"], Master::MissionChain.missing(crashed)
+
+    _out, err = capture_io do
+      journal.run([], resume_only: true) do |mission, _ledger|
+        assert_equal "transition_missing", mission.state.fetch("interruption_reason")
+        done
+      end
+    end
+    assert_match(/resuming from admitted after transition_missing/, err)
+
+    resumed = Master::RepairJournal.current(base: base)
+    assert_equal "finished", resumed.fetch("phase")
+    assert_equal({ from: "admitted", action: "transition_missing" }, Master::MissionChain.resume_point(resumed))
+    assert(resumed.fetch("phase_history").any? { |row| row["from"] == "admitted" && row["to"] == "interrupted" },
+           "the missing transition must be recorded before reconciliation")
+  end
+
   def test_clean_advanced_head_starts_a_new_mission_without_reusing_old_evidence
     old_dir = interrupt_before_receipt(apply: true)
     old_checkpoint = File.binread(File.join(old_dir, "mission.json"))

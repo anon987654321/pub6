@@ -142,6 +142,33 @@ tokens:
       bsdports: "retain ultraminimal white: a classic search front page, Arial, blue links, square corners"
       openbsd: "plain operational text; signal never substitutes for a truthful written state"
       studio: "retain media fidelity, operator-owned grades and original subject identity"
+  # The report surface is not a brand. It is the raw material of an
+  # operational record: two values (paper and ink), one gray rule, monospace,
+  # content order, no ornament. The MASTER face and its reports consume this
+  # block. Product palettes remain owned by their apps.
+  report_surface:
+    name: "dmesg"
+    source: "OpenBSD dmesg and plain technical documentation"
+    palette:
+      canvas: "#FFFFFF"
+      ink: "#000000"
+      rule: "#D9D9D9"
+      dim: "#6B6B6B"
+    typography:
+      family: "mono"
+      weight: 400
+      leading: 1.5
+      measure_ch: 84
+    constraints:
+      max_colors_per_screen: 2
+      color_scheme: "light"
+      decoration: "none"
+      hierarchy: "content_order"
+      event_line: "<at> <unit> <verb> <target> <result>"
+      signal: "none"
+      semantic_hues: "none"
+    variants: 1
+    hero_render: "none"
   # The viewport scale. Every other axis in this system is single-sourced; this one
   # was not, so responsive breakpoints were written by hand and drifted: 13 distinct
   # widths across 58 media queries in the three apps plus the engine.

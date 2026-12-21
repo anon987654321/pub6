@@ -2,6 +2,8 @@
 
 require_relative "chooser"
 require_relative "fix"
+require_relative "refinements"
+require_relative "repair_journal"
 
 module Master
   # The two choices a repair run needs before it starts: which tree, and which
@@ -10,9 +12,62 @@ module Master
   module FixTargets
     ALL = "all"
 
-    def self.rows(root:)
-      Fix::TREES.map { |tree| Chooser::Row.new(label: tree, detail: count(root, tree), value: tree) } +
-        [Chooser::Row.new(label: ALL, detail: "every tree, each its own mission", value: ALL)]
+    def self.rows(root:, state_dir: nil, leads: false)
+      unfinished = unfinished_mission(state_dir)
+      Fix::TREES.map do |tree|
+        detail, count = detail(root, tree, unfinished, leads: leads)
+        Chooser::Row.new(label: tree, detail: detail, value: tree, leads: count)
+      end + [Chooser::Row.new(label: ALL, detail: detail(root, ALL, unfinished, leads: leads).first, value: ALL)]
+    end
+
+    # Returns the row's text and the lead count when it was measured, so a
+    # machine reader gets the number instead of parsing prose.
+    def self.detail(root, tree, unfinished, leads: false)
+      if unfinished && unfinished[:scope].include?(tree)
+        return ["unfinished at #{unfinished[:phase]}, #{age(unfinished[:updated])}", nil]
+      end
+      return ["every tree, each its own mission", nil] if tree == ALL
+      return [count(root, tree), nil] unless leads
+
+      found = lead_count(root, tree)
+      return ["#{count(root, tree)}, leads unknown", nil] if found.nil?
+
+      ["#{count(root, tree)}, #{found} leads#{'+' if found >= Refinements::MAX_LEADS}", found]
+    end
+
+    # Discovery is the slow part: a tree with thousands of files takes seconds.
+    # The listing asks for it only when the operator does.
+    def self.lead_count(root, tree)
+      Refinements.discover(root: root, paths: [tree], limit: Refinements::MAX_LEADS).size
+    rescue StandardError
+      nil
+    end
+
+    # The last durable checkpoint, when it is not finished. Reading it takes no
+    # lease, so a preview can never disturb the mission it describes.
+    def self.unfinished_mission(state_dir)
+      return nil unless state_dir
+
+      state = RepairJournal.unfinished(base: state_dir)
+      return nil unless state
+
+      { scope: Fix.scope_of(state["args"]), phase: state["interrupted_phase"] || state["phase"],
+        updated: state["updated"] }
+    rescue RepairJournal::Error, SystemCallError
+      nil
+    end
+
+    def self.age(updated, now: Time.now)
+      return "unknown time" unless updated
+
+      seconds = (now - Time.iso8601(updated)).round
+      return "just now" if seconds < 60
+      return "#{seconds / 60}m ago" if seconds < 3600
+      return "#{seconds / 3600}h ago" if seconds < 86_400
+
+      "#{seconds / 86_400}d ago"
+    rescue ArgumentError
+      "unknown time"
     end
 
     def self.count(root, tree)
@@ -46,17 +101,18 @@ module Master
   # Asks for the target, then for the model only when the host really offers a
   # choice. Returns [scope, env], or nil when the operator quits.
   class FixSelection
-    def initialize(root:, env: ENV, input: $stdin, output: $stdout, provider: nil, installed: nil)
+    def initialize(root:, env: ENV, input: $stdin, output: $stdout, provider: nil, installed: nil, state_dir: nil)
       @root = root
       @env = env
       @input = input
       @output = output
       @provider = provider
       @installed = installed
+      @state_dir = state_dir
     end
 
     def choose
-      target = ask("repair", FixTargets.rows(root: @root))
+      target = ask("repair", FixTargets.rows(root: @root, state_dir: @state_dir))
       return nil unless target
 
       endpoints = FixTargets.endpoint_rows(env: @env, provider: @provider, installed: @installed)

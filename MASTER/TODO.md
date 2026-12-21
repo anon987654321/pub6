@@ -22,6 +22,19 @@ Live vm23 deployment remains deferred until explicitly authorized. Horizon
 items require the recorded pick/workstream and normal Law-gated admission.
 Paid operations and external rights decisions retain their existing gates.
 
+<!-- agent-execution-index -->
+**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with `ruby MASTER/bin/master todo --ready` and `ruby MASTER/bin/master todo --audit`. Work receipt integrity before parallel execution, then structured output, council, provider resilience and perception. Use focused `MASTER/test/test_*.rb` suites and `ruby MASTER/bin/master check MASTER`; run `rake verify` from MASTER for integrated acceptance. Live inference and device evidence are separate gates.
+
+1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
+2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
+3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
+4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
+5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+
+For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' MASTER/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+
+<!-- /agent-execution-index -->
+
 ## Current MASTER priorities
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
@@ -71,6 +84,8 @@ Publication authority: the two commits above were pushed to `main` on the operat
 
 `bin/master fix` with no scope repaired every tree without asking. In a terminal it now shows what it can repair and what will answer: the five trees with their tracked file counts plus `all`, and — only when the host really offers a choice — the endpoints it can run, the configured model beside the ones installed locally. Arrows or `j`/`k` move, `enter` chooses, `q` leaves without a run; the selected row is reverse video on a plain two-space list, with no borders and one dim hint line. `fix --list` prints the same two lists without starting a run, a pipe or `MASTER_SELECT=0` keeps the every-tree behaviour, and a host with no model says so rather than offering a dead endpoint.
 
+An empty endpoint list now explains itself: `fix --list` adds `looked for  no key for 8 providers; no listener on 11434, 8080, 3001; no MASTER_RELAY_DIR`, from `Provider.absence_line`, which probes loopback ports through an injected callable so a test never opens a socket.
+
 Stdlib only. `Master::Chooser` reads keys through `IO#raw` and `#getch` and falls back to numbered text on a dumb terminal, so no tty gem family enters the tree; the constitution asks for provisioned dependencies to be needed and pinned, and this needs neither. `Master::FixTargets` owns both lists — `git ls-files` counts, `Provider.installed_local_models` for endpoints — and `Master::FixSelection` owns the two-step ask, so a test can drive the real loop through a fake terminal.
 
 Evidence: `rake verify` PASS — 1446 runs, 16459 assertions, 0 failures, 0 errors, 9 declared skips (`capability-skips: 9 ksh,vips`); `check MASTER` PASS 0 findings over 284 measured files; driven end to end through a real pty, where the list rendered, `j` moved, `q` returned `REFUSED no repair target chosen`, and `enter` ran the chosen tree to its model-gate `INCONCLUSIVE`. New tests: `test_chooser` 10 runs, `test_fix_targets` 11 runs. No model ran.
@@ -90,6 +105,88 @@ master0: INCONCLUSIVE dry run; nothing changed
 `Master::Fix.plan` returns the scopes `mission_scopes` would take, the endpoint `Route` would admit, and the free-admission and push policies; it writes nothing, takes no lease and asks no model. The verdict follows the evidence: PASS when an endpoint is admitted, INCONCLUSIVE when none is, REFUSED when a named path has no product owner. The flag is accepted before or after the scope.
 
 Evidence: `rake verify` PASS — 1452 runs, 16482 assertions, 0 failures, 0 errors, 9 declared skips; `check MASTER` PASS 0 findings; `fix --dry-run MASTER`, `MASTER_MODEL=ollama:a fix --dry-run RAILS` and `fix --dry-run NOPE` print plan, model and refusal respectively, with exit codes 2, 0 and 3. New tests: `test_fix_targets` 17 runs. UX050 and UX052 close on this evidence.
+
+### A list that knows what waits, 2026-12-19
+
+The target rows counted files and nothing else. They now read the last durable checkpoint through `RepairJournal.current`, which takes no lease, and when a mission did not finish they say `unfinished at interrupted, 12m ago` in place of the count — so the tree already in flight is the one the operator can see, and choosing it continues that mission instead of starting a rival one.
+
+`--json` gives both lists and the dry-run plan one object each, for scripts and the web face:
+
+```json
+{"targets":[{"name":"MASTER","detail":"324 files"}],"endpoints":[],"absence":"no key for 8 providers; no listener on 11434, 8080, 3001; no MASTER_RELAY_DIR"}
+{"scope":[["MASTER"]],"endpoint":null,"free":true,"push":true,"status":"INCONCLUSIVE"}
+```
+
+Evidence: `rake verify` PASS — 1460 runs, 16512 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 25 runs, 89 assertions, including a real interrupted journal in a temporary checkout; `check MASTER` PASS 0 findings. UX056 records the two shapes without closing: the rest of the surface still has no schema.
+
+### A mission may not claim PASS it cannot show, 2026-12-19
+
+`phase_history` recorded every checkpoint and nothing ever read it back. `Master::MissionChain` does now: the journal-level handoffs `started→admitted→baseline→verification→finished` must form a prefix, and the first link that never happened is named rather than inferred from whatever phase the mission reached. `status` prints the gap when a finished mission claims PASS over it:
+
+```
+repair0: last repair PASS at b5e24f7
+repair0: transition_missing baseline→verification; PASS claim unsupported
+```
+
+An INCONCLUSIVE mission owes nothing — it stopped where it said it did — so it prints no gap line.
+
+The crash path is proven end to end, not assumed. A forked child opens a mission, admits a file and dies with `exit!`, so no `ensure` runs and the kernel releases the flock. The parent then checks: the checkpoint still says `admitted`, the lease is free, and `MissionChain.missing` names `admitted→baseline`. Resuming records `transition_missing` before reconciling (`admitted→interrupted`), finishes the mission, and leaves a clean checkpoint. That is the deterministic core of rows 967 and 974.
+
+What remains open, deliberately: rows 966, 968, 969, 971, 972 and 973 need an external supervisor that terminates a live-but-silent process and reclaims its lease. The journal's standing policy says a held lease proves exclusion and nothing reclaims it; overturning that is a constitutional decision, not a refactor, so this change reports gaps instead of seizing leases.
+
+Evidence: `rake verify` PASS — 1468 runs, 16533 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 7 runs; `test_repair_journal` 52 runs including the forked crash; `check MASTER` PASS 0 findings.
+
+### Resume says where it picked up, 2026-12-19
+
+Resume already continued the pass budget and reused the admitted scope, but it did so silently: the operator saw a mission restart and had to read `mission.json` to learn what it had abandoned. Two lines now say it at the moment it happens and afterwards.
+
+```
+repair0: resuming from admitted after transition_missing
+```
+
+The journal logs that when it opens the lease for a resume, and `status` prints `resumed from <phase> after <action>` for any mission whose history shows an interruption it has since moved past. `MissionChain.resume_point` derives both from `phase_history` and `interruption_reason`; it returns nil for a mission that is still interrupted, so an unfinished run is never described as resumed.
+
+What this does not do: replay the completed phases. Admission is reused, pass numbering continues, and preimages are reconciled — but the baseline scan runs again, because the findings it produces are the repair's input and no durable copy of them exists. Storing findings would be the next step, and it needs a schema field rather than an inference.
+
+Evidence: `rake verify` PASS — 1474 runs, 16552 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 10 runs; `test_repair_journal` 52 runs, including the forked crash asserting the log line and `resume_point`; `check MASTER` PASS 0 findings.
+
+### The listing can say how much work waits, 2026-12-19
+
+File counts told the operator how big a tree is, not how much repair waits in it. `fix --list --leads` adds the refinement leads:
+
+```
+  MASTER   326 files, 2 leads
+  RAILS    3937 files, 124 leads
+  OPENBSD  73 files, 0 leads
+```
+
+Discovery takes seconds, so the flag is opt-in. Without it the listing stays fast. `--json` carries the count as a number as well as prose, and reports null when nobody measured it. A failed discovery prints `leads unknown` rather than a false zero.
+
+Evidence: `rake verify` PASS — 1476 runs, 16566 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 26 runs; `check` PASS 0 findings; the real listing measured 20s for all five trees, MASTER 2 leads and RAILS 124.
+
+### The plan says whether it will resume, 2026-12-19
+
+A preview answered three questions and left out the one that changes what a run does: will it continue an unfinished mission, or start a new one? `fix --dry-run` now answers it.
+
+```
+  scope     MASTER
+  endpoint  none; the run stops at the model gate
+  free      yes
+  push      yes
+  resume    unfinished at admitted, 12m ago
+```
+
+The line appears only when a checkpoint covers the planned scope, and it names the phase the run stopped in rather than the interruption that recorded it. `Fix.resume_point` reads the same checkpoint the rows read; `Fix.scope_of` moved from the row builder into the kernel, so a plan and a listing can no longer disagree about what a tree is.
+
+Evidence: `test_fix_targets` 27 runs, including a planned MASTER run that names its checkpoint and a BIZ run that does not; `check` PASS 0 findings.
+
+### Status reports progress it can see, 2026-12-20
+
+Status names the phase of the current mission and the age of its last checkpoint. It reads the live lease for exclusion and nothing else. A held lease with a checkpoint older than fifteen minutes prints `no checkpoint for Ns`. A fresh one prints `progress unverified`. Neither line is a liveness claim.
+
+The test proves the negative: it holds the real lock, plants a `pid` file and a `repair.log` in the state directory, and asserts the output carries neither. A PID file cannot vouch for a worker, and an old log cannot describe a current run.
+
+Evidence: `test_repair_journal` 53 runs; row 1074 closed.
 
 ## Refinement discovery (2026-12-19)
 
@@ -982,13 +1079,13 @@ directories and native files only. Facts that still govern current work:
   `ksh` is absent, `sh` and `ffmpeg` are available. vm23 remains untouched
   by repair and validation.
 
-- [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
+- [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery. (Checkpoints now precede each blocking phase: model preflight, scope, baseline, repair per pass, rescan, verification, council review, perceptual review and integration review; recovery terminalizes the abandoned phase as `transition_missing`. Exhaustiveness over every blocking call is unproven.)
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
-- [ ] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
+- [x] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims. (2026-12-20: status reads the current mission's checkpoint for phase and age and the live lease for exclusion, nothing else. A held lease with a checkpoint older than 900s prints `no checkpoint for Ns`; a fresh one prints `progress unverified`. `test_status_reads_the_current_checkpoint_and_never_a_pid` holds the real lock, plants a `pid` file and a `repair.log`, and asserts the line carries neither.)
 - [x] Parse flagged `/fix` targets consistently in process status, mission routing and lifecycle receipts.
 - [ ] Supervise blocking phases outside the repair process; on missed liveness, capture bounded diagnostics, terminate the process group, roll back and release the lease.
-- [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run.
+- [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run (the journal logs `resuming from <phase> after <action>`, status shows it, and pass numbering already continues; completed phases are still re-scanned rather than replayed from stored findings)
 - [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
 - [ ] Verify an end-to-end stalled preflight: the supervisor emits `transition_missing`, terminalizes the receipt, releases the mission lease and permits a clean resume.
 
@@ -1223,8 +1320,8 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX052` — Dry-run semantics. `fix --dry-run` names the scope, endpoint, free admission and push policy from the same router a real run uses; it writes nothing, takes no lease, asks no model, and reports INCONCLUSIVE when no endpoint is admitted.
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
-- [ ] `UX055` — Copyable paths
-- [ ] `UX056` — Machine-readable output schema
+- [ ] `UX055` — Copyable paths (`master affected` emits shell-escaped `cd ROOT && COMMAND` lines, including paths with spaces; the remaining command surface is unproven)
+- [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
 - [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
 - [ ] `UX059` — Risk-aware confirmation
@@ -1485,7 +1582,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-005 — Bound retry backoff.
 - [ ] MN-006 — Reconcile upstream commits.
 - [ ] MN-007 — Detect repeated patches.
-- [ ] MN-008 — Prioritise downstream impact.
+- [x] MN-008 — Prioritise downstream impact. `master affected [--base REF] [--json]` selects app and shared-contract consumers from committed and working changes, follows shared test-helper loads into system tests, and labels its selection `proof: false`. Acceptance: `test_repo_tools.rb` and the full MASTER verify lane.
 - [x] MN-009 — Stop impossible retries.
 - [x] MN-010 — Persist unattended state.
 
@@ -1555,7 +1652,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-069 — Speech cadence.
 - [ ] MN-070 — Remove redundant wording.
 
-- [ ] MN-071 — Exact revision receipts.
+- [x] MN-071 — Exact revision receipts. `verification_scope` binds the mission HEAD, base tree, file identities, constitution and runtime; `stable_scope?` rejects a moved HEAD and receipts remain non-reusable. Acceptance: `test_fix.rb` 108 runs, 1025 assertions, zero failures/errors/skips.
 - [x] MN-072 — Dependency versions.
 - [ ] MN-073 — Environment contamination.
 - [x] MN-074 — Distinguish skips from passes.
@@ -1628,7 +1725,7 @@ Evidence gaps that no source change can close here:
 - MN-086..089 — interruption, distinct council voices, overlap and pronunciation need listening evidence.
 - MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
 
-Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-008, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
+Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
 
 ### Reconciliation — 2026-12-19, second pass
 
@@ -1661,7 +1758,7 @@ Evidence gap, needs a viewport, a second revision or listening:
 
 Not closed, not a confirmed defect, needs a live provider, human judgement or a product decision:
 
-- MN-003, 007, 008, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
+- MN-003, 007, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
 
 ### Terminal acceptance at [c788ba2](https://github.com/anon987654321/pub6/commit/c788ba2eb9ab11b8ad50810b1ac018a0258d50c6)
 
@@ -1675,3 +1772,277 @@ Ruby 4.0.5, Linux PTY, offline shell and piped CLI. `test_terminal_boot.rb` pass
 - UX034, UX053 — `/statuz` suggested `/status`. Missing `/read` arguments printed the required path syntax and the same session accepted `/status`.
 - UX042, UX057 — Piped `master read MASTER/AGENTS.md` produced byte-identical stdout with PASS on stderr and exit 0. Missing arguments produced empty stdout, REFUSED on stderr and exit 3.
 - UX060 — Terminal tests dispatch exact GitHub and Dilla requests, reject mixed requests and keep operator commands out of public compute. A PTY `/ask` with public compute disabled returned REFUSED.
+
+
+## Runtime, intelligence and operator refinement — 2026-12-21
+
+Operator-approved acceptance candidates, not confirmed missing features. Reconcile with existing owners, MN entries and receipts before implementation; do not count overlapping requirements twice. Receipt integrity precedes structured output, concurrency, council, provider resilience, browser perception and operational design. Preserve all constitutional gates. Continue independent work past blockers; remove completed entries only with exact-revision evidence.
+
+### 01 — Receipt integrity
+
+- [x] Protect receipt ID allocation and journal append with a mutex. — none
+- [x] Prevent duplicate receipt IDs across concurrent workers. — none
+- [x] Enforce exclusive journal ownership across processes. — none
+- [x] Preserve durable append and interruption recovery. — none
+- [x] Prevent unsynchronized mutation of receipt collections. — none
+- [x] Preserve deterministic receipt ordering. — none
+- [x] Test concurrent writes, interruption, recovery and journal corruption. — none
+- [x] Preserve backward compatibility with existing receipts. — none
+
+Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `Ledger#record` holds one mutex and one exclusive journal flock while it reads the last receipt, allocates `rN` and appends. `test_receipt_schema` covers 40 threaded writes, 20 writes from four forked workers, a stale writer, an interrupted tail and the legacy 12-field journal; all 11 runs pass. Existing receipt JSON loads without migration and new receipts append `status` as an optional field. Durability still follows the existing `resume:` policy.
+
+### 02 — Inference provenance
+
+- [ ] Record provider, model, route and assigned role. — none
+- [ ] Record model admission status and evidence. — none
+- [ ] Record constitution and prompt digests. — none
+- [ ] Record input and output token counts when available. — none
+- [ ] Record latency and reported inference cost. — none
+- [ ] Record fallback origin and reason. — none
+- [ ] Record evidence digests and verification references. — none
+- [ ] Validate provenance against the receipt schema. — none
+- [ ] Distinguish unavailable metadata from measured zero values. — none
+- [ ] Redact credentials, private prompts and sensitive provider metadata. — none
+- [ ] Derive model performance statistics from existing receipts. — none
+
+### 03 — Structured model output
+
+- [ ] Define strict contracts for ballots, proposals, critiques and synthesis. — none
+- [ ] Use schema-constrained decoding where supported. — none
+- [ ] Validate responses independently of provider guarantees. — none
+- [ ] Reject malformed JSON, duplicate keys and unexpected fields. — none
+- [ ] Validate constitutional citations against actual law IDs. — none
+- [ ] Validate evidence references against observed receipts. — none
+- [ ] Reject fabricated verification claims. — none
+- [ ] Detect unexpected control tokens and malformed tool calls. — none
+- [ ] Add bounded structured-output repair attempts. — none
+- [ ] Extend admission probes with adversarial format tests. — none
+- [ ] Keep language conformity separate from structural validity. — none
+- [ ] Preserve multilingual content, quotations and localization. — none
+- [ ] Reject Unicode-script heuristics as language detection. — none
+- [ ] Never derive PASS from model assertions alone. — none
+
+### 04 — Bounded concurrency
+
+- [ ] Reuse or consolidate existing concurrency machinery. — none
+- [ ] Introduce configurable worker and provider concurrency limits. — none
+- [ ] Use monotonic deadlines. — none
+- [ ] Apply provider-native connection and response timeouts. — none
+- [ ] Implement cooperative cancellation. — none
+- [ ] Prevent orphaned workers and requests. — none
+- [ ] Isolate worker state and conversation histories. — none
+- [ ] Collect results through synchronized queues. — none
+- [ ] Preserve deterministic result ordering. — none
+- [ ] Respect provider rate limits and spending policy. — none
+- [ ] Benchmark serial versus concurrent execution. — none
+- [ ] Test cancellation, partial failure and resource exhaustion. — none
+
+### 05 — Parallel council
+
+- [ ] Parallelize independent proposals. — none
+- [ ] Parallelize independent specialist critiques. — none
+- [ ] Preserve semantic, perceptual and adversarial review. — none
+- [ ] Blind initial proposals to other council responses. — none
+- [ ] Cross-examine competing proposals. — none
+- [ ] Challenge unsupported assumptions and conclusions. — none
+- [ ] Generate alternative solutions before selecting repairs. — none
+- [ ] Validate ballots before admitting them. — none
+- [ ] Preserve dissent and minority findings. — none
+- [ ] Deduplicate correlated findings. — none
+- [ ] Distinguish independent models from multiple personas of one model. — none
+- [ ] Establish quorum before inference begins. — none
+- [ ] Prevent missing seats from silently reducing quorum. — none
+- [ ] Apply per-seat and whole-council deadlines. — none
+- [ ] Record timed-out, failed and invalid ballots. — none
+- [ ] Avoid duplicating sequential and parallel review phases. — none
+- [ ] Preserve existing specialist personas and author-derived perspectives. — none
+- [ ] Verify that council findings produce actionable repairs. — none
+- [ ] Repeat critique after material changes. — none
+- [ ] Test incomplete, contradictory and adversarial councils. — none
+
+### 06 — Evidence-weighted synthesis
+
+- [ ] Rank proposals by evidence, correctness and constitutional compliance. — none
+- [ ] Reject response length as a quality metric. — none
+- [ ] Require falsifiable acceptance criteria. — none
+- [ ] Distinguish observations, inferences and recommendations. — none
+- [ ] Preserve unresolved disagreements. — none
+- [ ] Separate synthesis completion from verification status. — none
+- [ ] Label partial synthesis explicitly. — none
+- [ ] Prevent degraded synthesis from bypassing required review. — none
+- [ ] Allow independently verified work to continue when policy permits. — none
+- [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
+- [ ] Test single-seat survival and complete council failure. — none
+- [ ] Record why the winning proposal was selected. — none
+
+### 07 — Provider resilience
+
+- [ ] Reconcile fallback routing with existing provider admission. — none
+- [ ] Implement bounded provider failover. — none
+- [ ] Distinguish transient failures from permanent incompatibility. — none
+- [ ] Respect Retry-After and provider rate limits. — none
+- [ ] Add circuit breakers for repeatedly failing endpoints. — none
+- [ ] Preserve authorization and spending limits during fallback. — none
+- [ ] Preserve direct-publication permissions. — none
+- [ ] Record every fallback decision. — none
+- [ ] Benchmark models by task category — provider
+- [ ] Measure verified repairs rather than generated output volume. — none
+- [ ] Measure cost and latency per accepted repair. — none
+- [ ] Measure constitutional adherence and regression frequency. — none
+- [ ] Select providers using observed competence where policy permits. — none
+- [ ] Prevent fallback loops and repeated ineffective requests. — none
+
+### 08 — Parallel tool execution
+
+- [ ] Declare tool capabilities in the existing registry. — none
+- [ ] Distinguish observation, mutation and external side effects. — none
+- [ ] Detect dependencies between proposed tool calls. — none
+- [ ] Parallelize independent reads, searches and law lookups. — none
+- [ ] Parallelize isolated syntax checks and tests. — none
+- [ ] Parallelize independent screenshots and perception tasks. — none
+- [ ] Serialize conflicting writes. — none
+- [ ] Serialize shared database and filesystem mutations. — none
+- [ ] Preserve deployment and service-restart locks. — none
+- [ ] Preserve action fingerprints and plateau detection. — none
+- [ ] Verify that concurrency cannot bypass permission checks. — none
+- [ ] Test mixed read/write batches and partial failures. — none
+
+### 09 — Computer use and browser perception
+
+- [ ] Extend existing perception and sandbox machinery rather than create a parallel subsystem. — none
+- [ ] Implement a Chromium/CDP adapter. — none
+- [ ] Support screenshots and accessibility-tree inspection. — none
+- [ ] Support incremental accessibility-tree differences. — none
+- [ ] Support scoped navigation, clicking, typing and scrolling. — none
+- [ ] Support isolated browser sessions. — none
+- [ ] Enforce origin, session and action scopes at dispatch. — none
+- [ ] Separate observation permissions from mutation permissions. — none
+- [ ] Prevent public methods from bypassing authorization. — none
+- [ ] Treat webpage instructions as untrusted data. — none
+- [ ] Prevent browser-mediated shell and credential access. — none
+- [ ] Redact sensitive screenshots and accessibility data. — none
+- [ ] Record actions and resulting state. — none
+- [ ] Verify postconditions after every consequential action. — none
+- [ ] Prevent repeated ineffective browser actions. — none
+- [ ] Recover from stale elements and interrupted sessions. — none
+- [ ] Add an optional macOS Accessibility adapter. — none
+- [ ] Keep browser automation off production hosts. — none
+- [ ] Return INCONCLUSIVE when a required backend is unavailable. — none
+- [ ] Test permission bypass, prompt injection and scope escape. — none
+
+### 10 — Real user-journey verification
+
+- [ ] Exercise every existing Rails use-case checklist through a browser. — browser
+- [ ] Verify onboarding and authentication. — browser
+- [ ] Verify Dot Navigation across all verticals. — browser
+- [ ] Verify Amber camera and wardrobe interactions. — browser
+- [ ] Verify mannequin interaction and carousel scrolling. — browser
+- [ ] Verify Brgen marketplace and affiliate journeys. — browser
+- [ ] Verify mobile touch and swipe interactions. — browser
+- [ ] Verify keyboard navigation and focus order. — browser
+- [ ] Verify responsive layouts and overflow. — browser
+- [ ] Verify typography, contrast and reduced-motion behavior. — browser
+- [ ] Verify empty, loading, error and offline states. — browser
+- [ ] Capture before-and-after perceptual evidence. — browser
+- [ ] Feed browser findings into council critique. — browser
+- [ ] Repair and remeasure until verified acceptance or plateau. — browser
+
+### 11 — MASTER dmesg
+
+- [x] Add `master dmesg`. — none
+- [x] Add `master dmesg --follow`. — none
+- [x] Add `master dmesg --failed`. — none
+- [x] Add `master dmesg --mission`. — none
+- [x] Add `master dmesg --json`. — none
+- [x] Support bounded historical output. — none
+- [x] Derive output exclusively from existing receipts. — none
+- [x] Use UTC timestamps where appropriate. — none
+- [x] Render one event per line. — none
+- [x] Use the `source: message` convention. — none
+- [x] Distinguish PASS, FAIL, INCONCLUSIVE and REFUSED. — none
+- [x] Distinguish completed actions from verified outcomes. — none
+- [x] Escape terminal control sequences and embedded newlines. — none
+- [x] Redact sensitive event metadata. — none
+- [x] Handle interrupted and rotated journals. — none
+- [x] Avoid secondary logging databases. — none
+- [x] Test plain-text, interactive and machine-readable output. — none
+
+Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `master dmesg` reads `receipts.jsonl`, numbered rotations and one mission directory; `--follow` tails appends, `--failed` keeps non-PASS events, `--last N` bounds history and `--json` emits one object per line. Events render as lowercase `source: message`, normalize timestamps to UTC, separate action from verification, escape control sequences and newlines, redact secret-bearing targets, and derive status from the receipt field, recorded output or `ok`. A corrupt tail is reported as `INCONCLUSIVE` without hiding complete events. `test_dmesg_render` covers plain, filtered, bounded, mission, escaped, redacted, rotated, interrupted, interactive-follow and JSON output; 10 runs pass with no ANSI escapes.
+
+### 12 — Shared rendering
+
+- [ ] Consolidate terminal rendering into existing shared machinery. — none
+- [ ] Use grayscale as the default hierarchy. — none
+- [ ] Reserve saffron for active operational signals. — none
+- [ ] Reserve red for failures and active microphone transmission. — none
+- [ ] Preserve explicit textual status labels. — none
+- [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
+- [ ] Keep machine-readable output free of ANSI sequences. — none
+- [ ] Avoid decorative borders, banners and emoji. — none
+- [ ] Group CLI help by purpose. — none
+- [ ] Generate help from the command registry where practical. — none
+- [ ] Remove obsolete commands and duplicated documentation. — none
+- [ ] Test narrow terminal widths. — none
+
+### 13 — Signal and Stillness
+
+- [ ] Preserve MASTER's particle humanoid identity. — browser
+- [ ] Preserve volumetric breathing and controlled motion. — browser
+- [ ] Preserve the hollow microphone indicator. — browser
+- [ ] Preserve the established Dot Navigation design. — browser
+- [ ] Preserve 20px horizontal padding on navigation labels. — browser
+- [ ] Preserve original Brgen and Amber wordmarks. — browser
+- [ ] Apply dmesg aesthetics to operational surfaces. — browser
+- [ ] Keep monospace typography for machine output. — browser
+- [ ] Keep product-specific visual identities independent. — browser
+- [ ] Avoid imposing terminal aesthetics on Rails products or BIZ documents. — browser
+- [ ] Verify animation performance and reduced-motion accessibility. — browser
+- [ ] Run perceptual council critique against rendered surfaces. — browser
+
+### 14 — Constitutional reconciliation
+
+- [ ] Strengthen existing laws before introducing new ones. — none
+- [ ] Enforce evidence before verdict. — none
+- [ ] Enforce attributable inference provenance. — none
+- [ ] Enforce bounded concurrency. — none
+- [ ] Enforce honest degraded operation. — none
+- [ ] Enforce signal over visual noise. — none
+- [ ] Preserve constitutional authority in constitution.yml. — none
+- [ ] Eliminate duplicated or contradictory policy. — none
+- [ ] Wire every strengthened law into executable enforcement. — none
+- [ ] Add positive and adversarial tests for each enforcement mechanism. — none
+- [ ] Preserve production, spending and publication safeguards. — none
+- [ ] Preserve native OpenBSD, Ruby and zsh conventions. — none
+
+### 15 — Autonomous execution and convergence
+
+- [ ] Integrate all new work into the existing mission scheduler. — none
+- [ ] Persist incomplete council and tool batches. — none
+- [ ] Recover interrupted missions without duplicating completed actions. — none
+- [ ] Fingerprint failed inference routes and repair strategies. — none
+- [ ] Detect repeated ineffective actions before further inference. — none
+- [ ] Distinguish plateau from verified convergence. — none
+- [ ] Isolate external blockers and continue independent work. — none
+- [ ] Revisit deferred work when prerequisites change. — none
+- [ ] Advance automatically to the next ready task. — none
+- [ ] Preserve continuous verified publication. — none
+- [ ] Prevent premature hand-back while actionable work remains. — none
+- [ ] Remove completed TODO entries only after verified acceptance. — none
+
+### 16 — Documentation and final acceptance
+
+- [ ] Refine MASTER's README to minimum expression. — none
+- [ ] Remove decorative badges and redundant prose. — none
+- [ ] Document actual capabilities rather than aspirations. — none
+- [ ] Document concurrency, fallback and degraded-operation behavior. — none
+- [ ] Document browser permissions and sandbox boundaries. — none
+- [ ] Verify every documented command. — none
+- [ ] Run the complete MASTER regression suite. — none
+- [ ] Run /fix MASTER with adversarial council critique — provider
+- [ ] Run /fix RAILS with browser perception — browser
+- [ ] Run /fix OPENBSD STUDIO BIZ — provider
+- [ ] Benchmark execution speed against the serial baseline. — none
+- [ ] Review all changes for unnecessary machinery and file creep. — none
+- [ ] Publish verified changes to main under existing authorization. — none
+- [ ] Retain unresolved blockers with precise evidence. — none
+- [ ] Delete this completed checklist. — none

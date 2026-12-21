@@ -2,6 +2,19 @@
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the OPENBSD entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
 
+<!-- agent-execution-index -->
+**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with offline mirror/configuration consistency and focused MASTER OpenBSD contract tests. Run `ruby MASTER/bin/master check OPENBSD`. Native parser and live host acceptance are separate; do not deploy, restart services, alter DNS or run repairs on vm23 without the existing authorization and host gates.
+
+1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
+2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
+3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
+4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
+5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+
+For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' OPENBSD/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+
+<!-- /agent-execution-index -->
+
 ## Current priorities
 
 Weekly health source now checks the live city network and application inventory via `MASTER/tools/openbsd/weekly_health.rb`. Before installation, compare the installed script, checkout path, interpreter and schedule on vm23. Record live responses separately. No installation or host check is claimed.

@@ -116,7 +116,7 @@ function particleRenderer(canvas) {
       return;
     }
     if (!ctx) return;
-    ctx.fillStyle = "#080808";
+    ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, width, height);
     const signal = state.signal || 0;
     const mask = state.mask || 0;
@@ -139,7 +139,7 @@ function particleRenderer(canvas) {
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
       // Stable, hard-edged stipple marks on the physical pixel grid.
       const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) * (1 + .4 * mask * (1 - signal)) + .5));
-      ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
+      ctx.fillStyle = "rgba(0,0,0," + light.toFixed(3) + ")";
       ctx.fillRect(Math.floor(width / 2 + (x * c + z * s) * perspective * scale - dot / 2),
         Math.floor(height / 2 + y * perspective * scale - dot / 2), dot, dot);
     }
@@ -199,7 +199,7 @@ function webgl(canvas, points) {
   const fragment = `
     precision mediump float;
     varying float light;
-    void main() { gl_FragColor = vec4(vec3(235.0 / 255.0), light); }`;
+    void main() { gl_FragColor = vec4(vec3(0.0), light); }`;
   function shader(type, source) {
     const s = gl.createShader(type);
     gl.shaderSource(s, source);
@@ -225,7 +225,7 @@ function webgl(canvas, points) {
     const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal", "mask", "pitch"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(1, 1, 1, 1);
     return { draw(width, height, pixel, scale, state) {
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT);

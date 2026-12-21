@@ -216,9 +216,10 @@ class TestCouncil < Minitest::Test
   def test_advisory_expiry_during_persist_does_not_reuse_receipt_id
     Dir.mktmpdir do |dir|
       ledger = Master::Ledger.new(dir: dir)
-      ledger.define_singleton_method(:persist) do |receipt|
-        super(receipt)
+      ledger.define_singleton_method(:append_receipt) do |**fields|
+        receipt = super(**fields)
         sleep 0.1 if receipt.id == "r2"
+        receipt
       end
       model = Object.new
       model.define_singleton_method(:label) { "fixture:fast" }

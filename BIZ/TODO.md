@@ -2,6 +2,19 @@
 
 Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](../MASTER/constitution.yml). This file owns the BIZ entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](../MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
 
+<!-- agent-execution-index -->
+**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with the affected plan and its canonical source. Run `ruby BIZ/verify.rb` and `ruby BIZ/verify.rb --compare` where applicable, then `ruby MASTER/bin/master check BIZ`. Verify arithmetic, units, assumptions and source references; rendered document acceptance and external legal, financial or scientific validation remain separate.
+
+1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
+2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
+3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
+4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
+5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+
+For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' BIZ/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+
+<!-- /agent-execution-index -->
+
 ## Current priorities
 
 Current source review: `0b6f6157` on `main`, 2026-12-18. Offline on hosted Linux, Ruby 3.4.13: `ruby BIZ/verify.rb` PASS on all 8 document pairs and `--compare` PASS with lexical overlap recorded for the three plans (2110–2500 matched words per pair); `BizVerify` now also verifies the propulsion claim register structurally and resolves all 3 claim sources in this checkout (`claim register: 3 claims; adversarial findings retained; sources resolve`), with nine failure variants covered in MASTER/test/test_biz_verify.rb; `check BIZ` INCONCLUSIVE, 0 findings, 8 unmeasured binaries. Historical baseline and receipts below retain their original scope. No visual, financial or scientific acceptance is established by this source review.
