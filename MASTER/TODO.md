@@ -960,7 +960,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-041 — Probe model capabilities.
 - [ ] MN-042 — Verify GLM context limits.
 - [x] MN-043 — Track cache effectiveness.
-- [ ] MN-044 — Reuse constitutional context.
+- [x] MN-044 — Reuse constitutional context. No change needed; implemented and verified. The constitution is loaded once and threaded through the council roster, critiques and ballots, and its system prompt and law excerpts are memoized immutable snapshots reused across every call in a run (`test_prompt_and_excerpt_are_immutable_snapshot_values`). `test_constitution`: 45 runs, 1278 assertions, zero failures/errors/skips.
 - [ ] MN-045 — Preserve tool calls during failover.
 - [x] MN-046 — Detect truncation.
 - [x] MN-047 — Detect malformed output.
@@ -986,7 +986,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-065 — Detector-law traceability.
 - [x] MN-066 — Law-evidence traceability.
 - [x] MN-067 — Stale contracts.
-- [ ] MN-068 — Prevent unrelated constitution changes.
+- [x] MN-068 — Prevent unrelated constitution changes. No change needed; implemented and verified. Constitution changes are tracked statement by statement with comments ignored (`changes_from`, `master law --diff`), law receipts bind to the governing snapshot digest and a receipt computed against a different constitution is refused as stale (`law_retrieval_ids`), and the generated agent contracts must match the canonical source (`contract_errors` empty). `test_constitution`: 45 runs, 1278 assertions, zero failures/errors/skips.
 - [ ] MN-069 — Speech cadence.
 - [ ] MN-070 — Remove redundant wording.
 
