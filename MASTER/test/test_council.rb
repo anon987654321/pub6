@@ -200,6 +200,31 @@ class TestCouncil < Minitest::Test
     assert_equal "persona review incomplete", JSON.parse(ledger.receipts.last.output).fetch("stage")
   end
 
+  def test_a_failed_seat_is_named_before_the_review_stops
+    good = roster_seats([]).fetch(0)
+    bad = Object.new
+    bad.define_singleton_method(:label) { "fixture:bad" }
+    bad.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "seat unavailable" }
+    ledger = Master::Ledger.new
+
+    review = Master::Council.roster_review(task: "Review layout", specialists: { a: bad, b: good },
+                                           constitution: Master::Constitution.load, ledger: ledger,
+                                           names: %w[Skeptic Architect])
+
+    refute review.fetch(:complete)
+    assert_equal ["Skeptic"], review.fetch(:failed)
+    stages = ledger.receipts.map { |receipt| JSON.parse(receipt.output) }
+    failure = stages.find { |stage| stage["stage"] == "persona proposal failed" }
+    assert_equal ["Skeptic"], failure.fetch("specialists").keys
+    assert_equal "fixture:bad", failure.fetch("specialists").fetch("Skeptic")
+    assert_equal "INCONCLUSIVE", failure.fetch("status")
+    assert_equal "Error", failure.fetch("failure_class")
+    assert_equal "seat unavailable", failure.fetch("reason")
+    incomplete = stages.last
+    assert_equal "persona review incomplete", incomplete.fetch("stage")
+    assert_equal ["Skeptic"], incomplete.fetch("failed")
+  end
+
   def test_advisory_deadline_preserves_inconclusive_receipt
     model = Object.new
     model.define_singleton_method(:label) { "fixture:slow" }
@@ -210,6 +235,9 @@ class TestCouncil < Minitest::Test
     refute review.fetch(:complete)
     assert_includes review.fetch(:reason), "deadline reached"
     assert_empty review.fetch(:proposals)
+    assert_equal ["Architect"], review.fetch(:failed)
+    failed = ledger.receipts.map { |receipt| JSON.parse(receipt.output) }
+    assert_equal "RosterDeadline", failed.find { |stage| stage["stage"] == "persona proposal failed" }.fetch("failure_class")
     assert_equal "INCONCLUSIVE", JSON.parse(ledger.receipts.last.output).fetch("status")
   end
 
@@ -231,7 +259,10 @@ class TestCouncil < Minitest::Test
       refute review.fetch(:complete)
       assert_equal 1, review.fetch(:proposals).size
       reopened = Master::Ledger.new(dir: dir, read_only: true)
-      assert_equal %w[r1 r2 r3], reopened.receipts.map(&:id)
+      assert_equal %w[r1 r2 r3 r4], reopened.receipts.map(&:id)
+      failure = JSON.parse(reopened.receipts[-2].output)
+      assert_match(/failed\z/, failure.fetch("stage"))
+      assert_equal "RosterDeadline", failure.fetch("failure_class")
       assert_equal "INCONCLUSIVE", JSON.parse(reopened.receipts.last.output).fetch("status")
     end
   end

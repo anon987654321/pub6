@@ -1200,7 +1200,7 @@ Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded
 - [ ] Establish quorum before inference begins. — none
 - [ ] Prevent missing seats from silently reducing quorum. — none
 - [ ] Apply per-seat and whole-council deadlines. — none
-- [ ] Record timed-out, failed and invalid ballots. — none
+- [x] Record timed-out, failed and invalid ballots. — (2026-12-21: a roster seat that times out or fails now writes its own receipt before the review stops: `persona proposal failed` or `persona peer critique failed`, with the persona, the model, `status: INCONCLUSIVE`, the failure class (`RosterDeadline`, `Error`) and the reason. The incomplete review receipt lists the failed seats, so a silent seat cannot read as agreement. `test_council` proves the named failure for both a provider error and an expired deadline.)
 - [ ] Avoid duplicating sequential and parallel review phases. — none
 - [ ] Preserve existing specialist personas and author-derived perspectives. — none
 - [ ] Verify that council findings produce actionable repairs. — none
