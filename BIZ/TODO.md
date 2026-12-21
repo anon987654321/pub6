@@ -54,6 +54,11 @@ Migrated open implementation and evidence requirements.
   expanded suite passed at 29 runs / 175 assertions. PDF and assistive-
   technology acceptance remain open.
 
+  Follow-up [`5b0ee73`](https://github.com/anon987654321/pub6/commit/5b0ee739411060847e5008462da5edb779c24c09)
+  names the one anonymous published data table and rejects any future table
+  without a non-empty caption or ARIA name. The suite passed at 30 runs / 179
+  assertions; print and screen-reader acceptance remain open.
+
 ## Research and feasibility
 
 Existing research requirements, not experimental or spending authorization.
