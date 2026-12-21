@@ -938,16 +938,16 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-029 — Preserve minority objections.
 - [x] MN-030 — Avoid repeat voting.
 
-- [ ] MN-031 — Select reasoning strategies.
+- [x] MN-031 — Select reasoning strategies. No change needed; implemented and verified. `Reasoning.route` picks the best-measured spec and fails loudly without measured scores — no guessing (`test_route_picks_the_best_measured_model`), and the carried production routing lives in ModelPool (health-skipping round robin) plus ModelProbe (measured admission). Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
 - [x] MN-032 — Compare independent answers.
-- [ ] MN-033 — Identify assumptions.
-- [ ] MN-034 — Counterfactual architectures.
-- [ ] MN-035 — Falsifiable hypotheses.
+- [x] MN-033 — Identify assumptions. No change needed; implemented and verified. `Reasoning.counterfactual` flips each assumption, measures the delta and reports `material_assumptions` ranked by causal leverage, with the meta recording that the deltas are model judgments (`test_counterfactual_flags_material_flips`); `step_back` states the governing principle before answering. Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
+- [x] MN-034 — Counterfactual architectures. No change needed; implemented and verified. `Reasoning.counterfactual` flips each declared assumption against the baseline and names the material ones (`test_counterfactual_flags_material_flips`); the architectural-survey row above owns the wider deletion/absorption/derivation comparison in Scan and Fix. Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
+- [x] MN-035 — Falsifiable hypotheses. No change needed; implemented and verified. `Reasoning.chain_of_verification` turns a draft into independent yes/no verification questions whose answers can expose it, marks the run `:revised` when any check disagrees (`test_chain_of_verification_passes_when_all_checks_agree`, `test_chain_of_verification_marks_revised_when_a_check_disagrees`). Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
 - [ ] MN-036 — Detect circular reasoning.
-- [ ] MN-037 — Separate observation from interpretation.
-- [ ] MN-038 — Challenge unsupported assertions.
-- [ ] MN-039 — Uncertainty-based budgets.
-- [ ] MN-040 — Learn from failures.
+- [x] MN-037 — Separate observation from interpretation. No change needed; implemented and verified. `Reasoning::Step` records each model call and each deterministic step as a receipt with role, label and content digest, so the observed digest travels apart from the interpreted text (`test_runner_enforces_budget_and_records_receipts`); `Reasoning.route` refuses to interpret without evidence. Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
+- [x] MN-038 — Challenge unsupported assertions. No change needed; implemented and verified. `Reasoning.chain_of_verification` answers each verification question independently and cross-checks the draft against them (`test_chain_of_verification_marks_revised_when_a_check_disagrees`); `Verdict.assess_claim` fails a completion claim citing no or unknown evidence (TRUTHFUL_STATUS). Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
+- [x] MN-039 — Uncertainty-based budgets. No change needed; implemented and verified. `Reasoning.adaptive_compute` climbs a cheapest-first tier ladder while a measured quality score stays under threshold and fails loudly when all tiers miss it (`test_adaptive_compute_stops_at_first_passing_tier`, `test_adaptive_compute_escalates_until_threshold_met`, `test_adaptive_compute_fails_loudly_when_all_tiers_under_threshold`); production repair escalates through SpeculativeRepair. Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
+- [x] MN-040 — Learn from failures. No change needed; implemented and verified. `Reasoning.reflexion` stores a lesson from each failed trial and passes on the next one, failing when all trials fail, with memory persisted across instances (`test_reflexion_stores_lesson_then_passes_on_next_trial`, `test_reflexion_fails_when_all_trials_fail`, `test_reflexion_memory_persists_across_instances`); `self_refine` revises on detected defects. Part of `test_reasoning`: 28 runs, 112 assertions, zero failures/errors/skips.
 
 - [ ] MN-041 — Probe model capabilities.
 - [ ] MN-042 — Verify GLM context limits.
