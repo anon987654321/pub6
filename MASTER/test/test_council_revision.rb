@@ -144,6 +144,24 @@ class TestCouncilRevision < Minitest::Test
     assert_empty @ledger.writes
   end
 
+  def test_settle_patch_receipt_records_correlated_findings
+    output = StringIO.new
+    votes = {
+      "architect" => { "decision" => "REJECT", "reason" => "Value drifts. Use value 3." },
+      "skeptic" => { "decision" => "REJECT", "reason" => "value drifts. use value 3." },
+      "editor" => { "decision" => "KEEP", "reason" => "clean" }
+    }
+    evidence = { paths: ["auth.rb"], models: {}, votes: votes, chats: {}, distinct_models: 3 }
+    reason = Master::Council.settle_patch(@ledger, output, "deadbeef", true, evidence)
+    receipt = @ledger.receipts.find { |r| r.tool == "council_patch" }
+    findings = JSON.parse(receipt.output).fetch("correlated_findings")
+    assert_equal ["value drifts. use value 3."], findings.map { |finding| finding.fetch("finding") }
+    assert_equal %w[architect skeptic], findings.first.fetch("signatories")
+    assert findings.flat_map { |finding| finding.fetch("decisions") }.include?("REJECT")
+    assert_includes output.string, "correlated_findings", "the council0 stream names the correlated finding"
+    assert_includes reason, "council patch not accepted"
+  end
+
   def test_reverted_change_has_no_final_patch_to_review
     File.write(File.join(@dir, "auth.rb"), "VALUE = 2\n")
     outcome = repair(ScriptedProvider.new(*edit_steps("2", "1"), *review_steps), nil)

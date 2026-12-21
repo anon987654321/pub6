@@ -392,6 +392,25 @@ module Master
         vote["reason"].is_a?(String) && !vote["reason"].strip.empty?
     end
 
+    # Identical normalized reasons are one finding voiced several times, not
+    # several findings. The group rides the receipt with its signatories and
+    # their distinct decisions; every seat's ballot stays recorded below.
+    def correlated_findings(votes)
+      groups = votes.each_with_object({}) do |(role, vote), index|
+        index[normalize_finding(vote.fetch("reason"))] = (index[normalize_finding(vote.fetch("reason"))] || []) << role
+      end
+      groups.filter_map do |finding, roles|
+        next if roles.size < 2
+
+        { "finding" => finding, "signatories" => roles.sort,
+          "decisions" => roles.map { |role| votes.fetch(role).fetch("decision") }.uniq.sort }
+      end
+    end
+
+    def normalize_finding(reason)
+      reason.to_s.strip.downcase.gsub(/\s+/, " ")
+    end
+
     # Evidence describes what was supplied, never what the model claims to have done.
     def qualify_vote(vote, evidence_class: "none", evidence: {})
       required = EVIDENCE_CLASSES.fetch(evidence_class).fetch("requires")
@@ -484,9 +503,10 @@ module Master
     def settle_patch(ledger, io, digest, independent, evidence)
       votes = evidence.fetch(:votes)
       kept = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
+      correlated = votes.empty? ? {} : { correlated_findings: correlated_findings(votes) }
       receipt = ledger.record(tool: "council_patch", target: evidence.fetch(:paths).join(", "), before: digest,
-                              ok: kept && independent, output: JSON.generate(evidence))
-      emit_receipt(io, receipt, fields: %w[paths models votes chats distinct_models alternative_review])
+                              ok: kept && independent, output: JSON.generate(evidence.merge(correlated)))
+      emit_receipt(io, receipt, fields: %w[paths models votes chats distinct_models alternative_review correlated_findings])
       return nil if receipt.ok
       return "council critique kept the patch from one model; #{INDEPENDENCE_GAP}" if kept
 

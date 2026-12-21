@@ -557,6 +557,27 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_correlated_findings_group_normalized_identical_reasons_and_keep_singles
+    votes = {
+      "architect" => { "decision" => "REJECT", "reason" => "  Value  drifts.  Use value 3.  " },
+      "skeptic" => { "decision" => "KEEP", "reason" => "value drifts. use value 3." },
+      "editor" => { "decision" => "KEEP", "reason" => "the boundary is clean; keep it" }
+    }
+    findings = Master::Council.correlated_findings(votes)
+    assert_equal 1, findings.size
+    assert_equal "value drifts. use value 3.", findings.first.fetch("finding")
+    assert_equal %w[architect skeptic], findings.first.fetch("signatories")
+    assert_equal %w[KEEP REJECT], findings.first.fetch("decisions")
+  end
+
+  def test_distinct_reasons_produce_no_correlated_findings
+    votes = {
+      "architect" => { "decision" => "KEEP", "reason" => "clean subtraction" },
+      "skeptic" => { "decision" => "KEEP", "reason" => "tests still pass" }
+    }
+    assert_empty Master::Council.correlated_findings(votes)
+  end
+
   def test_model_cannot_certify_its_own_evidence
     vote = { "decision" => "KEEP", "reason" => "fixture", "evidence_class" => "test_suite_receipt",
              "evidence" => { "receipt" => "invented" }, "evidence_class_status" => "observed_input" }
