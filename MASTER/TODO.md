@@ -1171,7 +1171,7 @@ Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one J
 
 - [x] Reuse or consolidate existing concurrency machinery. — none
 - [x] Introduce configurable worker and provider concurrency limits. — none
-- [x] Use monotonic deadlines. — none
+- [x] Use monotonic deadlines. — guarded by `test_monotonic_deadlines`: every in-process wait reads `CLOCK_MONOTONIC`, and no runtime file may build a deadline by adding to `Time.now`. Stored timestamps keep the wall clock, because a checkpoint outlives the process that wrote it.
 - [x] Apply provider-native connection and response timeouts. — none
 - [x] Implement cooperative cancellation. — none
 - [x] Prevent orphaned workers and requests. — none
