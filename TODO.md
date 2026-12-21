@@ -741,6 +741,69 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [ ] MN-299 — Verify before replacing media.
 - [ ] MN-300 — Independent photo review.
 
+### Approved STUDIO additions and root-ledger cutover
+
+- [ ] ROOT-TODO-01 — Complete the single-root backlog migration: reconcile all five live ledgers and any nested TODO.md files into root TODO.md; preserve unresolved IDs, dependencies, acceptance criteria and receipt provenance; update all parsers, agents, links and automation references; verify exact task-set equivalence and regression gates before deleting subordinate ledgers. Until cutover, the existing authority rule remains in force.
+
+### Chromatic Drift and STUDIO craft — 2026-12-21
+
+Operator-approved work. Reconcile against MN-231–300 and existing owners; do not duplicate engines or queues. New Dilla score and synthesis logic belongs in dilla.rb and dilla.html, using the existing mirror mechanism. Preserve existing presets. No paid calls or private-media processing without admission. Listening and visual judgments require actual output.
+
+### Dilla — harmony and synthesis
+
+- [ ] CD-01 — Implement Chromatic Drift: eight bars of Am, Am(maj7), Am7, Am6, Fmaj7/A, E7, Am, Am; A–G#–G–F#–F–E moving line. Mirror the canonical Ruby score into HTML; expose in both catalogues and render both.
+- [ ] CD-02 — Generate ascending/descending line clichés in all twelve keys with seeded variation; test pitch classes, range and resolution.
+- [ ] CD-03 — Sustain common tones across chord boundaries with independent voice lifetimes; verify no repeated attacks on held notes and release on stop, seek and preset change.
+- [ ] CD-04 — Minimize voice motion with register and crossing constraints; compare total semitone movement against naive voicing and preserve chord identity.
+- [ ] CD-05 — Add warm cinematic hip-hop and dark dub-techno pad variants using existing Juno/analog voices; compare matched-level renders for attack, drift, chorus, filter motion and release.
+- [ ] CD-06 — Generate independent inner melodies, suspensions, chromatic approaches and delayed resolutions; verify harmonic targets and seeded repeatability.
+- [ ] CD-07 — Add motif transformation (rhythmic displacement, inversion, augmentation and answer) with phrase-level constraints; verify motif identity survives variation.
+- [ ] CD-08 — Add phrase-aware harmonic rhythm, pedal points and silence; render complete arrangements without abrupt loop seams.
+- [ ] CD-09 — Improve Rhodes tine/body balance and velocity response, pad oscillator phase and bounded asynchronous modulation; measure spectra and audition.
+- [ ] CD-10 — Compare tape, sampler and console stages with matched bypass loudness; preserve transients and prevent cumulative clipping.
+- [ ] CD-11 — Compare hip-hop pocket and industrial techno groove at full-song scale; preserve kick/bass separation and purposeful density changes.
+- [ ] CD-12 — Provide deterministic arrangement-level randomization with locked harmony, groove and timbre dimensions; verify undo/redo and repeatability.
+- [ ] CD-13 — Verify live/offline browser and Ruby score parity for note starts, durations, velocities, tempo, transposition and loop boundaries; document intentional DSP differences.
+- [ ] CD-14 — Compare full-length renders and stems at matched loudness; measure true peak, mono fold-down, low-band phase and tails; record separate listening verdicts.
+- [ ] CD-15 — Verify mobile audio unlock, background/resume, transport, preset switching and export; test bounded CPU/voice counts and absence of stuck notes.
+- [ ] CD-16 — Recover superior historical patches and musical logic from pub3–pub5 only where A/B renders justify restoration; preserve provenance and avoid duplicated implementations.
+
+### Generative musical grammar — additional studies
+
+Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no new engine files. Original studies, not claimed transcriptions. Reconcile CD-01–16 and MN-231–280 before editing; verify musical constraints and actual renders.
+
+- [ ] GG-01 — Velvet Circuit: original four-chord descending French-house study with persistent syncopated organ ostinato, drawbar timbre, key click, saturation and gradual filter movement; verify shared score and full arrangement.
+- [ ] GG-02 — Quiet Dislocation: original Prophet-style polyphonic study with asymmetric metre, warm filtered saw/pulse voices, independent drift and sparse reversed textures; verify shared score and matched-level renders.
+- [ ] GG-03 — Chromatic mediants, modal interchange and common-tone modulation; verify chord spelling, key transitions and retained common tones.
+- [ ] GG-04 — Negative-harmony transformations with explicit tonal axis, optional application and resolution constraints; verify involution and pitch classes.
+- [ ] GG-05 — Constant-structure, quartal and upper-structure voicings; constrain register, bass masking and voice crossings.
+- [ ] GG-06 — Pedal points, suspensions and delayed resolutions; verify tension targets and eventual resolution.
+- [ ] GG-07 — Euclidean rhythms and polymetric lane lengths; verify hit counts, cycle alignment and bounded scheduling.
+- [ ] GG-08 — Metric displacement, hocketing and phase shifting; preserve motif identity and avoid unintended collisions.
+- [ ] GG-09 — Independent counterpoint and controlled orchestration probabilities; preserve phrase identity, density limits and deterministic seeds.
+- [ ] GG-10 — Granular freeze, reverse envelopes and pitch-stable texture stretching using existing DSP owners; verify bounded buffers, click-free transitions and no clipping.
+- [ ] GG-11 — Tape-delay feedback, dub sends and tempo-synchronized modulation; verify stable feedback, smooth automation and tail handling.
+- [ ] GG-12 — Generative macro-arrangements with tension, contrast, silence and return; render complete hip-hop, French-house and techno studies.
+- [ ] GG-13 — Expose musical grammar through restrained controls and independent locks; test reversible changes, mobile ergonomics and live/offline parity.
+- [ ] GG-14 — Run adversarial listening comparisons of all studies against rights-cleared references at matched loudness; separate objective measurements from subjective verdicts.
+
+### STUDIO — wider craft and pipelines
+
+- [ ] SC-01 — Audit TRYM3000 against Dilla for reusable synthesis, sequencing and effects; eliminate only proven duplication and preserve distinct musical identities.
+- [ ] SC-02 — Verify complete default techno arrangements, transitions and performance controls; render a full track and test mobile interaction.
+- [ ] SC-03 — Establish rights-cleared reference listening and stem-analysis workflow with tempo, form, timbre and rhythm annotations; distinguish observations from generated studies.
+- [ ] SC-04 — Reuse existing audio render paths for level-matched A/B comparisons, stems, deterministic seeds and reproducible receipts; reject incomplete or clipped exports.
+- [ ] SC-05 — Restore historically valuable VSCO/film grades where available; compare libvips renders against reference charts and portraits without destructive source changes.
+- [ ] SC-06 — Calibrate film grain by output resolution and luminance, preserve skin texture and highlight roll-off; verify contact sheets and full-resolution crops.
+- [ ] SC-07 — Improve postpro colour management, orientation, metadata handling and atomic exports; test representative JPEG/PNG inputs and preserve originals.
+- [ ] SC-08 — Refine contact sheets, editorial selection and gallery navigation with keyboard/mobile access; compare rendered layouts and verify no private media leaks.
+- [ ] SC-09 — Improve consent-gated LoRA dataset deduplication, crop diversity and quality scoring; test on authorized fixtures without paid training.
+- [ ] SC-10 — Benchmark available generation models on authorized fixtures for likeness, anatomy, texture, latency and cost; require explicit spend admission before paid calls.
+- [ ] SC-11 — Verify video temporal consistency, shot continuity, colour and soundtrack synchronization; retain source rights and exact render provenance.
+- [ ] SC-12 — Reuse MASTER council for adversarial musical, photographic, cinematographic and editorial critique; require actual rendered evidence, independent observations and bounded convergence.
+- [ ] SC-13 — Run focused suites and current-revision STUDIO acceptance; record commands, revision, environment and evidence gaps; never equate mechanical PASS with aesthetic acceptance.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
