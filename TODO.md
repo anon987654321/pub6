@@ -6,7 +6,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## MASTER
 
-[Canonical ledger](MASTER/TODO.md) · 409 open rows. Consult its section context and gates before acting.
+[Canonical ledger](MASTER/TODO.md) · 407 open rows. Consult its section context and gates before acting.
 
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
@@ -46,7 +46,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
-- [ ] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
+- [x] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
 - [ ] Supervise blocking phases outside the repair process; on missed liveness, capture bounded diagnostics, terminate the process group, roll back and release the lease.
 - [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run (the journal logs `resuming from <phase> after <action>`, status shows it, and pass numbering already continues; completed phases are still re-scanned rather than replayed from stored findings)
 - [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
@@ -199,7 +199,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [ ] MN-068 — Prevent unrelated constitution changes.
 - [ ] MN-069 — Speech cadence.
 - [ ] MN-070 — Remove redundant wording.
-- [ ] MN-071 — Exact revision receipts.
+- [x] MN-071 — Exact revision receipts.
 - [ ] MN-073 — Environment contamination.
 - [ ] MN-075 — Identify missing dependencies.
 - [ ] MN-077 — Compare parent failures.
