@@ -1253,7 +1253,12 @@ Tests: `test_council` 40 runs, 4473 assertions, 0 failures; `test_council_report
 - [x] Reject response length as a quality metric. — none
 - [ ] Require falsifiable acceptance criteria. — none
 - [ ] Distinguish observations, inferences and recommendations. — none
-- [ ] Preserve unresolved disagreements. — none
+- [x] Preserve unresolved disagreements. (2026-12-21: ballot-level disagreement is now a named record, not only transcript —
+  `Council.correlated_findings` groups seats that voice the same normalized finding and carries their distinct decisions,
+  so a KEEP and a REJECT about the same finding ride the `council_patch` receipt together and nothing resolves them silently;
+  split groups stream in the council0 fields. Unresolved outcomes stay INCONCLUSIVE with reasons, and the report replays
+  every dissenting utterance in speaking order. `test_correlated_findings_group_normalized_identical_reasons_and_keep_singles`,
+  `test_settle_patch_receipt_records_correlated_findings`.) — none
 - [x] Separate synthesis completion from verification status. — none
 - [x] Label partial synthesis explicitly. — none
 - [x] Prevent degraded synthesis from bypassing required review. — none
@@ -1272,8 +1277,8 @@ council, and `stay_home` states why. Tests: `test_council` 30 runs, 4393 asserti
 `test_agent` 42 runs, 430 assertions (`test_synthesis_is_reviewed_against_its_original_council`);
 `test_visual_candidates` (rejected synthesis retains the selection); `test_council_revision`
 9 runs, 45 assertions, all green at this revision. Open: evidence-weighted ranking of proposals,
-falsifiable acceptance criteria as a validated field, an observation/inference/recommendation
-typology, and explicit preservation of unresolved disagreements beyond the raw transcript.
+falsifiable acceptance criteria as a validated field, and an observation/inference/recommendation
+typology.
 - [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
 - [ ] Test single-seat survival and complete council failure. — none
 - [ ] Record why the winning proposal was selected. — none
