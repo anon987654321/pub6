@@ -209,6 +209,18 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   runs / 121 assertions. This is runtime substrate and rendered-response
   evidence; the screen-reader journey required by A4 remains **INCONCLUSIVE**.
 
+  B3 block/report evidence repair, 2026-12-21:
+  [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)
+  records new blocks, lifted blocks and new reports in the append-only audit
+  stream. The report event deliberately excludes the reporter's free-text
+  details, which remain on the restricted report. The repair also removed the
+  racy model-level uniqueness check that prevented `create_or_find_by!` from
+  making a repeated block request idempotent; the database unique index remains
+  the concurrency authority. Blocking, reporting, account block review and
+  moderation audit suites passed at 26 runs / 141 assertions with no failures,
+  errors or skips. Real-browser keyboard and screen-reader journeys remain
+  **INCONCLUSIVE**, so B3 stays open.
+
 ## Micro and nano refinement campaign — 2026-12-19
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.

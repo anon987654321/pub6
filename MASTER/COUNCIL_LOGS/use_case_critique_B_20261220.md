@@ -107,6 +107,13 @@ disclosure is visible where it matters.
   signed message target, report controls on the thread, and moderator access.
 - The repository keyboard-reachability contract passed: 12 runs, 30
   assertions, zero failures/errors/skips.
+- Commit [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)
+  adds an append-only event for each new block, lifted block and report while
+  keeping report free text out of the wider audit stream. A duplicate block
+  press now returns the existing row instead of failing its model uniqueness
+  validation; the database unique index remains the race-safe invariant. The
+  focused and neighboring suites passed at 26 runs / 141 assertions with zero
+  failures, errors or skips.
 - These are durable controller and static accessibility contracts, not a
   screen-reader or real-browser keyboard journey. B3 remains **INCONCLUSIVE**.
 
@@ -124,8 +131,9 @@ disclosure is visible where it matters.
   cache?
 
 **Evidence gap:** Real-browser keyboard and screen-reader journeys for block
-and report from profile, thread, and feed; audit-log / evidence-trail
-inspection; confirmation that block is enforced under concurrency. Consent
+and report from profile, thread, and feed; independent inspection of the new
+append-only evidence; confirmation that block is enforced under true
+concurrency. Consent
 for commercial use is a separate path and must not be conflated with
 interpersonal consent.
 
