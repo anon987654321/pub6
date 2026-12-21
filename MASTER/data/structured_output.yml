@@ -1,0 +1,54 @@
+# Strict contracts for model JSON. Structural validity is independent of
+# language; multilingual content is preserved, never judged by script.
+schema: 1
+contracts:
+  ballot:
+    type: object
+    required: [decision, reason]
+    optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap]
+    fields:
+      decision: { kind: enum, values: [KEEP, REJECT, INCONCLUSIVE] }
+      reason: { kind: nonempty_string }
+      proposals: { kind: proposal_set }
+      evidence_class: { kind: nonempty_string }
+      evidence_class_status: { kind: nonempty_string }
+      evidence: { kind: any }
+      critique_proposals: { kind: proposal_set }
+      proposal_gap: { kind: nonempty_string }
+  ballot_map:
+    type: map
+    each_contract: ballot
+  proposal_set:
+    type: proposal_set
+  critique_map:
+    type: map
+    each_field: nonempty_string
+  critique_exchange:
+    type: map
+    each_contract: critique_entry
+  critique_entry:
+    type: object
+    required: [critique, proposals]
+    optional: []
+    fields:
+      critique: { kind: nonempty_string }
+      proposals: { kind: proposal_set }
+  synthesis:
+    type: object
+    required: [parents, proposal]
+    optional: [evidence]
+    fields:
+      parents: { kind: string_list, min: 2 }
+      proposal: { kind: nonempty_string }
+      evidence: { kind: string_list }
+  persona_reply:
+    type: object
+    required: [observation]
+    optional: [proposals]
+    fields:
+      observation: { kind: nonempty_string }
+      proposals: { kind: proposal_set }
+  law_citation:
+    type: law_citation
+  evidence_ref:
+    type: evidence_ref

@@ -10,6 +10,24 @@ class TestReceiptSchema < Minitest::Test
     assert_equal %w[KEEP REJECT INCONCLUSIVE], Master::Council::DECISIONS
   end
 
+  def test_provenance_receipt_loads_and_is_validated
+    Dir.mktmpdir do |dir|
+      provenance = {
+        "provider" => "ollama", "model" => "fixture", "route" => "local",
+        "role" => "repair", "prompt_digest" => "a" * 64, "output_digest" => "b" * 64,
+        "metadata_status" => "unavailable", "latency_ms" => 0,
+        "admission" => { "status" => "local", "evidence" => "loopback" }
+      }
+      ledger = Master::Ledger.new(dir: dir)
+      receipt = ledger.record(tool: "inference", target: "ollama:fixture", ok: true, provenance: provenance)
+      assert_equal provenance, receipt.provenance
+      assert_equal "inference", Master::Ledger.new(dir: dir, resume: true).receipts.first.tool
+      assert_raises(ArgumentError) do
+        ledger.record(tool: "inference", target: "ollama:fixture", ok: true, provenance: provenance.merge("route" => "invented"))
+      end
+    end
+  end
+
   def test_existing_receipts_load_and_append_without_field_migration
     Dir.mktmpdir do |dir|
       legacy = { id: "r1", tool: "read", target: "a.rb", ok: true, at: "2026-12-07T00:00:00Z" }

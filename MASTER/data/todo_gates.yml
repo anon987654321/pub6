@@ -71,7 +71,6 @@ overrides:
   complete-authorized-rails-features-and: operator
   complete-the-december-9-cosmetic-review-300: operator
   browser_proof: browser
-  conversation_quality_replay: provider
   "MN-050": provider
   "MN-092": ears
   "MN-096": device

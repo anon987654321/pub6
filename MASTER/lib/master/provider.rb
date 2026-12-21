@@ -11,6 +11,7 @@ require "timeout"
 require "fileutils"
 require "tempfile"
 require "socket"
+require_relative "provenance"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -46,7 +47,7 @@ module Master
     MODEL_TIMEOUT = 900
     INVENTORY_TIMEOUT = 3
 
-    attr_reader :name, :model
+    attr_reader :name, :model, :format, :last_provenance
 
     def self.free_policy?(env)
       env["MASTER_FIX_FREE_ONLY"] == "1" || env["MASTER_FREE_MODEL"] == "1" ||
@@ -380,6 +381,26 @@ module Master
 
     def label = "#{name}:#{model}"
 
+    def keyed? = !@key.to_s.empty?
+
+    # OpenAI-compatible providers accept a JSON Schema response format;
+    # Anthropic's Messages API does not.
+    def supports_schema? = @format == :openai
+
+    # Admission is a route label with its evidence, not proof of weights or
+    # operator authorization. The runtime records it; it never raises a claim.
+    def admission_status
+      status, evidence =
+        if name == "relay" then ["attended", "operator relay session"]
+        elsif name == "ollama" && self.class.loopback?(@base) then ["local", "loopback ollama endpoint"]
+        elsif name == "gateway" && self.class.loopback?(@base) then ["local", "loopback gateway"]
+        elsif %w[oxllm freellmapi kilo].include?(name) then ["free_gateway", "configured free gateway"]
+        elsif keyed? then ["remote", "keyed provider"]
+        else ["unverified", "no admission evidence"]
+        end
+      { status: status, evidence: evidence }
+    end
+
     def local_repair?(env = ENV)
       return false if name == "relay"
       return false unless self.class.loopback?(@base)
@@ -449,8 +470,12 @@ module Master
 
     # history: [{role: :user|:assistant|:tool, text:, calls:, id:, name:, result:}]
     # returns {text:, calls: [{id:, name:, args:}]}
-    def chat(system:, history:, tools:)
-      Timeout.timeout(@timeout) { exchange(system: system, history: history, tools: tools) }
+    def chat(system:, history:, tools:, schema: nil)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      reply = Timeout.timeout(@timeout) { exchange(system: system, history: history, tools: tools, schema: schema) }
+      @last_provenance = Provenance.capture(provider: self, system: system, history: history, reply: reply,
+                                           usage: @last_usage, started: started)
+      reply
     rescue Timeout::Error
       raise Error, "#{label}: model request timed out; server-side cancellation unverified"
     rescue SystemCallError, IOError, OpenSSL::SSL::SSLError, SocketError => e
@@ -461,19 +486,23 @@ module Master
 
     # Stream only tool-free, read-only requests to the existing local endpoint.
     # Other transports retain their normal complete-response contract.
-    def chat_stream(system:, history:, tools:, control:)
-      return chat(system: system, history: history, tools: tools) unless @streaming && @native_http &&
+    def chat_stream(system:, history:, tools:, control:, schema: nil)
+      return chat(system: system, history: history, tools: tools, schema: schema) unless @streaming && @native_http &&
         @format == :openai && %w[ollama gateway].include?(name) && self.class.loopback?(@base) && tools.empty?
 
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       Timeout.timeout(@timeout) do
         raise Error, "#{label}: model not installed locally" if name == "ollama" && !installed_ollama?
 
-        body = openai_body(system, history, tools)
+        body = openai_body(system, history, tools, schema)
         preflight_context(body) if @gateway_reserve
         raise Error, "#{label}: stream cancelled before request" if control.cancelled?
 
         body[:stream] = true
-        stream_reply(body, control)
+        reply = stream_reply(body, control)
+        @last_provenance = Provenance.capture(provider: self, system: system, history: history, reply: reply,
+                                             usage: @last_usage, started: started)
+        reply
       end
     rescue Timeout::Error
       raise Error, "#{label}: stream deadline reached; provider-side cancellation unverified"
@@ -481,7 +510,7 @@ module Master
       raise Error, "#{label}: incomplete stream (#{e.class})"
     end
 
-    def exchange(system:, history:, tools:)
+    def exchange(system:, history:, tools:, schema: nil)
       if name == "ollama" && !installed_ollama?
         raise Error, "#{label} is not an installed local model"
       end
@@ -491,7 +520,7 @@ module Master
         data = @http.call("#{@base}/messages", body, anthropic_headers)
         reply = parse_anthropic(data)
       else
-        body = openai_body(system, history, tools)
+        body = openai_body(system, history, tools, schema)
         preflight_context(body) if @gateway_reserve
         data = @http.call("#{@base}#{OPENAI_PATH}", body, openai_headers)
         reply = parse_openai(data, tools)
@@ -505,6 +534,7 @@ module Master
     # Provider-reported counts only. Anthropic separates cache reads and writes
     # from uncached input; OpenAI reports cached tokens within prompt tokens.
     def log_usage(usage)
+      @last_usage = usage
       return unless usage.is_a?(Hash)
 
       counts = if @format == :anthropic
@@ -577,7 +607,7 @@ module Master
                      .map { |b| { id: b["id"], name: b["name"], args: b["input"] } } }
     end
 
-    def openai_body(system, history, tools)
+    def openai_body(system, history, tools, schema = nil)
       messages = [{ role: "system", content: system }]
       history.each do |m|
         case m[:role]
@@ -600,6 +630,7 @@ module Master
       if name == "openrouter" && model == "openrouter/free"
         body[:provider] = { max_price: { prompt: 0, completion: 0, request: 0 } }
       end
+      body[:response_format] = { type: "json_schema", json_schema: schema } if schema
       body
     end
 

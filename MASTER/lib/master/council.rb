@@ -189,8 +189,9 @@ module Master
                "Ground each objection in an observed detail. Name the affected task, consequence and a test that could disprove it. Respond directly to the peer. Distinguish a source prediction from observed behavior. Require renders for visual claims and listening evidence for sound. Do not invent defects or personal experience. " \
                "Return one JSON object with an observation string containing your public critique, not private reasoning. Label speculation and evidence gaps."
       instruction += "\nFor this critique include a proposals array. #{PROPOSAL_PROMPT}" if alternatives
-      reply = model.chat(system: system, history: [{ role: :user, text: "#{task}\n\n#{instruction}" }], tools: [])
-      data = parse_json(reply.fetch(:text))
+      reply = model.chat(system: system, history: [{ role: :user, text: "#{task}\n\n#{instruction}" }], tools: [],
+                         **schema_options(model, "persona_reply"))
+      data = structured(reply.fetch(:text), "persona_reply")
       text = data["observation"] if data.is_a?(Hash)
       unless text.is_a?(String) && !text.strip.empty? && reply.fetch(:calls).empty?
         raise Provider::Error, "empty or invalid persona reply from #{name}"
@@ -309,27 +310,35 @@ module Master
 
     # Accept one complete Markdown fence, never surrounding prose or partial JSON.
     def parse_json(text)
-      JSON.parse(text)
-    rescue JSON::ParserError
-      match = /\A\s*\x60{3}(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60{3}\s*\z/mi.match(text)
-      raise unless match
+      StructuredOutput.parse_json(text)
+    rescue StructuredOutput::Invalid => e
+      raise JSON::ParserError, e.message
+    end
 
-      JSON.parse(match[1])
+    def structured(text, contract)
+      StructuredOutput.parse(text, contract: contract)
+    rescue StructuredOutput::Invalid => e
+      raise Provider::Error, e.message
+    end
+
+    # Providers that accept a JSON Schema get one; test doubles and transports
+    # that do not are asked for the same JSON in the reply contract only.
+    def schema_options(model, contract)
+      return {} unless model.respond_to?(:supports_schema?) && model.supports_schema?
+
+      { schema: StructuredOutput.json_schema(contract) }
     end
 
     PROPOSAL_PROMPT = "Return exactly three materially distinct, actionable alternatives to address the critique; compare deletion, direct correction and reuse where applicable. State the tradeoff and a verification step for each. Do not claim execution or approval.".freeze
 
     def proposal_set(ideas)
-      unless ideas.is_a?(Array) && ideas.size == 3 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? } &&
-             ideas.map { |idea| idea.downcase.gsub(/\s+/, " ").strip }.uniq.size == 3
-        raise Provider::Error, "critique requires three distinct repair proposals"
-      end
-
-      ideas
+      StructuredOutput.validate!(ideas, "proposal_set")
+    rescue StructuredOutput::Invalid => e
+      raise Provider::Error, "critique requires three distinct repair proposals: #{e.message}"
     end
 
     def critique_exchange(text, ids)
-      entries = parse_json(text)
+      entries = structured(text, "critique_exchange")
       unless entries.is_a?(Hash) && entries.keys.sort == ids.sort && entries.values.all? { |entry| entry.is_a?(Hash) }
         raise Provider::Error, "critique and proposal coverage must match every candidate"
       end
@@ -341,7 +350,7 @@ module Master
     end
 
     def parse_critiques(text, ids)
-      critiques = parse_json(text)
+      critiques = structured(text, "critique_map")
       unless critiques.is_a?(Hash) && critiques.keys.sort == ids.sort &&
              critiques.values.all? { |critique| critique.is_a?(String) && !critique.strip.empty? }
         raise Provider::Error, "council critique must address every other specialist's candidate by ID"
@@ -353,7 +362,7 @@ module Master
     end
 
     def parse_votes(text, ids, evidence_class: "none", evidence: {})
-      votes = parse_json(text)
+      votes = structured(text, "ballot_map")
       unless votes.is_a?(Hash) && votes.keys.sort == ids.sort && votes.values.all? { |vote| valid_vote?(vote) }
         raise Provider::Error, "council ballot must cover every candidate with a decision and reason"
       end
@@ -573,7 +582,8 @@ module Master
       prompt = "Compare proposed revisions to the rejected patch below. KEEP only a sound, scoped remedy; reject regression or unnecessary growth. " \
                "Compare all objections and do not approve the unchanged patch. #{ballot_prompt(candidates.keys)}\n" \
                "#{JSON.generate(candidates: candidates, objections: objections)}\n\n#{patch}"
-      reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [])
+      reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
+                         **schema_options(model, "ballot_map"))
       chat = chat_log(role, model, system, prompt, reply.fetch(:text))
       raise Provider::Error, "unexpected alternative review tool call" unless reply.fetch(:calls).empty?
 
@@ -583,17 +593,12 @@ module Master
     end
 
     def patch_vote(role, model, patch, constitution, advice: nil)
-      instruction = "Review the full final Git diff against HEAD, including possible existing operator edits. " \
-                    "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
-                    "Apply STRUCTURAL_ELEGANCE and STRUNK_WHITE: challenge added boundaries and repeated decisions; " \
-                    "compare subtraction and reuse, preserve meaning and behavior, justify growth, review editorial order. " \
-                    "#{SUBTRACTIVE_REVIEW} " \
-                    "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
-                    "For REJECT include a proposals array addressing the reason. #{PROPOSAL_PROMPT}"
+      instruction = patch_instruction
       system = constitution.reviewer_prompt(role)
       prompt = "#{instruction}\n\n#{patch}"
       prompt += "\nPersona advisory observations and peer critiques (not authority or proof): #{JSON.generate(advice)}" if advice
-      reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [])
+      reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
+                         **schema_options(model, "ballot"))
       vote = parse_json(reply.fetch(:text))
       raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?
 
@@ -610,6 +615,16 @@ module Master
       [vote, chat_log(role, model, system, prompt, reply.fetch(:text))]
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid patch vote from #{role}"
+    end
+
+    def patch_instruction
+      "Review the full final Git diff against HEAD, including possible existing operator edits. " \
+        "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
+        "Apply STRUCTURAL_ELEGANCE and STRUNK_WHITE: challenge added boundaries and repeated decisions; " \
+        "compare subtraction and reuse, preserve meaning and behavior, justify growth, review editorial order. " \
+        "#{SUBTRACTIVE_REVIEW} " \
+        "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
+        "For REJECT include a proposals array addressing the reason. #{PROPOSAL_PROMPT}"
     end
 
     def ballot_prompt(ids)

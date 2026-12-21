@@ -1123,34 +1123,38 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `Le
 
 ### 02 — Inference provenance
 
-- [ ] Record provider, model, route and assigned role. — none
-- [ ] Record model admission status and evidence. — none
-- [ ] Record constitution and prompt digests. — none
-- [ ] Record input and output token counts when available. — none
-- [ ] Record latency and reported inference cost. — none
+- [x] Record provider, model, route and assigned role. — none
+- [x] Record model admission status and evidence. — none
+- [x] Record constitution and prompt digests. — none
+- [x] Record input and output token counts when available. — none
+- [x] Record latency and reported inference cost. — none
 - [ ] Record fallback origin and reason. — none
-- [ ] Record evidence digests and verification references. — none
-- [ ] Validate provenance against the receipt schema. — none
-- [ ] Distinguish unavailable metadata from measured zero values. — none
-- [ ] Redact credentials, private prompts and sensitive provider metadata. — none
-- [ ] Derive model performance statistics from existing receipts. — none
+- [x] Record evidence digests and verification references. — none
+- [x] Validate provenance against the receipt schema. — none
+- [x] Distinguish unavailable metadata from measured zero values. — none
+- [x] Redact credentials, private prompts and sensitive provider metadata. — none
+- [x] Derive model performance statistics from existing receipts. — none
+
+Evidence at this revision: `MASTER/lib/master/provenance.rb` captures provider, model, route, role, admission evidence, prompt and output digests, token counts, latency and reported cost for every real provider call. `Provider` exposes the record as `last_provenance`; `Agent` appends an `inference` receipt and binds the prior three run and verification receipts. `data/receipt_schema.yml` owns the shape; nil marks unavailable metadata and a measured zero stays zero. `Provenance.redact!` removes prompt and credential fields. `master provenance [--json]` derives calls, measured coverage, latency, tokens and cost per route from existing receipts. Tests: `test_provenance` 8 runs, 40 assertions; `test_receipt_schema` 12 runs, 45 assertions; full MASTER suite 1539 runs, 17113 assertions, 0 failures, 9 declared capability skips; `check MASTER` PASS, 0 findings over 296 measured files. Fallback origin and reason remain open: no provider failover exists yet.
 
 ### 03 — Structured model output
 
-- [ ] Define strict contracts for ballots, proposals, critiques and synthesis. — none
-- [ ] Use schema-constrained decoding where supported. — none
-- [ ] Validate responses independently of provider guarantees. — none
-- [ ] Reject malformed JSON, duplicate keys and unexpected fields. — none
-- [ ] Validate constitutional citations against actual law IDs. — none
-- [ ] Validate evidence references against observed receipts. — none
-- [ ] Reject fabricated verification claims. — none
-- [ ] Detect unexpected control tokens and malformed tool calls. — none
-- [ ] Add bounded structured-output repair attempts. — none
+- [x] Define strict contracts for ballots, proposals, critiques and synthesis. — none
+- [x] Use schema-constrained decoding where supported. — none
+- [x] Validate responses independently of provider guarantees. — none
+- [x] Reject malformed JSON, duplicate keys and unexpected fields. — none
+- [x] Validate constitutional citations against actual law IDs. — none
+- [x] Validate evidence references against observed receipts. — none
+- [x] Reject fabricated verification claims. — none
+- [x] Detect unexpected control tokens and malformed tool calls. — none
+- [x] Add bounded structured-output repair attempts. — none
 - [ ] Extend admission probes with adversarial format tests. — none
-- [ ] Keep language conformity separate from structural validity. — none
-- [ ] Preserve multilingual content, quotations and localization. — none
-- [ ] Reject Unicode-script heuristics as language detection. — none
-- [ ] Never derive PASS from model assertions alone. — none
+- [x] Keep language conformity separate from structural validity. — none
+- [x] Preserve multilingual content, quotations and localization. — none
+- [x] Reject Unicode-script heuristics as language detection. — none
+- [x] Never derive PASS from model assertions alone. — none
+
+Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one JSON value or a complete fenced block with duplicate-key and control-token rejection. `data/structured_output.yml` defines strict contracts for ballots, ballot maps, proposals, critique exchanges, persona replies, synthesis, law citations and evidence references. Council parses votes, critiques, proposals and persona replies through those contracts; OpenAI-compatible providers receive a `response_format` JSON Schema while test doubles keep their reply contract. `StructuredOutput.with_repair` bounds format repair attempts. Tests: `test_structured_output` 11 runs, 19 assertions; `test_provider` 58 runs, 257 assertions; `test_council` 30 runs, 4393 assertions; `test_agent` 42 runs, 430 assertions. Adversarial admission probes remain open.
 
 ### 04 — Bounded concurrency
 

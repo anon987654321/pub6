@@ -176,9 +176,21 @@ module Master
 
     # Recover at the provider boundary, not around writes or the evidence journal.
     def provider_reply(provider, control: nil, **request)
-      control ? provider.chat_stream(**request, control: control) : provider.chat(**request)
+      reply = control ? provider.chat_stream(**request, control: control) : provider.chat(**request)
+      record_provenance(provider, reply)
+      reply
     rescue StandardError => error
       raise record_provider_failure(provider, error)
+    end
+
+    # Real providers attach provenance; test doubles need not. One receipt per
+    # call keeps model, route, counts and cost beside the work it produced.
+    def record_provenance(provider, reply)
+      provenance = provider.respond_to?(:last_provenance) ? provider.last_provenance : reply[:provenance]
+      return unless provenance.is_a?(Hash)
+
+      provenance["constitution_digest"] ||= @constitution.snapshot_digest if @constitution.respond_to?(:snapshot_digest)
+      Provenance.record!(@ledger, provenance, target: provider.label)
     end
 
     def record_provider_failure(provider, error)

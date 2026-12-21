@@ -66,6 +66,7 @@ module Master
         ext-grep ROOT REGEX [PATH ...] grep tracked files in an authorised external git root, read-only and bounded
         ext-changed ROOT changed files in an authorised external git root, read-only
         receipts redacted run-specific receipt of the event ledger; metadata only
+        provenance [--json] model performance statistics from existing receipts; no inference
         dmesg [--follow] [--failed] [--mission ID] [--json] [--last N] receipt events as plain lines
         render --toolkit one deterministic line for the visual surface
         council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
@@ -172,6 +173,7 @@ module Master
       "grep" => :repo_grep, "affected" => :affected,
       "ext-tracked" => :ext_tracked, "ext-read" => :ext_read, "ext-grep" => :ext_grep, "ext-changed" => :ext_changed,
       "receipts" => :receipts,
+      "provenance" => :provenance,
       "dmesg" => :dmesg,
       "render" => :render,
       "council-admit" => :council_admit,
@@ -239,6 +241,7 @@ module Master
       "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root"],
       "ext-changed" => ["ROOT", "changed files in an authorised external git root"],
       "receipts" => ["", "redacted run-specific receipt of the event ledger"],
+      "provenance" => ["[--json]", "model performance from existing receipts"],
       "council-admit" => ["RECEIPT_ID [CANDIDATE_ID ...]", "check candidate-level consensus for council admission"],
       "event-replay" => ["[RECEIPT_ID]", "replay ledger events in canonical order"],
       "capability-graph" => ["", "capability ownership and least-privilege graph"],

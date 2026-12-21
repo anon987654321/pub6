@@ -555,6 +555,31 @@ module Master
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
+    # master provenance [--json] — measured model performance from the
+    # existing receipt ledger. Read-only; no prompt text or credentials.
+    def provenance(args)
+      return Result.new(status: "REFUSED", reason: "provenance is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown_flags(args, %w[--json]).join(' ')}", reply: "") unless unknown_flags(args, %w[--json]).empty?
+
+      json = args.delete("--json")
+      require_relative "receipts"
+      ledger = Ledger.new(dir: state_dir, read_only: true)
+      rows = Provenance.stats(ledger.receipts)
+      return Result.new(status: "INCONCLUSIVE", reply: "", reason: "no provenance receipts") if rows.empty?
+
+      if json
+        @io.puts JSON.generate(rows)
+      else
+        rows.each do |row|
+          detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
+          @io.puts("provenance: #{row[:provider]}:#{row[:model]} #{row[:role]}; #{detail.join('; ')}")
+        end
+      end
+      Result.new(status: "PASS", reply: "", reason: "#{rows.size} model routes measured")
+    rescue ArgumentError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
     # master council-admit — check candidate-level consensus for council
     # admission. Two affirmative votes and no explicit veto; abstention is
     # not consent. Metadata only; never runs a reviewer.

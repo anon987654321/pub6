@@ -24,6 +24,18 @@ class TestProvider < Minitest::Test
     end
   end
 
+  def test_schema_reaches_the_openai_body_only_when_supported
+    schema = { "type" => "object" }
+    seen = nil
+    http = ->(_url, body, _headers) do
+      seen = body
+      { "choices" => [{ "message" => { "content" => "ok" } }] }
+    end
+    provider(:openai, http).chat(system: "S", history: [], tools: [], schema: schema)
+    assert_equal({ type: "json_schema", json_schema: schema }, seen[:response_format])
+    refute provider(:anthropic, http).supports_schema?
+  end
+
   def test_ollama_recovers_tool_calls_embedded_in_content
     read = { name: "read", description: "read", parameters: {} }
     http = ->(*) do

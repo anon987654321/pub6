@@ -5,6 +5,7 @@ require "time"
 require "fileutils"
 require "digest"
 require "yaml"
+require_relative "provenance"
 
 module Master
   module ReceiptSchema
@@ -36,6 +37,8 @@ module Master
       unless missing.empty? && unknown.empty?
         raise ArgumentError, "invalid #{kind} fields: missing #{missing.join(', ')}; unknown #{unknown.join(', ')}"
       end
+      provenance = record["provenance"] || record[:provenance]
+      Provenance.validate!(provenance) if provenance
       record
     end
 
@@ -345,6 +348,7 @@ module Master
           subject: r.subject,
           intent: r.intent,
           status: r.status,
+          provenance: r.provenance,
         }.compact
       end
     end
