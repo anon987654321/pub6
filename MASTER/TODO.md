@@ -1452,12 +1452,12 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [x] Document concurrency, fallback and degraded-operation behavior. The README runtime paragraph now names the three behaviors with their switches: health-skipping round-robin fallback, serial council observation unless `MASTER_COUNCIL_PARALLEL=1` with three distinct models, and named capability skips that still fail unexplained (`test_council` 30 runs, `test_capabilities` 6 runs green). — none
 - [x] Document browser permissions and sandbox boundaries. No change needed; the owners document them: `MASTER/AGENTS.md` records the capture refusal on non-isolated hosts, `probe`'s `--no-sandbox` requirement and the relay authentication boundary, `Outbound::SsrfGuard` bounds every outbound read (`test_ssrf_guard` 12 runs, 76 assertions, zero failures/errors/skips), and the README names the production exclusion. — none
 - [x] Verify every documented command. `test_documented_commands` dispatches every offline command in the registry with no arguments and fails unless the answer is a `Result` inside the status vocabulary or a mapped exit code — the test that catches a registry entry without a handler (the class of defect `dmesg` shipped with on 2026-12-20). 47 commands, 47 assertions, zero failures/errors/skips at this revision. — none
-- [ ] Run the complete MASTER regression suite. — none
+- [x] Run the complete MASTER regression suite. `ruby -S rake verify` passed at `a933c7c3c00a730770ddf2e87979964206bf193c`: generated-contract parity, constitutional dogfood, 1,594 runs and 17,452 assertions with zero failures/errors/skips, and disposable-container boot smoke. — none
 - [ ] Run /fix MASTER with adversarial council critique — provider
 - [ ] Run /fix RAILS with browser perception — browser
 - [ ] Run /fix OPENBSD STUDIO BIZ — provider
 - [ ] Benchmark execution speed against the serial baseline. — none
 - [ ] Review all changes for unnecessary machinery and file creep. — none
-- [ ] Publish verified changes to main under existing authorization. — none
+- [x] Publish verified changes to main under existing authorization. `a933c7c3c00a730770ddf2e87979964206bf193c` was fetched, rebased, retested as an integrated revision and pushed directly to `main`; it carries the constitutional safeguard reconciliation and the restored council deadline helpers. — none
 - [ ] Retain unresolved blockers with precise evidence. — none
 - [ ] Delete this completed checklist. — none
