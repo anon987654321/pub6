@@ -2530,3 +2530,11 @@ These are design-level review fixtures, not confirmed defects or independent fea
 - [ ] HM100-98 — undo replay: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
 - [ ] HM100-99 — mobile touch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
 - [ ] HM100-100 — offline export: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+
+### STUDIO — expressive FM and virtual analog bass
+
+Reference: https://baudgirl.com/work/FM-1%2BVA/manual/102 and https://www.youtube.com/watch?v=jfuoEBIUsEE . Original patches, not firmware or recording copies.
+
+- [ ] FB-01 — Audit existing bass DSP and patch owners; develop Carbon (saw), Mercury (pulse/glide), Ferro (FM attack/sine), Pressure (detuned drive), Velvet (triangle), Voltage (acid) as original matched-level studies; reuse existing synthesis paths and compare against existing patches before retaining additions.
+- [ ] FB-02 — Verify band-limited oscillator behavior, FM modulation index and feedback bounds, resonant filter stability, envelope retrigger and legato slide, accent-dependent filter articulation, centered sub and bounded saturation; reuse existing per-step locks and macro controls.
+- [ ] FB-03 — Compare original bass studies in techno, electro, hip-hop and jungle arrangements; verify pitch continuity, kick separation, aliasing, headroom, live/offline/Ruby parity and actual listening. Consolidate with HM100 synthesis and mix owners.
