@@ -8,6 +8,23 @@ require_relative "../../repligen/test/minitest_helper"
 require_relative "../dilla"
 
 class TestDillaCrush < Minitest::Test
+  FakeBus = Struct.new(:writes) do
+    def add_mono!(*args) = writes << args
+  end
+
+  FakeMixer = Struct.new(:sample_bus) do
+    def bus(name)
+      raise "unexpected bus #{name}" unless name == :sample
+
+      sample_bus
+    end
+  end
+
+  FakeCrusher = Struct.new(:bits) do
+    def one_pole_lp!(*); end
+    def crush!(_samples, depth) = bits << depth
+  end
+
   def quantize(samples, bits)
     dk = Dilla::DrumKit.new({})
     dk.crush!(samples.dup, bits)
@@ -49,5 +66,22 @@ class TestDillaCrush < Minitest::Test
 
     assert(quantize(sines, 16).zip(sines).sum { |a, b| (a - b).abs } < 1e-12)
     assert(quantize(sines, 21).zip(sines).sum { |a, b| (a - b).abs } < 1e-12)
+  end
+
+  def test_both_sample_flip_renderers_use_the_twelve_bit_grid
+    samples = Array.new(4_000, 0.25)
+    slices = [{ start: 0, length: 3_000 }]
+    groove = Struct.new(:sixteenth_s, :bar_s).new(0.1, 1.6)
+    bus = FakeBus.new([])
+    mixer = FakeMixer.new(bus)
+    crusher = FakeCrusher.new([])
+
+    Dilla.send(:mix_sample_phrases!, mixer, samples, slices,
+               [{ slice_index: 0, bar: 0, step: 0, gain: 1.0 }], groove, {}, crusher, 0.5, 0.5)
+    Dilla.send(:mix_sample_chops!, mixer, samples, slices, [{ start: 0 }], groove,
+               { progression: { "chords" => ["Dm9"] } }, crusher, 0.5, 0.5)
+
+    assert_equal [12, 12], crusher.bits
+    assert_equal 2, bus.writes.size, "both quantized paths must reach the sample bus"
   end
 end
