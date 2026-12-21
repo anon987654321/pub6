@@ -566,6 +566,7 @@ module Master
 
       model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
       return model if model.is_a?(Result)
+      journal.record_provider_admission(model, label: model.respond_to?(:label) ? model.label : nil) if model
 
       tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal, env: env)
       return run_without_model(root, tools, ledger, journal) unless model

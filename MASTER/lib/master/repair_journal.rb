@@ -20,13 +20,17 @@ module Master
     TRANSIENT_PAUSE_CAUSES = %w[provider_unavailable].freeze
     attr_reader :dir, :state, :lease
 
-    def initialize(root:, base:)
+    def initialize(root:, base:, mission_type: "repair")
       @root = File.realpath(root)
-      @base = File.expand_path("repair", base)
+      @base = File.expand_path(mission_type, base)
       require_external_state!(@base)
       require_external_state!(resolved_state_path(@base))
       private_directory(@base)
       require_external_state!(File.realpath(@base))
+    end
+
+    def mission_type
+      File.basename(@base)
     end
 
     def run(args, resume_only: false, &block)
@@ -73,13 +77,13 @@ module Master
     end
 
     # Read the last durable state without taking the repair lease or changing it.
-    def self.current(base:)
-      current_record(base:)&.last
+    def self.current(base:, mission_type: "repair")
+      current_record(base: base, mission_type: mission_type)&.last
     end
 
     # The last checkpoint when it is not finished. Read-only, like current.
-    def self.unfinished(base:)
-      state = current(base: base)
+    def self.unfinished(base:, mission_type: "repair")
+      state = current(base: base, mission_type: mission_type)
       return nil unless state.is_a?(Hash) && state["phase"] && state["phase"] != "finished"
 
       state
@@ -87,8 +91,8 @@ module Master
 
     # Observe the actual checkout lease, not a PID or historical checkpoint.
     # A held lease proves exclusion only; it does not prove worker progress.
-    def self.lease_held?(base:)
-      path = File.join(base, "repair", "lock")
+    def self.lease_held?(base:, mission_type: "repair")
+      path = File.join(base, mission_type, "lock")
       return nil unless File.exist?(path) || File.symlink?(path)
 
       with_private_file(path, File::RDONLY, "unsafe repair lock") do |lock|
@@ -105,8 +109,8 @@ module Master
     # exceed the threshold. Status reports it; nothing reclaims the lease.
     STALE_OWNERSHIP_SECONDS = 900
 
-    def self.ownership(base:, stale_after: STALE_OWNERSHIP_SECONDS, now: Time.now)
-      ownership_from(held: lease_held?(base:), state: current(base:), now: now, stale_after: stale_after)
+    def self.ownership(base:, stale_after: STALE_OWNERSHIP_SECONDS, now: Time.now, mission_type: "repair")
+      ownership_from(held: lease_held?(base:, mission_type: mission_type), state: current(base:, mission_type: mission_type), now: now, stale_after: stale_after)
     end
 
     def self.ownership_from(held:, state:, now: Time.now, stale_after: STALE_OWNERSHIP_SECONDS)
@@ -122,8 +126,8 @@ module Master
     end
 
     # Status and resume must agree on the identity and safety of a checkpoint.
-    def self.current_record(base:)
-      directory = File.join(base, "repair")
+    def self.current_record(base:, mission_type: "repair")
+      directory = File.join(base, mission_type)
       pointer = File.join(directory, "current")
       return unless File.exist?(pointer) || File.symlink?(pointer)
 
@@ -134,7 +138,7 @@ module Master
 
       path = File.join(directory, id, "mission.json")
       # Ancestors of base may be links (macOS /var); nothing below it may be.
-      trusted = File.join(File.realpath(base), "repair", id, "mission.json")
+      trusted = File.join(File.realpath(base), mission_type, id, "mission.json")
       unless File.realpath(path) == trusted && File.lstat(path).file?
         raise Error, "unsafe repair checkpoint path"
       end
@@ -227,6 +231,15 @@ module Master
       raise Error, "unknown pause cause: #{cause}" unless PAUSE_CAUSES.include?(cause)
 
       interrupt_phase(cause, reason: reason)
+    end
+
+    # Record which provider was admitted for this mission and under what
+    # policy. A persisted admission lets a resumed sequence skip re-admission
+    # and never ask the operator twice for the same route.
+    def record_provider_admission(provider, label: nil)
+      data = { "provider" => provider.to_s }
+      data["label"] = label if label
+      checkpoint(@state.fetch("phase"), provider_admission: data)
     end
 
     def checkpoint(phase, **fields)
@@ -439,7 +452,7 @@ module Master
       id = SecureRandom.hex(16)
       @dir = File.join(@base, id)
       private_directory(@dir)
-      @state = { "root" => @root, "head" => fresh_head || head, "args" => args }
+      @state = { "root" => @root, "head" => fresh_head || head, "args" => args, "mission_type" => mission_type }
       @state["free_only"] = true if free_only
       @state["superseded_mission"] = superseded if superseded
       @state["remaining_groups"] = remaining unless remaining.empty?
