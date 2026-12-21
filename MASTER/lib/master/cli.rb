@@ -11,6 +11,7 @@ require_relative "mission_chain"
 require_relative "inspection_commands"
 require_relative "todo_commands"
 require_relative "fix_targets"
+require_relative "model_router"
 
 module Master
   class CLI
@@ -717,7 +718,7 @@ module Master
     def provider_for(env)
       return @provider if env.equal?(@env)
 
-      Provider.from_env(env)
+      Master::ModelRouter.route(env, context: :conversation, io: @io)
     rescue Provider::Error => e
       Log.out("model", e.message, io: @io)
       nil

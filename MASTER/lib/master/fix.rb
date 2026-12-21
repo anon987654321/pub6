@@ -17,6 +17,7 @@ require_relative "refinements"
 require_relative "task_outcome"
 require_relative "council_report"
 require_relative "kernel"
+require_relative "model_router"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -528,16 +529,7 @@ module Master
     private_class_method :admit_free_candidate
 
     def self.select_lead(default, env:, io:)
-      preferences = env["MASTER_LOCAL_MODELS"].to_s.strip
-      return default unless env["MASTER_MODEL"].to_s.strip.empty?
-      return default if preferences.empty? && default
-      return default if preferences.empty? && env["MASTER_DISCOVER_LOCAL_MODELS"] == "0"
-
-      names = preferences.empty? ? Provider.installed_local_models.sort : preferences.split(",")
-      return default if names.empty?
-
-      require_relative "model_probe"
-      ModelProbe.new(env: env, io: io).select_lead(names)
+      ModelRouter.select_lead(default, env: env, io: io)
     end
 
     # High-risk scopes touch the constitution, core libraries or the
