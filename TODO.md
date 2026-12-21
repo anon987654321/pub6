@@ -2368,3 +2368,18 @@ Consolidate with existing AJ/RG/HT/MC performance owners; no parallel sequencer.
 - [ ] AJ-28 — Preserve oscillator phase and envelope continuity where compatible during patch morphs; crossfade incompatible voices and test discontinuities.
 - [ ] AJ-29 — Transform genre and tempo while retaining selected motif identity; verify timing conversion and compare full renders.
 - [ ] AJ-30 — Consolidate performance gestures into existing macros and locks; verify keyboard/touch usability, reversible changes and actual listening comparisons.
+
+### STUDIO — approved Dilla performance layer
+
+Extend AJ-30 and existing shared controls. Operator approved four-macro performance concept; retain detailed synthesis editing. Treat the following as acceptance cases for one implementation, not ten independent features.
+
+- [ ] AJ-31 — Default compact performance layer with Rhythm, Tension, Texture and Space; retain existing transport, detailed editing and genre capabilities.
+- [ ] AJ-32 — Rhythm macro coordinates density, syncopation, ghost dynamics and break variation while respecting locked anchors.
+- [ ] AJ-33 — Tension macro coordinates existing harmonic graph, tendency tones and cadence timing without arbitrary key changes.
+- [ ] AJ-34 — Texture macro coordinates patch-specific oscillator, sampler and spectral parameters with bounded gain.
+- [ ] AJ-35 — Space macro coordinates filtered sends, pre-delay, width and decay while preserving centered sub and transient clarity.
+- [ ] AJ-36 — Smooth macro automation and quantize discrete changes; verify click-free playback and unchanged transport phase.
+- [ ] AJ-37 — Preserve reversible seeded regeneration, phrase locks and undo; verify exact restoration and captured performance replay.
+- [ ] AJ-38 — Reuse accessible native controls, keyboard interaction, touch targets and reduced-motion behavior; verify mobile layout and scrolling.
+- [ ] AJ-39 — Compare default performance view against existing UI with actual rendered screenshots and task completion; retain advanced controls without duplication.
+- [ ] AJ-40 — Verify macro semantics across hip-hop, techno and atmospheric jungle using matched-level renders, bounded extremes and Ruby/browser parity; require listening evidence before claiming musical acceptance.
