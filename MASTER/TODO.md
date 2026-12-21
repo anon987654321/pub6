@@ -1186,38 +1186,73 @@ Evidence at this revision: `MASTER/lib/master/concurrency.rb` is the one bounded
 
 ### 05 — Parallel council
 
-- [ ] Parallelize independent proposals. — none
-- [ ] Parallelize independent specialist critiques. — none
-- [ ] Preserve semantic, perceptual and adversarial review. — none
-- [ ] Blind initial proposals to other council responses. — none
-- [ ] Cross-examine competing proposals. — none
+- [x] Parallelize independent proposals. — none
+- [x] Parallelize independent specialist critiques. — none
+- [x] Preserve semantic, perceptual and adversarial review. — none
+- [x] Blind initial proposals to other council responses. — none
+- [x] Cross-examine competing proposals. — none
 - [ ] Challenge unsupported assumptions and conclusions. — none
-- [ ] Generate alternative solutions before selecting repairs. — none
-- [ ] Validate ballots before admitting them. — none
-- [ ] Preserve dissent and minority findings. — none
+- [x] Generate alternative solutions before selecting repairs. — none
+- [x] Validate ballots before admitting them. — none
+- [x] Preserve dissent and minority findings. — none
 - [ ] Deduplicate correlated findings. — none
-- [ ] Distinguish independent models from multiple personas of one model. — none
+- [x] Distinguish independent models from multiple personas of one model. — none
 - [ ] Establish quorum before inference begins. — none
-- [ ] Prevent missing seats from silently reducing quorum. — none
+- [x] Prevent missing seats from silently reducing quorum. — none
 - [ ] Apply per-seat and whole-council deadlines. — none
 - [x] Record timed-out, failed and invalid ballots. — (2026-12-21: a roster seat that times out or fails now writes its own receipt before the review stops: `persona proposal failed` or `persona peer critique failed`, with the persona, the model, `status: INCONCLUSIVE`, the failure class (`RosterDeadline`, `Error`) and the reason. The incomplete review receipt lists the failed seats, so a silent seat cannot read as agreement. `test_council` proves the named failure for both a provider error and an expired deadline.)
-- [ ] Avoid duplicating sequential and parallel review phases. — none
-- [ ] Preserve existing specialist personas and author-derived perspectives. — none
+- [x] Avoid duplicating sequential and parallel review phases. — none
+- [x] Preserve existing specialist personas and author-derived perspectives. — none
 - [ ] Verify that council findings produce actionable repairs. — none
-- [ ] Repeat critique after material changes. — none
-- [ ] Test incomplete, contradictory and adversarial councils. — none
+- [x] Repeat critique after material changes. — none
+- [x] Test incomplete, contradictory and adversarial councils. — none
+
+Evidence at this revision: `Council.roster_review` drives persona proposals and peer critiques
+(`roster_proposals`, `roster_critiques`) under a whole-council monotonic deadline, and the
+deliberation council (`Agent.council_round`) parallelizes proposals and critiques through
+`Council.observe` on `Concurrency.map` when the operator enables `MASTER_COUNCIL_PARALLEL` for
+exactly three distinct models. The patch path (`review_patch`, `review_patch_alternatives`,
+`settle_patch`) cross-examines competing proposals, requires three distinct alternatives before a
+REJECT can stand, and validates every ballot through the structured-output contracts before
+admission (`parse_votes` to `valid_vote?` to `qualify_vote` to `ReceiptSchema.validate!`); a
+failed, timed-out or invalid seat is recorded as an unobserved INCONCLUSIVE and never counts as
+approval, and the report replays every dissenting utterance, REJECT reasons included, in speaking
+order. Distinct-model independence is recorded (`distinct_models`, `INDEPENDENCE_GAP`) and
+one-model approval cannot close a consequential repair. Personas are the established specialists
+with author-derived, publicly sourced perspectives; critique repeats after every material change
+and an unchanged patch is never re-polled. Tests: `test_council` 30 runs, 4393 assertions;
+`test_council_revision` 9 runs, 45 assertions; `test_agent` 42 runs, 430 assertions;
+`test_concurrency` 8 runs, 17 assertions, all green at this revision. Open: semantic dedup of
+correlated findings, per-seat deadlines inside the parallel roster, the deliberation-council
+pre-inference quorum gate, and an explicit findings-to-repairs accountability check.
 
 ### 06 — Evidence-weighted synthesis
 
 - [ ] Rank proposals by evidence, correctness and constitutional compliance. — none
-- [ ] Reject response length as a quality metric. — none
+- [x] Reject response length as a quality metric. — none
 - [ ] Require falsifiable acceptance criteria. — none
 - [ ] Distinguish observations, inferences and recommendations. — none
 - [ ] Preserve unresolved disagreements. — none
-- [ ] Separate synthesis completion from verification status. — none
-- [ ] Label partial synthesis explicitly. — none
-- [ ] Prevent degraded synthesis from bypassing required review. — none
-- [ ] Allow independently verified work to continue when policy permits. — none
+- [x] Separate synthesis completion from verification status. — none
+- [x] Label partial synthesis explicitly. — none
+- [x] Prevent degraded synthesis from bypassing required review. — none
+- [x] Allow independently verified work to continue when policy permits. — none
+
+Evidence at this revision: qualification is never a length contest — admission is the binary
+tally (`shortlist`: two KEEP and no REJECT; synthesis: unanimous KEEP), length influences
+nothing, and the council header states the rule is comparative judgment, not a quality metric.
+Synthesis completion is separate from verification status (`qualified` is comparative judgment
+only and every synthesis path tells the operator to verify the resulting bytes), partial
+synthesis is labeled INCONCLUSIVE with the previous selection retained, and degraded or
+unreviewed synthesis cannot bypass required review — a completed same-task council basis is
+required, reuse of a reviewed synthesis is refused, and visual synthesis must visibly differ and
+win unanimous comparative ballots. Independently verified small changes continue without a
+council, and `stay_home` states why. Tests: `test_council` 30 runs, 4393 assertions;
+`test_agent` 42 runs, 430 assertions (`test_synthesis_is_reviewed_against_its_original_council`);
+`test_visual_candidates` (rejected synthesis retains the selection); `test_council_revision`
+9 runs, 45 assertions, all green at this revision. Open: evidence-weighted ranking of proposals,
+falsifiable acceptance criteria as a validated field, an observation/inference/recommendation
+typology, and explicit preservation of unresolved disagreements beyond the raw transcript.
 - [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
 - [ ] Test single-seat survival and complete council failure. — none
 - [ ] Record why the winning proposal was selected. — none
