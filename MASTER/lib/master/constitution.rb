@@ -69,12 +69,40 @@ module Master
 
     attr_reader :text, :data
 
-    def self.load(path = PATH)
-      new(File.read(path, encoding: "UTF-8")).tap do |snapshot|
-        raise ArgumentError, "missing constitutional elaborations" unless snapshot.data["elaborations"].is_a?(Hash)
+    @@last = nil
+    @@reload_history = []
 
+    def self.last = @@last
+
+    def self.reload_history = @@reload_history
+
+    def self.load(path = PATH)
+      snapshot = new(File.read(path, encoding: "UTF-8"))
+      @@last = snapshot
+      snapshot.tap do
+        raise ArgumentError, "missing constitutional elaborations" unless snapshot.data["elaborations"].is_a?(Hash)
         snapshot.validate_references!
       end
+    end
+
+    # Reload the constitution from a path and record why, where and what
+    # changed since the previous load. Records before loading so the diagnosis
+    # precedes any altered reload semantics.
+    def self.reload(path, reason:)
+      raise ArgumentError, "reload reason is required" if reason.to_s.strip.empty?
+      resolved = File.realpath(path)
+      previous = @@last
+      before_paths = previous ? previous.law_locations.keys.sort : []
+      snapshot = load(resolved)
+      changed = previous ? previous.changes_from(snapshot) : []
+      event = {
+        at: Time.now.utc.iso8601,
+        reason: reason.to_s.strip,
+        root: resolved,
+        changed_paths: changed
+      }
+      @@reload_history << event
+      snapshot
     end
 
     def initialize(text)

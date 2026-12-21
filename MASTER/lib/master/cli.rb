@@ -33,8 +33,10 @@ module Master
         read PATH print one tracked UTF-8 file locally; no model, no changes
         lint scan explicitly named files, including external build outputs
         prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
-        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF
+        pair issue|list|revoke|audit [DEVICE] device pairing admin surface for the attended relay
+        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF, reload PATH --reason REASON
         help operator releases, certificates, models and host tools
+        doctor report host, Ruby, TLS, capability and constitution state; no model, no changes
         status show constitution, model, voice and detector state
         voice render PATH [cli|web] render the original Lysbue WAV off-host
         voice speech PATH [en|nb] render spoken stdin through the historical house DSP
@@ -51,7 +53,7 @@ module Master
         photo-review PNG PNG ... compare explicitly selected local photographs
         capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
         council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
-        probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
+        probe URL SELECTOR ... [--width N] [--theme dark|light] [--proof] measure elements and the rules that style them, locally
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
         ext-tracked ROOT [PATH ...] tracked text files in an authorised external git root, read-only
         ext-read ROOT PATH read one tracked file from an authorised external git root, read-only
@@ -178,7 +180,8 @@ module Master
     DIRECT_COMMANDS = {
       "prompt" => :show_prompt, "law" => :law, "agent-contracts" => :agent_contracts,
       "sandbox" => :sandbox, "photo-review" => :photo_review, "council" => :council_report,
-      "completion" => :completion
+      "completion" => :completion, "doctor" => :doctor, "commands" => :commands,
+      "pair" => :pair
     }.freeze
     OFFLINE_COMMANDS = ((FINISHED_COMMANDS.keys - %w[fix resume]) + DIRECT_COMMANDS.keys + %w[help -h --help]).freeze
 
@@ -199,6 +202,54 @@ module Master
       "stop" => "/stop (local speech; active turn has a stop control)"
     }.freeze
     BROWSER_RUNTIME_COMMANDS = (SESSION_COMMANDS.select { |_, boundary| boundary == :shared }.keys + %w[check prompt law]).freeze
+
+    # Single command vocabulary for CLI, voice and browser surfaces. Every
+    # command appears once, with its argument pattern and one-line description.
+    COMMAND_REGISTRY = {
+      "fix" => ["[TREE|PATH|all] [--free|--list|--dry-run]", "exhaustive repair until plateau"],
+      "resume" => ["[--free]", "resume the unfinished repair"],
+      "check" => ["", "run the detectors only; no model, no changes"],
+      "plan" => ["[TREE|PATH]", "propose extraction plans for long-method findings"],
+      "refinements" => ["[TREE|PATH] [--json]", "list refinement leads with source, proposed change, acceptance and evidence"],
+      "read" => ["PATH", "print one tracked UTF-8 file locally"],
+      "lint" => ["", "scan explicitly named files, including external build outputs"],
+      "doctor" => ["", "report host, Ruby, TLS, capability and constitution state"],
+      "pair" => ["issue|list|revoke|audit [DEVICE]", "device pairing admin surface for the attended relay"],
+      "prompt" => ["[--full | --spoken [SECTION]]", "print constitution"],
+      "law" => ["[ID ...] | --search TERM | --related ID | --audit | --digest | --sources | --evidence [ID ...] | --diff REF | reload PATH --reason REASON", "list or print constitution laws"],
+      "agent-contracts" => ["", "verify generated agent instructions against the constitution"],
+      "sandbox" => ["[--images] [--json]", "inspect host sandbox state"],
+      "photo-review" => ["PNG PNG ...", "compare explicitly selected local photographs"],
+      "council" => ["[all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak]", "inspect recorded reviews"],
+      "completion" => ["zsh", "print native shell completion"],
+      "capture" => ["RAILS/APP [--limit N]", "crawl and photograph an app for the screen council"],
+      "council-tally" => ["FILE", "apply the council rule to three members' ballots"],
+      "probe" => ["URL SELECTOR ... [--width N] [--theme dark|light] [--proof]", "measure elements and the rules that style them"],
+      "grep" => ["REGEX [PATH ...]", "search tracked text files in Ruby"],
+      "affected" => ["", "test commands the working change most likely touches"],
+      "ext-tracked" => ["ROOT [PATH ...]", "tracked text files in an authorised external git root"],
+      "ext-read" => ["ROOT PATH", "read one tracked file from an authorised external git root"],
+      "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root"],
+      "ext-changed" => ["ROOT", "changed files in an authorised external git root"],
+      "receipts" => ["", "redacted run-specific receipt of the event ledger"],
+      "council-admit" => ["RECEIPT_ID [CANDIDATE_ID ...]", "check candidate-level consensus for council admission"],
+      "event-replay" => ["[RECEIPT_ID]", "replay ledger events in canonical order"],
+      "capability-graph" => ["", "capability ownership and least-privilege graph"],
+      "voice-browser" => ["CHARACTER", "show a browser voice character preset"],
+      "voice-preset" => ["TEMPERATURE", "show a default voice temperature preset"],
+      "voice-tone" => ["[TONE]", "show the voice tone filter chain"],
+      "research" => ["SOURCE PUBLIC WORDS", "discover public metadata"],
+      "browse" => ["URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]", "observe public pages"],
+      "browsers" => ["", "list discovered browsers"],
+      "mobile" => ["[--install-widget | --remove-widget]", "inspect or configure the Android foreground shortcut"],
+      "snapshot" => ["OUTPUT.tgz [TREE]", "verify and export committed source off-host"],
+      "dilla" => ["", "render a short local beat"],
+      "todo" => ["[--ready|--audit|--json|--gate NAME]", "list TODO rows by the environment each waits for"],
+      "status" => ["", "show constitution, model, voice and detector state"],
+      "help" => ["", "operator releases, certificates, models and host tools"],
+      "voice" => ["render PATH [cli|web]", "render spoken audio"],
+      "web" => ["", "start the authenticated local browser face"]
+    }.freeze
 
     def dispatch(argv)
       command, *paths = argv
@@ -238,11 +289,145 @@ module Master
       show("#compdef master\n_arguments '1:command:(#{NATIVE_COMPLETIONS.join(' ')})' '*:argument:_files'\n")
     end
 
+    # Unified command registry: every command appears once, with its argument
+    # pattern and one-line description. Consumable by CLI, voice and browser
+    # surfaces from a single source of truth.
+    def commands(args)
+      if args.include?("--json")
+        @io.puts JSON.pretty_generate(COMMAND_REGISTRY)
+      else
+        COMMAND_REGISTRY.each do |name, (argspec, desc)|
+          @io.puts "#{name.ljust(18)} #{argspec.ljust(45)} # #{desc}"
+        end
+      end
+      0
+    end
+
     def resume(paths) = fix(paths, resume_only: true)
 
     def council_report(args)
       require_relative "council_report"
       CouncilReport.new(base: state_dir, root: @root, session: @ledger, env: @env, io: @io).run(args)
+    end
+
+    # master doctor — report host, Ruby, TLS, capability and constitution
+    # state. Read-only diagnostics for installation and host readiness; no
+    # model, no changes, never runs on production.
+    def doctor(args)
+      if ProductionHost.detected?(env: @env)
+        @io.puts("doctor: REFUSED prohibited on production")
+        return 3
+      end
+      return 2 unless args.empty?
+
+      report = doctor_report
+      @io.puts JSON.pretty_generate(report)
+      report[:status] == "PASS" ? 0 : 2
+    rescue ArgumentError, LoadError, NameError => e
+      @io.puts "doctor: INCONCLUSIVE #{e.message}"
+      2
+    end
+
+    def doctor_report
+      require "socket"
+      require_relative "sandbox"
+      require_relative "constitution"
+
+      report = Sandbox.inspect_host(images: false)
+      report[:hostname] = Socket.gethostname
+      report[:capabilities] = { "zsh" => report[:zsh] == "available", "ksh" => Sandbox.executable?("ksh") }
+
+      begin
+        image = Sandbox.image_probe
+        report[:capabilities][:vips] = image.start_with?("libvips ") ? image : "unavailable"
+      rescue LoadError, NameError => e
+        report[:capabilities][:vips] = "unavailable: #{e.class}"
+      end
+
+      constitution = Constitution.load
+      report[:constitution] = {
+        version: constitution.version,
+        digest: constitution.digest[0, 12],
+        source_blob: constitution.source_blob[0, 12],
+        laws: constitution.law_ids.size,
+        elaborations: constitution.data.fetch("elaborations", {}).size
+      }
+      report
+    end
+
+    # master pair issue|list|revoke|audit DEVICE — device pairing admin
+    # surface. Issues, lists, revokes and audits device pairings for the
+    # attended relay. Local state only; never runs on production; no tokens,
+    # just a lifecycle audit of paired devices.
+    def pair(args)
+      return 3 if ProductionHost.detected?(env: @env) && (@io.puts("pair: REFUSED prohibited on production"); true)
+      return 2 unless args.any?
+
+      case args.first
+      when "issue" then pair_issue(args[1])
+      when "list"  then pair_list
+      when "revoke" then pair_revoke(args[1])
+      when "audit" then pair_audit
+      else
+        @io.puts "pair: usage: pair issue|list|revoke|audit [DEVICE]"
+        2
+      end
+    rescue ArgumentError, SystemCallError => e
+      @io.puts "pair: INCONCLUSIVE #{e.message}"
+      2
+    end
+
+    def pair_issue(device)
+      return 2 unless device && !device.empty?
+      path = pairings_path
+      return 2 unless path
+
+      pairings = load_pairings(path)
+      return 2 if pairings.key?(device)
+
+      pairings[device] = { "issued_at" => Time.now.utc.iso8601, "status" => "active" }
+      save_pairings(path, pairings)
+      @io.puts "pair: issued #{device}"
+      0
+    end
+
+    def pair_list
+      path = pairings_path
+      return 2 unless path
+
+      pairings = load_pairings(path)
+      if pairings.empty?
+        @io.puts "pair: no paired devices"
+      else
+        pairings.each { |device, info| @io.puts "pair: #{device} #{info.fetch("status")} issued #{info.fetch("issued_at")}" }
+      end
+      0
+    end
+
+    def pair_revoke(device)
+      return 2 unless device && !device.empty?
+      path = pairings_path
+      return 2 unless path
+
+      pairings = load_pairings(path)
+      return 2 unless pairings.key?(device)
+
+      pairings.delete(device)
+      save_pairings(path, pairings)
+      @io.puts "pair: revoked #{device}"
+      0
+    end
+
+    def pair_audit
+      path = pairings_path
+      return 2 unless path
+
+      pairings = load_pairings(path)
+      @io.puts "pair: #{pairings.size} device(s) in lifecycle"
+      pairings.each do |device, info|
+        @io.puts "pair: #{device}: #{info.fetch("status")} since #{info.fetch("issued_at")}"
+      end
+      0
     end
 
     def mobile(args)
@@ -1476,6 +1661,27 @@ module Master
 
       base = @env["XDG_STATE_HOME"] || File.join(Dir.home, ".local", "state")
       File.join(base, "master", "#{File.basename(@root)}-#{Digest::SHA256.hexdigest(@root)[0, 8]}")
+    end
+
+    # Pairing state lives per checkout under the XDG state directory.
+    # A pairing is a lifecycle record: issued_at and status. No secrets.
+    def pairings_path
+      dir = File.join(state_dir, "pairings")
+      FileUtils.mkdir_p(dir, mode: 0o700)
+      File.join(dir, "pairings.json")
+    end
+
+    def load_pairings(path)
+      return {} unless File.file?(path)
+      JSON.parse(File.read(path, encoding: "UTF-8"))
+    rescue JSON::ParserError
+      {}
+    end
+
+    def save_pairings(path, pairings)
+      dir = File.dirname(path)
+      FileUtils.mkdir_p(dir, mode: 0o700)
+      File.write(path, JSON.generate(pairings), mode: "w")
     end
   end
 end

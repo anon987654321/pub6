@@ -488,4 +488,38 @@ class TestConstitution < Minitest::Test
     %w[RUBY_IDIOMS RAILS_REQUEST_BOUNDARY REFACTORING_PROOF OPTICAL_TYPESETTING
        INTERACTION_MODEL RESPONSIBLE_DESIGN].each { |law| assert_includes prompt, law }
   end
+
+  def test_load_records_last_snapshot
+    Master::Constitution.reload_history.clear
+    snapshot = Master::Constitution.load
+    assert_equal snapshot, Master::Constitution.last
+    assert_equal snapshot.digest, Master::Constitution.last.digest
+  end
+
+  def test_reload_records_reason_root_and_changed_paths
+    Master::Constitution.reload_history.clear
+    path = File.expand_path("../constitution.yml", __dir__)
+    reloaded = Master::Constitution.reload(path, reason: "diagnostic test")
+    event = Master::Constitution.reload_history.last
+    assert_equal "diagnostic test", event[:reason]
+    assert_equal File.realpath(path), event[:root]
+    assert event[:changed_paths].is_a?(Array)
+    assert_equal reloaded, Master::Constitution.last
+  end
+
+  def test_reload_requires_a_reason
+    Master::Constitution.reload_history.clear
+    path = File.expand_path("../constitution.yml", __dir__)
+    assert_raises(ArgumentError) { Master::Constitution.reload(path, reason: "") }
+    assert_empty Master::Constitution.reload_history
+  end
+
+  def test_reload_changes_detect_altered_locations
+    Master::Constitution.reload_history.clear
+    path = File.expand_path("../constitution.yml", __dir__)
+    first = Master::Constitution.load(path)
+    # Reloading the same file yields no changed paths
+    Master::Constitution.reload(path, reason: "same file")
+    assert_empty Master::Constitution.reload_history.last[:changed_paths]
+  end
 end

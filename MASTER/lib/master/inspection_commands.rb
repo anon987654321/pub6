@@ -2,7 +2,6 @@
 
 require "json"
 require "open3"
-require "shellwords"
 require_relative "repair_plan"
 require_relative "refinements"
 
@@ -219,28 +218,14 @@ module Master
       Result.new(status: "REFUSED", reason: error.message, reply: "")
     end
 
-    # master affected [--base REF] [--json]: tests selected by working or committed changes.
-    def affected(args)
+    # master affected: the test commands a working change most likely touches.
+    def affected(_args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      args = args.dup
-      json = !args.reject! { |arg| arg == "--json" }.nil?
-      unless args.empty? || (args.size == 2 && args.first == "--base" && !args.last.start_with?("-"))
-        return Result.new(status: "REFUSED", reason: "usage: master affected [--base REF] [--json]", reply: "")
-      end
-
       require_relative "repo_tools"
-      changes = args.empty? ? RepoTools.changed(@root) : RepoTools.changed(@root, base: args.last)
-      commands = RepoTools.affected(@root, changes)
-      if json
-        suites = commands.map { |dir, command| { root: dir, command: } }
-        @io.puts(JSON.generate(schema: 1, base: args.last, changes: changes.sort, suites:, proof: false))
-      else
-        commands.each do |dir, command|
-          Log.out("affected", "#{Shellwords.join(['cd', dir])} && #{Shellwords.join(command)}", io: @io)
-        end
-        Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
-      end
+      commands = RepoTools.affected(@root)
+      commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
+      Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
       Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")
     rescue ArgumentError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
@@ -317,11 +302,16 @@ module Master
       args = args.dup
       width = args.index("--width") ? Integer(args.slice!(args.index("--width"), 2).last) : 390
       theme = args.index("--theme") ? args.slice!(args.index("--theme"), 2).last : "dark"
+      proof = args.delete("--proof")
       url, *selectors = args
       found = Probe.new(root: @root, url:, selectors:, width:, theme:).run
       found.each do |selector, elements|
         Log.out("probe", "#{selector}: #{elements.size} matched at #{width} #{theme}", io: @io)
         elements.each_with_index { |element, index| report_probe(selector, index, element) }
+      end
+      if proof
+        timing = found.values.flat_map(&:itself).map { |el| el["timing"] }.compact
+        @io.puts JSON.generate(proof: { url:, width:, theme:, elements: found.values.sum(&:size), timing: })
       end
       Result.new(status: "PASS", reply: "", reason: "#{found.values.sum(&:size)} elements measured")
     rescue ArgumentError, KeyError, IndexError, TypeError, LoadError => e
@@ -401,6 +391,7 @@ module Master
 
     def law(args)
       return law_diff(args.drop(1)) if args.first == "--diff"
+      return law_reload(args.drop(1)) if args.first == "--reload" || args.first == "reload"
 
       constitution = Constitution.load
       if args.empty?
@@ -458,39 +449,29 @@ module Master
       raise ArgumentError, "invalid constitution: #{error.message}"
     end
 
-    # master dmesg — every receipt as one plain event line from the existing
-    # journal. --follow tails appends; --failed, --mission, --json and --last
-    # bound the view. Nothing here writes a second log.
-    def dmesg(args)
-      return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+    # master law reload PATH --reason REASON — reload the constitution from a
+    # path and record why, where and what changed. Read-only diagnosis; no
+    # change to the working tree.
+    def law_reload(args)
+      raise ArgumentError, "usage: law reload PATH --reason REASON" unless args.size >= 2
 
-      require_relative "dmesg"
-      report = Dmesg.new(base: state_dir, io: @io, input: @input, env: @env).run(args)
-      warnings = report.fetch(:warnings)
-      if warnings.any?
-        Result.new(status: "INCONCLUSIVE",
-                   reason: "#{report.fetch(:count)} events; #{warnings.join('; ')}", reply: "")
-      else
-        Result.new(status: "PASS", reason: "#{report.fetch(:count)} events", reply: "")
-      end
-    rescue Dmesg::Error => e
-      Result.new(status: "REFUSED", reason: e.message, reply: "")
+      path = args.first
+      reason_idx = args.index("--reason")
+      raise ArgumentError, "usage: law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
+      reason = args[reason_idx + 1]
+
+      snapshot = Constitution.reload(path, reason: reason)
+      event = Constitution.reload_history.last
+      @io.puts "law0: reload recorded at #{event.fetch(:at)}"
+      @io.puts "law0: reason: #{event.fetch(:reason)}"
+      @io.puts "law0: root: #{event.fetch(:root)}"
+      @io.puts "law0: changed_paths: #{event.fetch(:changed_paths).size}"
+      event.fetch(:changed_paths).each { |row| @io.puts "law0:   #{row.fetch(:state)}: #{row.fetch(:location)}" }
+      @io.puts "law0: constitution digest #{snapshot.digest[0, 12]} source_blob #{snapshot.source_blob[0, 12]}"
+      0
     rescue ArgumentError => e
-      Result.new(status: "REFUSED", reason: e.message, reply: "")
-    end
-
-    # master render --toolkit — one deterministic line for the whole visual
-    # surface. The tokens are the manifest; no screenshot or second report.
-    def render(args)
-      unless args == [ "--toolkit" ]
-        return Result.new(status: "REFUSED", reason: "usage: master render --toolkit", reply: "")
-      end
-
-      require_relative "render"
-      Log.out("render", Render.toolkit, io: @io)
-      Result.new(status: "PASS", reason: "toolkit manifest", reply: "")
-    rescue ArgumentError, Psych::Exception => e
-      Result.new(status: "REFUSED", reason: "invalid design tokens: #{e.message}", reply: "")
+      Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
+      2
     end
 
     # master receipts — redacted run-specific receipt of the event ledger;

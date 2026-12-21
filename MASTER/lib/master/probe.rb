@@ -16,12 +16,15 @@ module Master
     MEASURE_JS = <<~JS
       ((selector) => {
         #{RailsCapture::COLOR_JS}
+        const t = performance.timing;
         return [...document.querySelectorAll(selector)].slice(0, 3).map((el) => {
           const r = el.getBoundingClientRect(), s = getComputedStyle(el);
           return { text: (el.innerText || "").trim().replace(/\\s+/g, " ").slice(0, 60),
             box: [r.left, r.top, r.width, r.height].map(Math.round),
             ground: __rgb(__ground(el)), contrast: __contrast(el),
-            computed: Object.fromEntries(#{PROPERTIES.to_json}.map((p) => [p, s.getPropertyValue(p)])) };
+            timing: { navigation_start: t.navigationStart, dom_complete: t.domComplete,
+                      load_event: t.loadEventEnd, dom_content: t.domContentLoadedEventEnd },
+            computed: Object.fromEntries(#{PROPERTIES.to_json}.map((p) => [p, s.getPropertyValue(p)]) } };
         });
       })
     JS
