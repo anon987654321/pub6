@@ -16,12 +16,13 @@ require_relative "convergence"
 require_relative "refinements"
 require_relative "task_outcome"
 require_relative "council_report"
+require_relative "kernel"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
     Paused = Class.new(StandardError)
-    ScopeError = Class.new(ArgumentError)
+    ScopeError = Kernel::ScopeError
     TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
     # What a run would do, computed without a model, a write or a lease.
     Plan = Struct.new(:scopes, :endpoint, :free_only, :push, :resume, keyword_init: true)
@@ -228,82 +229,14 @@ module Master
       review may close only with the existing verification, perception and council gates.
     TEXT
 
-    # One model route serves the whole invocation. A relay owns its request
-    # numbering, so a later tree reuses the admitted transport, never a fresh one.
-    class Route
-      def initialize(env, provider, explicit)
-        @env, @provider, @explicit = env, provider, explicit
-      end
-
-      def to_h = { env: @env, provider: @provider, explicit_lead: @explicit }
-
-      def endpoint_label
-        label = @provider.respond_to?(:label) ? @provider.label.to_s : ""
-        return label unless label.empty?
-
-        spec = @env["MASTER_MODEL"].to_s.strip
-        spec.empty? ? nil : spec
-      end
-
-      def free_only?(paths)
-        paths.include?("--free") || Provider.free_policy?(@env) ||
-          (@provider.is_a?(Provider) && Provider.free_gateway_spec?(@provider.label)) ||
-          (!@explicit && !@provider && @env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
-           @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
-      end
-
-      def prepare(journal, io)
-        admit_free(io) if journal.state["free_only"] && !@free
-        return if !@explicit || @provider
-
-        journal.checkpoint("model preflight")
-        @provider = Provider.from_env(@env)
-      end
-
-      private
-
-      # Keep the same authorized host relay across chat, fix and resume.
-      # A replacement transport cannot claim an already used directory.
-      def admit_free(io)
-        @env = Fix.free_repair_environment(@env, io)
-        @provider = nil unless @provider.is_a?(Provider) && @provider.attended_repair?(@env)
-        @explicit = !@env["MASTER_MODEL"].to_s.strip.empty?
-        @free = true
-      end
-    end
-    private_constant :Route
-
     # Trusted interfaces enter the same repair kernel. The mission owns the
     # lease, provider admission and evidence; no terminal instance is needed.
     # The default approval covers the trusted caller; the CLI passes its own prompt.
+    # Execution is owned by Kernel; Fix is the CLI-facing entry point.
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { true }, resume_only: false)
-      return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
-
-      if env["MASTER_REPAIR_BATCH"] == "1"
-        return Verdict.result("REFUSED", "batch repair cannot safely persist provider configuration; unset MASTER_REPAIR_BATCH to use the normal resumable sequence")
-      end
-
-      env = env.to_h
-      env["MASTER_YES"] ||= "1"
-      env["MASTER_TTS"] ||= "0"
-
-      route = Route.new(env, provider, explicit_lead)
-      free_only = route.free_only?(paths)
-      paths = paths.reject { |path| path == "--free" }
-      return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
-
-      groups = resume_only ? [[]] : mission_scopes(root, paths)
-      journal = RepairJournal.new(root: root, base: state_dir)
-      execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
-    rescue RepairPublication::Error => error
-      Verdict.result("INCONCLUSIVE", "publication stopped: #{error.message}")
-    rescue ScopeError => error
-      Verdict.result("REFUSED", error.message)
-    rescue Interrupt
-      Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
-    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
-      Verdict.result("INCONCLUSIVE", error.message)
+      Kernel.run(paths, root: root, state_dir: state_dir, env: env, provider: provider,
+                 explicit_lead: explicit_lead, io: io, confirm: confirm, resume_only: resume_only)
     end
 
     # The preview behind `fix --dry-run`: the scopes a run would take, the
@@ -352,7 +285,6 @@ module Master
       end
       sequence_result(journal, results, integration)
     end
-    private_class_method :execute_sequence
 
     # One mission in a sequence: prepare its route, execute it, log it, record
     # the integration review when the sequence closes, and publish a PASS.
@@ -610,20 +542,17 @@ module Master
 
     # High-risk scopes touch the constitution, core libraries or the
     # checkout's own tooling. Those repairs need candidate-level council
-    # consensus before a model writes any file.
+    # consensus before a model writes any file. Admission is owned by Kernel.
     def self.high_risk_scope?(paths)
-      return false unless paths
-
-      Array(paths).any? do |path|
-        CORE_PATHS.any? { |core| path == core || path.start_with?("#{core}/") || File.fnmatch?(core, path) }
-      end
+      Kernel.high_risk_scope?(paths)
     end
 
     # Candidate-level council consensus for the most recent recorded council
     # receipt. Two affirmative votes and no veto per candidate; abstention is
-    # not consent. Returns false when no reviewable receipt exists.
+    # not consent. Returns false when no reviewable receipt exists. Judgment
+    # is owned by Kernel.
     def self.council_consensus_ok?(ledger, io:)
-      Master::CouncilReport.council_consensus_ok?(ledger, io: io)
+      Kernel.council_consensus_ok?(ledger, io: io)
     end
 
     def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)

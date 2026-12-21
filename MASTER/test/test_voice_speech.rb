@@ -117,7 +117,7 @@ class TestVoiceSpeech < Minitest::Test
     happy = "We shipped it! The tests pass. Want to hear more?"
     lines = shaping.performance(happy, "en")
     assert_equal lines, shaping.performance(happy, "en")
-    assert_includes cues[:laugh], lines[lines.index { |line| line.text == "We shipped it!" } + 1].text
+    refute(lines.any? { |line| cues[:laugh].include?(line.text) }, "laughter is switched off")
     assert_operator lines.find { |line| line.text == "Want to hear more?" }.pitch, :>, 0
     contrast = shaping.performance("Good news. But not yet.", "en").map(&:text)
     assert_includes cues[:sigh], contrast[contrast.index("But not yet.") - 1]

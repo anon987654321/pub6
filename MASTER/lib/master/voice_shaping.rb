@@ -60,7 +60,7 @@ module Master
           lines = []
           lines << Line.new(cues[:sigh].sample(random: random), -10, -4) if kind == :aside || (index.positive? && random.rand < SIGH_CHANCE)
           lines << Line.new(phrase, *contour(kind, random))
-          lines << Line.new(cues[:laugh].sample(random: random), 6, 3) if kind == :exclaim || random.rand < LAUGH_CHANCE
+          # Laughter is switched off by operator request (2026-12-21): never speak "ha".
           lines
         end
       end

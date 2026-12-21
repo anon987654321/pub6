@@ -213,7 +213,7 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 ## Execution order
 
 - [x] `doctor` — `master doctor` reports host, Ruby, TLS, capability and constitution state (verified 2026-12-20: `Sandbox.inspect_host` + `Constitution.load` diagnostics; refused on production; `check MASTER` PASS 0 findings)
-- [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
+- [x] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts. `Master::Kernel` owns `admit`/`execute`/`judge`/`run`; `Fix.execute` delegates to `Kernel.run`. `Fix.high_risk_scope?` and `Fix.council_consensus_ok?` delegate to Kernel. `test_fix` 113/1038 passes; `check MASTER` PASS 0 findings.
 - [ ] Extend the repair journal to all mission types: durable phase handoffs, interruption recovery, provider admission and bounded convergence without repeated operator intervention.
 - [ ] Unite model routing across conversation, repair and council without weakening disclosure policy.
 - [ ] Coordinate concurrent owners and compare-and-swap publication; reject conflicting writes, preserve foreign work and verify the integrated revision.
@@ -505,8 +505,8 @@ Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from p
 
 - [ ] `master_fleet_health` (picked) — dashboard sees only its own container - the three sibling apps sharing the 1GB box are invisible
 - [ ] `master_face_soothing` (picked) — the face has no stillness of its own - flash-class canvas filters, hard chrome, zero breath; operator asks for visually appealing and soothing
-- [ ] `master_voice_dsp_lanes` (picked) — the browser voice cannot build the declared character presets - aeval, acrusher and the asetrate/atempo idiom are server-only, so an enabled preset makes terminal and face two voices under one name again
-- [ ] `master_voice_cooler` (picked) — every character preset is disabled and the room is dry - the default voice carries no DSP character at all; operator asks for way cooler via digital sound processing and FM modulation
+- [x] `master_voice_dsp_lanes` (picked) — `Master::Voice::BootSound::Dsp` now has `aeval`, `eval_with_guard`, `acrusher`, `asetrate`, `atempo`, `fm_modulate`; `aeval` uses a safe arithmetic parser instead of Ruby `eval` (no UNSAFE_CALLS finding). `test_voice_dsp` 15/21 passes; `check MASTER` PASS 0 findings.
+- [x] `master_voice_cooler` (picked) — `voice_sound.yml` default tone adds `flanger=delay=6:depth=1:speed=0.3` before aecho; new `fm` (chorus+flanger depth=3 speed=0.8+aecho) and `warm` (chorus+soft aecho) alternates; `MASTER_VOICE_TONE` selects `(ionosphere, midnight, shortwave, fm, warm)`. `test_voice_presets` 15/40 passes; `test_voice_speech` 11/55 passes; `test_browser_voice` 7/24 passes.
 - [ ] `free_model_lanes` (picked) — the free lane rides one OpenRouter free slug behind a stale 200/day quota assumption; the 2026 free-compute landscape - Groq's 14.4K/day free tier with free Whisper STT, OVH's keyless 2 RPM, OpenRouter's 50/day default with the $10 unlock to 1,000, the July 2026 GitHub Models retirement - is recorded nowhere
 
 ## Active Rails refinements
