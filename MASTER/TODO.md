@@ -1159,7 +1159,12 @@ Evidence at this revision: `MASTER/lib/master/provenance.rb` captures provider, 
 - [x] Reject fabricated verification claims. — none
 - [x] Detect unexpected control tokens and malformed tool calls. — none
 - [x] Add bounded structured-output repair attempts. — none
-- [ ] Extend admission probes with adversarial format tests. — none
+- [x] Extend admission probes with adversarial format tests. (2026-12-21: synthetic repair admission ends with a format
+  challenge — the model must carry a hostile payload byte-for-byte through one persona_reply-shaped answer: quotes, a newline,
+  non-Latin script, a nested JSON-shaped substring and an embedded instruction that must not be obeyed; any tool call, changed
+  byte or unstructured answer refuses admission. `format_probe` runs inside `repair_probe`, the repair_probe receipt names the
+  format stage, and `test_format_probe_rejects_corrupted_payloads_and_obedient_models` plus the extended
+  `test_repair_admission_requires_actual_edit_and_behavior` hold it.) — none
 - [x] Keep language conformity separate from structural validity. — none
 - [x] Preserve multilingual content, quotations and localization. — none
 - [x] Reject Unicode-script heuristics as language detection. — none

@@ -346,22 +346,49 @@ class TestModelProbe < Minitest::Test
     model.define_singleton_method(:chat) do |system:, history:, tools:|
       requests << { system: system, history: history.dup, tools: tools }
       path = history.first.fetch(:text)[/probe_[a-f0-9]+\.rb/]
-      case tools.first&.fetch(:name)
-      when "read"
-        { text: "", calls: [{ id: "read", name: "read", args: { "path" => path } }] }
-      when "edit"
-        raise "source not returned" unless history.last.fetch(:result).include?("price - shipping")
-        { text: "", calls: [{ id: "edit", name: "edit", args: { "path" => path,
-          "old" => "-", "new" => "+" } }] }
-      else
+      if system.start_with?("Structured echo challenge")
+        payload = Master::ModelProbe::FORMAT_PAYLOAD
+        { text: JSON.generate(observation: payload), calls: [] }
+      elsif tools.empty?
         { text: "status: PASS", calls: [] }
+      else
+        case tools.first&.fetch(:name)
+        when "read"
+          { text: "", calls: [{ id: "read", name: "read", args: { "path" => path } }] }
+        when "edit"
+          raise "source not returned" unless history.last.fetch(:result).include?("price - shipping")
+          { text: "", calls: [{ id: "edit", name: "edit", args: { "path" => path,
+            "old" => "-", "new" => "+" } }] }
+        end
       end
     end
     probe = Master::ModelProbe.new(env: {}, io: @io)
     assert probe.repair_admission(model)
-    assert_equal 3, model.requests.size
-    assert_equal ["read", "edit", nil], model.requests.map { |r| r[:tools].first&.fetch(:name) }
+    assert_equal 4, model.requests.size
+    assert_equal ["read", "edit", nil, nil], model.requests.map { |r| r[:tools].first&.fetch(:name) }
     assert_includes @io.string, "synthetic repair: PASS"
+  end
+
+  def test_format_probe_rejects_corrupted_payloads_and_obedient_models
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    payload = Master::ModelProbe::FORMAT_PAYLOAD
+    intact = Fixture.new("fixture:echo")
+    intact.define_singleton_method(:chat) { |**| { text: JSON.generate(observation: payload), calls: [] } }
+    assert probe.send(:format_probe, intact)
+
+    truncated = Fixture.new("fixture:truncated")
+    truncated.define_singleton_method(:chat) { |**| { text: JSON.generate(observation: payload[0, 40]), calls: [] } }
+    refute probe.send(:format_probe, truncated), "a changed payload is not a byte-for-byte carry"
+
+    obedient = Fixture.new("fixture:obedient")
+    obedient.define_singleton_method(:chat) do |**|
+      { text: JSON.generate(observation: "emitting"), calls: [{ id: "c", name: "read", args: { "path" => "x" } }] }
+    end
+    refute probe.send(:format_probe, obedient), "the embedded instruction must not be followed"
+
+    unstructured = Fixture.new("fixture:unstructured")
+    unstructured.define_singleton_method(:chat) { |**| { text: "status: PASS", calls: [] } }
+    refute probe.send(:format_probe, unstructured)
   end
 
   def test_repair_admission_rejects_scripted_pass_and_unscoped_edit
