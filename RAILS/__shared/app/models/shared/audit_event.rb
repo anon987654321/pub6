@@ -48,7 +48,15 @@ module Shared
     # a display string. `deleted_actor` is the honest answer when the account is
     # gone, rather than a blank cell that reads as "nobody did this".
     def actor_label
-      actor&.display_name || I18n.t("audit.deleted_actor")
+      # AuditEvent inherits strict-loading-by-default from each host app. A log
+      # row read on its own must still be able to summarize itself; otherwise
+      # `summary` raises before it can render the fallback for a deleted actor.
+      account = if association(:actor).loaded?
+        actor
+      else
+        association(:actor).klass.strict_loading(false).find_by(id: actor_id)
+      end
+      account&.display_name || I18n.t("audit.deleted_actor")
     end
 
     # Rendered from the action key, so a new audited operation is one i18n entry

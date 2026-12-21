@@ -2112,6 +2112,13 @@ nb:
   # en ny revidert operasjon er én linje her og ingen case-setning i en view.
   audit:
     deleted_actor: Slettet konto
+    user:
+      block:
+        created: "%{actor} blokkerte en konto"
+        lifted: "%{actor} opphevet en kontoblokkering"
+    moderation:
+      report:
+        created: "%{actor} sendte inn en rapport"
     community:
       ban:
         created: "%{actor} utestengte %{subject}"

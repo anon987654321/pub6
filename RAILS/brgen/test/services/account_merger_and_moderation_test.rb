@@ -148,6 +148,7 @@ class AccountMergerAndModerationTest < ActiveSupport::TestCase
     assert_equal report.id, created.metadata["report_id"]
     assert_equal "spam", created.metadata["reason"]
     refute_includes created.metadata.to_json, "private context", "free-text report details stay in the restricted report"
+    assert_equal "#{@member.display_name} submitted a report", I18n.with_locale(:en) { created.summary }
     flag = ModerationFlag.find_by(flaggable: post)
     assert flag, "reporting must flag the content"
     assert_equal "open", flag.status

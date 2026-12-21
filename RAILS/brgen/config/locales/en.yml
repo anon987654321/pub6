@@ -2101,6 +2101,13 @@ en:
   # newly audited operation is one line here and no case statement in a view.
   audit:
     deleted_actor: Deleted account
+    user:
+      block:
+        created: "%{actor} blocked an account"
+        lifted: "%{actor} lifted an account block"
+    moderation:
+      report:
+        created: "%{actor} submitted a report"
     community:
       ban:
         created: "%{actor} banned %{subject}"

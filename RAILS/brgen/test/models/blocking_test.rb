@@ -49,6 +49,7 @@ class BlockingTest < ActiveSupport::TestCase
     assert_equal "User", created.target_type
     assert_equal @them.id, created.target_id
     assert_equal block.id, created.metadata["block_id"]
+    assert_equal "#{@me.display_name} blocked an account", I18n.with_locale(:en) { created.summary }
 
     assert_no_difference -> { Shared::AuditEvent.where(action: "user.block.created").count } do
       assert_equal block, @me.block!(@them), "pressing block twice is not a second action"
@@ -61,6 +62,7 @@ class BlockingTest < ActiveSupport::TestCase
     assert_equal @me.id, lifted.actor_id
     assert_equal @them.id, lifted.target_id
     assert_equal block.id, lifted.metadata["block_id"], "the evidence must name the destroyed block"
+    assert_equal "#{@me.display_name} opphevet en kontoblokkering", I18n.with_locale(:nb) { lifted.summary }
 
     assert_no_difference -> { Shared::AuditEvent.where(action: "user.block.lifted").count } do
       assert_nil @me.unblock!(@them), "lifting an absent block is not an action"
