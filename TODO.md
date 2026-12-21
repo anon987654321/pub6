@@ -2338,3 +2338,18 @@ Extend existing HG/DN/RG/HT/MC/NH owners; these are acceptance refinements, not 
 - [ ] AJ-08 — Spatial orchestration with centered sub, immediate breaks, independently filtered reverb returns, pre-delay, decay and restrained width; verify full-mix depth and mono fold-down by listening and measurements.
 - [ ] AJ-09 — Extend existing original jungle study to optional 256-bar 168 BPM arrangement (32/32/48/32/48/32/32 bars); verify thematic departure, return, contrasting sections and tail-safe full-length export.
 - [ ] AJ-10 — Run bounded adversarial musical review on actual matched-level full renders and stems; compare groove, melody, sampler character, depth and replay value; ablate contributions, preserve rejected alternatives and report independent listening limitations honestly.
+
+### STUDIO — atmospheric jungle: second critique, acceptance refinements
+
+Attach these cases to AJ-01–10 and existing musical owners; consolidate overlapping tasks before implementation.
+
+- [ ] AJ-11 — Track rhythmic motif ancestry through slice mutations; verify recognizable anchors and controlled variation across phrases.
+- [ ] AJ-12 — Distinguish structural transients from ghost accents; verify velocity hierarchy and preserve anchor timing during variation.
+- [ ] AJ-13 — Compare repitched chord samples with independently voiced synthesis; preserve intentional pitch-duration coupling, tuning and voice-leading alternatives.
+- [ ] AJ-14 — Coordinate evolving spectral occupancy between pads, bass and breaks; compare masking and matched-level full mixes rather than optimize isolated stems.
+- [ ] AJ-15 — Support original or rights-cleared environmental textures with provenance, loop continuity and restrained modulation; verify they serve the arrangement.
+- [ ] AJ-16 — Compare deliberate instrumental withdrawal and silence against dense arrangements; preserve phrase continuity and meaningful returns.
+- [ ] AJ-17 — Condition fills, anticipations and bass movement on upcoming structural transitions; verify causal phrase fixtures and seamless transport.
+- [ ] AJ-18 — Correlate timing, dynamics and articulation by phrase and instrument; compare against independent random jitter with deterministic seeds.
+- [ ] AJ-19 — Preserve motif and orchestration identity across generated interpretations while measuring diversity; avoid copying reference recordings.
+- [ ] AJ-20 — Require repeated matched-level listening comparisons with documented independent judgments, rejected alternatives and fatigue observations; do not substitute synthetic scores for listening evidence.
