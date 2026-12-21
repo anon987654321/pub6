@@ -2353,3 +2353,18 @@ Attach these cases to AJ-01–10 and existing musical owners; consolidate overla
 - [ ] AJ-18 — Correlate timing, dynamics and articulation by phrase and instrument; compare against independent random jitter with deterministic seeds.
 - [ ] AJ-19 — Preserve motif and orchestration identity across generated interpretations while measuring diversity; avoid copying reference recordings.
 - [ ] AJ-20 — Require repeated matched-level listening comparisons with documented independent judgments, rejected alternatives and fatigue observations; do not substitute synthetic scores for listening evidence.
+
+### STUDIO — atmospheric jungle: third critique, performance acceptance
+
+Consolidate with existing AJ/RG/HT/MC performance owners; no parallel sequencer.
+
+- [ ] AJ-21 — Quantize scene transitions to selected musical boundaries; test uninterrupted transport, tails and phase.
+- [ ] AJ-22 — Lock selected phrases and regenerate unlocked material; verify locked events remain identical and undo restores prior state.
+- [ ] AJ-23 — Morph sparse, rolling and fractured break grammars while retaining anchors; test intermediate states and deterministic transitions.
+- [ ] AJ-24 — Change harmonic tension independently of rhythm and tempo; verify common-tone continuity and unchanged locked percussion.
+- [ ] AJ-25 — Capture live parameter gestures and scene changes as replayable seeded arrangements; verify event order and export parity.
+- [ ] AJ-26 — Resample live textures into playable instruments with bounded memory, provenance and click-free loops; test cancellation and playback continuity.
+- [ ] AJ-27 — Add bounded dub feedback modulation through existing effects; verify stable gain, tail behavior and emergency mute.
+- [ ] AJ-28 — Preserve oscillator phase and envelope continuity where compatible during patch morphs; crossfade incompatible voices and test discontinuities.
+- [ ] AJ-29 — Transform genre and tempo while retaining selected motif identity; verify timing conversion and compare full renders.
+- [ ] AJ-30 — Consolidate performance gestures into existing macros and locks; verify keyboard/touch usability, reversible changes and actual listening comparisons.
