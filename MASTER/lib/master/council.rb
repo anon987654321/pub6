@@ -219,6 +219,25 @@ module Master
                    failure_class: error.class.name.split("::").last, reason: error.message.to_s[0, 200])
     end
 
+    # MASTER_COUNCIL_DEADLINE bounds one parallel council round; unset leaves
+    # the transport limits in charge.
+    def council_expires(now: Process.clock_gettime(Process::CLOCK_MONOTONIC))
+      seconds = ENV["MASTER_COUNCIL_DEADLINE"].to_s.strip
+      return nil unless seconds.match?(/\A\d+(?:\.\d+)?\z/)
+
+      now + Float(seconds)
+    end
+
+    # A seat that overruns its share is a named failure, not a stalled round.
+    def within_deadline(expires, &block)
+      return block.call unless expires
+
+      remaining = expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      raise RosterDeadline, "council seat deadline reached" unless remaining.positive?
+
+      Timeout.timeout(remaining, RosterDeadline, &block)
+    end
+
     # Journal writes must finish together with their in-memory receipt IDs.
     def timed_roster_reply(expires, *args, **options)
       remaining = expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)

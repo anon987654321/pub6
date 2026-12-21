@@ -81,6 +81,22 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_a_seat_deadline_is_opt_in_and_bounded
+    previous = ENV.delete("MASTER_COUNCIL_DEADLINE")
+    assert_nil Master::Council.council_expires
+
+    ENV["MASTER_COUNCIL_DEADLINE"] = "soon"
+    assert_nil Master::Council.council_expires
+
+    ENV["MASTER_COUNCIL_DEADLINE"] = "0.05"
+    expires = Master::Council.council_expires
+    assert_in_delta Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.05, expires, 0.02
+    assert_raises(Master::Council::RosterDeadline) { Master::Council.within_deadline(expires) { sleep 0.2 } }
+    assert_equal :answered, Master::Council.within_deadline(nil) { :answered }
+  ensure
+    ENV["MASTER_COUNCIL_DEADLINE"] = previous
+  end
+
   def test_one_model_on_many_personas_is_not_a_quorum
     ledger = Master::Ledger.new
     review = Master::Council.roster_review(task: "Review layout",
@@ -501,6 +517,37 @@ class TestCouncil < Minitest::Test
       chats = JSON.parse(receipt.output).fetch("chats")
       assert_equal specialists.keys.drop(1).sort, chats.keys.sort
       refute chats.key?(specialists.keys.first)
+    end
+  end
+
+  def test_one_model_in_every_role_cannot_close_a_consequential_repair
+    with_patch do |_, args|
+      single = reviewers("KEEP", "KEEP", "KEEP").values.first
+      specialists = Master::Agent::SPECIALISTS.to_h { |role| [role, single] }
+
+      assert_match(/three separately configured/, Master::Council.review_patch(**args, specialists: specialists))
+    end
+  end
+
+  def test_complete_council_failure_records_every_unobserved_ballot
+    with_patch do |_, args|
+      specialists = reviewers("KEEP", "KEEP", "KEEP")
+      specialists.each_value do |reviewer|
+        reviewer.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
+      end
+
+      gap = Master::Council.review_patch(**args, specialists: specialists)
+
+      assert_match(/council patch not accepted:/, gap)
+      receipt = args.fetch(:ledger).receipts.last
+      refute receipt.ok
+      evidence = JSON.parse(receipt.output)
+      votes = evidence.fetch("votes")
+      assert_equal specialists.keys.sort, votes.keys.sort
+      assert votes.values.all? { |vote| vote.fetch("decision") == "INCONCLUSIVE" }
+      assert votes.values.none? { |vote| vote.fetch("observed") }
+      assert votes.values.all? { |vote| vote.fetch("reason") == "model unavailable" }
+      refute evidence.key?("alternative_review")
     end
   end
 

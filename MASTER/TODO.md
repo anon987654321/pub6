@@ -1285,7 +1285,7 @@ council, and `stay_home` states why. Tests: `test_council` 30 runs, 4393 asserti
 falsifiable acceptance criteria as a validated field, and an observation/inference/recommendation
 typology.
 - [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
-- [ ] Test single-seat survival and complete council failure. — none
+- [x] Test single-seat survival and complete council failure. — (2026-12-21: three cases are pinned. One seat failing leaves the other ballots intact and unobserved (`test_unavailable_reviewer_preserves_other_votes_without_approval`). Every seat failing records an INCONCLUSIVE, unobserved ballot per role, no alternative review and no approval (`test_complete_council_failure_records_every_unobserved_ballot`). One model in all three roles cannot close a consequential repair (`test_one_model_in_every_role_cannot_close_a_consequential_repair`), and a roster that stops at a failed seat names it (`test_a_failed_seat_is_named_before_the_review_stops`).)
 - [ ] Record why the winning proposal was selected. — none
 
 ### 07 — Provider resilience
