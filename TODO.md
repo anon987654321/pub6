@@ -1833,3 +1833,221 @@ Design hypotheses only. Reconcile against AC/AF/AR and existing owners; attach t
 - [ ] AI-BIZ-49 — decision logs and changed assumptions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 - [ ] AI-BIZ-50 — business acceptance and realized outcomes: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 
+
+
+## Fifth cross-tree council — subtractive audit
+
+Design-level audit hypotheses, not deletion authorization. Consolidate with AC/AF/AR/AI and existing tasks. For each target inventory actual usage, dependencies and governing constraints; compare retention, consolidation and removal; preserve security, legal obligations, public contracts and verified capabilities. Require before/after evidence and recoverable changes; no production mutation. Close duplicates against existing acceptance cases.
+
+### MASTER — 50 subtractive reviews
+
+- [ ] AS-MASTER-01 — constitutional aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-02 — duplicated policy checks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-03 — obsolete instructions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-04 — unused agent contracts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-05 — redundant provider adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-06 — model aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-07 — fallback chains: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-08 — prompt boilerplate: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-09 — context duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-10 — cache layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-11 — tool wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-12 — shell wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-13 — configuration defaults: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-14 — environment aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-15 — duplicate validators: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-16 — receipt fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-17 — receipt writers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-18 — journal events: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-19 — checkpoint copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-20 — scheduler layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-21 — task aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-22 — backlog projections: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-23 — dependency metadata: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-24 — priority heuristics: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-25 — retry loops: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-26 — plateau thresholds: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-27 — fingerprint variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-28 — candidate generators: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-29 — reviewer overlap: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-30 — persona prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-31 — critique formatting: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-32 — verdict conversions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-33 — test harnesses: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-34 — fixture duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-35 — mock layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-36 — unused commands: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-37 — operator flags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-38 — logging verbosity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-39 — status dashboards: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-40 — stale documentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-41 — design token copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-42 — perception adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-43 — sandbox adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-44 — network probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-45 — publication wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-46 — rollback helpers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-47 — dead branches: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-48 — legacy compatibility: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-49 — unreachable code: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-50 — whole-system complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### RAILS — 50 subtractive reviews
+
+- [ ] AS-RAILS-01 — unused routes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-02 — duplicate controllers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-03 — model callbacks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-04 — service wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-05 — helper duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-06 — view partial fragmentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-07 — layout variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-08 — CSS specificity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-09 — unused tokens: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-10 — duplicate media queries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-11 — font variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-12 — icon libraries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-13 — unused animations: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-14 — navigation states: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-15 — redundant onboarding steps: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-16 — form fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-17 — guest prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-18 — OAuth screens: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-19 — feed controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-20 — ranking knobs: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-21 — voting interactions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-22 — comment chrome: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-23 — messaging chrome: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-24 — notification categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-25 — marketplace filters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-26 — affiliate widgets: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-27 — product card variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-28 — takeaway duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-29 — dating settings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-30 — map controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-31 — TV controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-32 — playlist controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-33 — radio controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-34 — camera steps: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-35 — wardrobe categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-36 — mannequin controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-37 — outfit settings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-38 — carousel libraries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-39 — image variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-40 — PWA prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-41 — cache namespaces: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-42 — job classes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-43 — channel subscriptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-44 — database indexes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-45 — unused columns: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-46 — JavaScript dependencies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-47 — asset payloads: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-48 — translation duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-49 — error page variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-50 — cross-vertical duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### OPENBSD — 50 subtractive reviews
+
+- [ ] AS-OPENBSD-01 — obsolete host aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-02 — release compatibility branches: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-03 — unused deployment flags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-04 — artifact copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-05 — staging directories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-06 — lock variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-07 — restart wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-08 — rollback scripts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-09 — PF rule duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-10 — unused PF tables: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-11 — zone templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-12 — obsolete zone records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-13 — duplicate DNS probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-14 — secondary configuration variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-15 — DNSSEC exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-16 — CAA duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-17 — ACME wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-18 — HTTPD server blocks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-19 — relayd tables: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-20 — TLS configuration copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-21 — header duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-22 — rc.d helpers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-23 — unused pledge promises: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-24 — unused unveil paths: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-25 — service accounts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-26 — permission exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-27 — SSH aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-28 — doas rules: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-29 — startup hooks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-30 — health probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-31 — worker processes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-32 — queue schedules: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-33 — temporary files: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-34 — log streams: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-35 — backup copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-36 — restore wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-37 — database configuration variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-38 — seed artifacts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-39 — clock probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-40 — resolver overrides: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-41 — IPv6 exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-42 — retired domain references: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-43 — mirror duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-44 — package dependencies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-45 — library copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-46 — receipt fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-47 — monitoring checks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-48 — operator documentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-49 — legacy scripts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-50 — deployment complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### BIZ — 50 subtractive reviews
+
+- [ ] AS-BIZ-01 — obsolete strategic goals: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-02 — duplicate plans: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-03 — unowned initiatives: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-04 — unused metrics: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-05 — forecast variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-06 — budget categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-07 — unprofitable channels: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-08 — inactive affiliate partners: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-09 — duplicate merchant records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-10 — unused campaign tags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-11 — redundant landing pages: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-12 — marketing claims: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-13 — brand variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-14 — onboarding copy: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-15 — editorial formats: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-16 — pricing tiers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-17 — unused research: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-18 — competitor tracking: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-19 — launch checklists: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-20 — app store drafts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-21 — personal data fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-22 — consent prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-23 — terms duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-24 — contract templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-25 — license records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-26 — asset duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-27 — photo release variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-28 — music clearance copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-29 — legal letter boilerplate: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-30 — complaint templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-31 — font pairings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-32 — document styles: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-33 — page furniture: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-34 — print variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-35 — translation duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-36 — email templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-37 — sales stages: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-38 — partner reports: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-39 — support categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-40 — analytics dashboards: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-41 — experiment backlog: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-42 — risk registers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-43 — credential copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-44 — record retention: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-45 — domain portfolio: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-46 — subscriptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-47 — scheduled automations: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-48 — report variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-49 — decision logs: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-50 — business process complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
