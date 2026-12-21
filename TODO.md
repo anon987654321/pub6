@@ -804,6 +804,16 @@ Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no n
 - [ ] SC-13 — Run focused suites and current-revision STUDIO acceptance; record commands, revision, environment and evidence gaps; never equate mechanical PASS with aesthetic acceptance.
 
 
+### Genre-aware rhythmic grammar
+
+- [ ] RG-01 — Add original 16-step deep techno, house, electro, hypnotic and raw techno studies; mirror Ruby/HTML scores and verify kick, clap, hat and percussion lanes.
+- [ ] RG-02 — Add dub, Detroit, minimal, industrial, acid and tribal techno, breakbeat, UK garage and microhouse grammar; define genre-specific timing, accents, density and timbre constraints.
+- [ ] RG-03 — Generate seeded variations with protected rhythmic anchors, bounded microtiming, ghost notes and phrase-aware fills; test repeatability and genre identity.
+- [ ] RG-04 — Support continuous genre morphing with quantized transitions, independent lane locks and uninterrupted transport; verify no stuck notes or scheduling discontinuities.
+- [ ] RG-05 — Couple rhythmic grammar to bass, harmonic rhythm, sidechain and arrangement; render full tracks with purposeful tension and release.
+- [ ] RG-06 — Compare matched-level renders against rights-cleared references using independent listening critique; distinguish original studies from transcriptions and verify Ruby/browser score parity.
+
+
 ## BIZ
 
 [Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
