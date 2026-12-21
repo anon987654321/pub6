@@ -1311,8 +1311,8 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Reserve red for failures and active microphone transmission. — none
 - [ ] Preserve explicit textual status labels. — none
 - [x] Respect NO_COLOR, non-TTY output and dumb terminals. Interactive selection suppresses colour for NO_COLOR; non-TTY and dumb terminals use plain numbered rows without ANSI controls. Acceptance: `test_chooser.rb` 11 runs, 37 assertions, zero failures/errors/skips. — none
-- [ ] Keep machine-readable output free of ANSI sequences. — none
-- [ ] Avoid decorative borders, banners and emoji. — none
+- [x] Keep machine-readable output free of ANSI sequences. `test_machine_output_noise` sweeps the machine surfaces — `dmesg` plain and `--json`, `todo --json`, `refinements --json`, `sandbox --json` and `affected --json` — and fails on any ANSI escape, box-drawing, dingbat or emoji byte. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
+- [x] Avoid decorative borders, banners and emoji. Same sweep: the NOISE class covers box-drawing (U+2500–257F), symbols and dingbats (U+2600–27BF) and emoji (U+1F300–1FAFF); every machine surface at this revision renders bare `source: message` lines and schema JSON. 5 runs, 4 assertions, zero failures/errors/skips. — none
 - [x] Group CLI help by purpose. Full help groups conversation, repair, voice and media, research and browser, and repository and evidence; quick help stays unchanged. Acceptance: `test_terminal_boot.rb` 31 runs, 214 assertions, zero failures/errors/skips. — none
 - [ ] Generate help from the command registry where practical. — none
 - [ ] Remove obsolete commands and duplicated documentation. — none
@@ -1336,11 +1336,11 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 ### 14 — Constitutional reconciliation
 
 - [ ] Strengthen existing laws before introducing new ones. — none
-- [ ] Enforce evidence before verdict. — none
-- [ ] Enforce attributable inference provenance. — none
+- [x] Enforce evidence before verdict. No change needed; enforcement verified at this revision. `Verdict.judge` refuses a claimed PASS with declared evidence gaps, without a verification receipt after a write, without a successful observation, and `assess_claim` fails hypothetical language (ANTI_SIMULATION) and claims citing no or unknown evidence (TRUTHFUL_STATUS); `Verdict.repair` holds PASS until checks, perception and council resolve. `test_verdict`: 16 runs, 56 assertions, zero failures/errors/skips. — none
+- [x] Enforce attributable inference provenance. No change needed; enforcement verified at this revision. Every council stage receipt records `target: model.label` and `specialists: {name => model.label}` with `distinct_models` counted on the roster review, `CouncilReport` threads the `model` field through findings, critiques, ballots and synthesis (`data["model"] ||= receipt.target`), and the report surface exposes `model`/`models`/`specialists`/`distinct_models` in its evidence vocabulary. `test_council`: 30 runs, 4393 assertions; `test_council_report`: 16 runs, 86 assertions — zero failures/errors/skips. — none
 - [ ] Enforce bounded concurrency. — none
 - [ ] Enforce honest degraded operation. — none
-- [ ] Enforce signal over visual noise. — none
+- [x] Enforce signal over visual noise. `test_machine_output_noise` is the executable floor: machine surfaces fail the suite when they emit escape sequences or decorative bytes, so signal cannot regress into noise unnoticed. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
 - [ ] Preserve constitutional authority in constitution.yml. — none
 - [ ] Eliminate duplicated or contradictory policy. — none
 - [ ] Wire every strengthened law into executable enforcement. — none
