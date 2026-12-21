@@ -173,11 +173,13 @@ class TestFixListing < Minitest::Test
 
   def root = File.expand_path("../..", __dir__)
 
+  def without_local_models(&block) = Master::Provider.stub(:installed_local_models, [], &block)
+
   def test_the_listing_names_every_target_and_admits_an_empty_endpoint_list
     out = StringIO.new
     cli = Master::CLI.new(io: out, input: StringIO.new, env: { "MASTER_SELECT" => "0" }, root: root)
 
-    result = cli.fix(["--list"])
+    result = without_local_models { cli.fix(["--list"]) }
 
     assert_equal "PASS", result.status
     assert_match(/6 repair targets, 0 endpoints/, result.reason)
@@ -190,8 +192,8 @@ class TestFixListing < Minitest::Test
     out = StringIO.new
     cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
 
-    Master::Provider.stub(:absence_line, "no key for 9 providers; no listener on 11434") do
-      cli.fix(["--list"])
+    without_local_models do
+      Master::Provider.stub(:absence_line, "no key for 9 providers; no listener on 11434") { cli.fix(["--list"]) }
     end
 
     assert_includes out.string, "looked for  no key for 9 providers; no listener on 11434"
@@ -201,7 +203,7 @@ class TestFixListing < Minitest::Test
     out = StringIO.new
     cli = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root)
 
-    cli.fix(["--list", "--json"])
+    without_local_models { cli.fix(["--list", "--json"]) }
 
     data = JSON.parse(out.string)
     assert_equal Master::Fix::TREES + ["all"], data.fetch("targets").map { |row| row.fetch("name") }

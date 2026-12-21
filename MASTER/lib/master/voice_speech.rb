@@ -13,6 +13,8 @@ module Master
       EDGE_VOICES = { "en" => "en-US-ChristopherNeural", "nb" => "nb-NO-PernilleNeural" }.freeze
       EDGE_PARALLEL = 6
       PLAYERS = [%w[afplay], %w[ffplay -nodisp -autoexit -loglevel error]].freeze
+      # Spoken replies play about 2 dB under full scale; beats and chimes keep their own levels.
+      REPLY_LEVEL = { "afplay" => %w[-v 0.8], "ffplay" => %w[-volume 80] }.freeze
       module_function
 
       def executable(name, env)
@@ -58,7 +60,7 @@ module Master
         Dir.mktmpdir("master-say-") do |dir|
           path = File.join(dir, "reply.wav")
           render_file(path, text: text, language: language, env: env, runner: runner)
-          run!(runner, [executable(player.first, env), *player.drop(1), path], dir)
+          run!(runner, [executable(player.first, env), *player.drop(1), *REPLY_LEVEL.fetch(player.first), path], dir)
         end
       end
 

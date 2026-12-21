@@ -46,7 +46,12 @@ module Master
       raise Invalid, "control token in model JSON" if source.match?(CONTROL_TOKEN)
 
       deep_hash(JSON.parse(source, object_class: StrictHash, max_nesting: 32, allow_nan: false))
-    rescue JSON::ParserError, TypeError
+    rescue JSON::ParserError => error
+      # json 3.1 refuses duplicate keys itself, before StrictHash sees them.
+      raise DuplicateKey, error.message if error.message.start_with?("duplicate key")
+
+      raise Invalid, "malformed JSON"
+    rescue TypeError
       raise Invalid, "malformed JSON"
     end
 
