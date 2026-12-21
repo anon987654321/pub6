@@ -205,7 +205,7 @@ module Master
 
     def line(event)
       parts = [event.at, event.id, event.status, "target=#{event.target}", "action=#{event.action}"]
-      parts << "exit=#{event.exit}" unless event.exit.nil?
+      parts << "exit=#{clean(event.exit, '-')}" unless event.exit.nil?
       parts << "verification=#{event.verification}" if event.verification
       parts << "verified=#{event.verified}" if event.verified
       "#{event.source}: #{parts.join(' ')}"

@@ -82,6 +82,23 @@ class TestDmesgRender < Minitest::Test
     assert_equal 1, @io.string.lines.size
   end
 
+  def test_dmesg_escapes_legacy_exit_metadata_in_plain_text
+    ledger = Master::Ledger.new(dir: @dir)
+    receipt = ledger.record(tool: "run", target: "suite", ok: false, exit: "1\n\e[31m")
+
+    status, = dispatch("dmesg")
+    assert_equal 0, status
+    assert_equal 1, @io.string.lines.size
+    assert_includes @io.string, 'exit=1\n'
+    refute_includes @io.string, "\e["
+
+    @io.truncate(0)
+    @io.rewind
+    status, = dispatch("dmesg", "--json")
+    assert_equal 0, status
+    assert_equal receipt.exit, JSON.parse(@io.string).fetch("exit")
+  end
+
   def test_dmesg_reads_one_mission_directory
     id = "a" * 32
     mission = File.join(@dir, "repair", id)
