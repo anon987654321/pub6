@@ -124,4 +124,28 @@ class TestResearch < Minitest::Test
     assert_equal "REFUSED", search(["https://localhost", "ruby"], "").status
     assert_empty @seen
   end
+
+  def test_negative_result_records_no_entries_without_source_binding
+    body = JSON.generate(incomplete_results: false, items: [])
+    result = search(%w[github ruby], body)
+    assert_equal "INCONCLUSIVE", result.status
+    evidence = JSON.parse(@ledger.receipts.last.output)
+    assert_equal true, evidence.fetch("negative_result")
+    assert_equal "negative result: no entries matched", result.reason.split("; ").last
+    assert evidence.key?("self_critique")
+    assert_includes evidence.fetch("self_critique").fetch("limitations"), "no source metadata matched the query"
+    refute evidence.fetch("self_critique").fetch("generalizable_lesson")
+  end
+
+  def test_positive_result_self_critique_limits_generalization
+    body = JSON.generate(incomplete_results: false, items: [{full_name: "example/repo", description: "untrusted"}])
+    result = search(%w[github ruby], body)
+    assert_equal "PASS", result.status
+    evidence = JSON.parse(@ledger.receipts.last.output)
+    refute evidence.key?("negative_result")
+    assert evidence.key?("self_critique")
+    assert_includes evidence.fetch("self_critique").fetch("limitations"), "public metadata is discovery only; claims and rights unverified"
+    assert_includes evidence.fetch("self_critique").fetch("limitations"), "single source github cannot establish generalizability"
+    refute evidence.fetch("self_critique").fetch("generalizable_lesson").empty?
+  end
 end

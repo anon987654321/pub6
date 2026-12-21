@@ -52,11 +52,15 @@ module Master
       raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
       rows = entries(source, response.body)
-      evidence = { source: uri.to_s, query: query, retrieved_at: Time.now.utc.iso8601, sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
-      @ledger.record(tool: "research", target: source, ok: !rows.empty?, output: JSON.generate(evidence))
+      evidence = { source: uri.to_s, query: query, retrieved_at: Time.now.utc.iso8601,
+                   sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
+      negative = rows.empty?
+      evidence["negative_result"] = true if negative
+      evidence["self_critique"] = critique(rows, source, query)
+      @ledger.record(tool: "research", target: source, ok: !negative, output: JSON.generate(evidence))
       @io.puts(JSON.pretty_generate(evidence))
       archive(evidence) if @history_dir
-      outcome(rows.empty? ? "INCONCLUSIVE" : "PASS", "metadata discovery only; relevance, rights and claims unverified")
+      outcome(negative ? "INCONCLUSIVE" : "PASS", "metadata discovery only; relevance, rights and claims unverified#{negative ? "; negative result: no entries matched" : ""}")
     rescue StandardError, LoadError => e
       @ledger.record(tool: "research", target: source.to_s, ok: false, output: e.class.to_s)
       outcome("INCONCLUSIVE", "research unavailable (#{e.class})")
@@ -194,6 +198,14 @@ module Master
       end
       uri.query = URI.encode_www_form(params)
       uri
+    end
+
+    def critique(rows, source, query)
+      limitations = []
+      limitations << "no source metadata matched the query" if rows.empty?
+      limitations << "public metadata is discovery only; claims and rights unverified"
+      limitations << "single source #{source} cannot establish generalizability" unless rows.empty?
+      { limitations: limitations, generalizable_lesson: rows.empty? ? nil : "metadata availability only, not an adoption signal" }
     end
 
     def entries(source, body)
