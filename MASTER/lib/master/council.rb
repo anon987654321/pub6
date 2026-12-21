@@ -219,24 +219,6 @@ module Master
                    failure_class: error.class.name.split("::").last, reason: error.message.to_s[0, 200])
     end
 
-    # MASTER_COUNCIL_DEADLINE bounds one parallel council round; unset leaves
-    # the transport limits in charge.
-    def council_expires(now: Process.clock_gettime(Process::CLOCK_MONOTONIC))
-      seconds = ENV["MASTER_COUNCIL_DEADLINE"].to_s.strip
-      return nil unless seconds.match?(/\A\d+(?:\.\d+)?\z/)
-
-      now + Float(seconds)
-    end
-
-    # A seat that overruns its share is a named failure, not a stalled round.
-    def within_deadline(expires, &block)
-      return block.call unless expires
-
-      remaining = expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      raise RosterDeadline, "council seat deadline reached" unless remaining.positive?
-
-      Timeout.timeout(remaining, RosterDeadline, &block)
-    end
 
     # Journal writes must finish together with their in-memory receipt IDs.
     def timed_roster_reply(expires, *args, **options)
@@ -687,24 +669,10 @@ module Master
     # The operator bounds every ballot and alternatives round with one
     # monotonic budget: MASTER_COUNCIL_DEADLINE reads operator seconds and
     # refuses noise; an unset deadline keeps the transport limits.
-    def ballot_deadline(env = ENV)
-      raw = env["MASTER_COUNCIL_DEADLINE"].to_s.strip
-      return raw.to_f if raw.match?(/\A\d+(?:\.\d+)?\z/) && raw.to_f.positive?
+    # The helpers live beside the roster deadline constants (lines 54-70);
+    # they were lost in a rebase and restored there once, so this method
+    # carries only the wiring that consumes them.
 
-      nil
-    end
-
-    def council_expires(env = ENV)
-      seconds = ballot_deadline(env)
-      seconds && Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
-    end
-
-    def within_deadline(expires)
-      remaining = expires && expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      raise RosterDeadline if remaining && !remaining.positive?
-
-      remaining ? Timeout.timeout(remaining, RosterDeadline) { yield } : yield
-    end
 
     def patch_vote(role, model, patch, constitution, advice: nil)
       instruction = patch_instruction
