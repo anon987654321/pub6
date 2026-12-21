@@ -218,7 +218,10 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   making a repeated block request idempotent; the database unique index remains
   the concurrency authority. Blocking, reporting, account block review and
   moderation audit suites passed at 26 runs / 141 assertions with no failures,
-  errors or skips. Real-browser keyboard and screen-reader journeys remain
+  errors or skips. Follow-up [`2e62045`](https://github.com/anon987654321/pub6/commit/2e620452a21f2ff70a23d4ffaa11ac6e726a2c23)
+  adds English and Norwegian summaries and repairs `AuditEvent#summary` for a
+  bare strict-loading row; its focused audit, locale and workflow suites passed
+  at 30 runs / 244 assertions. Real-browser keyboard and screen-reader journeys remain
   **INCONCLUSIVE**, so B3 stays open.
 
 ## Micro and nano refinement campaign — 2026-12-19

@@ -114,6 +114,10 @@ disclosure is visible where it matters.
   validation; the database unique index remains the race-safe invariant. The
   focused and neighboring suites passed at 26 runs / 141 assertions with zero
   failures, errors or skips.
+- Follow-up [`2e62045`](https://github.com/anon987654321/pub6/commit/2e620452a21f2ff70a23d4ffaa11ac6e726a2c23)
+  supplies localized summaries for those actions and fixes summary rendering
+  from a bare strict-loading audit row. Audit, locale and moderation workflow
+  suites passed at 30 runs / 244 assertions with no failures, errors or skips.
 - These are durable controller and static accessibility contracts, not a
   screen-reader or real-browser keyboard journey. B3 remains **INCONCLUSIVE**.
 
