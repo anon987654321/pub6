@@ -53,6 +53,8 @@ module Master
     CIRCUIT_COOLDOWN_S = 60.0
 
     attr_reader :name, :model, :format, :last_provenance
+    # [origin label, reason] when this provider replaced a preferred one.
+    attr_accessor :fallback
 
     def self.free_policy?(env)
       env["MASTER_FIX_FREE_ONLY"] == "1" || env["MASTER_FREE_MODEL"] == "1" ||

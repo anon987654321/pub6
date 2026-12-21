@@ -577,18 +577,22 @@ module Master
                   explicit_lead: true, confirm: confirm, admitted: true)
     end
 
-    def self.admit_free_candidate(candidates, ledger, env:, io:)
+    def self.admit_free_candidate(candidates, ledger, env:, io:, probe: nil)
       require_relative "model_probe"
-      probe = ModelProbe.new(env: env, io: io)
+      probe ||= ModelProbe.new(env: env, io: io)
       pool = ModelPool.new(candidates, env: env, io: io)
+      skipped = {}
       candidates.size.times do
         candidate = pool.next
         break unless candidate
 
+        pool.skipped.each { |label, reason| skipped[label] ||= reason }
         if probe.free_repair_admission(candidate, ledger)
+          candidate.fallback = skipped.first if skipped.any?
           Log.out("model", "admitted #{candidate.label} for free repair", io: io)
           return candidate
         end
+        skipped[candidate.label] ||= "admission failed"
         pool.cooldown(candidate, 30)
       end
       nil

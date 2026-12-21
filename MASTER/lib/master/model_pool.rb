@@ -15,15 +15,22 @@ module Master
       @io = io
       @index = 0
       @cooled_until = {}
+      @skipped = []
     end
+
+    # What the last selection passed over, and why. A run that fell back to
+    # another model made a substitution, not a free choice.
+    attr_reader :skipped
 
     # The next available provider, skipping rate-limited or failing ones.
     def next
+      @skipped = []
       @specs.size.times do
         spec = @specs[@index % @specs.size]
         @index += 1
 
         if cooled?(spec)
+          @skipped << [key_for(spec), "cooled"]
           Log.out("model", "pool: #{key_for(spec)} cooled until #{cooldown_for(spec)}; skipping", io: @io)
           next
         end
@@ -32,6 +39,7 @@ module Master
         return provider if provider
 
         # Provider construction failed (bad key, unknown provider, etc.).
+        @skipped << [key_for(spec), "unavailable"]
         Log.out("model", "pool: #{key_for(spec)} unavailable; skipping", io: @io)
       end
       nil

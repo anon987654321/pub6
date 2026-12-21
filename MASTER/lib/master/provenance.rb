@@ -39,11 +39,20 @@ module Master
       cost = cost(usage)
       record["cost"] = cost if cost
       record["cost_currency"] = usage["currency"] if cost && usage.is_a?(Hash) && usage["currency"].is_a?(String)
-      record["fallback_origin"] = nil
-      record["fallback_reason"] = nil
+      origin, reason = fallback_of(provider)
+      record["fallback_origin"] = origin if origin
+      record["fallback_reason"] = reason if reason
       record["evidence_digests"] = []
       record["verification_refs"] = []
       record.compact
+    end
+
+    # A provider may know which model it stood in for and why.
+    def fallback_of(provider)
+      return [] unless provider.respond_to?(:fallback)
+
+      fallback = provider.fallback
+      fallback.is_a?(Array) && fallback.size == 2 ? fallback : []
     end
 
     def token_counts(usage, format)

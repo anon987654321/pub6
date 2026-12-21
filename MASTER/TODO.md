@@ -1139,7 +1139,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `Le
 - [x] Record constitution and prompt digests. — none
 - [x] Record input and output token counts when available. — none
 - [x] Record latency and reported inference cost. — none
-- [ ] Record fallback origin and reason. — none
+- [x] Record fallback origin and reason. — (2026-12-21: `ModelPool#skipped` names every model the last selection passed over and why (`cooled`, `unavailable`). When free-repair admission moves past a preferred seat, the admitted provider carries `fallback = [origin, reason]`, and `Provenance.capture` writes `fallback_origin` and `fallback_reason` into the inference record. A direct call records neither key, so a substitution is never inferred from a missing field. `test_model_pool`, `test_provenance` and `test_fix` cover the pool, the record and the admission path.)
 - [x] Record evidence digests and verification references. — none
 - [x] Validate provenance against the receipt schema. — none
 - [x] Distinguish unavailable metadata from measured zero values. — none

@@ -16,6 +16,26 @@ class TestProvenance < Minitest::Test
     )
   end
 
+  def test_a_fallback_records_its_origin_and_reason
+    seat = provider
+    seat.fallback = ["oxllm:free", "admission failed"]
+    record = Master::Provenance.capture(provider: seat, system: "system",
+                                        history: [{ role: :user, text: "question" }],
+                                        reply: { text: "answer", calls: [] }, usage: nil,
+                                        started: Process.clock_gettime(Process::CLOCK_MONOTONIC) - 0.001)
+
+    assert_equal "oxllm:free", record["fallback_origin"]
+    assert_equal "admission failed", record["fallback_reason"]
+    assert_equal record, Master::Provenance.validate!(record)
+  end
+
+  def test_a_direct_call_records_no_fallback
+    record = capture
+
+    refute record.key?("fallback_origin")
+    refute record.key?("fallback_reason")
+  end
+
   def test_measured_zero_stays_zero
     record = capture(usage: { "prompt_tokens" => 0, "completion_tokens" => 0,
                               "prompt_tokens_details" => { "cached_tokens" => 0 } })

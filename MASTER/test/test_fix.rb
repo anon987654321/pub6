@@ -5,6 +5,22 @@ require_relative "../lib/master/local_runtime"
 require_relative "../lib/master/model_probe"
 
 class TestFix < Minitest::Test
+  def test_a_passed_over_model_is_named_on_the_admitted_seat
+    seats = %w[first second].map do |model|
+      Master::Provider.new(name: "ollama", model: model, key: nil, base: "http://127.0.0.1:11434/v1",
+                           format: :openai)
+    end
+    probe = Object.new
+    probe.define_singleton_method(:free_repair_admission) { |seat, _ledger| seat.model == "second" }
+
+    admitted = Master::Fix.send(:admit_free_candidate, seats, Master::Ledger.new, env: {}, io: StringIO.new,
+                                probe: probe)
+
+    assert_equal "second", admitted.model
+    assert_equal ["ollama:first", "admission failed"], admitted.fallback
+  end
+
+
   include TestHelpers
 
   def setup
