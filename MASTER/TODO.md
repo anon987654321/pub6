@@ -1786,7 +1786,7 @@ Operator-approved acceptance candidates, not confirmed missing features. Reconci
 - [x] Test concurrent writes, interruption, recovery and journal corruption. — none
 - [x] Preserve backward compatibility with existing receipts. — none
 
-Evidence at [3c7b2ca](https://github.com/anon987654321/pub6/commit/3c7b2ca): `Ledger#record` holds one mutex and one exclusive journal flock while it reads the last receipt, allocates `rN` and appends. `test_receipt_schema` covers 40 threaded writes, 20 writes from four forked workers, a stale writer, an interrupted tail and the legacy 12-field journal; all 11 runs pass. Existing receipt JSON loads without migration and new receipts append `status` as an optional field. Durability still follows the existing `resume:` policy.
+Evidence at [e6a5628](https://github.com/anon987654321/pub6/commit/e6a5628): `Ledger#record` holds one mutex and one exclusive journal flock while it reads the last receipt, allocates `rN` and appends. `test_receipt_schema` covers 40 threaded writes, 20 writes from four forked workers, a stale writer, an interrupted tail and the legacy 12-field journal; all 11 runs pass. Existing receipt JSON loads without migration and new receipts append `status` as an optional field. Durability still follows the existing `resume:` policy.
 
 ### 02 — Inference provenance
 
@@ -1964,7 +1964,7 @@ Evidence at [3c7b2ca](https://github.com/anon987654321/pub6/commit/3c7b2ca): `Le
 - [x] Avoid secondary logging databases. — none
 - [x] Test plain-text, interactive and machine-readable output. — none
 
-Evidence at [3c7b2ca](https://github.com/anon987654321/pub6/commit/3c7b2ca): `master dmesg` reads `receipts.jsonl`, numbered rotations and one mission directory; `--follow` tails appends, `--failed` keeps non-PASS events, `--last N` bounds history and `--json` emits one object per line. Events render as lowercase `source: message`, normalize timestamps to UTC, separate action from verification, escape control sequences and newlines, redact secret-bearing targets, and derive status from the receipt field, recorded output or `ok`. A corrupt tail is reported as `INCONCLUSIVE` without hiding complete events. `test_dmesg_render` covers plain, filtered, bounded, mission, escaped, redacted, rotated, interrupted, interactive-follow and JSON output; 10 runs pass with no ANSI escapes.
+Evidence at [e6a5628](https://github.com/anon987654321/pub6/commit/e6a5628): `master dmesg` reads `receipts.jsonl`, numbered rotations and one mission directory; `--follow` tails appends, `--failed` keeps non-PASS events, `--last N` bounds history and `--json` emits one object per line. Events render as lowercase `source: message`, normalize timestamps to UTC, separate action from verification, escape control sequences and newlines, redact secret-bearing targets, and derive status from the receipt field, recorded output or `ok`. A corrupt tail is reported as `INCONCLUSIVE` without hiding complete events. `test_dmesg_render` covers plain, filtered, bounded, mission, escaped, redacted, rotated, interrupted, interactive-follow and JSON output; 10 runs pass with no ANSI escapes.
 
 ### 12 — Shared rendering
 
