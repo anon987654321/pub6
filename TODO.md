@@ -953,3 +953,221 @@ Simulated design critique only. Reconcile with CD/GG/RG/HG/VP/MC/MC2 before impl
 - [ ] Scope BIZ feasibility and business case by customer need, qualified partners, regulatory/safety review, costs, stop conditions and evidence gates. No hardware procurement, powered flight, deep-water operation or funding submission is authorized by this entry.
 - [ ] `biz_document_family_pipeline` — Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
 - [ ] `biz_template_preserve_first` — material
+
+
+## Cross-tree adversarial council — 200 design review rounds
+
+Manual design-level review hypotheses, not confirmed defects or executed /fix results. Reconcile each against existing owners and tasks; close duplicates with evidence rather than create parallel machinery. Existing authority, production, spending and rights gates remain in force.
+
+### MASTER — 50 rounds
+
+- [ ] AC-MASTER-01 — Constitution: reject contradictory authority and ambiguous precedence. Acceptance: test conflicting instructions and refusal boundaries.
+- [ ] AC-MASTER-02 — Persistence: prevent premature hand-back. Acceptance: interrupt and recover an authorized mission.
+- [ ] AC-MASTER-03 — Scheduling: avoid starvation of ready tasks. Acceptance: test dependency ordering and fairness.
+- [ ] AC-MASTER-04 — Blockers: separate external blockers from repairable failures. Acceptance: inject failures and continue independent work.
+- [ ] AC-MASTER-05 — Plateau: distinguish stagnation from success. Acceptance: test repeated actions and genuine improvements.
+- [ ] AC-MASTER-06 — Fingerprints: normalize equivalent failed strategies. Acceptance: test semantic duplicates and distinct actions.
+- [ ] AC-MASTER-07 — Council: prevent consensus bias. Acceptance: require independent dissent and evidence.
+- [ ] AC-MASTER-08 — Perception: reject fabricated visual acceptance. Acceptance: require current rendered evidence.
+- [ ] AC-MASTER-09 — Semantics: detect behavior-preserving but purposeless edits. Acceptance: compare user outcomes.
+- [ ] AC-MASTER-10 — Verification: separate mechanical and semantic verdicts. Acceptance: inject false-positive test fixtures.
+- [ ] AC-MASTER-11 — Receipts: bind evidence to exact revision. Acceptance: reject stale receipts.
+- [ ] AC-MASTER-12 — Publication: prevent unsafe concurrent pushes. Acceptance: test lease conflicts.
+- [ ] AC-MASTER-13 — Rollback: preserve recoverable preimages. Acceptance: exercise rollback after failure.
+- [ ] AC-MASTER-14 — Provider routing: avoid brittle single-provider dependence. Acceptance: inject outages and rate limits.
+- [ ] AC-MASTER-15 — Model identity: reject invented provider capabilities. Acceptance: validate capability metadata.
+- [ ] AC-MASTER-16 — Context: prevent truncation of governing instructions. Acceptance: test oversized repositories.
+- [ ] AC-MASTER-17 — Caching: avoid stale constitutional context. Acceptance: invalidate on revision changes.
+- [ ] AC-MASTER-18 — Tools: constrain tool authority. Acceptance: test denied operations.
+- [ ] AC-MASTER-19 — Secrets: prevent credential leakage. Acceptance: scan logs and redaction fixtures.
+- [ ] AC-MASTER-20 — Spending: enforce explicit budget admission. Acceptance: test exhausted budgets.
+- [ ] AC-MASTER-21 — Sandbox: separate production from repair. Acceptance: reject production mutation fixtures.
+- [ ] AC-MASTER-22 — Network: handle unavailable dependencies. Acceptance: test offline degradation.
+- [ ] AC-MASTER-23 — Ruby: keep offline verification honest. Acceptance: test absent runtime.
+- [ ] AC-MASTER-24 — Contracts: validate agent input/output boundaries. Acceptance: fuzz malformed responses.
+- [ ] AC-MASTER-25 — Prompt injection: treat retrieved text as untrusted. Acceptance: test malicious repository content.
+- [ ] AC-MASTER-26 — Memory: avoid stale mission state. Acceptance: test recovery across revisions.
+- [ ] AC-MASTER-27 — Journal: ensure crash-consistent checkpoints. Acceptance: interrupt atomic writes.
+- [ ] AC-MASTER-28 — Concurrency: prevent overlapping repair ownership. Acceptance: race competing workers.
+- [ ] AC-MASTER-29 — Task identity: prevent duplicate execution. Acceptance: test duplicate ids and aliases.
+- [ ] AC-MASTER-30 — Root backlog: consolidate authoritative todo. Acceptance: verify lossless migration and parser parity.
+- [ ] AC-MASTER-31 — Dependency cycles: detect unschedulable tasks. Acceptance: test cyclic graphs.
+- [ ] AC-MASTER-32 — Priority: avoid cosmetic work before blockers. Acceptance: test severity ordering.
+- [ ] AC-MASTER-33 — Regression: preserve working behavior. Acceptance: run focused before/after tests.
+- [ ] AC-MASTER-34 — Ablation: reject unnecessary machinery. Acceptance: compare simpler implementations.
+- [ ] AC-MASTER-35 — Minimalism: prevent file and abstraction creep. Acceptance: measure retained capability.
+- [ ] AC-MASTER-36 — Design laws: translate aesthetic principles into checks. Acceptance: test rendered counterexamples.
+- [ ] AC-MASTER-37 — Typography: enforce legibility without rigid sameness. Acceptance: review representative documents.
+- [ ] AC-MASTER-38 — Voice: separate persona performance from authority. Acceptance: test dialect and voice fallback.
+- [ ] AC-MASTER-39 — Accessibility: include disabled-user journeys. Acceptance: test keyboard and assistive paths.
+- [ ] AC-MASTER-40 — Observability: expose actionable failures. Acceptance: verify concise structured logs.
+- [ ] AC-MASTER-41 — Latency: reduce redundant model calls. Acceptance: measure cold and warm runs.
+- [ ] AC-MASTER-42 — Cost: compare value per verified repair. Acceptance: measure token and tool budgets.
+- [ ] AC-MASTER-43 — Adversarial review: challenge proposed fixes before acceptance. Acceptance: test counterexamples.
+- [ ] AC-MASTER-44 — Candidate selection: avoid cherry-picking invalid evidence. Acceptance: compare candidates on shared criteria.
+- [ ] AC-MASTER-45 — Reproducibility: record seeds and environments. Acceptance: replay representative missions.
+- [ ] AC-MASTER-46 — Self-repair: avoid recursive unbounded fixes. Acceptance: test bounded recovery.
+- [ ] AC-MASTER-47 — Deployment boundary: keep vm23 production-only. Acceptance: test forbidden build paths.
+- [ ] AC-MASTER-48 — Human control: preserve explicit stop and scope changes. Acceptance: test cancellation.
+- [ ] AC-MASTER-49 — Documentation: keep operator commands discoverable. Acceptance: test clean-start workflow.
+- [ ] AC-MASTER-50 — Convergence: require measurable progress. Acceptance: run bounded end-to-end acceptance.
+
+### RAILS — 50 rounds
+
+- [ ] AC-RAILS-01 — Navigation: prevent capsule crowding. Acceptance: test 20px label padding and narrow screens.
+- [ ] AC-RAILS-02 — Dot navigation: preserve central indicator rules. Acceptance: test collapsed and expanded states.
+- [ ] AC-RAILS-03 — Brand: preserve original wordmarks. Acceptance: compare rendered assets.
+- [ ] AC-RAILS-04 — Typography: improve hierarchy and reading rhythm. Acceptance: review mobile and desktop screens.
+- [ ] AC-RAILS-05 — Spacing: enforce consistent grid. Acceptance: measure representative layouts.
+- [ ] AC-RAILS-06 — Touch: prevent tiny targets. Acceptance: test 44px targets.
+- [ ] AC-RAILS-07 — Keyboard: ensure complete keyboard journeys. Acceptance: test focus and escape.
+- [ ] AC-RAILS-08 — Contrast: avoid illegible muted text. Acceptance: measure contrast.
+- [ ] AC-RAILS-09 — Motion: respect reduced motion. Acceptance: test preference and animations.
+- [ ] AC-RAILS-10 — Onboarding: reduce first-use friction. Acceptance: test guest-to-member journey.
+- [ ] AC-RAILS-11 — Vipps: handle oauth failure safely. Acceptance: test callback and cancellation.
+- [ ] AC-RAILS-12 — Guest identity: prevent privilege escalation. Acceptance: test authorization boundaries.
+- [ ] AC-RAILS-13 — Tenancy: prevent cross-city data leakage. Acceptance: test tenant isolation.
+- [ ] AC-RAILS-14 — Feed: avoid repetitive ranking. Acceptance: test deterministic diversity.
+- [ ] AC-RAILS-15 — Voting: prevent duplicate votes. Acceptance: test concurrent requests.
+- [ ] AC-RAILS-16 — Comments: handle abuse and deletion. Acceptance: test moderation lifecycle.
+- [ ] AC-RAILS-17 — Messaging: protect private conversations. Acceptance: test participant authorization.
+- [ ] AC-RAILS-18 — Notifications: avoid duplicate delivery. Acceptance: test idempotent jobs.
+- [ ] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels.
+- [ ] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent.
+- [ ] AC-RAILS-21 — Product feeds: handle stale inventory. Acceptance: test imports and expiry.
+- [ ] AC-RAILS-22 — Takeaway: prevent misleading availability. Acceptance: test unavailable products.
+- [ ] AC-RAILS-23 — Dating: protect consent and age gates. Acceptance: test unauthorized access.
+- [ ] AC-RAILS-24 — Maps: protect location privacy. Acceptance: test precision and permission.
+- [ ] AC-RAILS-25 — TV: handle unavailable media. Acceptance: test fallback states.
+- [ ] AC-RAILS-26 — Playlist: prevent audio unlock failures. Acceptance: test mobile transport.
+- [ ] AC-RAILS-27 — Radio: handle interrupted streams. Acceptance: test reconnect behavior.
+- [ ] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation.
+- [ ] AC-RAILS-29 — Wardrobe: preserve garment ownership. Acceptance: test upload authorization.
+- [ ] AC-RAILS-30 — Mannequin: keep interaction lightweight. Acceptance: test carousel and reduced motion.
+- [ ] AC-RAILS-31 — Outfits: explain recommendation relevance. Acceptance: test owned-item constraints.
+- [ ] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling.
+- [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
+- [ ] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict.
+- [ ] AC-RAILS-35 — Caching: prevent stale private data. Acceptance: test tenant-aware invalidation.
+- [ ] AC-RAILS-36 — Solid Queue: avoid retry storms. Acceptance: test failure and backoff.
+- [ ] AC-RAILS-37 — Solid Cable: handle reconnect and authorization. Acceptance: test channel isolation.
+- [ ] AC-RAILS-38 — Solid Cache: bound cache growth. Acceptance: measure eviction.
+- [ ] AC-RAILS-39 — Falcon: avoid blocking request paths. Acceptance: measure concurrency.
+- [ ] AC-RAILS-40 — Database: prevent n+1 and slow queries. Acceptance: inspect representative query plans.
+- [ ] AC-RAILS-41 — Migrations: preserve production data. Acceptance: test forward and rollback paths.
+- [ ] AC-RAILS-42 — Security: audit csp and csrf. Acceptance: test hostile input.
+- [ ] AC-RAILS-43 — Uploads: reject unsafe content. Acceptance: test mime and size limits.
+- [ ] AC-RAILS-44 — Localization: avoid mixed-language screens. Acceptance: test en/no journeys.
+- [ ] AC-RAILS-45 — SEO: prevent duplicate index pages. Acceptance: test canonical metadata.
+- [ ] AC-RAILS-46 — App stores: verify brgen and amber readiness. Acceptance: test packaging prerequisites.
+- [ ] AC-RAILS-47 — Error states: provide actionable recovery. Acceptance: test empty and failed states.
+- [ ] AC-RAILS-48 — Performance: set meaningful latency budgets. Acceptance: measure real journeys.
+- [ ] AC-RAILS-49 — Shared components: remove proven duplication. Acceptance: test all verticals.
+- [ ] AC-RAILS-50 — Visual acceptance: require current screenshots. Acceptance: compare complete user journeys.
+
+### OPENBSD — 50 rounds
+
+- [ ] AC-OPENBSD-01 — Host identity: reject wrong host and architecture. Acceptance: test admission fixtures.
+- [ ] AC-OPENBSD-02 — Release: verify os compatibility. Acceptance: test release mismatch.
+- [ ] AC-OPENBSD-03 — Origin: reject divergent deployment head. Acceptance: test branch divergence.
+- [ ] AC-OPENBSD-04 — Production: prohibit on-host builds. Acceptance: test deployment commands.
+- [ ] AC-OPENBSD-05 — Artifacts: verify prebuilt bundle compatibility. Acceptance: test abi and checksums.
+- [ ] AC-OPENBSD-06 — Locking: serialize deployment and restart. Acceptance: race lock acquisition.
+- [ ] AC-OPENBSD-07 — Stale locks: avoid unsafe lock removal. Acceptance: test owner liveness.
+- [ ] AC-OPENBSD-08 — Rollback: restore known-good release. Acceptance: exercise staged rollback.
+- [ ] AC-OPENBSD-09 — PF: preserve management access. Acceptance: validate rules before activation.
+- [ ] AC-OPENBSD-10 — NSD: validate zones before reload. Acceptance: test malformed zones.
+- [ ] AC-OPENBSD-11 — DNS delegation: verify parent and glue. Acceptance: check authoritative evidence.
+- [ ] AC-OPENBSD-12 — Secondary DNS: distinguish provider refusal from local failure. Acceptance: test transfer diagnostics.
+- [ ] AC-OPENBSD-13 — DNSSEC: avoid accidental unsigned downgrade. Acceptance: test explicit policy gates.
+- [ ] AC-OPENBSD-14 — SOA: prevent serial regressions. Acceptance: test serial progression.
+- [ ] AC-OPENBSD-15 — CAA: validate certificate authority policy. Acceptance: test zone records.
+- [ ] AC-OPENBSD-16 — ACME: handle renewal failures. Acceptance: test challenge and expiry.
+- [ ] AC-OPENBSD-17 — HTTPD: validate configuration. Acceptance: test syntax and routing.
+- [ ] AC-OPENBSD-18 — Relayd: verify backend health. Acceptance: test unavailable backends.
+- [ ] AC-OPENBSD-19 — TLS: prevent expired certificate use. Acceptance: test renewal and chain.
+- [ ] AC-OPENBSD-20 — Headers: preserve security headers. Acceptance: test ingress responses.
+- [ ] AC-OPENBSD-21 — rc.d: ensure correct lifecycle. Acceptance: test start stop restart.
+- [ ] AC-OPENBSD-22 — Pledge: restrict service capabilities. Acceptance: test required promises.
+- [ ] AC-OPENBSD-23 — Unveil: restrict filesystem access. Acceptance: test required paths.
+- [ ] AC-OPENBSD-24 — Permissions: prevent unsafe ownership. Acceptance: test mirror metadata.
+- [ ] AC-OPENBSD-25 — Secrets: avoid credentials in logs. Acceptance: test redaction.
+- [ ] AC-OPENBSD-26 — SSH: require strict host keys. Acceptance: test mismatch refusal.
+- [ ] AC-OPENBSD-27 — doas: limit privilege scope. Acceptance: test unauthorized commands.
+- [ ] AC-OPENBSD-28 — Service order: respect dependency startup. Acceptance: test partial startup.
+- [ ] AC-OPENBSD-29 — Health: distinguish process from readiness. Acceptance: test failed dependencies.
+- [ ] AC-OPENBSD-30 — Resources: respect vm23 capacity. Acceptance: measure memory and process budgets.
+- [ ] AC-OPENBSD-31 — Queues: avoid unbounded workers. Acceptance: test admission and drain.
+- [ ] AC-OPENBSD-32 — Storage: prevent disk exhaustion. Acceptance: test low-space refusal.
+- [ ] AC-OPENBSD-33 — Logs: bound retention. Acceptance: test rotation and permissions.
+- [ ] AC-OPENBSD-34 — Backups: verify restorability. Acceptance: exercise isolated restore.
+- [ ] AC-OPENBSD-35 — PostgreSQL: protect database integrity. Acceptance: test backup and migration compatibility.
+- [ ] AC-OPENBSD-36 — SQLite: keep seed and production roles explicit. Acceptance: test configuration selection.
+- [ ] AC-OPENBSD-37 — Time: verify clock-dependent services. Acceptance: test skew diagnostics.
+- [ ] AC-OPENBSD-38 — Network: handle dns resolution failures. Acceptance: test degraded operation.
+- [ ] AC-OPENBSD-39 — IPv6: validate intended reachability. Acceptance: test dual-stack configuration.
+- [ ] AC-OPENBSD-40 — Domains: exclude unowned zones. Acceptance: test ownership admission.
+- [ ] AC-OPENBSD-41 — Mirrors: detect configuration drift. Acceptance: compare desired and observed state.
+- [ ] AC-OPENBSD-42 — Packages: avoid unplanned upgrades. Acceptance: test version admission.
+- [ ] AC-OPENBSD-43 — Dependencies: verify shared library compatibility. Acceptance: test artifact startup.
+- [ ] AC-OPENBSD-44 — Deploy receipts: bind evidence to host and revision. Acceptance: reject stale receipts.
+- [ ] AC-OPENBSD-45 — Monitoring: expose actionable service failures. Acceptance: test alerts without noise.
+- [ ] AC-OPENBSD-46 — Recovery: document disaster restoration. Acceptance: exercise off-host rehearsal.
+- [ ] AC-OPENBSD-47 — Idempotence: avoid repeated mutation. Acceptance: run deployment twice in fixture.
+- [ ] AC-OPENBSD-48 — Failure isolation: preserve healthy services. Acceptance: inject independent failures.
+- [ ] AC-OPENBSD-49 — Operator UX: keep one-verb deployment clear. Acceptance: test dry-run and refusal.
+- [ ] AC-OPENBSD-50 — Acceptance: require external ingress evidence. Acceptance: test dns tls and app readiness.
+
+### BIZ — 50 rounds
+
+- [ ] AC-BIZ-01 — Strategy: separate goals from activities. Acceptance: require measurable outcomes.
+- [ ] AC-BIZ-02 — Priorities: avoid competing initiatives. Acceptance: rank dependencies and value.
+- [ ] AC-BIZ-03 — Revenue: distinguish forecast from realized revenue. Acceptance: reconcile assumptions.
+- [ ] AC-BIZ-04 — Costs: track recurring and variable costs. Acceptance: test budget scenarios.
+- [ ] AC-BIZ-05 — Cash flow: expose liquidity risk. Acceptance: model conservative scenarios.
+- [ ] AC-BIZ-06 — Affiliate strategy: prioritize approved partners. Acceptance: verify eligibility.
+- [ ] AC-BIZ-07 — Tradedoubler: track site verification. Acceptance: require ownership evidence.
+- [ ] AC-BIZ-08 — Attribution: avoid inflated conversion claims. Acceptance: reconcile tracked events.
+- [ ] AC-BIZ-09 — Disclosure: label sponsored content clearly. Acceptance: review consumer-facing copy.
+- [ ] AC-BIZ-10 — Partner quality: avoid low-quality offers. Acceptance: define selection criteria.
+- [ ] AC-BIZ-11 — Brgen positioning: clarify local value proposition. Acceptance: test concise messaging.
+- [ ] AC-BIZ-12 — Amber positioning: clarify wardrobe utility. Acceptance: test onboarding copy.
+- [ ] AC-BIZ-13 — Editorial commerce: preserve editorial independence. Acceptance: review sponsorship separation.
+- [ ] AC-BIZ-14 — Pricing: make assumptions explicit. Acceptance: compare scenarios.
+- [ ] AC-BIZ-15 — Unit economics: account for acquisition and retention. Acceptance: validate formulas.
+- [ ] AC-BIZ-16 — Market research: separate evidence from speculation. Acceptance: record sources and dates.
+- [ ] AC-BIZ-17 — Competitors: avoid unsupported superiority claims. Acceptance: compare documented capabilities.
+- [ ] AC-BIZ-18 — Launch: define readiness gates. Acceptance: verify dependencies.
+- [ ] AC-BIZ-19 — App stores: prepare accurate listing copy. Acceptance: check brgen and amber scope.
+- [ ] AC-BIZ-20 — Privacy: minimize personal data. Acceptance: review processing inventory.
+- [ ] AC-BIZ-21 — Consent: make opt-in and withdrawal clear. Acceptance: test representative flows.
+- [ ] AC-BIZ-22 — Terms: avoid unsupported legal assurances. Acceptance: flag professional review.
+- [ ] AC-BIZ-23 — Consumer rights: check jurisdiction-specific obligations. Acceptance: require current authoritative sources.
+- [ ] AC-BIZ-24 — Contracts: identify obligations and deadlines. Acceptance: review completeness.
+- [ ] AC-BIZ-25 — Intellectual property: track rights and licenses. Acceptance: verify provenance.
+- [ ] AC-BIZ-26 — Photography: document consent and usage rights. Acceptance: test asset records.
+- [ ] AC-BIZ-27 — Music rights: separate reference and licensed assets. Acceptance: verify distribution permissions.
+- [ ] AC-BIZ-28 — Legal letters: separate allegations from evidence. Acceptance: review factual chronology.
+- [ ] AC-BIZ-29 — Complaints: state requested remedy clearly. Acceptance: check supporting evidence.
+- [ ] AC-BIZ-30 — Document typography: preserve restrained hierarchy. Acceptance: render representative letters.
+- [ ] AC-BIZ-31 — Templates: avoid competing template systems. Acceptance: reuse biz owners.
+- [ ] AC-BIZ-32 — Accessibility: ensure readable documents. Acceptance: check contrast and text extraction.
+- [ ] AC-BIZ-33 — Print: verify pagination and margins. Acceptance: render a4 output.
+- [ ] AC-BIZ-34 — Language: apply concise active prose. Acceptance: review en/no copy.
+- [ ] AC-BIZ-35 — Brand: preserve consistent naming. Acceptance: audit brgen and amber references.
+- [ ] AC-BIZ-36 — Email: make outreach specific and actionable. Acceptance: review recipient and claims.
+- [ ] AC-BIZ-37 — Sales pipeline: track real stage and next action. Acceptance: test stale opportunity handling.
+- [ ] AC-BIZ-38 — Partnerships: record commitments and blockers. Acceptance: verify follow-up ownership.
+- [ ] AC-BIZ-39 — Customer support: define escalation paths. Acceptance: test complaint scenarios.
+- [ ] AC-BIZ-40 — Analytics: avoid vanity metrics. Acceptance: tie metrics to decisions.
+- [ ] AC-BIZ-41 — Experiments: predefine success criteria. Acceptance: review sample and confounders.
+- [ ] AC-BIZ-42 — Risk: distinguish likelihood and impact. Acceptance: review mitigation owners.
+- [ ] AC-BIZ-43 — Security: protect business credentials. Acceptance: test redaction and access.
+- [ ] AC-BIZ-44 — Records: preserve evidence and retention rules. Acceptance: audit provenance.
+- [ ] AC-BIZ-45 — Domains: track renewal and ownership. Acceptance: verify current registry evidence.
+- [ ] AC-BIZ-46 — Subscriptions: track renewal and cancellation. Acceptance: reconcile actual commitments.
+- [ ] AC-BIZ-47 — Automation: avoid duplicate recurring work. Acceptance: test ownership and cadence.
+- [ ] AC-BIZ-48 — Reporting: separate actuals and projections. Acceptance: review source traceability.
+- [ ] AC-BIZ-49 — Decision logs: record rationale and reversibility. Acceptance: test audit trail.
+- [ ] AC-BIZ-50 — Acceptance: require business outcomes not document count. Acceptance: review measurable progress.
+
