@@ -246,7 +246,7 @@ module Master
     def self.plan(paths, root:, env: ENV, provider: nil, explicit_lead: nil, state_dir: nil)
       env = env.to_h
       explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty? if explicit_lead.nil?
-      route = Route.new(env, provider, explicit_lead)
+      route = Kernel::Route.new(env, provider, explicit_lead)
       groups = mission_scopes(root, paths.reject { |path| path == "--free" })
       Plan.new(scopes: groups, endpoint: route.endpoint_label, free_only: route.free_only?(paths),
                push: env["MASTER_FIX_PUSH"] != "0", resume: resume_point(groups, state_dir))

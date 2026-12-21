@@ -21,6 +21,48 @@ module Master
     ScopeError = Class.new(StandardError)
     Paused = Class.new(StandardError)
 
+    # One model route serves the whole invocation. A relay owns its request
+    # numbering, so a later tree reuses the admitted transport, never a fresh one.
+    class Route
+      def initialize(env, provider, explicit)
+        @env, @provider, @explicit = env, provider, explicit
+      end
+
+      def to_h = { env: @env, provider: @provider, explicit_lead: @explicit }
+
+      def endpoint_label
+        label = @provider.respond_to?(:label) ? @provider.label.to_s : ""
+        return label unless label.empty?
+
+        spec = @env["MASTER_MODEL"].to_s.strip
+        spec.empty? ? nil : spec
+      end
+
+      def free_only?(paths)
+        paths.include?("--free") || Provider.free_policy?(@env) ||
+          (@provider.is_a?(Provider) && Provider.free_gateway_spec?(@provider.label)) ||
+          (!@explicit && !@provider && @env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
+           @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
+      end
+
+      def prepare(journal, io)
+        admit_free(io) if journal.state["free_only"] && !@free
+        return if !@explicit || @provider
+
+        journal.checkpoint("model preflight")
+        @provider = Provider.from_env(@env)
+      end
+
+      private
+
+      def admit_free(io)
+        @env = Fix.free_repair_environment(@env, io)
+        @provider = nil unless @provider.is_a?(Provider) && @provider.attended_repair?(@env)
+        @explicit = !@env["MASTER_MODEL"].to_s.strip.empty?
+        @free = true
+      end
+    end
+
     class << self
       # Admission → execution → judgment pipeline for one mission.
       # Returns a Verdict result. All mission logic is dispatched to Fix's
@@ -83,48 +125,6 @@ module Master
 
       private
 
-      # One model route serves the whole invocation. A relay owns its request
-      # numbering, so a later tree reuses the admitted transport, never a fresh one.
-      class Route
-        def initialize(env, provider, explicit)
-          @env, @provider, @explicit = env, provider, explicit
-        end
-
-        def to_h = { env: @env, provider: @provider, explicit_lead: @explicit }
-
-        def endpoint_label
-          label = @provider.respond_to?(:label) ? @provider.label.to_s : ""
-          return label unless label.empty?
-
-          spec = @env["MASTER_MODEL"].to_s.strip
-          spec.empty? ? nil : spec
-        end
-
-        def free_only?(paths)
-          paths.include?("--free") || Provider.free_policy?(@env) ||
-            (@provider.is_a?(Provider) && Provider.free_gateway_spec?(@provider.label)) ||
-            (!@explicit && !@provider && @env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
-             @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
-        end
-
-        def prepare(journal, io)
-          admit_free(io) if journal.state["free_only"] && !@free
-          return if !@explicit || @provider
-
-          journal.checkpoint("model preflight")
-          @provider = Provider.from_env(@env)
-        end
-
-        private
-
-        def admit_free(io)
-          @env = Fix.free_repair_environment(@env, io)
-          @provider = nil unless @provider.is_a?(Provider) && @provider.attended_repair?(@env)
-          @explicit = !@env["MASTER_MODEL"].to_s.strip.empty?
-          @free = true
-        end
-      end
-      private_constant :Route
     end
   end
 end
