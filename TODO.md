@@ -2383,3 +2383,12 @@ Extend AJ-30 and existing shared controls. Operator approved four-macro performa
 - [ ] AJ-38 — Reuse accessible native controls, keyboard interaction, touch targets and reduced-motion behavior; verify mobile layout and scrolling.
 - [ ] AJ-39 — Compare default performance view against existing UI with actual rendered screenshots and task completion; retain advanced controls without duplication.
 - [ ] AJ-40 — Verify macro semantics across hip-hop, techno and atmospheric jungle using matched-level renders, bounded extremes and Ruby/browser parity; require listening evidence before claiming musical acceptance.
+
+### STUDIO — Afterimage: ambient musical memory
+
+Extend HT/CD/VP/MC/AJ owners; original study inspired by supplied description, not an audio transcription.
+
+- [ ] AM-01 — Original Afterimage study at 64 BPM, 64 bars: Dm(add9), Dm(maj9), Bbmaj7/D, Gm9/D, Dm9, Cmaj9/D, Gm6/D, Dm(add9); sustain D pedal, independently voice upper notes, compose sparse original motif and verify Ruby/browser score parity.
+- [ ] AM-02 — Compare persistent motif identity under gradual harmonic, spectral and orchestral changes; preserve intentional silence, delayed resolution and long releases; support drumless arrangement using existing engine.
+- [ ] AM-03 — Extend existing pad/keys patches with felt-piano-inspired articulation, dark strings, restrained tape decay and distant filtered reflections; compare matched-level renders and tail-safe export.
+- [ ] AM-04 — Verify four performance macros on sparse ambient material: Rhythm permits silence, Tension changes harmonic function, Texture preserves dynamics, Space retains clarity; consolidate with AJ-31–40 and require actual listening evidence.
