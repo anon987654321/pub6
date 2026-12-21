@@ -2305,3 +2305,15 @@ Do not create another 200 independent implementation tasks. The following four w
 
 - [ ] EXEC-ADMIT-01 — Reuse EXEC-ROOT-01 and existing migration owner; audit actual root and subordinate ledger authority, scheduler discovery and automation references before cutover. Produce lossless ID mapping and regression evidence.
 - [ ] EXEC-ADMIT-02 — Reuse four EXEC tree packages; prioritize one verified vertical slice per tree, attach overlapping review cases as acceptance evidence, and record blockers without stopping independent work. Do not create new orchestration machinery unless existing owners demonstrably cannot satisfy the contract.
+
+### STUDIO — harmonic trees and functional transitions
+
+- [ ] HT-01 — Add original study Canopy using supplied harmonic vocabulary Fmaj7–G/F–Em7–Am7–Dm7–G7–Cmaj7–Gm7–C7; compose original melody, rhythm and arrangement; verify shared Ruby/HTML score and render parity.
+- [ ] HT-02 — Extend existing harmonic grammar with Royal Road IV–V–iii–vi, ii–V–I, secondary ii–V and turnaround templates in all keys; verify spelling and functional targets.
+- [ ] HT-03 — Represent harmonic transitions as weighted graph edges with tonal function, voice-leading cost, phrase position, tension and destination; reuse existing harmony owner rather than parallel engine.
+- [ ] HT-04 — Support tonicization, deceptive branches, delayed cadences, modulation and return paths; verify seeded generation and bounded traversal.
+- [ ] HT-05 — Preserve pedal bass and common tones across slash chords; verify independent note lifetimes and smooth inner-voice movement.
+- [ ] HT-06 — Optional compact harmonic graph visualization with current chord, possible destinations and accessible textual equivalent; reuse existing controls and avoid UI clutter.
+- [ ] HT-07 — Compare original Rhodes, analog pad and dub-techno arrangements using shared harmonic graph; reconcile CD/GG/HG/VP/MC tasks and record structural and actual listening evidence.
+
+Root-only additions remain migration-preview cases until EXEC-ROOT-01 is verified; do not execute duplicate ledgers.
