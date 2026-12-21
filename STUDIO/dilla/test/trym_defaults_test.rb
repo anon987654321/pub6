@@ -514,6 +514,16 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "return Math.max(0,baseTime+softQuantizeSeconds(relative,sixteenth,q)+microtimingSeconds(offset(lane),sixteenth));"
   end
 
+  def test_closed_hat_microtiming_breathes_on_both_sides_of_the_grid
+    values = js[/const groove=\{.*?h:\[([^\]]+)\]/m, 1]&.split(",")&.map { Integer(_1) }
+    refute_nil values, "the live groove must expose its closed-hat offsets"
+    assert_equal 16, values.size
+    assert values.any?(&:negative?), "some closed hats must lead the grid"
+    assert values.any?(&:positive?), "some closed hats must trail the grid"
+    assert_operator values.uniq.size, :>=, 8, "microtiming must describe a phrase, not one repeated nudge"
+    assert_operator values.map(&:abs).max, :<=, 25, "the browser clamp's 25ms ceiling is an upper bound"
+  end
+
   def test_master_path_avoids_the_old_serial_overprocessing_chain
     init = js[/async function initAudio\(.*?(?=\nfunction applyFX)/m] or raise "no initAudio"
     apply = js[/function applyFX\(\)(.*?)\n\}/m, 1] or raise "no applyFX"
