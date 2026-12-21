@@ -5,19 +5,19 @@ require_relative "../lib/master/sandbox"
 
 class TestSandbox < Minitest::Test
   def test_conforming_linux_and_openbsd
-    report = { os: "linux", zsh: "available", tls: "LibreSSL 4.2.0" }
+    report = { os: "linux", zsh: "available", tls: "LibreSSL 4.4.1", ruby_version: "3.4.13" }
     assert Master::Sandbox.compliant?(report)
     assert Master::Sandbox.compliant?(report.merge(os: "openbsd"))
     refute Master::Sandbox.compliant?(report.merge(tls: "OpenSSL 3.5.0"))
     refute Master::Sandbox.compliant?(report.merge(zsh: "missing"))
     refute Master::Sandbox.compliant?(report.merge(images: "unavailable"))
-    assert Master::Sandbox.compliant?(report.merge(images: "libvips 8.17.0; 2x2 image created"))
+    assert Master::Sandbox.compliant?(report.merge(images: "libvips 8.19.0; 2x2 image created"))
   end
 
   def test_deviations_identify_each_failed_requirement
     report = { os: "linux", zsh: "missing", tls: "OpenSSL 3.5.0", images: "unavailable" }
     gaps = Master::Sandbox.deviations(report)
-    assert_equal %w[STRICT_SHELL LIBRESSL_FIRST VIPS_FIRST], gaps.map { |row| row.fetch(:rule) }
+    assert_equal %w[STRICT_SHELL LIBRESSL_FIRST TOOL_PIN VIPS_FIRST], gaps.map { |row| row.fetch(:rule) }
     assert gaps.all? { |row| row.keys.sort == %i[expected observed rule] }
     refute Master::Sandbox.compliant?(report)
   end
