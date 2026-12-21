@@ -57,6 +57,25 @@ Operator-approved work. Reconcile against MN-231–300 and existing owners; do n
 - [ ] CD-15 — Verify mobile audio unlock, background/resume, transport, preset switching and export; test bounded CPU/voice counts and absence of stuck notes.
 - [ ] CD-16 — Recover superior historical patches and musical logic from pub3–pub5 only where A/B renders justify restoration; preserve provenance and avoid duplicated implementations.
 
+### Generative musical grammar — additional studies
+
+Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no new engine files. Original studies, not claimed transcriptions. Reconcile CD-01–16 and MN-231–280 before editing; verify musical constraints and actual renders.
+
+- [ ] GG-01 — Velvet Circuit: original four-chord descending French-house study with persistent syncopated organ ostinato, drawbar timbre, key click, saturation and gradual filter movement; verify shared score and full arrangement.
+- [ ] GG-02 — Quiet Dislocation: original Prophet-style polyphonic study with asymmetric metre, warm filtered saw/pulse voices, independent drift and sparse reversed textures; verify shared score and matched-level renders.
+- [ ] GG-03 — Chromatic mediants, modal interchange and common-tone modulation; verify chord spelling, key transitions and retained common tones.
+- [ ] GG-04 — Negative-harmony transformations with explicit tonal axis, optional application and resolution constraints; verify involution and pitch classes.
+- [ ] GG-05 — Constant-structure, quartal and upper-structure voicings; constrain register, bass masking and voice crossings.
+- [ ] GG-06 — Pedal points, suspensions and delayed resolutions; verify tension targets and eventual resolution.
+- [ ] GG-07 — Euclidean rhythms and polymetric lane lengths; verify hit counts, cycle alignment and bounded scheduling.
+- [ ] GG-08 — Metric displacement, hocketing and phase shifting; preserve motif identity and avoid unintended collisions.
+- [ ] GG-09 — Independent counterpoint and controlled orchestration probabilities; preserve phrase identity, density limits and deterministic seeds.
+- [ ] GG-10 — Granular freeze, reverse envelopes and pitch-stable texture stretching using existing DSP owners; verify bounded buffers, click-free transitions and no clipping.
+- [ ] GG-11 — Tape-delay feedback, dub sends and tempo-synchronized modulation; verify stable feedback, smooth automation and tail handling.
+- [ ] GG-12 — Generative macro-arrangements with tension, contrast, silence and return; render complete hip-hop, French-house and techno studies.
+- [ ] GG-13 — Expose musical grammar through restrained controls and independent locks; test reversible changes, mobile ergonomics and live/offline parity.
+- [ ] GG-14 — Run adversarial listening comparisons of all studies against rights-cleared references at matched loudness; separate objective measurements from subjective verdicts.
+
 ### STUDIO — wider craft and pipelines
 
 - [ ] SC-01 — Audit TRYM3000 against Dilla for reusable synthesis, sequencing and effects; eliminate only proven duplication and preserve distinct musical identities.
