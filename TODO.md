@@ -2289,3 +2289,19 @@ Do not create another 200 independent implementation tasks. The following four w
 - [ ] EXEC-BIZ-01 — Reconcile and execute 50 review clusters across AC-BIZ, AF-BIZ, AR-BIZ, AI-BIZ, AS-BIZ, AE-BIZ; map by semantic ownership, prioritize ready high-value gaps, verify and publish bounded changes. Close redundant cases only with evidence; preserve blocked cases. Inventory at admission: AC=50/50, AF=50/50, AR=50/50, AI=50/50, AS=50/50, AE=50/50.
 
 - [ ] EXEC-ROOT-01 — Complete lossless single-root TODO cutover before treating root-only cases as executable; verify scheduler and automation discovery, preserve task IDs, and remove subordinate ledgers only after verified parity. Reuse existing migration task if present.
+
+
+### STUDIO — clave and rhythmic geometry
+
+- [ ] CL-01 — Add shared Ruby/HTML representative rhythm fixtures: son 3–2 [0,3,6,10,12], rumba 3–2 [0,3,7,10,12], bossa variant [0,3,6,10,13] on two-bar eighth-note grids; tresillo [0,6,12] on one-bar sixteenth grid. Verify exact event parity and document variants.
+- [ ] CL-02 — Support 2–3 orientation by half-cycle rotation, explicit cycle lengths and phase; verify quantized transitions and avoid accidental clave reversal.
+- [ ] CL-03 — Extend shared rhythmic grammar with clave-conditioned bass, percussion, chord and melodic responses, complementary accents and deliberate rests; compare independent randomization.
+- [ ] CL-04 — Add bounded cross-rhythms, Euclidean distributions and metric displacement; preserve distinct cultural rhythmic forms rather than treating them as interchangeable.
+- [ ] CL-05 — Optional circular rhythm visualization with outer percussion and inner bass polygons, transport phase, accessible textual step equivalent and reduced-motion support; reuse existing sequencer controls.
+- [ ] CL-06 — Original full-length studies using son, rumba, bossa and tresillo vocabulary across suitable electronic genres; compare bare groove and full arrangement at matched loudness.
+- [ ] CL-07 — Reconcile with RG, DN, MC and MC10 rhythmic tasks; verify cultural accuracy, seeded variation, Ruby/browser parity and independent listening evidence.
+
+### Eighth council — execution admission
+
+- [ ] EXEC-ADMIT-01 — Reuse EXEC-ROOT-01 and existing migration owner; audit actual root and subordinate ledger authority, scheduler discovery and automation references before cutover. Produce lossless ID mapping and regression evidence.
+- [ ] EXEC-ADMIT-02 — Reuse four EXEC tree packages; prioritize one verified vertical slice per tree, attach overlapping review cases as acceptance evidence, and record blockers without stopping independent work. Do not create new orchestration machinery unless existing owners demonstrably cannot satisfy the contract.
