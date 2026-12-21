@@ -143,10 +143,12 @@ module Master
   class Ledger
     attr_reader :receipts
 
-    def initialize(dir: nil, resume: false, read_only: false)
+    def initialize(dir: nil, resume: false, read_only: false, command: nil, env: nil)
       @receipts = []
       @read_only = read_only
       @mutex = Mutex.new
+      @command = command
+      @env = env
       @path = dir && File.join(File.expand_path(dir), "receipts.jsonl")
       if @path
         FileUtils.mkdir_p(File.dirname(@path), mode: 0o700) unless read_only
@@ -164,6 +166,9 @@ module Master
 
     def record(**fields)
       raise ArgumentError, "receipt journal is read-only" if @read_only
+
+      fields[:command] ||= @command if @command
+      fields[:env] ||= @env if @env
 
       # Serialize both in-memory collection changes and the durable append.
       # The process lock makes the ID read and append one transaction, so two

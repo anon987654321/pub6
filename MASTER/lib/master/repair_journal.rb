@@ -20,13 +20,15 @@ module Master
     TRANSIENT_PAUSE_CAUSES = %w[provider_unavailable].freeze
     attr_reader :dir, :state, :lease
 
-    def initialize(root:, base:, mission_type: "repair")
+    def initialize(root:, base:, mission_type: "repair", command: nil, env: nil)
       @root = File.realpath(root)
       @base = File.expand_path(mission_type, base)
       require_external_state!(@base)
       require_external_state!(resolved_state_path(@base))
       private_directory(@base)
       require_external_state!(File.realpath(@base))
+      @command = command
+      @env = env
     end
 
     def mission_type
@@ -344,7 +346,7 @@ module Master
     end
 
     def run_mission
-      ledger = Ledger.new(dir: @dir, resume: true)
+      ledger = Ledger.new(dir: @dir, resume: true, command: @command, env: @env)
       reconcile_commands(ledger)
       reconcile(ledger)
       result = yield self, ledger

@@ -159,7 +159,7 @@ module Master
       @explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
       @root = root || project_root
       @state_dir = state_dir
-      @ledger = Ledger.new(dir: state_dir)
+      @ledger = Ledger.new(dir: state_dir, command: $PROGRAM_NAME, env: ledger_env)
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm), env: @env)
       @provider_from_env = provider == :env
       @provider = configured_provider(provider)
@@ -722,6 +722,16 @@ module Master
     rescue Provider::Error => e
       Log.out("model", e.message, io: @io)
       nil
+    end
+
+    # The environment bound into receipts: only MASTER_* settings, never secrets.
+    # The Ruby version anchors the dependency closure.
+    def ledger_env
+      env = @env.to_h.select { |key, _| key.start_with?("MASTER_") }
+      env["RUBY_VERSION"] = RUBY_VERSION
+      env["GEM_LIBS"] = Gem.loaded_specs.sort_by { |name, spec| [name, spec.version.to_s] }
+                        .map { |name, spec| "#{name}-#{spec.version}" }.join(",")
+      env
     end
 
     def prepare_models(args)

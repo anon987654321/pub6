@@ -45,7 +45,7 @@ module Master
 
         root = File.realpath(root)
         groups = resume_only ? [[]] : Fix.mission_scopes(root, paths)
-        journal = RepairJournal.new(root: root, base: state_dir)
+        journal = RepairJournal.new(root: root, base: state_dir, command: $PROGRAM_NAME, env: env)
 
         Fix.execute_sequence(journal, groups, route, root:, env:, io:, confirm:, resume_only:, free_only:)
       rescue RepairPublication::Error => error

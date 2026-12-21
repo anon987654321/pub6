@@ -5,9 +5,9 @@ status_values: [PASS, FAIL, INCONCLUSIVE, REFUSED]
 
 receipt:
   required: [id, tool, target, ok, at]
-  optional: [exit, output, before, after, intent, verification, subject, status, approval, provenance]
+  optional: [exit, output, before, after, intent, verification, subject, status, approval, provenance, command, env, dependency_digests]
   # Preserve the existing JSONL field order; status is appended for new receipts.
-  fields: [id, tool, target, ok, exit, output, before, after, at, intent, verification, subject, status, approval, provenance]
+  fields: [id, tool, target, ok, exit, output, before, after, at, intent, verification, subject, status, approval, provenance, command, env, dependency_digests]
 
 # One inference call's observed route, counts and cost. Prompt text and
 # credentials never enter this shape; nil marks unavailable metadata.
