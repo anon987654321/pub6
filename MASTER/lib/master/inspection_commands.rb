@@ -302,11 +302,16 @@ module Master
       args = args.dup
       width = args.index("--width") ? Integer(args.slice!(args.index("--width"), 2).last) : 390
       theme = args.index("--theme") ? args.slice!(args.index("--theme"), 2).last : "dark"
+      proof = args.delete("--proof")
       url, *selectors = args
       found = Probe.new(root: @root, url:, selectors:, width:, theme:).run
       found.each do |selector, elements|
         Log.out("probe", "#{selector}: #{elements.size} matched at #{width} #{theme}", io: @io)
         elements.each_with_index { |element, index| report_probe(selector, index, element) }
+      end
+      if proof
+        timing = found.values.flat_map(&:itself).map { |el| el["timing"] }.compact
+        @io.puts JSON.generate(proof: { url:, width:, theme:, elements: found.values.sum(&:size), timing: })
       end
       Result.new(status: "PASS", reply: "", reason: "#{found.values.sum(&:size)} elements measured")
     rescue ArgumentError, KeyError, IndexError, TypeError, LoadError => e
@@ -386,6 +391,7 @@ module Master
 
     def law(args)
       return law_diff(args.drop(1)) if args.first == "--diff"
+      return law_reload(args.drop(1)) if args.first == "--reload" || args.first == "reload"
 
       constitution = Constitution.load
       if args.empty?
@@ -441,6 +447,31 @@ module Master
       0
     rescue KeyError, Psych::Exception => error
       raise ArgumentError, "invalid constitution: #{error.message}"
+    end
+
+    # master law reload PATH --reason REASON — reload the constitution from a
+    # path and record why, where and what changed. Read-only diagnosis; no
+    # change to the working tree.
+    def law_reload(args)
+      raise ArgumentError, "usage: law reload PATH --reason REASON" unless args.size >= 2
+
+      path = args.first
+      reason_idx = args.index("--reason")
+      raise ArgumentError, "usage: law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
+      reason = args[reason_idx + 1]
+
+      snapshot = Constitution.reload(path, reason: reason)
+      event = Constitution.reload_history.last
+      @io.puts "law0: reload recorded at #{event.fetch(:at)}"
+      @io.puts "law0: reason: #{event.fetch(:reason)}"
+      @io.puts "law0: root: #{event.fetch(:root)}"
+      @io.puts "law0: changed_paths: #{event.fetch(:changed_paths).size}"
+      event.fetch(:changed_paths).each { |row| @io.puts "law0:   #{row.fetch(:state)}: #{row.fetch(:location)}" }
+      @io.puts "law0: constitution digest #{snapshot.digest[0, 12]} source_blob #{snapshot.source_blob[0, 12]}"
+      0
+    rescue ArgumentError => e
+      Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
+      2
     end
 
     # master receipts — redacted run-specific receipt of the event ledger;

@@ -325,10 +325,14 @@ module Master
       end
     end
 
+    # Public: find a recorded receipt by id for council admission checks.
+    public
+
     def find_receipt(id)
       @session.receipts.find { |r| r.id == id }
     end
 
+    # Public: extract candidate proposals from a council receipt.
     def candidates_from_receipt(receipt)
       data = evidence(receipt)
       candidates = {}
@@ -341,6 +345,48 @@ module Master
         end
       end
       candidates
+    end
+
+    # Public: candidate admission decision for council admission checks.
+    def candidate_admission(receipt, id, candidates)
+      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
+
+      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
+      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
+      keep_count = decisions.count("KEEP")
+      has_reject = decisions.include?("REJECT")
+      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
+      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
+    end
+
+    # Public: true when every candidate on the latest reviewable receipt has
+    # council consensus (>=2 KEEP, no REJECT). False when no receipt exists.
+    def self.council_consensus_ok?(ledger, io:)
+      report = new(base: nil, root: Dir.pwd, session: ledger, env: ENV, io: io)
+
+      receipts = ledger.receipts
+      council_receipts = receipts.filter_map do |receipt|
+        next unless TOOLS.include?(receipt.tool)
+
+        data = begin
+          JSON.parse(receipt.output.to_s)
+        rescue JSON::ParserError
+          nil
+        end
+        next unless data&.key?("votes")
+
+        receipt
+      end
+      return false if council_receipts.empty?
+
+      latest = council_receipts.last
+      candidates = report.candidates_from_receipt(latest)
+      return false if candidates.empty?
+
+      candidates.keys.all? do |id|
+        admission = report.candidate_admission(latest, id, candidates)
+        admission[:decision] == "KEEP"
+      end
     end
 
     def emit(status, reason, **data)

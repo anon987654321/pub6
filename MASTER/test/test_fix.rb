@@ -1888,4 +1888,58 @@ class TestFix < Minitest::Test
     refute @ledger.receipts.any? { |receipt| receipt.tool == "perceptual_review" }
     assert(@log.lines.any? { |line| line.include?("perceptual critique unavailable") }, @log.lines.join("\n"))
   end
+
+  def test_high_risk_scope_detects_core_paths
+    assert Master::Fix.high_risk_scope?(["MASTER/constitution.yml"])
+    assert Master::Fix.high_risk_scope?(["MASTER/lib/master/fix.rb"])
+    assert Master::Fix.high_risk_scope?(["lib/master/fix.rb"])
+    assert Master::Fix.high_risk_scope?(["AGENTS.md"])
+    refute Master::Fix.high_risk_scope?(["RAILS/app/views/home/index.html.erb"])
+    refute Master::Fix.high_risk_scope?(["STUDIO/dilla/dilla.rb"])
+    refute Master::Fix.high_risk_scope?(nil)
+    refute Master::Fix.high_risk_scope?([])
+  end
+
+  def test_council_consensus_ok_requires_votes_receipt
+    refute Master::Fix.council_consensus_ok?(@ledger, io: @log)
+  end
+
+  def test_council_consensus_ok_admits_when_all_keep
+    receipt = @ledger.record(tool: "council", target: "MASTER/lib/master/fix.rb", ok: true,
+      output: JSON.generate("review_run" => "r1", "votes" => {
+        "c1" => { "cand1" => { "decision" => "KEEP" }, "cand2" => { "decision" => "KEEP" } },
+        "c2" => { "cand1" => { "decision" => "KEEP" }, "cand2" => { "decision" => "KEEP" } }
+      }, "alternative_review" => {
+        "candidates" => {
+          "cand1" => { "proposal" => "fix a" },
+          "cand2" => { "proposal" => "fix b" }
+        }
+      }))
+    assert Master::Fix.council_consensus_ok?(@ledger, io: @log)
+  end
+
+  def test_council_consensus_ok_rejects_on_veto
+    receipt = @ledger.record(tool: "council", target: "MASTER/lib/master/fix.rb", ok: true,
+      output: JSON.generate("review_run" => "r1", "votes" => {
+        "c1" => { "cand1" => { "decision" => "KEEP" }, "cand2" => { "decision" => "REJECT" } }
+      }, "alternative_review" => {
+        "candidates" => {
+          "cand1" => { "proposal" => "fix a" },
+          "cand2" => { "proposal" => "fix b" }
+        }
+      }))
+    refute Master::Fix.council_consensus_ok?(@ledger, io: @log)
+  end
+
+  def test_council_consensus_ok_rejects_on_insufficient_keep
+    receipt = @ledger.record(tool: "council", target: "MASTER/lib/master/fix.rb", ok: true,
+      output: JSON.generate("review_run" => "r1", "votes" => {
+        "c1" => { "cand1" => { "decision" => "KEEP" } }
+      }, "alternative_review" => {
+        "candidates" => {
+          "cand1" => { "proposal" => "fix a" }
+        }
+      }))
+    refute Master::Fix.council_consensus_ok?(@ledger, io: @log)
+  end
 end

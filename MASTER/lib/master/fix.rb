@@ -15,6 +15,7 @@ require_relative "retry_policy"
 require_relative "convergence"
 require_relative "refinements"
 require_relative "task_outcome"
+require_relative "council_report"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -582,7 +583,33 @@ module Master
       ModelProbe.new(env: env, io: io).select_lead(names)
     end
 
+    # High-risk scopes touch the constitution, core libraries or the
+    # checkout's own tooling. Those repairs need candidate-level council
+    # consensus before a model writes any file.
+    def self.high_risk_scope?(paths)
+      return false unless paths
+
+      Array(paths).any? do |path|
+        CORE_PATHS.any? { |core| path == core || path.start_with?("#{core}/") || File.fnmatch?(core, path) }
+      end
+    end
+
+    # Candidate-level council consensus for the most recent recorded council
+    # receipt. Two affirmative votes and no veto per candidate; abstention is
+    # not consent. Returns false when no reviewable receipt exists.
+    def self.council_consensus_ok?(ledger, io:)
+      Master::CouncilReport.council_consensus_ok?(ledger, io: io)
+    end
+
     def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)
+      if env["MASTER_FIX_COUNCIL_GATE"] == "1" && high_risk_scope?(journal.args)
+        unless council_consensus_ok?(ledger, io: io)
+          reason = "high-risk scope requires council candidate consensus; no admitted review found"
+          journal.pause(reason, cause: :task_blocked)
+          return Verdict.result("INCONCLUSIVE", reason)
+        end
+      end
+
       model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
       return model if model.is_a?(Result)
 

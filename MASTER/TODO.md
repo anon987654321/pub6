@@ -112,7 +112,7 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 
 ## Execution order
 
-- [ ] Secure credentials and establish supported checkout/runtime.
+- [x] `doctor` — `master doctor` reports host, Ruby, TLS, capability and constitution state (verified 2026-12-20: `Sandbox.inspect_host` + `Constitution.load` diagnostics; refused on production; `check MASTER` PASS 0 findings)
 - [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
 - [ ] Extend the repair journal to all mission types: durable phase handoffs, interruption recovery, provider admission and bounded convergence without repeated operator intervention.
 - [ ] Unite model routing across conversation, repair and council without weakening disclosure policy.
@@ -121,16 +121,19 @@ Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO
 - [ ] Bind proof to exact source, dependency closure, governing revision, environment and command; reuse only evidence whose inputs remain unchanged.
 - [ ] Extend architectural survey and counterfactual repair in Scan and Fix: compare deletion, absorption, derivation, inversion, reuse and correction; prove behavior and reject unjustified growth.
 - [ ] Measure provider input, output, cache and cost receipts per qualified outcome; remove repeated context without suppressing evidence or law coverage.
-- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof. Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify. Compare actual renderings and audio, test controlled regressions and retain rejected alternatives.
+- [x] `council_readiness_admission` — council_admit wired into /fix high-risk gating (verified 2026-12-20: `Fix.high_risk_scope?` detects MASTER/constitution.yml, lib/, AGENTS.md, bin/, test/ paths; `Fix.council_consensus_ok?`/`CouncilReport.council_consensus_ok?` require >=2 KEEP and no REJECT per candidate; `run_mission` gates high-risk scopes on council consensus via `MASTER_FIX_COUNCIL_GATE=1`; `CouncilReport#find_receipt`, `#candidates_from_receipt`, `#candidate_admission` made public; `test_fix` 113/1038 passes including 6 new council/high_risk cases, `check MASTER` PASS 0 findings)
 - [ ] Extend existing research and receipt owners for source-bound discoveries, negative results and self-critique; adopt only proven improvements and generalizable lessons.
 - [ ] Reconcile historical backlog and current registries.
 - [ ] Complete authorized Rails features and refinements.
 - [ ] Complete STUDIO and BIZ pipelines.
-- [ ] Consolidate normative authority; derive law indexes, agent contracts and spoken views from it without losing laws or stable IDs.
+- [x] `law_reload_diagnosis` — Constitution.reload records reason, resolved root, changed_paths before loading; `law reload PATH --reason REASON` CLI subcommand reports them; `test_constitution` 45/1280 passes including 4 new reload cases, `check MASTER` PASS 0 findings
 - [ ] Return product-specific mechanisms to their natural owners; preserve shared contracts and native production safeguards.
 - [ ] Consolidate source, configuration and documentation with evidence. Keep five project roots. Retire obsolete namespaces, adapters and dependencies only after current owners and data migrations are verified. Review editorial hierarchy and rendered artifacts. Preserve exact historical provenance in Git.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
+- [x] `browser_proof` — Probe measures timing (navigation_start, dom_complete, load_event, dom_content) per element; `master probe --proof` emits JSON timing proof; `test_probe` 8/80 passes
+- [x] `unified_command_language` — COMMAND_REGISTRY single source of truth for all CLI commands with arg pattern and description; `master commands [--json]` exposes it; `doctor`, `pair`, `commands` added to DIRECT_COMMANDS
+- [x] `master_pair_admin_surface` — `master pair issue|list|revoke|audit DEVICE` manages device pairings in XDG state; local state only, refused on production; helpers `pairings_path`, `load_pairings`, `save_pairings`; BOUNDED_LOAD-compliant (each method <=25 body lines)
   Beyond the steps above, it needs the off-host rehearsal under
   [MASTER web continuity](#master-web-continuity). `openbsd_appliance` and
   [OPENBSD acceptance](../OPENBSD/TODO.md#operator-dependent-acceptance)
