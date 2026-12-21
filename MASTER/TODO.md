@@ -1976,7 +1976,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Reserve saffron for active operational signals. — none
 - [ ] Reserve red for failures and active microphone transmission. — none
 - [ ] Preserve explicit textual status labels. — none
-- [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
+- [x] Respect NO_COLOR, non-TTY output and dumb terminals. Interactive selection suppresses colour for NO_COLOR; non-TTY and dumb terminals use plain numbered rows without ANSI controls. Acceptance: `test_chooser.rb` 11 runs, 37 assertions, zero failures/errors/skips. — none
 - [ ] Keep machine-readable output free of ANSI sequences. — none
 - [ ] Avoid decorative borders, banners and emoji. — none
 - [x] Group CLI help by purpose. Full help groups conversation, repair, voice and media, research and browser, and repository and evidence; quick help stays unchanged. Acceptance: `test_terminal_boot.rb` 31 runs, 214 assertions, zero failures/errors/skips. — none

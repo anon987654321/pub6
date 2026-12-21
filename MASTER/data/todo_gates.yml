@@ -68,7 +68,6 @@ sections:
 # Keep this list short: prefer the inline gate or a better section default.
 overrides:
   deploy-and-verify-vm23-when-authorized: operator
-  secure-credentials-and-establish-supported: credential
   complete-authorized-rails-features-and: operator
   complete-the-december-9-cosmetic-review-300: operator
   browser_proof: browser

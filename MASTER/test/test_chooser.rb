@@ -62,6 +62,16 @@ class TestChooser < Minitest::Test
     assert_equal "RAILS", picker.choose
     assert_includes terminal.written, "1. MASTER  12 files"
     assert_includes terminal.written, "2. RAILS  3901 files"
+    refute_includes terminal.written, "\e["
+  end
+
+  def test_non_tty_output_gets_plain_numbered_rows
+    picker, terminal = chooser(["2"], tty: false)
+
+    assert_equal "RAILS", picker.choose
+    assert_includes terminal.written, "1. MASTER  12 files"
+    assert_includes terminal.written, "2. RAILS  3901 files"
+    refute_includes terminal.written, "\e["
   end
 
   def test_numbered_rows_default_to_the_first_and_quit_on_q
