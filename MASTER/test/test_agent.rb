@@ -314,6 +314,67 @@ class TestAgent < Minitest::Test
     assert @ledger.verification.passed_run?
   end
 
+  def test_parallel_observation_run_keeps_order_and_leaves_mutations_on_the_coordinator
+    File.write(File.join(@dir, "b.rb"), "y = 2\n")
+    inner = @tools
+    events = Queue.new
+    tools = Object.new
+    tools.define_singleton_method(:call) do |name, args|
+      events << [name, Thread.current.object_id]
+      sleep 0.05 if name == "read"
+      inner.call(name, args)
+    end
+    coordinator = Thread.current.object_id
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" }, id: "first"), call("read", { "path" => "b.rb" }, id: "second"),
+          call("run", { "command" => "ls" }, id: "external")),
+      say("status: PASS")
+    )
+    session = Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, log: quiet_log)
+    assert_equal "PASS", session.run("observe", scope: @dir).status
+    tool_events = provider.requests.last[:history].select { |m| m[:role] == :tool }
+    assert_equal %w[first second external], tool_events.map { |m| m[:id] }, "history keeps proposal order"
+    seen = 3.times.map { events.pop }
+    assert_equal %w[read read run], seen.map(&:first)
+    tids = seen.to_h { |name, tid| [name, tid] }
+    refute_equal tids["read"], coordinator, "observation calls run on bounded workers"
+    assert_operator tids.values.uniq.size, :>=, 2, "the two reads do not share one worker"
+    assert_equal coordinator, tids["run"], "external calls never leave the coordinator"
+  end
+
+  def test_failing_read_inside_parallel_run_is_recorded_and_the_batch_continues
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "missing.rb" }, id: "gone"), call("read", { "path" => "a.rb" }, id: "here")),
+      say("status: PASS")
+    )
+    assert_equal "PASS", agent(provider).run("observe", scope: @dir).status
+    events = provider.requests.last[:history].select { |m| m[:role] == :tool }
+    assert_equal %w[gone here], events.map { |m| m[:id] }
+    assert events.first.fetch(:result).start_with?("error:")
+    assert events.last.fetch(:result).include?("x = 1")
+    # Journal order is completion order once workers run concurrently; the
+    # multiset of outcomes is what the contract fixes.
+    reads = @ledger.receipts.select { |r| r.tool == "read" }
+    assert_equal 1, reads.count(&:ok)
+    assert_equal 1, reads.count { |r| !r.ok }
+  end
+
+  def test_read_only_refusal_applies_inside_a_parallel_run
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" }, id: "allowed"),
+          call("verification_receipt", { "id" => "r9" }, id: "refused")),
+      say("status: PASS")
+    )
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log,
+                                read_only: true, file_tools: %w[read])
+    assert_equal "PASS", session.run("observe", scope: @dir).status
+    events = provider.requests.last[:history].select { |m| m[:role] == :tool }
+    assert_equal %w[allowed refused], events.map { |m| m[:id] }, "history keeps proposal order across the worker run"
+    assert events.last.fetch(:result).start_with?("error: tools disabled")
+    refusal = @ledger.receipts.find { |r| r.tool == "verification_receipt" }
+    refute refusal.ok, "the worker applies the same read-only gate the coordinator would"
+  end
+
   def test_ordinary_patch_requires_contextual_review
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "a.rb" })),

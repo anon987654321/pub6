@@ -659,6 +659,59 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_ballot_deadline_reads_operator_seconds_and_refuses_noise
+    assert_equal 2.5, Master::Council.ballot_deadline("MASTER_COUNCIL_DEADLINE" => "2.5")
+    assert_nil Master::Council.ballot_deadline({})
+    [nil, "abc", "-3", "0", "1e3", "0.0.1"].each do |noise|
+      assert_nil Master::Council.ballot_deadline("MASTER_COUNCIL_DEADLINE" => noise), "refuses #{noise.inspect}"
+    end
+  end
+
+  def deadline_seat(label, reply, seconds: nil)
+    model = ScriptedProvider.new
+    model.define_singleton_method(:label) { "local:#{label}" }
+    model.define_singleton_method(:chat) do |**|
+      sleep seconds if seconds
+      { text: reply, calls: [] }
+    end
+    model
+  end
+
+  def test_ballot_deadline_records_timed_out_ballots_and_keeps_completed_ones
+    fast = deadline_seat("fast", JSON.generate(decision: "KEEP", reason: "fixture reason"))
+    slow = deadline_seat("slow", JSON.generate(decision: "KEEP", reason: "late"), seconds: 0.12)
+    late = deadline_seat("late", nil)
+    late.define_singleton_method(:chat) { |**| flunk "a seat asked after expiry must not infer" }
+    specialists = { "software architect" => fast, "design and accessibility critic" => slow,
+                    "reliability and domain critic" => late }
+    previous = ENV["MASTER_COUNCIL_DEADLINE"]
+    ENV["MASTER_COUNCIL_DEADLINE"] = "0.05"
+    ballots, = Master::Council.review_ballots(specialists, "diff", Master::Constitution.load, nil)
+    assert_equal "KEEP", ballots.fetch("software architect").fetch("decision"), "completed ballots stay"
+    assert_equal "INCONCLUSIVE", ballots.fetch("design and accessibility critic").fetch("decision")
+    assert_equal "INCONCLUSIVE", ballots.fetch("reliability and domain critic").fetch("decision")
+    refute ballots.fetch("reliability and domain critic").fetch("observed")
+    assert_empty late.requests, "the expired seat answers no call"
+  ensure
+    ENV["MASTER_COUNCIL_DEADLINE"] = previous
+  end
+
+  def test_alternative_ballot_past_deadline_records_a_gap_without_inference
+    specialists = reviewers("REJECT", "KEEP", "KEEP")
+    votes = { "software architect" => { "decision" => "REJECT", "reason" => "fixture reason",
+                                        "critique_proposals" => ["delete"] } }
+    expired = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+    report = nil
+    Master::Council.stub(:council_expires, expired) do
+      report = Master::Council.review_patch_alternatives(specialists, "diff", Master::Constitution.load,
+                                                         votes, independent: true)
+    end
+    assert_empty report.fetch(:ballots), "an expired round admits no ballots"
+    refute report.fetch(:complete)
+    assert report.fetch(:gaps).values.join.include?("deadline")
+    assert_empty specialists.values.flat_map(&:requests), "no inference runs past the deadline"
+  end
+
   def reviewers(*decisions)
     Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
       replies = [say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse]))]

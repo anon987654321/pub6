@@ -2,6 +2,7 @@
 
 require "json"
 require "digest"
+require_relative "concurrency"
 require_relative "council"
 require_relative "visual_candidates"
 
@@ -21,6 +22,15 @@ module Master
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
     # The only tools a read-only session may be granted: they observe, never change.
     FILE_TOOLS = %w[read list search].freeze
+    # Agent-side dispatches join the effect registry: law and council observe,
+    # capture is external, and applying a selection mutates source.
+    AGENT_EFFECTS = { "law" => "observation", "council" => "observation",
+                      "visual_candidates" => "external", "apply_visual_candidate" => "mutation" }.freeze
+    # Observation-class Tools calls and law lookups may share a bounded
+    # worker run: their arguments are fixed at proposal time and they write
+    # nothing, so the calls cannot consume each other's results or conflict
+    # on a write.
+    PARALLEL_TOOLS = (Tools::TOOL_EFFECTS.select { |_, effect| effect == "observation" }.keys + ["law"]).freeze
 
     attr_reader :ledger
 
@@ -482,19 +492,25 @@ module Master
     end
 
     # Finish the proposed batch before deciding whether the turn has stalled.
+    # Argument lists are fixed at proposal time, so consecutive observation
+    # calls cannot consume each other's results; those runs execute
+    # concurrently through bounded workers, while mutations and external
+    # calls stay in proposal order on this thread. History entries, receipts
+    # and plateau counting keep their input order either way, and the
+    # coordinator alone touches the transcript and observation reuse.
     def perform_batch(calls, failures, observations)
       first = @ledger.receipts.size
       actions = {}
-      calls.each do |call|
-        receipt = perform(call)
-        fingerprint = action_fingerprint(call)
-        actions[fingerprint] = call[:name]
-        if receipt&.write?
-          failures.clear
-        elsif receipt && !receipt.ok
-          failures[fingerprint] += 1
-        elsif receipt&.ok
-          failures.delete(fingerprint)
+      index = 0
+      while index < calls.size
+        if PARALLEL_TOOLS.include?(calls[index][:name])
+          run_end = index
+          run_end += 1 while run_end < calls.size && PARALLEL_TOOLS.include?(calls[run_end][:name])
+          run_observation_batch(calls[index...run_end], failures, actions)
+          index = run_end
+        else
+          count_action(calls[index], perform(calls[index]), failures, actions)
+          index += 1
         end
       end
       stalled = actions.keys.find { |fingerprint| failures[fingerprint] >= REPEATED_FAILURE_LIMIT }
@@ -506,6 +522,29 @@ module Master
       end
 
       repeated_observation(calls, @ledger.since(first).receipts, observations)
+    end
+
+    # One bounded worker per observation call. The ledger serializes receipt
+    # appends; the coordinator delivers results and counts failures after
+    # every worker has joined, so nothing partial ever reaches the transcript.
+    def run_observation_batch(run, failures, actions)
+      results = Concurrency.map(run, limit: Concurrency.worker_limit) { |call| dispatch(call) }
+      run.zip(results).each do |call, (result, observed)|
+        deliver(call, result, observed)
+        count_action(call, observed, failures, actions)
+      end
+    end
+
+    def count_action(call, receipt, failures, actions)
+      fingerprint = action_fingerprint(call)
+      actions[fingerprint] = call[:name]
+      if receipt&.write?
+        failures.clear
+      elsif receipt && !receipt.ok
+        failures[fingerprint] += 1
+      elsif receipt&.ok
+        failures.delete(fingerprint)
+      end
     end
 
     # Re-reading after an edit is necessary; repeating identical observations
@@ -576,7 +615,24 @@ module Master
     end
 
     def perform(call)
-      first_receipt = @ledger.receipts.size
+      result, observed = dispatch(call)
+      deliver(call, result, observed)
+      observed
+    end
+
+    # Transcript bookkeeping stays on the coordinator: observation reuse and
+    # history order are shared state that workers must not touch.
+    def deliver(call, result, observed)
+      result = reuse_observation(call, observed, result)
+      @history << { role: :tool, id: call[:id], name: call[:name], result: result }
+    end
+
+    # One tool dispatch without transcript bookkeeping: the same permission
+    # gates apply whether a worker or the coordinator runs it. The receipt
+    # comes from this thread's own record, never the shared array, so two
+    # workers cannot read each other's proof.
+    def dispatch(call)
+      Thread.current[:master_last_recorded] = nil
       result = if @read_only && !(@file_tools && FILE_TOOLS.include?(call[:name]))
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
@@ -591,13 +647,10 @@ module Master
                else
                  @tools.call(call[:name], call[:args] || {})
                end
-      receipt = @ledger.receipts.last
+      observed = Thread.current[:master_last_recorded]
       status = result.start_with?("error:") ? result : "ok"
-      @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
-      observed = receipt if @ledger.receipts.size > first_receipt
-      result = reuse_observation(call, observed, result)
-      @history << { role: :tool, id: call[:id], name: call[:name], result: result }
-      observed
+      @log.out("tool", "#{call[:name]} #{observed&.target} #{status}")
+      [result, observed]
     end
   end
 end

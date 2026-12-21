@@ -167,11 +167,14 @@ module Master
 
       # Serialize both in-memory collection changes and the durable append.
       # The process lock makes the ID read and append one transaction, so two
-      # workers cannot allocate the same rN.
+      # workers cannot allocate the same rN. The thread-local stamp hands the
+      # recording thread its own receipt: a parallel worker reads its proof
+      # without racing another worker's append through the shared array.
       @mutex.synchronize do
         Thread.handle_interrupt(Interrupt => :never) do
           receipt = @path ? append_receipt(**fields) : memory_receipt(**fields)
           @receipts << receipt unless receipt.equal?(@receipts.last)
+          Thread.current[:master_last_recorded] = receipt
           receipt
         end
       end

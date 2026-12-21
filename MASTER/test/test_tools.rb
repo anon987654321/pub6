@@ -152,6 +152,24 @@ class TestTools < Minitest::Test
     refute File.exist?(File.join(@dir, "MASTER/new.py"))
   end
 
+  def test_every_registry_tool_declares_one_effect_class
+    assert_equal Master::Tools::SPECS.map { |spec| spec.fetch(:name) }.sort,
+                 Master::Tools::TOOL_EFFECTS.keys.sort, "the effect map covers the registry exactly"
+    Master::Tools::TOOL_EFFECTS.each_value { |effect| assert_includes Master::Tools::EFFECTS, effect }
+    assert_equal %w[edit remove write], Master::Tools::TOOL_EFFECTS.select { |_, effect| effect == "mutation" }.keys.sort
+    assert_equal %w[browse hear_drums research run], Master::Tools::TOOL_EFFECTS.select { |_, effect| effect == "external" }.keys.sort
+    assert_raises(KeyError) { Master::Tools.effect("nope") }
+  end
+
+  def test_agent_side_dispatches_join_the_effect_registry
+    effects = Master::Agent::AGENT_EFFECTS
+    assert_equal %w[apply_visual_candidate council law visual_candidates], effects.keys.sort
+    effects.each_value { |effect| assert_includes Master::Tools::EFFECTS, effect }
+    assert Master::Agent::PARALLEL_TOOLS.all? { |name| Master::Tools.effect(name) == "observation" }
+    assert_equal Master::Tools::TOOL_EFFECTS.count { |_, effect| effect == "observation" },
+                 Master::Agent::PARALLEL_TOOLS.size
+  end
+
   def test_read_only_commands_run_unasked_and_others_need_approval
     assert_match(/\Aexit 0\n.*a\.rb/m, @tools.call("run", "command" => "ls"))
     assert @ledger.receipts.last.passed_run?

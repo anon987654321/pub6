@@ -606,10 +606,16 @@ module Master
     end
 
     # One unavailable reviewer must not erase the others' independent findings.
-    def observed_patch_vote(role, model, patch, constitution, advice: nil)
-      patch_vote(role, model, patch, constitution, advice: advice)
+    def observed_patch_vote(role, model, patch, constitution, advice: nil, expires: nil)
+      within_deadline(expires) { patch_vote(role, model, patch, constitution, advice: advice) }
+    rescue RosterDeadline
+      unobserved_vote("council ballot deadline reached")
     rescue Provider::Error => e
       [qualify_vote({ "decision" => "INCONCLUSIVE", "reason" => e.message }).merge("observed" => false), nil]
+    end
+
+    def unobserved_vote(reason)
+      [qualify_vote({ "decision" => "INCONCLUSIVE", "reason" => reason }).merge("observed" => false), nil]
     end
 
     # The operator publishes council chat logs: the full verbatim exchange
@@ -620,10 +626,12 @@ module Master
     end
 
     # Ballots and their verbatim chats come back together; the caller owns
-    # the receipts and the published record.
+    # the receipts and the published record. Every seat is bounded per call
+    # by the operator's council deadline.
     def review_ballots(specialists, patch, constitution, roster)
+      expires = council_expires
       results = observe(specialists, parallel: parallel?(specialists)) do |role, model|
-        [role, observed_patch_vote(role, model, patch, constitution, advice: roster)]
+        [role, observed_patch_vote(role, model, patch, constitution, advice: roster, expires: expires)]
       end
       [results.transform_values(&:first), results.transform_values(&:last).compact]
     end
@@ -640,8 +648,9 @@ module Master
       gaps = objections.filter_map { |role, vote| [role, vote["proposal_gap"]] if vote["proposal_gap"] }.to_h
       ballots, chats = {}, {}
       unless candidates.empty?
+        expires = council_expires
         observations = observe(specialists, parallel: parallel?(specialists)) do |role, model|
-          [role, alternative_ballot(role, model, patch, constitution, candidates, objections)]
+          [role, alternative_ballot(role, model, patch, constitution, candidates, objections, expires: expires)]
         end
         observations.each do |role, (ballot, chat, gap)|
           ballots[role] = ballot if ballot
@@ -655,19 +664,46 @@ module Master
         independent: independent, qualified: qualified, acceptance: "proposed revision only; verify new bytes" }
     end
 
-    def alternative_ballot(role, model, patch, constitution, candidates, objections)
+    def alternative_ballot(role, model, patch, constitution, candidates, objections, expires: nil)
+      chat = nil
       system = constitution.reviewer_prompt(role)
       prompt = "Compare proposed revisions to the rejected patch below. KEEP only a sound, scoped remedy; reject regression or unnecessary growth. " \
                "Compare all objections and do not approve the unchanged patch. #{ballot_prompt(candidates.keys)}\n" \
                "#{JSON.generate(candidates: candidates, objections: objections)}\n\n#{patch}"
-      reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
-                         **schema_options(model, "ballot_map"))
-      chat = chat_log(role, model, system, prompt, reply.fetch(:text))
-      raise Provider::Error, "unexpected alternative review tool call" unless reply.fetch(:calls).empty?
+      within_deadline(expires) do
+        reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
+                           **schema_options(model, "ballot_map"))
+        chat = chat_log(role, model, system, prompt, reply.fetch(:text))
+        raise Provider::Error, "unexpected alternative review tool call" unless reply.fetch(:calls).empty?
 
-      [parse_votes(reply.fetch(:text), candidates.keys), chat, nil]
+        [parse_votes(reply.fetch(:text), candidates.keys), chat, nil]
+      end
+    rescue RosterDeadline
+      [nil, nil, "alternative ballot deadline reached without a call"]
     rescue Provider::Error, KeyError, TypeError => error
       [nil, chat, error.message]
+    end
+
+    # The operator bounds every ballot and alternatives round with one
+    # monotonic budget: MASTER_COUNCIL_DEADLINE reads operator seconds and
+    # refuses noise; an unset deadline keeps the transport limits.
+    def ballot_deadline(env = ENV)
+      raw = env["MASTER_COUNCIL_DEADLINE"].to_s.strip
+      return raw.to_f if raw.match?(/\A\d+(?:\.\d+)?\z/) && raw.to_f.positive?
+
+      nil
+    end
+
+    def council_expires(env = ENV)
+      seconds = ballot_deadline(env)
+      seconds && Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+    end
+
+    def within_deadline(expires)
+      remaining = expires && expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      raise RosterDeadline if remaining && !remaining.positive?
+
+      remaining ? Timeout.timeout(remaining, RosterDeadline) { yield } : yield
     end
 
     def patch_vote(role, model, patch, constitution, advice: nil)

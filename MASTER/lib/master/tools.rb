@@ -61,6 +61,23 @@ module Master
         parameters: { type: "object", properties: properties, required: required.map(&:to_s) } }
     end
 
+    # Effect classes stay out of the provider-facing spec: they classify what
+    # a call can touch, not what the model may send. The batch executor runs
+    # only observation runs in parallel and never reorders or parallelizes
+    # the other two classes.
+    EFFECTS = %w[observation mutation external].freeze
+    TOOL_EFFECTS = {
+      "read" => "observation", "verification_receipt" => "observation",
+      "list" => "observation", "search" => "observation", "manual" => "observation",
+      "write" => "mutation", "remove" => "mutation", "edit" => "mutation",
+      "research" => "external", "browse" => "external", "hear_drums" => "external",
+      "run" => "external"
+    }.freeze
+
+    def self.effect(name)
+      TOOL_EFFECTS.fetch(name)
+    end
+
     SPECS = [
       spec("read", "Read a whole text file.", [:path], path: "path relative to the project root"),
       spec("verification_receipt", "Read a complete failed verification receipt listed in the current repair task.", [:id],

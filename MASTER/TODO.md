@@ -1309,18 +1309,30 @@ Evidence at this revision: `Provider#post` now decides every retry through `Retr
 
 ### 08 — Parallel tool execution
 
-- [ ] Declare tool capabilities in the existing registry. — none
-- [ ] Distinguish observation, mutation and external side effects. — none
-- [ ] Detect dependencies between proposed tool calls. — none
-- [ ] Parallelize independent reads, searches and law lookups. — none
+- [x] Declare tool capabilities in the existing registry.. (the registry classifies every model tool and agent-side dispatch: `Tools::TOOL_EFFECTS` and `Agent::AGENT_EFFECTS` assign each of read, verification_receipt, list, search, manual, write, remove, edit, research, browse, hear_drums, run, law, council, visual_candidates and apply_visual_candidate exactly one of observation, mutation or external, and the maps must cover the registry (`test_every_registry_tool_declares_one_effect_class`, `test_agent_side_dispatches_join_the_effect_registry`).) — none
+- [x] Distinguish observation, mutation and external side effects.. (declared at the registry (`Tools::EFFECTS`), not inferred after the fact; receipts keep their write/run/observation predicates and command classes keep DESTRUCTIVE/AUTO approval provenance on top.) — none
+- [x] Detect dependencies between proposed tool calls.. (the dependency boundary is the effect class: batch arguments are fixed at proposal time, so consecutive observation calls cannot consume each other's results, while mutations and external calls never reorder. The executor splits a proposal into maximal observation runs and keeps everything else in proposal order.) — none
+- [x] Parallelize independent reads, searches and law lookups.. (`Agent.run_observation_batch` runs consecutive observation-class calls (reads, lists, searches, manuals, verification receipts and law lookups) through `Concurrency.map` with bounded workers; results, history entries and plateau counting return in proposal order on the coordinator (`test_parallel_observation_run_keeps_order_and_leaves_mutations_on_the_coordinator`).) — none
 - [ ] Parallelize isolated syntax checks and tests. — none
 - [ ] Parallelize independent screenshots and perception tasks. — none
-- [ ] Serialize conflicting writes. — none
-- [ ] Serialize shared database and filesystem mutations. — none
-- [ ] Preserve deployment and service-restart locks. — none
-- [ ] Preserve action fingerprints and plateau detection. — none
-- [ ] Verify that concurrency cannot bypass permission checks. — none
-- [ ] Test mixed read/write batches and partial failures. — none
+- [x] Serialize conflicting writes.. (mutations and external calls stay on the coordinator in proposal order and are never concurrent (`...leaves_mutations_on_the_coordinator` asserts the external call's thread); the per-write optimistic digest check and the cross-process repair lease stay unchanged.) — none
+- [x] Serialize shared database and filesystem mutations.. (filesystem mutations share the serialized mutation branch; the tool runtime has no database path at all, so nothing else exists to serialize.) — none
+- [x] Preserve deployment and service-restart locks.. (deployment and restart locks live in the Deploy subsystem (host lock and delegated leases, tested) and the tool runtime offers no deployment action, so parallel observations cannot reach them.) — none
+- [x] Preserve action fingerprints and plateau detection.. (`action_fingerprint`, the failure plateau and `repeated_observation` are unchanged and now run over parallel results in proposal order on the coordinator (`test_failure_fingerprint_ignores_argument_order_and_call_id`, `test_repeated_failed_action_stops_before_turn_limit`, `test_repeated_successful_read_stops_without_waiting_for_turn_limit`).) — none
+- [x] Verify that concurrency cannot bypass permission checks.. (workers execute the same `dispatch` as the coordinator, so the read-only gate fires inside the worker and records the refusal receipt (`test_read_only_refusal_applies_inside_a_parallel_run`), and a failing call inside a worker run is recorded against its own thread-local receipt (`test_failing_read_inside_parallel_run_is_recorded_and_the_batch_continues`).) — none
+- [x] Test mixed read/write batches and partial failures.. (mixed batches keep every receipt in order (`test_batched_observations_preserve_all_receipts`), a failing read inside a parallel run continues the batch and counts the failure, and partial worker failure surfaces through the same plateau counters as serial batches.) — none
+
+Evidence at this revision: `lib/master/tools.rb` declares the effect registry (`Tools::EFFECTS`, `TOOL_EFFECTS`)
+beside the provider-facing specs without changing the wire format, and `lib/master/agent.rb` joins the four
+agent-side dispatches (`AGENT_EFFECTS`). `Agent.perform_batch` splits each proposal into maximal runs of
+consecutive observation-class calls and runs them through `Concurrency.map` with bounded workers, while
+mutations and external calls stay in proposal order on the coordinator; `Agent.dispatch` is the one shared
+execution path with its permission gates, `Ledger.record` stamps each recording thread's own receipt so a
+worker never reads another's proof, and the coordinator alone appends history, reuses observations and counts
+plateau fingerprints. Tests: `test_agent` 46 runs, 450 assertions; `test_tools` 45 runs, 269 assertions;
+`test_fix` 114 runs, 1039 assertions; `test_council` 38 runs, 4440 assertions, all green at this revision.
+Open: parallel isolated syntax checks and test runs, and parallel screenshots and perception tasks, both
+staying with the external effect class until a safe owner exists for them.
 
 ### 09 — Computer use and browser perception
 
