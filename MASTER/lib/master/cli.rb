@@ -17,72 +17,6 @@ module Master
     include InspectionCommands
     include TodoCommands
 
-    HELP = <<~HELP
-      usage: master [command] [paths]
-      exit: 0 PASS; 1 FAIL; 2 INCONCLUSIVE or usage; 3 REFUSED
-        conversation:
-        (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
-        ! COMMAND run one shell command in the bound checkout; read-only ones run unasked
-        /ask TEXT public conversation through discovered external compute; no project context
-        /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
-        /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        repair:
-        fix [TREE|PATH|all] [--free|--list|--dry-run|--json|--leads] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
-        resume [--free] resume the unfinished repair on this checkout and revision
-        check run the detectors only; no model, no changes
-        plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
-        refinements [TREE|PATH] [--json] list refinement leads with source, proposed change, acceptance and evidence; no model, no changes
-        todo [--ready|--audit|--json|--gate NAME] list TODO rows by the environment each waits for; no model, no changes
-        read PATH print one tracked UTF-8 file locally; no model, no changes
-        lint scan explicitly named files, including external build outputs
-        prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
-        pair issue|list|revoke|audit [DEVICE] device pairing admin surface for the attended relay
-        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF, reload PATH --reason REASON
-        help operator releases, certificates, models and host tools
-        doctor report host, Ruby, TLS, capability and constitution state; no model, no changes
-        status show constitution, model, voice and detector state
-        voice and media:
-        voice render PATH [cli|web] render the original Lysbue WAV off-host
-        voice speech PATH [en|nb] render spoken stdin through the historical house DSP
-        voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
-        voice-browser CHARACTER show a browser voice character preset (archivist, engineer, archivist_nb)
-        voice-preset TEMPERATURE show a default voice temperature preset (calm, neutral, alert, grave)
-        voice-tone [TONE] show the voice tone filter chain (default, ionosphere, midnight, shortwave)
-        /chime play the original Lysbue sound locally
-        dilla render a short local beat and repeat it until Ctrl-C
-        research and browser:
-        research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
-        research claims FILE inspect a local cumulative evidence register
-        research history [WORDS] recall local public metadata; no network
-        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
-        photo-review PNG PNG ... compare explicitly selected local photographs
-        capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
-        council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
-        probe URL SELECTOR ... [--width N] [--theme dark|light] [--proof] measure elements and the rules that style them, locally
-        repository and evidence:
-        grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
-        ext-tracked ROOT [PATH ...] tracked text files in an authorised external git root, read-only
-        ext-read ROOT PATH read one tracked file from an authorised external git root, read-only
-        ext-grep ROOT REGEX [PATH ...] grep tracked files in an authorised external git root, read-only and bounded
-        ext-changed ROOT changed files in an authorised external git root, read-only
-        receipts redacted run-specific receipt of the event ledger; metadata only
-        provenance [--json] model performance statistics from existing receipts; no inference
-        dmesg [--follow] [--failed] [--mission ID] [--json] [--last N] receipt events as plain lines
-        render --toolkit one deterministic line for the visual surface
-        council-admit RECEIPT_ID [CANDIDATE_ID ...] check candidate-level consensus for council admission
-        event-replay [RECEIPT_ID] replay ledger events in canonical order, metadata only
-        capability-graph capability ownership and least-privilege graph
-        affected [--base REF] [--json] test commands selected by working or committed changes; not proof
-        web start the authenticated local browser face
-      MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
-      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
-      Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow
-      A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
-      MASTER_YES=1 approves non-destructive commands without asking
-      MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
-      MASTER_COMPACT=0 restores detailed startup and prompt; /status shows details on demand
-    HELP
-
     # Releases and host tools have their own page; most people never need them.
     OPERATOR_HELP = <<~HELP
       usage: master COMMAND, or /COMMAND in a session
@@ -213,54 +147,113 @@ module Master
     }.freeze
     BROWSER_RUNTIME_COMMANDS = (SESSION_COMMANDS.select { |_, boundary| boundary == :shared }.keys + %w[check prompt law]).freeze
 
-    # Single command vocabulary for CLI, voice and browser surfaces. Every
-    # command appears once, with its argument pattern and one-line description.
+    # One command vocabulary for dispatch, completion, listings and general help.
     COMMAND_REGISTRY = {
-      "fix" => ["[TREE|PATH|all] [--free|--list|--dry-run]", "exhaustive repair until plateau"],
-      "resume" => ["[--free]", "resume the unfinished repair"],
+      "fix" => ["[TREE|PATH|all] [--free|--list|--dry-run|--json|--leads]", "exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run"],
+      "resume" => ["[--free]", "resume the unfinished repair on this checkout and revision"],
       "check" => ["", "run the detectors only; no model, no changes"],
-      "plan" => ["[TREE|PATH]", "propose extraction plans for long-method findings"],
-      "refinements" => ["[TREE|PATH] [--json]", "list refinement leads with source, proposed change, acceptance and evidence"],
-      "read" => ["PATH", "print one tracked UTF-8 file locally"],
+      "plan" => ["[TREE|PATH]", "propose extraction plans for long-method findings; no model, no changes"],
+      "refinements" => ["[TREE|PATH] [--json]", "list refinement leads with source, proposed change, acceptance and evidence; no model, no changes"],
+      "read" => ["PATH", "print one tracked UTF-8 file locally; no model, no changes"],
       "lint" => ["", "scan explicitly named files, including external build outputs"],
-      "doctor" => ["", "report host, Ruby, TLS, capability and constitution state"],
+      "doctor" => ["", "report host, Ruby, TLS, capability and constitution state; no model, no changes"],
       "pair" => ["issue|list|revoke|audit [DEVICE]", "device pairing admin surface for the attended relay"],
-      "prompt" => ["[--full | --spoken [SECTION]]", "print constitution"],
-      "law" => ["[ID ...] | --search TERM | --related ID | --audit | --digest | --sources | --evidence [ID ...] | --diff REF | reload PATH --reason REASON", "list or print constitution laws"],
+      "prompt" => ["[--full | --spoken [SECTION]]", "print constitution; --full includes the law corpus and --spoken reads a section"],
+      "law" => ["[ID ...] | --search TERM | --related ID | --audit | --digest | --sources | --evidence [ID ...] | --diff REF | reload PATH --reason REASON", "list IDs or print full constitution entries and evidence"],
       "agent-contracts" => ["", "verify generated agent instructions against the constitution"],
       "sandbox" => ["[--images] [--json]", "inspect host sandbox state"],
       "photo-review" => ["PNG PNG ...", "compare explicitly selected local photographs"],
-      "council" => ["[all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak]", "inspect recorded reviews"],
+      "council" => ["[all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak]", "inspect recorded reviews; no inference"],
       "completion" => ["zsh", "print native shell completion"],
-      "capture" => ["RAILS/APP [--limit N]", "crawl and photograph an app for the screen council"],
+      "capture" => ["RAILS/APP [--limit N]", "crawl and photograph an app for the screen council; no model"],
       "council-tally" => ["FILE", "apply the council rule to three members' ballots"],
-      "probe" => ["URL SELECTOR ... [--width N] [--theme dark|light] [--proof]", "measure elements and the rules that style them"],
-      "grep" => ["REGEX [PATH ...]", "search tracked text files in Ruby"],
-      "affected" => ["[--base REF] [--json]", "test commands the working or committed change most likely touches"],
-      "ext-tracked" => ["ROOT [PATH ...]", "tracked text files in an authorised external git root"],
-      "ext-read" => ["ROOT PATH", "read one tracked file from an authorised external git root"],
-      "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root"],
-      "ext-changed" => ["ROOT", "changed files in an authorised external git root"],
-      "receipts" => ["", "redacted run-specific receipt of the event ledger"],
-      "provenance" => ["[--json]", "model performance from existing receipts"],
+      "probe" => ["URL SELECTOR ... [--width N] [--theme dark|light] [--proof]", "measure elements and the rules that style them, locally"],
+      "grep" => ["REGEX [PATH ...]", "search tracked text files in Ruby, bounded and counted"],
+      "affected" => ["[--base REF] [--json]", "test commands selected by working or committed changes; not proof"],
+      "ext-tracked" => ["ROOT [PATH ...]", "tracked text files in an authorised external git root, read-only"],
+      "ext-read" => ["ROOT PATH", "read one tracked file from an authorised external git root, read-only"],
+      "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root, read-only and bounded"],
+      "ext-changed" => ["ROOT", "changed files in an authorised external git root, read-only"],
+      "receipts" => ["", "redacted run-specific receipt of the event ledger; metadata only"],
+      "provenance" => ["[--json]", "model performance statistics from existing receipts; no inference"],
+      "dmesg" => ["[--follow] [--failed] [--mission ID] [--json] [--last N]", "receipt events as plain lines"],
+      "render" => ["--toolkit", "one deterministic line for the visual surface"],
       "council-admit" => ["RECEIPT_ID [CANDIDATE_ID ...]", "check candidate-level consensus for council admission"],
-      "event-replay" => ["[RECEIPT_ID]", "replay ledger events in canonical order"],
+      "event-replay" => ["[RECEIPT_ID]", "replay ledger events in canonical order, metadata only"],
       "capability-graph" => ["", "capability ownership and least-privilege graph"],
-      "voice-browser" => ["CHARACTER", "show a browser voice character preset"],
-      "voice-preset" => ["TEMPERATURE", "show a default voice temperature preset"],
-      "voice-tone" => ["[TONE]", "show the voice tone filter chain"],
-      "research" => ["SOURCE PUBLIC WORDS", "discover public metadata"],
+      "voice-browser" => ["CHARACTER", "show a browser voice character preset (archivist, engineer, archivist_nb)"],
+      "voice-preset" => ["TEMPERATURE", "show a default voice temperature preset (calm, neutral, alert, grave)"],
+      "voice-tone" => ["[TONE]", "show the voice tone filter chain (default, ionosphere, midnight, shortwave)"],
+      "research" => ["SOURCE PUBLIC WORDS", "discover public metadata; codepen takes no query"],
       "browse" => ["URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]", "observe public pages"],
       "browsers" => ["", "list discovered browsers"],
       "mobile" => ["[--install-widget | --remove-widget]", "inspect or configure the Android foreground shortcut"],
       "snapshot" => ["OUTPUT.tgz [TREE]", "verify and export committed source off-host"],
-      "dilla" => ["", "render a short local beat"],
-      "todo" => ["[--ready|--audit|--json|--gate NAME]", "list TODO rows by the environment each waits for"],
+      "dilla" => ["", "render a short local beat and repeat it until Ctrl-C"],
+      "todo" => ["[--ready|--audit|--json|--gate NAME]", "list TODO rows by the environment each waits for; no model, no changes"],
       "status" => ["", "show constitution, model, voice and detector state"],
       "help" => ["", "operator releases, certificates, models and host tools"],
-      "voice" => ["render PATH [cli|web]", "render spoken audio"],
+      "voice" => ["render PATH [cli|web]", "render the original Lysbue WAV off-host"],
       "web" => ["", "start the authenticated local browser face"]
     }.freeze
+
+    # Symbols name registry rows; strings preserve session-only command forms.
+    HELP_LAYOUT = [
+      ["conversation:", [
+        "(none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit",
+        "! COMMAND run one shell command in the bound checkout; read-only ones run unasked",
+        "/ask TEXT public conversation through discovered external compute; no project context",
+        "/work ABSOLUTE_DIRECTORY TASK private local work (also \"go to DIRECTORY and TASK\")",
+        "/auth [claude|chatgpt|grok|glm] subscription status or provider-owned login"
+      ]],
+      ["repair:", %i[fix resume check plan refinements todo read lint prompt pair law help doctor status]],
+      ["voice and media:", [
+        :voice,
+        "voice speech PATH [en|nb] render spoken stdin through the historical house DSP",
+        "voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does",
+        :'voice-browser', :'voice-preset', :'voice-tone',
+        "/chime play the original Lysbue sound locally",
+        :dilla
+      ]],
+      ["research and browser:", [
+        :research,
+        "research claims FILE inspect a local cumulative evidence register",
+        "research history [WORDS] recall local public metadata; no network",
+        :browse, :'photo-review', :capture, :council, :probe
+      ]],
+      ["repository and evidence:", %i[
+        grep ext-tracked ext-read ext-grep ext-changed receipts provenance dmesg render
+        council-admit event-replay capability-graph affected web
+      ]]
+    ].freeze
+
+    def self.help_text
+      lines = ["usage: master [command] [paths]", "exit: 0 PASS; 1 FAIL; 2 INCONCLUSIVE or usage; 3 REFUSED"]
+      HELP_LAYOUT.each do |heading, entries|
+        lines << "  #{heading}"
+        entries.each do |entry|
+          if entry.is_a?(Symbol)
+            name = entry.to_s
+            argspec, description = COMMAND_REGISTRY.fetch(name)
+            lines << "  #{[name, argspec].join(' ').rstrip} #{description}"
+          else
+            lines << "  #{entry}"
+          end
+        end
+      end
+      lines.concat([
+        "MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay",
+        "MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})",
+        "Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow",
+        "A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this",
+        "MASTER_YES=1 approves non-destructive commands without asking",
+        "MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it",
+        "MASTER_COMPACT=0 restores detailed startup and prompt; /status shows details on demand"
+      ])
+      "#{lines.join("\n")}\n"
+    end
+
+    HELP = help_text
     # UX051: flags normalize before routing, so `--JSON` and `--dry_run`
     # reach the same parser as their canonical spelling. Only pure flag
     # tokens normalize; values and paths pass untouched.

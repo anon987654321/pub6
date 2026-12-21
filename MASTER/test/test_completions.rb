@@ -71,6 +71,17 @@ class TestCompletions < Minitest::Test
     end
   end
 
+  def test_general_help_rows_derive_from_the_command_registry
+    Master::CLI::HELP_LAYOUT.each do |_heading, entries|
+      entries.grep(Symbol).each do |entry|
+        name = entry.to_s
+        argspec, description = Master::CLI::COMMAND_REGISTRY.fetch(name)
+        row = "  #{[name, argspec].join(' ').rstrip} #{description}"
+        assert_includes Master::CLI::HELP, row, "help row drifted from the registry: #{name}"
+      end
+    end
+  end
+
   # UX051: flags normalize before routing, and a flag no parse consumes is
   # refused with usage instead of silently becoming a path.
   def test_flags_normalize_to_their_canonical_spelling
