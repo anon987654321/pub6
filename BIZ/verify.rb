@@ -98,13 +98,14 @@ module Master
       markup = authored_markup(source) unless template
       prose = template || verify_prose(name, markup, final_newline: source.end_with?("\n"))
       financial = template || verify_finance(name, markup)
+      accessible = verify_accessibility(name, source)
       printed = verify_pdf(name, html, pdf, hashes)
       compared = !@compare || (printed && compare_editions(name, source, pdf))
       if @compare && printed && hashes != [html, pdf].map { |path| digest(path) }
         report("FAIL: #{name}: document changed during edition comparison")
         return false
       end
-      prose && financial && printed && compared
+      prose && financial && accessible && printed && compared
     end
 
     # The claim register separates hypothesis, consistency and null results.
@@ -209,6 +210,25 @@ module Master
       markers = cell_text(prose).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
       findings << "unresolved editorial markers: #{markers.join(', ')}" unless markers.empty?
       findings << "final newline missing" unless final_newline
+      findings.each { |finding| report("FAIL: #{name}: #{finding}") }
+      findings.empty?
+    end
+
+    # This is a source-level floor, not a screen-reader acceptance claim.
+    # Raster images need an explicit text alternative (empty is permitted for
+    # decoration). Inline SVG must either be hidden or expose an image role and
+    # a non-empty name; otherwise a printed figure becomes anonymous in HTML.
+    def verify_accessibility(name, source)
+      findings = []
+      source.scan(/<img\b[^>]*>/mi).each_with_index do |tag, index|
+        findings << "image #{index + 1} has no alt attribute" unless tag.match?(/\balt\s*=\s*["'][^"']*["']/i)
+      end
+      source.scan(/<svg\b[^>]*>/mi).each_with_index do |tag, index|
+        hidden = tag.match?(/\baria-hidden\s*=\s*["']true["']/i)
+        named = tag.match?(/\brole\s*=\s*["']img["']/i) &&
+                tag.match?(/\baria-label\s*=\s*["']\s*\S[^"']*["']/i)
+        findings << "SVG #{index + 1} is neither hidden nor named" unless hidden || named
+      end
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
       findings.empty?
     end

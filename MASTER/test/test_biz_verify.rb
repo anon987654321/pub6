@@ -162,6 +162,30 @@ class TestBizVerify < Minitest::Test
     refute verify
   end
 
+  def test_images_require_explicit_text_alternatives
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><img src=\"cover.jpg\"></body></html>\n")
+    refute verify
+    assert_includes @io.string, "image 1 has no alt attribute"
+
+    File.write(path, "<html><body><h1>Plan</h1><img src=\"cover.jpg\" alt=\"\"></body></html>\n")
+    assert verify
+  end
+
+  def test_svg_figures_are_named_or_hidden
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><svg viewBox=\"0 0 10 10\"></svg></body></html>\n")
+    refute verify
+    assert_includes @io.string, "SVG 1 is neither hidden nor named"
+
+    File.write(path, "<html><body><h1>Plan</h1><svg role=\"img\" aria-label=\"Funding chart\"></svg></body></html>\n")
+    assert verify
+    File.write(path, "<html><body><h1>Plan</h1><svg aria-hidden=\"true\"></svg></body></html>\n")
+    assert verify
+  end
+
   def test_empty_and_orphaned_documents_fail
     refute verify
     File.write(File.join(@root, "orphan.html"), "<html></html>")
