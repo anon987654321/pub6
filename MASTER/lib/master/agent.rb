@@ -280,6 +280,7 @@ module Master
     def council_partial(task)
       partial = { task_sha256: Digest::SHA256.hexdigest(task), specialists: @council.transform_values(&:label) }
       partial[:distinct_models] = partial[:specialists].values.uniq.size
+      partial[:quorum] = partial.fetch(:distinct_models) >= Council::QUORUM
       partial
     end
 
@@ -308,14 +309,14 @@ module Master
 
     def start_council_stage(partial, stage, **data)
       receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage,
-                                     **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+                                     **partial.slice(:task_sha256, :specialists, :distinct_models, :quorum), **data)
       partial[:review_run] = receipt.id
       emit_council(receipt)
     end
 
     def council_stage(partial, stage, **data)
       receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage, run: partial.fetch(:review_run),
-                                     **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+                                     **partial.slice(:task_sha256, :specialists, :distinct_models, :quorum), **data)
       emit_council(receipt)
       receipt
     end

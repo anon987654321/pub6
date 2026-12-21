@@ -14,7 +14,7 @@ module Master
       "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster alternative_review],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
       "chats" => %w[chats chat alternative_review],
-      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models correlated_findings editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster chats chat]
+      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models quorum correlated_findings editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster chats chat]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)

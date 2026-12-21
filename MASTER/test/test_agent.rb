@@ -544,6 +544,7 @@ class TestAgent < Minitest::Test
 
   def assert_council_receipt(result, provider)
     assert_equal 1, result.fetch("distinct_models")
+    refute result.fetch("quorum")
     assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?(Master::Council::SUBTRACTIVE_REVIEW) } }
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
@@ -624,6 +625,7 @@ class TestAgent < Minitest::Test
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     assert_equal 3, JSON.parse(receipt.output).fetch("distinct_models")
+    assert JSON.parse(receipt.output).fetch("quorum")
     assert_equal 2, lead.requests.size
     specialists.each_value do |model|
       assert_equal 6, model.requests.size
