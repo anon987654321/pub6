@@ -198,6 +198,17 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   **INCONCLUSIVE** and row 10 stays open rather than being closed on source or
   integration-render evidence.
 
+  A4 same-place handoff repair, 2026-12-21:
+  [`757e96b`](https://github.com/anon987654321/pub6/commit/757e96bb1f929017b9bf413c7f21110454e2ba7b)
+  makes the already-shared `Place` record navigable in both directions. Event
+  pages already linked to Maps; Maps place pages now list only published,
+  upcoming events attached to that same record beside their existing Takeaway
+  and Marketplace destinations. Adding the declared `Place#events` nullify
+  dependency also removed `Place <- events.place_id` from the tested foreign-
+  key gap inventory. Maps, Place, Event and dependency suites passed at 34
+  runs / 121 assertions. This is runtime substrate and rendered-response
+  evidence; the screen-reader journey required by A4 remains **INCONCLUSIVE**.
+
 ## Micro and nano refinement campaign — 2026-12-19
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
