@@ -186,6 +186,17 @@ class TestBizVerify < Minitest::Test
     assert verify
   end
 
+  def test_table_headers_declare_their_scope
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><table><tr><th>Year</th><td>2026</td></tr></table></body></html>\n")
+    refute verify
+    assert_includes @io.string, "table header 1 has no valid scope"
+
+    File.write(path, "<html><body><h1>Plan</h1><table><tr><th scope=\"row\">Year</th><td>2026</td></tr></table></body></html>\n")
+    assert verify
+  end
+
   def test_empty_and_orphaned_documents_fail
     refute verify
     File.write(File.join(@root, "orphan.html"), "<html></html>")

@@ -229,6 +229,10 @@ module Master
                 tag.match?(/\baria-label\s*=\s*["']\s*\S[^"']*["']/i)
         findings << "SVG #{index + 1} is neither hidden nor named" unless hidden || named
       end
+      source.scan(/<th\b[^>]*>/mi).each_with_index do |tag, index|
+        scoped = tag.match?(/\bscope\s*=\s*["'](?:col|row|colgroup|rowgroup)["']/i)
+        findings << "table header #{index + 1} has no valid scope" unless scoped
+      end
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
       findings.empty?
     end
