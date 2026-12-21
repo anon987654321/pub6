@@ -1469,6 +1469,19 @@ nb:
     answer_notification_title: Selgeren svarte deg
     facets: Filtre
     filter_condition: Tilstand
+    compare_similar: "Sammenlign %{count} lignende annonser"
+    compare_title: Sammenlign annonser
+    compare_lede: Pris, tilstand, selger, levering og sted i én visning.
+    compare_caption: "Sammenligning av %{count} annonser"
+    compare_attribute: Egenskap
+    compare_price: Pris
+    compare_seller: Selger
+    compare_rating: Selgervurdering
+    compare_rating_value: "%{rating} fra %{count} omtaler"
+    compare_no_reviews: Ingen omtaler ennå
+    compare_location: Sted
+    compare_delivery: Levering
+    compare_needs_two: Velg minst to sammenlignbare annonser.
     top: Topp
     deal: Tilbud
     percent_off: "%{percent} %% rabatt"

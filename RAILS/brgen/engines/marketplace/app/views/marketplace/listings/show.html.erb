@@ -84,6 +84,13 @@
 </section>
 
 <%= render "shared/also_nearby", items: @co_purchases, title: t("marketplace.frequently_bought_together") %>
+<% if @alternatives.any? %>
+  <p class="marketplace_compare_action">
+    <%= link_to t("marketplace.compare_similar", count: [@alternatives.size + 1, 4].min),
+          compare_listings_path(ids: [@listing, *@alternatives.first(3)].map(&:to_param)),
+          class: "button button_ghost" %>
+  </p>
+<% end %>
 <%= render "shared/also_nearby", items: @alternatives, title: t("marketplace.category_alternatives") %>
 <%= render "shared/also_nearby", items: @nearby_listings, title: t("marketplace.nearby_listings") %>
 

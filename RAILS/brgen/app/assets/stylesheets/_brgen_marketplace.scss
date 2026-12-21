@@ -1276,6 +1276,34 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   gap: var(--space-3);
 }
 
+.marketplace_compare_action {
+  margin: var(--space-4);
+}
+
+.marketplace_compare_scroll {
+  margin: var(--space-4);
+  overflow-x: auto;
+}
+
+.marketplace_compare {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+}
+
+.marketplace_compare th,
+.marketplace_compare td {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.marketplace_compare tbody th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 .store_form form,
 .store_form fieldset {
   display: grid;

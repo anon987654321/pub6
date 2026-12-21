@@ -7,7 +7,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
   rate_limit to: 20, within: 3.minutes, only: %i[create],
     with: -> { redirect_to listings_path, alert: t("flash.listings_rate_limited") }
 
-  allow_unauthenticated_access only: %i[index show]
+  allow_unauthenticated_access only: %i[index show compare]
   before_action :require_user_session, only: %i[new create]
   before_action :set_listing, only: %i[show edit update destroy renew]
   # 2FA only for real accounts; guests list without identity ceremony.
@@ -63,6 +63,22 @@ class Marketplace::ListingsController < Marketplace::BaseController
     @variants = @listing.variants.ordered.includes(:options).in_stock
     @categories = Marketplace::Category.roots.includes(:children)
     @question = Marketplace::Question.new if Current.user.present?
+  end
+
+  def compare
+    requested = Array(params[:ids]).map(&:to_s).reject(&:blank?).uniq.first(4)
+    scope = policy_scope(Marketplace::Listing).includes(:user, :category)
+    candidates = requested.filter_map do |identifier|
+      scope.find_by(slug: identifier) || (scope.find_by(id: identifier) if identifier.match?(/\A\d+\z/))
+    end
+    reference = candidates.first
+    @listings = candidates.select do |listing|
+      reference && listing.kind == reference.kind && listing.category_id == reference.category_id &&
+        listing.currency == reference.currency
+    end
+    return if @listings.size >= 2
+
+    redirect_to listings_path, alert: t("marketplace.compare_needs_two")
   end
 
   def new

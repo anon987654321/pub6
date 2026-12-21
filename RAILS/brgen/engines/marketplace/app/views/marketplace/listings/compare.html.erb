@@ -1,0 +1,52 @@
+<% content_for :title, t("marketplace.compare_title") %>
+
+<%= render "marketplace/nav_bar",
+      active: "listings",
+      cart_count: (Current.user.present? ? Current.user.marketplace_orders.where(status: "pending").count : 0) %>
+
+<header class="page_header">
+  <h1><%= t("marketplace.compare_title") %></h1>
+  <p><%= t("marketplace.compare_lede") %></p>
+</header>
+
+<div class="marketplace_compare_scroll" tabindex="0" role="region" aria-label="<%= t("marketplace.compare_title") %>">
+  <table class="marketplace_compare">
+    <caption class="visually_hidden"><%= t("marketplace.compare_caption", count: @listings.size) %></caption>
+    <thead>
+      <tr>
+        <th scope="col"><%= t("marketplace.compare_attribute") %></th>
+        <% @listings.each do |listing| %>
+          <th scope="col"><%= link_to listing.title, listing_path(listing) %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><%= t("marketplace.compare_price") %></th>
+        <% @listings.each do |listing| %><td><%= listing.headline_amount %></td><% end %>
+      </tr>
+      <tr>
+        <th scope="row"><%= t("marketplace.filter_condition") %></th>
+        <% @listings.each do |listing| %><td><%= listing.condition_label.presence || "–" %></td><% end %>
+      </tr>
+      <tr>
+        <th scope="row"><%= t("marketplace.compare_seller") %></th>
+        <% @listings.each do |listing| %><td><%= listing.user.display_name %></td><% end %>
+      </tr>
+      <tr>
+        <th scope="row"><%= t("marketplace.compare_rating") %></th>
+        <% @listings.each do |listing| %>
+          <td><%= listing.reviews_count.to_i.positive? ? t("marketplace.compare_rating_value", rating: listing.rating, count: listing.reviews_count) : t("marketplace.compare_no_reviews") %></td>
+        <% end %>
+      </tr>
+      <tr>
+        <th scope="row"><%= t("marketplace.compare_location") %></th>
+        <% @listings.each do |listing| %><td><%= listing.location.presence || "–" %></td><% end %>
+      </tr>
+      <tr>
+        <th scope="row"><%= t("marketplace.compare_delivery") %></th>
+        <% @listings.each do |listing| %><td><%= listing.delivery_badge.presence || "–" %></td><% end %>
+      </tr>
+    </tbody>
+  </table>
+</div>

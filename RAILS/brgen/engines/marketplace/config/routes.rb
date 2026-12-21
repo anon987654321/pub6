@@ -12,6 +12,7 @@ Marketplace::Engine.routes.draw do
   end
   resources :deals, only: %i[index show]
   resources :listings do
+    collection { get :compare }
     member { post :renew }
     resource :favorite, only: %i[create destroy]
     resources :orders, only: %i[create update]

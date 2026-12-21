@@ -1461,6 +1461,19 @@ en:
     answer_notification_title: The seller answered you
     facets: Filters
     filter_condition: Condition
+    compare_similar: "Compare %{count} similar listings"
+    compare_title: Compare listings
+    compare_lede: Price, condition, seller, delivery and place in one view.
+    compare_caption: "Comparison of %{count} listings"
+    compare_attribute: Attribute
+    compare_price: Price
+    compare_seller: Seller
+    compare_rating: Seller rating
+    compare_rating_value: "%{rating} from %{count} reviews"
+    compare_no_reviews: No reviews yet
+    compare_location: Location
+    compare_delivery: Delivery
+    compare_needs_two: Choose at least two comparable listings.
     top: Top
     deal: Deal
     percent_off: "%{percent}%% off"
