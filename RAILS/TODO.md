@@ -209,6 +209,18 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   runs / 121 assertions. This is runtime substrate and rendered-response
   evidence; the screen-reader journey required by A4 remains **INCONCLUSIVE**.
 
+  C1 comparison repair, 2026-12-21:
+  [`d60902a`](https://github.com/anon987654321/pub6/commit/d60902ada031fa5bf0e53af34c9aed37f9dcee90)
+  replaces the former sort-only claim with a public, same-category comparison
+  of up to four listings. It keeps price, condition, seller, rating, location
+  and delivery aligned in a keyboard-scrollable table; the query stays inside
+  the current city tenant and rejects incompatible categories or currencies.
+  The comparison test passed twice at 3 runs / 17 assertions. The focused
+  Marketplace set passed at 28 runs / 138 assertions, locale parity passed at
+  11 runs / 386 assertions, and `master check RAILS/brgen` passed with zero
+  findings across 1,885 measured files. Rendered, timed and screen-reader
+  acceptance remain **INCONCLUSIVE**, so design-council row 11 stays open.
+
   B3 block/report evidence repair, 2026-12-21:
   [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)
   records new blocks, lifted blocks and new reports in the append-only audit
