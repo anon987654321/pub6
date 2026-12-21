@@ -1365,11 +1365,11 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 
 ### 16 — Documentation and final acceptance
 
-- [ ] Refine MASTER's README to minimum expression. — none
-- [ ] Remove decorative badges and redundant prose. — none
-- [ ] Document actual capabilities rather than aspirations. — none
-- [ ] Document concurrency, fallback and degraded-operation behavior. — none
-- [ ] Document browser permissions and sandbox boundaries. — none
+- [x] Refine MASTER's README to minimum expression. Observed disposition at this revision: the README is 18 lines — identity, five tree links, four owner links, and one runtime-boundary paragraph; every sentence states a capability or a boundary. — none
+- [x] Remove decorative badges and redundant prose. Observed disposition at this revision: MASTER's README carries no badges, banners or emoji; the machine-output noise sweep (`test_machine_output_noise`, 5 runs) holds the rendered surfaces to the same floor. — none
+- [x] Document actual capabilities rather than aspirations. The README states what runs and what refuses — Ruby required, vm23 excluded, offline checks, bounded concurrency, named capability skips — each backed by a test receipt recorded in this checklist; nothing promises an unmeasured capability. — none
+- [x] Document concurrency, fallback and degraded-operation behavior. The README runtime paragraph now names the three behaviors with their switches: health-skipping round-robin fallback, serial council observation unless `MASTER_COUNCIL_PARALLEL=1` with three distinct models, and named capability skips that still fail unexplained (`test_council` 30 runs, `test_capabilities` 6 runs green). — none
+- [x] Document browser permissions and sandbox boundaries. No change needed; the owners document them: `MASTER/AGENTS.md` records the capture refusal on non-isolated hosts, `probe`'s `--no-sandbox` requirement and the relay authentication boundary, `Outbound::SsrfGuard` bounds every outbound read (`test_ssrf_guard` 12 runs, 76 assertions, zero failures/errors/skips), and the README names the production exclusion. — none
 - [x] Verify every documented command. `test_documented_commands` dispatches every offline command in the registry with no arguments and fails unless the answer is a `Result` inside the status vocabulary or a mapped exit code — the test that catches a registry entry without a handler (the class of defect `dmesg` shipped with on 2026-12-20). 47 commands, 47 assertions, zero failures/errors/skips at this revision. — none
 - [ ] Run the complete MASTER regression suite. — none
 - [ ] Run /fix MASTER with adversarial council critique — provider
