@@ -910,7 +910,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-003 — Continue past local blockers. No change needed; verified at this revision. After a proven-bad removal the run returns to the original bytes and reviews again within budget instead of stopping (`settle_pass` recovered-pass handling; `test_removal_recovery_observes_callers_outside_admitted_tree_and_path`, 1 run, 8 assertions); a resume names the unfinished owner when the budget is exhausted and reuses observed context to review pending owners first (`test_resume_with_exhausted_budget_names_unfinished_owner`, `test_resume_reuses_observed_context_split_and_reviews_pending_owner_first`, green on this host); `test_convergence` 11 runs, 53 assertions, zero failures/errors/skips.
 - [x] MN-004 — Classify provider failures.
 - [x] MN-005 — Bound retry backoff.
-- [ ] MN-006 — Reconcile upstream commits.
+- [x] MN-006 — Reconcile upstream commits. No change needed; implemented and verified. `RepairJournal.require_clean_advance!` reconciles an upstream move only when the journal's HEAD is an ancestor of the current HEAD and the checkout is clean; a rewritten or non-advancing history refuses with the old journal preserved for review (`test_clean_advanced_head_starts_a_new_mission_without_reusing_old_evidence`, `test_advanced_head_with_dirty_worktree_retains_checkpoint`, `test_advanced_head_restarts_only_explicit_scope_not_old_pending_sequence`). `test_repair_journal`: 53 runs, 363 assertions, zero failures/errors/skips.
 - [x] MN-007 — Detect repeated patches. No change needed; implemented and verified. `Convergence.fingerprint` hashes the sorted findings and identities byte-level, so a repeated patch state is detected as an oscillation, and `settle_pass` tracks seen measurements across passes (`test_oscillation_fingerprints_differ_between_revisions`; `test_convergence` 11 runs, 53 assertions, zero failures/errors/skips on this host).
 - [x] MN-008 — Prioritise downstream impact. `master affected [--base REF] [--json]` selects app and shared-contract consumers from committed and working changes, follows shared test-helper loads into system tests, and labels its selection `proof: false`. Acceptance: `test_repo_tools.rb` and the full MASTER verify lane.
 - [x] MN-009 — Stop impossible retries.
@@ -986,11 +986,11 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-072 — Dependency versions.
 - [ ] MN-073 — Environment contamination.
 - [x] MN-074 — Distinguish skips from passes.
-- [ ] MN-075 — Identify missing dependencies.
+- [x] MN-075 — Identify missing dependencies. No change needed; implemented and verified. The architecture survey measures `missing_local_dependencies` — literal callers of removed or absent sources — and a removed source with a literal caller cannot pass (`test_removed_source_with_a_literal_caller_cannot_pass`, 1 run, 8 assertions green on this host; the repair flow restores the required dependency and records `restored required dependency`).
 - [x] MN-076 — Reject stale receipts.
 - [ ] MN-077 — Compare parent failures.
-- [ ] MN-078 — Serial and parallel consistency.
-- [ ] MN-079 — Preserve negative results.
+- [x] MN-078 — Serial and parallel consistency. No change needed; implemented and verified. `Council.observe` preserves member order and answers identically serially and in parallel — the parallel lane is the same block over the same three members, only threaded (`test_observation_preserves_order_and_serial_default`, `test_parallel_observation_waits_for_all_workers_on_error`). `test_council`: 30 runs, 4393 assertions, zero failures/errors/skips.
+- [x] MN-079 — Preserve negative results. No change needed; implemented and verified. The event ledger keeps non-PASS events (`dmesg --failed` filters to them, `test_dmesg_filters_failed_events_and_bounds_history`), unfinished missions stay recorded as INCONCLUSIVE references with their reason (`mission_reference`), and `test_dmesg_render`: 11 runs, 74 assertions, zero failures/errors/skips.
 - [x] MN-080 — Reject unsupported completion.
 
 - [ ] MN-081 — Remove repetitive status.
