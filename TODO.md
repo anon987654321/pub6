@@ -1171,3 +1171,221 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-BIZ-49 — Decision logs: record rationale and reversibility. Acceptance: test audit trail.
 - [ ] AC-BIZ-50 — Acceptance: require business outcomes not document count. Acceptance: review measurable progress.
 
+
+
+## Cross-tree adversarial failure review — second 200 rounds
+
+Design-level failure hypotheses, not confirmed defects. Reconcile with AC and existing tasks; use isolated fixtures, never production fault injection. For each case establish current behavior, reproduce safely, repair only demonstrated gaps, verify recovery or refusal and retain evidence. Close duplicates with provenance. Prefer removal of redundant machinery over new layers.
+
+### MASTER — failure scenarios
+
+- [ ] AF-MASTER-01 — Conflicting constitutional amendments: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-02 — Authority escalation through delegated agents: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-03 — Unauthorized scope expansion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-04 — Cancellation during mutation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-05 — Crash between commit and receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-06 — Crash between receipt and push: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-07 — Concurrent branch advancement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-08 — Partial multi-file publication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-09 — False success from empty test suites: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-10 — Stale test fixtures: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-11 — Untrusted generated tests: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-12 — Tests weakened to pass: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-13 — Self-approved council verdicts: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-14 — Correlated reviewer errors: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-15 — Persona expertise overclaim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-16 — Vision unavailable: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-17 — Audio unavailable: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-18 — Incomplete repository retrieval: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-19 — Truncated tool responses: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-20 — Malformed tool output: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-21 — Provider capability downgrade: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-22 — Provider response timeout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-23 — Context cache poisoning: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-24 — Secret-bearing prompts: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-25 — Unbounded retry costs: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-26 — Repeated equivalent patches: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-27 — Alternating repair strategies: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-28 — Regression oscillation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-29 — Dependency deadlock: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-30 — Blocked task starvation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-31 — Duplicate task ownership: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-32 — Completed task resurrection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-33 — Root ledger parser drift: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-34 — Journal schema migration: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-35 — Lost checkpoints: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-36 — Corrupt checkpoint recovery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-37 — Untrusted shell arguments: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-38 — Symlink traversal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-39 — Unexpected binary changes: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-40 — Oversized generated patches: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-41 — Dependency supply-chain changes: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-42 — Offline fallback divergence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-43 — Production command leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-44 — Accidental force push: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-45 — Unreviewed destructive deletion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-46 — Unbounded autonomous recursion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-47 — Misleading progress counters: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-48 — Excessive logging: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-49 — Redundant orchestration layers: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-50 — End-to-end mission interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+
+### RAILS — failure scenarios
+
+- [ ] AF-RAILS-01 — Narrow viewport navigation overflow: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-02 — Long translated labels: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-03 — Zoomed text clipping: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-04 — Screen reader navigation order: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-05 — Focus lost after Turbo update: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-06 — Reduced motion mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-07 — Gesture conflict with scrolling: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-08 — Slow network onboarding: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-09 — Expired OAuth state: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-10 — Guest account merge conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-11 — Tenant switching leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-12 — Concurrent voting race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-13 — Deleted content resurfacing: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-14 — Blocked user message delivery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-15 — Notification privacy leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-16 — Unlabelled affiliate placement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-17 — Expired promotional prices: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-18 — Duplicate imported products: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-19 — Broken merchant links: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-20 — Out-of-stock checkout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-21 — Dating consent withdrawal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-22 — Location precision leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-23 — Map permission denial: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-24 — Unavailable video fallback: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-25 — Audio background suspension: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-26 — Playlist seek race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-27 — Radio reconnection storm: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-28 — Camera denied permission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-29 — Camera orientation mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-30 — Oversized garment uploads: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-31 — Wardrobe deletion orphaning outfits: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-32 — Mannequin rendering overload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-33 — Carousel trapped scroll: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-34 — Image metadata exposure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-35 — Offline write replay duplication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-36 — Service worker stale assets: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-37 — Cache key collisions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-38 — Queue retry amplification: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-39 — WebSocket stale authorization: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-40 — Slow database transactions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-41 — Migration interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-42 — Session fixation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-43 — Cross-site request forgery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-44 — Unsafe SVG upload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-45 — Locale fallback inconsistency: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-46 — Canonical URL conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-47 — App store permission mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-48 — Error page information leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-49 — Shared component regression: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-50 — Low-end device performance: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+
+### OPENBSD — failure scenarios
+
+- [ ] AF-OPENBSD-01 — Wrong SSH destination: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-02 — Host key rotation mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-03 — Unsupported architecture artifact: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-04 — Divergent origin revision: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-05 — Dirty production checkout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-06 — Concurrent deploy race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-07 — Orphaned lock with live owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-08 — Disk full during release: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-09 — Interrupted symlink switch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-10 — Incompatible Ruby bundle: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-11 — Missing shared library: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-12 — PF reload lockout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-13 — NSD malformed include: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-14 — Zone serial rollback: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-15 — Missing glue record: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-16 — Secondary transfer refused: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-17 — DNSSEC DS mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-18 — Expired signature: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-19 — CAA conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-20 — ACME challenge routing failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-21 — Certificate renewal race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-22 — HTTPD config drift: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-23 — Relayd unhealthy backend: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-24 — TLS chain mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-25 — Header duplication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-26 — rc.d stale PID: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-27 — Service restart loop: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-28 — Pledge missing promise: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-29 — Unveil missing path: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-30 — Unsafe zone directory owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-31 — Credential exposed in receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-32 — Excessive doas permissions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-33 — Dependency startup failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-34 — False positive readiness: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-35 — Memory exhaustion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-36 — Queue worker overload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-37 — Disk log growth: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-38 — Corrupt backup: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-39 — Restore version mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-40 — Database migration failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-41 — Clock skew: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-42 — Resolver outage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-43 — IPv6 partial failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-44 — Unowned domain admission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-45 — Mirror symlink escape: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-46 — Unplanned package upgrade: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-47 — Stale deployment receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-48 — Monitoring alert flood: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-49 — Partial rollback failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-50 — External ingress outage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+
+### BIZ — failure scenarios
+
+- [ ] AF-BIZ-01 — Unsupported revenue forecast: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-02 — Double-counted affiliate income: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-03 — Unrecorded recurring expense: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-04 — Cash flow timing mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-05 — Partner approval delay: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-06 — Site verification rejection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-07 — Attribution cookie failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-08 — Undisclosed sponsorship: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-09 — Misleading discount claim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-10 — Stale merchant offer: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-11 — Weak Brgen differentiation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-12 — Unclear Amber onboarding value: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-13 — Editorial conflict of interest: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-14 — Unvalidated pricing assumption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-15 — Acquisition cost omission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-16 — Retention metric distortion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-17 — Outdated market evidence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-18 — Unsupported competitor comparison: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-19 — Launch without dependency readiness: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-20 — App store claim mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-21 — Excessive personal data collection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-22 — Consent withdrawal failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-23 — Unreviewed legal template: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-24 — Outdated consumer law reference: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-25 — Missed contractual deadline: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-26 — Unlicensed image: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-27 — Unlicensed audio: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-28 — Ambiguous model consent: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-29 — Unsupported accusation in complaint: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-30 — Unclear requested legal remedy: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-31 — Document overflow: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-32 — Inaccessible PDF text: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-33 — Inconsistent template branding: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-34 — Poor print contrast: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-35 — Ambiguous Norwegian translation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-36 — Unsubstantiated marketing claim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-37 — Misaddressed outreach: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-38 — Stale sales opportunity: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-39 — Unrecorded partner commitment: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-40 — Support escalation failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-41 — Vanity metric optimization: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-42 — Experiment selection bias: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-43 — Risk without accountable owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-44 — Credential leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-45 — Missing evidence provenance: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-46 — Missed domain renewal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-47 — Unnecessary subscription renewal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-48 — Duplicate scheduled work: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-49 — Forecast reported as actual: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-50 — Decision without acceptance evidence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+
