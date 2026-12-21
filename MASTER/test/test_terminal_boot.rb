@@ -97,6 +97,15 @@ class TestTerminalBoot < Minitest::Test
     refute File.exist?(shortcut)
   end
 
+  def test_mobile_inspect_reports_the_parser_state_and_the_device_installer
+    run, = mobile_widget_fixture
+    assert_equal "PASS", run.call([]).status
+    assert_match(/parser (ready|broken|absent[^"]*)/, @output.string)
+    if @output.string.include?("parser absent")
+      assert_includes @output.string, "tools/device/termux_install.sh"
+    end
+  end
+
   def mobile_widget_fixture
     require_relative "../lib/master/mobile"
     home = File.join(@tmp, "home")

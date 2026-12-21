@@ -533,7 +533,10 @@ These require the named external environment, evidence or decision, not silent i
 ### MASTER
 
 - [ ] `android_consent_ux` — device
-- [ ] `android_termux_install` — device
+- [ ] `android_termux_install` — device (installer delivered; acceptance pending the operator's first device run:
+  `tools/device/termux_install.sh` provisions Termux natively — canonical-origin guard, pkg packages for the
+  nokogiri system-libraries build, optional libvips/termux-api/ollama, and a `bin/master status` boot receipt;
+  `test_device_install` holds the contract, `mobile inspect` reports the parser state with the installer hint)
 - [ ] `selfie_route_live` — provider
 - [ ] `browser_vision_end_to_end` — browser
 - [x] `face_in_a_real_browser` — browser (verified 2026-12-10 on this revision:
