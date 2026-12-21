@@ -90,7 +90,11 @@ These require the named environment, evidence or operator decision; do not manuf
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
 
 - [x] MN-221 — Kick-snare timing personalities.
-- [ ] MN-222 — Closed-hat microtiming.
+- [x] MN-222 — Closed-hat microtiming. [`04d5e98`](https://github.com/anon987654321/pub6/commit/04d5e982a3522d5c080603840b9cd3b71dcc5d46)
+  pins the browser engine's 16-step phrase on both sides of the grid, at least
+  eight distinct offsets and the 25 ms clamp; the Ruby engine retains its
+  lane nudge and swing clock. Browser-default and Ruby groove suites passed at
+  76 runs / 1,368 assertions. Listening quality remains under `dilla_by_ear`.
 - [x] MN-223 — Correlated velocities.
 - [ ] MN-224 — Preserve pocket.
 - [x] MN-225 — Ghost notes.
