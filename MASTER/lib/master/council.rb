@@ -45,6 +45,30 @@ module Master
     # A relayed seat is answered by a person or session, not an endpoint.
     RELAY_DEADLINE = 3600
     RosterDeadline = Class.new(StandardError)
+    # Optional whole-council wall clock for one ballot round, in seconds.
+    BALLOT_DEADLINE_ENV = "MASTER_COUNCIL_DEADLINE"
+
+    # Per-seat bounds stay with the provider's connection and read timeouts.
+    # This adds a shared deadline: seats that cannot answer inside it record
+    # timed-out ballots instead of hanging the review.
+    def ballot_deadline(env = ENV)
+      raw = env[BALLOT_DEADLINE_ENV].to_s.strip
+      return raw.to_f if raw.match?(/\A\d+(?:\.\d+)?\z/) && raw.to_f.positive?
+
+      nil
+    end
+
+    def council_expires(env = ENV)
+      seconds = ballot_deadline(env)
+      seconds && Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+    end
+
+    def within_deadline(expires)
+      remaining = expires && expires - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      raise RosterDeadline if remaining && !remaining.positive?
+
+      remaining ? Timeout.timeout(remaining, RosterDeadline) { yield } : yield
+    end
 
     # Seated on every run. Ten seats cover prose, type, colour, data,
     # interaction, access, information and systems; three producers cover

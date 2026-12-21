@@ -268,6 +268,15 @@ class TestCouncil < Minitest::Test
     assert_equal "INCONCLUSIVE", JSON.parse(ledger.receipts.last.output).fetch("status")
   end
 
+  def test_ballot_deadline_reads_operator_seconds_and_refuses_noise
+    assert_nil Master::Council.ballot_deadline({})
+    assert_equal 1.5, Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "1.5" })
+    assert_equal 30.0, Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => " 30 " })
+    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "0" })
+    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "-3" })
+    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "soon" })
+  end
+
   def test_advisory_expiry_during_persist_does_not_reuse_receipt_id
     Dir.mktmpdir do |dir|
       ledger = Master::Ledger.new(dir: dir)
