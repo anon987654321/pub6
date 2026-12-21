@@ -2323,3 +2323,18 @@ Root-only additions remain migration-preview cases until EXEC-ROOT-01 is verifie
 - [ ] HT-08 — Extend existing harmonic graph with single-voice chord-quality transformations, including maj7 to dominant7 and reverse, in all keys; preserve common tones, correct spelling and independent note lifetimes.
 - [ ] HT-09 — Model context-dependent tendency tones and optional resolution: dominant third rises and seventh falls in conventional V7–I, with delayed, deceptive and unresolved alternatives; verify Cmaj7–C7–F and transpositions without enforcing universal emotional labels.
 - [ ] HT-10 — Add tension/release controls to existing harmonic intent machinery rather than new UI; test matched-voicing Rhodes and analog pad examples, phrase-aware endings, seeded variation and Ruby/browser parity; require actual listening evidence.
+
+### STUDIO — atmospheric jungle: ten research-informed critique rounds
+
+Extend existing HG/DN/RG/HT/MC/NH owners; these are acceptance refinements, not authorization for parallel engines. Sources: https://www.future-music.net/stage/interviews/1996-08_photek/ ; https://www.future-music.net/stage/interviews/1996-12_photek/ ; https://www.youtube.com/watch?v=IDn7ZDcx9w0 ; https://xlr8r.com/features/ask-the-experts-ltj-bukem/ ; https://www.muzines.co.uk/articles/earth-beats/12199 .
+
+- [ ] AJ-01 — Generate original acoustic-style drum performances at source tempo, resample phrases, detect transients and rearrange slices; compare accelerated playback and pitch-preserving stretch; preserve rights provenance and room continuity.
+- [ ] AJ-02 — Extend break grammar with phrase-conditioned slice offsets, retriggers, reverse tails, complementary layers, ghost dynamics and stable anchors; verify deterministic two-bar fixtures and long-form variation.
+- [ ] AJ-03 — Optional four-channel tracker constraint using shared resampling and voice allocation; verify no extra simultaneous sample voices in constrained mode, preserve full modern mode and existing controls.
+- [ ] AJ-04 — Per-instrument sampler modes with quantization, bandwidth, interpolation, variable-rate playback, crossfaded loops and optional anti-aliasing; label inspired modes rather than claim hardware fidelity; test matched-level bypass and artifacts.
+- [ ] AJ-05 — Extend Liquid Memory/Distant Atmosphere harmony with Dm9–Dm(maj9)–Bbmaj7#11–Gm9–Em7b5–A7b9–Dm9–Cmaj9/D; preserve common tones and suspensions, compare original melodic development and avoid duplicate study engines.
+- [ ] AJ-06 — Coordinate independent rhythmic, bass, harmony, texture and arrangement timescales (1/4/8/16/32 bars as illustrative defaults); test phase continuity, phrase boundaries and reproducible macro evolution.
+- [ ] AJ-07 — Bass counterpoint with sustained phase-continuous sub, selective glide, octave displacement, rests and melodic responses; verify mono compatibility and kick masking without excessive ducking.
+- [ ] AJ-08 — Spatial orchestration with centered sub, immediate breaks, independently filtered reverb returns, pre-delay, decay and restrained width; verify full-mix depth and mono fold-down by listening and measurements.
+- [ ] AJ-09 — Extend existing original jungle study to optional 256-bar 168 BPM arrangement (32/32/48/32/48/32/32 bars); verify thematic departure, return, contrasting sections and tail-safe full-length export.
+- [ ] AJ-10 — Run bounded adversarial musical review on actual matched-level full renders and stems; compare groove, melody, sampler character, depth and replay value; ablate contributions, preserve rejected alternatives and report independent listening limitations honestly.
