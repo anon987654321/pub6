@@ -54,6 +54,17 @@ class TestTerminalBoot < Minitest::Test
     end
   end
 
+  def test_full_help_groups_commands_by_purpose_without_changing_quick_help
+    assert_equal 0, launch(input: "/help all\n/quit\n")
+    headings = ["conversation:", "repair:", "voice and media:", "research and browser:", "repository and evidence:"]
+    positions = headings.map { |heading| @output.string.index(heading) }
+    assert positions.all?, "missing help groups: #{headings.inspect}"
+    assert_equal positions.sort, positions
+    assert_includes @output.string, "fix [TREE|PATH|all]"
+    assert_includes @output.string, "dmesg [--follow]"
+    refute_includes Master::CLI::QUICK_HELP, "conversation:"
+  end
+
   def test_mobile_widget_is_explicit_private_and_never_overwrites
     run, shortcut, = mobile_widget_fixture
     assert_equal "PASS", run.call([]).status

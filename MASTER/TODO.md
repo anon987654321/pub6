@@ -1979,7 +1979,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
 - [ ] Keep machine-readable output free of ANSI sequences. — none
 - [ ] Avoid decorative borders, banners and emoji. — none
-- [ ] Group CLI help by purpose. — none
+- [x] Group CLI help by purpose. Full help groups conversation, repair, voice and media, research and browser, and repository and evidence; quick help stays unchanged. Acceptance: `test_terminal_boot.rb` 31 runs, 214 assertions, zero failures/errors/skips. — none
 - [ ] Generate help from the command registry where practical. — none
 - [ ] Remove obsolete commands and duplicated documentation. — none
 - [ ] Test narrow terminal widths. — none

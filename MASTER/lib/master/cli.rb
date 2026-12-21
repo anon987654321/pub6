@@ -19,11 +19,13 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
+        conversation:
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         ! COMMAND run one shell command in the bound checkout; read-only ones run unasked
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
+        repair:
         fix [TREE|PATH|all] [--free|--list|--dry-run|--json|--leads] exhaustive repair until plateau; bare fix asks which tree and model in a terminal, and runs every tree otherwise; --list shows both without a model, --dry-run shows the plan without a run
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
@@ -38,6 +40,7 @@ module Master
         help operator releases, certificates, models and host tools
         doctor report host, Ruby, TLS, capability and constitution state; no model, no changes
         status show constitution, model, voice and detector state
+        voice and media:
         voice render PATH [cli|web] render the original Lysbue WAV off-host
         voice speech PATH [en|nb] render spoken stdin through the historical house DSP
         voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
@@ -46,6 +49,7 @@ module Master
         voice-tone [TONE] show the voice tone filter chain (default, ionosphere, midnight, shortwave)
         /chime play the original Lysbue sound locally
         dilla render a short local beat and repeat it until Ctrl-C
+        research and browser:
         research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
         research claims FILE inspect a local cumulative evidence register
         research history [WORDS] recall local public metadata; no network
@@ -54,6 +58,7 @@ module Master
         capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
         council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text|--speak] inspect recorded reviews; no inference
         probe URL SELECTOR ... [--width N] [--theme dark|light] [--proof] measure elements and the rules that style them, locally
+        repository and evidence:
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
         ext-tracked ROOT [PATH ...] tracked text files in an authorised external git root, read-only
         ext-read ROOT PATH read one tracked file from an authorised external git root, read-only
