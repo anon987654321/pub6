@@ -7,9 +7,10 @@
 <% active_src = active&.audio_file&.attached? ? audio_hosted_track_path(active) : (active&.source_type == "direct" ? active&.source_url : nil) %>
 <% active_embed = active&.external_embed_url %>
 <% active_art = active&.artwork&.attached? ? main_app.url_for(active.artwork) : nil %>
+<% compact_embed = local_assigns[:embedded] && local_assigns[:compact] %>
 
 <div
-  class="<%= class_names("playlist_app", is_external: active_embed) %>"
+  class="<%= class_names("playlist_app", is_external: active_embed, is_compact: local_assigns[:compact]) %>"
   itemscope
   itemtype="https://schema.org/MusicPlaylist"
   data-controller="playlist-player"
@@ -139,14 +140,20 @@
       load happens in the live document. %>
   <audio data-playlist-player-target="audio" preload="metadata"></audio>
 
-  <%= render "playlist/playlists/player_queue", rows: rows, tracks: tracks, active: active,
-        track_comments: local_assigns[:track_comments], comments: local_assigns[:comments] %>
+  <%# A compact embed is a secondary listening surface, not the full vertical
+      squeezed into an iframe. Its transport above preserves play, seek and
+      timing; the queue, discussion and duplicate fixed transport belong to
+      the full player. %>
+  <% unless compact_embed %>
+    <%= render "playlist/playlists/player_queue", rows: rows, tracks: tracks, active: active,
+          track_comments: local_assigns[:track_comments], comments: local_assigns[:comments] %>
 
-  <%= render "playlist/playlists/comments", active: active, comments: local_assigns[:comments] %>
+    <%= render "playlist/playlists/comments", active: active, comments: local_assigns[:comments] %>
 
-  <%# Inside .playlist_app deliberately: the bar is position: fixed so its DOM
-      position does not affect where it renders, but its data-action targets
-      resolve against the playlist-player controller on this element. %>
-  <%= render "playlist/shared/transport_bar", scope: "playlist-player",
-        controls: %w[previous toggle stop next volume] %>
+    <%# Inside .playlist_app deliberately: the bar is position: fixed so its DOM
+        position does not affect where it renders, but its data-action targets
+        resolve against the playlist-player controller on this element. %>
+    <%= render "playlist/shared/transport_bar", scope: "playlist-player",
+          controls: %w[previous toggle stop next volume] %>
+  <% end %>
 </div>

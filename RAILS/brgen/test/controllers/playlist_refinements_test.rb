@@ -309,6 +309,28 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     assert_includes policy, "frame-ancestors 'self'"
   end
 
+  test "the compact embed keeps essential playback without the full vertical" do
+    list = Playlist::Playlist.create!(name: "Compact #{SecureRandom.hex(3)}", user: @owner, public_access: true)
+    list.add_track!(track_for(@owner, title: "Compact marker"), user: @owner)
+    host! "playlist.brgen.no"
+
+    get playlist.embed_playlist_path(list, compact: "1")
+    assert_response :success
+    assert_select ".playlist_app.is_compact"
+    assert_select ".playlist_transport_play", count: 1
+    assert_select ".playlist_scrub[role=slider][tabindex='0']", count: 1
+    assert_select ".playlist_transport_time", count: 2
+    assert_select ".playlist_queue", count: 0
+    assert_select ".playlist_comments", count: 0
+    assert_select ".playlist_transport_bar", count: 0
+
+    get playlist.embed_playlist_path(list)
+    assert_response :success
+    assert_select ".playlist_app.is_compact", count: 0
+    assert_select ".playlist_queue", count: 1
+    assert_select ".playlist_transport_bar", count: 1
+  end
+
   test "the hosted track form names sources and privacy in the locale" do
     sign_in_as(@owner)
 
