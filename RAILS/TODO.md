@@ -185,6 +185,19 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   assertions. Empty fixtures cannot prove comparison or cost-first choice;
   every council row above remains open for its named candidate evidence.
 
+  A3 compact-player repair, 2026-12-21: a 390 by 844 Chromium capture showed
+  the `compact=1` embed was structurally and visually the full vertical: queue,
+  comments and a second fixed transport remained below the essential player.
+  [`a32b1c3`](https://github.com/anon987654321/pub6/commit/a32b1c3b1286abffb79f2c3fa6f665408d7416d6)
+  removes those three full-player regions only from compact embeds, renders the
+  compact state server-side and retains play, keyboard-reachable seek, both
+  time readings, waveform and now-playing state. The focused render contract
+  passed twice at 1 run / 12 assertions; the surrounding Playlist render
+  suites passed at 31 runs / 181 assertions. A post-repair browser request
+  ended in `ERR_EMPTY_RESPONSE`, so the new pixels and listening sample remain
+  **INCONCLUSIVE** and row 10 stays open rather than being closed on source or
+  integration-render evidence.
+
 ## Micro and nano refinement campaign — 2026-12-19
 
 Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
