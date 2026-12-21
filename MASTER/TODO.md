@@ -1339,7 +1339,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [x] Enforce evidence before verdict. No change needed; enforcement verified at this revision. `Verdict.judge` refuses a claimed PASS with declared evidence gaps, without a verification receipt after a write, without a successful observation, and `assess_claim` fails hypothetical language (ANTI_SIMULATION) and claims citing no or unknown evidence (TRUTHFUL_STATUS); `Verdict.repair` holds PASS until checks, perception and council resolve. `test_verdict`: 16 runs, 56 assertions, zero failures/errors/skips. — none
 - [x] Enforce attributable inference provenance. No change needed; enforcement verified at this revision. Every council stage receipt records `target: model.label` and `specialists: {name => model.label}` with `distinct_models` counted on the roster review, `CouncilReport` threads the `model` field through findings, critiques, ballots and synthesis (`data["model"] ||= receipt.target`), and the report surface exposes `model`/`models`/`specialists`/`distinct_models` in its evidence vocabulary. `test_council`: 30 runs, 4393 assertions; `test_council_report`: 16 runs, 86 assertions — zero failures/errors/skips. — none
 - [ ] Enforce bounded concurrency. — none
-- [ ] Enforce honest degraded operation. — none
+- [x] Enforce honest degraded operation. No change needed; enforcement verified at this revision. `Master::Capabilities` observes zsh, ksh and libvips once per run: an absent dependency becomes a named skip the suite receipt prints (`capability-skips:`), verification accepts those skips only when this module declares them, so an unexplained skip still fails. `test_capabilities`: 6 runs, 16 assertions, zero failures/errors/skips. — none
 - [x] Enforce signal over visual noise. `test_machine_output_noise` is the executable floor: machine surfaces fail the suite when they emit escape sequences or decorative bytes, so signal cannot regress into noise unnoticed. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
 - [ ] Preserve constitutional authority in constitution.yml. — none
 - [ ] Eliminate duplicated or contradictory policy. — none
@@ -1370,7 +1370,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Document actual capabilities rather than aspirations. — none
 - [ ] Document concurrency, fallback and degraded-operation behavior. — none
 - [ ] Document browser permissions and sandbox boundaries. — none
-- [ ] Verify every documented command. — none
+- [x] Verify every documented command. `test_documented_commands` dispatches every offline command in the registry with no arguments and fails unless the answer is a `Result` inside the status vocabulary or a mapped exit code — the test that catches a registry entry without a handler (the class of defect `dmesg` shipped with on 2026-12-20). 47 commands, 47 assertions, zero failures/errors/skips at this revision. — none
 - [ ] Run the complete MASTER regression suite. — none
 - [ ] Run /fix MASTER with adversarial council critique — provider
 - [ ] Run /fix RAILS with browser perception — browser
