@@ -19,6 +19,7 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
+      exit: 0 PASS; 1 FAIL; 2 INCONCLUSIVE or usage; 3 REFUSED
         conversation:
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         ! COMMAND run one shell command in the bound checkout; read-only ones run unasked

@@ -22,6 +22,11 @@ class TestCompletions < Minitest::Test
     assert_equal "usage: master completion zsh\n", io.string
   end
 
+  def test_native_exit_codes_are_documented_and_stable
+    assert_equal({ "PASS" => 0, "FAIL" => 1, "INCONCLUSIVE" => 2, "REFUSED" => 3 }, Master::EXIT_CODES)
+    assert_includes Master::CLI::HELP, "exit: 0 PASS; 1 FAIL; 2 INCONCLUSIVE or usage; 3 REFUSED"
+  end
+
   def test_unknown_command_suggests_only_the_current_surface_and_never_executes
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil)
@@ -133,7 +138,7 @@ class TestCompletions < Minitest::Test
     assert_equal 3, terminal.count(help)
     terminal.send_keys("\e[200~/help\n/quit\e[201~")
     terminal.send_keys("\r")
-    terminal.wait_for("REFUSED: unknown command; see /help all")
+    terminal.wait_for("REFUSED: unknown command; did you mean /help?; see /help all")
     terminal.send_keys("/help\r")
     terminal.wait_for(help, 4)
     terminal.send_keys("/help all\r")
@@ -185,7 +190,8 @@ class TestCompletions < Minitest::Test
         end
       end
     rescue Timeout::Error
-      raise "terminal did not produce #{text.inspect} #{count} times"
+      tail = @transcript.byteslice(-2_000, 2_000) || @transcript
+      raise "terminal did not produce #{text.inspect} #{count} times; transcript tail=#{tail.inspect}"
     end
   end
 end
