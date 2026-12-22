@@ -772,7 +772,6 @@ module Master
         note += "; receipts to #{@last_turn_receipt}" if @last_turn_receipt
         Log.out("master", note, io: @io)
       end
-      route_lines.each { |line| @io.puts plain_terminal(line.sub(/ at master0(?=:)/, "")) }
       @public_attempts&.each { |message| Log.out("model", plain_terminal(bounded(message)), io: @io) }
       Log.out("model", CLI.no_route, io: @io) if @public_unavailable
       0

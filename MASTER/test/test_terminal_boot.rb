@@ -465,10 +465,11 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "REFUSED: inference prohibited on production"
   end
 
-  def test_status_lists_the_model_routes_the_banner_shows
+  def test_status_lists_the_model_routes_the_banner_shows_once
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
     assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/status\n/quit\n")
-    assert_includes @output.string, "model public text; discovery on first request"
+    assert_equal 1, @output.string.scan("public text; discovery on first request").length
+    refute_includes @output.string, "route0:"
   end
 
   def test_prompt_marks_failure_and_slow_turns_without_colour

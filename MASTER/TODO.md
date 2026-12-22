@@ -1004,11 +1004,11 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-079 — Preserve negative results. No change needed; implemented and verified. The event ledger keeps non-PASS events (`dmesg --failed` filters to them, `test_dmesg_filters_failed_events_and_bounds_history`), unfinished missions stay recorded as INCONCLUSIVE references with their reason (`mission_reference`), and `test_dmesg_render`: 11 runs, 74 assertions, zero failures/errors/skips.
 - [x] MN-080 — Reject unsupported completion.
 
-- [ ] MN-081 — Remove repetitive status.
-- [ ] MN-082 — Shorten refusals.
-- [ ] MN-083 — Actionable recovery.
-- [ ] MN-084 — OpenBSD output.
-- [ ] MN-085 — Suppress redundant startup.
+- [x] MN-081 — Remove repetitive status. `terminal_status` now keeps the single model-route rendering in `status` instead of printing `route_lines` again. The regression observed two copies before the repair and one after it. `test_terminal_boot`: 32 runs, 218 assertions, zero failures/errors/skips.
+- [x] MN-082 — Shorten refusals. Compact public-route failure says `no public route answered; see /status`, keeps provider detail off the prompt and retains it in `/status` (`test_public_route_failure_keeps_attempts_off_the_prompt_and_in_status`). Part of `test_terminal_boot`: 32 runs, 218 assertions, zero failures/errors/skips.
+- [x] MN-083 — Actionable recovery. Offline startup names local-model opt-in, misspelt commands suggest the canonical command and help, and preparation failure retains its reason and a usable prompt (`test_default_boot_never_touches_local_models_and_says_how_to_get_a_route`, `test_blank_line_keeps_the_previous_verdict`, `test_preparation_failure_reports_reason_and_keeps_shell_usable`). Part of `test_terminal_boot`: 32 runs, 218 assertions, zero failures/errors/skips.
+- [x] MN-084 — OpenBSD output. `Log.out` emits unpadded, sequentially numbered unit records and preserves fact contents without reformatting or truncation. `test_log`: 2 runs, 2 assertions, zero failures/errors/skips.
+- [x] MN-085 — Suppress redundant startup. Compact boot prints one identity line, defers route discovery until input and omits detailed route, contract and repository-prompt lines; `/status` remains available on demand (`test_default_boot_is_brief_and_does_not_discover_before_input`, `test_status_lists_the_model_routes_the_banner_shows_once`). Part of `test_terminal_boot`: 32 runs, 218 assertions, zero failures/errors/skips.
 - [ ] MN-086 — Speech interruption.
 - [ ] MN-087 — Distinct council voices.
 - [ ] MN-088 — Prevent overlapping speech.
