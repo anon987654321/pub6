@@ -288,9 +288,9 @@ class TestCouncil < Minitest::Test
     assert_nil Master::Council.ballot_deadline({})
     assert_equal 1.5, Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "1.5" })
     assert_equal 30.0, Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => " 30 " })
-    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "0" })
-    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "-3" })
-    assert_nil Master::Council.ballot_deadline({ "MASTER_COUNCIL_DEADLINE" => "soon" })
+    [nil, "abc", "-3", "0", "1e3", "0.0.1", "soon"].each do |noise|
+      assert_nil Master::Council.ballot_deadline("MASTER_COUNCIL_DEADLINE" => noise), "refuses #{noise.inspect}"
+    end
   end
 
   def test_advisory_expiry_during_persist_does_not_reuse_receipt_id
@@ -532,6 +532,21 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_patch_ballots_and_remedies_share_one_deadline
+    with_patch do |_, args|
+      specialists = reviewers("KEEP", "REJECT", "KEEP")
+      expiry_count = 0
+      expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      Master::Council.stub(:council_expires, -> { expiry_count += 1; expires }) do
+        assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: specialists))
+      end
+      evidence = JSON.parse(args.fetch(:ledger).receipts.last.output)
+      assert_equal 3, evidence.fetch("votes").size
+      assert_equal 3, evidence.fetch("alternative_review").fetch("ballots").size
+      assert_equal 1, expiry_count
+    end
+  end
+
   def test_interrupted_patch_review_is_recorded_without_approval
     with_patch do |_, args|
       specialists = reviewers("KEEP", "KEEP", "KEEP")
@@ -708,14 +723,6 @@ class TestCouncil < Minitest::Test
     Dir.mktmpdir do |root|
       File.write(File.join(root, "index.html"), '<script src="worker.js"></script>')
       assert Master::Council.consequential?(["worker.js"], root: root)
-    end
-  end
-
-  def test_ballot_deadline_reads_operator_seconds_and_refuses_noise
-    assert_equal 2.5, Master::Council.ballot_deadline("MASTER_COUNCIL_DEADLINE" => "2.5")
-    assert_nil Master::Council.ballot_deadline({})
-    [nil, "abc", "-3", "0", "1e3", "0.0.1"].each do |noise|
-      assert_nil Master::Council.ballot_deadline("MASTER_COUNCIL_DEADLINE" => noise), "refuses #{noise.inspect}"
     end
   end
 

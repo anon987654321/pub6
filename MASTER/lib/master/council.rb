@@ -45,7 +45,7 @@ module Master
     # A relayed seat is answered by a person or session, not an endpoint.
     RELAY_DEADLINE = 3600
     RosterDeadline = Class.new(StandardError)
-    # Optional whole-council wall clock for one ballot round, in seconds.
+    # Optional whole-council wall clock, in seconds.
     BALLOT_DEADLINE_ENV = "MASTER_COUNCIL_DEADLINE"
 
     # Per-seat bounds stay with the provider's connection and read timeouts.
@@ -132,7 +132,7 @@ module Master
 
     # Personas advise; the existing independent ballots own admission.
     def roster_review(task:, specialists:, constitution:, ledger:, io: nil, run: nil,
-                      names: repair_personas(task), deadline: nil)
+                      names: repair_personas(task), deadline: nil, expires: nil)
       seats = specialists.values
       raise Provider::Error, "no admitted council seats" if seats.empty?
       raise ArgumentError, "invalid persona selection" unless names.size >= 2 &&
@@ -146,7 +146,8 @@ module Master
       review = { review_run: run, specialists: models, distinct_models: distinct,
                  quorum: distinct >= QUORUM, proposals: {}, critiques: [{}], critique_proposals: {},
                  complete: false, failed: [] }
-      expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (deadline || roster_deadline(seats, names.size))
+      roster_expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (deadline || roster_deadline(seats, names.size))
+      expires = [expires, roster_expires].compact.min
       begin
         roster_proposals(members, review, task, constitution, ledger, io, expires)
         roster_critiques(members, review, task, constitution, ledger, io, expires)
@@ -489,6 +490,7 @@ module Master
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
     def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil, io: nil, full_roster: false, lead: nil)
+      expires = council_expires
       votes = {}
       chats = {}
       return nil if paths.empty?
@@ -506,9 +508,9 @@ module Master
       digest = Digest::SHA256.hexdigest(patch)
       constitution ||= Constitution.load
       roster = (roster_review(task: "Review this actual final Git diff against HEAD.\n\n#{patch}",
-                              specialists:, constitution:, ledger:, io:, names: repair_personas(paths.join("\n"))) if full_roster)
-      votes, chats = review_ballots(specialists, patch, constitution, roster)
-      alternatives = verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent)
+                               specialists:, constitution:, ledger:, io:, names: repair_personas(paths.join("\n")), expires:) if full_roster)
+      votes, chats = review_ballots(specialists, patch, constitution, roster, expires:)
+      alternatives = verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent, expires:)
 
       settle_patch(ledger, io, digest, independent, { paths: paths, models: models, votes: votes, chats: chats, roster: roster,
                                                       alternative_review: alternatives, review_run: roster&.fetch(:review_run),
@@ -521,9 +523,9 @@ module Master
       raise
     end
 
-    def verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent)
+    def verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent, expires:)
       verify_patch_identity!(root, writes, paths, patch)
-      review = review_patch_alternatives(specialists, patch, constitution, votes, independent: independent)
+      review = review_patch_alternatives(specialists, patch, constitution, votes, independent: independent, expires:)
       verify_patch_identity!(root, writes, paths, patch) if review
       review
     end
@@ -622,8 +624,7 @@ module Master
     # Ballots and their verbatim chats come back together; the caller owns
     # the receipts and the published record. Every seat is bounded per call
     # by the operator's council deadline.
-    def review_ballots(specialists, patch, constitution, roster)
-      expires = council_expires
+    def review_ballots(specialists, patch, constitution, roster, expires: council_expires)
       results = observe(specialists, parallel: parallel?(specialists)) do |role, model|
         [role, observed_patch_vote(role, model, patch, constitution, advice: roster, expires: expires)]
       end
@@ -632,7 +633,7 @@ module Master
 
     # A veto triggers one bounded comparison of its remedies, not a new vote
     # on unchanged source. The original patch remains rejected.
-    def review_patch_alternatives(specialists, patch, constitution, votes, independent:)
+    def review_patch_alternatives(specialists, patch, constitution, votes, independent:, expires: council_expires)
       objections = votes.select { |_, vote| vote.fetch("decision") == "REJECT" }
       return if objections.empty?
 
@@ -642,7 +643,6 @@ module Master
       gaps = objections.filter_map { |role, vote| [role, vote["proposal_gap"]] if vote["proposal_gap"] }.to_h
       ballots, chats = {}, {}
       unless candidates.empty?
-        expires = council_expires
         observations = observe(specialists, parallel: parallel?(specialists)) do |role, model|
           [role, alternative_ballot(role, model, patch, constitution, candidates, objections, expires: expires)]
         end

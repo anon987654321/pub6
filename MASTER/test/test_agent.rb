@@ -692,6 +692,55 @@ class TestAgent < Minitest::Test
     ENV["MASTER_COUNCIL_DEADLINE"] = previous_deadline
   end
 
+  def test_serial_council_deadline_cuts_a_hung_seat
+    previous = ENV["MASTER_COUNCIL_PARALLEL"]
+    previous_deadline = ENV["MASTER_COUNCIL_DEADLINE"]
+    ENV["MASTER_COUNCIL_PARALLEL"] = "0"
+    ENV["MASTER_COUNCIL_DEADLINE"] = "0.05"
+    lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
+                                council: sleeping_specialists(0.5))
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.4
+    errors = @ledger.receipts.select { |r| r.tool == "provider_error" }
+    assert_equal ["local:0"], errors.map(&:target)
+    assert_includes errors.first.output, "RosterDeadline"
+  ensure
+    ENV["MASTER_COUNCIL_PARALLEL"] = previous
+    ENV["MASTER_COUNCIL_DEADLINE"] = previous_deadline
+  end
+
+  def test_parallel_council_shares_deadline_across_rounds
+    previous = ENV["MASTER_COUNCIL_PARALLEL"]
+    previous_deadline = ENV["MASTER_COUNCIL_DEADLINE"]
+    ENV["MASTER_COUNCIL_PARALLEL"] = "1"
+    ENV["MASTER_COUNCIL_DEADLINE"] = "0.3"
+    lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
+    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
+                                   say(council_critique(i)), *council_ballots)
+      model.define_singleton_method(:label) { "local:#{i}" }
+      model.define_singleton_method(:chat) do |**request|
+        sleep 0.18
+        super(**request)
+      end
+      [role, model]
+    end
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
+                                council: specialists)
+    assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
+    receipt = @ledger.receipts.find { |r| r.tool == "council" }
+    refute receipt.ok
+    data = JSON.parse(receipt.output)
+    assert_equal 12, data.fetch("candidates").size
+    refute data.key?("qualified")
+    assert_equal %w[local:0 local:1 local:2], @ledger.receipts.select { |r| r.tool == "provider_error" }.map(&:target)
+  ensure
+    ENV["MASTER_COUNCIL_PARALLEL"] = previous
+    ENV["MASTER_COUNCIL_DEADLINE"] = previous_deadline
+  end
+
   def parallel_specialists(entered)
     Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       model = ScriptedProvider.new
