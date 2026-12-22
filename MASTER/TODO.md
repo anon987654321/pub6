@@ -940,7 +940,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 
 - [x] MN-021 — Independent ballots.
 - [x] MN-022 — Blind initial voting.
-- [ ] MN-023 — Self-challenge conclusions.
+- [x] MN-023 — Self-challenge conclusions. No change needed; implemented and verified. Council proposals and ballots must name challenged assumptions or conclusions and what would decide them; malformed challenges are refused, valid challenges survive qualification and patch receipts, and unsupported claims become evidence gaps or INCONCLUSIVE votes (`test_prompts_charge_challenging_unsupported_assumptions`, `test_ballot_challenges_are_validated_and_preserved`, `test_patch_vote_preserves_named_challenges`). `test_council`: 51 runs, 4537 assertions, zero failures/errors/skips.
 - [ ] MN-024 — Counterexamples.
 - [ ] MN-025 — Cross-examine contradictions.
 - [x] MN-026 — Detect unsupported consensus.
