@@ -614,7 +614,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX017` — Model/provider indicator
 - [ ] `UX018` — Idle versus waiting distinction
 - [ ] `UX019` — Truthful busy state
-- [ ] `UX020` — Cancellation affordance
+- [x] `UX020` — Cancellation affordance. (`CLI.repl_turn` rescues `Interrupt`, drops the incomplete project agent and logs that provider-side cancellation and repository state are unverified, keeping the prompt usable (`test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable`).)
 - [x] `UX021` — Degraded-capability state
 - [ ] `UX022` — Stable visual baseline
 - [ ] `UX023` — Bounded status text
@@ -629,15 +629,15 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 ### diagnostics
 
 - [ ] `UX031` — Outcome-first diagnostics
-- [ ] `UX032` — Standard status verbs
+- [x] `UX032` — Standard status verbs. (`Master::EXIT_CODES` fixes PASS, FAIL, INCONCLUSIVE, REFUSED and `Dmesg#status` normalizes to that set (`test_native_exit_codes_are_documented_and_stable`, `test_dmesg_filters_failed_events_and_bounds_history`).)
 - [x] `UX033` — Elapsed-time reporting
 - [x] `UX034` — Actionable failure recovery
-- [ ] `UX035` — FAILED versus INCONCLUSIVE
+- [x] `UX035` — FAILED versus INCONCLUSIVE. (`Verdict.judge` demotes an unevidenced PASS to INCONCLUSIVE while FAIL and REFUSED pass through as real outcomes, and dmesg renders the two distinctly (`test_pass_with_only_failed_receipt_is_inconclusive`, `test_non_pass_statuses_pass_through`).)
 - [ ] `UX036` — No duplicate summaries
-- [ ] `UX037` — Stable event prefixes
+- [x] `UX037` — Stable event prefixes. (`Log.out` emits the fixed `unit0: fact` prefix and `Dmesg#line` keeps the fixed `source: at id status target= action=` field order, both anchored by regex (`test_dmesg_prints_one_plain_event_line_per_receipt`).)
 - [ ] `UX038` — Output navigation
 - [ ] `UX039` — Precise failure location
-- [ ] `UX040` — Bounded diagnostic traces
+- [x] `UX040` — Bounded diagnostic traces. (`Dmesg#run` bounds output through `--last N` and the failed-event filter (`test_dmesg_filters_failed_events_and_bounds_history`).)
 - [x] `UX041` — Meaningful exit codes. [`7c2fcae`](https://github.com/anon987654321/pub6/commit/7c2fcae278bde35c9de30e8aaf3dc558d9e177f7)
   exposes MASTER's canonical process contract in native help: 0 PASS, 1 FAIL,
   2 INCONCLUSIVE or usage, and 3 REFUSED. The registry, receipt schema, direct
@@ -646,7 +646,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
   suggestions: a pasted `/help` plus `/quit` remains one refused command and
   does not exit the session.
 - [x] `UX042` — Predictable piped output
-- [ ] `UX043` — Secret redaction
+- [x] `UX043` — Secret redaction. (`Dmesg#target` redacts token, secret, password, api-key and credential targets, and `Ledger.redacted_receipts` exposes metadata only (`test_dmesg_json_is_machine_readable_and_redacted`, `test_redacted_receipts_redacts_raw_content`).)
 - [ ] `UX044` — Run identifiers
 - [ ] `UX045` — Intentional quiet mode
 
