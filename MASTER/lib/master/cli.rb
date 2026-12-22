@@ -767,11 +767,17 @@ module Master
     def terminal_status
       status
       Log.out("master", "terminal: #{context_prompt.join(' ')}; text: #{lane}", io: @io)
-      Log.out("master", "last turn: #{@last_outcome}; #{format('%.1fs', @last_took)}", io: @io) if @last_took
+      Log.out("master", "last turn: #{bounded(@last_outcome)}; #{format('%.1fs', @last_took)}", io: @io) if @last_took
       route_lines.each { |line| @io.puts plain_terminal(line.sub(/ at master0(?=:)/, "")) }
-      @public_attempts&.each { |message| Log.out("model", plain_terminal(message), io: @io) }
+      @public_attempts&.each { |message| Log.out("model", plain_terminal(bounded(message)), io: @io) }
       Log.out("model", CLI.no_route, io: @io) if @public_unavailable
       0
+    end
+
+    # Status text stays bounded: one line, capped, whatever upstream said.
+    def bounded(text, limit: 160)
+      line = text.to_s.lines.first.to_s.chomp
+      line.length > limit ? line[0, limit - 3] + "..." : line
     end
 
     # Where typed text goes: the shell prompt and the web terminal both show it.

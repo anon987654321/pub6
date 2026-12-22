@@ -617,7 +617,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX020` — Cancellation affordance. (`CLI.repl_turn` rescues `Interrupt`, drops the incomplete project agent and logs that provider-side cancellation and repository state are unverified, keeping the prompt usable (`test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable`).)
 - [x] `UX021` — Degraded-capability state
 - [ ] `UX022` — Stable visual baseline
-- [ ] `UX023` — Bounded status text
+- [x] `UX023` — Bounded status text. (`CLI.bounded` caps `/status` segments to one 160-character line and drops overrun continuations, whatever upstream produced (`test_status_text_stays_bounded_whatever_upstream_said`).)
 - [ ] `UX024` — Narrow terminal layout
 - [ ] `UX025` — Face never intercepts prompt authority
 - [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
@@ -628,7 +628,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ### diagnostics
 
-- [ ] `UX031` — Outcome-first diagnostics
+- [x] `UX031` — Outcome-first diagnostics. (`CLI.finish` flushes buffered scan details ahead of the verdict and closes the combined transcript with the `master0: STATUS reason` line, and the ordering is pinned by test (`test_finish_keeps_the_verdict_as_the_final_transcript_line`).)
 - [x] `UX032` — Standard status verbs. (`Master::EXIT_CODES` fixes PASS, FAIL, INCONCLUSIVE, REFUSED and `Dmesg#status` normalizes to that set (`test_native_exit_codes_are_documented_and_stable`, `test_dmesg_filters_failed_events_and_bounds_history`).)
 - [x] `UX033` — Elapsed-time reporting
 - [x] `UX034` — Actionable failure recovery
@@ -1529,7 +1529,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Revisit deferred work when prerequisites change. — none
 - [x] Advance automatically to the next ready task. (`Fix.execute_sequence` and `RepairJournal.run_sequence` advance to the next pending owner across intermission crashes, while exhausted provider retries never advance it (`test_sequence_resumes_at_next_owner_after_intermission_crash`, `test_sequence_resume_retains_completed_members_and_pending_owners`, `test_exhausted_provider_retries_do_not_advance_the_sequence`).) — none
 - [x] Preserve continuous verified publication. (`RepairPublication.publish` with `push_snapshot`, `advance_index` and `verify_origin` keeps main advancing and foreign indexes untouched (`test_publish_advances_main_and_leaves_foreign_index_untouched`).) — none
-- [ ] Prevent premature hand-back while actionable work remains. — none
+- [x] Prevent premature hand-back while actionable work remains. (exhaustion never passes: the verdict is INCONCLUSIVE naming the unfinished owner when the pass budget runs out, and the cosmetic review cannot promote a scope whose evidence budget is spent (`test_resume_with_exhausted_budget_names_unfinished_owner`, `test_pub6_scope_cannot_pass_if_cosmetic_review_exceeds_pass_budget`).) — none
 - [ ] Remove completed TODO entries only after verified acceptance. — none
 
 ### 16 — Documentation and final acceptance

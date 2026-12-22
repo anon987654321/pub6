@@ -492,6 +492,34 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "last turn: refused; 3.4s"
   end
 
+  def test_status_text_stays_bounded_whatever_upstream_said
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1" }, io: @output, provider: nil, voice: nil)
+    cli.instance_variable_set(:@discovery_pending, true)
+    cli.instance_variable_set(:@last_outcome, "inconclusive #{'x' * 500}")
+    cli.instance_variable_set(:@last_took, 1.2)
+    cli.instance_variable_set(:@public_attempts, ["model exploded: #{'y' * 500}\nsecond line must never appear"])
+    cli.send(:terminal_status)
+    lines = @output.string.lines.map(&:chomp).grep_v(/\A\z/)
+    assert_operator lines.length, :<=, 12
+    lines.each { |line| assert_operator line.length, :<=, 200, line }
+    refute_includes @output.string, "x" * 200
+    refute_includes @output.string, "second line must never appear"
+    assert_includes @output.string, "last turn: inconclusive #{'x' * 120}"
+  end
+
+  def test_finish_keeps_the_verdict_as_the_final_transcript_line
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm" }, io: @output, provider: nil, voice: nil)
+    @output.puts("master0: scan details buffered ahead of the verdict")
+    code = cli.send(:finish, Master::Result.new(status: "INCONCLUSIVE", reason: "gates unresolved", reply: ""),
+                    io: @output)
+    assert_equal Master::EXIT_CODES.fetch("INCONCLUSIVE"), code
+    lines = @output.string.lines.map(&:chomp)
+    assert_match(/\Amaster0: INCONCLUSIVE gates unresolved\z/, lines.last)
+    scan = lines.index { |line| line.include?("scan details") }
+    assert_equal 0, scan
+    assert_operator lines.length - 1, :>, scan, "verdict closes the combined transcript"
+  end
+
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
     runtime = Object.new
     def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")
