@@ -47,12 +47,13 @@ class TestVerification < Minitest::Test
       end
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       refute verifier.run(%w[MASTER/a.rb RAILS/brgen/a.rb OPENBSD/a.conf STUDIO/a.rb BIZ/a.html])
-      assert_equal [
+      expected = [
         ["MASTER", %w[rake test]], [".", %w[ruby RAILS/test/run_all.rb]],
         ["STUDIO/repligen", %w[rake check test]],
         [".", %w[ruby BIZ/verify.rb]],
         [".", %w[ruby MASTER/tools/design_tokens.rb --check]], ["RAILS/brgen", %w[bin/rails test]]
-      ], calls
+      ]
+      assert_equal expected.sort, calls.sort
     end
   end
 
@@ -73,7 +74,7 @@ class TestVerification < Minitest::Test
       File.write(File.join(dir, "other/Rakefile"), "")
       calls.clear
       assert verifier.run(%w[MASTER/a.rb other/a.rb])
-      assert_equal [["MASTER", %w[rake test]], ["other", %w[rake test]]], calls
+      assert_equal [["MASTER", %w[rake test]], ["other", %w[rake test]]].sort, calls.sort
     end
   end
 
@@ -105,7 +106,7 @@ class TestVerification < Minitest::Test
       end
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       refute verifier.run(%w[alpha/lib/a.rb alpha/lib/b.rb beta/app/x.rb])
-      assert_equal [["alpha", %w[rake test]], ["beta", %w[bin/rails test]]], calls
+      assert_equal [["alpha", %w[rake test]], ["beta", %w[bin/rails test]]].sort, calls.sort
       calls.clear
       File.unlink(File.join(dir, "Rakefile"))
       refute verifier.run(%w[beta/app/x.rb orphan/file.rb])
@@ -239,7 +240,7 @@ class TestVerification < Minitest::Test
 
   def assert_native_config_checks(dir, verifier, calls, paths)
     verifier.stub(:openbsd?, true) { refute verifier.run(paths.values) }
-    assert_equal native_config_calls(paths), calls
+    assert_equal native_config_calls(paths).sort, calls.sort
     calls.clear
     verifier.stub(:openbsd?, false) { refute verifier.run([paths[:zone], paths[:pf]]) }
     assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
@@ -346,5 +347,103 @@ class TestVerification < Minitest::Test
       tools.define_singleton_method(:run_verification) { |*| raise "wrong verification owner" }
       refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["RAILS/a.rb"])
     end
+  end
+
+  def test_parallel_suites_overlap_and_keep_every_result
+    Dir.mktmpdir do |dir|
+      %w[MASTER/Rakefile other/Rakefile].each do |path|
+        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+        File.write(File.join(dir, path), "")
+      end
+      lock = Mutex.new
+      state = { in_flight: 0, max: 0 }
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        lock.synchronize do
+          state[:in_flight] += 1
+          state[:max] = [state[:max], state[:in_flight]].max
+        end
+        sleep 0.05
+        lock.synchronize { state[:in_flight] -= 1 }
+        true
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      with_concurrency(2) do
+        assert verifier.run(%w[MASTER/a.rb other/a.rb])
+        assert_equal 0, state[:in_flight]
+        assert_operator state[:max], :>, 1, "independent suites should overlap"
+      end
+    end
+  end
+
+  def test_failing_suite_does_not_stop_an_independent_suite
+    Dir.mktmpdir do |dir|
+      %w[MASTER/Rakefile other/Rakefile].each do |path|
+        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+        File.write(File.join(dir, path), "")
+      end
+      lock = Mutex.new
+      state = { peers: 0, ran: [] }
+      probe = method(:failing_suite_probe)
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        probe.call(lock, state, directory)
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      with_concurrency(2) do
+        refute verifier.run(%w[MASTER/a.rb other/a.rb])
+      end
+      assert_equal %w[MASTER other], state[:ran].sort
+      assert_operator state[:peers], :>, 0, "the failing suite must not stop its peers"
+    end
+  end
+
+  # Hold the failing suite open until the independent one has started, so the
+  # test proves both ran instead of one after the other gave up.
+  def failing_suite_probe(lock, state, directory)
+    lock.synchronize { state[:ran] << directory }
+    if directory == "MASTER"
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      sleep 0.005 while lock.synchronize { state[:peers].zero? } && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+      false
+    else
+      lock.synchronize { state[:peers] += 1 }
+      sleep 0.05
+      true
+    end
+  end
+
+  def test_same_app_asset_build_precedes_its_own_test_in_the_parallel_pool
+    Dir.mktmpdir do |dir|
+      %w[RAILS/test/run_all.rb RAILS/brgen/bin/rails MASTER/tools/design_tokens.rb].each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "")
+      end
+      lock = Mutex.new
+      events = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        lock.synchronize { events << [directory, argv, Thread.current.object_id] }
+        sleep 0.01
+        true
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      with_concurrency(4) { verifier.run(["RAILS/brgen/app/assets/stylesheets/theme.css"]) }
+      build = events.index { |_, argv, _| argv == Master::Verification::RAILS_ASSET_BUILD }
+      suite = events.index { |_, argv, _| argv == %w[bin/rails test] }
+      refute_nil build
+      refute_nil suite
+      assert_operator build, :<, suite
+      assert_equal events[build][2], events[suite][2], "one worker owns an app's build and its test"
+    end
+  end
+
+  def with_concurrency(limit)
+    old = ENV["MASTER_CONCURRENCY"]
+    ENV["MASTER_CONCURRENCY"] = String(limit)
+    yield
+  ensure
+    old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
   end
 end

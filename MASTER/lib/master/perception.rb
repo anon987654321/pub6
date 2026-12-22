@@ -6,6 +6,7 @@ require "tmpdir"
 require "uri"
 require "fileutils"
 require "strscan"
+require_relative "concurrency"
 require_relative "photographic_review"
 require_relative "visual_candidates"
 require_relative "browser_engines"
@@ -136,17 +137,30 @@ module Master
       @runner = runner
       @reviewers = reviewers
       @council_io = council_io
+      # Guarded by @state_mutex because bounded workers record evidence.
       @page_reviews = {}
+      @state_mutex = Mutex.new
     end
 
     # A face has one entry page and two owned scripts. Other static pages
     # are reviewed alone, not as a certificate for their whole application.
+    # Static pages and photographs are independent observations: bounded
+    # workers capture and review each one against its own inputs. The Rails
+    # home loop stays on the coordinator: each item executes that app's
+    # asset build and test suite.
+    def review_owned_pages(pages, photographs)
+      items = pages.map { |page| [page, :page] } + photographs.map { |path| [path, :photograph] }
+      results = Concurrency.map(items) do |path, kind|
+        kind == :page ? review(path) : review_photograph(path)
+      end
+      items.zip(results).to_h { |(path, _), evidence| [path, evidence] }
+    end
+
     def review_pages(files)
       targets = self.class.targets(files, root: @root)
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_INPUTS).any?
-      reviews = pages.to_h { |page| [page, review(page)] }
-      targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
+      reviews = review_owned_pages(pages, targets.grep(/\.png\z/i))
       RAILS_HOME_TESTS.each_key do |app|
         scope = targets.select { |path| self.class.rails_ui?(path) && path.start_with?("#{app}/", "RAILS/__shared/") }
         next if scope.empty?
@@ -250,8 +264,9 @@ module Master
       views = Dir.mktmpdir("master-rails-view-") do |dir|
         dir = File.realpath(dir)
         run_home_capture(app, test, dir)
-        captures = VIEWPORTS.map { |width, height| read_home_capture(dir, width, height) }
-        captures.zip(VIEWPORTS).map { |bytes, viewport| review_capture(bytes, label, viewport) }
+        Concurrency.map(VIEWPORTS) do |width, height|
+          review_capture(read_home_capture(dir, width, height), label, [width, height])
+        end
       end
       raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
 
@@ -326,7 +341,7 @@ module Master
       complete = @engine == "chromium" && owned
       reference = document_reference(page, files.fetch(page)) if document_page?(page)
       key = [review_key(page, before), reference]
-      cached = @page_reviews[key]
+      cached = @state_mutex.synchronize { @page_reviews[key] }
       return cached if owned && cached
 
       reviews = capture_views(page, files)
@@ -336,9 +351,11 @@ module Master
       evidence = review_evidence(status, before, reviews, reference, paper, complete)
       receipt = @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                                before: before, output: JSON.generate(evidence))
-      Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reference print reason])
+      @state_mutex.synchronize do
+        Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reference print reason])
+        @page_reviews[key] = evidence if owned
+      end
       @log.out("view", "#{page}: #{status} (#{@model.label})")
-      @page_reviews[key] = evidence if owned
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
@@ -481,7 +498,9 @@ module Master
       Dir.mktmpdir("master-view-") do |dir|
         files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
         stage_face_preview(dir) if page == FACE_FILES.first && files.fetch(page).include?('src="dot_navigation.js"')
-        VIEWPORTS.map do |width, height|
+        # Each viewport capture is its own browser process writing its own
+        # image and measurement file; workers only read the staged inputs.
+        Concurrency.map(VIEWPORTS) do |width, height|
           review = capture_review(dir, page, width, height)
           next review unless document_page?(page)
 

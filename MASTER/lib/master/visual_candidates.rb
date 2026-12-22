@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "concurrency"
+
 module Master
   # Compare rendered implementations without writing to the checkout.
   module VisualCandidates
@@ -285,7 +287,8 @@ module Master
     def candidate_capture(page, files)
       Dir.mktmpdir("master-candidate-") do |dir|
         files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
-        Perception::VIEWPORTS.map { |width, height| capture_image(dir, page, width, height) }
+        # Each viewport is its own browser process with its own image file.
+        Concurrency.map(Perception::VIEWPORTS) { |width, height| capture_image(dir, page, width, height) }
       end
     end
 

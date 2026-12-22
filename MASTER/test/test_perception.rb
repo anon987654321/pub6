@@ -232,7 +232,7 @@ class TestPerception < Minitest::Test
       end
       ["", 0]
     end
-    view = perception(reviewers: screen_reviewers(status: "FAIL"))
+    view = perception(reviewers: remedy_reviewers)
     reviews = view.review_pages([scope])
     assert_equal "FAIL", reviews.fetch("RAILS/brgen:home").fetch(:status)
     assert_equal [scope], view.unresolved([scope], reviews)
@@ -266,18 +266,78 @@ class TestPerception < Minitest::Test
     view = perception(reviewers: reviewers)
     review = view.review_pages(files)
     assert_empty view.unresolved(files, review)
-    review.fetch(files.first).fetch(:views).each_with_index do |capture, index|
+    review.fetch(files.first).fetch(:views).each do |capture|
       council = capture.fetch(:council)
       assert_equal "PASS", council.fetch(:status)
       assert_equal 3, council.fetch(:models).values.uniq.size
       reviewers.each do |model|
-        first, final = model.requests.slice(index * 2, 2).map { |request| request.fetch(:history).first }
-        assert_includes first.fetch(:text), "Assess independently"
-        assert_includes final.fetch(:text), "Challenge these peer observations"
-        assert_equal first.fetch(:image_png), final.fetch(:image_png)
-        assert_equal capture.fetch(:sha256), Digest::SHA256.hexdigest(Base64.strict_decode64(first.fetch(:image_png)))
+        rounds = model.requests.group_by do |request|
+          Digest::SHA256.hexdigest(Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png)))
+        end.fetch(capture.fetch(:sha256))
+        first = rounds.find { |request| request.fetch(:history).first.fetch(:text).include?("Assess independently") }
+        final = rounds.find { |request| request.fetch(:history).first.fetch(:text).include?("Challenge these peer observations") }
+        refute_nil first, "each image needs an independent first observation"
+        refute_nil final, "each image needs a challenged second observation"
+        assert_equal first.fetch(:history).first.fetch(:image_png), final.fetch(:history).first.fetch(:image_png)
+        assert_equal capture.fetch(:sha256), Digest::SHA256.hexdigest(Base64.strict_decode64(first.fetch(:history).first.fetch(:image_png)))
       end
     end
+  end
+
+  def test_parallel_viewport_captures_overlap_and_keep_input_order
+    dir = @dir
+    fixture = method(:png)
+    lock = Mutex.new
+    state = { in_flight: 0, max: 0 }
+    @runner.define_singleton_method(:capture) do |argv, **|
+      file = argv.find { |a| a.start_with?("--screenshot=") }.split("=", 2).last
+      width, height = argv.find { |a| a.start_with?("--window-size=") }.split("=", 2).last.split(",").map(&:to_i)
+      lock.synchronize do
+        state[:in_flight] += 1
+        state[:max] = [state[:max], state[:in_flight]].max
+      end
+      sleep 0.05
+      File.binwrite(file, fixture.call(width, height))
+      lock.synchronize { state[:in_flight] -= 1 }
+      ["", 0]
+    end
+    files = Master::Perception::FACE_FILES
+    with_concurrency(2) do
+      face = perception.review_pages(files).fetch(files.first)
+      assert_equal Master::Perception::VIEWPORTS, face.fetch(:views).map { |view| view.fetch(:viewport) }
+      assert_operator state[:max], :>, 1, "independent viewport captures should overlap"
+    end
+  end
+
+  def test_page_and_photograph_reviews_run_in_parallel_and_fill_every_key
+    view = perception
+    lock = Mutex.new
+    state = { in_flight: 0, max: 0 }
+    observer = lambda do |path|
+      lock.synchronize do
+        state[:in_flight] += 1
+        state[:max] = [state[:max], state[:in_flight]].max
+      end
+      sleep 0.05
+      lock.synchronize { state[:in_flight] -= 1 }
+      { status: "INCONCLUSIVE", reason: "#{path} observed" }
+    end
+    view.define_singleton_method(:review) { |page| observer.call(page) }
+    view.define_singleton_method(:review_photograph) { |path| observer.call(path) }
+    with_concurrency(2) do
+      reviews = view.review_owned_pages(%w[a.html b.html], %w[c.png d.png])
+      assert_equal %w[a.html b.html c.png d.png], reviews.keys
+      assert_operator state[:max], :>, 1, "independent page and photograph reviews should overlap"
+    end
+    assert_equal 0, state[:in_flight]
+  end
+
+  def with_concurrency(limit)
+    old = ENV["MASTER_CONCURRENCY"]
+    ENV["MASTER_CONCURRENCY"] = String(limit)
+    yield
+  ensure
+    old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
   end
 
   def test_screenshot_cannot_pass_without_independent_reviewers
@@ -416,7 +476,7 @@ class TestPerception < Minitest::Test
 
   def test_visible_defects_are_distinct_from_missing_proof_and_not_polled
     files = Master::Perception::FACE_FILES
-    reviewers = screen_reviewers(status: "FAIL")
+    reviewers = remedy_reviewers
     view = perception(reviewers: reviewers)
     first = view.review_pages(files)
     assert_equal "FAIL", first.fetch(files.first).fetch(:status)
@@ -437,8 +497,33 @@ class TestPerception < Minitest::Test
     assert_operator @model.requests.size, :>, 2
   end
 
+  # Reviewers answer by prompt content, not call order: parallel viewport
+  # reviews may interleave, so a ballot must carry its own candidate range.
+  def remedy_reviewers
+    first = visual_remedy_ballot(1..9)
+    second = visual_remedy_ballot(10..18)
+    vote = JSON.generate(status: "FAIL", observations: ["visible fixture"],
+                         critique_proposals: { o1: %w[remove correct reuse] })
+    3.times.map do |index|
+      model = Object.new
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model.define_singleton_method(:requests) { @requests ||= [] }
+      model.define_singleton_method(:chat) do |system:, history:, tools:|
+        requests << { system: system, history: history.dup, tools: tools }
+        text = history.first.fetch(:text)
+        reply = if text.include?("Compare the proposed remedies")
+                  text.include?("v10") ? second : first
+                else
+                  vote
+                end
+        { text: reply, calls: [] }
+      end
+      model
+    end
+  end
+
   def assert_visual_remedy_reviews(views, reviewers)
-    views.each_with_index do |capture, index|
+    views.each do |capture|
       review = capture.fetch(:alternative_review)
       assert review.fetch(:complete)
       assert_equal 18, review.fetch(:candidates).size
@@ -447,9 +532,12 @@ class TestPerception < Minitest::Test
       assert_equal "first", review.dig(:candidates, "v1", :phase)
       assert_equal "final", review.dig(:candidates, "v18", :phase)
       reviewers.each do |model|
-        requests = model.requests.slice(index * 4 + 2, 2)
-        assert requests.all? { |request| request[:tools].empty? }
-        assert requests.all? { |request| Digest::SHA256.hexdigest(Base64.strict_decode64(request[:history].first[:image_png])) == capture.fetch(:sha256) }
+        ballots = model.requests.select do |request|
+          request.fetch(:history).first.fetch(:text).include?("Compare the proposed remedies") &&
+            Digest::SHA256.hexdigest(Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png))) == capture.fetch(:sha256)
+        end
+        assert_equal 2, ballots.size
+        assert ballots.all? { |request| request[:tools].empty? }
       end
     end
   end
