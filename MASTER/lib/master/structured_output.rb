@@ -59,6 +59,7 @@ module Master
       contract = SCHEMA.fetch("contracts").fetch(contract_name.to_s)
       type = contract.fetch("type")
       return proposal_schema if type == "proposal_set"
+      return claim_list_schema if type == "claim_list"
       return { "type" => "object", "additionalProperties" => json_schema(contract.fetch("each_contract")) } if type == "map" && contract.key?("each_contract")
       return { "type" => "object", "additionalProperties" => { "type" => "string", "minLength" => 1 } } if type == "map"
       return law_schema if type == "law_citation"
@@ -73,11 +74,17 @@ module Master
       { "type" => "array", "items" => { "type" => "string", "minLength" => 1 }, "minItems" => 3, "maxItems" => 3 }
     end
 
+    def claim_list_schema
+      { "type" => "array", "minItems" => 1, "items" => json_schema("claim") }
+    end
+
     def field_schema(field)
       case field.fetch("kind")
       when "enum" then { "type" => "string", "enum" => field.fetch("values") }
       when "nonempty_string" then { "type" => "string", "minLength" => 1 }
       when "proposal_set" then proposal_schema
+      when "claim_list" then claim_list_schema
+      when "contract_ref" then json_schema(field.fetch("contract"))
       when "string_list" then { "type" => "array", "items" => { "type" => "string", "minLength" => 1 }, "minItems" => field.fetch("min", 1) }
       when "any" then {}
       else raise ArgumentError, "unknown structured-output field kind #{field.fetch('kind')}"
@@ -100,6 +107,15 @@ module Master
       contract = SCHEMA.fetch("contracts").fetch(contract_name.to_s)
       validate_value!(data, contract, "$", constitution: constitution, ledger: ledger)
       data
+    end
+
+    # Validation as a question, for optional ballot fields: present-and-invalid
+    # is refused like any other malformed field, absent stays absent.
+    def valid?(data, contract_name, constitution: nil, ledger: nil)
+      validate!(data, contract_name, constitution: constitution, ledger: ledger)
+      true
+    rescue Invalid
+      false
     end
 
     def with_repair(text, contract:, attempts: 1, constitution: nil, ledger: nil)
@@ -136,6 +152,7 @@ module Master
       when "object" then validate_object!(value, contract, path, constitution: constitution, ledger: ledger)
       when "map" then validate_map!(value, contract, path, constitution: constitution, ledger: ledger)
       when "proposal_set" then validate_proposal_set!(value, path)
+      when "claim_list" then validate_claim_list!(value, path)
       when "law_citation" then validate_law_citation!(value, constitution, path)
       when "evidence_ref" then validate_evidence_ref!(value, ledger, path)
       else raise ArgumentError, "unknown structured-output contract type #{contract.fetch('type')}"
@@ -192,6 +209,10 @@ module Master
         raise Invalid, "#{path} must be a nonempty string" unless value.is_a?(String) && !value.strip.empty?
       when "proposal_set"
         validate_proposal_set!(value, path)
+      when "claim_list"
+        validate_claim_list!(value, path)
+      when "contract_ref"
+        validate!(value, field.fetch("contract"), constitution: constitution, ledger: ledger)
       when "any"
         value
       when "string_list"
@@ -199,6 +220,22 @@ module Master
           value.size >= field.fetch("min", 1) && value.all? { |item| item.is_a?(String) && !item.strip.empty? }
       else raise ArgumentError, "unknown structured-output field kind #{kind}"
       end
+    end
+
+    # Each claim names its epistemic kind: what was observed, what is inferred,
+    # what is recommended. The labels stay recorded; they are the seat's own
+    # classification, never runtime evidence.
+    def validate_claim_list!(value, path)
+      valid = value.is_a?(Array) && !value.empty? && value.all? do |claim|
+        contract = SCHEMA.fetch("contracts").fetch("claim")
+        validate_value!(claim, contract, "#{path}[]", constitution: nil, ledger: nil)
+        true
+      end
+      raise Invalid, "#{path} must be a nonempty array of typed claims" unless valid
+
+      value
+    rescue Invalid => e
+      raise Invalid, e.message.start_with?(path) ? e.message : "#{path} must be a nonempty array of typed claims"
     end
 
     def validate_proposal_set!(value, path)

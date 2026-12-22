@@ -266,6 +266,17 @@ class TestVisualCandidates < Minitest::Test
     assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
   end
 
+  # One uniform council fixture: every seat keeps with a stated acceptance
+  # criterion, as a real patch council is required to answer.
+  def keeping_council
+    Master::Agent::SPECIALISTS.to_h do |role|
+      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture",
+                                                     acceptance: { criterion: "the owner suite passes with the change", check: "test_run" })))
+      model.define_singleton_method(:label) { "local:#{role}" }
+      [role, model]
+    end
+  end
+
   def repair_candidate(value)
     git_repo(@dir)
     File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'fixture check' }\n")
@@ -284,11 +295,7 @@ class TestVisualCandidates < Minitest::Test
       say("Reviewed.\n\nstatus: PASS")
     )
     resolve_latest_candidate(provider)
-    council = Master::Agent::SPECIALISTS.to_h do |role|
-      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
-      model.define_singleton_method(:label) { "local:#{role}" }
-      [role, model]
-    end
+    council = keeping_council
     tools = Master::Tools.new(root: @dir, ledger: @ledger)
     agent = -> { Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, perception: view, log: quiet_log) }
     Master::Fix.new(root: @dir, tools: tools, ledger: @ledger, agent: agent,

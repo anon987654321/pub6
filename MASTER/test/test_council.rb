@@ -468,7 +468,8 @@ class TestCouncil < Minitest::Test
   def test_patch_vote_preserves_named_challenges
     model = ScriptedProvider.new(say(JSON.generate(
       decision: "INCONCLUSIVE", reason: "claimed behavior unobserved",
-      challenges: ["the diff assumes the page renders: a fresh render decides it"]
+      challenges: ["the diff assumes the page renders: a fresh render decides it"],
+      acceptance: { criterion: "a fresh render shows the updated label", check: "visual_compare" }
     )))
     model.define_singleton_method(:label) { "local:challenge" }
     vote, chat = Master::Council.patch_vote("software architect", model, "diff", Master::Constitution.load)
@@ -476,7 +477,64 @@ class TestCouncil < Minitest::Test
     assert_equal "INCONCLUSIVE", vote.fetch("decision")
     assert_equal "git_diff_hash", vote.fetch("evidence_class")
     assert_equal "observed_input", vote.fetch("evidence_class_status")
+    assert_equal({ "criterion" => "a fresh render shows the updated label", "check" => "visual_compare" }, vote.fetch("acceptance"))
     assert chat.key?("reply")
+  end
+
+  # A patch ballot owes a falsifiable acceptance criterion: criterion plus a
+  # check from the runtime's verification vocabulary. A bare or malformed one
+  # is refused like any other malformed field, before qualification.
+  def test_patch_vote_requires_falsifiable_acceptance
+    refusal = ->(ballot) do
+      model = ScriptedProvider.new(say(JSON.generate(ballot)))
+      model.define_singleton_method(:label) { "local:no-acceptance" }
+      assert_raises(Master::Provider::Error) do
+        Master::Council.patch_vote("software architect", model, "diff", Master::Constitution.load)
+      end
+    end
+    refusal.call(decision: "KEEP", reason: "fixture reason")
+    refusal.call(decision: "KEEP", reason: "fixture reason", acceptance: { criterion: "it works" })
+    refusal.call(decision: "KEEP", reason: "fixture reason", acceptance: { criterion: "it works", check: "vibes" })
+    refusal.call(decision: "KEEP", reason: "fixture reason", acceptance: "the suite passes")
+  end
+
+  # Validated acceptance and claims ride qualification into the receipt
+  # record; present-and-invalid is refused, absent stays absent.
+  def test_ballot_acceptance_and_claims_are_validated_and_preserved
+    acceptance = { "criterion" => "the owner suite passes with the change", "check" => "test_run" }
+    claims = [{ "statement" => "the diff renames one helper", "kind" => "observation" },
+              { "statement" => "callers now resolve both names", "kind" => "inference" }]
+    vote = { "decision" => "KEEP", "reason" => "fixture", "acceptance" => acceptance, "claims" => claims }
+    parsed = Master::Council.parse_votes(JSON.generate("c1" => vote), %w[c1]).fetch("c1")
+    assert_equal acceptance, parsed.fetch("acceptance")
+    assert_equal claims, parsed.fetch("claims")
+    qualified = Master::Council.qualify_vote(vote, evidence_class: "test_suite_receipt",
+                                                    evidence: { "receipt" => "r1", "tests" => "test_agent", "exit" => 0, "ok" => true, "output_sha256" => "b" * 64 })
+    assert_equal acceptance, qualified.fetch("acceptance")
+    assert_equal claims, qualified.fetch("claims")
+    assert Master::ReceiptSchema.validate!("ballot", qualified)
+    refute Master::Council.qualify_vote({ "decision" => "KEEP", "reason" => "fixture" }).key?("acceptance")
+    refute Master::Council.qualify_vote({ "decision" => "KEEP", "reason" => "fixture" }).key?("claims")
+    [{ "statement" => "x", "kind" => "guess" }, { "statement" => "", "kind" => "observation" },
+     "a claim", [], { "statement" => "x" }].each do |bad|
+      broken = JSON.generate("c1" => { "decision" => "KEEP", "reason" => "fixture", "claims" => bad })
+      assert_raises(Master::Provider::Error) { Master::Council.parse_votes(broken, %w[c1]) }
+    end
+    refute Master::Council.valid_vote?(JSON.parse(JSON.generate("decision" => "KEEP", "reason" => "r", "acceptance" => { criterion: "x" })))
+    schema = Master::StructuredOutput.json_schema("ballot")
+    assert_equal Master::StructuredOutput.json_schema("acceptance_criteria"), schema.fetch("properties").fetch("acceptance")
+    assert_equal Master::StructuredOutput.json_schema("claim_list"), schema.fetch("properties").fetch("claims")
+  end
+
+  # The check vocabulary has one owner: the structured-output contract. The
+  # prompts name exactly those checks, so a seat cannot invent a fifth path.
+  def test_acceptance_check_vocabulary_has_one_owner
+    contract = Master::StructuredOutput::SCHEMA.fetch("contracts").fetch("acceptance_criteria")
+    assert_equal %w[test_run law_check visual_compare operator_signoff],
+                 contract.fetch("fields").fetch("check").fetch("values")
+    assert_equal contract.fetch("fields").fetch("check").fetch("values"), Master::Council::ACCEPTANCE_CHECKS
+    assert_includes Master::Council.patch_instruction, "#{Master::Council::ACCEPTANCE_CHECKS.join(', ')}"
+    assert_includes Master::Council.ballot_prompt(%w[c1]), "#{Master::Council::ACCEPTANCE_CHECKS.join(', ')}"
   end
 
   def test_consequential_patch_requires_distinct_reviewers_and_exact_final_content
@@ -643,15 +701,28 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  # A kept patch names why it stood, and its stated acceptance checks stay
+  # an INCONCLUSIVE verification debt until they are observed.
+  def assert_patch_selection_record(evidence)
+    assert_equal "patch", evidence.fetch("selection").fetch("selected")
+    assert_includes evidence.fetch("selection").fetch("reason"), "unanimous KEEP ballots on the observed diff"
+    debt = evidence.fetch("verification")
+    assert_equal "INCONCLUSIVE", debt.fetch("status")
+    assert_equal %w[test_run], debt.fetch("unobserved_checks")
+  end
+
   def assert_patch_receipt(receipt, specialists)
     assert_equal "council_patch", receipt.tool
     assert receipt.ok
     assert_equal 64, receipt.before.size
-    JSON.parse(receipt.output).fetch("votes").each_value do |vote|
+    evidence = JSON.parse(receipt.output)
+    evidence.fetch("votes").each_value do |vote|
       assert_equal "git_diff_hash", vote.fetch("evidence_class")
       assert_equal receipt.before, vote.dig("evidence", "sha256")
       assert_equal "observed_input", vote.fetch("evidence_class_status")
     end
+    # Why the patch stood, and which stated acceptance checks stay unobserved.
+    assert_patch_selection_record(evidence)
     constitution = Master::Constitution.load
     assert_published_chats(receipt, specialists)
     specialists.each do |role, reviewer|
@@ -737,8 +808,10 @@ class TestCouncil < Minitest::Test
   end
 
   def test_ballot_deadline_records_timed_out_ballots_and_keeps_completed_ones
-    fast = deadline_seat("fast", JSON.generate(decision: "KEEP", reason: "fixture reason"))
-    slow = deadline_seat("slow", JSON.generate(decision: "KEEP", reason: "late"), seconds: 0.12)
+    fast = deadline_seat("fast", JSON.generate(decision: "KEEP", reason: "fixture reason",
+                                               acceptance: { criterion: "suite passes", check: "test_run" }))
+    slow = deadline_seat("slow", JSON.generate(decision: "KEEP", reason: "late",
+                                               acceptance: { criterion: "suite passes", check: "test_run" }), seconds: 0.12)
     late = deadline_seat("late", nil)
     late.define_singleton_method(:chat) { |**| flunk "a seat asked after expiry must not infer" }
     specialists = { "software architect" => fast, "design and accessibility critic" => slow,
@@ -773,7 +846,8 @@ class TestCouncil < Minitest::Test
 
   def reviewers(*decisions)
     Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
-      replies = [say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse]))]
+      replies = [say(JSON.generate(decision: decision, reason: "fixture reason", proposals: %w[delete correct reuse],
+                                   acceptance: { criterion: "the owner suite passes with the change", check: "test_run" }))]
       replies << say(revision_ballot) if decisions.include?("REJECT")
       model = ScriptedProvider.new(*replies)
       model.define_singleton_method(:label) { "local:#{role}" }
@@ -785,5 +859,60 @@ class TestCouncil < Minitest::Test
     decisions.each_with_index.to_h do |decision, i|
       ["c#{i + 1}", { "decision" => decision, "reason" => "fixture rationale #{i}" }]
     end
+  end
+
+  # Evidence-weighted ranking orders qualified candidates by observed
+  # evidence, then the binary tally, then challenge-backed approval. Length
+  # never enters, and input order never matters: identical components tie
+  # deterministically by candidate ID.
+  def test_rank_candidates_orders_by_recorded_components_only
+    base = lambda do |decision, status: nil, challenges: nil|
+      vote = { "decision" => decision, "reason" => "fixture rationale" }
+      vote["evidence_class_status"] = status if status
+      vote["challenges"] = challenges if challenges
+      vote
+    end
+    ballots = {
+      "architect" => { "c1" => base.call("KEEP"), "c2" => base.call("KEEP", status: "observed_input"),
+                       "c3" => base.call("KEEP"), "c4" => base.call("INCONCLUSIVE") },
+      "designer" => { "c1" => base.call("KEEP"), "c2" => base.call("KEEP"),
+                      "c3" => base.call("INCONCLUSIVE"), "c4" => base.call("KEEP") },
+      "reliability" => { "c1" => base.call("KEEP", status: "observed_input"), "c2" => base.call("INCONCLUSIVE"),
+                         "c3" => base.call("KEEP"), "c4" => base.call("KEEP") }
+    }
+    ranked = Master::Council.rank_candidates(%w[c1 c2 c3 c4], ballots)
+    assert_equal({ "id" => "c1", "evidence" => 1, "correctness" => 3, "compliance" => 0 }, ranked.first)
+    assert_equal %w[c1 c2 c3 c4], ranked.map { |row| row.fetch("id") }
+    assert_equal %w[c1 c2 c3 c4], Master::Council.rank_candidates(%w[c4 c3 c2 c1], ballots).map { |row| row.fetch("id") }
+    ballots["architect"]["c3"] = base.call("KEEP", challenges: ["names the assumption and what decides it"])
+    assert_equal %w[c1 c2 c3 c4], Master::Council.rank_candidates(%w[c1 c2 c3 c4], ballots).map { |row| row.fetch("id") }
+    assert_equal 1, Master::Council.rank_candidates(%w[c3], ballots).first.fetch("compliance")
+  end
+
+  # A sole leader names its recorded margins; a tie records itself instead of
+  # inventing a winner from equal evidence.
+  def test_selection_names_sole_leader_and_records_ties
+    leader = [{ "id" => "c5", "evidence" => 2, "correctness" => 3, "compliance" => 1 },
+              { "id" => "c2", "evidence" => 0, "correctness" => 2, "compliance" => 0 }]
+    assert_equal({ "selected" => "c5", "reason" => "sole leader on recorded ballots: evidence 2, correctness 3, compliance 1" },
+                 Master::Council.selection(leader))
+    tie = [{ "id" => "c9", "evidence" => 1, "correctness" => 2, "compliance" => 0 },
+           { "id" => "c1", "evidence" => 1, "correctness" => 2, "compliance" => 0 }]
+    assert_equal({ "selected" => nil, "tied" => %w[c9 c1], "reason" => "tied on every recorded component; no winner invented" },
+                 Master::Council.selection(tie))
+    assert_nil Master::Council.selection([])
+  end
+
+  # Ballots without an observed evidence class stay comparative judgment:
+  # the status record says INCONCLUSIVE by name, observed ones say PASS.
+  def test_evidence_status_names_unobserved_ballots_inconclusive
+    observed = { "decision" => "KEEP", "reason" => "r", "evidence_class_status" => "observed_input" }
+    unobserved = { "decision" => "KEEP", "reason" => "r", "evidence_class_status" => "inconclusive_evidence_class" }
+    status = Master::Council.evidence_status([unobserved, unobserved])
+    assert_equal "INCONCLUSIVE", status.fetch("status")
+    assert_equal "no ballot carries an observed evidence class; comparative judgment only", status.fetch("reason")
+    passing = Master::Council.evidence_status([observed, unobserved])
+    assert_equal "PASS", passing.fetch("status")
+    assert_equal "1 of 2 ballots carry an observed evidence class", passing.fetch("reason")
   end
 end

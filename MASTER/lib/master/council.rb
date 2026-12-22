@@ -13,6 +13,10 @@ module Master
   module Council
     DECISIONS = ReceiptSchema::DATA.fetch("ballot").fetch("vote_values").freeze
     EVIDENCE_CLASSES = YAML.safe_load_file(File.expand_path("../../data/review_evidence_classes.yml", __dir__)).fetch("classes").freeze
+    # One owner for the acceptance check vocabulary: the structured-output
+    # contract validates it, the prompts name it, and tests pin the equality.
+    ACCEPTANCE_CHECKS = StructuredOutput::SCHEMA.fetch("contracts").fetch("acceptance_criteria")
+                                        .fetch("fields").fetch("check").fetch("values").freeze
 
     # Review duties, not a second law or numerical quality metric.
     SUBTRACTIVE_REVIEW = "Challenge deletion, collapse, inversion, boundaries, leverage, feedback delay, " \
@@ -418,7 +422,16 @@ module Master
     def valid_vote?(vote)
       vote.is_a?(Hash) && DECISIONS.include?(vote["decision"]) &&
         vote["reason"].is_a?(String) && !vote["reason"].strip.empty? &&
-        valid_challenges?(vote["challenges"])
+        valid_challenges?(vote["challenges"]) && valid_acceptance?(vote["acceptance"]) &&
+        valid_claims?(vote["claims"])
+    end
+
+    def valid_acceptance?(acceptance)
+      acceptance.nil? || (acceptance.is_a?(Hash) && StructuredOutput.valid?(acceptance, "acceptance_criteria"))
+    end
+
+    def valid_claims?(claims)
+      claims.nil? || (claims.is_a?(Array) && StructuredOutput.valid?(claims, "claim_list"))
     end
 
     # A ballot may name the assumptions and conclusions it challenges, each
@@ -458,6 +471,8 @@ module Master
       result = vote.slice("decision", "reason")
       result["declared_evidence_class"] = vote["evidence_class"] if vote["evidence_class"].is_a?(String)
       result["challenges"] = vote["challenges"] if valid_challenges?(vote["challenges"]) && vote["challenges"]
+      result["acceptance"] = vote["acceptance"] if valid_acceptance?(vote["acceptance"]) && vote["acceptance"]
+      result["claims"] = vote["claims"] if valid_claims?(vote["claims"]) && vote["claims"]
       result["evidence_class"] = evidence_class
       result["evidence_class_status"] = evidence_class == "none" ? "inconclusive_evidence_class" : "observed_input"
       result["evidence"] = evidence unless evidence_class == "none"
@@ -469,6 +484,53 @@ module Master
       candidates.keys.select do |id|
         decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
         decisions.count("KEEP") >= 2 && !decisions.include?("REJECT")
+      end
+    end
+
+    # Evidence-weighted order over already-qualified candidates. Admission
+    # stays the binary shortlist tally; this only orders candidates within
+    # it. Every component reads recorded ballot fields: observed evidence
+    # classes, the KEEP-REJECT tally, and affirmative votes that survived
+    # named challenges. Response length never enters, ties break by ID.
+    def rank_candidates(ids, ballots)
+      ids.map do |id|
+        votes = ballots.values.map { |round| round.fetch(id) }
+        { "id" => id,
+          "evidence" => votes.count { |vote| vote["evidence_class_status"] == "observed_input" },
+          "correctness" => votes.count { |vote| vote.fetch("decision") == "KEEP" } - votes.count { |vote| vote.fetch("decision") == "REJECT" },
+          "compliance" => votes.count { |vote| vote.fetch("decision") == "KEEP" && vote["challenges"].is_a?(Array) && vote["challenges"].any? } }
+      end.sort_by { |row| [-row.fetch("evidence"), -row.fetch("correctness"), -row.fetch("compliance"), row.fetch("id")] }
+    end
+
+    # Why the leading candidate leads, computed from the recorded components
+    # only. A tie records itself; no winner is invented from equal evidence.
+    def selection(ranking)
+      return if ranking.empty?
+
+      top = ranking.first
+      tied = ranking.take_while { |row| ranking_components(row) == ranking_components(top) }.map { |row| row.fetch("id") }
+      if tied.one?
+        { "selected" => top.fetch("id"), "reason" => "sole leader on recorded ballots: " \
+          "evidence #{top.fetch('evidence')}, correctness #{top.fetch('correctness')}, compliance #{top.fetch('compliance')}" }
+      else
+        { "selected" => nil, "tied" => tied, "reason" => "tied on every recorded component; no winner invented" }
+      end
+    end
+
+    def ranking_components(row)
+      row.values_at("evidence", "correctness", "compliance")
+    end
+
+    # INCONCLUSIVE when no ballot carries an observed evidence class: the
+    # votes stay comparative judgment, and the receipt says so by name.
+    def evidence_status(votes)
+      observed = votes.count { |vote| vote["evidence_class_status"] == "observed_input" }
+      if observed.zero?
+        { "status" => "INCONCLUSIVE", "observed_ballots" => 0,
+          "reason" => "no ballot carries an observed evidence class; comparative judgment only" }
+      else
+        { "status" => "PASS", "observed_ballots" => observed,
+          "reason" => "#{observed} of #{votes.size} ballots carry an observed evidence class" }
       end
     end
 
@@ -542,14 +604,36 @@ module Master
     def settle_patch(ledger, io, digest, independent, evidence)
       votes = evidence.fetch(:votes)
       kept = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
-      correlated = votes.empty? ? {} : { correlated_findings: correlated_findings(votes) }
+      output = evidence.merge(votes.empty? ? {} : { correlated_findings: correlated_findings(votes) })
+      output[:selection] = patch_selection(kept && independent, votes) if kept && independent
+      debt = acceptance_debt(votes)
+      output[:verification] = debt if debt
       receipt = ledger.record(tool: "council_patch", target: evidence.fetch(:paths).join(", "), before: digest,
-                              ok: kept && independent, output: JSON.generate(evidence.merge(correlated)))
-      emit_receipt(io, receipt, fields: %w[paths models votes chats distinct_models alternative_review correlated_findings])
+                              ok: kept && independent, output: JSON.generate(output))
+      emit_receipt(io, receipt, fields: %w[paths models votes chats distinct_models alternative_review correlated_findings selection verification])
       return nil if receipt.ok
       return "council critique kept the patch from one model; #{INDEPENDENCE_GAP}" if kept
 
       "council patch not accepted: #{votes.map { |role, vote| "#{role}: #{vote.fetch('decision')} — #{vote.fetch('reason')}" }.join('; ')}"
+    end
+
+    # Why the patch stood: unanimous KEEP ballots on the observed diff, with
+    # the ballots' evidence status named, not a model's self-assessment.
+    def patch_selection(accepted, votes)
+      return unless accepted
+
+      { selected: "patch", reason: "unanimous KEEP ballots on the observed diff; #{evidence_status(votes.values).fetch('reason')}" }
+    end
+
+    # Stated acceptance criteria are duties, not evidence. While a KEEP rests
+    # on checks the runtime has not observed, verification stays INCONCLUSIVE
+    # with the outstanding checks named, per TRUTHFUL_STATUS.
+    def acceptance_debt(votes)
+      checks = votes.values.filter_map { |vote| vote.dig("acceptance", "check") if vote.fetch("decision") == "KEEP" }.uniq.sort
+      return if checks.empty?
+
+      { status: "INCONCLUSIVE", reason: "stated acceptance criteria are not observed evidence; run the named checks",
+        unobserved_checks: checks }
     end
 
     # A stale or interrupted review is not a veto on the current source.
@@ -654,8 +738,11 @@ module Master
       end
       complete = gaps.empty? && !candidates.empty? && ballots.keys.sort == specialists.keys.sort
       qualified = complete && independent ? shortlist(candidates, ballots) : []
+      ranking = rank_candidates(qualified, ballots)
       { candidates: candidates, ballots: ballots, chats: chats, gaps: gaps, complete: complete,
-        independent: independent, qualified: qualified, acceptance: "proposed revision only; verify new bytes" }
+        independent: independent, qualified: qualified, ranking: ranking, selection: selection(ranking),
+        evidence_status: evidence_status(ballots.values.flat_map(&:values)),
+        acceptance: "proposed revision only; verify new bytes" }
     end
 
     def alternative_ballot(role, model, patch, constitution, candidates, objections, expires: nil)
@@ -694,7 +781,7 @@ module Master
       reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
                          **schema_options(model, "ballot"))
       vote = parse_json(reply.fetch(:text))
-      raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?
+      raise Provider::Error, "invalid patch vote from #{role}" unless vote_acceptance?(vote) && reply.fetch(:calls).empty?
 
       alternatives = vote["proposals"]
       vote = qualify_vote(vote, evidence_class: "git_diff_hash", evidence: { "sha256" => Digest::SHA256.hexdigest(patch) })
@@ -711,6 +798,12 @@ module Master
       raise Provider::Error, "invalid patch vote from #{role}"
     end
 
+    # A patch ballot must state a falsifiable acceptance criterion; a bare
+    # vote is refused like any other malformed field, before qualification.
+    def vote_acceptance?(vote)
+      valid_vote?(vote) && valid_acceptance?(vote["acceptance"]) && vote["acceptance"]
+    end
+
     def patch_instruction
       "Review the full final Git diff against HEAD, including possible existing operator edits. " \
         "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
@@ -719,6 +812,9 @@ module Master
         "#{SUBTRACTIVE_REVIEW} " \
         "Challenge unsupported assumptions and unproven conclusions by name, with what would decide each; " \
         "treat an unverifiable claim as an evidence gap and vote INCONCLUSIVE rather than on unsupported grounds. " \
+        "State a falsifiable acceptance criterion: an acceptance object whose criterion names the observation that would decide it " \
+        "and whose check is one of #{ACCEPTANCE_CHECKS.join(', ')}; a ballot without one is invalid. " \
+        "Classify the claims your reason rests on in an optional claims array as observation, inference or recommendation. " \
         "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
         "For REJECT include a proposals array addressing the reason. #{PROPOSAL_PROMPT}"
     end
@@ -729,6 +825,8 @@ module Master
         "Name the assumptions and conclusions you challenge in an optional challenges array, each entry stating what would decide it; " \
         "never rest a decision on an unverified claim. " \
         "#{SUBTRACTIVE_REVIEW} " \
+        "State each decision's acceptance criterion in an optional acceptance object (criterion plus check: #{ACCEPTANCE_CHECKS.join(', ')}), " \
+        "and label its claims in an optional claims array as observation, inference or recommendation. " \
         "Optional evidence_class identifies claimed evidence (#{EVIDENCE_CLASSES.keys.join(', ')}); the runtime records actual inputs. " \
         "Do not claim tests, visual approval or independent verification."
     end

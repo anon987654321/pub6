@@ -61,6 +61,34 @@ class TestStructuredOutput < Minitest::Test
     end
   end
 
+  def test_acceptance_criteria_bind_criterion_to_a_real_check
+    valid = { "criterion" => "the owner suite passes with the change", "check" => "test_run" }
+    assert_equal valid, Master::StructuredOutput.validate!(valid, "acceptance_criteria")
+    [{ "criterion" => "it works" }, { "check" => "test_run" }, { "criterion" => "it works", "check" => "vibes" },
+     { "criterion" => "", "check" => "test_run" },
+     { "criterion" => "it works", "check" => "test_run", "extra" => 1 }].each do |bad|
+      assert_raises(Master::StructuredOutput::Invalid) { Master::StructuredOutput.validate!(bad, "acceptance_criteria") }
+    end
+    assert Master::StructuredOutput.valid?(valid, "acceptance_criteria")
+    refute Master::StructuredOutput.valid?({ "criterion" => "it works" }, "acceptance_criteria")
+  end
+
+  def test_claim_list_distinguishes_observation_inference_recommendation
+    claims = [{ "statement" => "the diff renames one helper", "kind" => "observation" },
+              { "statement" => "callers now resolve both names", "kind" => "inference" },
+              { "statement" => "keep the old name as an alias", "kind" => "recommendation" }]
+    assert_equal claims, Master::StructuredOutput.validate!(claims, "claim_list")
+    assert_equal claims, Master::StructuredOutput.parse(
+      JSON.generate(decision: "KEEP", reason: "r", claims: claims,
+                    acceptance: { criterion: "c", check: "law_check" }), contract: "ballot"
+    ).fetch("claims")
+    [[], ["a claim"], [{ "statement" => "x", "kind" => "certainty" }],
+     [{ "statement" => "", "kind" => "observation" }], [{ "statement" => "x" }],
+     [{ "statement" => "x", "kind" => "observation", "proof" => true }]].each do |bad|
+      assert_raises(Master::StructuredOutput::Invalid) { Master::StructuredOutput.validate!(bad, "claim_list") }
+    end
+  end
+
   def test_multilingual_content_is_preserved
     data = { "c1" => { "critique" => "回答は明確です", "proposals" => ["削除する", "再利用する", "修正する"] } }
     assert_equal data, Master::StructuredOutput.validate!(data, "critique_exchange")

@@ -1272,10 +1272,28 @@ revision: 1609 runs, 17546 assertions, 0 failures, 9 declared capability skips
 
 ### 06 — Evidence-weighted synthesis
 
-- [ ] Rank proposals by evidence, correctness and constitutional compliance. — none
+- [x] Rank proposals by evidence, correctness and constitutional compliance. (2026-12-22: `Council.rank_candidates`
+  orders qualified candidates by recorded ballot components only — observed evidence classes, the KEEP−REJECT
+  tally, and KEEP votes that survived named challenges — with deterministic ties by candidate ID; response length
+  and model self-assessment never enter, and admission stays the binary `shortlist` tally. The full ranking table
+  and the selection record ride the `council` receipt and stream in the council0 fields; alternative review ranks
+  its qualified remedies the same way. `test_rank_candidates_orders_by_recorded_components_only`,
+  `assert_council_ranking`.) — none
 - [x] Reject response length as a quality metric. — none
-- [ ] Require falsifiable acceptance criteria. — none
-- [ ] Distinguish observations, inferences and recommendations. — none
+- [x] Require falsifiable acceptance criteria. (2026-12-22: a patch ballot owes an `acceptance` object — a criterion
+  naming the observation that would decide it plus a check from the runtime's verification vocabulary
+  (`test_run`, `law_check`, `visual_compare`, `operator_signoff`, one owner in the structured-output contract
+  `acceptance_criteria`); `patch_vote` refuses a bare or malformed one like any other malformed field before
+  qualification, and a synthesis proposal cannot enter review without one (`synthesis_proposal`). The prompts name
+  the duty and the vocabulary; deliberation and alternative ballots carry it optionally.
+  `test_patch_vote_requires_falsifiable_acceptance`, `test_acceptance_check_vocabulary_has_one_owner`,
+  `test_acceptance_criteria_bind_criterion_to_a_real_check`.) — none
+- [x] Distinguish observations, inferences and recommendations. (2026-12-22: a ballot may classify the claims its
+  reason rests on in a validated `claims` array — each entry a statement plus one of `observation`, `inference`,
+  `recommendation` (structured-output contract `claim`/`claim_list`); present-and-invalid is refused, absent stays
+  absent, and valid claims survive `qualify_vote` into the receipt record beside the named challenges. The labels
+  are the seat's own classification, never runtime evidence. `test_ballot_acceptance_and_claims_are_validated_and_preserved`,
+  `test_claim_list_distinguishes_observation_inference_recommendation`.) — none
 - [x] Preserve unresolved disagreements. (2026-12-21: ballot-level disagreement is now a named record, not only transcript —
   `Council.correlated_findings` groups seats that voice the same normalized finding and carries their distinct decisions,
   so a KEEP and a REJECT about the same finding ride the `council_patch` receipt together and nothing resolves them silently;
@@ -1296,15 +1314,42 @@ synthesis is labeled INCONCLUSIVE with the previous selection retained, and degr
 unreviewed synthesis cannot bypass required review — a completed same-task council basis is
 required, reuse of a reviewed synthesis is refused, and visual synthesis must visibly differ and
 win unanimous comparative ballots. Independently verified small changes continue without a
-council, and `stay_home` states why. Tests: `test_council` 30 runs, 4393 assertions;
-`test_agent` 42 runs, 430 assertions (`test_synthesis_is_reviewed_against_its_original_council`);
-`test_visual_candidates` (rejected synthesis retains the selection); `test_council_revision`
-9 runs, 45 assertions, all green at this revision. Open: evidence-weighted ranking of proposals,
-falsifiable acceptance criteria as a validated field, and an observation/inference/recommendation
-typology.
-- [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
+council, and `stay_home` states why.
+
+The ranking, acceptance and typology machinery rides the same receipts: `run_council` records
+`ranking` plus `selection` (why the leader leads, from the recorded components; a tie records
+itself), patch ballots owe falsifiable acceptance criteria, and claims carry their epistemic
+kind. Tests: `test_council` 51 runs, 4537 assertions; `test_agent` 48 runs, 471 assertions;
+`test_structured_output` 13 runs, 35 assertions; `test_council_revision` 10 runs, 52 assertions;
+`test_council_report` 16 runs, 86 assertions; full-suite receipt below.
+- [x] Return INCONCLUSIVE when required evidence remains unavailable. (2026-12-22: three named records close the gap.
+  Ballots without any observed evidence class report `evidence_status: INCONCLUSIVE` in the alternative-review
+  receipt — comparative judgment never reads as observed evidence (`test_evidence_status_names_unobserved_ballots_inconclusive`).
+  A kept patch states its acceptance debt: the checks its KEEP ballots named, recorded as `verification:
+  INCONCLUSIVE` with `unobserved_checks` until they run (`assert_patch_selection_record`). A qualified synthesis
+  records the same debt for its own criterion (`assert_withheld_synthesis_record`). A seat whose evidence cannot
+  be bound still records an unobserved INCONCLUSIVE ballot as before.) — none
 - [x] Test single-seat survival and complete council failure. — (2026-12-21: three cases are pinned. One seat failing leaves the other ballots intact and unobserved (`test_unavailable_reviewer_preserves_other_votes_without_approval`). Every seat failing records an INCONCLUSIVE, unobserved ballot per role, no alternative review and no approval (`test_complete_council_failure_records_every_unobserved_ballot`). One model in all three roles cannot close a consequential repair (`test_one_model_in_every_role_cannot_close_a_consequential_repair`), and a roster that stops at a failed seat names it (`test_a_failed_seat_is_named_before_the_review_stops`).)
-- [ ] Record why the winning proposal was selected. — none
+- [x] Record why the winning proposal was selected. (2026-12-22: three selection records, all computed from recorded
+  ballots. A kept patch records `selection: {selected: patch, reason: unanimous KEEP ballots on the observed diff;
+  <evidence status>}`. A ranked deliberation or alternative review names the sole leader and its margins, or records
+  the tie instead of inventing a winner (`Council.selection`, `test_selection_names_sole_leader_and_records_ties`).
+  A qualified synthesis records `selection: {selected: synthesis, reason: unanimous KEEP comparative ballots}` and
+  a withheld one replays the decisions behind the rejection (`synthesis_selection`). The council report's dialogue
+  and evidence vocabularies carry `ranking`, `selection` and `evidence_status`.) — none
+
+Full suite at this revision, rebased on upstream `c0cf793` which landed three further batches while this one
+was in flight: `rake verify` PASS — 1622 runs, 17682 assertions, 0 failures, 0 errors, 0 skips, no capability
+skips this run; `check MASTER` PASS, 0 findings over 304 measured files; `todo --audit` PASS, 193 open rows all
+resolve to a gate. Sandbox note: the hosted environment was recycled between batches, so the user-space runtime
+was rebuilt before this receipt — Ruby 3.4.13 configured against a user-space libyaml 0.2.5 build, the Debian
+trixie dependency closure (libvips42t64, zsh, ksh93u+m and transitives) staged by `scripts/provision_runtime.py`
+with dpkg -x into /tmp (system libc excluded), Chrome for Testing 159.0.8154.112 staged for ferrum, and the gem
+set nokogiri 1.19.7 (gnu native), webrick, ruby-vips, ferrum 1.0.0, sass-embedded 2.3.0. The inherited
+`ruby_long_method` finding in `test_parallel_council_shares_deadline_across_rounds` was repaired twice
+independently — this batch extracted a `deadline_specialists` helper, upstream landed `deliberating_specialists`
+over the same seam, and the rebase kept upstream's version (foreign work preserved, not duplicated). No model
+ran; scripted replies prove the loop plumbing only.
 
 ### 07 — Provider resilience
 

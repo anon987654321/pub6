@@ -12,9 +12,9 @@ module Master
     SECTIONS = {
       "proposals" => %w[proposals candidates critique_proposals followup_candidates votes roster alternative_review],
       "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council roster alternative_review],
-      "synthesis" => %w[basis synthesis parents qualified shortlist selected],
+      "synthesis" => %w[basis synthesis parents qualified shortlist selected selection ranking],
       "chats" => %w[chats chat alternative_review],
-      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models quorum correlated_findings editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster chats chat]
+      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models quorum correlated_findings selection ranking evidence_status editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status roster chats chat]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)
@@ -222,6 +222,8 @@ module Master
       dialogue_views(data, events, add)
       dialogue_photographs(data, events, add)
       add.call("selection", nil, nil, data["selected"]) if data["selected"]
+      add.call("selection", nil, nil, data["selection"]) if data["selection"]
+      add.call("ranking", nil, nil, data["ranking"]) if data["ranking"]
       events
     end
 

@@ -539,7 +539,7 @@ class TestAgent < Minitest::Test
     assert stages.none?(&:ok)
     assert_equal stages.first.id, JSON.parse(receipt.output).fetch("review_run")
     assert_equal stages.first.id, JSON.parse(stages.last.output).fetch("review_run")
-    assert_live_council(output, stages, receipt, %w[review_run specialists critiques qualified acceptance])
+    assert_live_council(output, stages, receipt, %w[review_run specialists critiques qualified ranking selection acceptance])
   end
 
   def assert_live_council(output, stages, receipt, fields)
@@ -550,6 +550,15 @@ class TestAgent < Minitest::Test
       JSON.parse(line.delete_prefix("council0: "))
     end
     assert_equal expected, actual
+  end
+
+  # The ranking reads only recorded ballots; these two tie on every
+  # component, so the selection records the tie instead of a winner.
+  def assert_council_ranking(result)
+    assert_equal %w[c1 c13], result.fetch("ranking").map { |row| row.fetch("id") }
+    assert_equal({ "id" => "c1", "evidence" => 0, "correctness" => 3, "compliance" => 0 }, result.fetch("ranking").first)
+    assert_equal({ "selected" => nil, "tied" => %w[c1 c13], "reason" => "tied on every recorded component; no winner invented" },
+                 result.fetch("selection"))
   end
 
   def assert_council_receipt(result, provider)
@@ -566,6 +575,7 @@ class TestAgent < Minitest::Test
     assert_equal %w[c5 c6 c7 c8 c9 c10 c11 c12].sort,
                  result.fetch("critiques").first.fetch(Master::Agent::SPECIALISTS.first).keys.sort
     assert_equal %w[c1 c13], result.fetch("qualified")
+    assert_council_ranking(result)
     assert result.fetch("critiques").last.values.all? { |votes| votes.size == 84 }
     assert_equal 12, result.fetch("candidates").size
     assert_equal 18, provider.requests[1, 18].count { |r| r[:tools].empty? && r[:history].size == 1 }
@@ -768,8 +778,11 @@ class TestAgent < Minitest::Test
 
   def test_synthesis_is_reviewed_against_its_original_council
     task = "Review"
-    proposal = JSON.generate(parents: %w[c1 c5], proposal: "Combine the shared boundary with direct correction")
+    proposal = JSON.generate(parents: %w[c1 c5], proposal: "Combine the shared boundary with direct correction",
+                             acceptance: { criterion: "the owner suite passes with the combined repair", check: "test_run" })
+    bare = JSON.generate(parents: %w[c1 c5], proposal: "A synthesis without an acceptance criterion")
     lead = ScriptedProvider.new(act(call("council", { "task" => task })),
+      act(call("council", { "task" => task, "synthesis" => bare })),
       act(call("council", { "task" => task, "synthesis" => proposal })),
       act(call("council", { "task" => task, "synthesis" => proposal })), say("status: INCONCLUSIVE"),
       act(call("council", { "task" => task, "synthesis" => proposal })), say("status: INCONCLUSIVE"))
@@ -781,6 +794,7 @@ class TestAgent < Minitest::Test
     end
     session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log, council: specialists)
     session.run(task, scope: @dir)
+    refute @ledger.receipts.select { |r| r.tool == "council" }.last.ok # Bare synthesis was refused.
     assert_synthesis_review(specialists)
     refute @ledger.receipts.last.ok # Repeated synthesis was refused.
     session.run(task, scope: @dir)
@@ -788,13 +802,28 @@ class TestAgent < Minitest::Test
     assert specialists.values.all? { |model| model.requests.size == 7 }
   end
 
+  # A withheld qualification states the ballots behind it, and the stated
+  # acceptance criterion stays an INCONCLUSIVE verification debt.
+  def assert_withheld_synthesis_record(result)
+    assert_equal({ "selected" => nil,
+                   "reason" => "KEEP: Specific tradeoff; KEEP: Specific tradeoff; REJECT: Specific tradeoff" },
+                 result.fetch("selection"))
+    verification = result.fetch("verification")
+    assert_equal "INCONCLUSIVE", verification.fetch("status")
+    assert_equal "test_run", verification.fetch("check")
+    assert_includes verification.fetch("reason"), "not observed evidence"
+  end
+
   def assert_synthesis_review(specialists)
-    first, second = @ledger.receipts.select { |receipt| receipt.tool == "council" }
+    council_receipts = @ledger.receipts.select { |receipt| receipt.tool == "council" }
+    first = council_receipts.find { |receipt| receipt.ok } # the completed deliberation
+    second = council_receipts.find { |receipt| JSON.parse(receipt.output).key?("basis") }
     result = JSON.parse(second.output)
     assert_equal first.id, result.fetch("basis")
     assert_equal %w[c1 c5], result.dig("synthesis", "parents")
     assert_empty result.fetch("qualified")
     assert_equal %w[KEEP KEEP REJECT], result.fetch("votes").values.map { |vote| vote.fetch("decision") }
+    assert_withheld_synthesis_record(result)
     specialists.each_value do |model|
       assert_equal 7, model.requests.size
       assert_includes model.requests.last[:history].first[:text], "prior objections"
