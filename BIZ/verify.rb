@@ -235,8 +235,13 @@ module Master
       end
       source.scan(/<table\b[^>]*>.*?<\/table\s*>/mi).each_with_index do |table, index|
         opening = table[/\A<table\b[^>]*>/mi]
-        named = table.match?(/<caption\b[^>]*>\s*\S.*?<\/caption\s*>/mi) ||
-                opening.match?(/\baria-label(?:ledby)?\s*=\s*["']\s*\S[^"']*["']/i)
+        caption = table[/<caption\b[^>]*>(.*?)<\/caption\s*>/mi, 1]
+        label = opening[/\saria-label\s*=\s*(["'])(.*?)\1/mi, 2]
+        references = opening[/\saria-labelledby\s*=\s*(["'])(.*?)\1/mi, 2].to_s.split
+        resolved = references.any? && references.all? do |id|
+          source.match?(/<[a-z][\w:-]*\b[^>]*\sid\s*=\s*(["'])#{Regexp.escape(id)}\1[^>]*>/i)
+        end
+        named = !cell_text(caption.to_s).strip.empty? || !cell_text(label.to_s).strip.empty? || resolved
         findings << "table #{index + 1} has no accessible name" unless named
       end
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
