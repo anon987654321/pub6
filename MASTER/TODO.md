@@ -1454,7 +1454,7 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Keep product-specific visual identities independent. — browser
 - [ ] Avoid imposing terminal aesthetics on Rails products or BIZ documents. — browser
 - [ ] Verify animation performance and reduced-motion accessibility. — browser
-- [ ] Run perceptual council critique against rendered surfaces. — browser
+- [x] Run perceptual council critique against rendered surfaces. (the screenshot council seats independent reviewers over captured bytes, requires more than one reviewer, and keeps the gate unresolved on dissent (`test_screenshot_council_challenges_independent_observations_on_same_image`, `test_screenshot_cannot_pass_without_independent_reviewers`, `test_screenshot_council_dissent_keeps_gate_unresolved`).) — browser
 
 ### 14 — Constitutional reconciliation
 
@@ -1474,15 +1474,15 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 ### 15 — Autonomous execution and convergence
 
 - [ ] Integrate all new work into the existing mission scheduler. — none
-- [ ] Persist incomplete council and tool batches. — none
-- [ ] Recover interrupted missions without duplicating completed actions. — none
-- [ ] Fingerprint failed inference routes and repair strategies. — none
-- [ ] Detect repeated ineffective actions before further inference. — none
-- [ ] Distinguish plateau from verified convergence. — none
+- [x] Persist incomplete council and tool batches. (`Agent.record_incomplete_council` runs on `Interrupt` and errors, `Council.record_incomplete_patch` retains completed ballots without approval, and the pending-chunk checkpoint survives context overflow (`test_incomplete_council_retains_validated_proposals_and_peer_critiques`, `test_batched_observations_preserve_all_receipts`, `test_measured_context_overflow_retries_smaller_owner_batches`).) — none
+- [x] Recover interrupted missions without duplicating completed actions. (`RepairJournal.run_sequence`, `sequence_plan` and `checkpoint` resume at the pending owner; receipts never reuse IDs after a resume and finished missions are never re-created (`test_explicit_resume_never_creates_or_repeats_a_finished_mission`, `test_receipts_do_not_reuse_ids_after_resume`, `test_sequence_resume_retains_completed_members_and_pending_owners`).) — none
+- [x] Fingerprint failed inference routes and repair strategies. (`Agent.action_fingerprint` plus the failure ledger, the observation-identity fingerprint and `Convergence.fingerprint` name each ineffective strategy across revisions (`test_failure_fingerprint_ignores_argument_order_and_call_id`, `test_oscillation_fingerprints_differ_between_revisions`).) — none
+- [x] Detect repeated ineffective actions before further inference. (`REPEATED_FAILURE_LIMIT` stall gates in the run loop, `repeated_refinement?` and `repeated_observation` stop the session before the turn limit for failed, refused, repeated and refined actions alike (`test_repeated_failed_action_stops_before_turn_limit`, `test_repeated_refused_browse_stops_before_turn_limit`, `test_repeated_successful_read_stops_without_waiting_for_turn_limit`, `test_new_read_bytes_reset_observation_stall`, `test_refinement_stops_repeated_source_state`).) — none
+- [x] Distinguish plateau from verified convergence. (`Convergence.report` yields improved, regressed, relocated and plateau while PASS additionally requires the verification gates; the cosmetic pass runs only after verified convergence and exhaustion without plateau is INCONCLUSIVE (`test_oscillation_is_not_convergence`, `test_false_pass_can_recover_and_converge_without_operator_input`, `test_cosmetic_evidence_gap_prevents_pass`).) — none
 - [ ] Isolate external blockers and continue independent work. — none
 - [ ] Revisit deferred work when prerequisites change. — none
-- [ ] Advance automatically to the next ready task. — none
-- [ ] Preserve continuous verified publication. — none
+- [x] Advance automatically to the next ready task. (`Fix.execute_sequence` and `RepairJournal.run_sequence` advance to the next pending owner across intermission crashes, while exhausted provider retries never advance it (`test_sequence_resumes_at_next_owner_after_intermission_crash`, `test_sequence_resume_retains_completed_members_and_pending_owners`, `test_exhausted_provider_retries_do_not_advance_the_sequence`).) — none
+- [x] Preserve continuous verified publication. (`RepairPublication.publish` with `push_snapshot`, `advance_index` and `verify_origin` keeps main advancing and foreign indexes untouched (`test_publish_advances_main_and_leaves_foreign_index_untouched`).) — none
 - [ ] Prevent premature hand-back while actionable work remains. — none
 - [ ] Remove completed TODO entries only after verified acceptance. — none
 
