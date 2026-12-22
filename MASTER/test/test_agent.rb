@@ -177,6 +177,16 @@ class TestAgent < Minitest::Test
     assert_match(/\A[0-9a-f]{64}\z/, @ledger.receipts.last.before)
   end
 
+  def test_repeated_refused_browse_stops_before_turn_limit
+    refused = ->(id) { act(call("browse", { "url" => "https://example.org/page" }, id: id)) }
+    provider = ScriptedProvider.new(refused.call("one"), refused.call("two"), refused.call("three"), say("status: PASS"))
+    result = agent(provider).run("browse evidence", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "repeated unsuccessful browse"
+    assert_equal 3, @ledger.receipts.count { |receipt| receipt.tool == "browse" && !receipt.ok }
+    assert_equal "agent_stop", @ledger.receipts.last.tool
+  end
+
   def test_repeated_successful_read_stops_without_waiting_for_turn_limit
     repeated = ->(id) { act(call("read", { "path" => "a.rb" }, id: id)) }
     provider = ScriptedProvider.new(repeated.call("one"), repeated.call("two"), repeated.call("three"), say("status: PASS"))
@@ -711,24 +721,27 @@ class TestAgent < Minitest::Test
     ENV["MASTER_COUNCIL_DEADLINE"] = previous_deadline
   end
 
+  def deliberating_specialists(seconds)
+    Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
+                                   say(council_critique(i)), *council_ballots)
+      model.define_singleton_method(:label) { "local:#{i}" }
+      model.define_singleton_method(:chat) do |**request|
+        sleep seconds
+        super(**request)
+      end
+      [role, model]
+    end
+  end
+
   def test_parallel_council_shares_deadline_across_rounds
     previous = ENV["MASTER_COUNCIL_PARALLEL"]
     previous_deadline = ENV["MASTER_COUNCIL_DEADLINE"]
     ENV["MASTER_COUNCIL_PARALLEL"] = "1"
     ENV["MASTER_COUNCIL_DEADLINE"] = "0.3"
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
-    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
-      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say(council_critique(i)), *council_ballots)
-      model.define_singleton_method(:label) { "local:#{i}" }
-      model.define_singleton_method(:chat) do |**request|
-        sleep 0.18
-        super(**request)
-      end
-      [role, model]
-    end
     session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
-                                council: specialists)
+                                council: deliberating_specialists(0.18))
     assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     refute receipt.ok
