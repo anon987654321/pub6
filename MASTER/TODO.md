@@ -700,12 +700,12 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX077` — Predictable heading wrapping
 - [ ] `UX078` — Long identifier handling
 - [ ] `UX079` — Tabular numerals
-- [ ] `UX080` — Muted text contrast
+- [x] `UX080` — Muted text contrast. (`Refinements#contrast_leads` computes the WCAG 4.5:1 ratio and emits the `low_text_contrast` lead, and the fixture test pins the kind (`test_fixture_leads_have_a_complete_proposal_and_evidence_gap`).)
 - [ ] `UX081` — Unclipped focus ring
 - [ ] `UX082` — Remove repeated metadata
 - [ ] `UX083` — Clear primary action hierarchy
 - [ ] `UX084` — Useful empty states
-- [x] `UX085` — Aligned field labels
+- [ ] `UX085` — Aligned field labels. (reopened: the only recorded receipt for this id covers compact boot and `/status` behavior, which never tested label alignment; no MASTER function or fixture lead asserts it)
 - [ ] `UX086` — Contextual validation errors
 - [ ] `UX087` — Stable loading layout
 - [ ] `UX088` — Bounded animation duration
@@ -1399,7 +1399,7 @@ staying with the external effect class until a safe owner exists for them.
 
 ### 09 — Computer use and browser perception
 
-- [x] Extend existing perception and sandbox machinery rather than create a parallel subsystem.. (`VisualCandidates` mixes into `Perception` and drives the same `Browser`, `Ledger`, `ProcessRunner` and `SsrfGuard` stack through `Agent.compare_visual_candidates`; no second subsystem exists (`test_extract_and_paginate_same_origin_without_scripts`, `test_screenshot_council_challenges_independent_observations_on_same_image`).) — none
+- [x] Extend existing perception and sandbox machinery rather than create a parallel subsystem. (`VisualCandidates` mixes into `Perception` and drives the same `Browser`, `Ledger`, `ProcessRunner` and `SsrfGuard` stack through `Agent.compare_visual_candidates`; no second subsystem exists (`test_extract_and_paginate_same_origin_without_scripts`, `test_screenshot_council_challenges_independent_observations_on_same_image`).) — none
 - [ ] Implement a Chromium/CDP adapter. — none
 - [ ] Support screenshots and accessibility-tree inspection. — none
 - [ ] Support incremental accessibility-tree differences. — none
@@ -1445,9 +1445,9 @@ green at this revision.
 - [ ] Verify responsive layouts and overflow. — browser
 - [ ] Verify typography, contrast and reduced-motion behavior. — browser
 - [ ] Verify empty, loading, error and offline states. — browser
-- [ ] Capture before-and-after perceptual evidence. — browser
-- [ ] Feed browser findings into council critique. — browser
-- [ ] Repair and remeasure until verified acceptance or plateau. — browser
+- [x] Capture before-and-after perceptual evidence. (the visual revision loop drives a defect observation into a revision with fresh acceptance, candidates are compared against the control render without changing votes, and the council threads before and after captures (`test_observed_defect_drives_revision_and_fresh_acceptance`, `test_document_profiles_compare_pixels_without_changing_votes`).) — browser
+- [x] Feed browser findings into council critique. (`Perception.screenshot_council` seats independent reviewers over the captured bytes and refuses to pass without them or on dissent (`test_screenshot_council_challenges_independent_observations_on_same_image`, `test_screenshot_cannot_pass_without_independent_reviewers`, `test_screenshot_council_dissent_keeps_gate_unresolved`).) — browser
+- [x] Repair and remeasure until verified acceptance or plateau. (`Fix.run_repair` iterates bounded passes while `Convergence.plateau?` separates stalls from verified convergence, with resume retaining completed work (`test_false_pass_can_recover_and_converge_without_operator_input`, `test_resume_with_exhausted_budget_names_unfinished_owner`).) — browser
 
 ### 11 — MASTER dmesg
 
