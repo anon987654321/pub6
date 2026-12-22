@@ -606,7 +606,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX012` — Empty-input guard
 - [x] `UX013` — Unicode editing safety. Native PTY: Backspace removed `æ` intact from the command being edited.
 - [x] `UX014` — Explicit end-of-input behavior. Native PTY: Ctrl-D at an empty prompt exited successfully.
-- [ ] `UX015` — Recovery after command exception
+- [x] `UX015` — Recovery after command exception. (`CLI.repl_turn` rescues `StandardError`, logs the class and bounded message, records an inconclusive turn and keeps the prompt usable across the next turn (`test_command_exception_keeps_the_prompt_usable`).)
 
 ### terminal
 

@@ -520,6 +520,17 @@ class TestTerminalBoot < Minitest::Test
     assert_operator lines.length - 1, :>, scan, "verdict closes the combined transcript"
   end
 
+  def test_command_exception_keeps_the_prompt_usable
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
+    cli.define_singleton_method(:run_command) { |_| raise RuntimeError, "fixture boom" }
+    assert_equal :continue, cli.send(:repl_turn, "/anything")
+    assert_includes @output.string, "command raised RuntimeError: fixture boom"
+    assert_includes cli.send(:shell_prompt), "inconclusive % "
+    cli.define_singleton_method(:run_command) { |_| 0 }
+    assert_equal :continue, cli.send(:repl_turn, "/anything")
+    refute_includes cli.send(:shell_prompt), "inconclusive"
+  end
+
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
     runtime = Object.new
     def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")

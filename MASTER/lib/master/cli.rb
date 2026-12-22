@@ -1074,6 +1074,11 @@ module Master
       @voice&.stop
       Log.out("master", "interrupted; provider-side cancellation and repository state unverified", io: @io)
       :continue
+    rescue StandardError => e
+      @voice&.stop
+      Log.out("master", "command raised #{e.class}: #{bounded(e.message)}; the prompt stays usable", io: @io)
+      note_turn(2, started)
+      :continue
     end
 
     DILLA_REQUEST = %r{\A(?:please |(?:can|could|would) you )?play (?:a )?(?:live )?(?:(?:STUDIO/dilla/)?dilla(?:\.rb)?) beat(?: (?:on repeat|locally|on my mac(?: soundcard)?))*[?.]?\z}i
