@@ -389,6 +389,20 @@ reported level is declared evidence coverage, not verified physics. Missing
 levels cannot be skipped; each entry needs a source, reviewer and finding.
 The command sends no data outside the machine and records the register hash.
 
+A discovery is a durable mission. The journal records `admitted` before the
+request and `retrieved` before any claim, so an interrupted discovery resumes
+at the same revision. `master status` reports the current research mission,
+its chain gap and its resume point.
+
+Adopt a lesson only after a local proof:
+
+    MASTER/bin/master research adopt discovery.json
+
+The file must name an http source, a sha256 and a generalizable lesson, and
+carry a proof with command, observation, exit 0 and the current revision.
+A missing part is a named gap. The command prints `adopted: false` and reports
+INCONCLUSIVE. One source and one proof never establish generalization.
+
 Only operator-supplied public keywords leave the machine. GitHub ranks
 recently active repositories by stars, arXiv lists recent submissions,
 Hugging Face ranks by downloads, CodePen uses its published popular feed.

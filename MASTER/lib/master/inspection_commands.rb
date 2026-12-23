@@ -119,9 +119,23 @@ module Master
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
       planned = scan.findings.count { |finding| emit_plan(finding) }
-      scan_result(scan, detail: "#{planned} with extraction plans")
+      survey = emit_architecture_survey(scan.measure)
+      scan_result(scan, detail: "#{planned} with extraction plans; #{survey.size} counterfactual strategies measured")
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # The same six-strategy measure /fix uses to reject unjustified growth,
+    # shown to the operator without a model. Counts are leads, never deletion
+    # orders: each candidate still needs behaviour proof.
+    def emit_architecture_survey(measure)
+      survey = Scan.architecture_survey(measure)
+      counts = Scan.architecture_counts(measure.fetch(:architecture))
+      Log.out("plan", "architecture survey: #{survey.map { |name, count| "#{name}=#{count}" }.join(' ')}", io: @io)
+      Log.out("plan", "architecture inventory: files=#{counts[:files]} directories=#{counts[:directories]} " \
+                      "depth=#{counts[:depth]} duplicate_excess_paths=#{counts[:duplicate_excess_paths]} " \
+                      "duplicate_excess_methods=#{counts[:duplicate_excess_methods]}", io: @io)
+      survey
     end
 
     def emit_plan(finding)

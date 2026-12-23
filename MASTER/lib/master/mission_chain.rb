@@ -1,14 +1,24 @@
 # frozen_string_literal: true
 
 module Master
-  # The durable handoffs a repair mission must record. A later phase never
-  # implies an earlier one: a link that did not happen is named, not inferred
-  # from whatever phase the mission happened to reach.
+  # The durable handoffs a mission must record. A later phase never implies an
+  # earlier one: a link that did not happen is named, not inferred from
+  # whatever phase the mission happened to reach.
+  #
+  # Each mission type owns its chain. A repair hands a checkout from scope to
+  # baseline to verification; a research mission hands an admitted source and
+  # query to a retrieved response. The journal records phases; this module
+  # decides which edges each type owes.
   module MissionChain
     # Journal-level handoffs only. `scope` is a fix-level detail: the journal
     # can record a mission that admitted files without resolving a tree.
-    REQUIRED = [%w[started admitted], %w[admitted baseline], %w[baseline verification],
-                %w[verification finished]].freeze
+    CHAINS = {
+      "repair" => [%w[started admitted], %w[admitted baseline], %w[baseline verification],
+                   %w[verification finished]],
+      "research" => [%w[started admitted], %w[admitted retrieved], %w[retrieved finished]]
+    }.freeze
+
+    PROOF_EDGE = ->(state) { state["phase"] == "finished" && state["result_receipt"].to_s.empty? }
 
     # The chain must be prefix-complete. The first link that never happened
     # names the break; downstream links are not reported, because a link that
@@ -17,7 +27,7 @@ module Master
       visited = visited(state)
       gaps = []
       named = []
-      REQUIRED.each do |from, to|
+      chain(state).each do |from, to|
         next if before?(visited, from, to)
 
         gaps << "#{from}→#{to}" unless named.include?(from)
@@ -29,13 +39,16 @@ module Master
     # A later phase implies the record it depends on. Each rule is an
     # implication, so a mission that never owed an edge is not blamed.
     EDGES = {
-      "link" => ->(state) { state.key?("files") && Array(state["files"]).empty? },
-      "pass" => ->(state) { visited(state).include?("repair") && state["passes_started"].to_i.zero? },
-      "proof" => ->(state) { state["phase"] == "finished" && state["result_receipt"].to_s.empty? }
+      "repair" => {
+        "link" => ->(state) { state.key?("files") && Array(state["files"]).empty? },
+        "pass" => ->(state) { visited(state).include?("repair") && state["passes_started"].to_i.zero? },
+        "proof" => PROOF_EDGE
+      },
+      "research" => { "proof" => PROOF_EDGE }
     }.freeze
 
     def self.missing_edges(state)
-      EDGES.filter_map { |name, broken| name if broken.call(state) }
+      edges(state).filter_map { |name, broken| name if broken.call(state) }
     end
 
     # A finished mission may claim PASS only when the whole chain is durable.
@@ -74,5 +87,11 @@ module Master
       last = visited.index(to)
       !first.nil? && !last.nil? && first < last
     end
+
+    def self.chain(state) = CHAINS.fetch(state["mission_type"].to_s, CHAINS.fetch("repair"))
+
+    def self.edges(state) = EDGES.fetch(state["mission_type"].to_s, EDGES.fetch("repair"))
+
+    private_class_method :chain, :edges
   end
 end

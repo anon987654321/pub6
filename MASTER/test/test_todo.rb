@@ -157,6 +157,30 @@ class TestTodo < Minitest::Test
     assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
   end
 
+  def test_a_wrapped_row_keeps_the_gate_it_names_on_its_last_line
+    wrapped = <<~MD
+      ## Work
+
+      - [ ] Measure a cost receipt.
+        The live half stays behind the gate it names. — device
+      - [ ] Keep the detectors green.
+    MD
+    rows = ledger(todo: wrapped).open_rows
+
+    assert_equal %w[measure-a-cost-receipt keep-the-detectors-green], rows.map(&:id)
+    assert_equal "device", rows.first.gate
+    assert_equal "declared", rows.first.origin
+    assert_empty ledger(todo: wrapped, gates: GATES.sub("overrides:\n  named_row: operator", "overrides: {}")).audit
+  end
+
+  def test_a_wrapped_row_that_names_no_gate_still_falls_back_to_its_section
+    wrapped = "## Work\n\n- [ ] A long row.\n  Its reason continues here.\n"
+    row = ledger(todo: wrapped).open_rows.first
+
+    assert_equal "none", row.gate
+    assert_equal "section", row.origin
+  end
+
   def test_the_command_names_a_root_row_its_owner_ledger_already_carries
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)

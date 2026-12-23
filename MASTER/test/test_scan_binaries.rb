@@ -103,4 +103,19 @@ class TestScanBinaries < Minitest::Test
       end
     end
   end
+
+  def test_plan_shows_the_counterfactual_survey_without_a_model
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "a.rb"), "x = 1\n")
+      File.write(File.join(root, "a_copy.rb"), "x = 1\n")
+      out = StringIO.new
+      result = Master::CLI.new(io: out, input: StringIO.new, env: {}, root: root).plan(["."])
+
+      assert_equal "PASS", result.status
+      assert_includes out.string, "architecture survey: deletion=2 absorption=0 derivation=0"
+      assert_includes out.string, "reuse=1"
+      assert_includes out.string, "architecture inventory: files=2 directories=0 depth=0 duplicate_excess_paths=1"
+      assert_includes result.reason, "6 counterfactual strategies measured"
+    end
+  end
 end

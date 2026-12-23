@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "date"
+require "open3"
 require "json"
 require "digest"
 require "time"
@@ -33,6 +34,23 @@ module Master
     def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Outbound::SsrfGuard.method(:request), history_dir: nil, root: nil)
       @env, @io, @ledger, @request = env, io, ledger, request
       @history_dir, @root = history_dir, root
+      @journal = nil
+    end
+
+    # Only a network discovery is a mission. `claims` and `history` read local
+    # state and owe no durable phase record.
+    def self.discovery?(args) = SOURCES.include?(Array(args).first)
+
+    # A discovery runs as a durable mission under its own type: the source and
+    # query are admitted before the request, and the response is recorded
+    # before any claim is made. An interrupted mission resumes at the same
+    # revision instead of repeating an operator prompt.
+    def run_journaled(journal, args)
+      journal.run_scoped(args) do |mission, ledger|
+        @journal = mission
+        @ledger = ledger
+        run(args)
+      end
     end
 
     def run(args)
@@ -40,17 +58,29 @@ module Master
 
       return claims(args.drop(1)) if args.first == "claims"
       return history(args.drop(1)) if args.first == "history"
+      return adopt(args.drop(1)) if args.first == "adopt"
 
+      discover(args)
+    rescue StandardError, LoadError => e
+      @ledger.record(tool: "research", target: args.first.to_s, ok: false, output: e.class.to_s)
+      outcome("INCONCLUSIVE", "research unavailable (#{e.class})")
+    end
+
+    private
+
+    def discover(args)
       source, *words = args
       query = words.join(" ").strip
       unless SOURCES.include?(source) && (source == "codepen" ? query.empty? : query.match?(/\A[\p{L}\p{N} ._+-]{1,160}\z/u))
         return outcome("REFUSED", "name a source and public keywords (no keywords for codepen)")
       end
 
+      @journal&.checkpoint("admitted")
       uri = endpoint(source, query)
       response = @request.call(uri, Net::HTTP::Get.new(uri, "User-Agent" => "MASTER public research", "Accept" => "*/*"))
       raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
+      @journal&.checkpoint("retrieved")
       rows = entries(source, response.body)
       evidence = { source: uri.to_s, query: query, retrieved_at: Time.now.utc.iso8601,
                    sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
@@ -61,12 +91,7 @@ module Master
       @io.puts(JSON.pretty_generate(evidence))
       archive(evidence) if @history_dir
       outcome(negative ? "INCONCLUSIVE" : "PASS", "metadata discovery only; relevance, rights and claims unverified#{negative ? "; negative result: no entries matched" : ""}")
-    rescue StandardError, LoadError => e
-      @ledger.record(tool: "research", target: source.to_s, ok: false, output: e.class.to_s)
-      outcome("INCONCLUSIVE", "research unavailable (#{e.class})")
     end
-
-    private
 
     # Historical observations are untrusted data, never proof of current state.
     # Only the explicit CLI supplies a history directory; repair receipts stay separate.
@@ -181,6 +206,74 @@ module Master
     end
 
     def nonblank?(value) = value.is_a?(String) && !value.strip.empty?
+
+    # Adoption is a decision, not a discovery. A lesson is admitted only when
+    # the discovery names its source and digest and carries a local proof that
+    # ran at this revision. Generalization stays unverified: one source and one
+    # proof cannot establish it.
+    def adopt(args)
+      raise ArgumentError, "usage: master research adopt FILE" unless args.size == 1
+
+      path = File.expand_path(args.first)
+      raise ArgumentError, "discovery must be a regular local file" unless File.file?(path) && !File.symlink?(path)
+
+      bytes = File.binread(path, 1_000_001)
+      raise ArgumentError, "discovery exceeds one megabyte" if bytes.bytesize > 1_000_000
+
+      record = adoption_record(JSON.parse(bytes), bytes)
+      @ledger.record(tool: "research_adoption", target: path, ok: record.fetch(:adopted),
+                     output: JSON.generate(record))
+      @io.puts JSON.pretty_generate(record)
+      outcome(record.fetch(:adopted) ? "PASS" : "INCONCLUSIVE", record.fetch(:reason))
+    rescue ArgumentError, KeyError, TypeError, JSON::ParserError, SystemCallError => error
+      outcome("INCONCLUSIVE", "invalid discovery: #{error.class}: #{error.message}")
+    end
+
+    def adoption_record(row, bytes)
+      raise ArgumentError, "discovery must be an object" unless row.is_a?(Hash)
+
+      source = row["source"].to_s
+      raise ArgumentError, "discovery needs an http source" unless source.match?(%r{\Ahttps?://\S+\z})
+      raise ArgumentError, "discovery needs a sha256" unless row["sha256"].to_s.match?(/\A[0-9a-f]{64}\z/)
+
+      gaps = adoption_gaps(row)
+      { schema: 1, source: source, sha256: Digest::SHA256.hexdigest(bytes),
+        lesson: row["generalizable_lesson"].to_s.strip, proof: row["proof"],
+        adopted: gaps.empty?, gaps: gaps, status: gaps.empty? ? "PASS" : "INCONCLUSIVE",
+        reason: gaps.empty? ? "lesson adopted on a local proof only; generalization unverified" : "not adopted: #{gaps.join(', ')}" }
+    end
+
+    def adoption_gaps(row)
+      gaps = []
+      gaps << "no generalizable lesson" unless nonblank?(row["generalizable_lesson"])
+      proof = row["proof"]
+      return gaps << "no proof" unless proof.is_a?(Hash)
+
+      gaps << "no proof command" unless nonblank?(proof["command"])
+      gaps << "no proof observation" unless nonblank?(proof["observed"])
+      gaps << "proof did not pass" unless proof["exit"] == 0
+      gaps << "proof is from another revision" unless proof_revision_matches?(proof["revision"])
+      gaps
+    end
+
+    # The proof must have run at the checkout this adoption reads. A missing
+    # revision is a gap, never a pass.
+    def proof_revision_matches?(revision)
+      return false unless revision.to_s.match?(/\A[0-9a-f]{7,64}\z/)
+      return true unless @root
+
+      current = current_revision
+      return false unless current
+
+      current.start_with?(revision.to_s) || revision.to_s.start_with?(current[0, 12])
+    end
+
+    def current_revision
+      out, status = Open3.capture2("git", "-C", File.realpath(@root), "rev-parse", "HEAD")
+      status.success? ? out.strip : nil
+    rescue SystemCallError
+      nil
+    end
 
     def endpoint(source, query)
       case source
