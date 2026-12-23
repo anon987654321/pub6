@@ -26,6 +26,19 @@ This checklist is **rendered** evidence only.
 - [ ] `prefers-reduced-motion`: trail frozen (`--heart-trail-duration: 0s`)
 - [ ] No soft blur on the heart contour
 
+## Cross-surface acceptance (2026-12-23 council)
+
+- [ ] Compare all four surfaces at identical viewport and device pixel ratio; preserve crisp monochrome stipple and deterministic identity.
+- [ ] Verify reduced motion freezes every particle field and hidden surfaces stop scheduling frames.
+- [ ] Compare frame time and CPU before and after any shared primitive extraction; reject regressions.
+- [ ] MASTER: distinguish real listening, pending work and speech; preserve approved geometry.
+- [ ] Amber: verify hands, feet, short sleeves, dresses and accessories against garment landmarks at mobile and desktop widths.
+- [ ] Amber: selection remains stable during idle, speech and recommendation dismissal.
+- [ ] Playlist: verify silence, pause, track change, transient response and unavailable audio analysis; never fabricate signal.
+- [ ] Dating: retain profile access and consent; any new particle form must not imply attraction or another person's presence.
+- [ ] Compare candidate screenshots and motion recordings against baseline; reject inferior variants.
+- [ ] Keep application-specific geometry; extract only demonstrated duplicate primitives.
+
 ## Sign-off
 
 | Surface | Date | Result | Notes |
@@ -33,3 +46,5 @@ This checklist is **rendered** evidence only.
 | MASTER face | | | |
 | Amber mannequin | | | |
 | Dating splash | | | |
+| Playlist visualizer | | | |
+| Cross-surface comparison | | | |
