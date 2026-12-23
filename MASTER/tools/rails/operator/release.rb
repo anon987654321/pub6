@@ -59,6 +59,9 @@ module Deploy
     LOCK_ATTEMPTS = 7
     LOCK_RETRY_GAP = 5
     LOCK_BUSY = "pub6-apply-busy"
+    # macOS tar otherwise adds a "._" twin for every file with metadata, and
+    # Rails would try to load the Ruby ones.
+    PACKAGE_ENV = { "COPYFILE_DISABLE" => "1" }.freeze
     # A confirmation must open a fresh connection, not borrow a multiplexed
     # socket that survived a broken network-policy change.
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
@@ -91,11 +94,12 @@ module Deploy
       if @reuse
         already_live = locked do
           enabled_services
-          remote("cat /home/#{@name}/app/REVISION 2>/dev/null; true").strip == @sha && installed_healthy?
+          live = live_revision
+          live if unchanged_since?(live) && installed_healthy?
         end
         if already_live
           verify_pinned_release!
-          record(true, "#{@name} already live at #{@sha}; no restart")
+          record(true, "#{@name} already live at #{already_live == @sha ? @sha : "#{already_live}, same content as #{@sha}"}; no restart")
           return @sha
         end
       end
@@ -105,6 +109,15 @@ module Deploy
     rescue Failure => e
       record(false, e.message)
       raise
+    end
+
+    # Read-only: what a fleet release may leave alone. It decides which suites
+    # and builds are worth running; run still proves the answer under the lock.
+    def settled?
+      @app = rails_app
+      @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+      @sha = @expected_revision || pinned_revision
+      unchanged_since?(live_revision) && installed_healthy?
     end
 
     # A catalogue is data, not a new release. Reuse identity, admission and
@@ -255,6 +268,47 @@ module Deploy
       app
     end
 
+    def live_revision = remote("cat /home/#{@name}/app/REVISION 2>/dev/null; true").strip
+
+    # A commit that touches nothing this application ships or loads leaves the
+    # running release current. Restarting it would cost vm23 and change nothing.
+    def unchanged_since?(live)
+      return true if live == @sha
+      return false unless live.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+
+      git("merge-base", "--is-ancestor", live, @sha)
+      git("diff", "--name-only", live, @sha, "--", *shipped_sources).empty?
+    rescue RevisionAdvanced
+      raise
+    rescue Failure
+      # An unknown or foreign revision proves nothing; release normally.
+      false
+    end
+
+    def shipped_sources
+      tests = %w[test engines/*/test].map { |path| ":(exclude,glob)#{@app.deploy_root}/#{path}/**" }
+      [@app.deploy_root, "RAILS/__shared", *dilla_sources, *master_runtime_sources, *tests, ":(exclude,glob)RAILS/__shared/test/**"]
+    end
+
+    # The MASTER files a Rails process loads: its contracts, the tools they
+    # name, and everything those require. Read from source, never listed twice.
+    MASTER_RUNTIME_ENTRIES = %w[MASTER/tools/master_design.rb MASTER/lib/master/production_host.rb].freeze
+    MASTER_RUNTIME_DATA = %w[MASTER/data/tokens.yml].freeze
+
+    def master_runtime_sources
+      pending = Dir[File.join(@root, "MASTER/contracts/**/*.rb")] + MASTER_RUNTIME_ENTRIES.map { |path| File.join(@root, path) }
+      found = []
+      while (path = pending.shift)
+        next if found.include?(path) || !File.file?(path)
+
+        found << path
+        pending.concat(File.read(path, encoding: "UTF-8").scan(/^\s*require_relative\s+["']([^"']+)["']/).flatten
+                           .map { |target| File.expand_path(target.end_with?(".rb") ? target : "#{target}.rb", File.dirname(path)) })
+      end
+      # The directory itself, so a removed or added contract counts too.
+      ["MASTER/contracts", *found.map { |path| path.delete_prefix("#{@root}/") }, *MASTER_RUNTIME_DATA].uniq
+    end
+
     # The exact commit, pushed and clean in everything the release carries.
     def pinned_revision
       git("fetch", "--quiet", "origin", "main")
@@ -307,7 +361,7 @@ module Deploy
       raise Failure, "build: application.css missing from the asset manifest" unless manifest.key?("application.css")
 
       File.write(File.join(app_dir, "REVISION"), "#{@sha}\n")
-      sh!("package", "tar", "-C", File.dirname(app_dir), "-czf", "#{@work}/release.tgz", File.basename(app_dir), "__shared")
+      sh!("package", "tar", "-C", File.dirname(app_dir), "-czf", "#{@work}/release.tgz", File.basename(app_dir), "__shared", env: PACKAGE_ENV)
       sh!("package", "git", "-C", @root, "archive", "--prefix=pub6/", "-o", "#{@work}/master.tgz", @sha, "MASTER")
       log "build0: #{manifest.size} assets, release #{File.size("#{@work}/release.tgz") / 1_048_576} MB"
     end

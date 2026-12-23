@@ -44,7 +44,7 @@ module Deploy
     def build
       @staged = MasterSource.new(root: @root).stage(@work)
       MasterSource.new(root: @root).verify(@staged, revision: @sha)
-      sh!("package", "tar", "-C", @staged, "-czf", "#{@work}/release.tgz", ".")
+      sh!("package", "tar", "-C", @staged, "-czf", "#{@work}/release.tgz", ".", env: PACKAGE_ENV)
       log "build0: native source staged and verified, release #{File.size("#{@work}/release.tgz") / 1024} KB"
     rescue ArgumentError, IOError => e
       raise Failure, "build: #{e.message}"
@@ -55,6 +55,8 @@ module Deploy
       sh!("rehearse", RbConfig.ruby, "probe.rb", "--rehearse", env: { "BUNDLE_GEMFILE" => File.join(web, "Gemfile") }, chdir: web)
       log "boot0: staged tree passes the falcon rehearsal"
     end
+
+    def shipped_sources = MasterSource::SCOPE
 
     def pending_migrations = [].tap { log "compat0: no database" }
 

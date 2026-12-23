@@ -974,10 +974,74 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.define_singleton_method(:select_fleet_apps) { [nil, [:app]] }
     subject.define_singleton_method(:prepare_fleet_release!) {}
+    subject.define_singleton_method(:settled_apps) { |_| [] }
     subject.define_singleton_method(:verify_apps!) { |_| raise Deploy::RailsRelease::Failure, "local proof failed" }
     subject.define_singleton_method(:manual_fleet_preparation!) { raise "remote preparation must not run" }
     error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
     assert_equal "local proof failed", error.message
+  end
+
+  App = Struct.new(:name, :deploy_group)
+
+  # Suites, builds and restarts are spent only on what changed. An app that
+  # stopped answering meanwhile is released like any other, suite first.
+  def test_fleet_spends_nothing_on_unchanged_apps
+    out = StringIO.new
+    answers = { "same" => [true, true], "sick" => [true, false], "changed" => [false] }
+    ran = []
+    factory = lambda do |app, **|
+      Object.new.tap do |release|
+        release.define_singleton_method(:settled?) { answers.fetch(app.name).shift }
+        release.define_singleton_method(:run) { ran << app.name; "a" * 40 }
+      end
+    end
+    subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, io: out, release_factory: factory)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    verified = []
+    subject.define_singleton_method(:assert_revision!) {}
+    subject.define_singleton_method(:verify_apps!) { |apps| verified.concat(apps.map(&:name)) }
+    apps = answers.keys.map { |name| App.new(name, "rails") }
+
+    settled = subject.send(:settled_apps, apps)
+    assert_equal %w[same sick], settled.map(&:name)
+    assert_includes out.string, "plan0: ship changed; unchanged same sick"
+    subject.send(:release_remaining_apps!, apps, [], settled)
+    assert_equal %w[sick], verified
+    assert_equal answers.keys, ran, "each release still proves itself under the lock"
+  end
+
+  def test_a_coordinated_cutover_owes_the_suite_an_unchanged_app_skipped
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@cutover_routes, { "city" => {} })
+    subject.instance_variable_set(:@startup_review, { Deploy::FleetRelease::MASTER_LAUNCHER => %w[a b] })
+    apps = [App.new("city", "rails"), App.new("other", "rails"), App.new("master", "master")]
+    assert_equal %w[city master], subject.send(:forced_apps, apps).map(&:name)
+  end
+
+  # Against a real history: only what the application ships or loads counts.
+  def test_a_commit_the_application_does_not_ship_leaves_it_current
+    FileUtils.mkdir_p(%w[MASTER/contracts MASTER/lib/master RAILS/city/test].map { |path| File.join(@root, path) })
+    write = ->(path, text) { File.write(File.join(@root, path), text) }
+    write.call("MASTER/contracts/client.rb", "require_relative \"../lib/master/runner\"\n")
+    write.call("MASTER/lib/master/runner.rb", "1\n")
+    git = ->(*args) { Open3.capture2e("git", "-C", @root, "-c", "user.name=t", "-c", "user.email=t@t", *args).first.strip }
+    git.call("init", "-q", "-b", "main")
+    commit = -> { git.call("add", "-A"); git.call("commit", "-qm", "x"); git.call("rev-parse", "HEAD") }
+    live = commit.call
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
+    subject.instance_variable_set(:@app, subject.send(:rails_app))
+    current = lambda do
+      subject.instance_variable_set(:@sha, commit.call)
+      subject.send(:unchanged_since?, live)
+    end
+
+    write.call("MASTER/README.md", "words\n")
+    write.call("RAILS/city/test/a_test.rb", "1\n")
+    assert current.call, "documents and tests are not served"
+    write.call("MASTER/lib/master/runner.rb", "2\n")
+    refute current.call, "a file the contract requires is loaded by the application"
+    refute subject.send(:unchanged_since?, ""), "no recorded revision"
+    refute subject.send(:unchanged_since?, "b" * 40), "a revision this history does not know"
   end
 
   def test_stage_timing_does_not_hide_failure

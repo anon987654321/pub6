@@ -37,6 +37,7 @@ module Deploy
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
       raise Failure, "unknown fleet scope #{@name}" unless ["all", "rails", *Inventory::HOST_TARGETS].include?(@name)
 
+      keep_awake
       with_local_lease("fleet-follow.lock") do
         scheduled = ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
         previous_revision = nil
@@ -64,11 +65,12 @@ module Deploy
       inventory, selected = select_fleet_apps
       with_local_lease("fleet-release.lock") do
         timed_stage("identity") { prepare_fleet_release! }
-        timed_stage("verification") { verify_apps!(selected) } unless selected.empty?
+        settled = timed_stage("comparison") { settled_apps(selected) }
+        verify_stage!(selected - settled)
         timed_stage("preparation") { manual_fleet_preparation! }
         dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
         selected = select_cutover_apps(inventory, selected)
-        timed_stage("verification") { verify_apps!(selected) } if @name == "cutover"
+        settled = verify_forced!(selected, settled)
         assert_revision!
         timed_stage("dns") { release_dns_updates!(dns_updates) } if %w[all cutover].include?(@name)
         timed_stage("dns-prepare") { prepare_dns_sources! } if @name == "dns-prepare"
@@ -76,7 +78,7 @@ module Deploy
         selected, completed = timed_stage("cutover") { cutover_apps!(selected) }
         timed_stage("mirror") { release_mirror! } if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = timed_stage("master") { launch_master_if_reviewed!(selected, completed) }
-        timed_stage("apps") { release_remaining_apps!(selected, completed) }
+        timed_stage("apps") { release_remaining_apps!(selected, completed, settled) }
         timed_stage("acceptance") { complete_fleet_release!(completed) }
         @sha
       end
@@ -86,6 +88,18 @@ module Deploy
     end
 
     private
+
+    CAFFEINATE = "/usr/bin/caffeinate"
+
+    # A Mac that sleeps mid-release leaves vm23 holding the apply lock. The
+    # helper ends with this process.
+    def keep_awake
+      return unless File.executable?(CAFFEINATE)
+
+      Process.detach(Process.spawn(CAFFEINATE, "-i", "-w", Process.pid.to_s, in: File::NULL, out: File::NULL, err: File::NULL))
+    rescue SystemCallError => error
+      log "redeploy0: sleep prevention unavailable: #{error.message}"
+    end
 
     def timed_stage(name)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -225,11 +239,46 @@ module Deploy
       @origin_ip ? { origin_ip: @origin_ip } : {}
     end
 
-    def release_remaining_apps!(selected, completed)
+    def verify_stage!(apps)
+      timed_stage("verification") { verify_apps!(apps) } unless apps.empty?
+    end
+
+    # What already runs this content needs no suite, build, upload or restart.
+    def settled_apps(selected)
+      settled = selected.select { |app| fleet_app_release(app).settled? }
+      shipping = selected - settled
+      log "plan0: ship #{shipping.empty? ? 'nothing' : shipping.map(&:name).join(' ')}; " \
+          "unchanged #{settled.empty? ? 'none' : settled.map(&:name).join(' ')}" unless selected.empty?
+      settled
+    end
+
+    def verify_forced!(selected, settled)
+      forced = @name == "cutover" ? selected : forced_apps(settled)
+      verify_stage!(forced)
+      settled - forced
+    end
+
+    # A coordinated cutover or a new launcher restarts an app whatever its
+    # content, so its suite is owed after all.
+    def forced_apps(settled)
+      settled.select do |app|
+        (manual_fleet? && @cutover_routes&.key?(app.name)) ||
+          (app.name == "master" && manual_fleet? && @startup_review&.key?(MASTER_LAUNCHER))
+      end
+    end
+
+    def fleet_app_release(app)
+      @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
+                                 migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true, **origin_release_options)
+    end
+
+    def release_remaining_apps!(selected, completed, settled = [])
       selected.each do |app|
         assert_revision!
-        release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
-                                        migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true, **origin_release_options)
+        release = fleet_app_release(app)
+        # Health can change while others ship. Then this is a release like any
+        # other, and it starts with its suite.
+        verify_apps!([app]) if settled.include?(app) && !release.settled?
         begin
           actual = release.run
           raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
