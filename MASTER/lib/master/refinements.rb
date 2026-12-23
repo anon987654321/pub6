@@ -293,7 +293,43 @@ module Master
 
     def html_performance(path, text)
       document = parse_document(text)
-      missing_dimension_leads(path, text, document) + oversized_image_leads(path, text, document)
+      missing_dimension_leads(path, text, document) + oversized_image_leads(path, text, document) +
+        embed_dimension_leads(path, text, document)
+    end
+
+    # UX087: an embed that loads late shifts everything under it unless its
+    # box is reserved before it arrives. A stylesheet (global or the
+    # document's own inline block) that gives the embed's class or id an
+    # aspect-ratio, a fixed position or an explicit height reserves the box.
+    def embed_dimension_leads(path, text, document)
+      inline = document.css("style").map(&:text).join(" ")
+      reservations = stylesheet_declarations + inline.to_s.gsub(CSS_COMMENT, " ").scan(CSS_DECLARATION)
+      document.css("iframe").filter_map do |embed|
+        next if embed.attribute("width") || embed.attribute("height")
+        next if embed_reservation_declared?(embed, reservations)
+
+        candidate(
+          dimension: :usability, path: path, line: line_for(text, embed),
+          kind: "embed_missing_dimensions",
+          source: "iframe without width/height attributes",
+          proposed: "Add intrinsic dimensions or an aspect-ratio reservation so the surrounding layout stays put while the embed loads.",
+          acceptance: "Mobile and desktop capture shows the surrounding content holding its position from first paint through embed load.",
+          evidence: "Attribute absence and declared reservations only; rendered layout and cumulative shift not measured.",
+          confidence: "medium", mechanism: "nokogiri layout"
+        )
+      end
+    end
+
+    def embed_reservation_declared?(embed, reservations)
+      names = embed["class"].to_s.split + embed.parent&.[]("class").to_s.split + [embed["id"]].compact
+      return false if names.empty?
+
+      names.any? do |name|
+        reservations.any? do |selector, body|
+          (selector.include?(".#{name}") || selector.include?("##{name}")) &&
+            body.match?(/aspect-ratio\s*:|position\s*:\s*fixed|height\s*:\s*(?!auto)/)
+        end
+      end
     end
 
     def missing_dimension_leads(path, text, document)

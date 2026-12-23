@@ -88,6 +88,23 @@ class TestRefinements < Minitest::Test
     assert_equal "nokogiri head", repeated.first.mechanism
   end
 
+  def test_an_embed_without_dimensions_is_a_lead_and_a_reserved_one_is_not
+    write("frames.css", ".reserved { aspect-ratio: 16 / 9; }")
+    write("embeds.html", '<html><head><style>#hidden { position: fixed; height: 1px; }</style></head><body>' \
+      '<iframe src="https://a.example/map"></iframe>' \
+      '<iframe src="https://a.example/v" width="560" height="315"></iframe>' \
+      '<iframe class="reserved" src="https://a.example/r"></iframe>' \
+      '<iframe id="hidden" src="https://a.example/h"></iframe></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    embeds = leads.select { |lead| lead.kind == "embed_missing_dimensions" }
+    assert_equal ["embeds.html"], embeds.map(&:path).uniq
+    assert_equal 1, embeds.size
+    assert_includes embeds.first.source, "iframe without width/height"
+    assert_equal :usability, embeds.first.dimension
+    assert_equal "nokogiri layout", embeds.first.mechanism
+  end
+
   def test_image_dimensions_and_oversized_sources_are_separate_leads
     write("big.png", "x" * (300 * 1024))
     write("index.html", %(<html><body><img src="big.png"></body></html>))
