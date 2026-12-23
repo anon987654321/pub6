@@ -322,7 +322,30 @@ module Master
     end
 
     def css_usability(path, text)
-      focus_leads(path, text) + type_leads(path, text)
+      focus_leads(path, text) + type_leads(path, text) + animation_leads(path, text)
+    end
+
+    # UX088: motion must end for visitors who ask for stillness. An infinite
+    # animation in a stylesheet without any prefers-reduced-motion rule is
+    # reported; a guarded file is left alone.
+    def animation_leads(path, text)
+      return [] if text.match?(/prefers-reduced-motion/i)
+
+      text.scan(CSS_DECLARATION).filter_map do |selector, body|
+        next if selector.nil? || selector.strip.empty?
+        next unless body.match?(/animation(?:-iteration-count)?\s*:[^;]*\binfinite\b/i)
+
+        line = line_for_fragment(text, selector)
+        candidate(
+          dimension: :usability, path: path, line: line.zero? ? 1 : line,
+          kind: "unbounded_animation",
+          source: "infinite animation on #{css_selector_text(selector)}",
+          proposed: "Bound the animation's iterations or add a @media (prefers-reduced-motion: reduce) rule that stops it, so motion ends for visitors who ask for stillness.",
+          acceptance: "Under prefers-reduced-motion the element stays still; with motion allowed the animation has a finite iteration count or an explicit bound.",
+          evidence: "Declaration and file-wide guard only; inherited animations, keyframe contents and rendering are not observed.",
+          confidence: "medium", mechanism: "css animation scan"
+        )
+      end
     end
 
     def focus_leads(path, text)

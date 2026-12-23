@@ -717,7 +717,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX085` — Aligned field labels. (reopened: the only recorded receipt for this id covers compact boot and `/status` behavior, which never tested label alignment; no MASTER function or fixture lead asserts it)
 - [ ] `UX086` — Contextual validation errors
 - [ ] `UX087` — Stable loading layout
-- [ ] `UX088` — Bounded animation duration
+- [x] `UX088` — Bounded animation duration. (A static `unbounded_animation` lead in Refinements#aesthetics-side usability scan reports every infinite CSS animation in a stylesheet with no prefers-reduced-motion guard, and the fixture test pins the guard exemption (`test_unbounded_animation_requires_a_reduced_motion_guard`); the scan's first live finding — the shared skeleton shimmer pulsing forever — gained its reduced-motion stop in _empty_state.scss while the vendored swiper bundles remain as recorded leads; rendered stillness under reduced motion stays with the rendered acceptance rows.)
 - [ ] `UX089` — Screenshot comparison evidence
 - [ ] `UX090` — Text zoom and font scaling
 

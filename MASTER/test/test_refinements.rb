@@ -51,6 +51,21 @@ class TestRefinements < Minitest::Test
     end
   end
 
+  def test_unbounded_animation_requires_a_reduced_motion_guard
+    write("pulse.css", ".pulse { animation: pulse 2s infinite; }")
+    write("bounded.css", ".ok { animation: fade 1s ease 1; }")
+    write("guarded.css", ".pulse { animation: pulse 2s infinite; }\n@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }")
+
+    leads = Master::Refinements.discover(root: @root)
+    paths = leads.select { |lead| lead.kind == "unbounded_animation" }.map(&:path)
+    assert_includes paths, "pulse.css"
+    refute_includes paths, "bounded.css"
+    refute_includes paths, "guarded.css"
+    lead = leads.find { |candidate| candidate.kind == "unbounded_animation" }
+    assert_equal :usability, lead.dimension
+    assert_equal "css animation scan", lead.mechanism
+  end
+
   def test_image_dimensions_and_oversized_sources_are_separate_leads
     write("big.png", "x" * (300 * 1024))
     write("index.html", %(<html><body><img src="big.png"></body></html>))
