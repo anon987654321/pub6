@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const { chromium, firefox, webkit } = require("playwright");
 const { spawn } = require("node:child_process");
 const { mkdtemp, rm } = require("node:fs/promises");
+const { readFileSync } = require("node:fs");
 const { randomBytes } = require("node:crypto");
 const { tmpdir, hostname } = require("node:os");
 const { join } = require("node:path");
@@ -555,6 +556,307 @@ test(`MASTER breathes, follows input, restores sessions and recovers in ${engine
     console.log(`browser0: ${engine} ${browser.version()}`);
     await checkLayouts(browser);
     await checkInteraction(browser);
+  } finally {
+    if (browser) await browser.close();
+    await stopService(service);
+    await rm(state, { recursive: true, force: true });
+  }
+});
+
+// Chapter 13 surfaces: the wordmarks stay original, the products keep their
+// own identities, the face's operational output carries the dmesg aesthetic,
+// and the breathing is throttled and calm under reduced motion. Chromium
+// only, because the measurements are pixel- and timing-honest there.
+const AMBER_LOGO = join(root, "RAILS/amber/app/views/shared/_logo.html.erb");
+const BIZ_DOCUMENT = join(root, "BIZ/fetat.html");
+
+function renderAmberLogo() {
+  const erb = readFileSync(AMBER_LOGO, "utf8");
+  const svg = erb.slice(erb.indexOf("<svg"), erb.indexOf("</svg>") + 6);
+  const rendered = svg
+    .replace("<%= view_box %>", "0 0 1000 500")
+    .replaceAll("<%= id_prefix %>", "amber-logo")
+    .replace(/<%= tag\.attributes\(naming\) %>/, 'role="img" aria-label="amber"')
+    .replace(/<% unless decorative %><title><%= t\("amber\.logo_aria"\) %><\/title><% end %>/, "<title>amber</title>")
+    .replace(/<%#[\s\S]*?%>/g, "");
+  if (/<%/.test(rendered)) throw new Error("unrendered ERB remains in the amber logo");
+  return rendered;
+}
+
+// The mark the shared partial renders: type only, city name, no TLD.
+const brgenMarkPage = `<!doctype html><meta charset="utf-8"><body>` +
+  `<header><a href="/" class="brand_mark brgen_logo_mark">` +
+  `<span class="brand_text">brgen<span class="brand_text__particles" aria-hidden="true">brgen</span></span>` +
+  `</a></header></body>`;
+
+async function sampleDraws(page, limit) {
+  return page.evaluate(async span => {
+    const times = [];
+    const draw = renderer.draw;
+    renderer.draw = state => { times.push(performance.now()); draw.call(renderer, state); };
+    await new Promise(resolve => setTimeout(resolve, span));
+    renderer.draw = draw;
+    const deltas = times.slice(1).map((time, index) => time - times[index]).sort((a, b) => a - b);
+    return {
+      draws: times.length,
+      median: deltas[Math.floor(deltas.length / 2)] || 0,
+      worst: deltas[deltas.length - 1] || 0
+    };
+  }, limit);
+}
+
+async function connect(page) {
+  await page.goto(origin);
+  await page.locator("#connect").waitFor({ state: "visible" });
+  await page.locator("#token").fill(token);
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => ready);
+}
+
+// A product page: the same loopback-only route guard the face pages use, so
+// a document's font links cannot reach the network during a measurement.
+async function plainPage(browser, options = {}) {
+  const page = await browser.newPage(options);
+  await page.route("**/*", route => route.abort());
+  return page;
+}
+
+async function checkWordmarks(browser) {
+  // Amber's logo renders from fixed geometry: the static-ink rect and the
+  // hairlines survive rasterization with fonts and network off, so the
+  // wordmark cannot drift with a theme or a missing typeface.
+  const page = await plainPage(browser);
+  try {
+    await page.setContent(`<!doctype html><meta charset="utf-8"><div id="mark">${renderAmberLogo()}</div>`);
+    const identity = await page.evaluate(() => new Promise(resolve => {
+      const svg = document.querySelector("#mark svg");
+      const geometry = {
+        viewBox: svg.getAttribute("viewBox"),
+        glyphs: svg.querySelectorAll("defs > path").length,
+        clipUses: svg.querySelectorAll("clipPath use").length,
+        hairlines: svg.querySelectorAll("path[stroke]").length,
+        rectFill: svg.querySelector("rect").getAttribute("fill"),
+        label: svg.getAttribute("aria-label"),
+        title: svg.querySelector("title") ? svg.querySelector("title").textContent : ""
+      };
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1000;
+        canvas.height = 500;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0, 1000, 500);
+        const { data } = ctx.getImageData(0, 100, 1000, 300);
+        let peach = 0, white = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 200) continue;
+          const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+          if (Math.abs(r - 255) < 12 && Math.abs(g - 185) < 12 && Math.abs(b - 153) < 12) peach++;
+          if (r > 240 && g > 240 && b > 240) white++;
+        }
+        resolve({ ...geometry, peach, white });
+      };
+      image.src = "data:image/svg+xml;base64," + btoa(svg.outerHTML);
+    }));
+    assert.equal(identity.viewBox, "0 0 1000 500");
+    assert.equal(identity.glyphs, 6);
+    assert.equal(identity.clipUses, 6);
+    assert.equal(identity.hairlines, 9);
+    assert.equal(identity.rectFill, "#ffb999");
+    assert.equal(identity.label, "amber");
+    assert.equal(identity.title, "amber");
+    assert.ok(identity.peach > 5000, "the word renders from fixed ink, not a webfont");
+    assert.ok(identity.white > 200, "the retro hairlines survive rasterization");
+    console.log(`face0: amber wordmark ${identity.glyphs} glyphs ${identity.peach} peach px PASS`);
+  } finally {
+    await page.close();
+  }
+
+  // Brgen's mark is the city name alone: the accessible name is the wordmark,
+  // the grain overlay stays aria-hidden, and nothing decorative rides along.
+  const page2 = await plainPage(browser);
+  try {
+    await page2.setContent(brgenMarkPage);
+    const link = page2.getByRole("link", { name: "brgen", exact: true });
+    assert.equal(await link.count(), 1);
+    const mark = await page2.evaluate(() => {
+      const anchor = document.querySelector(".brgen_logo_mark");
+      const grain = anchor.querySelector(".brand_text__particles");
+      const family = getComputedStyle(anchor).fontFamily;
+      const masterTokens = ["--color-active", "--color-danger", "--spinner-tint", "--bg"]
+        .map(name => [name, getComputedStyle(document.documentElement).getPropertyValue(name)])
+        .filter(([, value]) => value && value.trim());
+      return {
+        text: anchor.querySelector(".brand_text").childNodes[0].textContent,
+        grainHidden: grain.getAttribute("aria-hidden"),
+        canvases: document.querySelectorAll("canvas").length,
+        transcript: document.querySelectorAll("#transcript").length,
+        family,
+        masterTokens
+      };
+    });
+    assert.equal(mark.text, "brgen");
+    assert.equal(mark.grainHidden, "true");
+    assert.equal(mark.canvases, 0);
+    assert.equal(mark.transcript, 0);
+    assert.doesNotMatch(mark.family, /JetBrainsMono/);
+    assert.deepEqual(mark.masterTokens, [], "master's terminal tokens never reach the product mark");
+    console.log("face0: brgen wordmark type-only PASS");
+  } finally {
+    await page2.close();
+  }
+}
+
+async function checkProductIndependence(browser) {
+  // A BIZ document keeps its own serif identity: the terminal face's
+  // monospace and token vocabulary stay out of the product surface.
+  const page = await plainPage(browser);
+  try {
+    await page.setContent(readFileSync(BIZ_DOCUMENT, "utf8"));
+    const surface = await page.evaluate(() => {
+      const prose = document.querySelector("p, li, td") || document.body;
+      const code = document.querySelector("code");
+      const masterTokens = ["--color-active", "--color-danger", "--spinner-tint"]
+        .map(name => [name, getComputedStyle(document.documentElement).getPropertyValue(name)])
+        .filter(([, value]) => value && value.trim());
+      return {
+        proseFamily: getComputedStyle(prose).fontFamily,
+        codeFamily: code ? getComputedStyle(code).fontFamily : "",
+        transcript: document.querySelectorAll("#transcript").length,
+        dotNav: document.querySelectorAll(".dot_nav").length,
+        masterTokens
+      };
+    });
+    assert.match(surface.proseFamily, /Source Serif 4|serif/);
+    assert.doesNotMatch(surface.proseFamily, /JetBrainsMono/);
+    if (surface.codeFamily) assert.doesNotMatch(surface.codeFamily, /JetBrainsMono/);
+    assert.equal(surface.transcript, 0);
+    assert.equal(surface.dotNav, 0);
+    assert.deepEqual(surface.masterTokens, []);
+    console.log("face0: biz document keeps its serif identity PASS");
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkFaceAesthetics(browser) {
+  // The transcript is the operational surface: monospace, token ink, plain
+  // source: message lines, no decorative bytes.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  try {
+    await connect(page);
+    await page.evaluate(() => append("web0: PASS 4 aesthetic floors measured"));
+    await page.waitForFunction(() => document.getElementById("transcript").textContent.includes("PASS"));
+    const aesthetics = await page.evaluate(() => {
+      const transcript = document.getElementById("transcript");
+      const style = getComputedStyle(transcript);
+      const noise = [...transcript.textContent].some(ch => {
+        const code = ch.codePointAt(0);
+        return (code >= 0x2500 && code <= 0x257F) || (code >= 0x2600 && code <= 0x27BF) ||
+               (code >= 0x1F300 && code <= 0x1FAFF);
+      });
+      const token = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
+      const channel = token.match(/^#([0-9a-f]{6})$/i);
+      const expected = channel ? [1, 3, 5].map(at => parseInt(channel[1].slice(at, at + 2), 16)) : null;
+      const measured = style.color.match(/\d+/g).slice(0, 3).map(Number);
+      const inkMatch = expected && expected.every((part, at) => Math.abs(part - measured[at]) <= 2);
+      return {
+        hidden: transcript.hidden,
+        line: transcript.textContent.trim().split("\n").find(line => line.includes("PASS")),
+        font: style.fontFamily,
+        noise,
+        inkMatch
+      };
+    });
+    assert.equal(aesthetics.hidden, false);
+    assert.match(aesthetics.line, /^web0: PASS 4 aesthetic floors/);
+    assert.match(aesthetics.font, /JetBrainsMono/);
+    assert.equal(aesthetics.noise, false, "the operational surface stays free of decorative bytes");
+    assert.equal(aesthetics.inkMatch, true, "transcript ink is the shared token, not a local guess");
+    console.log("face0: transcript carries the dmesg aesthetic PASS");
+  } finally {
+    if (await page.locator("#command").isEnabled()) {
+      await page.locator("#command").fill("/quit");
+      await page.locator("#send").click();
+      await page.locator("#connect").waitFor({ state: "visible" });
+    }
+    await page.close();
+  }
+}
+
+async function checkMotionPerformance(browser) {
+  // Idle rendering is throttled on a fixed budget and never unbounded; under
+  // prefers-reduced-motion the head keeps breathing but stays in place.
+  const fast = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+  await fast.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  try {
+    await connect(fast);
+    await fast.waitForFunction(previous => lastDraw > previous, await fast.evaluate(() => lastDraw));
+    // The 5.2s arrival window is deliberately active at 32ms; idle cadence
+    // starts after it.
+    await fast.waitForTimeout(5400);
+    const idle = await sampleDraws(fast, 1200);
+    assert.ok(idle.draws >= 6, `the face keeps drawing (${idle.draws} draws in 1.2s)`);
+    assert.ok(idle.median >= 40, `idle rendering is throttled, not unbounded (median ${idle.median.toFixed(1)}ms)`);
+    assert.ok(idle.worst < 1500, `no long stall in the frame cadence (worst gap ${idle.worst.toFixed(1)}ms)`);
+    console.log(`face0: idle cadence median ${idle.median.toFixed(1)}ms worst ${idle.worst.toFixed(1)}ms PASS`);
+    if (await fast.locator("#command").isEnabled()) {
+      await fast.locator("#command").fill("/quit");
+      await fast.locator("#send").click();
+      await fast.locator("#connect").waitFor({ state: "visible" });
+    }
+  } finally {
+    await fast.close();
+  }
+
+  const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  await calmPage.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  try {
+    await connect(calmPage);
+    await calmPage.waitForTimeout(5400);
+    const state = await calmPage.evaluate(() => ({ calm: calm(), mask, maskTimer, paused }));
+    assert.equal(state.calm, true, "the system reduced-motion request is honoured");
+    assert.equal(state.paused, false, "reduced motion is calm, not frozen");
+    assert.equal(state.mask, 0);
+    assert.equal(state.maskTimer, 0, "no arrival, turning or morphing under reduced motion");
+    const breathing = await sampleDraws(calmPage, 1200);
+    assert.ok(breathing.draws >= 4, `breathing continues under reduced motion (${breathing.draws} draws)`);
+    assert.ok(breathing.median >= 40, `reduced-motion rendering stays on the budget (median ${breathing.median.toFixed(1)}ms)`);
+    console.log(`face0: reduced motion keeps breathing on the budget PASS`);
+  } finally {
+    if (await calmPage.locator("#command").isEnabled()) {
+      await calmPage.locator("#command").fill("/quit");
+      await calmPage.locator("#send").click();
+      await calmPage.locator("#connect").waitFor({ state: "visible" });
+    }
+    await calmPage.close();
+  }
+}
+
+test(`chapter 13 surfaces keep identity, aesthetics and measured calm in chromium`, { timeout: 120000, skip: engine !== "chromium" }, async () => {
+  refuseProduction();
+  try {
+    await fetch(origin + "/up", { signal: AbortSignal.timeout(1000) });
+    assert.fail("staging port already in use");
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+  }
+  const state = await mkdtemp(join(tmpdir(), "master-face-test-"));
+  let service, browser;
+  try {
+    service = await startService(state);
+    await ready(service);
+    const options = {
+      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+      ...(process.env.MASTER_FACE_EXECUTABLE ? { executablePath: process.env.MASTER_FACE_EXECUTABLE } : {}),
+    };
+    browser = await chromium.launch(options);
+    console.log(`browser0: ${browser.version()}`);
+    await checkWordmarks(browser);
+    await checkProductIndependence(browser);
+    await checkFaceAesthetics(browser);
+    await checkMotionPerformance(browser);
   } finally {
     if (browser) await browser.close();
     await stopService(service);
