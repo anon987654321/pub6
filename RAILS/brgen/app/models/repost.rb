@@ -62,6 +62,9 @@ class Repost < ApplicationRecord
   def federate
     booster = strict_safe(:user)
     return unless booster&.federated?
+    # The announcement carries the post's address, and its slug is its title. A
+    # post from a private community is not announced to other servers.
+    return unless Post.kept.visible_to(nil).exists?(id: post_id)
 
     Fediverse::DistributeJob.perform_later(
       user_id: booster.id, payload: Fediverse::Serializer.announce(self).to_json

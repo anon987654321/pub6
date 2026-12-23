@@ -137,7 +137,10 @@ module Webhooks
       return unless defined?(GoogleEnhancedConversionsJob)
       return unless defined?(GoogleEnhancedConversions) && GoogleEnhancedConversions.configured?
 
-      GoogleEnhancedConversionsJob.perform_later(order.id)
+      # The job takes an order id. A basket's own id there named whichever order
+      # happened to share the number, and uploaded a stranger's purchase.
+      ids = order.is_a?(Marketplace::Checkout) ? order.order_lines.map(&:id) : [ order.id ]
+      ids.each { |id| GoogleEnhancedConversionsJob.perform_later(id) }
     end
   end
 end

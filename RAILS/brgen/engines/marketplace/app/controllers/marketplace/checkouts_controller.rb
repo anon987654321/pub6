@@ -86,7 +86,12 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
   def show
     # Stripe's cancel_url: the buyer turned back before paying, and is told so
     # rather than dropped silently into the cart.
-    return redirect_to(cart_path, notice: t("flash.marketplace.payment_cancelled")) if params[:cancelled].present?
+    # The lines go back in the cart: left pending, they were in neither the cart
+    # nor the orders, and could not be paid for again.
+    if params[:cancelled].present?
+      release_cancelled_payment
+      return redirect_to(cart_path, notice: t("flash.marketplace.payment_cancelled"))
+    end
     return return_from_basket if params[:checkout_id].present?
 
     order = Current.user.marketplace_orders.find_by(id: params[:order_id])
@@ -221,7 +226,7 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
     case provider
     when "stripe"
       Marketplace::Payments::StripeCheckout.start!(
-        order: payable, success_url: return_url(payable, "stripe"), cancel_url: checkout_url(cancelled: 1),
+        order: payable, success_url: return_url(payable, "stripe"), cancel_url: cancelled_url(payable),
       )
     when "vipps"
       Marketplace::Payments::VippsCheckout.start!(
@@ -238,6 +243,22 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
 
   def dintero_callback_url
     webhooks_dintero_callback_url
+  end
+
+  def cancelled_url(payable)
+    key = payable.is_a?(Marketplace::Checkout) ? :checkout_id : :order_id
+    checkout_url(cancelled: 1, key => payable.id)
+  end
+
+  def release_cancelled_payment
+    payable = if params[:checkout_id].present?
+      Current.user.marketplace_checkouts.find_by(id: params[:checkout_id])
+    elsif params[:order_id].present?
+      Current.user.marketplace_orders.find_by(id: params[:order_id])
+    end
+    Marketplace::Payments::StripeCheckout.cancel!(payable) if payable
+  rescue Marketplace::Payments::NotConfigured, *PAYMENT_ERRORS => error
+    Rails.logger.warn("[stripe] cancel #{payable.class.name}##{payable&.id}: #{error.class}: #{error.message}")
   end
 
   def return_url(payable, provider)

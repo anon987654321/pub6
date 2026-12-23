@@ -63,7 +63,7 @@ module GoogleEnhancedConversions
     def build_event(order)
       paid_at = order.try(:paid_at) || order.try(:created_at) || Time.current
       value = order_value(order)
-      currency = (order.try(:currency).presence || "NOK").to_s.upcase
+      currency = (order.try(:payment_currency).presence || order.try(:currency).presence || "NOK").to_s.upcase
 
       event = {
         "transactionId" => order.id.to_s,

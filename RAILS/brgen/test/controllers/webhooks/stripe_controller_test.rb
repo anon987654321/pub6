@@ -108,6 +108,37 @@ class Webhooks::StripeControllerTest < ActionDispatch::IntegrationTest
     assert_equal "unpaid", order.reload.payment_status
   end
 
+  def unpaid_event(type, session, order)
+    { type:, data: { object: { id: session, payment_status: "unpaid", client_reference_id: "order_id:#{order.id}" } } }.to_json
+  end
+
+  test "an expired session gives the order back for another attempt" do
+    paid_listing_setup
+    order = Marketplace::Order.create!(listing: @listing, buyer: @buyer)
+    order.mark_payment_pending!(provider: "stripe", reference: "cs_left")
+    assert_not order.reload.startable?
+
+    payload = unpaid_event("checkout.session.expired", "cs_left", order)
+    post_event(payload, sign(payload))
+
+    assert_response :ok
+    assert_equal "failed", order.reload.payment_status
+    assert_predicate order, :startable?
+    assert_includes Marketplace::Order.cart_lines, order
+  end
+
+  test "an older session's expiry leaves the current attempt alone" do
+    paid_listing_setup
+    order = Marketplace::Order.create!(listing: @listing, buyer: @buyer)
+    order.mark_payment_pending!(provider: "stripe", reference: "cs_new")
+
+    payload = unpaid_event("checkout.session.expired", "cs_old", order)
+    post_event(payload, sign(payload))
+
+    assert_response :ok
+    assert_equal "pending", order.reload.payment_status
+  end
+
   # A replayed event must not reopen what has since been refunded.
   test "a refunded order stays refunded when the event is replayed" do
     paid_listing_setup

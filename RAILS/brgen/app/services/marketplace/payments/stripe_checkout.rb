@@ -48,6 +48,21 @@ module Marketplace
         data.fetch("url")
       end
 
+      # The buyer turned back. Expiring the session first means it cannot be paid
+      # in another tab after the order is offered for payment again; Stripe
+      # refuses once it has been paid, and the order then waits for its webhook.
+      def self.cancel!(payable)
+        session = payable.payment_reference.to_s
+        return unless payable.payment_provider == "stripe" && session.start_with?("cs_")
+
+        # A basket has one status; an order keeps its payment's apart.
+        waiting = payable.is_a?(Marketplace::Checkout) ? payable.status == "pending_payment" : payable.payment_status == "pending"
+        return unless waiting
+
+        StripeClient.post("#{API}/#{session}/expire", nil, idempotency_key: "marketplace-expire-#{session}")
+        payable.fail_payment!(provider: "stripe")
+      end
+
       def self.session_form(order, payable_kind, success_url:, cancel_url:)
         {
           "mode" => "payment",

@@ -236,4 +236,39 @@ class Marketplace::CheckoutsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to marketplace.cart_path
     assert_equal I18n.t("flash.marketplace.payment_cancelled"), flash[:notice]
   end
+
+  def cancelled_order(expire)
+    sign_in(@buyer)
+    @order.mark_payment_pending!(provider: "stripe", reference: "cs_left")
+    Marketplace::Payments::StripeClient.stub(:post, expire) do
+      get marketplace.checkout_path(cancelled: 1, order_id: @order.id)
+    end
+    assert_redirected_to marketplace.cart_path
+    @order.reload
+  end
+
+  test "turning back from Stripe expires the session and returns the line to the cart" do
+    expired = nil
+    order = cancelled_order(->(url, _form, idempotency_key:) { expired = url and {} })
+
+    assert_match %r{/sessions/cs_left/expire\z}, expired
+    assert_equal "failed", order.payment_status
+    assert_predicate order, :startable?
+  end
+
+  test "a session already paid keeps the order waiting for its webhook" do
+    order = cancelled_order(->(*, **) { raise Marketplace::Payments::ProviderError, "session is complete" })
+
+    assert_equal "pending", order.payment_status
+  end
+
+  test "another buyer's order is not released" do
+    @order.mark_payment_pending!(provider: "stripe", reference: "cs_left")
+    sign_in(@seller)
+    Marketplace::Payments::StripeClient.stub(:post, ->(*, **) { flunk "reached Stripe" }) do
+      get marketplace.checkout_path(cancelled: 1, order_id: @order.id)
+    end
+
+    assert_equal "pending", @order.reload.payment_status
+  end
 end

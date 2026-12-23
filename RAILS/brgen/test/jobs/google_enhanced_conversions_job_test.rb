@@ -43,6 +43,17 @@ class GoogleEnhancedConversionsJobTest < ActiveJob::TestCase
     assert_not uploaded, "the job uploaded a conversion with Google Ads unconfigured"
   end
 
+  # A basket and an order can share an id; the job only knows orders.
+  test "a basket uploads its own lines, not the order that shares its id" do
+    configure!
+    basket = Marketplace::Checkout.new(id: 1)
+    lines = [ 41, 42 ].map { |id| Marketplace::Order.new(id:) }
+
+    basket.stub(:order_lines, lines) { Webhooks::PaymentPaid.enqueue_google_conversion(basket) }
+
+    assert_equal [ [ 41 ], [ 42 ] ], enqueued_jobs.map { |job| job["arguments"] }
+  end
+
   test "a configuration lost mid-flight is discarded, not retried" do
     configure!
 

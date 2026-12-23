@@ -36,6 +36,13 @@ class CommunityGovernanceTest < ActiveSupport::TestCase
     c
   end
 
+  test "the creator finds their own private community without a membership row" do
+    hidden = Community.create!(name: "Lukket #{SecureRandom.hex(3)}", user: @owner, privacy: "private")
+
+    assert_includes Community.visible_to(@owner), hidden
+    refute_includes Community.visible_to(@outsider), hidden
+  end
+
   test "roles separate member, moderator and owner" do
     c = community
     c.community_memberships.create!(user: @mod, role: "moderator")

@@ -7,6 +7,8 @@ require "test_helper"
 # data-controller="action" with no URL, so a press added the active class, sent
 # nothing, and told the user the repost had landed until the next render.
 class RepostTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -135,5 +137,18 @@ test "following timeline does not include a removed post" do
     post.update!(removed_at: Time.current)
 
     refute_includes @follower.timeline_posts.map(&:id), post.id
+  end
+
+  test "a private community's post is not announced to other servers" do
+    secret = Community.create!(name: "Lukket #{SecureRandom.hex(3)}", user: @author, privacy: "private", city: @city)
+    hidden = post_by(@author, title: "Bare for oss #{SecureRandom.hex(3)}")
+    hidden.update_columns(community_id: secret.id)
+    open_post = post_by(@author, title: "For alle #{SecureRandom.hex(3)}")
+    announced = ->(post) { enqueued_jobs.count { |job| job["job_class"] == "Fediverse::DistributeJob" && job["arguments"].to_s.include?(post.slug) } }
+
+    [ hidden, open_post ].each { |post| Repost.create!(user: @booster, post: post) }
+
+    assert_equal 0, announced.call(hidden)
+    assert_equal 1, announced.call(open_post)
   end
 end

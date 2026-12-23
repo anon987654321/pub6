@@ -45,8 +45,12 @@ class Partner::Conversion < ApplicationRecord
   # Deliberately not a background job that pays automatically: approving means
   # money leaves, and it should be something a person or an explicit task does,
   # not something that happens because a timestamp passed.
+  # An order refunded in the meantime earned nothing.
   def self.approve_ripe!(now: Time.current)
-    ripe(now).find_each(&:approve!).then { ripe(now).count }
+    refunded = Marketplace::Order.where(payment_status: "refunded").select(:id)
+    ripe(now).where(order_id: refunded).find_each { |conversion| conversion.reject!("order refunded") }
+    ripe(now).find_each(&:approve!)
+    ripe(now).count
   end
 
   private

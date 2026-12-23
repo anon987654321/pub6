@@ -42,6 +42,7 @@ class Community < ApplicationRecord
 
     where.not(privacy: "private")
       .or(where(id: CommunityMembership.where(user_id: user.id).select(:community_id)))
+      .or(where(user_id: user.id))
   }
   scope :archived, -> { where.not(archived_at: nil) }
   scope :active, -> { where(archived_at: nil) }

@@ -9,6 +9,8 @@ module Webhooks
   #   URL:  https://<host>/webhooks/stripe
   #   Events: checkout.session.completed,
   #           checkout.session.async_payment_succeeded,
+  #           checkout.session.async_payment_failed,
+  #           checkout.session.expired,
   #           customer.subscription.created, .updated, .deleted
   #   Signing secret → STRIPE_WEBHOOK_SECRET (whsec_…)
   #
@@ -51,6 +53,8 @@ module Webhooks
       case type
       when "checkout.session.completed", "checkout.session.async_payment_succeeded"
         handle_checkout_completed(data)
+      when "checkout.session.expired", "checkout.session.async_payment_failed"
+        handle_checkout_unpaid(data)
       when "payment_intent.succeeded"
         handle_payment_intent_succeeded(data)
       else
@@ -68,6 +72,15 @@ module Webhooks
       gclid = session.dig("metadata", "gclid")
       Webhooks::PaymentPaid.attach_gclid!(order, gclid) if gclid.present?
       Webhooks::PaymentPaid.enqueue_google_conversion(order)
+    end
+
+    # Only the attempt the order is waiting on can fail it; an older session
+    # expires a day after the buyer has already paid with a newer one.
+    def handle_checkout_unpaid(session)
+      payable = Webhooks::PaymentPaid.find_order_from_stripe_session(session)
+      return unless payable && payable.payment_provider == "stripe" && payable.payment_reference == session["id"]
+
+      payable.fail_payment!(provider: "stripe")
     end
 
     def handle_payment_intent_succeeded(intent)

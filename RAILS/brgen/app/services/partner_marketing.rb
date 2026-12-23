@@ -81,7 +81,7 @@ module PartnerMarketing
         status: "pending",
         order_value_cents: value,
         commission_cents: program.commission_for(value),
-        currency: order.try(:currency).presence || "NOK",
+        currency: order.payment_currency,
         payable_after: now + program.hold_days.days
       )
     rescue ActiveRecord::RecordNotUnique

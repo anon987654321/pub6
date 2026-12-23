@@ -435,6 +435,20 @@ class UserPurgeJobTest < ActiveJob::TestCase
     end
   end
 
+  test "one account that cannot be erased does not keep the others" do
+    ActsAsTenant.with_tenant(@city) do
+      later = User.strict_loading(false).create!(email_address: "erase-later@brgen.no", password: "password123")
+      community = Community.create!(name: "Purge stuck #{SecureRandom.hex(3)}", user: @user, city: @city)
+      CommunityMembership.create!(user: @user, community: community, role: "owner")
+      [ @user, later ].each { |user| user.update_columns(deleted_at: Time.current, deletion_scheduled_at: 1.day.ago) }
+
+      assert_raises(ActiveRecord::RecordNotDestroyed) { UserPurgeJob.perform_now }
+
+      assert_equal "purged-#{later.id}@deleted.invalid", later.reload.email_address
+      assert_equal "erase-me@brgen.no", @user.reload.email_address
+    end
+  end
+
   # The sender's message metadata sits in several tables. A missing one used to
   # skip that table and still clear the marker; the DESTROY list already fails
   # closed for the same condition.

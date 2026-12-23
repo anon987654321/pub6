@@ -128,12 +128,24 @@ class UserPurgeJob < ApplicationJob
   def perform
     return unless User.column_names.include?("deletion_scheduled_at")
 
-    User.where.not(deletion_scheduled_at: nil)
-        .where("deletion_scheduled_at <= ?", Time.current)
-        .find_each { |user| erase!(user) }
+    failures = User.where.not(deletion_scheduled_at: nil)
+                   .where("deletion_scheduled_at <= ?", Time.current)
+                   .filter_map { |user| erase_failure(user) }
+    raise failures.first if failures.any?
   end
 
   private
+
+  # One account that cannot be erased must not keep the rest: the run stopped at
+  # the first, and every later one waited behind it night after night. The
+  # failure is still raised once the others are done.
+  def erase_failure(user)
+    erase!(user)
+    nil
+  rescue StandardError => error
+    Rails.logger.error("[user_purge] user=#{user.id}: #{error.class}")
+    error
+  end
 
   def erase!(user)
     # Read before the overwrite. email_subscriptions is keyed by address rather
