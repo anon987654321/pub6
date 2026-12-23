@@ -228,10 +228,14 @@ shared_chrome:
 signal_reservations:
   saffron: "#e39025"
   red: "#d1594a"
-  rule: A reserved hue may not decorate, brand or highlight any other state. A new
-    use for a reserved hue is a design decision that lands in this block first. Every
-    active-state token draws saffron through color_active; every failure or live-microphone
-    token draws red through color_danger.
+  rule: 'Saffron is reserved for active operational signals only: a live spinner,
+    an in-progress meter, work running now. Red is reserved for failures and active
+    microphone transmission only. A reserved hue may not decorate, brand or highlight
+    any other state, and a new use for a reserved hue is a design decision that lands
+    in this block first. Every active-state token draws saffron through color_active;
+    every failure or live-microphone token draws red through color_danger. COLOUR:
+    state is never carried by colour alone, so every reserved state keeps its textual
+    label; the hue is the second channel, never the only one.'
 system:
   tile_min: 224px
   tile_gap_row: 24px
