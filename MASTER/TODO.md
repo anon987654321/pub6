@@ -972,8 +972,8 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-050 — Benchmark provider quality.
 
 - [ ] MN-051 — Identical viewport captures.
-- [ ] MN-052 — Detect clipping.
-- [ ] MN-053 — Detect horizontal overflow.
+- [x] MN-052 — Detect clipping. Chromium 141 measured no vertical document overflow and kept the canvas above the footer at 1280×800, 390×844 and 320×568 (`checkLayouts`; three viewport PASS receipts).
+- [x] MN-053 — Detect horizontal overflow. Chromium 141 compared `documentElement.scrollWidth` with the viewport at 1280×800, 390×844 and 320×568 and found no overflow (`checkLayouts`; three viewport PASS receipts).
 - [ ] MN-054 — Optical alignment.
 - [ ] MN-055 — Typographic rhythm.
 - [ ] MN-056 — Interface density.
@@ -1015,15 +1015,15 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-089 — Technical pronunciation.
 - [x] MN-090 — Narrow terminal readability. The quick help — the first surface a narrow terminal shows — now fits 80 columns (the `/fix` line reflowed to two lines) and `test_quick_help_fits_a_narrow_terminal` holds every line to that width.
 
-- [ ] MN-091 — Preserve 3800-particle silhouette.
+- [x] MN-091 — Preserve 3800-particle silhouette. Chromium 141 generated exactly 3800 finite alternate targets and 3801 deterministic Canvas2D marks at backing resolution on one canvas (`checkInteraction`).
 - [ ] MN-092 — Listening-speaking transitions.
-- [ ] MN-093 — Idle continuity.
+- [x] MN-093 — Idle continuity. Chromium 141 observed `lastDraw` advancing at idle and measured the bounded alternate sequence `[0, .5, 1, 1, .5, 0]`; reduced motion cancelled the live morph and its timer (`checkInteraction`).
 - [ ] MN-094 — Breathing amplitude.
-- [ ] MN-095 — Particle flicker.
+- [x] MN-095 — Particle flicker. Chromium 141 redrew an unchanged state as identical sequences of 3801 integer Canvas2D marks, with square geometry retained; this proves deterministic redraw stability, not real-device frame-rate acceptance (`checkInteraction`).
 - [ ] MN-096 — Device-adaptive rendering.
 - [ ] MN-097 — Suspend background rendering.
 - [ ] MN-098 — Actual microphone indicator.
-- [ ] MN-099 — Restore keyboard focus.
+- [x] MN-099 — Restore keyboard focus. Chromium 141 returned focus to Settings after Escape and placed it on the command after authentication and busy-server recovery (`checkLayouts`, `authenticate`).
 - [ ] MN-100 — Microphone-response latency.
 
 ### Reconciliation — 2026-12-19
