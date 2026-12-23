@@ -65,6 +65,8 @@ class StripeBillingTest < ActiveSupport::TestCase
     refute @user.reload.entitled?(:featured_listings)
 
     Shared::StripeBilling.handle(subscription_event("customer.subscription.deleted", status: "canceled"))
+    Shared::StripeBilling.handle(subscription_event("customer.subscription.updated", status: "active"))
+    assert_equal "canceled", Shared::BillingSubscription.find_by!(stripe_subscription_id: "sub_1").status, "a late event revives nothing"
     refute @user.reload.entitled?(:featured_listings)
   end
 
