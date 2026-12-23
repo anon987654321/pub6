@@ -193,7 +193,9 @@ class TestRefinements < Minitest::Test
     result = cli.send(:refinements, ["index.html", "--json"])
 
     assert_equal "PASS", result.status
-    rows = JSON.parse(io.string)
+    document = JSON.parse(io.string)
+    assert_equal 1, document.fetch("schema")
+    rows = document.fetch("candidates")
     assert rows.any? { |row| row["kind"] == "image_missing_dimensions" }
     assert rows.all? { |row| row["acceptance"] && row["evidence"] }
   end

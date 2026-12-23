@@ -42,21 +42,27 @@ class TestMachineOutputNoise < Minitest::Test
 
   def test_todo_json_stays_quiet
     @io.truncate(0); @io.rewind
-    rows = JSON.parse(dispatch(argv: %w[todo --json]))
+    document = JSON.parse(dispatch(argv: %w[todo --json]))
+    assert_equal 1, document.fetch("schema")
+    rows = document.fetch("rows")
     assert rows.is_a?(Array) && rows.any?, "todo --json emitted rows"
     assert_quiet @io.string, "todo --json"
   end
 
   def test_refinements_json_stays_quiet
     @io.truncate(0); @io.rewind
-    leads = JSON.parse(dispatch(argv: %w[refinements --json MASTER]))
+    document = JSON.parse(dispatch(argv: %w[refinements --json MASTER]))
+    assert_equal 1, document.fetch("schema")
+    leads = document.fetch("candidates")
     assert leads.is_a?(Array), "refinements --json emitted leads"
     assert_quiet @io.string, "refinements --json"
   end
 
   def test_sandbox_json_stays_quiet
     @io.truncate(0); @io.rewind
-    dispatch(argv: %w[sandbox --json], env: {})
+    document = JSON.parse(dispatch(argv: %w[sandbox --json], env: {}))
+    assert_equal 1, document.fetch("schema")
+    assert document.key?("status"), "sandbox --json keeps its inventory beside the schema"
     @io.truncate(0); @io.rewind
     assert_quiet dispatch(argv: %w[sandbox --json], env: {}), "sandbox --json"
   end

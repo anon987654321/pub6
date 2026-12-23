@@ -94,7 +94,7 @@ module Master
       json = paths.delete("--json")
       candidates = Master::Refinements.discover(root: @root, paths: paths, limit: Master::Refinements::MAX_LEADS)
       if json
-        @io.write(JSON.generate(candidates.map(&:to_h)))
+        @io.write(JSON.generate(schema: 1, candidates: candidates.map(&:to_h)))
         @io.write("\n")
       else
         candidates.each do |lead|
@@ -409,7 +409,7 @@ module Master
       report = Sandbox.inspect_host(images: args.include?("--images"))
       @ledger.record(tool: "sandbox_probe", target: "sandbox", ok: report.fetch(:status) == "PASS", output: JSON.generate(report))
       if args.include?("--json")
-        @io.puts JSON.pretty_generate(report)
+        @io.puts JSON.pretty_generate({ schema: 1, **report })
       else
         report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) unless name == :deviations }
         report.fetch(:deviations).each do |gap|

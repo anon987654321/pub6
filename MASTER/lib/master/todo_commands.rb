@@ -130,7 +130,7 @@ module Master
         { id: row.id, line: row.line, state: row.state, gate: row.gate, origin: row.origin,
           section: row.section, title: row.title }
       end
-      @io.puts(JSON.generate(rows))
+      @io.puts(JSON.generate(schema: 1, rows: rows))
       Result.new(status: "PASS", reason: "#{rows.size} rows", reply: "#{rows.size} rows")
     end
 

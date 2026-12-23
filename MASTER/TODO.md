@@ -662,7 +662,15 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX053` — Clear usage errors
 - [x] `UX054` — Argument completion
 - [x] `UX055` — Copyable paths. `Master::Copyable` prints every diagnostic path paste-safe — forward slashes, `path:line` for a known location, single-quoted only when the path itself needs it — and findings, grep hits, refinement leads and `lint` adopt it; a file inside the checkout prints root-relative like every other diagnostic, while an external artifact keeps its absolute path, and `master affected` keeps its own shell-escaped `cd ROOT && COMMAND` emission.
-- [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
+- [x] `UX056` — Machine-readable output schema. (2026-12-23: the schema-1 envelope now covers the whole document-style machine
+  surface: `fix --list --json` and `fix --dry-run --json` carried the first two shapes, `affected [--base REF] --json` adds
+  sorted inputs, suite commands and `proof: false`, `provenance --json` emits `{schema: 1, routes, accepted_repairs}`, and
+  this batch envelopes the remaining three — `todo --json` → `{schema: 1, rows}`, `refinements --json` →
+  `{schema: 1, candidates}`, `sandbox --json` → `{schema: 1, ...inventory}`. `dmesg --json` deliberately keeps its per-event
+  one-object-per-line contract: consumers tail an append-only stream, so a wrapping envelope would break every partial read;
+  its event objects stay receipt-derived and documented. `test_machine_output_noise` asserts `schema: 1` on todo, refinements,
+  sandbox and affected output and holds every surface free of ANSI and decorative bytes: 5 runs, 8 assertions;
+  `test_repo_tools` 18 runs, 64 assertions — zero failures/errors/skips.)
 - [x] `UX057` — Stdout and stderr ownership
 - [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
 - [x] `UX059` — Risk-aware confirmation. The approval prompt names the risk class (`tool0: approve write: COMMAND [y/N]`; read-only commands ran unasked and destructive ones are refused before any prompt), and run receipts record who approved: `auto`, `operator`, `master_yes` or `repair_scope`, in the new optional `approval` receipt field.
@@ -1001,7 +1009,16 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
   zero failures/errors/skips. The detector is a review aid naming candidates, not proof of contradiction; the constitution
   corpus is unchanged at 1.6.19.
 - [x] MN-063 — Untestable laws.
-- [ ] MN-064 — Rules versus preferences.
+- [x] MN-064 — Rules versus preferences. No change needed; implemented and verified across three existing owners. Enforcement
+  weight is the rule axis: `Convergence.severity` ranks findings by the enforced principle (HIGH principles and
+  safety-shaped detector names at 3, craft and style detectors at 1, everything else at 2), so a preference finding can
+  never out-rank a rule finding, and severity follows the enforced principle rather than the message wording
+  (`test_severity_follows_the_principle_not_the_message`). An unmeasurable aesthetic claim is an evidence gap, not a defect,
+  and taste stays separated from principle in the repair contract
+  (`test_an_unmeasurable_aesthetic_claim_is_an_evidence_gap`; `test_repair_prompt_includes_craft_review_and_evidence`).
+  The constitution's `applicability` groups scope where each class may bite at all — core groups apply aggressively on
+  MASTER core, surface and cargo groups only when the scoped artifact is that kind. `test_convergence`: 11 runs, 53
+  assertions; `test_constitution`: 47 runs, 1288 assertions — zero failures/errors/skips at this revision.
 - [x] MN-065 — Detector-law traceability.
 - [x] MN-066 — Law-evidence traceability.
 - [x] MN-067 — Stale contracts.
