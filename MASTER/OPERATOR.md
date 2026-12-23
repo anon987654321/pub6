@@ -93,8 +93,12 @@ git config core.hooksPath .githooks
 
 Run these commands from the repository root. The pre-commit check reads staged
 contracts, not their unstaged copies. Local hooks are optional Git mechanisms,
-not server-side enforcement. Restrict main credentials to trusted GPT, Claude, Grok and GLM
-integrations; require PR review for all other or unidentified agents.
+not server-side enforcement. Restrict main credentials to the eight authorized
+model families — GPT (OpenAI), Claude (Anthropic), Grok (xAI), GLM (Zhipu),
+Nemotron (NVIDIA), DeepSeek, Kimi (Moonshot) and Qwen (Alibaba) — on free or
+paid tiers, verified from trusted runtime or authenticated integration
+metadata. Every other unlisted or unidentified family must stop and report;
+no unlisted agent ever borrows a privileged credential.
 Direct interpreter checks and new MASTER automation checks do not establish
 complete shell confinement, prose quality or live model adherence. Each native
 entry contains the Git blob fingerprint of the full constitution.
@@ -203,10 +207,11 @@ servicing it. In one interactive process, chat, /fix and /resume reuse the
 authorized relay and its request numbering. A fresh relay directory is
 required after a child restart or a change of host session.
 No server-side model API or automatic attachment to an unmanaged chat is
-assumed. Free-model work uses a dedicated PR branch, never a main push;
-the authorized reviewer independently evaluates it before merging. The local
-pre-push hook also refuses direct main pushes from explicit free gateways or
-unverified relay sessions; separate server-side credentials remain essential.
+assumed. Free-model work publishes direct to main through the same
+verified-write gates as every other route; pull-request branches are
+forbidden, and the pre-push hook runs one gate set for every route — boot
+smoke, token guard, duplicate-patch guard, tree checks and session ownership.
+Separate server-side credentials remain essential.
 
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS

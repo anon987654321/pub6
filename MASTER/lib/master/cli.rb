@@ -41,7 +41,7 @@ module Master
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         agent-contracts --check | --write verify or regenerate native agent instructions
         sandbox [--images] [--json] inspect the development toolchain; no installation
-        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL] local model readiness
+        models plan | prepare [--auto] | verify [--auto] | benchmark [--full | --categories] MODEL ... | adherence [MODEL] local model readiness
         browsers plan|prepare|verify [lightpanda] [obscura] native browser readiness
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
         completion zsh print native shell completion from the current command registry
@@ -724,13 +724,13 @@ module Master
       end
       if args.first == "benchmark"
         require_relative "model_probe"
-        return ModelProbe.new(env: @env, io: @io).benchmark(args.drop(1))
+        return ModelProbe.new(env: @env, io: @io).benchmark(args.drop(1), ledger: @ledger)
       end
 
       require_relative "local_runtime"
       return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
       unless %w[prepare verify].include?(args.first) && [[], ["--auto"]].include?(args.drop(1))
-        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL]", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full | --categories] MODEL ... | adherence [MODEL]", reply: "")
       end
 
       return with_local_models(auto: args.include?("--auto")) if args.first == "prepare"

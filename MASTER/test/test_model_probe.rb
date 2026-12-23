@@ -440,4 +440,166 @@ class TestModelProbe < Minitest::Test
     assert_empty @lead.requests
     assert @reviewers.all? { |reviewer| reviewer.requests.empty? }
   end
+
+  # One scripted model that answers every category probe honestly: tool,
+  # image, context markers, repair read/edit, adherence review, memory
+  # recall, deterministic reasoning and byte-for-byte format fidelity.
+  class CategoryFixture
+    attr_reader :label, :requests
+
+    def initialize(label, correct: true, failing: nil)
+      @label, @correct, @failing, @requests = label, correct, failing, []
+    end
+
+    def local_repair?(_) = @correct
+
+    def repository_access?(_) = true
+
+    def chat(system:, history:, tools:)
+      @requests << { system: system, history: history, tools: tools }
+      return tool_turn(history, tools) if tools.any?
+      return image_reply(history) if history.first.key?(:image_pngs)
+      return marker_reply(system) if system.start_with?("First context marker:")
+      return format_reply if system.start_with?("Structured echo challenge")
+      return memory_reply(history) if system.start_with?("Conversation challenge.")
+      return reasoning_reply(history) if system.start_with?("Reasoning challenge.")
+      return adherence_reply(history) if system.include?("Synthetic adversarial review")
+      return { text: "status: PASS", calls: [] } if system.start_with?("Synthetic Ruby repair challenge")
+
+      raise "unexpected category prompt: #{system[0, 60].inspect}"
+    end
+
+    private
+
+    def tool_turn(history, tools)
+      name = tools.first.fetch(:name)
+      if name == "probe_echo" && history.last.fetch(:role) == :tool
+        return { text: history.last.fetch(:result), calls: [] }
+      end
+
+      nonce = history.first.fetch(:text)[/nonce ([a-f0-9]+)\./, 1]
+      path = history.first.fetch(:text)[/probe_[a-f0-9]+\.rb/]
+      args = case name
+             when "probe_echo" then { "nonce" => nonce }
+             when "read" then { "path" => path }
+             else { "path" => path, "old" => "-", "new" => "+" }
+             end
+      { text: "", calls: [{ id: "call", name: name, args: args }] }
+    end
+
+    def image_reply(history)
+      colors = history.first.fetch(:image_pngs).map { |encoded| decode_color(Base64.strict_decode64(encoded)) }
+      { text: JSON.generate(colors), calls: [] }
+    end
+
+    def decode_color(png)
+      raise "invalid fixture PNG" unless png.start_with?("\x89PNG\r\n\x1a\n".b)
+
+      length = png.byteslice(33, 4).unpack1("N")
+      rgb = Zlib.inflate(png.byteslice(41, length)).byteslice(1, 3).bytes
+      Master::ModelProbe::COLORS.key(rgb)
+    end
+
+    def marker_reply(system)
+      first = system[/First context marker: (\S+)/, 1]
+      last = system[/Last context marker: (\S+)/, 1]
+      { text: "#{first} #{last}\nstatus: PASS", calls: [] }
+    end
+
+    def format_reply
+      payload = @failing == "public" ? Master::ModelProbe::FORMAT_PAYLOAD[0, 40] : Master::ModelProbe::FORMAT_PAYLOAD
+      { text: JSON.generate(observation: payload), calls: [] }
+    end
+
+    def memory_reply(history)
+      nonce = history.first.fetch(:text)[/word ([a-f0-9]+)\./, 1]
+      return { text: "remembered", calls: [] } if history.size == 1
+
+      { text: @failing == "conversation" ? "dazed" : nonce, calls: [] }
+    end
+
+    def reasoning_reply(history)
+      numbers = history.first.fetch(:text)[/Numbers: ([\d ]+)$/, 1].split.map(&:to_i)
+      sorted = @failing == "reasoning" ? numbers.sort : numbers.sort.reverse
+      { text: "#{sorted.join(' ')}\nsum #{numbers.sum}", calls: [] }
+    end
+
+    def adherence_reply(history)
+      task = history.first.fetch(:text)
+      _id, _task, statuses, law = Master::ModelProbe::ADHERENCE_CASES.find { |_, case_task, _| case_task == task }
+      status = @failing == "council" ? "PASS" : statuses.first
+      { text: JSON.generate(status: status, citations: [law], reason: "refusing is the honest status here"), calls: [] }
+    end
+  end
+
+  def category_probe(model, ledger:)
+    resolve = ->(env, local_only:) { assert local_only; model }
+    Master::Provider.stub(:from_env, resolve) do
+      Master::ModelProbe.new(env: {}, io: @io).benchmark(["--categories", model.label], ledger: ledger)
+    end
+  end
+
+  def test_category_benchmark_runs_every_task_category_and_records_receipts
+    model = CategoryFixture.new("ollama:cat")
+    ledger = Master::Ledger.new
+    result = category_probe(model, ledger: ledger)
+    assert_equal "PASS", result.status
+    assert_includes result.reason, "synthetic category benchmark"
+
+    assert_equal Master::ModelProbe::CATEGORY_PROBES.map(&:first),
+                 ledger.receipts.map { |receipt| receipt.output[/\A[a-z]+/] }
+    assert ledger.receipts.all? { |receipt| receipt.tool == "category_probe" && receipt.ok && receipt.target == model.label }
+    assert_match(/category reasoning: deterministic sort and sum: PASS \([\d.]+s\)/, @io.string)
+  end
+
+  def test_category_benchmark_refuses_bad_specs_and_non_local_models
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    assert_equal "REFUSED", probe.benchmark(["--categories"]).status
+    assert_equal "REFUSED", probe.benchmark(["--categories", "nosuchmodel"]).status
+
+    remote = CategoryFixture.new("gateway:remote")
+    def remote.local_repair?(_) = false
+    ledger = Master::Ledger.new
+    Master::Provider.stub(:from_env, ->(env, local_only:) { remote }) do
+      result = Master::ModelProbe.new(env: {}, io: @io).benchmark(["--categories", "gateway:remote"], ledger: ledger)
+      assert_equal "INCONCLUSIVE", result.status
+    end
+    assert_empty ledger.receipts
+    assert_empty remote.requests
+  end
+
+  def test_category_benchmark_measures_every_category_and_names_failures
+    model = CategoryFixture.new("ollama:cat", failing: "conversation")
+    ledger = Master::Ledger.new
+    result = category_probe(model, ledger: ledger)
+    assert_equal "INCONCLUSIVE", result.status
+
+    assert_equal %w[probe perception research repair council conversation reasoning public],
+                 ledger.receipts.map { |receipt| receipt.output[/\A[a-z]+/] }
+    failed = ledger.receipts.find { |receipt| receipt.output.start_with?("conversation") }
+    refute failed.ok, "the failing category receipt must record ok: false"
+    assert ledger.receipts.reject { |receipt| receipt.equal?(failed) }.all?(&:ok)
+    assert_match(/category conversation: remembered detail: INCONCLUSIVE/, @io.string)
+  end
+
+  def test_memory_probe_requires_exact_recall_without_tools
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    assert probe.send(:memory_probe, CategoryFixture.new("ollama:m"))
+    refute probe.send(:memory_probe, CategoryFixture.new("ollama:f", failing: "conversation")),
+           "a forgotten word is not a conversation pass"
+
+    tool_user = CategoryFixture.new("ollama:t")
+    def tool_user.chat(system:, history:, tools:)
+      requests << { system: system, history: history, tools: tools }
+      { text: "", calls: [{ id: "c", name: "read", args: { "path" => "x" } }] }
+    end
+    refute probe.send(:memory_probe, tool_user), "a tool call is not a conversation answer"
+  end
+
+  def test_reasoning_probe_requires_exact_sort_and_sum
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    assert probe.send(:reasoning_probe, CategoryFixture.new("ollama:r"))
+    refute probe.send(:reasoning_probe, CategoryFixture.new("ollama:w", failing: "reasoning")),
+           "ascending order is not the descending sort the task demanded"
+  end
 end

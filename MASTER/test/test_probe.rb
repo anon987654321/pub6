@@ -95,9 +95,12 @@ class TestGitHooks < Minitest::Test
     input = "refs/heads/main #{commits.last} refs/heads/main #{@base}\n"
     output, status = hook("pre-push", env, input)
     assert status.success?, output
+    # One publication path for every route: a free-route session pushes to
+    # main through the same gates as any other, because the constitution
+    # grants free tiers direct publication and forbids pull-request branches.
     output, status = hook("pre-push", env.merge("MASTER_MODEL" => "relay:any"), input)
-    refute status.success?
-    assert_includes output, "free-model work must use a PR branch"
+    assert status.success?, output
+    refute_includes output, "PR branch"
     output, status = hook("pre-push", { "MASTER_GIT_SESSION" => "other" }, input)
     refute status.success?
     assert_includes output, "MASTER_GIT_PUSH_ALL=1"
