@@ -12,7 +12,7 @@
 <style>
   * { box-sizing: border-box; }
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
-  :root { color-scheme: light; --radius: 10px; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
+  :root { color-scheme: light; --radius: 0; font: 14px/1.5 var(--font); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 400 clamp(.9375rem, 2.8vw, 1.125rem)/1 var(--font); letter-spacing: 0; color: var(--text); text-rendering: optimizeLegibility; }
@@ -29,9 +29,9 @@
   #terminal { display: grid; gap: 4px; min-width: 0; }
   .prompt { display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; }
   input, textarea { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
-  textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 10px 0; overflow-y: auto; }
+  textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 12px 0; overflow-y: auto; }
   .prompt { align-items: end; }
-  .prompt label { align-self: start; padding-top: 10px; }
+  .prompt label { align-self: start; padding-top: 12px; }
   .asked { color: var(--text-secondary); }
   .prompt label.failed { color: var(--danger); }
   input::placeholder, textarea::placeholder { color: var(--text-secondary); opacity: 1; }
@@ -48,10 +48,10 @@
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }
-  button { background: none; color: var(--text); border: 0; min-width: 44px; min-height: 44px; padding: 10px; display: grid; place-items: center; cursor: pointer; font: inherit; }
+  button { background: none; color: var(--text); border: 0; min-width: 44px; min-height: 44px; padding: 12px; display: grid; place-items: center; cursor: pointer; font: inherit; }
   button[aria-pressed="true"], button[aria-expanded="true"] { color: var(--text); }
   button:disabled { opacity: .4; cursor: default; }
-  #language-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; }
+  #language-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; }
   select { min-height: 44px; max-width: 100%; background: var(--bg); color: inherit; border: 1px solid color-mix(in srgb, var(--border) 55%, transparent); border-radius: var(--radius); font: inherit; }
   select:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
@@ -63,7 +63,7 @@
   #settings-panel { display: grid; gap: 4px; }
   #settings-panel button { justify-items: start; text-align: left; }
   #settings-panel button:has(svg) { grid-template-columns: 22px 1fr; gap: 12px; }
-  #boot-details summary { display: flex; align-items: center; min-height: 44px; padding-inline: 10px; cursor: pointer; }
+  #boot-details summary { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; cursor: pointer; }
   video { position: fixed; top: 80px; right: 16px; width: min(32vw, 144px); aspect-ratio: 4/3; object-fit: cover; }
   [hidden] { display: none !important; }
   @media (max-width: 480px), (pointer: coarse) { svg { width: 19px; height: 19px; } input, textarea { font-size: max(16px, 1em); } }
