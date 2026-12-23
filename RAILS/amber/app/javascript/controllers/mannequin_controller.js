@@ -31,7 +31,7 @@ function mannequinPoints() {
       const t = (distance - offset) / spans[segment]
       const at = j => a[j] + (b[j] - a[j]) * t
       const index = points.length, phase = index * GOLDEN
-      const seed = hash01(index)
+      const seed = hash01(index * 17 + 7919)
       points.push({ x: side * (at(1) + at(2) * Math.cos(phase)), y: at(0),
         z: at(4) + at(3) * Math.sin(phase), seed, part })
     }
@@ -105,7 +105,7 @@ export default class extends Controller {
     this.points = mannequinPoints()
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.paused = false
-    this.hold = false
+    this.hold = true
     this.nextLook = performance.now() + 5000
     this.gaze = this.aim = 0
     this.track = event => {
@@ -162,7 +162,7 @@ export default class extends Controller {
 
   toggle() {
     this.paused = !this.paused
-    if (!this.paused) this.hold = false
+    if (!this.paused) this.hold = true
     this.nextLook = performance.now() + 5000
     this.sync()
   }
@@ -177,6 +177,9 @@ export default class extends Controller {
     if (!this.motion || !this.element.isConnected || this.hasRecommendationTarget) return
     this.carouselTarget.hidden = false
     this.swiper?.update()
+    this.described = null
+    this.describe()
+    this.sync()
   }
 
   asking() {
@@ -281,7 +284,14 @@ export default class extends Controller {
 
   describe() {
     const outfit = this.outfit
-    if (!outfit || outfit === this.described) return
+    if (outfit === this.described) return
+    if (!outfit) {
+      this.described = null
+      this.dressed = {}
+      this.captionTargets.forEach(caption => { caption.hidden = true })
+      this.draw()
+      return
+    }
     this.described = outfit
     const wears = zone => !!outfit.querySelector(`.amber_mannequin_garment--${zone}`)
     this.dressed = { arm: wears("torso"), leg: wears("legs") }
