@@ -671,6 +671,26 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_counterfactual_repair_records_six_strategies_and_rejects_growth
+    runner = fix
+    chunk = %w[a.rb b.rb]
+    baseline = Master::Scan.new(chunk, root: @dir).run([]).measure.fetch(:architecture)
+    runner.instance_variable_set(:@architecture_baseline, baseline)
+    outcome = Master::Result.new(status: "PASS", reason: "fixture passed", reply: "integration: behavior preserved")
+
+    assert_same outcome, runner.send(:counterfactual_repair, chunk, outcome)
+    comparison = JSON.parse(@ledger.receipts.last.output)
+    assert_equal %w[absorption correction deletion derivation inversion reuse], comparison.fetch("strategy").keys.sort
+    refute comparison.fetch("architecture_growth")
+
+    File.write(File.join(@dir, "b.rb"), File.read(File.join(@dir, "a.rb")))
+    rejected = runner.send(:counterfactual_repair, chunk, outcome)
+    assert_equal "INCONCLUSIVE", rejected.status
+    assert_includes rejected.reason, "unjustified growth"
+    assert_equal %w[counterfactual unjustified_growth], @ledger.receipts.last(2).map(&:tool)
+    assert JSON.parse(@ledger.receipts[-2].output).fetch("architecture_growth")
+  end
+
   def test_mechanical_cache_reuses_only_identical_readable_inputs
     checks = 0
     detector = Master::Law.new("fixture", "LINT_BEAUTIFY", ["*.rb"], nil, lambda do |text, _path|
