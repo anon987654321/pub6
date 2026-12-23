@@ -1,21 +1,27 @@
 {
-  "engine": "dilla 4.7.0",
-  "duration_s": 64.54,
-  "peak_dbfs": -4.58,
-  "rms_dbfs": -15.18,
-  "crest_db": 10.61,
+  "engine": "dilla.html (TRYM3000 browser renderer)",
+  "duration_s": 136.82,
+  "sample_rate": 44100,
+  "channels": 2,
+  "bit_depth": 16,
+  "peak_dbfs": -4.11,
+  "rms_dbfs": -18.09,
+  "crest_db": 14.0,
+  "lufs_estimate": -16.4,
+  "lufs_basis": "page renderMetrics gated K-weighted estimate over the untrimmed 141.38 s render; not a calibrated compliance meter",
+  "stereo_correlation": 0.597,
+  "mono_fold_db": -0.98,
   "clipped_samples": 0,
+  "invalid_samples": 0,
   "peak_basis": "all stereo samples before PCM quantization; not true peak",
-  "lufs_estimate": -14.0,
-  "stem_energy_share": {
-    "drums": 0.327,
-    "sub": 0.029,
-    "bass": 0.274,
-    "chords": 0.286,
-    "melody": 0.057,
-    "foley": 0.0,
-    "sample": 0.027
+  "trailing_silence_trimmed_s": 4.56,
+  "trim_basis": "trailing samples below -80 dBFS removed, leaving 0.5 s; no audible sample altered",
+  "band_energy_share": {
+    "low_20_120": 0.501,
+    "low_mid_120_400": 0.335,
+    "mid_400_1500": 0.139,
+    "high_mid_1500_5000": 0.021,
+    "high_5000_16000": 0.004
   },
-  "sonitex": "subtle",
-  "swing": 54.0
+  "band_basis": "page approxMonoBandShares over the untrimmed render"
 }

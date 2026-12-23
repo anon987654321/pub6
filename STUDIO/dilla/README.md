@@ -257,15 +257,20 @@ under `$XDG_DATA_HOME/dilla-renders/`, falling back to `~/Downloads/dilla-render
 reference-root` answer the same policy for MASTER. `out/`, `samples/` and
 `crate/` inside this directory are yours; none of it is tracked.
 
-No take is committed. `dilla.wav` and its `.provenance.json`,
-`.quality.json` and `.session.json` sidecars stay local, like every other
-render. Build the canon-checked reference take once so a checkout can audition
-the engine: the `j_dilla` style (players, Ebm, 93 BPM, 24 bars), measured 6/6
-inside the canon envelope in `render_evidence/render_vs_canon_20261124.json`.
-The seed reproduces it byte for byte:
+`dilla_reference.wav` and its `.provenance.json`, `.quality.json` and
+`.session.json` sidecars hold the canon-checked Ruby reference take, so a
+checkout can audition the engine: the `j_dilla` style (players, Ebm, 93 BPM,
+24 bars), measured 6/6 inside the canon envelope in
+`render_evidence/render_vs_canon_20261124.json`. The seed reproduces it byte
+for byte:
 
     ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 \
-      --out STUDIO/dilla/dilla.wav --overwrite
+      --out STUDIO/dilla/dilla_reference.wav --overwrite
+
+`dilla.wav` is the browser demo exported from `dilla.html` (preset The Late
+Bus, seed 20261223). Its sidecars name the renderer, analog stages and measured
+metrics. `dilla.rb audit` accepts only Ruby renders, so it audits
+`dilla_reference.wav`, not the browser take.
 
 ## TRYM3000 browser renderer
 
@@ -319,6 +324,47 @@ contexts. Compare an isolated diagnostic tone and the song at the final output
 when levels disagree; a successful event compiler or intermediate meter is not
 audibility proof. Record browser, viewport, commit and observed result; unrun
 checks remain inconclusive.
+
+### Browser demo take (2026-12-23)
+
+`dilla.wav` is the committed browser demo. It renders the original gospel and
+broken-beat study "The Late Bus" (48 bars, 85 BPM, 136.82 s) with seed
+20261223, a 30% fugue layer and the analog desk below. Measured: peak −4.11
+dBFS, RMS −18.09 dBFS, crest 14.0 dB, stereo correlation 0.597, LUFS estimate
+−16.4, 0 clipped and 0 invalid samples. SHA-256
+`d78e85f715ca1c693c0a3030ab2c5c16dc699c37aeaf4e2ab58b676865dea967`. Export it
+from the page: load The Late Bus, set seed 20261223, then press WAV. The only
+post-export edit removes 4.56 s of digital silence below −80 dBFS from the tail
+and leaves 0.5 s; no audible sample changes.
+
+The take applies research rather than transcribing records:
+
+- J Dilla: loose MPC timing, straight and swung feels side by side, short
+  chopped loops ([J Dilla](https://en.wikipedia.org/wiki/J_Dilla),
+  [Donuts](https://en.wikipedia.org/wiki/Donuts_(album))). The engine uses
+  swing 34, pocket 72, per-lane groove offsets, soft quantization, ghosts and
+  seeded variation.
+- Bach: a fugue states a subject in imitation, then adds answer,
+  countersubject and pedal ([Fugue](https://en.wikipedia.org/wiki/Fugue),
+  [Counterpoint](https://en.wikipedia.org/wiki/Counterpoint)). The fugue lane
+  supplies all four in Werckmeister I tuning.
+- Ahmad Jamal: space, restraint, vamps and orchestral trio texture
+  ([Ahmad Jamal](https://en.wikipedia.org/wiki/Ahmad_Jamal)). The arrangement
+  drops drums and bass for the breakdown and returns them at the second drop.
+- Ethio-jazz: pentatonic qenet modes (tezeta, bati, ambassel, anchihoy) fused
+  with jazz ([Ethio-jazz](https://en.wikipedia.org/wiki/Ethio-jazz),
+  [Music of Ethiopia](https://en.wikipedia.org/wiki/Music_of_Ethiopia)). This
+  take does not implement qenet; the gap is recorded, not claimed.
+
+Analog emulation is a STUDIO-wide rule: model the physical process, name the
+stage, and prove each claim with a code path and a test. `postpro/analog_capabilities.rb`
+owns the 200-direction inventory and states that the inventory is not proof.
+This take engages tape saturation (`tapeSat`), transport wow and flutter
+(`driftLFO` on playback speed), console band-limiting, phase rotation and
+asymmetric saturation (`recordingStages`, `masterWear`), sampler and record wear
+(`drumSonitex`), vinyl warp, hiss and crackle (`vinylNoise`, `crackleNoise`),
+drum drive, per-stroke tune and decay drift, and Werckmeister tuning. Directions
+without a code path and a test remain unverified.
 
 ### TRYM3000 recording chain and song mode
 
@@ -610,7 +656,7 @@ valid history but do not describe the current engine. Re-render and re-measure
   current engine.
 - `render_vs_canon_20261124.json` — the re-check on engine 4.3.0, take
   `players` / seed 20261124, which is the wav committed at
-  `STUDIO/dilla/dilla.wav`. 6/6 inside canon.
+  `STUDIO/dilla/dilla_reference.wav`. 6/6 inside canon.
 - The render-vs-canon sections below give the human-readable verdicts and
   their honest gaps, plus the two-stem-vs-four-stem method trap.
 - `tools/` — the pipeline that produced the record:
@@ -640,9 +686,9 @@ downloaded audio; `dilla_stem_analyze.js` has no dependencies beyond Node.
   (`production_profiles.j_dilla`, groove_profile los_angeles).
 
 
-### RENDER vs CANON — dilla.wav (2026-11-22, take break_biscuit / players)
+### RENDER vs CANON — dilla_reference.wav (2026-11-22, take break_biscuit / players)
 
-Question: did the rendered `dilla.wav` get compared with actual Dilla beats?
+Question: did the rendered `dilla_reference.wav` get compared with actual Dilla beats?
 Answer: yes — same analyzer, same demucs, same metrics, measured on both sides.
 The render was demucs-separated (htdemucs) and analyzed with
 `STUDIO/dilla/render_evidence/dilla_stem_analyze.js` (pure Node), exactly like the 13 curated
@@ -724,8 +770,8 @@ Take identity: progression `players` (recovered), Ebm, 93 BPM, 24 bars, seed
 20261124, style `j_dilla` (drums `dilla_shadow_full`, kit `kit_dust`, voice
 `rhodes_mark1`, rig `dilla_night`, groove `los_angeles`, sonitex subtle).
 Wav SHA-256 `6361988…` identifies the reference take built at
-`STUDIO/dilla/dilla.wav`; the take is not committed, so build it with the
-command in "Where renders go" to carry the audio these numbers describe.
+`STUDIO/dilla/dilla_reference.wav`; build it with the command in "Where renders
+go" to carry the audio these numbers describe.
 
 | metric | render | canon median | canon range | verdict |
 |---|---|---|---|---|

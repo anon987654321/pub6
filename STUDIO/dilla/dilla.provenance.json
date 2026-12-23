@@ -1,119 +1,171 @@
 {
-  "engine": "dilla",
-  "version": "4.7.0",
-  "created_at": "2026-12-20T01:30:28Z",
-  "ruby": "4.0.5",
-  "ruby_engine": "ruby",
-  "ruby_platform": "arm64-darwin25",
-  "execution": {
-    "mode": "render",
-    "style": "j_dilla",
-    "renderer_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
-    "renderer_sha256": "0e2baa0184da5b356abff728e2579eceb79e852b0cee152ec4653b673bea0f5e",
-    "music_theory_path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
-    "music_theory_sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9",
-    "engine_sources": {
-      "dilla.rb": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.rb",
-        "sha256": "0e2baa0184da5b356abff728e2579eceb79e852b0cee152ec4653b673bea0f5e"
-      },
-      "lib/analog_synth.rb": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/lib/analog_synth.rb",
-        "sha256": "4c11745383a620872e8c3f79f16d3643a35d3f1fb0d669db24296852c06c61be"
-      },
-      "data/curated_references.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/curated_references.json",
-        "sha256": "2f60b963373d5beb9a266bc7ff9df96903251a6eb3863523300aca861f634a41"
-      },
-      "data/dilla.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/dilla.json",
-        "sha256": "d5f3feac3f30618c49f9c37f34e7bcb0b92c129aff5e512e97e00fd12a081ebe"
-      },
-      "data/grooves.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/grooves.json",
-        "sha256": "be5de4d573c3ab6677de84f3c096386de1b6c80b8ec51c9026552f42ca499b34"
-      },
-      "data/in_space.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/in_space.json",
-        "sha256": "1f04b2f8654f263dfc6524761abbb4c4c4a3ea762f3030b1004a3dbcc1161961"
-      },
-      "data/music_theory.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/music_theory.json",
-        "sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9"
-      },
-      "data/recovered_music.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/recovered_music.json",
-        "sha256": "f0ac9b381ad55e305fcb580aea67c02481169f81bf5eecf54421ff16d7647561"
-      },
-      "data/showcase.json": {
-        "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/data/showcase.json",
-        "sha256": "07090e1e007f759d08fe720b796e04b40b8d9e5251815372435130d94715c51f"
-      }
-    }
-  },
-  "seed": 20261124,
-  "performer": "dusty_44",
-  "source": {
-    "progression_id": "players",
-    "progression_tier": "recovered",
-    "sample_rights_status": "operator_attestation_required",
-    "sample": {
-      "status": "present",
-      "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/fixtures/royal_garden_seed11.wav",
-      "bytes": 2153762,
-      "sha256": "51a8e2f688b58b41f5b2fbc1392b2d1ae6babec961a661d61ca8aca2797cbd63"
-    }
-  },
-  "human_acceptance": {
-    "listening": "not_reviewed",
-    "reviewer": null,
-    "reviewed_at": null
-  },
-  "flags": {
-    "out": "dilla.wav",
-    "progression": "players",
-    "drums": null,
-    "midi": false,
-    "midi_out": null,
-    "mp3": false,
-    "video": false,
-    "foley": false,
-    "audition": false,
-    "profile": null,
-    "groove": null,
-    "bpm": null,
-    "bars": "24",
-    "form": null,
-    "kit": "kit_dust",
-    "voice": "rhodes_mark1",
-    "rig": "dilla_night",
-    "sonitex": null,
-    "sonitex_instances": 1,
-    "vcs": null,
-    "drum_balance": null,
-    "chord_balance": null,
-    "sample_loop": "fixtures/royal_garden_seed11.wav",
-    "sample_vol": null,
-    "sample_weight": null,
-    "sample_slices": null
+  "engine": "dilla.html",
+  "engine_version": "dilla 4.7.0 browser / Tone.js 14.8.49",
+  "created_at": "2026-12-23T21:26:00Z",
+  "kind": "browser-offline-wav-demo",
+  "renderer": {
+    "path": "STUDIO/dilla/dilla.html",
+    "sha256": "5b80fc3bc2626479e9f48c75bd42073cf16b0c78745bd86215ed5af706816784",
+    "tone": "14.8.49",
+    "browser": "Chromium 156.0.8078.129",
+    "platform": "Debian GNU/Linux 13 (trixie)",
+    "method": "Export WAV button, OfflineAudioContext, 44100 Hz stereo 16-bit"
   },
   "render": {
-    "wav": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.wav",
-    "duration_s": 64.54,
-    "lufs": -14.0,
-    "bytes": 11384104,
-    "sha256": "326826318610527ed883fa0aef0b018468f9d35c197d39f51c442e8ca46a69ae"
+    "wav": "STUDIO/dilla/dilla.wav",
+    "bytes": 24134344,
+    "sha256": "d78e85f715ca1c693c0a3030ab2c5c16dc699c37aeaf4e2ab58b676865dea967",
+    "duration_s": 136.82,
+    "sample_rate": 44100,
+    "channels": 2,
+    "bit_depth": 16,
+    "trailing_silence_trimmed_s": 4.56
   },
-  "files": {
-    "quality": {
-      "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.quality.json",
-      "bytes": 451,
-      "sha256": "acc9374d08fd66fed770b0e4831e63d53fab8d710560bbdf253ed81f01e38832"
+  "session": {
+    "engine": "dilla.html (TRYM3000 browser renderer)",
+    "engine_version": "dilla 4.7.0 browser / Tone.js 14.8.49",
+    "renderer": "dilla.html",
+    "renderer_sha256": "5b80fc3bc2626479e9f48c75bd42073cf16b0c78745bd86215ed5af706816784",
+    "created_at": "2026-12-23T21:26:00Z",
+    "preset": "The Late Bus",
+    "seed": 20261223,
+    "song": true,
+    "steps": 16,
+    "bars": 48,
+    "bpm": 85,
+    "swing": 34,
+    "pocket": 72,
+    "pat": {
+      "d": "archive-broken",
+      "b": "brokenbass",
+      "k": "neosoul",
+      "p": "souldrone",
+      "keysVoice": "rhodes_mark1",
+      "padsVoice": "archive_dark_pad",
+      "drumMachine": "mpc60"
     },
-    "session": {
-      "path": "/Users/mac/Documents/GitHub/pub6/STUDIO/dilla/dilla.session.json",
-      "bytes": 7618,
-      "sha256": "7f7cba1fc31b36cf0f058961058fd85b354d8f557def18739f551585674ded8b"
+    "aud_overrides": {
+      "melodyProfile": "dilla",
+      "fugue": 30,
+      "pocket": 72,
+      "tape": 58,
+      "wobble": 28,
+      "drumSonitex": 52,
+      "drumVcs": 48,
+      "drive": 24,
+      "vinyl": 20,
+      "crackle": 10,
+      "reverb": 40,
+      "delay": 24,
+      "comp": 60,
+      "width": 70,
+      "rumble": 8
+    },
+    "mix": {
+      "drum": 72,
+      "bass": 46,
+      "keys": 88,
+      "pads": 76,
+      "master": 92
+    },
+    "note": "Remaining aud_ values are the preset defaults. Load the preset, set these values, then Export WAV to reproduce the performance."
+  },
+  "musical_basis": {
+    "j_dilla": {
+      "claim": "Loose, off-grid MPC timing; straight and swung feels juxtaposed; short chopped loops.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/J_Dilla",
+        "https://en.wikipedia.org/wiki/Donuts_(album)"
+      ],
+      "implemented": "swing 34, pocket 72, DILLA_GROOVES lane offsets, softQuantizeSeconds, ghost accents, seeded non-repeating variation"
+    },
+    "bach": {
+      "claim": "Fugue subject introduced in imitation and recurring; answer, countersubject, episodes.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Fugue",
+        "https://en.wikipedia.org/wiki/Counterpoint"
+      ],
+      "implemented": "fugue lane at 30: subject, answer at the fifth, inverted countersubject, pedal, per-lane timing, Werckmeister I tuning"
+    },
+    "ahmad_jamal": {
+      "claim": "Space, restrained dynamics, extended vamps and orchestral trio textures.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ahmad_Jamal"
+      ],
+      "implemented": "arranged sections Intro/Build/First drop/Breakdown/Rebuild/Second drop/Outro; breakdown removes drums and bass"
+    },
+    "ethio_jazz": {
+      "claim": "Pentatonic qenet modes (tezeta, bati, ambassel, anchihoy) fused with jazz.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ethio-jazz",
+        "https://en.wikipedia.org/wiki/Music_of_Ethiopia"
+      ],
+      "implemented": "not implemented in this take; recorded as a follow-up, not claimed"
     }
+  },
+  "analog_stages": {
+    "tape": {
+      "control": "tape 58",
+      "path": "tapeSat soft-knee stage"
+    },
+    "transport_wow_flutter": {
+      "control": "wobble 28",
+      "path": "driftLFO modulates sample transport speed"
+    },
+    "console": {
+      "control": "drumVcs 48",
+      "path": "recordingStages/masterWear band-limit, phase rotation, asymmetric saturation, program-dependent dynamics"
+    },
+    "sampler_wear": {
+      "control": "drumSonitex 52",
+      "path": "Sonitex record and sampler wear"
+    },
+    "vinyl": {
+      "control": "vinyl 20, crackle 10",
+      "path": "vinylNoise and crackleNoise"
+    },
+    "drive": {
+      "control": "drive 24",
+      "path": "drum saturation"
+    },
+    "voice_drift": {
+      "path": "per-stroke tune/decay drift, velocity-shaped click and crack"
+    },
+    "tuning": {
+      "path": "Werckmeister I (III) well temperament for the fugue lane"
+    },
+    "inventory_owner": "STUDIO/postpro/analog_capabilities.rb (inventory of directions, not proof of each)"
+  },
+  "metrics": {
+    "engine": "dilla.html (TRYM3000 browser renderer)",
+    "duration_s": 136.82,
+    "sample_rate": 44100,
+    "channels": 2,
+    "bit_depth": 16,
+    "peak_dbfs": -4.11,
+    "rms_dbfs": -18.09,
+    "crest_db": 14.0,
+    "lufs_estimate": -16.4,
+    "lufs_basis": "page renderMetrics gated K-weighted estimate over the untrimmed 141.38 s render; not a calibrated compliance meter",
+    "stereo_correlation": 0.597,
+    "mono_fold_db": -0.98,
+    "clipped_samples": 0,
+    "invalid_samples": 0,
+    "peak_basis": "all stereo samples before PCM quantization; not true peak",
+    "trailing_silence_trimmed_s": 4.56,
+    "trim_basis": "trailing samples below -80 dBFS removed, leaving 0.5 s; no audible sample altered",
+    "band_energy_share": {
+      "low_20_120": 0.501,
+      "low_mid_120_400": 0.335,
+      "mid_400_1500": 0.139,
+      "high_mid_1500_5000": 0.021,
+      "high_5000_16000": 0.004
+    },
+    "band_basis": "page approxMonoBandShares over the untrimmed render"
+  },
+  "prior_take": {
+    "note": "The previous committed Ruby render is preserved as dilla_reference.wav with its audited sidecars. It remains reproducible with: ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 --out STUDIO/dilla/dilla_reference.wav --overwrite",
+    "sha256": "326826318610527ed883fa0aef0b018468f9d35c197d39f51c442e8ca46a69ae",
+    "bytes": 11384104
   }
 }

@@ -34,6 +34,45 @@ Current source review: `d9b741e7` on `main`, 2026-12-18. Offline on hosted Linux
 6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. The pipeline READMEs ([dilla](dilla/README.md), [postpro](postpro/README.md), [repligen](repligen/README.md), [selfie](selfie/README.md)) are the owners of their own guidance.
 7. [x] Restored `dilla/test/trym_defaults_test.rb` from `7343c537^` with the stale swing/pocket assertions rewritten against the current retune: the hard-coded lane map became the `DILLA_LANE_SWING.default` entry plus the `dilla_classic` override table, and `noteTime` now routes swing through `DILLA_LANE_Q` soft quantization before the `Math.max(0, …)` clamp. The offline-export test pins the sample-path clamp `Math.max(0,time+swingOffsetSeconds(…))`. Receipt: 65 runs, 853 assertions, 0 failures, 0 errors, 0 skips on user-space Ruby 3.4.13, with the whole dilla lane green (`test_soundfont_test.rb` 9 runs after fluidsynth 2.4.4 and a GeneralUser-GS.sf2 cache bank were provisioned in the sandbox; SHA-256 `9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe`). Listening and catalogue acceptance remain open.
 
+## Analog emulation standard — 2026-12-23
+
+Operator directive: all of STUDIO must emulate analog media as closely as the
+evidence allows. The rule is physical, not decorative. Model the process, name
+the stage, and prove each claim with a code path and a regression test. An
+inventory entry without both stays unverified.
+
+Owners: `postpro/analog_capabilities.rb` holds the 200-direction inventory for
+postpro, replicate and dilla and states plainly that the inventory is not proof.
+`dilla/README.md` owns the browser and Ruby audio chains. `postpro/README.md`
+owns the film model. `repligen` and `selfie` own their image paths. Do not
+duplicate an engine to satisfy this rule; extend the owner.
+
+Measured state: the Dilla browser chain implements tape saturation, transport
+wow and flutter, console band-limiting and phase rotation, sampler and record
+wear, vinyl warp, hiss and crackle, drum drive, per-stroke drift and
+Werckmeister tuning. Postpro models grain as a Poisson process, halation as a
+rear-base reflection and the tone scale as a characteristic curve. The
+inventory's own comment records many directions as unverified; treat them as
+open.
+
+- [ ] AE-01 — Audit each DILLA inventory direction against `dilla.html` and
+  `dilla.rb`; record implemented, partial or absent with the function name.
+  Promote a direction only when a test exercises its code path.
+- [ ] AE-02 — Add an Ethio-jazz study: qenet pentatonic cells (tezeta, bati,
+  ambassel, anchihoy) as a melody profile and harmony set in both engines.
+  Cite the mode, test pitch classes, and keep it an original study rather than
+  a transcription.
+- [ ] AE-03 — Test the Bach fugue layer against its stated terms: subject entry,
+  answer at the fifth, inverted countersubject, pedal, and the per-lane timing.
+  Assert the intervals and entry order in the event compiler.
+- [ ] AE-04 — Test the Ahmad Jamal space rule: the breakdown removes drums and
+  bass, the second drop returns them, and the arrangement keeps the vamp. Assert
+  lane membership per section.
+- [ ] AE-05 — Make the browser demo reproducible from its sidecar: load the
+  preset, apply `aud_overrides` and `mix`, render, and compare duration, peak,
+  RMS and stereo correlation within a stated tolerance. A byte match is not
+  required because browser DSP may differ.
+
 ## Chromatic Drift and STUDIO craft — 2026-12-21
 
 Operator-approved work. Reconcile against MN-231–300 and existing owners; do not duplicate engines or queues. New Dilla score and synthesis logic belongs in dilla.rb and dilla.html, using the existing mirror mechanism. Preserve existing presets. No paid calls or private-media processing without admission. Listening and visual judgments require actual output.

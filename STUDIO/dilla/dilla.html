@@ -1305,7 +1305,6 @@ let seq_={};
 ['b','keys','p'].forEach(t=>{seq_[t]=Array(64).fill(0).map(()=>({v:.92,t:0,p:100,r:1,g:1,cond:1,pitch:0}))});
 
 let liveGraph;
-let melodyCache=null;
 let kickN,kickSub,kickClk,kickBody,snareN,snareRng,clapN,hatN,openN,bassN,bassSub,keysN,padsN,tuneN;
 let drumG,bassG,keysG,padsG,masterG,limiter,outputGate,laneRoutes,vinylNoise,crackleNoise,driftLFO,analyser;
 let fxRev,fxDly,fxDlyFlt,fxFlt,tapeSat,compPar,widener,revSend,dlySend,hatFlt,openFlt;
@@ -2688,16 +2687,13 @@ synths[voice].triggerAttackRelease(...args);
 // Melody lane: motif cells over the keys grid, same grammar as Ruby Dilla::Melody.
 if(!club){
 const profile=MELODY_PROFILES[aud.melodyProfile??'dilla'];
-const key=pat.k+"|"+(aud.melodyProfile??'dilla')+"|"+st_.stepCount;
-if(!melodyCache||melodyCache.key!==key){
 const keysMidi=(KEYS_PATS[pat.k]||[]).filter(n=>n);
-const bars=Math.ceil((st_.stepCount||16)/16);
-let s=sessionSeed>>>0;
+const bars=Math.ceil((take?.steps??st_.stepCount??16)/16);
+let s=(take?.seed??sessionSeed)>>>0;
 const rng=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-melodyCache={key,events:melodyGenerate(profile,keysMidi,bars,sixteenth,rng,0)};
-}
+const melodyEvents=melodyGenerate(profile,keysMidi,bars,sixteenth,rng,0);
 const stepStart=baseTime,stepEnd=baseTime+sixteenth;
-for(const ev of melodyCache.events||[]){
+for(const ev of melodyEvents){
 if(ev.start>=stepStart&&ev.start<stepEnd){
 synths.keys.triggerAttackRelease([transpose("keys",ev.midi)],ev.dur,ev.start,ev.vel);
 }
@@ -3250,9 +3246,9 @@ const blob=new Blob([wav],{type:'audio/wav'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');
 a.href=url;
-a.download="trym.wav";
+a.download="dilla.wav";
 a.click();
-URL.revokeObjectURL(url);
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 $id('progress-wrap').style.display='none';
 log("WAV exported","k");
 }catch(err){
@@ -3471,7 +3467,7 @@ for(const [id,key] of [["lab-freeze","labFreeze"],["lab-spatial","labSpatial"],[
 for(const [id,key] of [["lab-space","labSpace"],["lab-morph","labMorph"],["lab-chaos","labChaos"],["lab-grain","labGrain"],["lab-notch","labNotch"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
 for(const [id,key] of [["drum-sonitex","drumSonitex"],["drum-vcs","drumVcs"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
 for(const [id,key] of [["note-routing","noteRouting"],["pitch-rhythm","pitchRhythm"],["lfo-morph","lfoMorph"],["lfo-depth","lfoDepth"],["lfo-rate","lfoRate"]])$id(id).addEventListener("input",e=>{aud_[key]=Number(e.target.value);if($id(id+"-o"))$id(id+"-o").textContent=aud_[key];applyFX();saveSession();});
-$id("melody-profile").addEventListener("input",e=>{aud_.melodyProfile=e.target.value;melodyCache=null;saveSession();});
+$id("melody-profile").addEventListener("input",e=>{aud_.melodyProfile=e.target.value;saveSession();});
 $id("ambience").addEventListener("change",e=>{pushHistory();aud_.ambience=Number(e.target.value);applyFX();saveSession();});
 $id("ambience-level").addEventListener("input",e=>{aud_.ambienceLevel=Number(e.target.value);$id("ambience-level-o").textContent=aud_.ambienceLevel;applyFX();saveSession();});
 const change=fn=>{pushHistory();fn();refreshSampler();saveSession();};

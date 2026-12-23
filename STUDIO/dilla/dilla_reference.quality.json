@@ -1,0 +1,21 @@
+{
+  "engine": "dilla 4.7.0",
+  "duration_s": 64.54,
+  "peak_dbfs": -4.58,
+  "rms_dbfs": -15.18,
+  "crest_db": 10.61,
+  "clipped_samples": 0,
+  "peak_basis": "all stereo samples before PCM quantization; not true peak",
+  "lufs_estimate": -14.0,
+  "stem_energy_share": {
+    "drums": 0.327,
+    "sub": 0.029,
+    "bass": 0.274,
+    "chords": 0.286,
+    "melody": 0.057,
+    "foley": 0.0,
+    "sample": 0.027
+  },
+  "sonitex": "subtle",
+  "swing": 54.0
+}
