@@ -359,7 +359,7 @@ module DillaV2
         phase += 2.0 * Math::PI * frequency / SR
         raw = (Math.sin(phase) * 0.7) + (DillaV2.saw(phase) * 0.3)
         filtered += 0.08 * (raw - filtered)
-        @music.add(index + i, Math.tanh(filtered * 1.3), 0.0, velocity * 0.35)
+        @music.add(index + i, Math.tanh(filtered * 1.3) * envelope, 0.0, velocity * 0.35)
       end
     end
 
