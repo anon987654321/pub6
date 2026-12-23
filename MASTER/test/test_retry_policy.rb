@@ -92,4 +92,12 @@ class TestReceiptSummary < Minitest::Test
                                   output: "4 runs, 4 assertions, 0 failures, 0 errors, 1 skips")
     assert receipt.skipped?
   end
+  # Master::Kernel shadows ::Kernel in this namespace; the default sleeper must
+  # reach Ruby's own sleep or every bounded retry dies at the first wait.
+  def test_the_default_sleeper_reaches_ruby_kernel
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    Master::RetryPolicy.wait(0.01)
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :>=, 0.005
+  end
 end
+

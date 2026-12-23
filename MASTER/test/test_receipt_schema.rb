@@ -182,4 +182,31 @@ class TestReceiptSchema < Minitest::Test
     assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(nil) }
     assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("phase_history" => [{ "from" => nil, "to" => "baseline", "at" => "now" }])) }
   end
+  # Each mission kind declares its own phase vocabulary. Repair keeps the long
+  # list; a research checkpoint cannot claim a repair phase it never enters.
+  def test_every_mission_kind_declares_its_own_phases
+    mission = Master::ReceiptSchema::DATA.fetch("mission")
+    types = mission.fetch("phases_by_type")
+    assert_equal mission.fetch("phases"), types.fetch("repair")
+    types.each do |kind, phases|
+      assert_equal phases.uniq, phases, kind
+      assert_includes phases, "started"
+      assert_includes phases, "interrupted"
+      assert_includes phases, "finished"
+      assert_operator Master::ReceiptSchema.mission_phases(kind).size, :>, 3
+    end
+  end
+
+  def test_a_checkpoint_must_use_its_own_kind_phase
+    research = { "root" => "/r", "head" => "a" * 40, "args" => %w[github ruby], "phase" => "retrieved",
+                 "updated" => Time.now.utc.iso8601, "mission_type" => "research" }
+    assert_equal research, Master::ReceiptSchema.mission!(research)
+
+    wrong = research.merge("phase" => "rescan")
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(wrong) }
+
+    unknown = research.merge("mission_type" => "gossip")
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(unknown) }
+  end
 end
+

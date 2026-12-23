@@ -16,6 +16,7 @@ module Master
   class RepairJournal
     Error = Class.new(StandardError)
     MAX_PROVIDER_RETRIES = 3
+    OTHER_KINDS = %w[research council].freeze
     PAUSE_CAUSES = %w[provider_unavailable task_blocked safety_stop].freeze
     TRANSIENT_PAUSE_CAUSES = %w[provider_unavailable].freeze
     attr_reader :dir, :state, :lease
@@ -347,17 +348,19 @@ module Master
                                       max_attempts: MAX_PROVIDER_RETRIES,
                                       base: retry_base, cap: retry_cap, kind: :transient)
         unless decision.retry?
-          Log.out("fix", "provider interruption #{decision.reason}; mission remains interrupted")
+          Log.out(channel, "provider interruption #{decision.reason}; mission remains interrupted")
           return result
         end
 
         retries += 1
         interrupted = @state["interrupted_phase"] || "unknown"
-        Log.out("fix", "provider interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES} in #{format('%.1fs', decision.delay_s)}")
+        Log.out(channel, "interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES} in #{format('%.1fs', decision.delay_s)}")
         RetryPolicy.wait(decision.delay_s, sleeper: retry_sleeper)
         checkpoint("resuming", status: nil, reason: nil)
       end
     end
+
+    def channel = mission_type == "repair" ? "fix" : mission_type
 
     def retry_base = Float(ENV.fetch("MASTER_FIX_RETRY_BASE_S", RetryPolicy::DEFAULT_BASE_S.to_s))
     def retry_cap = Float(ENV.fetch("MASTER_FIX_RETRY_CAP_S", RetryPolicy::DEFAULT_CAP_S.to_s))
@@ -515,10 +518,12 @@ module Master
       Log.out("repair", "preserved stale mission #{superseded}; new mission #{id} at #{fresh_head[0, 7]}") if superseded
     end
 
+    # Repair resumes only on the same committed HEAD, because its write
+    # preconditions belong to those bytes. A mission whose subject is an
+    # argument (a query, a review) resumes on that subject instead.
     def resume(args, free_only: false)
-      unless @state.fetch("root") == @root && @state.fetch("head") == head &&
-             (args.empty? || args == @state.fetch("args"))
-        raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
+      unless @state.fetch("root") == @root && resumable?(args)
+        raise Error, "interrupted #{mission_type} belongs to another #{resume_subject}; inspect #{@dir}/mission.json"
       end
       # Holding the lease proves the old writer no longer owns it, not that
       # its unfinished phase succeeded. Preserve the missing transition before
@@ -532,6 +537,15 @@ module Master
       checkpoint("resuming", status: nil, reason: nil, deferrals: revisited, **policy)
       Log.out(mission_type, "resuming from #{abandoned} after #{action}")
     end
+
+    def resumable?(args)
+      same_subject = args.empty? || args == @state.fetch("args")
+      return same_subject unless mission_type == "repair"
+
+      same_subject && @state.fetch("head") == head
+    end
+
+    def resume_subject = mission_type == "repair" ? "HEAD or scope" : "subject"
 
     def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)
       checkpoint("interrupted", interrupted_phase: @state.fetch("phase"),

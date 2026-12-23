@@ -288,4 +288,21 @@ class TestResearch < Minitest::Test
       assert_includes result.reason, "needs an http source"
     end
   end
+  # The owner records exactly the evidence class it can support, and the
+  # self-critique says what would overturn the reading. Neither is adoption.
+  def test_evidence_is_bound_to_its_declared_class_and_names_a_falsifier
+    search(%w[github ruby], JSON.generate(incomplete_results: false, items: []))
+    evidence = JSON.parse(@io.string)
+    declared = evidence.fetch("evidence_class")
+    assert_equal Master::Research::EVIDENCE_CLASS, declared
+    Master::Council::EVIDENCE_CLASSES.fetch(declared).fetch("requires").each do |key|
+      assert evidence.key?(key), "missing #{key}"
+    end
+    assert_equal true, evidence.fetch("negative_result")
+    critique = evidence.fetch("self_critique")
+    assert_includes critique.fetch("falsifier"), "github"
+    assert_match(/\Anone;/, critique.fetch("adoption"))
+    assert_nil critique.fetch("generalizable_lesson")
+  end
 end
+

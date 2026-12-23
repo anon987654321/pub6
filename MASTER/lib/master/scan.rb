@@ -415,6 +415,12 @@ module Master
     # architecture. Counts are leads, not verdicts: each candidate still needs
     # behavior proof and growth rejection before it lands.
     def self.architecture_survey(measure)
+      architecture_counterfactual(measure).transform_values { |found| found.fetch(:count) }
+    end
+
+    # The same six strategies, each with the items it would remove, so the
+    # next repair can act on a candidate rather than only a count.
+    def self.architecture_counterfactual(measure)
       arch = measure.fetch(:architecture)
       inventory = measure.fetch(:identities).to_h
       files = inventory.keys
@@ -422,20 +428,27 @@ module Master
       required_by = local_deps.each_with_object(Hash.new { |h, k| h[k] = [] }) do |(from, to), h|
         h[to] << from
       end
-      leaf_files = files.select { |p| required_by[p].empty? }
       identical = arch.fetch(:identical_content)
-      duplicate_excess = identical.sum { |group| group.size - 1 }
       duplicate_paths = identical.flat_map { |group| group.drop(1) }
       leaf_files = files.reject { |p| duplicate_paths.include?(p) }.select { |p| required_by[p].empty? }
-      deletion = duplicate_excess + leaf_files.size
-      absorption = arch.fetch(:single_child_directories).size
-      derivation = Array(arch[:local_dependencies]).count { |_, target| inventory.key?(target) }
-      inversion = Array(arch[:method_clones]).sum { |group| group.size }
-      reuse = identical.size + Array(arch[:method_clones]).size
-      correction = Array(measure[:findings]).size
-      { deletion: deletion, absorption: absorption, derivation: derivation,
-        inversion: inversion, reuse: reuse, correction: correction }
+      clones = Array(arch[:method_clones])
+      clone_entries = clones.flat_map { |group| clone_names(group) }
+      { deletion: candidates(duplicate_paths + leaf_files),
+        absorption: candidates(arch.fetch(:single_child_directories)),
+        derivation: candidates(local_deps.select { |_, target| inventory.key?(target) }.map { |from, to| "#{from} -> #{to}" }),
+        inversion: candidates(clone_entries),
+        reuse: candidates(identical.map { |group| group.join(" = ") } + clones.map { |group| clone_names(group).join(" = ") }),
+        correction: candidates(Array(measure[:findings])) }
     end
+
+    MAX_CANDIDATES = 12
+
+    def self.candidates(items)
+      names = Array(items).map(&:to_s).uniq.sort
+      { count: names.size, items: names.first(MAX_CANDIDATES) }
+    end
+
+    def self.clone_names(group) = group.map { |path, line, name| "#{path}:#{line} #{name}" }
 
     private
 

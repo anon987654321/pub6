@@ -93,6 +93,39 @@ class TestScanBinaries < Minitest::Test
     end
   end
 
+  # A count alone cannot be acted on. The survey names the items each strategy
+  # would remove, and those names are leads the next repair can inspect.
+  def test_architecture_counterfactual_names_the_items_each_strategy_would_remove
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "a.rb"), "x = 1\n")
+      File.write(File.join(root, "a_copy.rb"), "x = 1\n")
+      File.write(File.join(root, "orphan.rb"), "y = 2\n")
+      FileUtils.mkdir_p(File.join(root, "nested"))
+      File.write(File.join(root, "nested", "only.rb"), "z = 3\n")
+      File.write(File.join(root, "lib.rb"), "require_relative 'orphan'\n")
+
+      measure = Master::Scan.new(%w[a.rb a_copy.rb orphan.rb lib.rb nested/only.rb], root: root).run.measure
+      found = Master::Scan.architecture_counterfactual(measure)
+
+      assert_equal Master::Scan.architecture_survey(measure), found.transform_values { |entry| entry.fetch(:count) }
+      deletion = found.fetch(:deletion).fetch(:items)
+      assert_includes deletion, "a_copy.rb"
+      assert_includes deletion, "lib.rb"
+      refute_includes deletion, "orphan.rb"
+      assert_equal ["nested"], found.fetch(:absorption).fetch(:items)
+      assert_equal ["lib.rb -> orphan.rb"], found.fetch(:derivation).fetch(:items)
+      assert_equal "x = 1\n", File.read(File.join(root, "a.rb"))
+      found.each_value { |entry| assert_equal entry.fetch(:count), entry.fetch(:items).size }
+    end
+  end
+
+  def test_counterfactual_items_are_bounded_and_sorted
+    entry = Master::Scan.candidates((1..20).map { |index| "f#{index}.rb" })
+    assert_equal 20, entry.fetch(:count)
+    assert_equal Master::Scan::MAX_CANDIDATES, entry.fetch(:items).size
+    assert_equal entry.fetch(:items).sort, entry.fetch(:items)
+  end
+
   def test_architecture_survey_on_an_empty_tree_has_no_false_positives
     Dir.mktmpdir do |root|
       measure = Master::Scan.new([], root: root).run.measure

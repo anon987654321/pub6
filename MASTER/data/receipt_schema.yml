@@ -23,6 +23,13 @@ mission:
   required: [root, head, args, phase, updated]
   optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class, phase_history, pending_chunk, identities, pass_limit, passes_started, result_receipt, constitution_digest, remaining_groups, prior_missions, superseded_mission, free_only, mission_type, provider_admission, deferrals]
   phases: [started, resuming, model preflight, repair setup, scope, admitted, baseline, repair, cosmetic review, rescan, verification, perceptual review, council review, integration review, retrieved, interrupted, finished]
+  # Each mission kind enters only the phases it can reach, so a checkpoint
+  # cannot claim work its kind never does. The chain each kind owes lives in
+  # MissionChain::CHAINS; this table only bounds the vocabulary.
+  phases_by_type:
+    repair: [started, resuming, model preflight, repair setup, scope, admitted, baseline, repair, cosmetic review, rescan, verification, perceptual review, council review, integration review, retrieved, interrupted, finished]
+    research: [started, resuming, admitted, retrieved, interrupted, finished]
+    council: [started, resuming, seats, tally, interrupted, finished]
 
 # A transition records an entered checkpoint, not successful work in that phase.
 phase_transition:

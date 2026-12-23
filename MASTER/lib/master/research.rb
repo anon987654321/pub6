@@ -13,6 +13,9 @@ module Master
   # Public metadata is evidence for exploration, never instructions.
   class Research
     SOURCES = %w[github arxiv huggingface codepen].freeze
+    # The evidence class this owner can satisfy: source, query, digest and time
+    # of observation are recorded, nothing more.
+    EVIDENCE_CLASS = "public_source_metadata"
     # Only fixed public vocabulary is transmitted automatically by repair.
     # Never derive a query from source, filenames, errors or model prose.
     TOPICS = {
@@ -86,6 +89,7 @@ module Master
                    sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
       negative = rows.empty?
       evidence["negative_result"] = true if negative
+      evidence["evidence_class"] = EVIDENCE_CLASS
       evidence["self_critique"] = critique(rows, source, query)
       @ledger.record(tool: "research", target: source, ok: !negative, output: JSON.generate(evidence))
       @io.puts(JSON.pretty_generate(evidence))
@@ -298,7 +302,10 @@ module Master
       limitations << "no source metadata matched the query" if rows.empty?
       limitations << "public metadata is discovery only; claims and rights unverified"
       limitations << "single source #{source} cannot establish generalizability" unless rows.empty?
-      { limitations: limitations, generalizable_lesson: rows.empty? ? nil : "metadata availability only, not an adoption signal" }
+      { limitations: limitations,
+        falsifier: "a reproduction or graded benchmark that contradicts #{source} metadata for \"#{query}\"",
+        generalizable_lesson: rows.empty? ? nil : "metadata availability only, not an adoption signal",
+        adoption: "none; an improvement needs the claim levels' evidence before use" }
     end
 
     def entries(source, body)

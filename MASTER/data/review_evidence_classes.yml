@@ -30,6 +30,9 @@ classes:
   sandbox_probe:
     description: Runtime sandbox report and observed deviations.
     requires: [receipt]
+  public_source_metadata:
+    description: Public source metadata observed by an explicit query; discovery only, never proof of a claim.
+    requires: [source, query, sha256, retrieved_at]
   none:
     description: No runtime evidence class established.
     requires: []

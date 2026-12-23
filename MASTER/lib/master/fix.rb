@@ -1387,19 +1387,23 @@ module Master
     def counterfactual_repair(chunk, outcome, evidence)
       current = scan(chunk)
       arch = current.measure.fetch(:architecture)
-      survey = Scan.architecture_survey(current.measure)
+      survey = Scan.architecture_counterfactual(current.measure)
+      counts = survey.transform_values { |found| found.fetch(:count) }
       growth = architecture_growth?(arch)
       @ledger.record(tool: "counterfactual", target: chunk.join(" "), ok: true,
-                     output: JSON.generate(strategy: survey, architecture_growth: growth,
-                                           before: @architecture_baseline,
-                                           after: arch))
-      @log.out("fix", "counterfactual survey #{chunk.size} files: #{survey.map { |k, v| "#{k}=#{v}" }.join(' ')}")
+                     output: JSON.generate(strategy: counts, candidates: survey.transform_values { |found| found.fetch(:items) },
+                                           architecture_growth: growth, before: @architecture_baseline, after: arch))
+      @log.out("fix", "counterfactual survey #{chunk.size} files: #{counts.map { |k, v| "#{k}=#{v}" }.join(' ')}")
       return outcome unless growth
 
-      simplest = survey.min_by { |_, count| count }
-      reason = "unjustified growth: #{simplest[0]} (#{simplest[1]}) would reduce what this repair grew; record the simpler candidate first"
+      simplest, found = survey.min_by { |_, found| found.fetch(:count) }
+      named = found.fetch(:items)
+      list = named.first(3).join(", ")
+      list += ", +#{named.size - 3} more" if named.size > 3
+      reason = "unjustified growth: #{simplest} (#{found.fetch(:count)}: #{list}) would reduce what this repair grew; " \
+               "record the simpler candidate first"
       @ledger.record(tool: "unjustified_growth", target: chunk.join(" "), ok: false,
-                     output: JSON.generate(strategy: simplest[0], count: simplest[1],
+                     output: JSON.generate(strategy: simplest, count: found.fetch(:count), candidates: named,
                                            architecture_growth: true))
       @log.out("fix", reason)
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
