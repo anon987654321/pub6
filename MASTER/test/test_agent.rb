@@ -691,6 +691,33 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_an_interrupted_batch_records_the_calls_it_never_reached
+    File.write(File.join(@dir, "a.rb"), "x = 1\n")
+    File.write(File.join(@dir, "b.rb"), "y = 2\n")
+    lead = ScriptedProvider.new(act(call("read", { "path" => "a.rb" }), call("read", { "path" => "b.rb" })),
+                                say("status: INCONCLUSIVE"))
+    original = @tools.method(:call)
+    reads = 0
+    @tools.define_singleton_method(:call) do |name, args|
+      reads += 1
+      raise Interrupt if reads == 2
+
+      original.call(name, args)
+    end
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log)
+
+    assert_raises(Interrupt) { session.run("review", scope: @dir) }
+
+    batch = @ledger.receipts.find { |receipt| receipt.tool == "agent_batch" }
+    refute_nil batch
+    refute batch.ok
+    evidence = JSON.parse(batch.output)
+    assert_equal %w[read read], evidence.fetch("proposed")
+    assert_equal %w[read], evidence.fetch("completed")
+    assert_equal "INCONCLUSIVE", evidence.fetch("status")
+    assert_match(/Interrupt/, evidence.fetch("reason"))
+  end
+
   def test_parallel_council_deadline_cuts_a_hung_seat_and_names_it
     previous = ENV["MASTER_COUNCIL_PARALLEL"]
     previous_deadline = ENV["MASTER_COUNCIL_DEADLINE"]

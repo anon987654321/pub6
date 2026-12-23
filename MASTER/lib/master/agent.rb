@@ -556,6 +556,19 @@ module Master
       end
 
       repeated_observation(calls, @ledger.since(first).receipts, observations)
+    rescue Interrupt, StandardError => error
+      record_incomplete_batch(calls, first, error)
+      raise
+    end
+
+    # A batch cut short leaves the calls it finished and one record naming the
+    # rest, so a resumed run knows what the interruption swallowed.
+    def record_incomplete_batch(calls, first, error)
+      @ledger.record(tool: "agent_batch", target: "#{calls.size} proposed", ok: false,
+                     output: JSON.generate(status: "INCONCLUSIVE",
+                                           proposed: calls.map { |call| call[:name] },
+                                           completed: Array(first && @ledger.since(first).receipts).map(&:tool),
+                                           reason: "#{error.class}: #{error.message}"))
     end
 
     # One bounded worker per observation call. The ledger serializes receipt
