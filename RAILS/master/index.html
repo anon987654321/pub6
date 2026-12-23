@@ -120,6 +120,7 @@
 </footer>
 <script src="particles.js"></script>
 <script src="speech.js"></script>
+<script src="voice_dsp.js"></script>
 <script type="module" src="dot_navigation.js"></script>
 <script>
 "use strict";
@@ -345,6 +346,8 @@ function stopMic() {
   micStream?.getTracks().forEach(track => track.stop());
   micStream = null;
   analyser = null;
+  room?.stop();
+  room = null;
   if (audio) audio.close().catch(error => note("Audio close failed: " + error.message));
   audio = null;
   level = 0;
@@ -391,6 +394,9 @@ async function openMic() {
     // Without a gesture the browser may hold this back; listening goes on.
     audio.resume().catch(() => {});
     if (generation !== microphoneGeneration || document.hidden || !audio) return;
+    // The conversation is live, so the declared room breathes under it.
+    room = roomTone(window, voicePayload?.room);
+    room.start();
     analyser = audio.createAnalyser();
     analyser.fftSize = 256;
     audio.createMediaStreamSource(micStream).connect(analyser);
@@ -556,12 +562,25 @@ function resumeListening() {
 }
 const language = document.getElementById("speech-language");
 language.value = preferences.language;
+// The declared voice payload: character utterance subsets and the room FM
+// spec, served by the same origin. Applied when it arrives; without it the
+// face keeps a dry voice and no room.
+let voicePayload = null, room = null;
+function applyVoiceCharacter() {
+  if (!voicePayload?.characters) return;
+  speech.setCharacter(voicePayload.characters[preferences.language === "nb-NO" ? "archivist_nb" : "archivist"]);
+}
+fetch("voice.json").then(response => response.ok ? response.json() : null).then(payload => {
+  voicePayload = payload || null;
+  applyVoiceCharacter();
+}).catch(() => {});
 language.addEventListener("change", () => {
   if (!["en-US", "nb-NO"].includes(language.value)) return;
   preferences.language = language.value;
   savePreferences();
   stopMic();
   tts.setAttribute("aria-pressed", String(speech.setLanguage(language.value)));
+  applyVoiceCharacter();
 });
 const panels = ["info", "settings"].map(id => ({
   control: document.getElementById(id), panel: document.getElementById(id + "-panel")

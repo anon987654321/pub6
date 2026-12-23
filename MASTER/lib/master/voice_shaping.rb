@@ -191,6 +191,19 @@ module Master
       Shaping::Line.new(line.text, rate, pitch)
     end
 
+    # The face's voice payload: the browser-buildable subset of every
+    # character preset plus the room spec. The terminal keeps its engine's
+    # units (rate %, pitch Hz, ffmpeg chains); the face keeps multipliers
+    # and oscillators. One declared character, two expressible lanes.
+    def self.browser_payload
+      data = YAML.safe_load_file(File.expand_path("../../data/voice_sound.yml", __dir__))
+      sound = data.fetch("boot_sound")
+      characters = sound.fetch("browser_voices", {}).transform_values do |preset|
+        preset.fetch("utterance").slice("rate", "pitch")
+      end
+      { "characters" => characters, "room" => sound.fetch("face_room") }
+    end
+
     # Default voice temperature presets loaded from data/voice_sound.yml.
     # Returns the preset hash for a temperature name, or "neutral" when absent.
     def self.voice_preset(temperature)

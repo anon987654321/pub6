@@ -10,6 +10,16 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   const Recognition = environment.SpeechRecognition || environment.webkitSpeechRecognition;
   // Replies are spoken unless the visitor turns speech off.
   let enabled = canSpeak(), recognition = null, generation = 0, handsFree = false, reply = 0, busy = false;
+  // The declared character's browser-buildable subset (speechSynthesis
+  // multipliers), served in /voice.json. Without it the voice stays dry.
+  let character = null;
+  function setCharacter(preset) {
+    if (!preset || typeof preset !== "object") { character = null; return false; }
+    const rate = Number(preset.rate), pitch = Number(preset.pitch);
+    if (!Number.isFinite(rate) || !Number.isFinite(pitch)) { character = null; return false; }
+    character = { rate, pitch };
+    return true;
+  }
   const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
     const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
@@ -70,6 +80,10 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       const utterance = new environment.SpeechSynthesisUtterance(part);
       utterance.voice = selected;
       utterance.lang = selected.lang;
+      if (character) {
+        utterance.rate = character.rate;
+        utterance.pitch = character.pitch;
+      }
       utterance.onerror = event => {
         if (turn !== reply || finished) return;
         note("Speech stopped: " + event.error);
@@ -172,5 +186,5 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   }
   function setHandsFree(value) { handsFree = value; }
   function speaking() { return enabled && !!synthesis?.speaking; }
-  return { toggle, speak, speaking, busy: () => busy, listen, stopRecognition, stop, setLanguage, setHandsFree, enabled: () => enabled };
+  return { toggle, speak, speaking, busy: () => busy, listen, stopRecognition, stop, setLanguage, setHandsFree, setCharacter, enabled: () => enabled };
 }
