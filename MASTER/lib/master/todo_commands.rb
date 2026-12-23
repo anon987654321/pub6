@@ -46,6 +46,7 @@ module Master
       files = Dir.glob(File.join(@root, "{TODO.md,*/TODO.md}")).sort
       totals = Hash.new { |hash, key| hash[key] = { open: 0, done: 0 } }
       files.each { |path| count_ledger(path, totals) }
+      files.each { |path| Log.out("todo", ledger_line(path), io: @io) }
       totals.sort.each { |gate, counts| Log.out("todo", "#{gate}: #{counts.fetch(:open)} open, #{counts.fetch(:done)} done", io: @io) }
       open = totals.values.sum { |counts| counts.fetch(:open) }
       reason = "#{open} open across #{files.size} TODO files; #{totals.fetch('none', { open: 0 }).fetch(:open)} ready on this host"
@@ -57,7 +58,8 @@ module Master
     # repeat is named with the ledger that owns it, so a supersede pass can
     # point at it instead of leaving two open copies of one task.
     def todo_duplicates
-      root = Todo.new(todo_path: File.join(@root, "TODO.md"), gates_path: gates_path)
+      root_todo = File.join(@root, "TODO.md")
+      root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
       index = {}
       tree_ledgers.each do |label, ledger|
         ledger.rows.each { |row| (index[Todo.normalized_title(row.title)] ||= []) << [label, row] }
@@ -77,14 +79,29 @@ module Master
     def tree_ledgers
       Dir.glob(File.join(@root, "*/TODO.md")).sort.to_h do |path|
         label = path.delete_prefix(File.join(@root, "/")).delete_suffix("/TODO.md")
-        [label, Todo.new(todo_path: path, gates_path: gates_path)]
+        [label, Todo.new(todo_path: path, gates_path: gates_path(path))]
       end
     end
 
-    def gates_path = File.join(@root, "MASTER", "data", "todo_gates.yml")
+    # Gates belong beside the ledger they describe; a tree that has not
+    # written its own map falls back to the MASTER vocabulary.
+    def gates_path(path = nil)
+      local = path && File.join(File.dirname(path), "data", "todo_gates.yml")
+      return local if local && File.exist?(local)
+
+      File.join(@root, "MASTER", "data", "todo_gates.yml")
+    end
+
+    # A ledger whose rows resolve to nothing is not triaged yet; say so here
+    # rather than folding the gap into the repository total.
+    def ledger_line(path)
+      ledger = Todo.new(todo_path: path, gates_path: gates_path(path))
+      ungated = ledger.open_rows.count { |row| row.gate.nil? }
+      "#{path.delete_prefix(File.join(@root, '/'))}: #{ledger.open_rows.size} open, #{ungated} ungated"
+    end
 
     def count_ledger(path, totals)
-      ledger = Todo.new(todo_path: path, gates_path: File.join(@root, "MASTER", "data", "todo_gates.yml"))
+      ledger = Todo.new(todo_path: path, gates_path: gates_path(path))
       ledger.rows.each do |row|
         counts = totals[row.gate || "ungated"]
         row.open? ? counts[:open] += 1 : counts[:done] += 1

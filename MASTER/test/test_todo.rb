@@ -70,6 +70,29 @@ class TestTodo < Minitest::Test
     assert_equal({ open: 1, done: 1 }, ledger.summary.fetch("none"))
   end
 
+  def test_a_ledger_falls_back_to_its_default_gate
+    ledger = self.ledger(todo: "- [ ] Nobody named me.\n", gates: "vocabulary:\n  operator: decide\ndefault: operator\n")
+
+    assert_equal "operator", ledger.open_rows.first.gate
+    assert_empty ledger.audit
+  end
+
+  def test_the_command_reads_the_gates_beside_the_ledger
+    FileUtils.mkdir_p(File.join(@dir, "data"))
+    File.write(File.join(@dir, "data", "todo_gates.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Keep the detectors green.\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 0, status
+    assert_includes io.string, "TODO.md: 3 open, 0 ungated"
+  end
+
   def test_audit_passes_when_every_open_row_resolves
     assert_empty ledger.audit
   end

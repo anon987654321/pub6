@@ -1,0 +1,20 @@
+# Gates for the root TODO.md.
+#
+# The root ledger is a historical record: its per-tree sections repeat what
+# the owner ledgers carry, and its council sections hold review propositions
+# nobody has scheduled. Nothing here is actionable on a development host
+# until an operator either promotes a row into an owner ledger or decides it.
+# `master todo --duplicates` names the repeats.
+vocabulary:
+  none: actionable in this checkout on any development host
+  product: owned by a tree backlog or product owner, not this file
+  operator: needs an operator decision or authorisation
+
+sections:
+  "MASTER": product
+  "RAILS": product
+  "OPENBSD": product
+  "STUDIO": product
+  "BIZ": product
+
+default: operator

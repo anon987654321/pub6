@@ -33,6 +33,7 @@ module Master
       @vocabulary = config.fetch("vocabulary", {})
       @sections = config.fetch("sections", {})
       @overrides = config.fetch("overrides", {})
+      @default = config.fetch("default", nil)
       @rows = parse
       @rows.each { |row| resolve(row) }
     end
@@ -136,6 +137,9 @@ module Master
       elsif (gate = @sections[row.section])
         row.gate = gate
         row.origin = "section"
+      elsif @default
+        row.gate = @default
+        row.origin = "default"
       end
     end
   end
