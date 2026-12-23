@@ -175,7 +175,7 @@ module Master
       "ext-grep" => ["ROOT REGEX [PATH ...]", "grep tracked files in an authorised external git root, read-only and bounded"],
       "ext-changed" => ["ROOT", "changed files in an authorised external git root, read-only"],
       "receipts" => ["", "redacted run-specific receipt of the event ledger; metadata only"],
-      "provenance" => ["[--json]", "model performance statistics from existing receipts; no inference"],
+      "provenance" => ["[--json]", "model performance and per-accepted-repair cost and latency from existing receipts; no inference"],
       "dmesg" => ["[--follow] [--failed] [--mission ID] [--json] [--last N]", "receipt events as plain lines"],
       "render" => ["--toolkit", "one deterministic line for the visual surface"],
       "council-admit" => ["RECEIPT_ID [CANDIDATE_ID ...]", "check candidate-level consensus for council admission"],

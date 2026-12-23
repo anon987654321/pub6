@@ -434,7 +434,7 @@ module Master
       end
       configured["MASTER_RELAY_ALLOW_EXTERNAL"] = "0" unless authorized_relay
       %w[MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| configured.delete(key) }
-      Log.out("model", "free repair: authorized relay or OXLLM/FreeLLMAPI/kilo; PR only", io: io)
+      Log.out("model", "free repair: authorized relay or OXLLM/FreeLLMAPI/kilo routes; publish direct to main only through the verified-write gates", io: io)
       configured
     end
 

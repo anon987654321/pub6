@@ -555,8 +555,9 @@ module Master
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
-    # master provenance [--json] — measured model performance from the
-    # existing receipt ledger. Read-only; no prompt text or credentials.
+    # master provenance [--json] — measured model performance and per-accepted
+    # repair cost and latency from the existing receipt ledger. Read-only;
+    # no prompt text or credentials.
     def provenance(args)
       return Result.new(status: "REFUSED", reason: "provenance is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown_flags(args, %w[--json]).join(' ')}", reply: "") unless unknown_flags(args, %w[--json]).empty?
@@ -565,19 +566,31 @@ module Master
       require_relative "receipts"
       ledger = Ledger.new(dir: state_dir, read_only: true)
       rows = Provenance.stats(ledger.receipts)
-      return Result.new(status: "INCONCLUSIVE", reply: "", reason: "no provenance receipts") if rows.empty?
+      accepted = Provenance.accepted_repair_stats(ledger.receipts)
+      return Result.new(status: "INCONCLUSIVE", reply: "", reason: "no provenance receipts") if rows.empty? && accepted.empty?
 
-      if json
-        @io.puts JSON.generate(rows)
-      else
-        rows.each do |row|
-          detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
-          @io.puts("provenance: #{row[:provider]}:#{row[:model]} #{row[:role]}; #{detail.join('; ')}")
-        end
-      end
-      Result.new(status: "PASS", reply: "", reason: "#{rows.size} model routes measured")
+      report_provenance(json, rows, accepted)
+      reason = "#{rows.size} model routes measured"
+      reason += "; #{accepted.size} accepted repairs measured" unless accepted.empty?
+      Result.new(status: "PASS", reply: "", reason: reason)
     rescue ArgumentError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def report_provenance(json, rows, accepted)
+      if json
+        @io.puts JSON.generate(schema: 1, routes: rows, accepted_repairs: accepted)
+        return
+      end
+      rows.each do |row|
+        detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
+        @io.puts("provenance: #{row[:provider]}:#{row[:model]} #{row[:role]}; #{detail.join('; ')}")
+      end
+      accepted.each do |row|
+        detail = row.slice(:calls, :measured, :latency_ms, :cost, :cost_currency, :cost_unavailable)
+                    .map { |key, value| "#{key} #{value}" }
+        @io.puts("provenance: accepted repair #{row[:commit]}; #{detail.join('; ')}")
+      end
     end
 
     # master council-admit — check candidate-level consensus for council

@@ -97,6 +97,10 @@ module Master
       names.map(&:strip).reject(&:empty?).map { |name| Provider.canonical_ollama_name(name) }.uniq.each do |name|
         model = admitted_model("ollama:#{name}")
         next unless model
+        unless model.repository_access?(@env)
+          Log.out("model", "#{model.label}: repository access not permitted; skipping", io: @io)
+          next
+        end
         next unless observe(model, "tool round trip") { tool_probe(model) }
         next unless observe(model, "full-prompt markers") { context_probe(model) }
 
@@ -132,8 +136,16 @@ module Master
     end
 
     # Fail over only before repository access. Do not replay a partly executed repair.
+    # Every candidate — the prepared lead and each failover pick — must hold the
+    # repository-access permission before a probe or a checkout byte reaches it.
     def admit_repair_lead(model, ledger, explicit:)
       admit = lambda do |candidate|
+        unless candidate.repository_access?(@env)
+          ledger.record(tool: "repair_probe", target: candidate.label, ok: false,
+                        output: "repository access not permitted; failover candidate refused")
+          Log.out("model", "#{candidate.label}: repository access not permitted; skipping", io: @io)
+          next false
+        end
         passed = repair_admission(candidate)
         ledger.record(tool: "repair_probe", target: candidate.label, ok: passed,
                       output: passed ? "synthetic read, edit, behavior and adversarial format verified" : "synthetic repair not established")

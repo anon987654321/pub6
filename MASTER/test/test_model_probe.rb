@@ -14,6 +14,8 @@ class TestModelProbe < Minitest::Test
 
     def local_repair?(_) = @local
 
+    def repository_access?(_) = @local
+
     def chat(system:, history:, tools:)
       @requests << { system: system, history: history, tools: tools }
       request = history.fetch(0)
@@ -263,6 +265,32 @@ class TestModelProbe < Minitest::Test
       ledger = Master::Ledger.new
       assert_nil probe.admit_repair_lead(first, ledger, explicit: true)
       assert_equal [first.label], ledger.receipts.map(&:target)
+    end
+  end
+
+  def test_failover_admission_refuses_candidates_without_repository_access
+    first = Master::Provider.new(name: "ollama", model: "first:latest", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai)
+    second = Master::Provider.new(name: "ollama", model: "second:latest", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai)
+    blocked = Master::Provider.new(name: "relay", model: "second:latest", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai)
+    probe = Master::ModelProbe.new(env: { "MASTER_LOCAL_MODELS" => "first,second" }, io: @io)
+    probed = []
+    probe.define_singleton_method(:repair_admission) { |model| probed << model.label; model.equal?(second) }
+    probe.define_singleton_method(:select_lead) do |names, &admit|
+      admit.call(blocked)
+      second if names == ["second:latest"] && admit.call(second)
+    end
+    Master::Provider.stub(:installed_local_models, %w[first:latest second:latest]) do
+      ledger = Master::Ledger.new
+      assert_same second, probe.admit_repair_lead(first, ledger, explicit: false)
+      assert_equal [first.label, second.label], probed
+      assert_equal [false, false, true], ledger.receipts.map(&:ok)
+      assert_equal [first.label, blocked.label, second.label], ledger.receipts.map(&:target)
+      refusal = ledger.receipts[1]
+      assert_includes refusal.output, "repository access not permitted"
+      assert_match(/repository access not permitted; skipping/, @io.string)
     end
   end
 

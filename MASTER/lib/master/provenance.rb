@@ -199,6 +199,36 @@ module Master
       end
     end
 
+    # Cost and latency per accepted repair: the inference receipts each
+    # published commit stands for. An accepted repair is a git_push receipt —
+    # RepairPublication records it only after the remote tip confirms the
+    # commit — and its segment runs from the previous git_push (or the ledger
+    # start) to this one. Sums cover measured values only; a call without
+    # measured cost counts in cost_unavailable, never as zero.
+    def accepted_repair_stats(receipts)
+      publications = receipts.select { |receipt| receipt.tool == "git_push" }
+      boundaries = publications.map { |receipt| receipts.index(receipt) }
+      publications.each_with_index.map do |receipt, index|
+        start = index.zero? ? 0 : boundaries[index - 1] + 1
+        calls = receipts[start...boundaries[index]].select do |candidate|
+          candidate.respond_to?(:provenance) && candidate.provenance.is_a?(Hash)
+        end
+        row = {
+          commit: receipt.output.is_a?(String) ? receipt.output : nil,
+          calls: calls.size,
+          measured: calls.count { |call| value(call.provenance, "metadata_status") != "unavailable" },
+          latency_ms: sum(calls, "latency_ms"),
+          input_tokens: sum(calls, "input_tokens"),
+          output_tokens: sum(calls, "output_tokens"),
+          cost: sum(calls, "cost"),
+          cost_unavailable: calls.count { |call| value(call.provenance, "cost").nil? }
+        }
+        currencies = calls.filter_map { |call| value(call.provenance, "cost_currency") }.uniq
+        row[:cost_currency] = currencies.first if currencies.size == 1
+        row.compact
+      end
+    end
+
     def redact!(record)
       record.keys.each { |key| record[key.to_s] = record.delete(key) unless key.is_a?(String) }
       removed = false
