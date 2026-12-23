@@ -473,6 +473,10 @@ module Master
       changes = after.changes_from(before)
       @io.puts "#{changes.size} law location(s) changed"
       changes.each { |row| @io.puts "#{row.fetch(:state)}: #{row.fetch(:location)}" }
+      candidates = after.contradiction_candidates(before)
+      candidates.each do |row|
+        @io.puts "contradiction-candidate: #{row.fetch(:kind)} #{row.fetch(:location)}: #{row.fetch(:flip)}"
+      end
       @io.write(patch)
       0
     rescue KeyError, Psych::Exception => error

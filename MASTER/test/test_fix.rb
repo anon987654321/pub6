@@ -57,9 +57,10 @@ class TestFix < Minitest::Test
     assert_empty repeated, "the prompt repeats these lines: #{repeated.inspect}"
   end
 
-  def fix(provider = nil)
+  def fix(provider = nil, max_passes = nil)
     agent = provider && -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
-    Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
+    passes = max_passes || Master::Fix::DEFAULT_MAX_PASSES
+    Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log, max_passes: passes)
   end
 
   def offline_provider(requests)
@@ -694,6 +695,44 @@ class TestFix < Minitest::Test
     assert_equal "INCONCLUSIVE", result.status
     assert_match(/repair cycle: pass 2 repeats state 0/, result.reason)
     assert_equal 6, provider.requests.size
+  end
+
+  def test_an_inferior_iteration_is_reverted_to_the_strongest_state
+    provider = ScriptedProvider.new(*revert_scenario_replies)
+    result = fix(provider, 3).run(["a.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/safety limit 3/, result.reason)
+
+    final = File.read(File.join(@dir, "a.rb"))
+    assert_includes final, "rescue StandardError => error",
+                    "the regressed iteration must not survive in the tree"
+    assert_includes final, "raise error # guarded",
+                    "the loop must continue from the restored state, not stall"
+
+    revert = @ledger.receipts.find { |receipt| receipt.tool == "revert_iteration" }
+    assert revert, "a regressed pass must leave a revert receipt"
+    assert revert.ok
+    assert_match(/pass 2 measured worse than the strongest state; restored the strongest retained bytes from pass 1/, revert.output)
+  end
+
+  # Pass 1 repairs the silent rescue, pass 2 reintroduces it (a regression
+  # against the retained strongest state), pass 3 works on from the restored
+  # bytes.
+  def revert_scenario_replies
+    repair = [act(call("read", { "path" => "a.rb" })),
+              act(call("edit", { "path" => "a.rb",
+                                 "old" => "  parse\nrescue StandardError\nend",
+                                 "new" => "  parse\nrescue StandardError => error\n  raise error\nend" })),
+              say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    regress = [act(call("read", { "path" => "a.rb" })),
+               act(call("edit", { "path" => "a.rb",
+                                  "old" => "rescue StandardError => error\n  raise error",
+                                  "new" => "rescue StandardError" })),
+               say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    continue = [act(call("read", { "path" => "a.rb" })),
+                act(call("edit", { "path" => "a.rb", "old" => "raise error", "new" => "raise error # guarded" })),
+                say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    repair + regress + continue
   end
 
   def test_clean_scan_retains_detector_applicability_and_excludes_skipped_paths

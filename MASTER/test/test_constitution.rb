@@ -522,4 +522,50 @@ class TestConstitution < Minitest::Test
     Master::Constitution.reload(path, reason: "same file")
     assert_empty Master::Constitution.reload_history.last[:changed_paths]
   end
+
+  def test_contradiction_candidates_flag_polarity_flips_in_laws_and_elaborations
+    base = Master::Constitution.new(polarity_fixture)
+    after = Master::Constitution.new(
+      polarity_fixture.sub("must never publish", "must always publish")
+                      .sub("refuses every unreviewed byte", "requires every unreviewed byte")
+    )
+    candidates = after.contradiction_candidates(base)
+
+    law = candidates.find { |row| row.fetch(:kind) == "law" }
+    assert law, "a flipped law statement must be reported"
+    assert_equal "absolute.FIXTURE_LAW", law.fetch(:location)
+    assert_match(/never.*became.*always/, law.fetch(:flip))
+
+    elaboration = candidates.find { |row| row.fetch(:kind) == "elaboration" }
+    assert elaboration, "a flipped elaboration must be reported"
+    assert_equal "elaborations.FIXTURE_LAW", elaboration.fetch(:location)
+    assert_match(/refuse.*became.*require/, elaboration.fetch(:flip))
+  end
+
+  def test_contradiction_candidates_stay_silent_on_ordinary_wording_edits
+    base = Master::Constitution.new(polarity_fixture)
+    after = Master::Constitution.new(
+      polarity_fixture.sub("publish an unreviewed byte", "publish one unreviewed byte")
+                      .sub("records the refusal", "records each refusal")
+    )
+    assert_empty after.contradiction_candidates(base),
+                 "a wording edit that keeps polarity is not a contradiction"
+  end
+
+  private
+
+  def polarity_fixture
+    <<~YAML
+      schema: 1
+      version: "1.6.19"
+      absolute:
+        FIXTURE_LAW:
+          statement: >-
+            The agent must never publish an unreviewed byte to main.
+      elaborations:
+        FIXTURE_LAW:
+          statement: >-
+            Before publication the agent refuses every unreviewed byte and records the refusal.
+    YAML
+  end
 end

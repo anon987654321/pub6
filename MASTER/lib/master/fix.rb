@@ -871,6 +871,7 @@ module Master
       end
 
       current = baseline
+      @strongest = { pass: 0, measure: previous, contents: snapshot_contents(files) }
       outcomes = []
       @refinement_leads = Master::Refinements.discover(root: @root, paths: files, limit: Master::Refinements::MAX_LEADS)
       record_refinement_leads
@@ -918,8 +919,57 @@ module Master
       critique_pass(first, measured)
       record_convergence(pass, previous, measured)
       record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
+      current, measured = retain_strongest_state(files, current, measured, pass)
       @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
       [outcomes, current, measured]
+    end
+
+    # Retain the strongest measured state and undo an iteration that
+    # measures worse than it.
+    def retain_strongest_state(files, current, measured, pass)
+      restored = revert_inferior_iteration(files, measured, pass)
+      return restored if restored
+
+      if @strongest && Convergence.severity_weight(measured[:findings]) < Convergence.severity_weight(@strongest[:measure][:findings])
+        @strongest = { pass: pass + 1, measure: measured, contents: snapshot_contents(files) }
+      end
+      [current, measured]
+    end
+
+    # An iteration that measures worse than the strongest retained state must
+    # not survive: restore the strongest bytes through the same receipted
+    # write path and continue from them. settle_pass treats the restored state
+    # like recovery, not like a repeated cycle. The snapshot lives in memory,
+    # so a resumed mission retains the resumed tree as its strongest known
+    # state; no earlier pass can be resurrected across processes.
+    def revert_inferior_iteration(files, measured, pass)
+      strongest = @strongest
+      return nil unless strongest
+      return nil unless Convergence.severity_weight(measured[:findings]) > Convergence.severity_weight(strongest[:measure][:findings])
+
+      @tools.with_write_scope(files, expected_digests: @expected_digests) do
+        strongest[:contents].each do |relative, content|
+          path = File.join(@root, relative)
+          next if File.file?(path) && File.binread(path) == content
+
+          outcome = @tools.call("write", "path" => relative, "content" => content)
+          raise ArgumentError, "revert write refused for #{relative}: #{outcome}" if outcome.start_with?("error:")
+        end
+      end
+      @ledger.record(tool: "revert_iteration", target: files.first || @root, ok: true,
+                     output: "pass #{pass + 1} measured worse than the strongest state; restored the strongest retained bytes" +
+                             (strongest[:pass].zero? ? " (baseline)" : " from pass #{strongest[:pass]}"))
+      @log.out("fix", "pass #{pass + 1} regressed; restored the strongest retained state")
+      @reverted_pass = true
+      fresh = scan(files)
+      [fresh, fresh.measure]
+    end
+
+    def snapshot_contents(files)
+      files.each_with_object({}) do |relative, contents|
+        path = File.join(@root, relative)
+        contents[relative] = File.binread(path) if File.file?(path)
+      end
     end
 
     def recover_removed_dependencies(measured)
@@ -968,6 +1018,14 @@ module Master
     end
 
     def settle_pass(files, outcomes, pass, measured, previous, seen)
+      if @reverted_pass
+        # Returning to the strongest bytes after a worse iteration is
+        # recovery, not convergence or an oscillation. Review again within
+        # the remaining budget.
+        seen[measured] ||= pass + 1
+        @reverted_pass = false
+        return nil
+      end
       if @recovered_pass
         # Returning to the original bytes after a proven bad removal is
         # recovery, not convergence or an oscillation. Review again within budget.

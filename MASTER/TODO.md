@@ -932,7 +932,15 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-013 — Detect oscillation.
 - [x] MN-014 — Fingerprint rejected proposals.
 - [x] MN-015 — Retain strongest candidate.
-- [ ] MN-016 — Revert inferior iterations.
+- [x] MN-016 — Revert inferior iterations. Implemented and verified. `Fix.retain_strongest_state` keeps the strongest measured
+  state in memory from the baseline onward (severity weight, then the retained candidate never grows); a pass whose measured
+  severity weight exceeds the retained strongest state is undone — the strongest bytes are restored through the same
+  receipted `write` path the model uses, a `revert_iteration` receipt names the regressed pass and the restored one, and
+  `settle_pass` treats the restored state like recovery rather than a repeated cycle, so the loop continues from the restored
+  bytes within the same pass budget (`test_an_inferior_iteration_is_reverted_to_the_strongest_state`: the regressed tree does
+  not survive, the next pass works on from the restored bytes, one `revert_iteration` receipt; `test_fix` 117 runs, 1063
+  assertions; `test_convergence` 11 runs, 53 assertions — zero failures/errors/skips. The snapshot is in-memory, so a resumed
+  mission retains the resumed tree as its strongest known state; no earlier pass can be resurrected across processes.)
 - [x] MN-017 — Compare deletion against addition. No change needed; implemented and verified. Council proposals require three materially distinct, actionable alternatives comparing deletion, direct correction and reuse where applicable; missing, duplicate and empty proposals are refused, complete ballots are ranked by recorded evidence, and convergence never prefers a larger tree on equal severity and findings (`test_critique_proposals_require_three_distinct_nonempty_options`, `test_rank_candidates_orders_by_recorded_components_only`, `test_best_retains_the_smallest_severity_then_findings_then_bytes`). `test_council`: 51 runs, 4537 assertions; `test_convergence`: 11 runs, 53 assertions — zero failures/errors/skips.
 - [x] MN-018 — Detect relocated complexity.
 - [x] MN-019 — Weight findings by severity.
@@ -983,7 +991,15 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-060 — Protect usability.
 
 - [x] MN-061 — Detect overlapping laws. No change needed; implemented and verified. Every law statement is checked for duplicate text and must be substantial enough to state a rule rather than a heading (`test_law_statements_are_distinct_and_substantial`). `test_law_lookup`: 13 runs, 1274 assertions, zero failures/errors/skips.
-- [ ] MN-062 — Contradictory elaborations.
+- [x] MN-062 — Contradictory elaborations. Implemented and verified. `Constitution.contradiction_candidates(base)` compares
+  each changed law statement and elaboration between two constitution revisions and reports polarity swaps — never/always,
+  must not/must, cannot/can, refuse/require, forbid/require, prohibit/allow — with the affirmation regex excluding the
+  negation spelling so "must not" never counts as "must"; `master law --diff` prints one `contradiction-candidate:` row per
+  flip beside the change list, so the reviewer reconciles the direction before the revision lands
+  (`test_contradiction_candidates_flag_polarity_flips_in_laws_and_elaborations`,
+  `test_contradiction_candidates_stay_silent_on_ordinary_wording_edits`). `test_constitution`: 47 runs, 1288 assertions —
+  zero failures/errors/skips. The detector is a review aid naming candidates, not proof of contradiction; the constitution
+  corpus is unchanged at 1.6.19.
 - [x] MN-063 — Untestable laws.
 - [ ] MN-064 — Rules versus preferences.
 - [x] MN-065 — Detector-law traceability.
@@ -1066,7 +1082,7 @@ Evidence gaps that no source change can close here:
 - MN-086..089 — interruption, distinct council voices, overlap and pronunciation need listening evidence.
 - MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
 
-Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
+Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist. MN-016 left this list on 2026-12-23: the revert seam makes iteration regression recoverable in-mission.
 
 ### Reconciliation — 2026-12-19, second pass
 

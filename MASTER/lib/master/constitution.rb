@@ -244,6 +244,56 @@ module Master
       end
     end
 
+    # Polarity word pairs: negation first, affirmation second. The
+    # affirmation side excludes the negation spelling so "must not" never
+    # counts as a "must".
+    POLARITY_PAIRS = [
+      [/\bnever\b/i, /\balways\b/i],
+      [/must not/i, /must(?! not)/i],
+      [/\bcannot\b/i, /\bcan\b(?!not)/i],
+      [/\brefuse\w*/i, /\brequire\w*/i],
+      [/\bforbid\w*/i, /\brequire\w*/i],
+      [/\bprohibit\w*/i, /\ballow\w*/i]
+    ].freeze
+
+    def elaboration_locations
+      data.fetch("elaborations", {}).filter_map do |id, body|
+        statement = body.is_a?(Hash) ? body["statement"] : nil
+        ["elaborations.#{id}", statement] if id.is_a?(String) && statement.is_a?(String)
+      end.to_h
+    end
+
+    # A law location's value is the whole law body; the statement carries the
+    # governing words.
+    def statement_text(value)
+      body = value.is_a?(Hash) ? value["statement"] : value
+      body.is_a?(String) ? body : ""
+    end
+
+    # An edit that flips a rule's polarity is how a governing statement turns
+    # into its own contradiction. Report every changed law statement or
+    # elaboration whose text swaps one polarity word pair, so the reviewer
+    # reconciles the direction before the revision lands, not after.
+    def contradiction_candidates(base)
+      candidates = []
+      { "law" => [base.law_locations, law_locations],
+        "elaboration" => [base.elaboration_locations, elaboration_locations] }.each do |kind, (before, after)|
+        (before.keys & after.keys).sort.each do |location|
+          old = statement_text(before[location])
+          new = statement_text(after[location])
+          flips = POLARITY_PAIRS.filter_map do |negative, affirmative|
+            if negative.match?(old) && !negative.match?(new) && affirmative.match?(new)
+              "#{negative.inspect} became #{affirmative.inspect}"
+            elsif affirmative.match?(old) && !affirmative.match?(new) && negative.match?(new)
+              "#{affirmative.inspect} became #{negative.inspect}"
+            end
+          end
+          candidates << { kind: kind, location: location, flip: flips.join("; ") } unless flips.empty?
+        end
+      end
+      candidates
+    end
+
     def spine_text
       range = elaboration_range
       return text unless range
