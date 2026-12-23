@@ -51,4 +51,20 @@ class ParticleIdentityContractTest < Minitest::Test
     assert_match(/prefers-reduced-motion/, source)
     refute_match(/\bshadowBlur\b|\bfilter\s*=\s*[\"']blur/, source)
   end
+  def test_face_and_mannequin_share_deterministic_seed
+    seed = /function hash01\(i\)\s*\{([^}]+)\}/
+    bodies = [FACE, MANNEQUIN].map do |path|
+      match = File.read(path).match(seed)
+      refute_nil match, "Missing particle seed in #{path}"
+      match[1].gsub(/[\s;]/, "")
+    end
+    assert_equal bodies.first, bodies.last
+  end
+
+  def test_amber_outfits_do_not_rotate_automatically
+    source = File.read(MANNEQUIN)
+    tick = source[/^  tick\(\) \{.*?^  \}/m]
+    refute_nil tick
+    refute_match(/slideNext|slidePrev|nextLook/, tick)
+  end
 end
