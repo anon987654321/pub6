@@ -141,7 +141,7 @@ class Marketplace::Checkout < ApplicationRecord
   # payment the buyer aborted or let expire, so the provider is the caller's.
   def fail_payment!(transaction_id: nil, provider: "dintero")
     with_lock do
-      return self if status == "paid"
+      return self if status == "paid" || order_lines.any? { |order| order.authorized_by_another?(transaction_id) }
 
       update!(
         payment_provider: provider,

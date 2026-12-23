@@ -187,7 +187,7 @@ class Marketplace::Order < ApplicationRecord
 
   def fail_payment!(transaction_id: nil, provider: nil)
     with_lock do
-      return self if payment_finalized?
+      return self if payment_finalized? || authorized_by_another?(transaction_id)
 
       update!(
         payment_status: "failed",
@@ -195,6 +195,12 @@ class Marketplace::Order < ApplicationRecord
         dintero_transaction_id: transaction_id.presence || dintero_transaction_id
       )
     end
+  end
+
+  # A shopper whose first card is refused pays with the next in the same session,
+  # and the refusal can arrive last. It must not undo the money already held.
+  def authorized_by_another?(transaction_id)
+    payment_status == "authorized" && transaction_id.present? && transaction_id != dintero_transaction_id
   end
 
   # The payment came through after the last one went to someone else, and it has

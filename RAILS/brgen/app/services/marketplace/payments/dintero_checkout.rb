@@ -227,13 +227,17 @@ module Marketplace
           end
         end
 
+        # A basket has one status column and no payment_status; its lines carry
+        # that. Writing it here raised after Dintero had made the session, so no
+        # basket ever reached the payment page.
         def persist_session!(payable, dintero_order_id, session_id, reference)
+          pending = payable.is_a?(Marketplace::Checkout) ? { status: "pending_payment" } : { payment_status: "pending" }
           payable.update!(
             payment_provider: "dintero",
-            payment_status: "pending",
             payment_reference: reference,
             dintero_order_id: dintero_order_id,
-            dintero_session_id: session_id
+            dintero_session_id: session_id,
+            **pending
           )
           return unless payable.is_a?(Marketplace::Checkout)
 

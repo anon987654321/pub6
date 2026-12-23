@@ -62,6 +62,35 @@ class MarketplaceCheckoutTest < ActiveSupport::TestCase
     assert_equal "paid", order.reload.payment_status
   end
 
+  test "a refusal that arrives late does not undo an authorized basket" do
+    checkout = @buyer.marketplace_checkouts.create!(currency: "NOK")
+    order = order_for(listing(stock: 2))
+    order.update!(marketplace_checkout_id: checkout.id)
+    Marketplace::Checkout.find(checkout.id).authorize_payment!(transaction_id: "second-card")
+
+    Marketplace::Checkout.find(checkout.id).fail_payment!(transaction_id: "first-card")
+    assert_equal "authorized", order.reload.payment_status
+    assert_equal "pending_payment", checkout.reload.status
+    assert_equal "second-card", checkout.dintero_transaction_id
+
+    Marketplace::Checkout.find(checkout.id).fail_payment!(transaction_id: "second-card")
+    assert_equal "failed", order.reload.payment_status, "its own transaction still can"
+    assert_equal "open", checkout.reload.status
+  end
+
+  # The checkout table has no payment_status, which a fake order cannot show.
+  test "a Dintero session is recorded on a basket and its lines" do
+    checkout = @buyer.marketplace_checkouts.create!(currency: "NOK")
+    order = order_for(listing(stock: 2))
+    order.update!(marketplace_checkout_id: checkout.id)
+
+    Marketplace::Payments::DinteroCheckout.send(:persist_session!, checkout, "order-1", "session-1", "ref-1")
+
+    assert_equal [ "pending_payment", "dintero", "session-1" ],
+                 [ checkout.reload.status, checkout.payment_provider, checkout.dintero_session_id ]
+    assert_equal [ "pending", "session-1" ], [ order.reload.payment_status, order.dintero_session_id ]
+  end
+
   test "cart assembly owns the total and rejects foreign orders" do
     first = order_for(listing(price: 30_000))
     second = order_for(listing(price: 20_000))
