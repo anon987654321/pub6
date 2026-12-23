@@ -56,7 +56,7 @@ module Maps
 
     def check_in
       @place = find_by_slug_or_id(places_in_current_city, params[:id])
-      check_in = @place.place_check_ins.create!(
+      @place.place_check_ins.create!(
         user: Current.user,
         note: params[:note].to_s.strip.presence,
         checked_in_at: Time.current

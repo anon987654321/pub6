@@ -42,7 +42,7 @@ class CategoryTest < ActiveSupport::TestCase
   end
 
   test "a slug must be lowercase alphanumeric and hyphens" do
-    %w[Net net_work net.work "net work"].each do |slug|
+    [ "Net", "net_work", "net.work", "net work" ].each do |slug|
       refute category(slug:).valid?, "#{slug.inspect} was accepted as a slug"
     end
     %w[net net-work net2].each do |slug|
