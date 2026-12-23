@@ -956,7 +956,127 @@ async function checkSpeechDiscipline(browser) {
     assert.equal(interrupt.busy, false, "the busy flag frees at once");
     assert.ok(interrupt.cancelled > interrupt.before, "the live utterance is cancelled");
     console.log("face0: speech interruption cancels and frees the lane PASS");
+
+    // MN-069: speech cadence. Sentences group up to the 30-word ceiling, so
+    // the engine's between-utterance pause lands on a sentence boundary; a
+    // sentence longer than the ceiling still splits at word bounds; not one
+    // byte is dropped; and the character's declared rate rides every part.
+    // MN-089: technical tokens read as declared — a slash command drops the
+    // slash, an identifier that runs capitals into digits is spelled.
+    const cadence = await page.evaluate(async () => {
+      const before = window.__speech.events.filter(event => event.type === "utterance").length;
+      if (!speech.enabled()) speech.toggle();
+      const first = "The council gathers the field and the carriers settle into one readable form with room to breathe. ";
+      const second = "Signal travels across the whole surface while the paper keeps every carrier right where it belongs. ";
+      const long = Array.from({ length: 32 }, (_, i) => "word" + i).join(" ") + ". ";
+      await speech.speak(first + second + long + "Run /fix for UX087 and MN-041.");
+      const utterances = window.__speech.events.filter(event => event.type === "utterance").slice(before);
+      return { parts: utterances.map(event => event.text),
+        rates: utterances.map(event => event.rate), pitches: utterances.map(event => event.pitch) };
+    });
+    assert.equal(cadence.parts.length, 5, `the reply phrased into sentence-boundary parts, got ${cadence.parts.length}`);
+    const words = part => (part.match(/\S+/g) || []).length;
+    assert.ok(cadence.parts.every(part => words(part) <= 30), `every part keeps the 30-word ceiling (${cadence.parts.map(words).join(", ")})`);
+    assert.ok(cadence.parts[0].endsWith("breathe. "), "the first pause lands on the sentence boundary");
+    assert.ok(cadence.parts[1].endsWith("belongs. "), "the second pause lands on the sentence boundary");
+    assert.equal(words(cadence.parts[2]), 30, "a long sentence splits at the word ceiling");
+    assert.equal(words(cadence.parts[3]), 2, "the long sentence keeps its tail");
+    assert.equal(cadence.parts[4], "Run fix for U X 0 8 7 and M N - 0 4 1.", "technical tokens are spoken as declared");
+    const spoken = "The council gathers the field and the carriers settle into one readable form with room to breathe. " +
+      "Signal travels across the whole surface while the paper keeps every carrier right where it belongs. " +
+      Array.from({ length: 32 }, (_, i) => "word" + i).join(" ") + ". " + "Run fix for U X 0 8 7 and M N - 0 4 1.";
+    assert.equal(cadence.parts.join(""), spoken, "not one byte of the reply is dropped or reordered");
+    assert.deepEqual(cadence.rates, cadence.rates.map(() => cadence.rates[0]), "one declared rate across the parts");
+    assert.notEqual(cadence.rates[0], null, "the character's declared rate rides every part");
+    assert.deepEqual(cadence.pitches, cadence.pitches.map(() => cadence.pitches[0]), "one declared pitch across the parts");
+    console.log(`face0: speech cadence phrased at sentence bounds (${cadence.parts.length} parts, words ${cadence.parts.map(words).join("/")}, rate ${cadence.rates[0]}) PASS`);
+    console.log("face0: technical tokens spoken as declared (slash dropped, UX087 and MN-041 spelled) PASS");
   } finally {
+    await page.close();
+  }
+}
+
+// MN-100: microphone-response latency. The spoken result is dispatched
+// through the scripted recognizer; the wire timestamp is taken when the
+// voice-initiated /turn request arrives. The floor is browser work only —
+// under 100ms from the final result to the wire.
+async function checkVoiceLatency(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  await stubMicrophone(page);
+  try {
+    await connect(page);
+    let wireAt = 0;
+    await page.route("**/turn", async route => {
+      const request = route.request().postDataJSON();
+      if (request.text !== "latency fixture") return route.fallback();
+      wireAt = Date.now();
+      return route.fulfill({ json: { status: "PASS", reply: "Model fixture", reason: "public reply", lane: "public" } });
+    });
+    await page.locator("#mic").click();
+    await page.waitForFunction(() => !!window.testRecognition && !turnBusy);
+    const sentAt = await page.evaluate(() => {
+      const result = Object.assign([{ transcript: "latency fixture" }], { isFinal: true });
+      const at = Date.now();
+      window.testRecognition.onspeechstart();
+      window.testRecognition.onresult({ resultIndex: 0, results: [result] });
+      return at;
+    });
+    await page.waitForFunction(() => !turnBusy);
+    const latency = wireAt - sentAt;
+    assert.ok(latency >= 0, `the wire timestamp precedes the dispatch (${latency}ms)`);
+    assert.ok(latency <= 100, `the voice result reached the wire inside the floor (${latency}ms > 100ms)`);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("#mic[data-delivered]").count(), 1, "the delivered fill tracks the real submission");
+    console.log(`face0: microphone response reaches the wire in ${latency}ms (floor 100ms) PASS`);
+  } finally {
+    if (await page.locator("#command").isEnabled()) {
+      await page.locator("#command").fill("/quit");
+      await page.locator("#send").click();
+      await page.locator("#connect").waitFor({ state: "visible" });
+    }
+    await page.close();
+  }
+}
+
+// MN-070: remove redundant wording. The real server answers /help; the
+// compact reply (one rendered line by design, MN-090) says each thing once:
+// no duplicated lines, and the command roster itself lists no command twice.
+// A later prose mention of a command is wording, not a second listing.
+async function checkHelpWording(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  try {
+    await connect(page);
+    await page.locator("#command").fill("/help");
+    await page.locator("#send").click();
+    await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("/help"));
+    const wording = await page.evaluate(() => {
+      const turn = [...document.querySelectorAll("#transcript .turn")].at(-1);
+      const asked = turn.querySelector(".asked");
+      const reply = [...turn.childNodes].filter(node => node !== asked).map(node => node.textContent).join("");
+      const lines = reply.split("\n").map(line => line.trim()).filter(Boolean);
+      const roster = reply.split(";")[0];
+      const commands = [...roster.matchAll(/\/[a-z-]+/g)].map(match => match[0]);
+      const repeated = commands.filter((name, index) => commands.indexOf(name) !== index);
+      const sentences = reply.split(/(?<=[.;])\s+/).map(sentence => sentence.trim()).filter(Boolean);
+      const duplicateSentences = sentences.filter((sentence, index) => sentences.indexOf(sentence) !== index);
+      return { lines, duplicates: lines.filter((line, index) => lines.indexOf(line) !== index),
+        commands, repeated: [...new Set(repeated)], duplicateSentences };
+    });
+    if (process.env.MASTER_CAPTURE_DEBUG) console.error("wording0: " + JSON.stringify(wording));
+    assert.ok(wording.lines.length >= 1, `the help reply rendered (${wording.lines.length} lines)`);
+    assert.ok(wording.commands.length >= 5, `the roster lists the commands (${wording.commands.join(", ")})`);
+    assert.deepEqual(wording.duplicates, [], `duplicated lines in the help reply: ${wording.duplicates.join(" | ")}`);
+    assert.deepEqual(wording.duplicateSentences, [], `duplicated sentences in the help reply: ${wording.duplicateSentences.join(" | ")}`);
+    assert.deepEqual(wording.repeated, [], `the roster lists a command twice: ${wording.repeated.join(", ")}`);
+    console.log(`face0: /help says each thing once (${wording.commands.length} commands listed once, ${wording.lines.length} line, 0 duplicate lines or sentences) PASS`);
+  } finally {
+    if (await page.locator("#command").isEnabled()) {
+      await page.locator("#command").fill("/quit");
+      await page.locator("#send").click();
+      await page.locator("#connect").waitFor({ state: "visible" });
+    }
     await page.close();
   }
 }
@@ -1458,6 +1578,8 @@ test(`chapter 13 surfaces keep identity, aesthetics and measured calm in chromiu
     await checkFaceAesthetics(browser);
     await checkMotionPerformance(browser);
     await checkSpeechDiscipline(browser);
+    await checkVoiceLatency(browser);
+    await checkHelpWording(browser);
     await checkDesignFloors(browser);
     await checkFrameSequence(browser);
   } finally {

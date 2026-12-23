@@ -56,6 +56,38 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
+  // Technical tokens read as prose confuse the ear. A slash command drops the
+  // slash the eye reads but the voice stumbles on, and an identifier that
+  // runs capital letters into digits (UX087, MN-041) is spelled. Prose, code
+  // fences and ordinary words are untouched.
+  function speakable(text) {
+    return text
+      .replace(/(^|[\s("])\/([a-z][\w-]*)/gi, "$1$2")
+      .replace(/\b[A-Z]{2,}(?:[-.]?\d+)+\b/g, match => match.split("").join(" "));
+  }
+  // Phrasing: sentences group up to the 30-word ceiling, so the engine's
+  // between-utterance pause lands on a sentence boundary instead of mid
+  // clause. A sentence longer than the ceiling splits at word bounds, exactly
+  // as before; no byte of the reply is dropped.
+  function phrases(text) {
+    const sentences = text.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/gu) || [];
+    const parts = [];
+    let queue = "", words = 0;
+    const flush = () => { if (queue.trim()) parts.push(queue); queue = ""; words = 0; };
+    for (const sentence of sentences) {
+      const count = (sentence.match(/\S+/g) || []).length;
+      if (count > 30) {
+        flush();
+        parts.push(...(sentence.match(/\s*[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || []));
+        continue;
+      }
+      if (words + count > 30) flush();
+      queue += sentence;
+      words += count;
+    }
+    flush();
+    return parts;
+  }
   async function speak(text, done = () => {}) {
     let finished = false;
     const turn = ++reply;
@@ -73,8 +105,7 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     if (turn !== reply || !enabled) return;
     if (!selected) { enabled = false; note("No installed local " + languageName() + " voice, so replies are shown only."); finish(); return; }
     synthesis.cancel();
-    // Split at whitespace without dropping any content, including long words.
-    const parts = text.match(/\s*[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
+    const parts = phrases(speakable(text));
     if (!parts.length) { finish(); return; }
     parts.forEach((part, index) => {
       const utterance = new environment.SpeechSynthesisUtterance(part);
