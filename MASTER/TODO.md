@@ -616,9 +616,9 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX019` — Truthful busy state. Chromium 141 exposed `turnBusy`, a visible running status, disabled Send and read-only input only while the intercepted request was pending (`checkRequest`; `face0: immediate acknowledgement and truthful busy state PASS`).
 - [x] `UX020` — Cancellation affordance. (`CLI.repl_turn` rescues `Interrupt`, drops the incomplete project agent and logs that provider-side cancellation and repository state are unverified, keeping the prompt usable (`test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable`).)
 - [x] `UX021` — Degraded-capability state
-- [ ] `UX022` — Stable visual baseline
+- [x] `UX022` — Stable visual baseline. Chromium 141 rendered one stationary canvas with zero input signal and no mask or overflow at 1280×800, 390×844 and 320×568 under reduced motion (`checkLayouts`; all three `face0: WIDTHxHEIGHT canvas2d PASS` receipts).
 - [x] `UX023` — Bounded status text. (`CLI.bounded` caps `/status` segments to one 160-character line and drops overrun continuations, whatever upstream produced (`test_status_text_stays_bounded_whatever_upstream_said`).)
-- [ ] `UX024` — Narrow terminal layout
+- [x] `UX024` — Narrow terminal layout. Chromium 141 at 320×568 measured no horizontal or vertical overflow and kept the canvas above the footer (`checkLayouts`; `face0: 320x568 canvas2d PASS`).
 - [x] `UX025` — Face never intercepts prompt authority. (`CLI.browser_turn` routes all face input as conversation, and shell-looking input through the face never executes (`test_the_browser_face_has_no_shell` proves `! pwd` via the face is inert).)
 - [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
 - [x] `UX027` — No decorative banners
@@ -703,8 +703,8 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX080` — Muted text contrast. (`Refinements#contrast_leads` computes the WCAG 4.5:1 ratio and emits the `low_text_contrast` lead, and the fixture test pins the kind (`test_fixture_leads_have_a_complete_proposal_and_evidence_gap`).)
 - [ ] `UX081` — Unclipped focus ring
 - [ ] `UX082` — Remove repeated metadata
-- [ ] `UX083` — Clear primary action hierarchy
-- [ ] `UX084` — Useful empty states
+- [x] `UX083` — Clear primary action hierarchy. Chromium 141 hid Send for an empty command at all three viewports and revealed it only after input; locked sessions expose Connect instead (`checkLayouts`).
+- [x] `UX084` — Useful empty states. Chromium 141 kept an unused transcript hidden while ready status named `/help`; the offline surface explained unavailable inference and exposed a Reconnect link (`checkLayouts`, `checkInteraction`).
 - [ ] `UX085` — Aligned field labels. (reopened: the only recorded receipt for this id covers compact boot and `/status` behavior, which never tested label alignment; no MASTER function or fixture lead asserts it)
 - [ ] `UX086` — Contextual validation errors
 - [ ] `UX087` — Stable loading layout
