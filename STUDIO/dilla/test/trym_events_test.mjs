@@ -40,7 +40,11 @@ assert(keys[1].time>keys[0].time&&keys[1].time<2+60/85/4,"off-grid answer fits t
 assert.deepEqual(events(replyTick),events(replyTick),"archive answer must repeat exactly");
 take.seq.keys[14].off=true;
 assert(!events(replyTick).some(e=>e.voice==="keys"),"silent step stays silent");
-return "archive preset, break and reply checks passed";
+const melProfile=MELODY_PROFILES[take.aud.melodyProfile??"dilla"],melKeys=(KEYS_PATS[take.pat.k]||[]).filter(n=>n);
+const melFor=seed=>{let s=seed>>>0;const rng=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};return JSON.stringify(melodyGenerate(melProfile,melKeys,1,60/take.aud.bpm/4,rng,0));};
+assert.notEqual(melFor(20261223),melFor(20261224),"seed must change the melody");
+assert.equal(melFor(20261223),melFor(20261223),"same seed must repeat the melody");
+return "archive preset, break, reply and seeded melody checks passed";
 `);console.log(archiveCheck(assert));
 
 const clockSource=extract("const audioTime=()=>","let stepUiByIndex=");
