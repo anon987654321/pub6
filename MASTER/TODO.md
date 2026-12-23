@@ -982,7 +982,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [ ] MN-059 — Frame-sequence motion review.
 - [ ] MN-060 — Protect usability.
 
-- [ ] MN-061 — Detect overlapping laws.
+- [x] MN-061 — Detect overlapping laws. No change needed; implemented and verified. Every law statement is checked for duplicate text and must be substantial enough to state a rule rather than a heading (`test_law_statements_are_distinct_and_substantial`). `test_law_lookup`: 13 runs, 1274 assertions, zero failures/errors/skips.
 - [ ] MN-062 — Contradictory elaborations.
 - [x] MN-063 — Untestable laws.
 - [ ] MN-064 — Rules versus preferences.
