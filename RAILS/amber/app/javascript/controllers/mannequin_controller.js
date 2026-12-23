@@ -103,6 +103,8 @@ export default class extends Controller {
     this.ctx = this.canvasTarget.getContext("2d")
     if (!this.ctx) return
     this.points = mannequinPoints()
+    this.described = null
+    this.dressed = {}
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.paused = false
     this.gaze = this.aim = 0
@@ -315,6 +317,7 @@ export default class extends Controller {
   }
 
   sync() {
+    if (!this.motion) return
     clearTimeout(this.timer)
     const still = this.motion.matches
     this.toggleTarget.hidden = still
@@ -333,6 +336,7 @@ export default class extends Controller {
 
   tick() {
     this.timer = setTimeout(() => {
+      if (!this.motion || this.motion.matches || this.paused || !this.visible || document.hidden) return
       this.gaze += (this.aim - this.gaze) * .3
       this.phase += .083
       this.draw()
@@ -341,6 +345,7 @@ export default class extends Controller {
   }
 
   draw() {
+    if (!this.motion || !this.hasCanvasTarget) return
     const canvas = this.canvasTarget
     const box = canvas.getBoundingClientRect()
     if (!box.width || !box.height) return
