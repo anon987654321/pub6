@@ -592,12 +592,12 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ### input
 
-- [ ] `UX001` — Immediate acknowledgement
-- [ ] `UX002` — Preserve an unsent draft
-- [ ] `UX003` — Intentional multiline entry
+- [x] `UX001` — Immediate acknowledgement. Chromium 141 displayed `running /help` while the request was deliberately held before response (`checkRequest`; `face0: immediate acknowledgement and truthful busy state PASS`).
+- [x] `UX002` — Preserve an unsent draft. Chromium 141 retained the same unsubmitted text through history navigation, session expiry and reconnect (`checkMobileRecovery`; `face0: reconnect without duplicate turn PASS`).
+- [x] `UX003` — Intentional multiline entry. Chromium 141 entered and preserved `draft\nsecond line` through history navigation and reconnect without splitting or resubmitting it (`checkMobileRecovery`).
 - [x] `UX004` — Bracketed paste safety. Native PTY: pasted `/help` and `/quit` on separate lines remained one rejected command; the session stayed usable.
 - [ ] `UX005` — Stable input while streaming
-- [ ] `UX006` — Duplicate-submit prevention
+- [x] `UX006` — Duplicate-submit prevention. Chromium 141 kept Send disabled and the command read-only in flight; a forced `terminal.requestSubmit()` before release still produced exactly one submission (`checkRequest`; `face0: duplicate-submit prevention and idle recovery PASS`).
 - [x] `UX007` — Command history navigation. Native PTY: Up restored and executed the preceding help command.
 - [x] `UX008` — Searchable history. Native PTY: Ctrl-R recalled a previous misspelled command, which was refused again.
 - [x] `UX009` — Filesystem path completion
@@ -612,8 +612,8 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 - [x] `UX016` — Active target indicator
 - [x] `UX017` — Model/provider indicator
-- [ ] `UX018` — Idle versus waiting distinction
-- [ ] `UX019` — Truthful busy state
+- [x] `UX018` — Idle versus waiting distinction. Chromium 141 showed `running /help` with read-only input in flight, then restored editable input and `ready` after the final response (`checkRequest`; `face0: duplicate-submit prevention and idle recovery PASS`).
+- [x] `UX019` — Truthful busy state. Chromium 141 exposed `turnBusy`, a visible running status, disabled Send and read-only input only while the intercepted request was pending (`checkRequest`; `face0: immediate acknowledgement and truthful busy state PASS`).
 - [x] `UX020` — Cancellation affordance. (`CLI.repl_turn` rescues `Interrupt`, drops the incomplete project agent and logs that provider-side cancellation and repository state are unverified, keeping the prompt usable (`test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable`).)
 - [x] `UX021` — Degraded-capability state
 - [ ] `UX022` — Stable visual baseline
@@ -635,7 +635,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX035` — FAILED versus INCONCLUSIVE. (`Verdict.judge` demotes an unevidenced PASS to INCONCLUSIVE while FAIL and REFUSED pass through as real outcomes, and dmesg renders the two distinctly (`test_pass_with_only_failed_receipt_is_inconclusive`, `test_non_pass_statuses_pass_through`).)
 - [ ] `UX036` — No duplicate summaries
 - [x] `UX037` — Stable event prefixes. (`Log.out` emits the fixed `unit0: fact` prefix and `Dmesg#line` keeps the fixed `source: at id status target= action=` field order, both anchored by regex (`test_dmesg_prints_one_plain_event_line_per_receipt`).)
-- [ ] `UX038` — Output navigation
+- [x] `UX038` — Output navigation. Chromium 141 moved focus to the transcript through Larger conversation and restored composition with Escape; the following reconnect and draft checks completed in the same rendered session (`checkInteraction`, `checkMobileRecovery`).
 - [x] `UX039` — Precise failure location. (`Copyable.path` renders `path:line` for every diagnostic surface: law findings are pinned byte-for-byte including unsafe-path quoting (`test_findings_render_the_copyable_path`), grep hits and refinement leads carry the same `path:line` shape (`test_grep_preserves_the_entire_matching_line`).)
 - [x] `UX040` — Bounded diagnostic traces. (`Dmesg#run` bounds output through `--last N` and the failed-event filter (`test_dmesg_filters_failed_events_and_bounds_history`).)
 - [x] `UX041` — Meaningful exit codes. [`7c2fcae`](https://github.com/anon987654321/pub6/commit/7c2fcae278bde35c9de30e8aaf3dc558d9e177f7)
@@ -648,7 +648,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX042` — Predictable piped output
 - [x] `UX043` — Secret redaction. (`Dmesg#target` redacts token, secret, password, api-key and credential targets, and `Ledger.redacted_receipts` exposes metadata only (`test_dmesg_json_is_machine_readable_and_redacted`, `test_redacted_receipts_redacts_raw_content`).)
 - [x] `UX044` — Run identifiers. (`CLI.note_turn` captures the ledger cursor the turn reached and `terminal_status` appends "receipts to rN" so REPL diagnostics correlate with dmesg receipt ids; an empty session carries no cursor (`test_turn_diagnostics_name_the_ledger_cursor_they_reached`).)
-- [ ] `UX045` — Intentional quiet mode
+- [x] `UX045` — Intentional quiet mode. Compact boot prints one identity line, defers route discovery until input and suppresses redundant startup detail while retaining `/status` on demand (`test_default_boot_is_brief_and_does_not_discover_before_input`, `test_status_lists_the_model_routes_the_banner_shows_once`). `test_terminal_boot`: 36 runs, 249 assertions, zero failures/errors/skips.
 
 ### command_help
 

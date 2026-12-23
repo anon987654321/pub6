@@ -160,19 +160,31 @@ async function authenticate(page) {
 }
 
 async function checkRequest(page) {
-  let release, seen;
+  let release, seen, submissions = 0;
   const pending = new Promise(resolve => { release = resolve; });
   const intercepted = new Promise(resolve => { seen = resolve; });
-  await page.route("**/turn", async route => { seen(); await pending; await route.continue(); });
+  await page.route("**/turn", async route => {
+    if (route.request().postDataJSON().text === "/help") submissions++;
+    seen(); await pending; await route.continue();
+  });
   try {
     await page.locator("#send").click();
     await intercepted;
     await page.waitForFunction(() => turnBusy && signal > .8);
     assert.equal(await page.locator("#send").isDisabled(), true);
+    assert.equal(await page.locator("#command").evaluate(el => el.readOnly), true);
+    assert.match(await page.locator("#status").textContent(), /running|thinking/);
+    await page.evaluate(() => terminal.requestSubmit());
+    assert.equal(submissions, 1, "a busy terminal must not submit a duplicate turn");
+    console.log("face0: immediate acknowledgement and truthful busy state PASS");
   } finally {
     release();
   }
   await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("/help"));
+  assert.equal(submissions, 1);
+  assert.equal(await page.locator("#command").evaluate(el => el.readOnly), false);
+  assert.match(await page.locator("#status").textContent(), /ready/);
+  console.log("face0: duplicate-submit prevention and idle recovery PASS");
   assert.equal(await page.locator("#token").isVisible(), false);
   assert.equal(await page.locator("#token").inputValue(), "");
   await page.waitForFunction(() => (frame !== 0 || frameTimer !== 0) && signal < .001);
