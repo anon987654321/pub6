@@ -45,6 +45,18 @@ module Master
       title.split(/[—(]/).first.to_s.downcase.gsub(/[^a-z0-9 ]/, " ").split.first(12).join(" ")
     end
 
+    # A row that lands with its evidence appended keeps its opening words, so a
+    # title that opens another title, both cut to twelve words, is the same task.
+    # Titles of a few words are left alone: they open too much to be evidence.
+    MINIMUM_TITLE = 20
+
+    def self.same_task?(left, right)
+      a = normalized_title(left)
+      b = normalized_title(right)
+      shorter, longer = [a, b].sort_by(&:length)
+      shorter.length >= MINIMUM_TITLE && shorter.split.size >= 4 && longer.start_with?(shorter)
+    end
+
     def open_rows = rows.select(&:open?)
 
     # Open rows this checkout can act on without waiting for anything outside it.
