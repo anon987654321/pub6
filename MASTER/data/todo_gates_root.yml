@@ -1,4 +1,5 @@
-# Gates for the root TODO.md.
+# Gates for the root TODO.md. It lives here because the repository root
+# keeps five project directories and no other entry.
 #
 # The root ledger is a historical record: its per-tree sections repeat what
 # the owner ledgers carry, and its council sections hold review propositions

@@ -77,9 +77,24 @@ class TestTodo < Minitest::Test
     assert_empty ledger.audit
   end
 
+  def test_a_ledger_with_an_ungated_row_fails_the_repository_count
+    FileUtils.rm_f(@todo)
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Nobody gated me.\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), "vocabulary:\n  none: here\n")
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 1, status
+    assert_includes err, "FAIL 1 open across 1 TODO files; 0 ready on this host; 1 ungated"
+  end
+
   def test_the_command_reads_the_gates_beside_the_ledger
-    FileUtils.mkdir_p(File.join(@dir, "data"))
-    File.write(File.join(@dir, "data", "todo_gates.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Keep the detectors green.\n")
     File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)

@@ -49,9 +49,11 @@ module Master
       files.each { |path| Log.out("todo", ledger_line(path), io: @io) }
       totals.sort.each { |gate, counts| Log.out("todo", "#{gate}: #{counts.fetch(:open)} open, #{counts.fetch(:done)} done", io: @io) }
       open = totals.values.sum { |counts| counts.fetch(:open) }
+      ungated = totals.fetch("ungated", { open: 0 }).fetch(:open)
       reason = "#{open} open across #{files.size} TODO files; #{totals.fetch('none', { open: 0 }).fetch(:open)} ready on this host"
+      reason += "; #{ungated} ungated" if ungated.positive?
       Log.out("todo", reason, io: @io)
-      Result.new(status: "PASS", reason: reason, reply: reason)
+      Result.new(status: ungated.zero? ? "PASS" : "FAIL", reason: reason, reply: reason)
     end
 
     # The root ledger repeats rows the owner ledgers already carry. Each
@@ -86,6 +88,10 @@ module Master
     # Gates belong beside the ledger they describe; a tree that has not
     # written its own map falls back to the MASTER vocabulary.
     def gates_path(path = nil)
+      if path == File.join(@root, "TODO.md")
+        root_map = File.join(@root, "MASTER", "data", "todo_gates_root.yml")
+        return root_map if File.exist?(root_map)
+      end
       local = path && File.join(File.dirname(path), "data", "todo_gates.yml")
       return local if local && File.exist?(local)
 
