@@ -1,0 +1,32 @@
+# Free-compute landscape, recorded 2026-12-23. Allowances are
+# provider-published free-tier limits, not contractual guarantees; keyed
+# routes are built by PublicCompute.add_keyed_routes from this registry.
+# Sources are the pages read at recording time; secondary pages quote the
+# operator announcements they cite.
+recorded: "2026-12-23"
+lanes:
+  - name: groq
+    kind: keyed
+    key: GROQ_API_KEY
+    model: llama-3.1-8b-instant
+    base: https://api.groq.com/openai/v1
+    allowance: "14,400 requests/day on the most permissive free model; free Whisper STT at 2,000 requests/day"
+    source: https://console.groq.com/docs/rate-limits
+  - name: openrouter
+    kind: keyed
+    key: OPENROUTER_API_KEY
+    model: openrouter/free
+    base: https://openrouter.ai/api/v1
+    allowance: ":free models 20 requests/min and 50/day; at least $10 of credits raises the free cap to 1,000/day"
+    source: https://openrouter.ai/pricing
+  - name: ovh
+    kind: keyless
+    base: https://oai.endpoints.ke.ai.ovh.net/v1
+    allowance: "anonymous 2 requests/min per IP per model; an access key raises it to 400 requests/min"
+    source: https://github.com/ovh/docs/blob/develop/pages/public_cloud/ai_machine_learning/endpoints_guide_01_getting_started/guide.de-de.md
+    note: "not wired: keyless admission is the freellmpool gateway; a direct OVH lane waits for a verified keyless route"
+  - name: github_models
+    kind: retired
+    allowance: "closed to new customers 2026-06-16; retirement announced 2026-07-01 for 2026-07-30"
+    source: https://userjot.com/blog/changelog-examples
+    note: "secondary source quoting GitHub's announcement; no route builder exists, recorded so the lane is not assumed available"

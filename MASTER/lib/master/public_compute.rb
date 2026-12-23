@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "tmpdir"
+require "yaml"
 require_relative "provider"
 require_relative "production_host"
 require_relative "process_runner"
@@ -19,6 +20,9 @@ module Master
     FREELLMPOOL = "freellmpool@0.13.0"
     POOL_START_WAIT = 30
     REPLICATE_MODEL = "meta/meta-llama-3-8b-instruct"
+    # The recorded free-compute landscape: allowances, sources and which
+    # lanes are wired. See data/free_compute_lanes.yml.
+    FREE_LANES = YAML.safe_load_file(File.expand_path("../../data/free_compute_lanes.yml", __dir__)).freeze
     AUTH = {
       "claude" => ["claude", %w[auth status], %w[auth login]],
       "chatgpt" => ["codex", %w[login status], %w[login]],
@@ -131,12 +135,28 @@ module Master
     private :spawn_detached
 
     def add_keyed_routes
+      add_free_keyed_routes
+      return if production?
+
+      add_credit_keyed_routes
+    end
+    private :add_keyed_routes
+
+    # Free-tier keyed lanes: allowance-capped routes that need no credit flag.
+    def add_free_keyed_routes
       if (key = credential("OPENROUTER_API_KEY"))
         @routes << Provider.new(name: "openrouter", model: "openrouter/free", key: key,
           base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
       end
-      return if production?
+      return unless (key = credential("GROQ_API_KEY"))
 
+      lane = FREE_LANES.fetch("lanes").find { |entry| entry.fetch("name") == "groq" }
+      @routes << Provider.new(name: "groq", model: lane.fetch("model"), key: key,
+        base: lane.fetch("base"), format: :openai, timeout: Provider.model_timeout(@env, default: 60))
+    end
+    private :add_free_keyed_routes
+
+    def add_credit_keyed_routes
       add_chatgpt_route
       add_subscription_route
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
@@ -156,7 +176,7 @@ module Master
           http: method(:replicate_chat), timeout: Provider.model_timeout(@env, default: 90))
       end
     end
-    private :add_keyed_routes
+    private :add_credit_keyed_routes
 
     # The operator's signed-in Claude Code subscription, after every free route.
     # One public message, no tools, no MCP, no saved session, an empty directory.

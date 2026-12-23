@@ -130,6 +130,30 @@ class TestPublicCompute < Minitest::Test
                   "replicate:meta/meta-llama-3-8b-instruct"], compute.discover.map(&:label)
   end
 
+  def test_free_lane_registry_records_the_landscape_and_wires_the_groq_lane
+    registry = Master::PublicCompute::FREE_LANES
+    assert_equal "2026-12-23", registry.fetch("recorded")
+    lanes = registry.fetch("lanes")
+    assert_equal %w[groq openrouter ovh github_models], lanes.map { |lane| lane.fetch("name") }
+    lanes.each do |lane|
+      assert_operator lane.fetch("allowance").length, :>, 20
+      assert_match(%r{\Ahttps://}, lane.fetch("source"))
+      refute_empty lane.fetch("source")
+    end
+
+    env = { "OPENROUTER_API_KEY" => "or-fixture", "GROQ_API_KEY" => "groq-fixture" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    labels = compute.discover.map(&:label)
+    assert_includes labels, "groq:llama-3.1-8b-instant"
+    groq = compute.discover.find { |route| route.label == "groq:llama-3.1-8b-instant" }
+    assert_equal "https://api.groq.com/openai/v1", groq.instance_variable_get(:@base)
+    assert_equal "groq-fixture", groq.instance_variable_get(:@key)
+
+    compute = Master::PublicCompute.new(env: { "OPENROUTER_API_KEY" => "or-fixture" }, io: StringIO.new,
+      inventory: ->(*) { [] })
+    refute_includes compute.discover.map(&:label), "groq:llama-3.1-8b-instant"
+  end
+
   def test_failed_route_is_reconsidered_after_cooldown
     compute = Master::PublicCompute.new(env: { "OPENROUTER_API_KEY" => "fixture" }, io: StringIO.new, inventory: ->(*) { [] })
     route = compute.discover.first
