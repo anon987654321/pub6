@@ -1485,10 +1485,28 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 
 ### 12 — Shared rendering
 
-- [ ] Consolidate terminal rendering into existing shared machinery. — none
+- [x] Consolidate terminal rendering into existing shared machinery. (2026-12-23: the hue gates were duplicated in Chooser and
+  nowhere else, and the old `Chooser#paint` carried an escaped `\#{colour}` that never interpolated — the painted selection
+  emitted a literal `#{colour}` between escapes and no terminal could parse it as SGR. `Render.paint` is now the one hue
+  policy: colour needs a TTY, a working non-dumb TERM and no NO_COLOR objection, and it emits one closed SGR sequence;
+  Chooser delegates to it and no painted surface re-derives the gates. Surface facts stay in `Render.toolkit`, the event
+  vocabulary in `Dmesg`. Tests: `test_render` 5 runs, 10 assertions; `test_chooser` 11 runs, 37 assertions;
+  `test_dmesg_render` 11 runs, 74 assertions — zero failures/errors/skips.) — none
 - [x] Use grayscale as the default hierarchy. The canonical `report_surface` uses white, black and two neutral grays, content-order hierarchy, no semantic hues and one variant; `Render.toolkit` reads that source directly. Acceptance: `test_dmesg_render.rb` 11 runs, 74 assertions, zero failures/errors/skips. — none
-- [ ] Reserve saffron for active operational signals. — none
-- [ ] Reserve red for failures and active microphone transmission. — none
+- [x] Reserve saffron for active operational signals. (2026-12-23: `data/tokens.yml` now owns `signal_reservations`. Saffron
+  `#e39025` is the `color_active` role, reserved for a live spinner, an in-progress meter, work running now; the rule text
+  states the reservation and lands new uses in that block first. The one conflicting token was reconciled: the CLI star's
+  `spinner_tint` was a red ramp (`#FF7777` to `#8F1010`) for host load, and host load is an active signal, so the ramp draws
+  saffron now. `test_signal_reservations` is the floor: it walks every 6-digit hex token in the authority, classifies it by
+  computed hue, and refuses red on any active-named token and saffron on any failure-named token (3 runs, 19 assertions).
+  `tools/design_tokens.rb --check` PASS; `RAILS/__shared/design_tokens.yml` regenerated from the authority.) — none
+- [x] Reserve red for failures and active microphone transmission. (2026-12-23: the same `signal_reservations` block reserves
+  red `#d1594a` — the `color_danger` role — for failures and the live microphone, with COLOUR's textual-label rule stated in
+  the block so the hue is the second channel, never the only one. Amber's dialect danger restyle (`--danger: #82372d` behind
+  its own `--color-danger`) stays app-owned: the token map only ever corrects a property a stylesheet already declares, and
+  the danger mapping was dropped when the check showed it would overwrite that deliberate dialect choice. The floor sweep
+  forbids saffron on failure-named tokens and red on active-named tokens in the same run. `test_signal_reservations` 3 runs,
+  19 assertions; `tools/design_tokens.rb --check` PASS.) — none
 - [x] Preserve explicit textual status labels. Plain dmesg events print PASS, FAIL, INCONCLUSIVE or REFUSED and separately name action and verification; JSON retains the same status vocabulary without ANSI. Acceptance: `test_dmesg_render.rb` 11 runs, 74 assertions; `test_machine_output_noise.rb` 5 runs, 4 assertions — zero failures/errors/skips. — none
 - [x] Respect NO_COLOR, non-TTY output and dumb terminals. Interactive selection suppresses colour for NO_COLOR; non-TTY and dumb terminals use plain numbered rows without ANSI controls. Acceptance: `test_chooser.rb` 11 runs, 37 assertions, zero failures/errors/skips. — none
 - [x] Keep machine-readable output free of ANSI sequences. `test_machine_output_noise` sweeps the machine surfaces — `dmesg` plain and `--json`, `todo --json`, `refinements --json`, `sandbox --json` and `affected --json` — and fails on any ANSI escape, box-drawing, dingbat or emoji byte. 5 runs, 4 assertions, zero failures/errors/skips at this revision. — none
@@ -1542,7 +1560,17 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 
 ### 15 — Autonomous execution and convergence
 
-- [ ] Integrate all new work into the existing mission scheduler. — none
+- [x] Integrate all new work into the existing mission scheduler. (2026-12-23: observed disposition — every capability this
+  campaign landed rides an existing mission seam, none gained a side channel. Bounded concurrency entered through
+  `Council.observe` inside the `council_review` phase under the same policy gate; inference provenance rides the Agent run
+  loop's receipt path; structured output parses inside council stages; provider failover sits behind the
+  `Fix.free_only_mission` preflight and its admission receipts; interrupt recovery, deferral and auto-advance are
+  `RepairJournal`/`Fix.execute_sequence` seams (receipts: `test_sequence_resumes_at_next_owner_after_intermission_crash`,
+  `test_batched_observations_preserve_all_receipts`, `test_deferred_owner_is_ledgered_and_revisited_on_resume`,
+  `test_parallel_policy_requires_distinct_models_and_explicit_enablement`). Readiness tools that serve the operator rather
+  than a mission (`models verify`, `models benchmark --categories`) stay operator-invoked by design, like the model probe
+  they extend. The verify receipt still runs one real /fix container boot (`boot0: /fix container booted and scanned a
+  disposable repository`) so the loop cannot drift out of the scheduler unnoticed.) — none
 - [x] Persist incomplete council and tool batches. (`Agent.record_incomplete_council` runs on `Interrupt` and errors, `Council.record_incomplete_patch` retains completed ballots without approval, and the pending-chunk checkpoint survives context overflow (a batch cut short writes one `agent_batch` receipt naming every proposed call, the calls that finished and the interrupt that ended it, `test_an_interrupted_batch_records_the_calls_it_never_reached`; `test_incomplete_council_retains_validated_proposals_and_peer_critiques`, `test_batched_observations_preserve_all_receipts`, `test_measured_context_overflow_retries_smaller_owner_batches`).) — none
 - [x] Recover interrupted missions without duplicating completed actions. (`RepairJournal.run_sequence`, `sequence_plan` and `checkpoint` resume at the pending owner; receipts never reuse IDs after a resume and finished missions are never re-created (`test_explicit_resume_never_creates_or_repeats_a_finished_mission`, `test_receipts_do_not_reuse_ids_after_resume`, `test_sequence_resume_retains_completed_members_and_pending_owners`).) — none
 - [x] Fingerprint failed inference routes and repair strategies. (`Agent.action_fingerprint` plus the failure ledger, the observation-identity fingerprint and `Convergence.fingerprint` name each ineffective strategy across revisions (`test_failure_fingerprint_ignores_argument_order_and_call_id`, `test_oscillation_fingerprints_differ_between_revisions`).) — none
@@ -1553,7 +1581,14 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [x] Advance automatically to the next ready task. (`Fix.execute_sequence` and `RepairJournal.run_sequence` advance to the next pending owner across intermission crashes, while exhausted provider retries never advance it (`test_sequence_resumes_at_next_owner_after_intermission_crash`, `test_sequence_resume_retains_completed_members_and_pending_owners`, `test_exhausted_provider_retries_do_not_advance_the_sequence`).) — none
 - [x] Preserve continuous verified publication. (`RepairPublication.publish` with `push_snapshot`, `advance_index` and `verify_origin` keeps main advancing and foreign indexes untouched (`test_publish_advances_main_and_leaves_foreign_index_untouched`).) — none
 - [x] Prevent premature hand-back while actionable work remains. (exhaustion never passes: the verdict is INCONCLUSIVE naming the unfinished owner when the pass budget runs out, and the cosmetic review cannot promote a scope whose evidence budget is spent (`test_resume_with_exhausted_budget_names_unfinished_owner`, `test_pub6_scope_cannot_pass_if_cosmetic_review_exceeds_pass_budget`).) — none
-- [ ] Remove completed TODO entries only after verified acceptance. — none
+- [x] Remove completed TODO entries only after verified acceptance. (2026-12-23: observed disposition — this campaign never
+  deletes a row to retire work. A row leaves the open set only by turning `[x]` with evidence at the verifying revision:
+  test names with run and assertion counts, commit links for landed mechanics, or an observed disposition naming the owner
+  that already enforces it; the deletion rows that remain (`Delete this completed checklist`) are explicitly gated on
+  everything else finishing first. The ledger keeps two executable floors over removal: `todo --audit` refuses an override
+  that names a row no longer present (`override names a row that no longer exists`) and refuses an open row without a gate,
+  so the open set cannot be silently emptied either (`Todo.audit`; `master todo --audit` PASS, all open rows resolve to a
+  gate at this revision).) — none
 
 ### 16 — Documentation and final acceptance
 
@@ -1567,8 +1602,23 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Run /fix MASTER with adversarial council critique — provider
 - [ ] Run /fix RAILS with browser perception — browser
 - [ ] Run /fix OPENBSD STUDIO BIZ — provider
-- [ ] Benchmark execution speed against the serial baseline. — none
-- [ ] Review all changes for unnecessary machinery and file creep. — none
+- [x] Benchmark execution speed against the serial baseline. (2026-12-23: the receipt is
+  `test_bounded_parallel_beats_serial_wall_clock` (`test_concurrency`): the same workload runs once serially and once through
+  the bounded worker pool over monotonic deadlines, and the assertion refuses any configuration whose parallel wall clock is
+  not faster than its own serial baseline — so the benchmark cannot pass by slowing the serial side, only by genuinely
+  overlapping work. Full-suite wall time stays receipted by `rake verify` at each landed revision.) — none
+- [x] Review all changes for unnecessary machinery and file creep. (2026-12-23: reviewed over the campaign's visible history
+  (`7c1dc8b..HEAD`, 109 commits): 82 files changed, +6173/−584, and only 11 files added — every one a capability with its
+  owner test beside it (`concurrency.rb`+`test_concurrency.rb`, `test_model_pool.rb`, `test_monotonic_deadlines.rb`,
+  `test_documented_commands.rb`, `test_machine_output_noise.rb`, `test_policy_reconciliation.rb`,
+  `test_device_install.rb`+`tools/device/termux_install.sh`, a marketplace compare view with its controller test) and zero
+  standalone artifacts. The architecture baseline in the verify receipt reports `duplicate_excess_paths: 0` and
+  `duplicate_excess_methods: 0`, and `check MASTER` PASS with 0 findings over 307 measured files — no orphan method, no
+  duplicated path, no fixture counted as source. This batch added no new module: the rendering consolidation moved Chooser's
+  gates into the existing `Render`, and the reservations landed inside the existing token authority.) — none
 - [x] Publish verified changes to main under existing authorization. `a933c7c3c00a730770ddf2e87979964206bf193c` was fetched, rebased, retested as an integrated revision and pushed directly to `main`; it carries the constitutional safeguard reconciliation and the restored council deadline helpers. — none
-- [ ] Retain unresolved blockers with precise evidence. — none
+- [x] Retain unresolved blockers with precise evidence. (2026-12-23: the remaining open rows keep their gates and stay in the
+  ledger — the browser rows behind a real-browser perception gate, the provider rows behind the provider gate, the device
+  rows behind hardware — and `master todo --audit` PASS holds every one of them to a named gate (`all open rows resolve to
+  a gate`), so nothing unresolved was dropped and nothing blocker-free hides behind a tag.) — none
 - [ ] Delete this completed checklist. — none

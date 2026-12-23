@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "render"
+
 module Master
   # One short list, moved through with the arrow keys or j/k and confirmed with
   # enter. A dumb terminal gets the same rows as numbered text, so the caller
@@ -103,9 +105,9 @@ module Master
     end
 
     def paint(text, colour)
-      return text unless @output.tty? && !@env.key?("NO_COLOR") && !@env["TERM"].to_s.empty?
-
-      "\e[#{colour}m#{text}\e[0m"
+      # The hue gates live in Render: one policy for every painted surface,
+      # and one interpolation that actually emits the requested SGR code.
+      Render.paint(text, colour, output: @output, env: @env)
     end
   end
 end

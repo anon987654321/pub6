@@ -21,6 +21,7 @@ module DesignTokens
     "color_success" => "color-success",
     "color_warning" => "color-warning",
     "color_info" => "color-info",
+    "color_active" => "color-active",
     "font" => "font",
     "font_code" => "font-mono",
     "transition_fast" => "transition-fast",
