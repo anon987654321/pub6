@@ -624,7 +624,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
 - [x] `UX027` — No decorative banners
 - [x] `UX028` — Repository context visibility
-- [ ] `UX029` — Canonical prompt vocabulary
+- [x] `UX029` — Canonical prompt vocabulary. (Every usage line a command can print now reads `usage: master COMMAND [ARGS]`, or `usage: /COMMAND` for the in-session surface, exactly as the help header declares: nine drifted literals across cli.rb (pair, dnssec, deploy), research.rb, inspection_commands.rb (sandbox, law, agent-contracts), model_probe.rb and snapshot.rb gained the master prefix and the pair label lost its double prefix (`test_cli_usage.rb`: every literal follows the vocabulary, no line repeats the word usage, and a refused dnssec command speaks `usage: master dnssec`).)
 - [x] `UX030` — REPL versus system shell distinction
 
 ### diagnostics

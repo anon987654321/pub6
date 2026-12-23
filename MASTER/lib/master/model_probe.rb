@@ -112,7 +112,7 @@ module Master
 
     def adherence(specs)
       return result("REFUSED", "model verification is prohibited on production") if ProductionHost.detected?(env: @env)
-      return result("REFUSED", "usage: models adherence [provider:model]") unless specs.size <= 1
+      return result("REFUSED", "usage: master models adherence [provider:model]") unless specs.size <= 1
 
       model = specs.empty? ? (@lead || Provider.from_env(@env, local_only: true)) : admitted_model(specs.first)
       return result("INCONCLUSIVE", "no admitted local model") unless local?(model)

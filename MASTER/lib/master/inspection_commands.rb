@@ -401,7 +401,7 @@ module Master
 
     def sandbox(args)
       unless args.uniq == args && (args - %w[--images --json]).empty?
-        Log.out("sandbox", "usage: sandbox [--images] [--json]", io: @io)
+        Log.out("sandbox", "usage: master sandbox [--images] [--json]", io: @io)
         return 1
       end
 
@@ -458,7 +458,7 @@ module Master
     # The index is semantic; the complete Git patch also exposes comments,
     # ordering, formatting and non-law metadata changes.
     def law_diff(args)
-      raise ArgumentError, "usage: law --diff REF" unless args.size == 1 && !args.first.empty?
+      raise ArgumentError, "usage: master law --diff REF" unless args.size == 1 && !args.first.empty?
 
       path = "MASTER/constitution.yml"
       ref = law_git("rev-parse", "--verify", "--end-of-options", "#{args.first}^{commit}").strip
@@ -487,11 +487,11 @@ module Master
     # path and record why, where and what changed. Read-only diagnosis; no
     # change to the working tree.
     def law_reload(args)
-      raise ArgumentError, "usage: law reload PATH --reason REASON" unless args.size >= 2
+      raise ArgumentError, "usage: master law reload PATH --reason REASON" unless args.size >= 2
 
       path = args.first
       reason_idx = args.index("--reason")
-      raise ArgumentError, "usage: law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
+      raise ArgumentError, "usage: master law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
       reason = args[reason_idx + 1]
 
       snapshot = Constitution.reload(path, reason: reason)
@@ -712,7 +712,7 @@ module Master
       when ["--check"], []
         # Verify against the canonical source; no provider or model is needed.
       else
-        Log.out("law", "usage: agent-contracts --check | --write", io: @io)
+        Log.out("law", "usage: master agent-contracts --check | --write", io: @io)
         return 1
       end
       errors = constitution.contract_errors(read: ->(path) do

@@ -386,7 +386,7 @@ module Master
       when "revoke" then pair_revoke(args[1])
       when "audit" then pair_audit
       else
-        @io.puts "pair: usage: pair issue|list|revoke|audit [DEVICE]"
+        @io.puts "usage: master pair issue|list|revoke|audit [DEVICE]"
         2
       end
     rescue ArgumentError, SystemCallError => e
@@ -475,7 +475,7 @@ module Master
     def dnssec(args)
       return Result.new(status: "REFUSED", reason: "DNS audit is off-host only", reply: "") if ProductionHost.detected?(env: @env)
       export = args.first == "--ds" && args.size.between?(1, 2)
-      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds [DOMAIN]]", reply: "") unless [[], ["--public"]].include?(args) || export
+      return Result.new(status: "REFUSED", reason: "usage: master dnssec [--public|--ds [DOMAIN]]", reply: "") unless [[], ["--public"]].include?(args) || export
 
       require_relative "../../tools/openbsd/static_dns"
       findings = StaticDns.errors(root: @root)
@@ -538,7 +538,7 @@ module Master
       return follow_release_result(args) if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
       return release_result(args) if [["--release"], %w[--release --migrate]].include?(args.drop(1))
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy TARGET --release | deploy all --follow | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: master deploy TARGET [--plan] | deploy TARGET --release | deploy all --follow | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
       plan_release_result(args)

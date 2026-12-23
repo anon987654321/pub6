@@ -18,7 +18,7 @@ module Master
 
       destination, scope = args
       unless args.size.between?(1, 2) && destination.end_with?(".tgz") && (scope.nil? || SCOPES.include?(scope))
-        return result("REFUSED", "usage: snapshot OUTPUT.tgz [MASTER|RAILS|OPENBSD|STUDIO|BIZ]")
+        return result("REFUSED", "usage: master snapshot OUTPUT.tgz [MASTER|RAILS|OPENBSD|STUDIO|BIZ]")
       end
 
       root = File.realpath(root)
