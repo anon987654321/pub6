@@ -154,13 +154,13 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
   lane nudge and swing clock. Browser-default and Ruby groove suites passed at
   76 runs / 1,368 assertions. Listening quality remains under `dilla_by_ear`.
 - [x] MN-223 — Correlated velocities.
-- [ ] MN-224 — Preserve pocket.
+- [ ] MN-224 — Preserve pocket. — ears
 - [x] MN-225 — Ghost notes.
-- [ ] MN-226 — Phrase percussion density.
+- [ ] MN-226 — Phrase percussion density. — ears
 - [x] MN-227 — Instrument-specific swing.
 - [x] MN-228 — Prevent hat overlap.
-- [ ] MN-229 — Kick-drop anticipation.
-- [ ] MN-230 — Randomisation identity.
+- [ ] MN-229 — Kick-drop anticipation. — ears
+- [x] MN-230 — Randomisation identity. The refinement row below carries the evidence: `CompositionForm#keep?` retains kick, snare, bass, chord and supplied melody, and `test_dilla_composition_test.rb` proves every core hit survives while the rest may move.
 
 - [ ] MN-231 — Chord voice leading.
 - [ ] MN-232 — Avoid accidental parallel dissonance.
