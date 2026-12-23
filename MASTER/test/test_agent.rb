@@ -216,6 +216,50 @@ class TestAgent < Minitest::Test
     assert_equal results.first.bytesize - results.last.bytesize, reuse.fetch("duplicate_bytes_avoided")
   end
 
+  def test_repeated_verification_receipts_reference_the_first_full_copy
+    output = "failure\n" * 200
+    event = @ledger.record(tool: "run", target: ".: rake test", ok: false, exit: 1,
+                           verification: "test_suite", output: output)
+    provider = ScriptedProvider.new(
+      act(call("verification_receipt", { "id" => event.id }, id: "first")),
+      act(call("verification_receipt", { "id" => event.id }, id: "second")),
+      say("status: REFUSED")
+    )
+    result = @tools.with_write_scope(["ok.txt"], diagnostic_receipts: [event.id]) do
+      agent(provider).run("diagnose", scope: @dir)
+    end
+    assert_equal "REFUSED", result.status
+    results = provider.requests.last.fetch(:history).select { |message| message[:role] == :tool }.map { |message| message.fetch(:result) }
+    assert_includes results.first, "test_suite"
+    assert_includes results.last, "Full result is in earlier tool response first"
+    assert_operator results.last.bytesize, :<, results.first.bytesize
+    assert_equal 2, @ledger.receipts.count { |receipt| receipt.tool == "verification_receipt" && receipt.ok }
+    reuse = JSON.parse(@ledger.receipts.last.output)
+    assert_equal 1, reuse.fetch("identical_observations")
+    assert_equal results.first.bytesize - results.last.bytesize, reuse.fetch("duplicate_bytes_avoided")
+  end
+
+  def test_repeated_law_lookups_keep_one_full_statement_and_reference_the_rest
+    provider = ScriptedProvider.new(
+      act(call("law", { "id" => "PRESERVE_FIRST" }, id: "one")),
+      act(call("law", { "id" => "PRESERVE_FIRST" }, id: "two")),
+      say("status: REFUSED")
+    )
+    assert_equal "REFUSED", agent(provider).run("recite", scope: @dir).status
+    results = provider.requests.last.fetch(:history).select { |message| message[:role] == :tool }.map { |message| message.fetch(:result) }
+    assert_includes results.first, "PRESERVE_FIRST"
+    assert_includes results.last, "Full result is in earlier tool response one"
+    assert_equal 2, @ledger.receipts.count { |receipt| receipt.tool == "law" && receipt.ok }
+  end
+
+  def test_reuse_set_is_the_registry_observation_class
+    assert_equal Master::Agent::PARALLEL_TOOLS, Master::Agent::REUSABLE_TOOLS
+    assert_includes Master::Agent::REUSABLE_TOOLS, "manual"
+    assert_includes Master::Agent::REUSABLE_TOOLS, "verification_receipt"
+    refute_includes Master::Agent::REUSABLE_TOOLS, "write"
+    refute_includes Master::Agent::REUSABLE_TOOLS, "run"
+  end
+
   def test_new_read_bytes_reset_observation_stall
     provider = ScriptedProvider.new
     count = 0

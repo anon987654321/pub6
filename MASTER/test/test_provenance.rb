@@ -112,32 +112,78 @@ class TestProvenance < Minitest::Test
     assert_equal 5, row[:output_tokens]
     assert_equal 3.0, row[:avg_latency_ms]
     assert_nil row[:cost]
+    assert_equal 2, row[:cost_unavailable]
+  end
+
+  def test_route_stats_carry_cache_sums_and_refuse_mixed_currencies
+    ledger = Master::Ledger.new
+    priced = capture(usage: { "prompt_tokens" => 10, "completion_tokens" => 5,
+                              "prompt_tokens_details" => { "cached_tokens" => 4 },
+                              "cost" => 0.5, "currency" => "USD" })
+    Master::Provenance.record!(ledger, priced, target: provider.label)
+    euro = capture(usage: { "prompt_tokens" => 2, "completion_tokens" => 1, "cost" => 0.3, "currency" => "EUR" })
+    Master::Provenance.record!(ledger, euro, target: provider.label)
+
+    row = Master::Provenance.stats(ledger.receipts).first
+    assert_equal 4, row[:cache_read_tokens] # the euro call measured no cache; nil never becomes zero
+    assert_equal 0, row[:cost_unavailable] # both calls carried a price
+    refute row.key?(:cost) # USD 0.5 and EUR 0.3 never sum into one number
+    assert row[:cost_mixed_currencies]
+    refute row.key?(:cost_currency)
+  end
+
+  def test_route_stats_carry_cache_write_tokens_from_anthropic_usage
+    ledger = Master::Ledger.new
+    seat = Master::Provider.new(name: "gateway", model: "fixture", key: nil,
+                                base: "http://127.0.0.1:9000", format: :anthropic)
+    written = Master::Provenance.capture(
+      provider: seat, system: "system", history: [{ role: :user, text: "question" }],
+      reply: { text: "answer", calls: [] },
+      usage: { "input_tokens" => 100, "output_tokens" => 20, "cache_read_input_tokens" => 40,
+               "cache_creation_input_tokens" => 10, "cost" => 0.2, "currency" => "USD" },
+      started: Process.clock_gettime(Process::CLOCK_MONOTONIC) - 0.001
+    )
+    Master::Provenance.record!(ledger, written, target: seat.label)
+
+    row = Master::Provenance.stats(ledger.receipts).first
+    assert_equal 40, row[:cache_read_tokens]
+    assert_equal 10, row[:cache_write_tokens]
+    assert_equal 0.2, row[:cost]
+    assert_equal "USD", row[:cost_currency]
+    assert_equal 0, row[:cost_unavailable]
+  end
+
+  def record_call(ledger, usage, latency)
+    record = capture(usage: usage)
+    record["latency_ms"] = latency
+    Master::Provenance.record!(ledger, record, target: provider.label)
+  end
+
+  def publish(ledger, sha)
+    ledger.record(tool: "git_commit", target: "refs/heads/main", ok: true, output: sha)
+    ledger.record(tool: "git_push", target: "refs/heads/main", ok: true, output: sha)
   end
 
   def test_accepted_repair_stats_bind_calls_to_each_published_commit
     ledger = Master::Ledger.new
-    first = capture(usage: { "prompt_tokens" => 10, "completion_tokens" => 5, "cost" => 0.5, "currency" => "USD" })
-    first["latency_ms"] = 1200
-    Master::Provenance.record!(ledger, first, target: provider.label)
-    noisy = capture # unavailable usage and cost, still a measured latency
-    noisy["latency_ms"] = 50
-    Master::Provenance.record!(ledger, noisy, target: provider.label)
-    ledger.record(tool: "git_commit", target: "refs/heads/main", ok: true, output: "c1" * 10)
-    ledger.record(tool: "git_push", target: "refs/heads/main", ok: true, output: "c1" * 10)
-    second = capture(usage: { "prompt_tokens" => 7, "completion_tokens" => 3, "cost" => 0.25, "currency" => "USD" })
-    second["latency_ms"] = 800
-    Master::Provenance.record!(ledger, second, target: provider.label)
+    record_call(ledger, { "prompt_tokens" => 10, "completion_tokens" => 5,
+                          "prompt_tokens_details" => { "cached_tokens" => 4 },
+                          "cost" => 0.5, "currency" => "USD" }, 1200)
+    record_call(ledger, {}, 50) # unavailable usage and cost, still a measured latency
+    publish(ledger, "c1" * 10)
+    record_call(ledger, { "prompt_tokens" => 7, "completion_tokens" => 3,
+                          "prompt_tokens_details" => { "cached_tokens" => 2 },
+                          "cost" => 0.25, "currency" => "USD" }, 800)
     ledger.record(tool: "edit", target: "a.rb", ok: true, before: "x", after: "y")
-    ledger.record(tool: "git_commit", target: "refs/heads/main", ok: true, output: "c2" * 10)
-    ledger.record(tool: "git_push", target: "refs/heads/main", ok: true, output: "c2" * 10)
+    publish(ledger, "c2" * 10)
 
     rows = Master::Provenance.accepted_repair_stats(ledger.receipts)
     assert_equal 2, rows.size
     assert_equal({ commit: "c1" * 10, calls: 2, measured: 1, latency_ms: 1250,
-                   input_tokens: 10, output_tokens: 5, cost: 0.5,
+                   input_tokens: 10, output_tokens: 5, cache_read_tokens: 4, cost: 0.5,
                    cost_currency: "USD", cost_unavailable: 1 }, rows.first)
     assert_equal({ commit: "c2" * 10, calls: 1, measured: 1, latency_ms: 800,
-                   input_tokens: 7, output_tokens: 3, cost: 0.25,
+                   input_tokens: 7, output_tokens: 3, cache_read_tokens: 2, cost: 0.25,
                    cost_currency: "USD", cost_unavailable: 0 }, rows.last)
   end
 
@@ -160,8 +206,9 @@ class TestProvenance < Minitest::Test
     refute rows.first.key?(:cost_currency)
     refute rows.first.key?(:input_tokens)
     assert_equal 1, rows.first[:cost_unavailable]
-    assert_equal 3, rows.last[:cost] # only measured costs sum
-    assert_equal 1, rows.last[:cost_unavailable] # the unpriced call is counted, never folded into the sum
+    refute rows.last.key?(:cost) # USD 1 and EUR 2 never collapse into one sum
+    assert rows.last[:cost_mixed_currencies]
+    assert_equal 1, rows.last[:cost_unavailable] # the unpriced call is counted, never folded into a sum
     refute rows.last.key?(:cost_currency) # mixed currencies never average into one
   end
 
@@ -184,7 +231,7 @@ class TestProvenance < Minitest::Test
       assert_equal 0, status
       lines = io.string.lines
       assert_match(/\Aprovenance: ollama:fixture:latest repair; calls 1; measured 1;/, lines[0])
-      assert_match(/\Aprovenance: accepted repair #{ "c5" * 10 }; calls 1; measured 1; latency_ms 300; cost 0.1; cost_currency USD; cost_unavailable 0\n\z/, lines[1])
+      assert_match(/\Aprovenance: accepted repair #{ "c5" * 10 }; calls 1; measured 1; latency_ms 300; cost 0.1; cost_currency USD; cost_unavailable 0; input_tokens 4; output_tokens 2\n\z/, lines[1])
     end
   end
 
@@ -200,6 +247,21 @@ class TestProvenance < Minitest::Test
       assert_equal 1, payload.fetch("schema")
       assert_equal [["ollama", "fixture:latest", "repair"]], payload.fetch("routes").map { |row| row.values_at("provider", "model", "role") }
       assert_empty payload.fetch("accepted_repairs")
+    end
+  end
+
+  def test_provenance_command_prints_cache_and_cost_fields
+    Dir.mktmpdir do |dir|
+      ledger = Master::Ledger.new(dir: dir)
+      priced = capture(usage: { "prompt_tokens" => 4, "completion_tokens" => 2,
+                                "prompt_tokens_details" => { "cached_tokens" => 3 },
+                                "cost" => 0.1, "currency" => "USD" })
+      priced["latency_ms"] = 300
+      Master::Provenance.record!(ledger, priced, target: provider.label)
+      io = StringIO.new
+      cli = Master::CLI.new(io: io, provider: nil, voice: nil, state_dir: dir)
+      assert_equal 0, cli.dispatch(["provenance"])
+      assert_match(/input_tokens 4; output_tokens 2; cache_read_tokens 3; cost 0.1; cost_currency USD; cost_unavailable 0/, io.string)
     end
   end
 
