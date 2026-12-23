@@ -285,7 +285,11 @@ function draw(now, still = false) {
   const sway = still || calm() ? 0 : 1;
   const turn = sway * (.24 * gazeX + .055 * Math.sin(t * .31) * (1 - signal));
   const pitch = sway * (-.18 * gazeY + .025 * Math.sin(t * .23));
-  const breath = 1 + (still ? 0 : .03 * Math.sin(t * 1.35) + .006 * Math.sin(t * .51) + voice * .25);
+  // Stillness of its own: when everything is quiet the face keeps a slow,
+  // shallow breath (one cycle near every fifteen seconds) instead of
+  // freezing. Reduced motion removes even that.
+  const breath = 1 + (calm() ? 0 : still ? .009 * Math.sin(t * .42)
+    : .03 * Math.sin(t * 1.35) + .006 * Math.sin(t * .51) + voice * .25);
   const ripple = sway * Math.min(.035, .004 + .022 * signal + .012 * arrival +
     .008 * mask + .016 * 4 * mask * (1 - mask) + .05 * voice);
   renderer.draw({ t, settle, turn, pitch, breath, signal: calm() ? 0 : signal, mask, ripple });
