@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require_relative "../lib/master/repair_batch"
 
 class TestRepairPlan < Minitest::Test
   include TestHelpers
@@ -70,6 +71,23 @@ class TestRepairPlan < Minitest::Test
       result = cli.capture(args)
       assert_equal "REFUSED", result.status, args.inspect
       assert_match(/usage: master capture/, result.reason)
+    end
+  end
+end
+
+# RepairBatch has no test file of its own in the admitted write scope; move
+# this class to test_repair_batch.rb when that file is admitted.
+class TestRepairBatch < Minitest::Test
+  def test_an_unreadable_task_is_named_and_does_not_hide_the_pending_ones
+    Dir.mktmpdir do |dir|
+      io = StringIO.new
+      batch = Master::RepairBatch.new(dir: dir, io: io)
+      File.write(File.join(dir, "00000000.json"), "{not json")
+      id = batch.enqueue(args: ["MASTER"], env: {})
+      seen = []
+      assert_equal 1, batch.process { |task| seen << task["id"] }
+      assert_equal [id], seen
+      assert_includes io.string, "task 00000000.json unreadable, skipped"
     end
   end
 end

@@ -11,9 +11,11 @@ module Master
     # Authorized external roots from the environment.
     def self.authorized_roots(env: ENV)
       raw = env["MASTER_EXTERNAL_ROOTS"].to_s
-      raw.split(",").map(&:strip).reject(&:empty?).map { |path| File.realpath(path) }
-    rescue Errno::ENOENT
-      []
+      raw.split(",").map(&:strip).reject(&:empty?).filter_map do |path|
+        File.realpath(path)
+      rescue Errno::ENOENT
+        nil # a stale entry authorizes nothing; it must not revoke the valid roots beside it
+      end
     end
 
     # Is root authorized for read-only external observation?

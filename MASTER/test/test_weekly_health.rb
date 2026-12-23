@@ -19,12 +19,12 @@ class WeeklyHealthTest < Minitest::Test
 
       200
     end
-    refute WeeklyHealth.run(%w[first second], output:, check:)
+    refute WeeklyHealth.run(%w[first second], output:, check:, state: -> { fleet_state })
     statuses = output.string.lines.map { |line| JSON.parse(line) }.select { |row| row.key?("host") }
                       .map { |row| row.fetch("status") }
     assert_equal ["EOFError", 200], statuses
-    assert WeeklyHealth.run(["second"], output:, check:)
-    refute WeeklyHealth.run(["second"], output:, check: ->(_) { 503 })
+    assert WeeklyHealth.run(["second"], output:, check:, state: -> { fleet_state })
+    refute WeeklyHealth.run(["second"], output:, check: ->(_) { 503 }, state: -> { fleet_state })
   end
 
   BOX_PS = <<~PS

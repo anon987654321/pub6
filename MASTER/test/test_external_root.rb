@@ -102,6 +102,14 @@ class TestExternalRoot < Minitest::Test
     FileUtils.rm_rf(other) if other
   end
 
+  def test_a_missing_root_in_the_list_does_not_revoke_the_valid_ones
+    with_env("MASTER_EXTERNAL_ROOTS", "/nonexistent/master-external-root,#{@dir}") do
+      assert_equal [@dir], Master::ExternalRoot.authorized_roots
+      assert Master::ExternalRoot.authorized?(@dir)
+      refute Master::ExternalRoot.authorized?("/nonexistent/master-external-root")
+    end
+  end
+
   def test_default_env_without_list_yields_no_roots
     with_env("MASTER_EXTERNAL_ROOTS", nil) do
       refute Master::ExternalRoot.authorized?(@dir)

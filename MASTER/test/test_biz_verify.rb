@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require "tmpdir"
-require "stringio"
+require_relative "helper"
 require "fileutils"
 require_relative "../../BIZ/verify"
 
 class TestBizVerify < Minitest::Test
+  include TestHelpers
+
   def setup
     @root = Dir.mktmpdir
     @io = StringIO.new
@@ -21,16 +21,6 @@ class TestBizVerify < Minitest::Test
 
   def teardown
     FileUtils.remove_entry(@root)
-  end
-
-  # APFS/default macOS is case-insensitive, so a name like plan.HTML would
-  # collide with plan.html and the pair could never carry the extra member
-  # this test intends. Skip there; the assertion still runs where names differ.
-  def case_insensitive_fs?
-    Dir.mktmpdir do |dir|
-      File.write(File.join(dir, "caseprobe"), "x")
-      File.exist?(File.join(dir, "CASEPROBE"))
-    end
   end
 
   def pair(name = "plan")
@@ -84,7 +74,7 @@ class TestBizVerify < Minitest::Test
   end
 
   def test_unexpected_member_fails
-    skip "case-insensitive filesystem cannot express the extra member" if case_insensitive_fs?
+    requires "case_sensitive_fs"
     pair
     File.write(File.join(@root, "plan.HTML"), "<html><body></body></html>\n")
     refute verify

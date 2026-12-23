@@ -3,6 +3,7 @@
 require "net/http"
 require "json"
 require "openssl"
+require "yaml"
 require_relative "../../../RAILS/brgen/lib/brgen/domain_registry"
 
 module WeeklyHealth

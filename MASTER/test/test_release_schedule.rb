@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require "tmpdir"
+require_relative "helper"
 require_relative "../lib/master/release_schedule"
 require_relative "../tools/rails/operator/affiliate_catalogue"
 

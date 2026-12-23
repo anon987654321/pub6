@@ -23,7 +23,16 @@ def usage
   TEXT
 end
 
-max_turns = Integer(ENV.fetch("MASTER_RELAY_MAX_TURNS", "0"))
+# A bad number is an operator mistake: name it, show the usage, exit 2 as every other bad argument does.
+def integer_option(name, value)
+  Integer(value)
+rescue ArgumentError, TypeError
+  warn "relay0: FAIL #{name} must be an integer, got #{value.inspect}"
+  usage
+  exit 2
+end
+
+max_turns = integer_option("MASTER_RELAY_MAX_TURNS", ENV.fetch("MASTER_RELAY_MAX_TURNS", "0"))
 args = ARGV.dup
 until args.empty?
   arg = args.shift
@@ -37,7 +46,7 @@ until args.empty?
       usage
       exit 2
     end
-    max_turns = Integer(value)
+    max_turns = integer_option("--max-turns", value)
   when "--help", "-h"
     usage
     exit 0
