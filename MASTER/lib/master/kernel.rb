@@ -50,10 +50,24 @@ module Master
         return if !@explicit || @provider
 
         journal.checkpoint("model preflight")
-        @provider = Provider.from_env(@env)
+        @provider = configured_provider(io)
       end
 
       private
+
+      # A lead that cannot even be built, for want of a key or a known name,
+      # leaves the run to the next authorized model.
+      def configured_provider(io)
+        Provider.from_env(@env)
+      rescue Provider::Error => error
+        require_relative "model_rotation"
+        fallback = ModelRotation.authorized(@env, io: io).first
+        raise unless fallback
+
+        Log.out("model", "#{error.message}; continuing with #{fallback.label}", io: io)
+        fallback.fallback = [@env["MASTER_MODEL"].to_s, error.message]
+        fallback
+      end
 
       def admit_free(io)
         @env = Fix.free_repair_environment(@env, io)

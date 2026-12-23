@@ -64,6 +64,31 @@ module Master
       result("INCONCLUSIVE", "model provisioning interrupted")
     end
 
+    # Restart a daemon that died under a running repair. True only when it was
+    # down and answers again; a live daemon with a slow model is not repaired
+    # by a restart. The caller releases the restarted process.
+    def revive
+      return false if @ready.call
+
+      binary = @executable.call("ollama")
+      return false unless binary
+
+      release
+      @revived_pid = start_daemon(binary)
+      @revived = Process.detach(@revived_pid)
+      await_daemon(@revived)
+      true
+    rescue ArgumentError, SystemCallError => error
+      Log.out("model", "local model server did not restart: #{error.message}", io: @io)
+      release
+      false
+    end
+
+    def release
+      stop_daemon(@revived, @revived_pid) if @revived
+      @revived = @revived_pid = nil
+    end
+
     private
 
     # Method under the review threshold; behavior unchanged; evidence: test_local_runtime.

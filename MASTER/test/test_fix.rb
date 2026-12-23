@@ -155,6 +155,48 @@ class TestFix < Minitest::Test
     assert @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
   end
 
+  # The same batch, from its current bytes, on the next model; the run ends
+  # with that model's answer and not with the first one's outage.
+  def test_the_next_model_takes_the_batch_the_first_one_dropped
+    first, second = [say("status: REFUSED"), say("status: REFUSED")].map { |reply| ScriptedProvider.new(reply) }
+    first.define_singleton_method(:label) { "x:first" }
+    second.define_singleton_method(:label) { "x:second" }
+    first.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "x:first HTTP 401; body withheld" }
+    rotation = Master::ModelRotation.new(first, candidates: -> { [second] }, admit: ->(_) { true }, io: StringIO.new, ledger: @ledger)
+    agent = -> { Master::Agent.new(provider: rotation.lead, tools: @tools, ledger: @ledger, log: @log) }
+    result = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log, lead: first, rotation: rotation).run(["a.rb"])
+
+    assert_equal "REFUSED", result.status
+    assert_equal 1, second.requests.size
+    assert_includes second.requests.first.fetch(:history).first.fetch(:text), "- a.rb"
+    assert @ledger.receipts.any? { |row| row.tool == "model_failover" && row.target == "x:second" }
+  end
+
+  def test_a_batch_no_model_can_take_is_deferred_and_the_run_goes_on
+    models = Array.new(8) { |index| ScriptedProvider.new.tap { |model| model.define_singleton_method(:label) { "x:m#{index}" } } }
+    models.each { |model| model.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "#{label} HTTP 401" } }
+    rotation = Master::ModelRotation.new(models.first, candidates: -> { models.drop(1) }, admit: ->(_) { true }, io: StringIO.new)
+    agent = -> { Master::Agent.new(provider: rotation.lead, tools: @tools, ledger: @ledger, log: @log) }
+    result = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log, max_passes: 1, rotation: rotation).run(["a.rb"])
+
+    refute_equal "PASS", result.status
+    assert_equal Master::Fix::MAX_BATCH_FAILURES, @ledger.receipts.count { |row| row.tool == "provider_error" }
+  end
+
+  def test_a_review_dropped_by_its_model_is_asked_of_the_next_one
+    first, second = %w[x:first x:second].map { |name| ScriptedProvider.new.tap { |model| model.define_singleton_method(:label) { name } } }
+    rotation = Master::ModelRotation.new(first, candidates: -> { [second] }, admit: ->(_) { true }, io: StringIO.new)
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, lead: first, rotation: rotation)
+    asked = []
+    gap = repair.send(:review_with_recovery) do |lead:, **|
+      asked << lead.label
+      "x:first HTTP 402; body withheld" if lead.equal?(first)
+    end
+
+    assert_nil gap
+    assert_equal %w[x:first x:second], asked
+  end
+
   def test_transient_provider_error_retries_within_the_same_mission
     Dir.mktmpdir do |state|
       requests = []

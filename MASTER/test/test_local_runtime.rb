@@ -202,6 +202,21 @@ class TestLocalRuntime < Minitest::Test
     end
   end
 
+  def test_a_daemon_that_died_is_restarted_once_and_released
+    Dir.mktmpdir("master-daemon-fixture-") do |dir|
+      marker = File.join(dir, "ready")
+      executable = File.join(dir, "ollama")
+      write_daemon_fixture(executable, marker)
+      instance = runtime(ready: -> { File.size?(marker) ? true : false }, executable: ->(_) { executable })
+      assert instance.revive
+      pid = JSON.parse(File.read(marker)).fetch("pid")
+      refute instance.revive, "a live server is not restarted"
+      instance.release
+      assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
+    end
+    refute runtime(ready: -> { false }, executable: ->(_) {}).revive, "nothing is installed to restart a server"
+  end
+
   def write_daemon_fixture(executable, marker)
     File.write(executable, <<~RUBY)
       #!#{RbConfig.ruby}

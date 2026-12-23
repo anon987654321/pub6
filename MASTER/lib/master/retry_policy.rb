@@ -10,6 +10,7 @@ module Master
       transport\ unavailable |
       timed\ out |
       deadline |
+      circuit\ open |
       incomplete\ stream |
       provider\ stream\ error |
       provider\ stopped\ before\ completing |

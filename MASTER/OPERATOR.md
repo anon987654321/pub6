@@ -429,14 +429,30 @@ record the base revision, test commands, counts and blocked checks.
 
 ### Model failover
 
-When an automatically selected local repair lead fails its synthetic repair challenge,
-MASTER checks the remaining installed preferred Ollama models in order (or installed
-local models in sorted order when no preference exists). Each must pass tool,
-full-context and synthetic repair probes before accessing repository content.
-An explicit `MASTER_MODEL` remains pinned. An interrupted repair is not silently
-replayed on another model; its journal remains authoritative. Public gateway
-discovery failures do not hide other public routes. No private repair history is
-sent to public compute.
+/fix keeps working when a model stops answering. The next authorized model takes
+the same batch from its current bytes, and the cause is handled meanwhile:
+
+| Cause | Repair | Who continues |
+|---|---|---|
+| rate limit, timeout, 5xx, malformed reply | rested 30 to 300 seconds, then preferred again | next model |
+| batch exceeds the context | split by owner | same model |
+| local Ollama server died | restarted, at most twice per tree | same model |
+| key refused, no quota, unknown model | named with its remedy, out for the run | next model |
+| council reviewer silent | its seat passes to the lead; review is no longer independent | same lead |
+
+The order is the configured lead, `MASTER_FALLBACK_MODELS` (comma-separated
+provider:model), then `MASTER_LOCAL_MODELS` or, without a preference, the installed
+Ollama models, then admitted free gateways. A named fallback still needs the same
+disclosure settings a lead needs, so naming a paid model does not by itself send
+it source. Each candidate passes the synthetic repair probe before it sees
+repository content. `MASTER_MODEL` leads whenever it answers. To use nothing
+else, set `MASTER_DISCOVER_LOCAL_MODELS=0` and name no fallbacks.
+
+When every authorized model is resting, the run waits up to 30 minutes per tree.
+A batch that fails on six models or attempts is deferred and the rest continues.
+Only an empty bench pauses the run; the reason lists what each model needs, and
+/resume continues from the held batch. Every change of model is a `model_failover`
+receipt. No private repair history is sent to public compute.
 
 ## Perceptual review
 
@@ -879,6 +895,21 @@ It prints installed and desired SHA-256 values, never file contents.
 Existing preimages are checked against the complete committed path history
 on the development machine, not just recent changes. A matching old blob
 does not authorize firewall, privilege or startup configuration changes.
+
+### What a redeploy costs vm23
+
+`bin/master redeploy` (scope `all`) on the development machine is the whole
+command. It first compares each live release with the pushed commit and prints
+`plan0: ship ...; unchanged ...`. An application is unchanged when its own tree,
+RAILS/__shared and the MASTER files it loads are the same and it answers. It then
+gets no suite, build, upload or restart. A commit to documents, tests or another
+application therefore costs vm23 one short read per application.
+
+Changed applications are tested, built and booted on the development machine and
+shipped one at a time. Uploads stop at 8 Mbit/s, unpacking runs at low priority,
+and each stage waits until load is under 1.0 or the processor is mostly idle, with
+swap steady. A release that does not answer is swapped back. macOS stays awake
+until the command ends.
 
 ### Admitted host transitions
 

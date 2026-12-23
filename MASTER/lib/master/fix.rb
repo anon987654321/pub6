@@ -18,6 +18,7 @@ require_relative "task_outcome"
 require_relative "council_report"
 require_relative "kernel"
 require_relative "model_router"
+require_relative "model_rotation"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -579,16 +580,15 @@ module Master
     end
 
     def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)
-      if env["MASTER_FIX_COUNCIL_GATE"] == "1" && high_risk_scope?(journal.args)
-        unless council_consensus_ok?(ledger, io: io)
-          reason = "high-risk scope requires council candidate consensus; no admitted review found"
-          journal.pause(reason, cause: :task_blocked)
-          return Verdict.result("INCONCLUSIVE", reason)
-        end
+      if env["MASTER_FIX_COUNCIL_GATE"] == "1" && high_risk_scope?(journal.args) && !council_consensus_ok?(ledger, io: io)
+        return blocked(journal, "high-risk scope requires council candidate consensus; no admitted review found")
       end
 
-      model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
-      return model if model.is_a?(Result)
+      runtime = local_runtime(env, io)
+      model, rotation = admitted_bench(model, ledger, env: env, io: io, runtime: runtime, explicit_lead: explicit_lead, admitted: admitted)
+      if model.nil? && rotation
+        return blocked(journal, "no authorized model passed synthetic repair admission; no repository repair attempted (#{rotation.exhausted})")
+      end
       journal.record_provider_admission(model, label: model.respond_to?(:label) ? model.label : nil) if model
 
       tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal, env: env)
@@ -596,16 +596,60 @@ module Master
 
       journal.checkpoint("repair setup")
       council, perception, indexed, constitution = mission_context(model, tools, journal, root: root, env: env, ledger: ledger, io: io)
-      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      agent = mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
+      rotation.council = council if rotation
+      agent = mission_agent(rotation || Mission.new(model, council), tools, ledger, constitution, perception, indexed, io)
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: agent, perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true, lead: model, indexed_rehearsal: indexed,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io, full_roster: true,
+                    lead: model, rotation: rotation, indexed_rehearsal: indexed,
                     speak_council: io.respond_to?(:tty?) && io.tty? ? env : nil,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
 
       Verdict.result("INCONCLUSIVE", "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", outcome.reply)
+    ensure
+      runtime&.release
+    end
+
+    def self.blocked(journal, reason)
+      journal.pause(reason, cause: :task_blocked)
+      Verdict.result("INCONCLUSIVE", reason)
+    end
+
+    # The lead and whoever may take over from it. No lead and no bench means a
+    # check without a model; a bench without a lead means nobody passed.
+    def self.admitted_bench(model, ledger, env:, io:, runtime:, explicit_lead:, admitted:)
+      model ||= ModelRotation.authorized(env, io: io).first unless env["MASTER_FALLBACK_MODELS"].to_s.strip.empty?
+      lead = admitted ? model : admit_mission_model(model, ledger, env: env, io: io, explicit_lead: explicit_lead)
+      rotation = mission_rotation(lead || model, ledger, env: env, io: io, runtime: runtime, admitted: !lead.nil?)
+      lead = rotation.lead if lead.nil? && rotation&.advance("lead not admitted")
+      rotation = nil if lead.nil? && model.is_a?(Provider) && !model.repository_access?(env)
+      [lead, rotation]
+    end
+
+    # A lead with nobody to take over from it.
+    Mission = Struct.new(:lead, :council)
+
+    # Free repair never starts an inference runtime, so nothing is revived there.
+    def self.local_runtime(env, io)
+      return if env["MASTER_FIX_FREE_ONLY"] == "1"
+
+      require_relative "local_runtime"
+      LocalRuntime.new(env: env, io: io)
+    end
+
+    def self.mission_rotation(lead, ledger, env:, io:, runtime:, admitted:)
+      return unless lead.is_a?(Provider)
+
+      require_relative "model_probe"
+      probe = ModelProbe.new(env: env, io: io)
+      free = env["MASTER_FIX_FREE_ONLY"] == "1"
+      ModelRotation.new(lead, admitted: admitted, io: io, ledger: ledger,
+                        candidates: -> { ModelRotation.authorized(env, io: io, free: free_repair_candidates(env, io)) },
+                        admit: lambda do |candidate|
+                          free ? probe.free_repair_admission(candidate, ledger) : probe.admit_repair_lead(candidate, ledger, explicit: true)
+                        end,
+                        revive: runtime && ->(_) { runtime.revive })
     end
 
     def self.mission_context(model, tools, journal, root:, env:, ledger:, io:)
@@ -620,6 +664,7 @@ module Master
       else
         Log.out("council", "personas debate on the lead model; its approval is not independent and cannot close a consequential repair", io: io)
       end
+      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed_context?(env)
       [council, mission_perception(journal, root: root, env: env, ledger: ledger, io: io, council: council, discover: discover),
        indexed_context?(env), Constitution.load]
     end
@@ -633,20 +678,17 @@ module Master
                           council_io: io, discover: discover && visual_work)
     end
 
-    def self.admit_mission_model(model, journal, ledger, env:, io:, explicit_lead:)
-      if model.is_a?(Provider) && !model.repository_access?(env)
-        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
-        model = nil
-      end
+    # The admitted lead, or nil when it may not repair this checkout.
+    def self.admit_mission_model(model, ledger, env:, io:, explicit_lead:)
       return model unless model.is_a?(Provider)
 
-      require_relative "model_probe"
-      admitted = ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead)
-      return admitted if admitted
+      unless model.repository_access?(env)
+        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
+        return
+      end
 
-      reason = "provider failed synthetic repair admission; no repository repair attempted"
-      journal.pause(reason, cause: :task_blocked)
-      Verdict.result("INCONCLUSIVE", reason)
+      require_relative "model_probe"
+      ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead) || nil
     end
 
     def self.run_without_model(root, tools, ledger, journal)
@@ -665,9 +707,10 @@ module Master
       context == "indexed"
     end
 
-    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
-      -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true) }
+    # Each batch asks for its agent, so a model change reaches the next one.
+    def self.mission_agent(mission, tools, ledger, constitution, perception, indexed, io)
+      -> { Agent.new(provider: mission.lead, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
+                     max_steps: Agent::FIX_MAX_STEPS, council: mission.council, perception: perception, indexed_prompt: indexed, council_io: io, full_roster: true) }
     end
 
     def self.mission_capture(root, ledger, io)
@@ -677,13 +720,16 @@ module Master
       end
     end
     private_class_method :log_mission, :closes_sequence?, :sequence_result, :execute_mission, :select_lead, :run_mission, :admit_mission_model, :run_without_model,
-                         :indexed_context?, :mission_agent, :mission_capture
+                         :indexed_context?, :mission_agent, :mission_capture,
+                         :local_runtime, :mission_rotation, :admitted_bench, :blocked
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false, lead: nil, speak_council: nil, indexed_rehearsal: false)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil, full_roster: false, lead: nil, speak_council: nil, indexed_rehearsal: false, rotation: nil)
       @root = root
+      @rotation = rotation
+      @provider_failures = Hash.new(0)
       @capture = capture
       @captured = {}
       @tools = tools
@@ -1103,6 +1149,7 @@ module Master
       return split.flat_map { |part| repair_chunk(part, current) } if split
 
       @journal&.checkpoint(repair_phase, pending_chunk: chunk)
+      @rotation&.refresh
       first = @ledger.receipts.size
       diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
       # Earlier owners may have changed inputs since the pass baseline.
@@ -1122,6 +1169,7 @@ module Master
       handled = repair_interruption(chunk, current, events)
       return handled if handled
 
+      @rotation&.answered
       @journal&.checkpoint(repair_phase, pending_chunk: nil)
       [outcome]
     end
@@ -1147,11 +1195,53 @@ module Master
       end
       return defer_chunk(chunk, "context window too small for one owner: #{failure.output}") if failure.tool == "provider_context_overflow"
 
+      return model_recovery(chunk, current, failure) if @rotation
+
       reason = "provider interrupted repair: #{failure.output}"
       cause = transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked
       @journal&.defer(failure.target, failure.output) if cause == :task_blocked
       @journal&.pause(reason, cause:)
       raise Paused, reason
+    end
+
+    # A batch that fails on every model it meets is the batch's problem.
+    MAX_BATCH_FAILURES = 6
+
+    # The model that stopped is repaired, rested or retired, and whoever is
+    # ready takes the same batch from its current bytes. Only an empty bench
+    # stops the run, and the journal then holds the batch for /resume.
+    def model_recovery(chunk, current, failure)
+      if (@provider_failures[blocker_key(chunk)] += 1) >= MAX_BATCH_FAILURES
+        return defer_chunk(chunk, "#{MAX_BATCH_FAILURES} model failures on this batch; last #{failure.output}")
+      end
+
+      if @rotation.recover(failure.target, failure.output)
+        lead = @rotation.lead
+        @journal&.record_provider_admission(lead, label: lead.label)
+        return repair_chunk(chunk, current)
+      end
+
+      reason = "no authorized model can continue: #{@rotation.exhausted}"
+      @journal&.pause(reason, cause: transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked)
+      raise Paused, reason
+    end
+
+    # Reviews fail on a silent model too. Repair the bench and ask again.
+    def review_with_recovery
+      MAX_BATCH_FAILURES.times do
+        gap = yield(lead: @rotation&.lead || @lead, specialists: @rotation ? @rotation.council : @council)
+        silent = silent_reviewer(gap)
+        return gap unless silent && @rotation.recover(silent, gap)
+      end
+      "council review unavailable after #{MAX_BATCH_FAILURES} model failures"
+    end
+
+    def silent_reviewer(gap)
+      return unless @rotation && gap
+
+      [@rotation.lead, *@rotation.council&.values].map(&:label).uniq.find do |label|
+        gap.start_with?("#{label}:", "#{label} ")
+      end
     end
 
     # Only a transport condition is retried automatically; an invalid
@@ -1519,9 +1609,11 @@ module Master
                              reason: "independent reviewer seats not configured")
         return
       end
-      objection = Council.review_patch(root: File.realpath(@root), writes: writes, paths: writes.map(&:target),
-                                       specialists: @council, ledger: @ledger, constitution: @constitution,
-                                       io: @council_io, full_roster: @full_roster, lead: @lead, required: true)
+      objection = review_with_recovery do |**reviewers|
+        Council.review_patch(root: File.realpath(@root), writes: writes, paths: writes.map(&:target),
+                             ledger: @ledger, constitution: @constitution,
+                             io: @council_io, full_roster: @full_roster, required: true, **reviewers)
+      end
       receipt = @ledger.since(first).receipts.reverse.find { |event| event.tool == "council_patch" }
       accepted = objection.nil? && receipt&.ok
       @advisory_digest = receipt&.before if objection&.include?(Council::INDEPENDENCE_GAP)
@@ -1756,11 +1848,13 @@ module Master
       end
 
       first = @ledger.receipts.size
-      gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
-                           paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution, io: @council_io,
-                           full_roster: @full_roster, lead: @lead,
-                           required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
-                                     evidence.receipts.any? { |r| r.tool == "council" })
+      required = evidence.removed_paths.any? || architecture_growth?(architecture) ||
+                 evidence.receipts.any? { |r| r.tool == "council" }
+      gap = review_with_recovery do |**reviewers|
+        Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, paths: changed,
+                             ledger: @ledger, constitution: @constitution, io: @council_io,
+                             full_roster: @full_roster, required: required, **reviewers)
+      end
       speak_council(first)
       gap
     end
