@@ -115,6 +115,10 @@ async function checkLayouts(browser) {
       await page.locator("#command").fill("");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
       await openSettings(page);
+      assert.deepEqual(await page.locator("#settings").evaluate(el => {
+        const style = getComputedStyle(el);
+        return [style.paddingLeft, style.paddingRight];
+      }), ["20px", "20px"]);
       // Reduced motion keeps the head in place but alive; Motion stops and starts it.
       assert.equal(await page.evaluate(() => !paused && calm()), true);
       await page.waitForFunction(previous => lastDraw > previous, await page.evaluate(() => lastDraw));

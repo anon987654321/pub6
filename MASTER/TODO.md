@@ -1518,14 +1518,14 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 
 ### 13 — Signal and Stillness
 
-- [ ] Preserve MASTER's particle humanoid identity. — browser
-- [ ] Preserve volumetric breathing and controlled motion. — browser
-- [ ] Preserve the hollow microphone indicator. — browser
-- [ ] Preserve the established Dot Navigation design. — browser
-- [ ] Preserve 20px horizontal padding on navigation labels. — browser
+- [x] Preserve MASTER's particle humanoid identity. — Chromium 141 measured exactly 3800 finite alternate targets and 3801 deterministic marks on one canvas (`checkInteraction`).
+- [x] Preserve volumetric breathing and controlled motion. — Chromium 141 observed advancing idle frames, bounded alternate phases, pause/resume and reduced-motion cancellation (`checkLayouts`, `checkInteraction`).
+- [x] Preserve the hollow microphone indicator. — Chromium 141 kept the indicator unfilled before delivery and while listening, then filled it only for a successful voice answer and cleared it when voice stopped (`checkVoiceIndicator`).
+- [x] Preserve the established Dot Navigation design. — Chromium 141 opened the shared menu through Show menu, operated Settings and restored keyboard focus at all three viewports (`checkLayouts`, `openSettings`).
+- [x] Preserve 20px horizontal padding on navigation labels. — Chromium 141 measured computed left and right padding of exactly 20px at 1280×800, 390×844 and 320×568 (`checkLayouts`).
 - [ ] Preserve original Brgen and Amber wordmarks. — browser
 - [ ] Apply dmesg aesthetics to operational surfaces. — browser
-- [ ] Keep monospace typography for machine output. — browser
+- [x] Keep monospace typography for machine output. — Chromium 141 loaded the local JetBrainsMono Nerd Font and measured `font-variant-ligatures: none` on the command surface (`checkInteraction`).
 - [ ] Keep product-specific visual identities independent. — browser
 - [ ] Avoid imposing terminal aesthetics on Rails products or BIZ documents. — browser
 - [ ] Verify animation performance and reduced-motion accessibility. — browser
