@@ -180,7 +180,35 @@ module Master
       document = parse_document(text)
       label_ids = document.css("label[for]").filter_map { |label| label["for"] }.to_set
       heading_leads(path, text, document) + image_alt_leads(path, text, document) +
-        control_leads(path, text, document, label_ids) + label_leads(path, text, document)
+        control_leads(path, text, document, label_ids) + label_leads(path, text, document) +
+        metadata_leads(path, text, document)
+    end
+
+    # UX082: a head that declares the same fact twice advertises conflicting
+    # facts about itself; the four classic repeats are reported.
+    REPEATED_METADATA = %w[description viewport title canonical].freeze
+
+    def metadata_leads(path, text, document)
+      head = document.at_css("head")
+      return [] unless head
+
+      counts = Hash.new(0)
+      head.css("meta[name]").each { |meta| counts[meta["name"].to_s.downcase] += 1 }
+      head.css("title").each { counts["title"] += 1 }
+      head.css("link").each { |link| counts["canonical"] += 1 if link["rel"].to_s.downcase == "canonical" }
+      REPEATED_METADATA.filter_map do |name|
+        next unless counts[name] > 1
+
+        candidate(
+          dimension: :usability, path: path, line: [line_for_fragment(text, name), 1].max,
+          kind: "repeated_metadata",
+          source: "#{counts[name]} #{name} declarations in one head",
+          proposed: "Keep one #{name} declaration; repeated head metadata makes the document advertise conflicting facts about itself.",
+          acceptance: "The served document head carries exactly one #{name} and crawlers and browsers read a single unambiguous value.",
+          evidence: "Static head only; template interpolation and served output are not observed.",
+          confidence: "high", mechanism: "nokogiri head"
+        )
+      end
     end
 
     # UX085: an aligned field label names exactly one control — either it

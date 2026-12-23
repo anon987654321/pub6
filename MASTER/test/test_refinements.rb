@@ -77,6 +77,17 @@ class TestRefinements < Minitest::Test
     assert_equal "css animation scan", lead.mechanism
   end
 
+  def test_repeated_head_metadata_is_a_lead_and_a_clean_head_is_not
+    write("repeat.html", '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="viewport" content="width=device-width"><meta name="description" content="one"></head><body><p>hi</p></body></html>')
+    write("clean.html", '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="one"><title>One</title><link rel="canonical" href="https://a.example/"></head><body><p>hi</p><svg role="img" aria-label="Badge"><title>Badge</title></svg></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    repeated = leads.select { |lead| lead.kind == "repeated_metadata" }
+    assert_equal ["repeat.html"], repeated.map(&:path).uniq
+    assert_includes repeated.first.source, "2 viewport declarations"
+    assert_equal "nokogiri head", repeated.first.mechanism
+  end
+
   def test_image_dimensions_and_oversized_sources_are_separate_leads
     write("big.png", "x" * (300 * 1024))
     write("index.html", %(<html><body><img src="big.png"></body></html>))
