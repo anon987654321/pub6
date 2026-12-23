@@ -8,8 +8,8 @@ module Master
   # Inference-time reasoning strategies: the cognitive-architecture checklist
   # (best-of-N, tree and graph of thoughts, self-consistency, mixture of
   # agents, reflexion, self-refine, ReAct, deterministic execution, chain of
-  # verification, step-back, analogical, counterfactual, process supervision,
-  # adaptive test-time compute, evidence-based routing) as small Ruby
+  # verification, counterexamples, step-back, analogical, counterfactual,
+  # process supervision, adaptive test-time compute, evidence-based routing) as small Ruby
   # orchestrations over any provider-like object that answers
   # `chat(system:, history:, tools:)`.
   #
@@ -91,25 +91,14 @@ module Master
 
     def registry
       {
-        best_of_n: native_entry(:best_of_n),
-        tree_of_thoughts: native_entry(:tree_of_thoughts),
-        graph_of_thoughts: native_entry(:graph_of_thoughts),
-        self_consistency: native_entry(:self_consistency),
-        mixture_of_agents: native_entry(:mixture_of_agents),
-        reflexion: native_entry(:reflexion),
-        self_refine: native_entry(:self_refine),
+        **%i[best_of_n tree_of_thoughts graph_of_thoughts self_consistency mixture_of_agents reflexion self_refine].to_h { |name| [name, native_entry(name)] },
         react: {
           kind: :carried,
           carrier: "MASTER/lib/master/agent.rb",
           note: "the tool-call loop with receipts and step budgets"
         },
-        deterministic: native_entry(:deterministic),
-        chain_of_verification: native_entry(:chain_of_verification),
-        step_back: native_entry(:step_back),
-        analogical: native_entry(:analogical),
-        counterfactual: native_entry(:counterfactual),
-        process_supervision: native_entry(:process_supervision),
-        adaptive_compute: native_entry(:adaptive_compute),
+        **%i[deterministic chain_of_verification counterexamples step_back analogical counterfactual
+           process_supervision adaptive_compute].to_h { |name| [name, native_entry(name)] },
         route: {
           kind: :native,
           run: ->(_runner, task, opts) { route(task, **opts) }
@@ -385,7 +374,34 @@ module Master
                  meta: { checks: answers, agreement: agreement, total: answers.size })
     end
 
-    # 11. Step-back prompting: abstract the question first, answer grounded
+    # 11. Counterexamples: propose one concrete refutation, then test it in a
+    # fresh history. Model agreement is a judgment, never proof of the claim.
+    def counterexamples(runner, task)
+      candidate = runner.chat(
+        system: SYSTEM, label: "counterexample",
+        history: [{ role: "user", content: "Claim:\n#{task}\n\nGive one concrete counterexample that meets the claim's conditions but contradicts its conclusion. Reply exactly NONE if you cannot." }]
+      ).to_s.strip
+      if candidate.match?(/\ANONE\z/i)
+        return Result.new(strategy: :counterexamples, answer: nil, verdict: :inconclusive, steps: [],
+                          meta: { candidate: nil, counterexample: false, reason: "no counterexample proposed; absence unproven" })
+      end
+
+      verification = verify_counterexample(runner, task, candidate)
+      confirmed = verification.to_s.strip.match?(/\AYES\b/i)
+      Result.new(strategy: :counterexamples, answer: confirmed ? candidate : nil,
+                 verdict: confirmed ? :revised : :inconclusive, steps: [],
+                 meta: { candidate: candidate, counterexample: confirmed, verification: verification,
+                         evidence: "independent model judgment, not proof" })
+    end
+
+    def verify_counterexample(runner, task, candidate)
+      runner.chat(
+        system: SYSTEM, label: "verify counterexample",
+        history: [{ role: "user", content: "Claim:\n#{task}\n\nProposed counterexample:\n#{candidate}\n\nDoes it meet the conditions and contradict the conclusion? Answer YES or NO with one line of reason." }]
+      )
+    end
+
+    # 12. Step-back prompting: abstract the question first, answer grounded
     # second, conditioned on the abstraction.
     def step_back(runner, task)
       abstraction = runner.chat(
@@ -400,7 +416,7 @@ module Master
                  steps: [], meta: { abstraction: abstraction })
     end
 
-    # 12. Analogical reasoning: Ruby-side retrieval over a case library
+    # 13. Analogical reasoning: Ruby-side retrieval over a case library
     # (token overlap, stopword-free), then one model call that maps the
     # closest source case onto the target task. Retrieval is deterministic.
     STOPWORDS = %w[the a an and or of to in for on with is are be this that it as
@@ -423,7 +439,7 @@ module Master
                  steps: [], meta: { retrieved: ranked.map { |c| { name: c[:name], score: c[:score] } } })
     end
 
-    # 13. Counterfactual reasoning: flip each assumption, measure the delta,
+    # 14. Counterfactual reasoning: flip each assumption, measure the delta,
     # rank assumptions by causal leverage. Deltas are model judgments and the
     # meta records that.
     def counterfactual(runner, task, assumptions:)
@@ -441,7 +457,7 @@ module Master
                                     material_assumptions: flips.select { |f| f[:material] }.map { |f| f[:assumption] } })
     end
 
-    # 14. Process supervision: score every intermediate step independently
+    # 15. Process supervision: score every intermediate step independently
     # and report the first defective one. The final answer being right is
     # not sufficient; a defective intermediate step fails the run.
     def process_supervision(runner, task, steps:)
@@ -457,7 +473,7 @@ module Master
                  steps: [], meta: { scores: scores, first_defect: first_defect&.dig(:step) })
     end
 
-    # 15. Adaptive test-time compute: a ladder of tiers, cheapest first.
+    # 16. Adaptive test-time compute: a ladder of tiers, cheapest first.
     # `quality` receives each tier's answer and returns a score 0..1; the
     # run escalates while the score is under `threshold` and tiers remain.
     # Carrier note: production repair already escalates via
@@ -491,7 +507,7 @@ module Master
                          reason: "all tiers under threshold #{threshold}" })
     end
 
-    # 16. Evidence-based model routing: pick the spec with the best measured
+    # 17. Evidence-based model routing: pick the spec with the best measured
     # evidence. `scores` is a hash of spec => number; a `probe` callable may
     # produce the scores at run time. No scores, no route: the method fails
     # loudly instead of guessing. Carrier note: production routing lives in
