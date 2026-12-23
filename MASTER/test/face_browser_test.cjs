@@ -370,6 +370,8 @@ async function checkVoiceIndicator(page) {
     await page.waitForFunction(() => !turnBusy);
     assert.equal(await delivered.count(), Number(text === "voice success"));
     if (text === "voice success" && engine === "chromium") {
+      // The mic state now fades in over .3s; sample after it settles.
+      await page.waitForTimeout(400);
       const fill = await mic.evaluate(el => getComputedStyle(el, "::before").backgroundColor);
       assert.notEqual(fill, "rgba(0, 0, 0, 0)");
     }
