@@ -34,7 +34,7 @@ class TestReasoning < Minitest::Test
   def test_registry_resolves_every_cognitive_architecture_item
     expected = %i[best_of_n tree_of_thoughts graph_of_thoughts self_consistency
                   mixture_of_agents reflexion self_refine react deterministic
-                  chain_of_verification counterexamples step_back analogical counterfactual
+                  chain_of_verification counterexamples circular_reasoning step_back analogical counterfactual
                   process_supervision adaptive_compute route]
     assert_equal expected, Master::Reasoning.registry.keys
     assert_equal %i[react], Master::Reasoning.carried_strategies.keys
@@ -281,6 +281,42 @@ class TestReasoning < Minitest::Test
     assert_nil rejected.answer
     refute rejected.meta[:counterexample]
     assert_equal "A disputed example.", rejected.meta[:candidate]
+  end
+
+  def test_circular_reasoning_detects_indirect_and_self_reference_without_a_model
+    provider = ScriptedReasoningProvider.new(fallback: "must not be called")
+    premises = {
+      "The plan is sound" => ["The conclusion follows from the plan"],
+      "The conclusion follows from the plan" => ["The plan is sound"],
+      "The evidence is complete" => ["The evidence is complete"]
+    }
+    result = Master::Reasoning.run(:circular_reasoning, provider: provider,
+                                   task: "audit the argument", premises: premises)
+    refute result.ok?
+    assert_nil result.answer
+    assert_equal [["The conclusion follows from the plan", "The plan is sound"],
+                  ["The evidence is complete"]], result.meta[:cycles]
+    assert_equal "deterministic premise graph", result.meta[:evidence]
+    assert_empty provider.calls
+    assert_empty result.steps
+  end
+
+  def test_circular_reasoning_accepts_only_acyclic_complete_premise_graphs
+    provider = ScriptedReasoningProvider.new(fallback: "must not be called")
+    result = Master::Reasoning.run(:circular_reasoning, provider: provider,
+                                   task: "audit the argument",
+                                   premises: { "Conclusion" => ["Observation"], "Observation" => [] })
+    assert result.ok?
+    assert_equal "audit the argument", result.answer
+    assert_empty result.meta[:cycles]
+    assert_equal "declared premise graph only", result.meta[:scope]
+    assert_empty provider.calls
+
+    error = assert_raises(ArgumentError) do
+      Master::Reasoning.run(:circular_reasoning, provider: provider,
+                            task: "audit the argument", premises: { "Conclusion" => ["Missing premise"] })
+    end
+    assert_includes error.message, "Missing premise"
   end
 
   def test_step_back_answers_from_an_abstraction

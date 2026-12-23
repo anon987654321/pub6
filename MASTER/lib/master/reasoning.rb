@@ -3,13 +3,15 @@
 require "digest"
 require "json"
 require "fileutils"
+require_relative "scan"
 
 module Master
   # Inference-time reasoning strategies: the cognitive-architecture checklist
   # (best-of-N, tree and graph of thoughts, self-consistency, mixture of
   # agents, reflexion, self-refine, ReAct, deterministic execution, chain of
-  # verification, counterexamples, step-back, analogical, counterfactual,
-  # process supervision, adaptive test-time compute, evidence-based routing) as small Ruby
+  # verification, counterexamples, circular reasoning, step-back, analogical,
+  # counterfactual, process supervision, adaptive test-time compute, and
+  # evidence-based routing) as small Ruby
   # orchestrations over any provider-like object that answers
   # `chat(system:, history:, tools:)`.
   #
@@ -97,7 +99,7 @@ module Master
           carrier: "MASTER/lib/master/agent.rb",
           note: "the tool-call loop with receipts and step budgets"
         },
-        **%i[deterministic chain_of_verification counterexamples step_back analogical counterfactual
+        **%i[deterministic chain_of_verification counterexamples circular_reasoning step_back analogical counterfactual
            process_supervision adaptive_compute].to_h { |name| [name, native_entry(name)] },
         route: {
           kind: :native,
@@ -401,7 +403,21 @@ module Master
       )
     end
 
-    # 12. Step-back prompting: abstract the question first, answer grounded
+    # 12. Circular reasoning: detect cycles in a declared conclusion-to-premise
+    # graph. The result covers only that graph; it proves nothing about truth.
+    def circular_reasoning(_runner, task, premises:)
+      graph = premises.to_h { |claim, dependencies| [claim.to_s, Array(dependencies).map(&:to_s)] }
+      missing = graph.values.flatten.uniq - graph.keys
+      raise ArgumentError, "undeclared premises: #{missing.sort.join(', ')}" if missing.any?
+
+      cycles = Scan.dependency_cycles(graph)
+      Result.new(strategy: :circular_reasoning, answer: cycles.empty? ? task : nil,
+                 verdict: cycles.empty? ? :pass : :fail, steps: [],
+                 meta: { cycles: cycles, evidence: "deterministic premise graph",
+                         scope: "declared premise graph only" })
+    end
+
+    # 13. Step-back prompting: abstract the question first, answer grounded
     # second, conditioned on the abstraction.
     def step_back(runner, task)
       abstraction = runner.chat(
@@ -416,7 +432,7 @@ module Master
                  steps: [], meta: { abstraction: abstraction })
     end
 
-    # 13. Analogical reasoning: Ruby-side retrieval over a case library
+    # 14. Analogical reasoning: Ruby-side retrieval over a case library
     # (token overlap, stopword-free), then one model call that maps the
     # closest source case onto the target task. Retrieval is deterministic.
     STOPWORDS = %w[the a an and or of to in for on with is are be this that it as
@@ -439,7 +455,7 @@ module Master
                  steps: [], meta: { retrieved: ranked.map { |c| { name: c[:name], score: c[:score] } } })
     end
 
-    # 14. Counterfactual reasoning: flip each assumption, measure the delta,
+    # 15. Counterfactual reasoning: flip each assumption, measure the delta,
     # rank assumptions by causal leverage. Deltas are model judgments and the
     # meta records that.
     def counterfactual(runner, task, assumptions:)
@@ -457,7 +473,7 @@ module Master
                                     material_assumptions: flips.select { |f| f[:material] }.map { |f| f[:assumption] } })
     end
 
-    # 15. Process supervision: score every intermediate step independently
+    # 16. Process supervision: score every intermediate step independently
     # and report the first defective one. The final answer being right is
     # not sufficient; a defective intermediate step fails the run.
     def process_supervision(runner, task, steps:)
@@ -473,7 +489,7 @@ module Master
                  steps: [], meta: { scores: scores, first_defect: first_defect&.dig(:step) })
     end
 
-    # 16. Adaptive test-time compute: a ladder of tiers, cheapest first.
+    # 17. Adaptive test-time compute: a ladder of tiers, cheapest first.
     # `quality` receives each tier's answer and returns a score 0..1; the
     # run escalates while the score is under `threshold` and tiers remain.
     # Carrier note: production repair already escalates via
@@ -507,7 +523,7 @@ module Master
                          reason: "all tiers under threshold #{threshold}" })
     end
 
-    # 17. Evidence-based model routing: pick the spec with the best measured
+    # 18. Evidence-based model routing: pick the spec with the best measured
     # evidence. `scores` is a hash of spec => number; a `probe` callable may
     # produce the scores at run time. No scores, no route: the method fails
     # loudly instead of guessing. Carrier note: production routing lives in
