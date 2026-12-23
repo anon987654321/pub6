@@ -511,7 +511,7 @@ Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md) and [STUDIO](..
 
 Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from pub6. Picked items are not automatically accepted.
 
-- [ ] `master_fleet_health` (picked) — dashboard sees only its own container - the three sibling apps sharing the 1GB box are invisible
+- [x] `master_fleet_health` (picked) — dashboard sees only its own container - the three sibling apps sharing the 1GB box are invisible. (WeeklyHealth.box_state reads one host-wide ps on the shared box and reports the three sibling apps' process counts and resident memory next to loadavg and total memory; a sibling with no visible process, or tracked processes exhausting 90% of user memory, fails the weekly check, while unavailable state stays observational (`test_box_state_makes_the_shared_box_siblings_visible`, `test_box_visibility_fails_the_week_when_a_sibling_vanishes`, `test_unavailable_box_state_stays_observational`). Live vm23 acceptance remains with the OpenBSD host rows.)
 - [ ] `master_face_soothing` (picked) — the face has no stillness of its own - flash-class canvas filters, hard chrome, zero breath; operator asks for visually appealing and soothing
 - [ ] `master_voice_dsp_lanes` (picked) — the browser voice cannot build the declared character presets - aeval, acrusher and the asetrate/atempo idiom are server-only, so an enabled preset makes terminal and face two voices under one name again
 - [ ] `master_voice_cooler` (picked) — every character preset is disabled and the room is dry - the default voice carries no DSP character at all; operator asks for way cooler via digital sound processing and FM modulation
