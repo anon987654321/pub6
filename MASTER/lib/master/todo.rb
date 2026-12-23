@@ -33,8 +33,16 @@ module Master
       @vocabulary = config.fetch("vocabulary", {})
       @sections = config.fetch("sections", {})
       @overrides = config.fetch("overrides", {})
+      @default = config.fetch("default", nil)
       @rows = parse
       @rows.each { |row| resolve(row) }
+    end
+
+    # Two rows about the same work compare equal once the qualifier after the
+    # first dash or bracket is dropped, case and punctuation go, and only the
+    # leading words remain.
+    def self.normalized_title(title)
+      title.split(/[—(]/).first.to_s.downcase.gsub(/[^a-z0-9 ]/, " ").split.first(12).join(" ")
     end
 
     def open_rows = rows.select(&:open?)
@@ -129,6 +137,9 @@ module Master
       elsif (gate = @sections[row.section])
         row.gate = gate
         row.origin = "section"
+      elsif @default
+        row.gate = @default
+        row.origin = "default"
       end
     end
   end

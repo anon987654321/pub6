@@ -94,7 +94,7 @@ module Master
       json = paths.delete("--json")
       candidates = Master::Refinements.discover(root: @root, paths: paths, limit: Master::Refinements::MAX_LEADS)
       if json
-        @io.write(JSON.generate(candidates.map(&:to_h)))
+        @io.write(JSON.generate(schema: 1, candidates: candidates.map(&:to_h)))
         @io.write("\n")
       else
         candidates.each do |lead|
@@ -401,7 +401,7 @@ module Master
 
     def sandbox(args)
       unless args.uniq == args && (args - %w[--images --json]).empty?
-        Log.out("sandbox", "usage: sandbox [--images] [--json]", io: @io)
+        Log.out("sandbox", "usage: master sandbox [--images] [--json]", io: @io)
         return 1
       end
 
@@ -409,7 +409,7 @@ module Master
       report = Sandbox.inspect_host(images: args.include?("--images"))
       @ledger.record(tool: "sandbox_probe", target: "sandbox", ok: report.fetch(:status) == "PASS", output: JSON.generate(report))
       if args.include?("--json")
-        @io.puts JSON.pretty_generate(report)
+        @io.puts JSON.pretty_generate({ schema: 1, **report })
       else
         report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) unless name == :deviations }
         report.fetch(:deviations).each do |gap|
@@ -458,7 +458,7 @@ module Master
     # The index is semantic; the complete Git patch also exposes comments,
     # ordering, formatting and non-law metadata changes.
     def law_diff(args)
-      raise ArgumentError, "usage: law --diff REF" unless args.size == 1 && !args.first.empty?
+      raise ArgumentError, "usage: master law --diff REF" unless args.size == 1 && !args.first.empty?
 
       path = "MASTER/constitution.yml"
       ref = law_git("rev-parse", "--verify", "--end-of-options", "#{args.first}^{commit}").strip
@@ -473,6 +473,10 @@ module Master
       changes = after.changes_from(before)
       @io.puts "#{changes.size} law location(s) changed"
       changes.each { |row| @io.puts "#{row.fetch(:state)}: #{row.fetch(:location)}" }
+      candidates = after.contradiction_candidates(before)
+      candidates.each do |row|
+        @io.puts "contradiction-candidate: #{row.fetch(:kind)} #{row.fetch(:location)}: #{row.fetch(:flip)}"
+      end
       @io.write(patch)
       0
     rescue KeyError, Psych::Exception => error
@@ -483,11 +487,11 @@ module Master
     # path and record why, where and what changed. Read-only diagnosis; no
     # change to the working tree.
     def law_reload(args)
-      raise ArgumentError, "usage: law reload PATH --reason REASON" unless args.size >= 2
+      raise ArgumentError, "usage: master law reload PATH --reason REASON" unless args.size >= 2
 
       path = args.first
       reason_idx = args.index("--reason")
-      raise ArgumentError, "usage: law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
+      raise ArgumentError, "usage: master law reload PATH --reason REASON" unless reason_idx && reason_idx + 1 < args.size
       reason = args[reason_idx + 1]
 
       snapshot = Constitution.reload(path, reason: reason)
@@ -555,8 +559,9 @@ module Master
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
-    # master provenance [--json] — measured model performance from the
-    # existing receipt ledger. Read-only; no prompt text or credentials.
+    # master provenance [--json] — measured model performance and per-accepted
+    # repair cost and latency from the existing receipt ledger. Read-only;
+    # no prompt text or credentials.
     def provenance(args)
       return Result.new(status: "REFUSED", reason: "provenance is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown_flags(args, %w[--json --outcomes]).join(' ')}", reply: "") unless unknown_flags(args, %w[--json --outcomes]).empty?
@@ -566,30 +571,34 @@ module Master
       require_relative "receipts"
       ledger = Ledger.new(dir: state_dir, read_only: true)
       rows = Provenance.stats(ledger.receipts)
-      return Result.new(status: "INCONCLUSIVE", reply: "", reason: "no provenance receipts") if rows.empty?
+      accepted = Provenance.accepted_repair_stats(ledger.receipts)
+      return Result.new(status: "INCONCLUSIVE", reply: "", reason: "no provenance receipts") if rows.empty? && accepted.empty?
 
-      if json
-        payload = outcomes ? { routes: rows, outcomes: Provenance.outcome_stats(ledger.receipts) } : rows
-        @io.puts JSON.generate(payload)
-      else
-        print_route_rows(rows)
-        print_outcome_rows(ledger) if outcomes
-      end
-      Result.new(status: "PASS", reply: "", reason: "#{rows.size} model routes measured")
+      report_provenance(json, rows, accepted, outcomes ? Provenance.outcome_stats(ledger.receipts) : nil)
+      reason = "#{rows.size} model routes measured"
+      reason += "; #{accepted.size} accepted repairs measured" unless accepted.empty?
+      Result.new(status: "PASS", reply: "", reason: reason)
     rescue ArgumentError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
-    def print_route_rows(rows)
+    def report_provenance(json, rows, accepted, outcome_rows)
+      if json
+        payload = { schema: 1, routes: rows, accepted_repairs: accepted }
+        payload[:outcomes] = outcome_rows if outcome_rows
+        @io.puts JSON.generate(payload)
+        return
+      end
       rows.each do |row|
         detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
         @io.puts("provenance: #{row[:provider]}:#{row[:model]} #{row[:role]}; #{detail.join('; ')}")
       end
-    end
-
-    def print_outcome_rows(ledger)
-      require_relative "receipts"
-      Provenance.outcome_stats(ledger.receipts).each do |row|
+      accepted.each do |row|
+        detail = row.slice(:calls, :measured, :latency_ms, :cost, :cost_currency, :cost_unavailable)
+                    .map { |key, value| "#{key} #{value}" }
+        @io.puts("provenance: accepted repair #{row[:commit]}; #{detail.join('; ')}")
+      end
+      (outcome_rows || []).each do |row|
         detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
         @io.puts("outcome: #{row[:outcome]}; #{detail.join('; ')}")
       end
@@ -710,7 +719,7 @@ module Master
       when ["--check"], []
         # Verify against the canonical source; no provider or model is needed.
       else
-        Log.out("law", "usage: agent-contracts --check | --write", io: @io)
+        Log.out("law", "usage: master agent-contracts --check | --write", io: @io)
         return 1
       end
       errors = constitution.contract_errors(read: ->(path) do

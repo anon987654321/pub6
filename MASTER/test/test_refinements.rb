@@ -51,6 +51,60 @@ class TestRefinements < Minitest::Test
     end
   end
 
+  def test_a_dangling_label_is_a_lead_while_paired_labels_are_not
+    write("form.html", '<html><body><label for="gone">Email</label><label>Name<input></label><label for="ok">City</label><input id="ok"><button>Send</button></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    dangling = leads.select { |lead| lead.kind == "dangling_label_for" }
+    assert_equal ["form.html"], dangling.map(&:path).uniq
+    assert_includes dangling.first.source, "for=gone"
+    assert_equal :usability, dangling.first.dimension
+    assert_equal "nokogiri a11y", dangling.first.mechanism
+  end
+
+  def test_unbounded_animation_requires_a_reduced_motion_guard
+    write("pulse.css", ".pulse { animation: pulse 2s infinite; }")
+    write("bounded.css", ".ok { animation: fade 1s ease 1; }")
+    write("guarded.css", ".pulse { animation: pulse 2s infinite; }\n@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }")
+
+    leads = Master::Refinements.discover(root: @root)
+    paths = leads.select { |lead| lead.kind == "unbounded_animation" }.map(&:path)
+    assert_includes paths, "pulse.css"
+    refute_includes paths, "bounded.css"
+    refute_includes paths, "guarded.css"
+    lead = leads.find { |candidate| candidate.kind == "unbounded_animation" }
+    assert_equal :usability, lead.dimension
+    assert_equal "css animation scan", lead.mechanism
+  end
+
+  def test_repeated_head_metadata_is_a_lead_and_a_clean_head_is_not
+    write("repeat.html", '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="viewport" content="width=device-width"><meta name="description" content="one"></head><body><p>hi</p></body></html>')
+    write("clean.html", '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="one"><title>One</title><link rel="canonical" href="https://a.example/"></head><body><p>hi</p><svg role="img" aria-label="Badge"><title>Badge</title></svg></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    repeated = leads.select { |lead| lead.kind == "repeated_metadata" }
+    assert_equal ["repeat.html"], repeated.map(&:path).uniq
+    assert_includes repeated.first.source, "2 viewport declarations"
+    assert_equal "nokogiri head", repeated.first.mechanism
+  end
+
+  def test_an_embed_without_dimensions_is_a_lead_and_a_reserved_one_is_not
+    write("frames.css", ".reserved { aspect-ratio: 16 / 9; }")
+    write("embeds.html", '<html><head><style>#hidden { position: fixed; height: 1px; }</style></head><body>' \
+      '<iframe src="https://a.example/map"></iframe>' \
+      '<iframe src="https://a.example/v" width="560" height="315"></iframe>' \
+      '<iframe class="reserved" src="https://a.example/r"></iframe>' \
+      '<iframe id="hidden" src="https://a.example/h"></iframe></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    embeds = leads.select { |lead| lead.kind == "embed_missing_dimensions" }
+    assert_equal ["embeds.html"], embeds.map(&:path).uniq
+    assert_equal 1, embeds.size
+    assert_includes embeds.first.source, "iframe without width/height"
+    assert_equal :usability, embeds.first.dimension
+    assert_equal "nokogiri layout", embeds.first.mechanism
+  end
+
   def test_image_dimensions_and_oversized_sources_are_separate_leads
     write("big.png", "x" * (300 * 1024))
     write("index.html", %(<html><body><img src="big.png"></body></html>))
@@ -193,7 +247,9 @@ class TestRefinements < Minitest::Test
     result = cli.send(:refinements, ["index.html", "--json"])
 
     assert_equal "PASS", result.status
-    rows = JSON.parse(io.string)
+    document = JSON.parse(io.string)
+    assert_equal 1, document.fetch("schema")
+    rows = document.fetch("candidates")
     assert rows.any? { |row| row["kind"] == "image_missing_dimensions" }
     assert rows.all? { |row| row["acceptance"] && row["evidence"] }
   end

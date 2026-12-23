@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "rbconfig"
+require_relative "concurrency"
 require_relative "production_host"
+require_relative "test_delta"
 
 module Master
   # Run the existing product-owned checks; do not substitute MASTER's tests
@@ -45,7 +47,9 @@ module Master
       roots = files.map { |path| path.split("/").first }.uniq
       entries, ui_apps, unowned = verification_plan(files, roots)
       # Evaluate every independent suite even when an earlier one fails.
-      results = entries.uniq.map { |entry| verify(*entry) }
+      results = Concurrency.map(chain_entries(entries.uniq)) do |group|
+        group.map { |entry| verify(*entry) }
+      end.flatten
       ui_apps.each { |directory, _, _| results << verify_system(directory) }
       native = verify_openbsd(files)
       results.concat(native)
@@ -60,6 +64,23 @@ module Master
     end
 
     private
+
+    # Independent suites share one bounded worker pool. An app's asset build
+    # stays ahead of its own test by travelling as one sequential chain item;
+    # steps that belong to different products never share a chain.
+    def chain_entries(entries)
+      entries.filter_map do |entry|
+        directory, argv, = entry
+        if argv == RAILS_ASSET_BUILD
+          follower = entries.find { |dir, other, _| dir == directory && other == %w[bin/rails test] }
+          follower ? [entry, follower] : [entry]
+        elsif argv == %w[bin/rails test] && entries.any? { |dir, other, _| dir == directory && other == RAILS_ASSET_BUILD }
+          nil
+        else
+          [entry]
+        end
+      end
+    end
 
     def verification_plan(files, roots)
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
@@ -122,7 +143,8 @@ module Master
       return results if mirror.empty? && !files.include?("MASTER/tools/openbsd/static_dns.rb")
 
       results << verify(".", %w[ruby MASTER/tools/openbsd/static_dns.rb --check], "MASTER/tools/openbsd/static_dns.rb")
-      results.concat(mirror.flat_map { |path| verify_mirror_path(path) })
+      # Mirror syntax checks are per-file processes with no shared state.
+      results.concat(Concurrency.map(mirror) { |path| verify_mirror_path(path) }.flatten)
     end
 
     def verify_mirror_path(path)
@@ -219,9 +241,12 @@ module Master
         return false
       end
 
+      target = "#{directory}: #{argv.shelljoin}"
+      parent = @tools.last_test_output(target)
       @log.out("fix", "verify #{directory}: #{argv.join(' ')} starting")
       ok = @tools.run_verification(argv, directory: directory)
-      @log.out("fix", "verify #{directory}: #{ok ? 'PASS' : 'FAIL'}")
+      delta = TestDelta.compare(parent, @tools.last_test_output(target))
+      @log.out("fix", "verify #{directory}: #{ok ? 'PASS' : 'FAIL'}; #{TestDelta.line(delta)}") if delta
       ok
     end
   end

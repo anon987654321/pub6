@@ -32,6 +32,30 @@ test("remote speech voices are refused and local voices retain the full text", a
   assert.ok(spoken.every(u => u.voice.localService));
 });
 
+test("the declared character reaches every utterance and a bad preset is refused", async () => {
+  const spoken = [];
+  const voices = [{ lang: "en-US", localService: true }];
+  const env = {
+    speechSynthesis: { getVoices: () => voices, cancel() {}, speak: utterance => spoken.push(utterance) },
+    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; this.rate = 1; this.pitch = 1; } }
+  };
+  const speech = make(env, () => {}, () => {});
+  assert.equal(speech.enabled(), true);
+  assert.equal(speech.setCharacter({ rate: 0.92, pitch: 0.94 }), true);
+  await speech.speak("One voice under one name.");
+  assert.equal(spoken.at(-1).rate, 0.92);
+  assert.equal(spoken.at(-1).pitch, 0.94);
+  assert.equal(speech.setCharacter({ rate: "loud", pitch: 0.94 }), false);
+  assert.equal(speech.setCharacter(null), false);
+  await speech.speak("Dry again.");
+  assert.equal(spoken.at(-1).rate, 1);
+  assert.equal(spoken.at(-1).pitch, 1);
+  assert.equal(speech.setCharacter({ rate: 1.02, pitch: 1.08 }), true);
+  await speech.speak("Engineer.");
+  assert.equal(spoken.at(-1).rate, 1.02);
+  assert.equal(spoken.at(-1).pitch, 1.08);
+});
+
 test("only installed on-device recognizers start and return editable text", async () => {
   let active, availability = "unavailable", starts = 0;
   const values = [];

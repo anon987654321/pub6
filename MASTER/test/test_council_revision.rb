@@ -23,8 +23,9 @@ class TestCouncilRevision < Minitest::Test
   def reviewers
     Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       first = i == 1 ? "REJECT" : "KEEP"
-      model = ScriptedProvider.new(say(JSON.generate(decision: first, reason: "fixture: use value 3", proposals: %w[delete correct reuse])),
-                                   say(revision_ballot), say(JSON.generate(decision: "KEEP", reason: "fixture: corrected")))
+      acceptance = { criterion: "the owner suite passes with the change", check: "test_run" }
+      model = ScriptedProvider.new(say(JSON.generate(decision: first, reason: "fixture: use value 3", proposals: %w[delete correct reuse], acceptance: acceptance)),
+                                   say(revision_ballot), say(JSON.generate(decision: "KEEP", reason: "fixture: corrected", acceptance: acceptance)))
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
     end
@@ -82,7 +83,12 @@ class TestCouncilRevision < Minitest::Test
     model.define_singleton_method(:label) { "relay:lead" }
     model.define_singleton_method(:chat) do |**request|
       ballot = request[:history].first[:text].include?("decision KEEP, REJECT")
-      data = ballot ? { decision: decisions.size > 1 ? decisions.shift : decisions.first, reason: "use value 3" } : { observation: "Value drifts. Use value 3.", proposals: %w[delete correct reuse] }
+      data = if ballot
+               { decision: decisions.size > 1 ? decisions.shift : decisions.first, reason: "use value 3",
+                 acceptance: { criterion: "the owner suite passes with the change", check: "test_run" } }
+             else
+               { observation: "Value drifts. Use value 3.", proposals: %w[delete correct reuse] }
+             end
       { text: JSON.generate(data), calls: [] }
     end
     model
@@ -142,6 +148,24 @@ class TestCouncilRevision < Minitest::Test
     assert council.values.all? { |model| model.requests.size == 2 }
     assert council.values.all? { |model| model.requests.first[:history].first[:text].include?("+VALUE = 2") }
     assert_empty @ledger.writes
+  end
+
+  def test_settle_patch_receipt_records_correlated_findings
+    output = StringIO.new
+    votes = {
+      "architect" => { "decision" => "REJECT", "reason" => "Value drifts. Use value 3." },
+      "skeptic" => { "decision" => "REJECT", "reason" => "value drifts. use value 3." },
+      "editor" => { "decision" => "KEEP", "reason" => "clean" }
+    }
+    evidence = { paths: ["auth.rb"], models: {}, votes: votes, chats: {}, distinct_models: 3 }
+    reason = Master::Council.settle_patch(@ledger, output, "deadbeef", true, evidence)
+    receipt = @ledger.receipts.find { |r| r.tool == "council_patch" }
+    findings = JSON.parse(receipt.output).fetch("correlated_findings")
+    assert_equal ["value drifts. use value 3."], findings.map { |finding| finding.fetch("finding") }
+    assert_equal %w[architect skeptic], findings.first.fetch("signatories")
+    assert findings.flat_map { |finding| finding.fetch("decisions") }.include?("REJECT")
+    assert_includes output.string, "correlated_findings", "the council0 stream names the correlated finding"
+    assert_includes reason, "council patch not accepted"
   end
 
   def test_reverted_change_has_no_final_patch_to_review

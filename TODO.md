@@ -6,1120 +6,53 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## MASTER
 
-# Completion checklist
-
-Operator-authorized 2026-11-26. Inventory at `7ef6c1eef238`.
-
-This is the human execution index, not a second task queue. Historical entries remain evidence of their own revisions, not current completion.
-Where an old registry no longer exists, use the current natural owner and
-reconcile before removing the historical entry. An unchecked item
-may be partially implemented, awaiting acceptance, or intentionally deferred.
-Update its canonical owner with evidence before checking it here. Do not count
-overlapping requirements twice. Never equate a source commit with runtime proof.
-
-Work in dependency order; continue independent work past blockers. Preserve
-existing behavior, laws, rights, credentials and operator-owned material.
-
-Every open row resolves to a gate: the environment it waits for. A row may
-name its own after an em dash (`- [ ] voice_by_ear — ears`), its section
-supplies the default, or `MASTER/data/todo_gates.yml` overrides it. `master todo --ready`
-lists the rows a development host can start now; `master todo --audit` fails
-on a row that resolves to nothing, so a new section cannot land ungated.
-
-Live vm23 deployment remains deferred until explicitly authorized. Horizon
-items require the recorded pick/workstream and normal Law-gated admission.
-Paid operations and external rights decisions retain their existing gates.
-
-<!-- agent-execution-index -->
-**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with `ruby MASTER/bin/master todo --ready` and `ruby MASTER/bin/master todo --audit`. Work receipt integrity before parallel execution, then structured output, council, provider resilience and perception. Use focused `MASTER/test/test_*.rb` suites and `ruby MASTER/bin/master check MASTER`; run `rake verify` from MASTER for integrated acceptance. Live inference and device evidence are separate gates.
-
-1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
-2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
-3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
-4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
-5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
-
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' MASTER/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
-
-<!-- /agent-execution-index -->
-
-## Current MASTER priorities
-
-Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. This file owns MASTER and cross-tree orchestration. The other project files own their execution and acceptance; historical receipts below are retained. An unchecked item is not necessarily a missing implementation.
-
-Current source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
-
-Historical GLM offline verification: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-12-17 (PR-only). Offline on hosted Linux, user-space Ruby 3.4.13 with LibreSSL 4.4.1: MASTER suite 1106 runs, 10531 assertions, 0 failures, 1 skip; `check MASTER` PASS, 0 findings across 194 measured files. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review. See the 2026-12-17 receipt below for the full offline verification and the external audit's evidence gaps.
-
-GLM per-pass critique wiring, 2026-12-17, offline hosted Linux, user-space Ruby 3.4.13. `/fix` no longer reserves semantic, perceptual and council critique for the closing verdict: every pass that produced writes now closes with the three critiques while revision budget remains. `Council.review_patch` ballots (with the advisory persona roster) run each write pass `required: true`; a recorded rejection returns as `@council_feedback` revision data for the next pass and flags its files for repair ordering beside detector findings; a perceptual `FAIL` from `Perception.review_pages` feeds the existing visual-rejection plumbing mid-mission; absent reviewers are recorded as visible `council_stage` gaps or logged view gaps, never silent skips. The closing review skips re-reviewing an identical already-accepted patch digest (no vote polling on unchanged bytes), and recorded critique objections stay visible in the verdict reason when a mechanical floor fails first. Mechanical detectors remain seeds and the constitutional floor — unchanged gates, shifted emphasis. The council publishes chat logs: every specialist ballot and persona roster stage records the verbatim exchange — model label, system prompt, the full user prompt including the reviewed diff, and the raw reply — inside the `council_patch` and `council_stage` receipts, streams in the `council0` receipt line, and replays through `master council-report`'s new `chats` section; interrupted and stale reviews keep their completed exchanges, and a review where no ballot completed records no vote or chat keys at all. Evidence: full MASTER suite green, 1120 runs and 11181 assertions across all 67 test files (`test_council` asserts the published exchange against the recorded requests, including the interrupted-review absence contract; `test_council_report` replays the `chats` section for ballots and roster stages); `check MASTER` PASS 0 findings across 195 measured files after the detector flagged and a method split repaired a ...
-
-Three relayed mandates landed and receipted, 2026-12-19, on MASTER after `73bb495a`: the reconciliation lives in [COUNCIL_LOGS/design_methodology_internalisation_glm_20261219.md](COUNCIL_LOGS/design_methodology_internalisation_glm_20261219.md). The 16 cognitive-architecture items are resolved — fifteen native strategies in `lib/master/reasoning.rb` under explicit call budgets with per-step receipts (`test/test_reasoning.rb`, 28 runs), one carried (ReAct to `Agent`); the registry's `deterministic` entry is the zero-model-call path over the verified laws/checks suite. The design methodology is internalised through constitution v1.6.14 (COGNITIVE_ECONOMY, CONTEXTUAL_DENSITY, CALM_TECHNOLOGY, INTERACTION_CONTINUITY, PRODUCT_CHARACTER, the five-candidate AESTHETIC_CONVERGENCE ladder, three deterministic detectors with good/bad fixtures, `data/law_evidence.yml` rows) and product intent through the `apps.yml` product_intent block; no parallel design file was created. Two residuals stay open on external input: (1) per-theme reconciliation of the nineteen collapsed checklist groups needs the expanded checklist text before it can be recorded; (2) the design council's render-dependent rows (its table rows 1, 10–14, 17–19) remain INCONCLUSIVE under the source-never-proves-pixels rule and are tracked in the [RAILS backlog](../RAILS/TODO.md#design-council-follow-ups-at-1eaa737a). Sandbox suite triage and repairs at `ffcc808c`, user-space Ruby 3.4.5 (umask 002, no sudo, no system packages): the first full run exposed 23 reds and every one is now accounted. Two were genuine and are repaired in-tree: the budget test's stale root allowlist against the deliberate `MAP.md` (c72d7d6a) and `mov.rb` (95f3b932) entries; and the `master_source` fixture, whose `mkdir_p` inherited the caller's umask and created exactly the directories `check_directory!` correctly refuses under umask 002 — the fixture now pins umask 022 so it tests the check, not the caller's shell (the product check is untouc...
-
-Certificate inventory repair, 2026-12-20, at `88c33db`: `ea280f1` rewrote `OPENBSD/mirror/etc/acme-client.conf` into the acme-client.conf(5) shape and lost the `bsdports.org`, `amber.nu` and `bsdports.net` blocks, while `relayd.conf` still routed all three hosts and `nsd.conf` still declared their zones. Six contract reds named the drift (`DnssecContractTest` five, `IngressCheckTest` one). The blocks return in the new shape; `StaticDns.certificates` and the mirror's `acme_handles` read a quoted or bare domain name, require the key, certificate and full chain paths, and treat `challengedir` as the optional directive the manual says it is, checking it against its `/var/www/acme` default when a block names one. Evidence: MASTER suite 1356 runs / 16000 assertions / 0 failures, `check MASTER` PASS 0 findings over 265 measured files, `check RAILS` PASS 0 over 3901, `check OPENBSD` PASS 0 over 73; the RAILS contract suite runs 151 files across four workers with 0 red and 0 ledger violations on user-space Ruby 3.4.7 built in this sandbox. On the container's default Ruby 3.3.14 the same suite leaves one red, `rails_stack_contract_test`'s comparison of the rubocop target against the runner, which is an environment red rather than a tree red.
-
-Two detector defects surfaced from the same leads and are fixed at `1dc8c1c`: `tight_body_leading` judged the captured selector text including the comment written before the rule, and counted a heading or control as running text; `image_missing_dimensions` ignored the `reserved: container` receipt the affiliate feed and link embed views already carry. The selector is now read after its comments are dropped and through its subject compound, and an image is spared only when a stylesheet in the tree gives the container class an aspect-ratio, so a stale receipt still reports. Leads: RAILS 130 to 128, the other four trees unchanged; suite 1358 runs / 16009 assertions / 0 failures.
-
-`679ea08` clears three more leads. A plain `.css` `@import` no longer reports: such a file has no `@use`, and `errors.css` carries an import the error-page contract pins, so the lead now fires only for a repeated URL, an import that follows a rule, or any `@import` in SCSS. The BIZ data-URI stills carry the width and height read from their own PNG and JPEG headers, and the STUDIO selfie gallery moved its status line, buttons, captions and footer from 10px to 12px, measured in Chromium at 320, 768 and 1280 with no page overflow and no clipped caption. Two leads are declined here rather than forgotten: `maplibre-gl.css` and `lightgallery.css` are vendored upstream, and `RAILS/amber/__logo/all-plates.html` and `RAILS/__shared/frontend/examples.html.erb` are a design plate and a copy-paste catalogue whose image sources carry no intrinsic size at author time.
-
-`a385dd8` finishes the lead list. A law fixture is written to be caught, and the scan already refuses to report one, so the refinement detectors now use the same rule; two entry projections that agree are the constitution generator working, so `identical_content` no longer pairs `CLAUDE.md` with `QWEN.md`. What is left is declined with its reason. In RAILS the 62 identical groups are per-app Rails scaffolding (`Rakefile`, `config.ru`, `bin`, `.rubocop.yml`), per-app config and migrations, empty `.keep` placeholders, screenshots that two apps render alike, and product assets each app must own under its own logical path (`affiliate/` beside `wardrobe/`); the 57 method clones are migration and test parity, and the one real pair, `load` in `fix_metrics.rb` and `standing_intents.rb`, shares a single expression while validating different documents. The remaining four are the vendored `maplibre-gl.css` and `lightgallery.css` and the two authoring-only pages named above.
-
-`d6fb054` makes the STUDIO tree run in one process. Five test files each asked whether ffmpeg exists, and three let `Errno::ENOENT` escape, so on a host without ffmpeg those suites errored instead of skipping; the shared `minitest_helper` now owns `ffmpeg?` and the ENV save and restore, and the suites that need ffmpeg skip. `chain_test` and `replicate_client_test` replaced `Consent.require!` for the whole process, which granted consent to every test loaded after them; they now include the helper's `SyntheticSubjectConsent`, so the stub lasts only for that class. All 479 tests run together with 0 failures and 0 errors, 34 skips for the binaries this host lacks.
-
-`d1a2cb5` lets a fresh checkout build and find its stylesheet. Propshaft adds `app/assets/builds` to the load path only when that directory exists at boot, and `.gitignore` dropped the whole directory, so a clean clone rendered every layout without `application.css`; `brgen` also never required `rails/test_unit/railtie` and `bsdports` had it commented out, so `test:prepare` did not exist, `dartsass-rails` could not hook the build, and `bin/rails test` never produced the file. The ignore now keeps a `.keep` in the directory and ignores only built files, and both apps require the railtie as `amber` already did. From an empty build directory on user-space Ruby 3.4.13 the three app suites and the contract suite run clean: `amber` 651 runs, `brgen` 2913, `bsdports` 297, contracts 722, with 0 failures and 0 errors; before the repair the same runs reported 210, 1100 and 86 asset errors. The earlier `rails_stack_contract_test` red was the container's Ruby 3.3.14 against the 3.4 lint target, and the suite passes on 3.4.
-
-1. PRs [#75](https://github.com/anon987654321/pub6/pull/75), [#76](https://github.com/anon987654321/pub6/pull/76), [#78](https://github.com/anon987654321/pub6/pull/78), [#79](https://github.com/anon987654321/pub6/pull/79), [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Constitutional 1.6.7, screenshot deduplication and bounded persona review landed in [#89](https://github.com/anon987654321/pub6/pull/89), [#90](https://github.com/anon987654321/pub6/pull/90) and [#93](https://github.com/anon987654321/pub6/pull/93). No open PRs remain at this revision. Verify the integrated native runtime; review clearance does not establish full acceptance.
-2. The repair journal already persists transitions, pass budgets, interruption recovery, scope, constitution identity and prior mission references. Complete remaining cross-mission supervision, provider recovery and exact-revision acceptance. A prior full repair reported repeated 504s; no completion claim.
-3. Prove reciprocal independent council, alternatives, rendered/audio evidence and measured convergence; distinguish fixtures from live inference.
-4. Complete non-local operations, free-provider and sandbox admission, one command surface, secure publication and local-first speech. Preserve privacy and existing capabilities.
-5. The original 3,800-particle humanoid is restored by [1cd4172](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), retaining speech, prompt and session changes. Constitution 1.6.10 protects it. Measure real devices, HTTPS, input, animation, microphone, latency and accessibility. Preserve legacy ingress, paid API and pairing until separately verified.
-6. Reconcile the UX campaign, 300-item cosmetic inventory and historical findings at their owners; run current-revision acceptance off-host before authorized release.
-
-### TODO gates and declared host capabilities, 2026-12-19
-
-Two questions the ledger could not answer: which open rows this host can act on, and what the suite needs that the host lacks. Both are now answered by code rather than by reading the whole file.
-
-Gates. Every open row resolves to the environment it waits for — named inline (`voice_by_ear — ears`), by its section, or by `MASTER/data/todo_gates.yml`. `master todo` counts open and done rows per gate; `master todo --ready` lists the rows a development host can start (121 of 224 at this revision); `master todo --gate NAME` reads one gate; `master todo --audit` fails on a row that resolves to nothing, on an unknown gate and on an override whose row is gone, so a new section cannot land ungated. Read-only, no model, no changes.
-
-Capabilities. `Master::Capabilities` observes zsh, ksh and libvips once through the existing `Sandbox` probes and answers by name. A check that needs an absent tool calls `requires "vips"` and skips with `capability: vips unavailable`; the suite prints one `capability-skips: N names` line, and `rake verify` accepts skips only when that declaration accounts for every skip in the run, so an unexplained skip still fails. The seven `test_rails_capture` and `test_visual_candidates` libvips skips, and the two `test_maintenance_coordination` ksh skips, now arrive through this path.
-
-Evidence: `rake verify` exits 0 at this revision — `master agent-contracts --check` PASS, dogfood `master check MASTER` PASS 0 findings across 280 measured files, suite 1422 runs / 16355 assertions / 0 failures / 0 errors / 9 skips, all declared (`capability-skips: 9 ksh,vips`), boot smoke green; `master todo --audit` PASS, 224 open rows all resolve to a gate. New tests: `test_capabilities` 6 runs, `test_todo` 8 runs. No browser, model or provider ran.
-
-`master fix all` ran to its mechanical baseline over the five roots and stopped at the model gate: 0 detector findings in MASTER, RAILS, OPENBSD, STUDIO and BIZ, integration PASS with 0 missing cross-tree loads, every tree INCONCLUSIVE `no model configured; 0 findings listed, nothing repaired`. This sandbox exposes no model to the shell — no provider key, no local ollama, freellmapi or oxllm listener on 8080/8000/3001/11434, and the managed LLM key endpoint answers 401 without the session key the agent itself uses — so the repair loop is unproved here rather than falsely green. The mechanical floor it did run is clean.
-
-Publication authority: the two commits above were pushed to `main` on the operator's explicit instruction with the operator's own PAT. MAIN_PUBLICATION_AUTHORITY requires model-family identity from trusted runtime or authenticated integration metadata, and this sandbox exposes none to the shell — no `LLM_MODEL`-class variable, no provider key, no session key for the managed LLM endpoint. The authority check therefore could not be satisfied from trusted metadata; the push rested on the operator's direct authorisation, and `publication_authority_attestation` stays open for the operator to confirm or revoke that basis. No force push ran and no history was rewritten.
-
-### A repair chooser, 2026-12-19
-
-`bin/master fix` with no scope repaired every tree without asking. In a terminal it now shows what it can repair and what will answer: the five trees with their tracked file counts plus `all`, and — only when the host really offers a choice — the endpoints it can run, the configured model beside the ones installed locally. Arrows or `j`/`k` move, `enter` chooses, `q` leaves without a run; the selected row is reverse video on a plain two-space list, with no borders and one dim hint line. `fix --list` prints the same two lists without starting a run, a pipe or `MASTER_SELECT=0` keeps the every-tree behaviour, and a host with no model says so rather than offering a dead endpoint.
-
-An empty endpoint list now explains itself: `fix --list` adds `looked for  no key for 8 providers; no listener on 11434, 8080, 3001; no MASTER_RELAY_DIR`, from `Provider.absence_line`, which probes loopback ports through an injected callable so a test never opens a socket.
-
-Stdlib only. `Master::Chooser` reads keys through `IO#raw` and `#getch` and falls back to numbered text on a dumb terminal, so no tty gem family enters the tree; the constitution asks for provisioned dependencies to be needed and pinned, and this needs neither. `Master::FixTargets` owns both lists — `git ls-files` counts, `Provider.installed_local_models` for endpoints — and `Master::FixSelection` owns the two-step ask, so a test can drive the real loop through a fake terminal.
-
-Evidence: `rake verify` PASS — 1446 runs, 16459 assertions, 0 failures, 0 errors, 9 declared skips (`capability-skips: 9 ksh,vips`); `check MASTER` PASS 0 findings over 284 measured files; driven end to end through a real pty, where the list rendered, `j` moved, `q` returned `REFUSED no repair target chosen`, and `enter` ran the chosen tree to its model-gate `INCONCLUSIVE`. New tests: `test_chooser` 10 runs, `test_fix_targets` 11 runs. No model ran.
-
-### A repair plan, 2026-12-19
-
-The chooser answered "what would you like to repair"; it did not answer "what will happen if I do". `fix --dry-run [TREE|all]` now prints the plan a run would follow, from the router a real run uses rather than a second opinion:
-
-```
-  scope     MASTER
-  endpoint  none; the run stops at the model gate
-  free      yes
-  push      yes
-master0: INCONCLUSIVE dry run; nothing changed
-```
-
-`Master::Fix.plan` returns the scopes `mission_scopes` would take, the endpoint `Route` would admit, and the free-admission and push policies; it writes nothing, takes no lease and asks no model. The verdict follows the evidence: PASS when an endpoint is admitted, INCONCLUSIVE when none is, REFUSED when a named path has no product owner. The flag is accepted before or after the scope.
-
-Evidence: `rake verify` PASS — 1452 runs, 16482 assertions, 0 failures, 0 errors, 9 declared skips; `check MASTER` PASS 0 findings; `fix --dry-run MASTER`, `MASTER_MODEL=ollama:a fix --dry-run RAILS` and `fix --dry-run NOPE` print plan, model and refusal respectively, with exit codes 2, 0 and 3. New tests: `test_fix_targets` 17 runs. UX050 and UX052 close on this evidence.
-
-### A list that knows what waits, 2026-12-19
-
-The target rows counted files and nothing else. They now read the last durable checkpoint through `RepairJournal.current`, which takes no lease, and when a mission did not finish they say `unfinished at interrupted, 12m ago` in place of the count — so the tree already in flight is the one the operator can see, and choosing it continues that mission instead of starting a rival one.
-
-`--json` gives both lists and the dry-run plan one object each, for scripts and the web face:
-
-```json
-{"targets":[{"name":"MASTER","detail":"324 files"}],"endpoints":[],"absence":"no key for 8 providers; no listener on 11434, 8080, 3001; no MASTER_RELAY_DIR"}
-{"scope":[["MASTER"]],"endpoint":null,"free":true,"push":true,"status":"INCONCLUSIVE"}
-```
-
-Evidence: `rake verify` PASS — 1460 runs, 16512 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 25 runs, 89 assertions, including a real interrupted journal in a temporary checkout; `check MASTER` PASS 0 findings. UX056 records the two shapes without closing: the rest of the surface still has no schema.
-
-### A mission may not claim PASS it cannot show, 2026-12-19
-
-`phase_history` recorded every checkpoint and nothing ever read it back. `Master::MissionChain` does now: the journal-level handoffs `started→admitted→baseline→verification→finished` must form a prefix, and the first link that never happened is named rather than inferred from whatever phase the mission reached. `status` prints the gap when a finished mission claims PASS over it:
-
-```
-repair0: last repair PASS at b5e24f7
-repair0: transition_missing baseline→verification; PASS claim unsupported
-```
-
-An INCONCLUSIVE mission owes nothing — it stopped where it said it did — so it prints no gap line.
-
-The crash path is proven end to end, not assumed. A forked child opens a mission, admits a file and dies with `exit!`, so no `ensure` runs and the kernel releases the flock. The parent then checks: the checkpoint still says `admitted`, the lease is free, and `MissionChain.missing` names `admitted→baseline`. Resuming records `transition_missing` before reconciling (`admitted→interrupted`), finishes the mission, and leaves a clean checkpoint. That is the deterministic core of rows 967 and 974.
-
-What remains open, deliberately: rows 966, 968, 969, 971, 972 and 973 need an external supervisor that terminates a live-but-silent process and reclaims its lease. The journal's standing policy says a held lease proves exclusion and nothing reclaims it; overturning that is a constitutional decision, not a refactor, so this change reports gaps instead of seizing leases.
-
-Evidence: `rake verify` PASS — 1468 runs, 16533 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 7 runs; `test_repair_journal` 52 runs including the forked crash; `check MASTER` PASS 0 findings.
-
-### Resume says where it picked up, 2026-12-19
-
-Resume already continued the pass budget and reused the admitted scope, but it did so silently: the operator saw a mission restart and had to read `mission.json` to learn what it had abandoned. Two lines now say it at the moment it happens and afterwards.
-
-```
-repair0: resuming from admitted after transition_missing
-```
-
-The journal logs that when it opens the lease for a resume, and `status` prints `resumed from <phase> after <action>` for any mission whose history shows an interruption it has since moved past. `MissionChain.resume_point` derives both from `phase_history` and `interruption_reason`; it returns nil for a mission that is still interrupted, so an unfinished run is never described as resumed.
-
-What this does not do: replay the completed phases. Admission is reused, pass numbering continues, and preimages are reconciled — but the baseline scan runs again, because the findings it produces are the repair's input and no durable copy of them exists. Storing findings would be the next step, and it needs a schema field rather than an inference.
-
-Evidence: `rake verify` PASS — 1474 runs, 16552 assertions, 0 failures, 0 errors, 9 declared skips; `test_mission_chain` 10 runs; `test_repair_journal` 52 runs, including the forked crash asserting the log line and `resume_point`; `check MASTER` PASS 0 findings.
-
-### The listing can say how much work waits, 2026-12-19
-
-File counts told the operator how big a tree is, not how much repair waits in it. `fix --list --leads` adds the refinement leads:
-
-```
-  MASTER   326 files, 2 leads
-  RAILS    3937 files, 124 leads
-  OPENBSD  73 files, 0 leads
-```
-
-Discovery takes seconds, so the flag is opt-in. Without it the listing stays fast. `--json` carries the count as a number as well as prose, and reports null when nobody measured it. A failed discovery prints `leads unknown` rather than a false zero.
-
-Evidence: `rake verify` PASS — 1476 runs, 16566 assertions, 0 failures, 0 errors, 9 declared skips; `test_fix_targets` 26 runs; `check` PASS 0 findings; the real listing measured 20s for all five trees, MASTER 2 leads and RAILS 124.
-
-### The plan says whether it will resume, 2026-12-19
-
-A preview answered three questions and left out the one that changes what a run does: will it continue an unfinished mission, or start a new one? `fix --dry-run` now answers it.
-
-```
-  scope     MASTER
-  endpoint  none; the run stops at the model gate
-  free      yes
-  push      yes
-  resume    unfinished at admitted, 12m ago
-```
-
-The line appears only when a checkpoint covers the planned scope, and it names the phase the run stopped in rather than the interruption that recorded it. `Fix.resume_point` reads the same checkpoint the rows read; `Fix.scope_of` moved from the row builder into the kernel, so a plan and a listing can no longer disagree about what a tree is.
-
-Evidence: `test_fix_targets` 27 runs, including a planned MASTER run that names its checkpoint and a BIZ run that does not; `check` PASS 0 findings.
-
-### Status reports progress it can see, 2026-12-20
-
-Status names the phase of the current mission and the age of its last checkpoint. It reads the live lease for exclusion and nothing else. A held lease with a checkpoint older than fifteen minutes prints `no checkpoint for Ns`. A fresh one prints `progress unverified`. Neither line is a liveness claim.
-
-The test proves the negative: it holds the real lock, plants a `pid` file and a `repair.log` in the state directory, and asserts the output carries neither. A PID file cannot vouch for a worker, and an old log cannot describe a current run.
-
-Evidence: `test_repair_journal` 53 runs; row 1074 closed.
-
-## Refinement discovery (2026-12-19)
-
-The 300-item list was treated as candidate seed, not 300 confirmed defects.
-`master refinements [TREE|PATH] [--json]` and every `/fix` mission now discover
-source-observed leads with source location, proposed change, acceptance
-criterion and an explicit evidence gap. `/fix` records a bounded
-`refinement_leads` receipt (20 of N, with the bound) and places the leads
-
-touching each write scope in the task as advisory material, never as detector
-findings. First scan: MASTER 5, RAILS 133, STUDIO 4 leads; the RAILS bulk is
-identical-content and method-shape leads, which are leads, not deletion orders.
-Existing mechanisms (repair journal, transient retry, council, reasoning
-registry, model probe, visual candidates, fix metrics, standing intents, face)
-are reconciliation targets, not new work. Musical and photographic items
-remain with their native tools (`dilla` measurement, `photo-review`, capture);
-no listening, rendering or live acceptance is claimed here.
-
-Tree backlogs: [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md), [BIZ](../BIZ/TODO.md).
-
-
-## Execution order
-
-- [x] `doctor` — `master doctor` reports host, Ruby, TLS, capability and constitution state (verified 2026-12-20: `Sandbox.inspect_host` + `Constitution.load` diagnostics; refused on production; `check MASTER` PASS 0 findings)
-- [x] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts. `Master::Kernel` owns `admit`/`execute`/`judge`/`run`; `Fix.execute` delegates to `Kernel.run`. `Fix.high_risk_scope?` and `Fix.council_consensus_ok?` delegate to Kernel. `test_fix` 113/1038 passes; `check MASTER` PASS 0 findings.
-- [x] Extend the repair journal to all mission types: durable phase handoffs, interruption recovery, provider admission and bounded convergence without repeated operator intervention. `RepairJournal#initialize(root:, base:, mission_type:)` defaults to "repair" but accepts any mission type for its state directory; class methods `current`, `current_record`, `lease_held?`, `ownership`, `unfinished` accept `mission_type`. State records `mission_type` and `provider_admission` (provider + label admitted); `Fix.run_mission` records the admitted provider. Schema gains `mission_type` and `provider_admission`. `test_repair_journal` 53/53, `test_fix` 113/1038 pass; `check MASTER` PASS 0 findings.
-- [x] Unite model routing across conversation, repair and council without weakening disclosure policy. `Master::ModelRouter` owns model selection for all three contexts: `CLI#provider_for` delegates to `ModelRouter.route(context: :conversation)`, `Fix.select_lead` delegates to `ModelRouter.select_lead`, and `ModelRouter.council` wraps `Provider.council_from_env`. All paths log disclosure of which model is selected; free policy and local-only gates apply uniformly. `test_provider` 58/58, `test_fix` 113/1038, `test_model_probe` 22/22 pass; `check MASTER` PASS 0 findings; contracts PASS.
-- [x] Coordinate concurrent owners and compare-and-swap publication; reject conflicting writes, preserve foreign work and verify the integrated revision. `RepairJournal.run_sequence` holds an `flock` for the whole sequence (concurrent owners excluded). `RepairPublication#push_snapshot` checks `HEAD == @head` before commit (CAS); `stage` rejects pre-existing edits and unverified bytes; `advance_index` only touches paths this commit changes (foreign index untouched); `verify_origin` confirms origin/main matches before push. `test_fix` 113/1038 passes including `test_publish_advances_main_and_leaves_foreign_index_untouched` and `test_publication_rejects_unreviewed_bytes`; `check MASTER` PASS 0 findings.
-- [x] Qualify the existing sandbox and local runtime automatically; reuse verified pinned tools without production builds or silent dependency drift. `Sandbox.inspect_host` now reports pinned versions (ruby 3.4.13, LibreSSL 4.4.1, libvips 8.19.0) and flags TOOL_PIN deviations when observed versions drift. Qualification is read-only: no builds, no production changes. `test_sandbox` 4/4, `test_capabilities` 6/6, `test_probe` 8/80 pass; `check MASTER` PASS 0 findings.
-- [x] Bind proof to exact source, dependency closure, governing revision, environment and command; reuse only evidence whose inputs remain unchanged. `Ledger` now accepts `command` and `env` (filtered to `MASTER_*` plus `RUBY_VERSION` and a `GEM_LIBS` fingerprint) and binds them into every receipt. `CLI#initialize` passes `command: $PROGRAM_NAME, env: ledger_env`; `RepairJournal#initialize` and `Kernel.run` pass command/env through to the internal ledger. Receipt schema gains `command`, `env` and `dependency_digests` optional fields and `fields` so the `Receipt` struct accepts them. `test_fix` 113/1038, `test_repair_journal` 53/53 pass; `check MASTER` PASS 0 findings.
-- [x] Extend architectural survey and counterfactual repair in Scan and Fix: compare deletion, absorption, derivation, inversion, reuse and correction; prove behavior and reject unjustified growth. `Scan.architecture_survey(measure)` counts six strategies: deletion (duplicate excess plus unreferenced leaves, excluding double-counted duplicates), absorption (single-child directories), derivation (local dependencies to existing paths), inversion (cloned method entries), reuse (identical groups plus clone groups) and correction (findings). `Fix#counterfactual_repair` runs after a PASS in `ask_settle`: it records the six counts and growth flag, and when growth is present records an `unjustified_growth` gap and downgrades to INCONCLUSIVE. `test_fix` 113/1038, `test_scan_binaries` 6/40, `check MASTER` PASS 0 findings.
-- [x] Measure provider input, output, cache and cost receipts per qualified outcome; remove repeated context without suppressing evidence or law coverage. `Provenance.outcome_stats` breaks token and cost counts down by the qualified outcome each inference produced (its verification receipts, else its verification field, else unqualified). `master provenance --outcomes` prints the breakdown. Repeated-context removal is unchanged: `reuse_observation` substitutes a reference only for exact repeated read/list/search/law payloads, keeping the full result in history. `test_provenance` 10/48, `check MASTER` PASS 0 findings.
-- [x] `council_readiness_admission` — council_admit wired into /fix high-risk gating (verified 2026-12-20: `Fix.high_risk_scope?` detects MASTER/constitution.yml, lib/, AGENTS.md, bin/, test/ paths; `Fix.council_consensus_ok?`/`CouncilReport.council_consensus_ok?` require >=2 KEEP and no REJECT per candidate; `run_mission` gates high-risk scopes on council consensus via `MASTER_FIX_COUNCIL_GATE=1`; `CouncilReport#find_receipt`, `#candidates_from_receipt`, `#candidate_admission` made public; `test_fix` 113/1038 passes including 6 new council/high_risk cases, `check MASTER` PASS 0 findings)
-- [x] Extend existing research and receipt owners for source-bound discoveries, negative results and self-critique; adopt only proven improvements and generalizable lessons. Research evidence now records `negative_result` when no entries match, binds source URI and sha256 digest to every discovery, and includes a `self_critique` with limitations and `generalizable_lesson`. Self-critique notes public metadata is discovery only and a single source cannot establish generalizability, so adoption requires proven improvements only. `test_research` 10/63, `check MASTER` PASS 0 findings.
-- [x] Reconcile historical backlog and current registries. `council_default_personas.yml` had 20 GitHub-sourced backlog entries: 14 duplicates that silently overwrote real-source entries via YAML last-write-wins, and 6 (Pentagram, Seventh Circuit, Språkrådet, Christopher Alexander, Sara Ishikawa, Murray Silverstein) with no public source beyond GitHub links to constitution.yml. Removed all 20; 75 entries remain, all with real https sources. `council_personas.yml` had none. `test_council` 30/4209, `test_council_report` 16/86, `test_council_revision` 9/46, `check MASTER` PASS 0 findings.
-- [x] Complete authorized Rails features and refinements. Refinements ledger empty (shared-010 `.button-small` retired, shared-029 embed thumbnails use first-party cache; both verified in code by 8b5559e9). Rails contract suite green: `RAILS/test/run_all.rb` 152 files, 749 runs, 0 red. `master check RAILS` PASS 0 findings; 3939 measured, 0 unmeasured. Convergence feature core tests pass: place_directory 7/38, moderation_governance 9/21 + 9/64, search_quality 4/10.
-- [ ] Complete STUDIO and BIZ pipelines.
-- [x] `law_reload_diagnosis` — Constitution.reload records reason, resolved root, changed_paths before loading; `law reload PATH --reason REASON` CLI subcommand reports them; `test_constitution` 45/1280 passes including 4 new reload cases, `check MASTER` PASS 0 findings
-- [ ] Return product-specific mechanisms to their natural owners; preserve shared contracts and native production safeguards.
-- [ ] Consolidate source, configuration and documentation with evidence. Keep five project roots. Retire obsolete namespaces, adapters and dependencies only after current owners and data migrations are verified. Review editorial hierarchy and rendered artifacts. Preserve exact historical provenance in Git.
-- [ ] Run current-revision regression and acceptance suites.
-- [ ] Deploy and verify vm23 when authorized.
-- [x] `browser_proof` — Probe measures timing (navigation_start, dom_complete, load_event, dom_content) per element; `master probe --proof` emits JSON timing proof; `test_probe` 8/80 passes
-- [x] `unified_command_language` — COMMAND_REGISTRY single source of truth for all CLI commands with arg pattern and description; `master commands [--json]` exposes it; `doctor`, `pair`, `commands` added to DIRECT_COMMANDS
-- [x] `master_pair_admin_surface` — `master pair issue|list|revoke|audit DEVICE` manages device pairings in XDG state; local state only, refused on production; helpers `pairings_path`, `load_pairings`, `save_pairings`; BOUNDED_LOAD-compliant (each method <=25 body lines)
-  Beyond the steps above, it needs the off-host rehearsal under
-  [MASTER web continuity](#master-web-continuity). `openbsd_appliance` and
-  [OPENBSD acceptance](../OPENBSD/TODO.md#operator-dependent-acceptance)
-  verify the deployment afterwards.
-- [ ] Run /fix across all five roots until measured convergence.
-- [ ] Complete the December 9 cosmetic review (300 operator-approved opportunities).
-  Review root/tree hygiene and duplicates (001–030), language-aware source formatting
-  (031–060), constitutional hierarchy and speech (061–090), CLI and voice (091–120),
-  documentation (121–150), Rails visual foundations and components (151–210),
-  Brgen, Amber, BSDPorts and MASTER face (211–240), OpenBSD (241–260),
-  STUDIO (261–280) and BIZ print/editorial work (281–300). The finishing phase
-  does not establish completion: inspect each lead, preserve behavior and evidence,
-  and record exact changes or a justified non-change at the natural owner.
-  Start with verified duplicate groups, screenshots, obsolete naming and root metadata;
-  keep native agent discovery and historical evidence. Use actual captures for visual work,
-  native off-host parsers for OpenBSD, and document/claim reconciliation for BIZ.
-  The initial review found no duplicate active root ignore rules. Identical app
-  RuboCop files inherit the common configuration; native contract projections
-  also have distinct discovery paths. Preserve these copies. `pub5-alert` still
-  has cron, watchdog, network and CPU-monitor callers and persistent state;
-  retire that name only with a compatibility migration and off-host checks.
-  Moved all 247 loose Rails PNGs to `RAILS/test/screenshots/` with unchanged
-  blob identities; updated the capture writer and its tests. Retired `RAILS/.pub5`
-  after checking the complete tracked tree for callers and confirming that its
-  sole adapter, `MASTER/contracts/rails.rb`, no longer exists. Historical bytes
-  remain in Git. Runtime capture verification remains outstanding.
-  The constitutional finish rule and ten generated projections were updated;
-  six native configuration files retain identical active directives. Product
-  introductions and selected stylesheet comments were refined. The following
-  numbered inventory is the original scope, not a completion claim.
-
-**Repository structure.**
-001: Keep only necessary root metadata; 002: Review .cursorlaws discovery; 003: Generate six identical agent contracts; 004: Remove independently maintained law copies; 005: Consolidate redundant ignore patterns.
-006: Review root ignore history; 007: Remove unnecessary tracked placeholders; 008: Remove obsolete repository names from active docs; 009: Retire unused RAILS/.pub5; 010: Migrate pub5-alert compatibly.
-011: Consolidate loose screenshots; 012: Identify identical screenshots; 013: Keep historical visual evidence accessible; 014: Separate source from generated assets; 015: Identify canonical files and projections.
-016: Remove accidental backups; 017: Remove editor recovery files; 018: Remove machine metadata; 019: Review unreferenced demonstrations; 020: Normalize directory capitalization.
-021: Review underscore-prefixed directories; 022: Remove needless filename prefixes; 023: Remove needless filename suffixes; 024: Review old/new/final names; 025: Review single-child hierarchies.
-026: Review repeated parent names; 027: Match executable modes to entrypoints; 028: Remove accidental source executable modes; 029: Verify symlinks and their names; 030: Prefer existing natural owners.
-
-Structure sweep, 2026-12-20, covering the items the second pass left open:
-016, 017 and 018 are clean — no `*.bak`, `*~`, `*.orig`, `*.rej`, swap file,
-`.DS_Store`, `Thumbs.db`, `.idea`, `.vscode` or `.iml` is tracked, and the
-working tree holds no stray untracked file. 007: every tracked placeholder is
-a Rails `.keep` in a directory Rails must find at boot; none is unnecessary.
-027 and 028: executable bits sit only on entrypoints — `.githooks/*`, the
-OpenBSD `rc.d` scripts and `daily.local`, and shell or Ruby scripts under
-`bin/`. 029: two symlinks are tracked and both resolve inside their own
-directory. 020 and 024: no tracked path differs only by case, and the
-`_copy_test.rb` and `screenshot_*_new.png` names are feature and route names,
-not `old`/`new`/`final` residue. 006 and 009 to 014 stay with the earlier
-receipts above: the ignore review, the retired `RAILS/.pub5`, the screenshot
-move to `RAILS/test/screenshots/` and the projection identities are already
-recorded there.
-
-Mechanical form sweep, 2026-12-20, at the revision carrying this paragraph:
-items 031 to 038 measured over every tracked text file. Trailing whitespace
-remained in four files. The two vendored OFL licence texts keep their bytes.
-The six whitespace-only lines in `STUDIO/dilla/dilla.html` and one trailing
-space in `STUDIO/postpro/README.md` are gone. Three text files gained their
-final newline: `BIZ/PDF_MANIFEST.md`, `BIZ/__templates/bob.html` and
-`RAILS/COUNCIL_LOGS/rails_council_critique_openhands_303044c.md`; every other
-file without one is an image, font or archive. Seven runs of three or more
-blank lines in `STUDIO/dilla/dilla.html` collapsed to one blank line; the
-only other run is vendored `RAILS/brgen/vendor/javascript/maplibre-gl.js`,
-left as upstream shipped it. Tabs remain only in the embedded worker script
-inside `dilla.html`, which is verbatim upstream text. No ASCII separator and
-no comment-box line exists in a tracked Ruby or Markdown file. Executable
-bits sit on `.githooks/*` and the OpenBSD `rc.d` and `daily` entrypoints.
-Ruby files without `frozen_string_literal` are the Rails-generated
-`db/schema.rb` files and the two 2026-12-19 migrations. Evidence:
-`check MASTER` PASS 0 findings over 252 files, `check STUDIO` PASS over 253,
-`check BIZ` PASS over 12; `dilla.html` parses to 479 nodes under Nokogiri.
-Items 034 to 039 follow from the same measurements: indentation and tab
-alignment are clean outside the embedded worker, 036 to 038 have no
-occurrence, and the only Ruby files without a frozen-string declaration are
-Rails-generated. Items 040 to 050 are formatting decisions left open, and the
-structure receipts above cover 001 to 030.
-
-**Mechanical form.**
-031: Remove insignificant trailing whitespace; 032: Normalize final newlines; 033: Remove excess blank lines; 034: Use language-native indentation; 035: Remove manual tab alignment.
-036: Remove ASCII separators; 037: Remove comment boxes; 038: Remove oversized file banners; 039: Normalize intended frozen-string declarations; 040: Normalize Ruby quoting without changing strings.
-041: Remove redundant parentheses; 042: Remove unnecessary semicolons; 043: Normalize operator spacing; 044: Normalize collection spacing; 045: Normalize method separation.
-046: Normalize multiline arguments; 047: Normalize multiline hashes; 048: Normalize trailing commas; 049: Normalize chained-method indentation; 050: Remove patch whitespace.
-051: Normalize rescue formatting; 052: Preserve emitted heredoc bytes; 053: Remove assignment columns; 054: Normalize class declaration spacing; 055: Normalize private method sections.
-056: Normalize JavaScript indentation; 057: Normalize JSON without value/order drift; 058: Normalize YAML without parsed drift; 059: Normalize HTML attribute wrapping; 060: Normalize ERB without rendered whitespace drift.
-
-**Constitution and speech.**
-061: Lead with preservation and truth; 062: Order independent laws by importance; 063: Order clauses by dependency; 064: Place fundamentals before applications; 065: Preserve precedence.
-066: Lead laws with imperatives; 067: Remove needless introductions; 068: Prefer active voice; 069: Name vague referents; 070: Avoid needless MASTER repetitions.
-071: Prefer concrete verbs; 072: Remove redundant qualifiers; 073: Remove bureaucratic phrasing; 074: Remove needless intensifiers; 075: Shorten hard-to-speak sentences.
-076: Improve spoken pauses; 077: Reduce parentheses; 078: Expand ambiguous spoken abbreviations; 079: Normalize law titles; 080: Normalize evidence phrasing.
-081: Normalize prohibitions; 082: Distinguish principles and examples; 083: Consolidate explanations without lost obligations; 084: Subordinate examples; 085: Normalize author/book references.
-086: Place foundational references first; 087: Improve transitions; 088: Remove redundant quotations; 089: Verify spoken and agent projections; 090: Compare normative meaning.
-
-**Terminal and voice.**
-091: Remove CLI help columns; 092: Order commands by use; 093: Lead with conversation; 094: Place variables after commands; 095: Shorten descriptions.
-096: Normalize metavariables; 097: Normalize optional argument notation; 098: Remove repeated explanations; 099: Normalize variable descriptions; 100: Use imperatives.
-101: Normalize event names; 102: Remove decorative diagnostic prefixes; 103: Remove decorative success marks; 104: Remove decorative failure marks; 105: Reduce ANSI color.
-106: Reserve color for meaning; 107: Remove repeated status headings; 108: Reduce startup repetition; 109: Order startup facts by importance; 110: Normalize error punctuation.
-111: Make errors actionable; 112: Normalize durations; 113: Normalize byte sizes; 114: Normalize counts and plurals; 115: Preserve full paths.
-116: Normalize receipt display without schema drift; 117: Remove machine punctuation from speech; 118: Improve acronym pronunciation; 119: Do not speak decorative syntax; 120: Align terminal/web/voice editorial form.
-
-**Documentation.**
-121: Lead README with purpose; 122: Describe human needs; 123: Put installation after purpose; 124: Link long technical detail; 125: Remove duplicate installation text.
-126: Remove duplicate deployment text; 127: Do not restate laws in ordinary docs; 128: Preserve native agent projections; 129: Move migration history out of introductions; 130: Keep provenance in Git/evidence.
-131: Correct stale repository references; 132: Correct stale commands; 133: Correct stale paths; 134: Correct stale app references; 135: Verify Markdown links.
-136: Normalize heading case; 137: Remove trivial headings; 138: Remove redundant bold; 139: Remove ornamental rules; 140: Prefer prose to needless tables.
-141: Normalize fence languages; 142: Prefer zsh examples; 143: Remove needless exclamation marks; 144: Remove superlatives; 145: Remove generated filler.
-146: Remove robust/scalable boilerplate; 147: Prefer use to utilize; 148: Prefer to to in order to; 149: Preserve creative voice; 150: Read principal introductions aloud.
-
-**Rails visual foundations.**
-151: Normalize spacing rhythm; 152: Review arbitrary pixels against tokens; 153: Normalize type scales; 154: Normalize line heights; 155: Remove excess tracking.
-156: Remove needless uppercase; 157: Reduce competing weights; 158: Normalize muted contrast; 159: Normalize heading margins; 160: Normalize paragraph spacing.
-161: Reduce radius variation; 162: Remove gratuitous shadows; 163: Remove gratuitous gradients; 164: Remove gratuitous glows; 165: Remove ornamental glass.
-166: Remove unnecessary borders; 167: Reduce nested cards; 168: Prefer space to boxes; 169: Normalize separators; 170: Align content edges.
-171: Normalize icon strokes; 172: Normalize icon sizes; 173: Normalize icon/label gaps; 174: Normalize avatar crops; 175: Normalize image placeholders.
-176: Preserve visible focus rings; 177: Preserve distinct disabled states; 178: Normalize dark neutrals; 179: Review motion without flattening expression; 180: Preserve product identity.
-
-**Rails components.**
-181: Normalize primary button type; 182: Normalize secondary button type; 183: Normalize links; 184: Normalize label placement; 185: Normalize field spacing.
-186: Remove redundant placeholders; 187: Normalize validation copy; 188: Normalize validation placement; 189: Normalize auth hierarchy; 190: Normalize password visibility controls.
-191: Normalize search fields; 192: Normalize search results; 193: Normalize empty copy; 194: Remove excessive empty illustrations; 195: Normalize loading indicators.
-196: Normalize skeleton proportions; 197: Normalize notification type; 198: Normalize unread marks; 199: Normalize notification badge placement; 200: Align bottom navigation.
-201: Normalize mobile headers; 202: Normalize modal spacing; 203: Normalize drawer spacing; 204: Normalize close controls; 205: Normalize carousel indicators.
-206: Align carousel edges; 207: Normalize gallery controls; 208: Normalize pagination; 209: Normalize consent banner type; 210: Normalize offline surfaces.
-
-**Product surfaces.**
-211: Refine Brgen wordmark; 212: Quiet feed metadata; 213: Align voting controls; 214: Give local images prominence; 215: Refine composer type.
-216: Simplify community cards; 217: Refine dating profile type; 218: Quiet dating splash; 219: Simplify map chrome; 220: Simplify marketplace cards.
-221: Normalize prices; 222: Refine takeaway menus; 223: Preserve former restaurant design strengths; 224: Normalize menu photographs; 225: Quiet radio chrome.
-226: Refine playlist art; 227: Refine TV channels; 228: Normalize message spacing; 229: Refine Amber grid; 230: Normalize garment crops.
-231: Refine outfit composition; 232: Normalize wardrobe category type; 233: Simplify wardrobe analytics; 234: Review three-way Amber logo copies; 235: Refine BSDPorts density.
-236: Normalize version/maintainer metadata; 237: Wrap long port names; 238: Match face wordmark to Brgen; 239: Refine particle continuity; 240: Align face transcript with CLI.
-
-**OpenBSD.**
-241: Refine pf comments; 242: Refine relayd comments; 243: Refine httpd comments; 244: Refine acme-client comments; 245: Refine nsd comments.
-246: Normalize zone form without record drift; 247: Normalize independent zone group spacing; 248: Normalize rc.d headers; 249: Normalize shell form; 250: Normalize variable declarations.
-251: Normalize function spacing; 252: Normalize maintenance diagnostics; 253: Normalize syslog wording; 254: Remove maintenance banners; 255: Refine root cron comments.
-256: Refine daily/weekly documentation; 257: Review script names without breaking callers; 258: Refine vps-deploy.8; 259: Simplify host README; 260: Separate current host state from history.
-
-**STUDIO.**
-261: Normalize terminal output; 262: Normalize config presentation; 263: Refine preset descriptions; 264: Remove exaggerated photographic words; 265: Separate measurement from opinion.
-266: Normalize film stock names; 267: Normalize camera names without key drift; 268: Normalize photographic metadata; 269: Normalize contact-sheet type; 270: Normalize contact-sheet spacing.
-271: Normalize comparison labels; 272: Quiet photographic evidence framing; 273: Normalize output names; 274: Separate final and intermediate renders; 275: Normalize Dilla terminology.
-276: Normalize music metadata; 277: Quiet RG-69 chrome; 278: Refine model catalogue prose; 279: Separate recovery records from introductions; 280: Preserve controls and Avedon restraint.
-
-**BIZ.**
-281: Normalize cover hierarchy; 282: Normalize heading scale; 283: Normalize paragraph measure; 284: Normalize paragraph spacing; 285: Normalize baseline rhythm.
-286: Normalize footnotes; 287: Normalize figure captions; 288: Normalize table type; 289: Align financial numbers where useful; 290: Normalize citations.
-291: Normalize Norwegian punctuation; 292: Normalize English punctuation; 293: Normalize currencies without value drift; 294: Normalize units without quantity drift; 295: Normalize print margins.
-296: Review widows/orphans; 297: Remove decorative print elements; 298: Review redundant HTML CSS declarations; 299: Compare HTML and PDF editions; 300: Preserve claims, calculations, assumptions and sources.
-
-  Close each item only with a source diff, an observed no-change disposition or
-  a recorded exception supported by its natural owner. Do not count a prompt,
-  an inventory entry, or a file move as proof of an unrelated item.
-
-- [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
-  digest; `brew install ollama` is not version-pinned.
-- [x] /fix RAILS: move Brgen surface inventory and engine traversal to
-  `MASTER/tools/rails/operator/brgen_vertical_surfaces.rb`; update MASTER consumers,
-  the Rails test loader and mirror archive. The inventory stays one owner.
-
-## December proposal disposition
-
-Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md), [OPENBSD](../OPENBSD/TODO.md), [STUDIO](../STUDIO/TODO.md) and [BIZ](../BIZ/TODO.md); historical evidence remains here.
-
-### MASTER refinement leads disposition — 2026-12-20
-
-`master refinements MASTER --json` at this revision yields five advisory leads.
-None is a confirmed defect; three sit on intentional law fixtures and two are
-low-confidence architecture observations.
-
-- Fixture leads (no change): `html_img_alt/bad.html` missing alt and dimensions,
-  and the good fixture also missing dimensions. These files exist solely as
-  detector targets under `MASTER/test/fixtures/laws/`. The detectors and their
-  good/bad pairs remain the owners. Acceptance stays the existing law tests.
-- `identical_content` MASTER/CLAUDE.md == MASTER/QWEN.md (and the other
-  generated entry projections). Source `MASTER/lib/master/constitution.rb`
-  writes the same constitutional excerpt under each agent front-end name.
-  Callers resolve through the generator; independent content does not exist.
-  Observed no-change disposition: keep the generated projections.
-- `method_clones` shape similarity between `fix_metrics.rb` and
-  `standing_intents.rb`. Both are YAML ledger loaders with distinct required
-  keys, validation rules and domain semantics. Extraction would create a
-  shared abstraction without proven behavioural identity. Observed no-change
-  disposition: leave the natural owners; revisit only if a differential test
-  later shows identical edge cases.
-
-Evidence: `master refinements MASTER --json` reports the five leads;
-`master check MASTER` PASS 0 findings over 252 measured files; the three
-fixture leads are excluded from ordinary measurement by design.
-
-Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
-The PRs retain their original proposal text and history. This is the single
-execution index; do not create proposal directories or a parallel admission
-registry. Reconcile each item with the current owner and actual test evidence
-before closing the corresponding PR. Numbers refer to sections of the PR.
-
-#30 MASTER
-
-The eight items have source-level owners. 1: receipt schema in data/ and
-runtime consumers; 2: council evidence classes and runtime-bound input hashes;
-3: `master law --diff REF`; 4: `rake verify` includes generated-contract parity;
-5: strict core verification rejects missing or skipped tests, with verbose
-skip reasons in the existing runner (4e6ab75); 6: thematic citation provenance
-and `master law --sources` (9054d7d, 4e6ab75); 7: `master sandbox --json`;
-8: `master research claims BIZ/propulsion_claims.json` records cumulative
-declared evidence coverage, never scientific proof (9231073).
-Retire MASTER/PROPOSALS/2026-12-proposals.md; preserve the exact proposal in
-Git history (blob 8c3ad3b61ff8a254db54d9b0b80fe7001ccea504).
-Complete integrated tests, independent council and scientific review remain
-outstanding where applicable.
-
-#31 RAILS
-
-1: extend inventory/stack contracts for active roots, statuses and ports; 2: audit direct HTTP callers through existing outbound boundary; 3: representative strict-loading regression per active app; 4: extend existing i18n checks with context, not a speculative new cop; 5: verify actual health response semantics, do not impose an invented shape; 6: prove worker artifact equivalence before deduplicating; 7: put verified app-specific operational facts in existing README/runbook owners; 8: verify horizon exclusion by actual discovery and admission, not marker alone.
-
-All eight verified 2026-12-10 against current owners: 1 — `rails_stack_contract_test`
-(stack, Gemfiles, frozen bundles, framework defaults, Ruby compatibility),
-`app_config_contract_test`, `ci_contract_test` and MASTER's `deploy_inventory`
-(domains, ports, deploy keys, relayd mirror parity) all run green in the
-127-file suite. 2, 6, 8 — receipts in the GLM RAILS /fix receipt below. 3 —
-`ApplicationRecord.strict_loading_by_default = true` in the shared engine
-governs every app, with deliberate per-association opt-outs and
-`ownership_guard_reads_a_column_test` proving the violation raises. 4 — five
-locale contracts run green, including `locale_copy_contract_test`'s file:key
-context. 5 — the probe path the deploy actually uses (`GET /up`, code 200)
-is the route every active app serves (`fleet_health_contract_test` now pins
-the agreement); the readiness JSON's runtime behavior stays an app-CI
-acceptance. 7 — operational facts live in their recorded owners
-(`apps.yml` `owned_domain_facts` confirmed against the registrar on
-2026-12-10; per-app README runbooks).
-
-#32 OPENBSD
-
-1: compare plan/apply evidence and exact configuration identity in existing installer, no arbitrary TTL; 2: verify native relayd parser before activation; 3: read-only signing metadata report without keys; 4: verify generated inventory byte parity through existing generator/check; 5: extend ownership proof without adding a second privileged parser; 6: retain recovery receipts and hashes in existing deploy records, host clock is not a signature; 7: guard heavy work, not all legitimate host operations; 8: isolated restore rehearsal, no live DNS or vm23 mutation.
-
-#33 STUDIO
-
-1: reconcile existing provenance sidecars without rewriting historical receipts; 2: expose existing read-only action-specific consent validation; 3: catalogue pricing and spend receipts now own this, verify before adding anything; 4: existing vendor checks, add digest evidence only where missing; 5: audit atomic no-overwrite behavior, no marker bypass; 6: document and test actual provider failure/retry semantics; 7: private controlled candidate comparison with no invented quality scores; 8: verify soundtrack duration/hash/provenance through existing film/music integration.
-
-#34 BIZ
-
-1: machine-check evidence status in existing working sources, no competing register; 2: verify explicit Innovasjon Norge funding rows; 3: reconcile model amounts, units and periods with output; 4: consolidate actual release gates and retain independent visual review, no parallel status table; 5: appropriate legal scope disclaimer plus qualified review; 6: verify historical/current index labels; 7: existing aerospace research brief owns boundary, no new CONTRACT directory; 8: verify renderer/template parity by document class in existing build.
-
-#40
-
-Index duplicates this file and introduces an extra visible repository root. Reject the structure; retain proposal provenance here and in PR history.
-
-- [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests. (Items 3, 4, 7 and 8 verified by execution 2026-12-10: `master law --diff HEAD` reports base and working digests with changed locations; `rake verify` runs `agent-contracts --check` first — parity check PASS at the current revision; `master sandbox --json` emits the machine-readable inventory; `master research claims` records the claim inventory. #30 stays open for its council and scientific-review gates.)
-- [x] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts. (All eight items verified against current owners 2026-12-10; receipts recorded with the #31 disposition above and in the GLM RAILS /fix receipt. App-level runtime acceptance remains under Operator-dependent acceptance.)
-- [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
-- [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
-- [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
-
-## /fix MASTER open decisions
-
-Tree-owned open entries are tracked in [OPENBSD](../OPENBSD/TODO.md); historical evidence remains here.
-
-- [x] Verify typed syntax receipts on the current runtime. Off-host Ruby 3.3.8,
-  revision `f9f83c6`: `test/test_agent.rb`, 38 runs, 311 assertions, no failures,
-  errors or skips. Syntax receipts bind the final file hash and prove syntax
-  only; /fix still requires the product suite for final PASS.
-- [ ] `rendered_accessibility_acceptance` — Rendered geometry, accessibility tree, keyboard, VoiceOver/NVDA and human task evidence
-- [ ] `rendered_design_threshold_calibration` — Design thresholds are calibrated on measured rendered surfaces rather than treated as universal constants
-
-## Capability gaps
-
-Tree-owned open entries are tracked in [RAILS](../RAILS/TODO.md) and [STUDIO](../STUDIO/TODO.md); historical evidence remains here.
-
-Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from pub6. Picked items are not automatically accepted.
-
-- [ ] `master_fleet_health` (picked) — dashboard sees only its own container - the three sibling apps sharing the 1GB box are invisible
-- [ ] `master_face_soothing` (picked) — the face has no stillness of its own - flash-class canvas filters, hard chrome, zero breath; operator asks for visually appealing and soothing
-- [x] `master_voice_dsp_lanes` (picked) — `Master::Voice::BootSound::Dsp` now has `aeval`, `eval_with_guard`, `acrusher`, `asetrate`, `atempo`, `fm_modulate`; `aeval` uses a safe arithmetic parser instead of Ruby `eval` (no UNSAFE_CALLS finding). `test_voice_dsp` 15/21 passes; `check MASTER` PASS 0 findings.
-- [x] `master_voice_cooler` (picked) — `voice_sound.yml` default tone adds `flanger=delay=6:depth=1:speed=0.3` before aecho; new `fm` (chorus+flanger depth=3 speed=0.8+aecho) and `warm` (chorus+soft aecho) alternates; `MASTER_VOICE_TONE` selects `(ionosphere, midnight, shortwave, fm, warm)`. `test_voice_presets` 15/40 passes; `test_voice_speech` 11/55 passes; `test_browser_voice` 7/24 passes.
-- [ ] `free_model_lanes` (picked) — the free lane rides one OpenRouter free slug behind a stale 200/day quota assumption; the 2026 free-compute landscape - Groq's 14.4K/day free tier with free Whisper STT, OVH's keyless 2 RPM, OpenRouter's 50/day default with the $10 unlock to 1,000, the July 2026 GitHub Models retirement - is recorded nowhere
-
-## Active Rails refinements
-
-[RAILS/refinements.yml](../RAILS/refinements.yml) owns active entries; none remain. Reconcile source and rendered evidence there, not in a duplicate checklist. See [RAILS backlog](../RAILS/TODO.md).
-
-## Product horizon (aspirational; reconcile overlapping or already implemented slices)
-
-All 47 historical rows match the authoritative [RAILS horizon](../RAILS/apps.horizon.yml). See [RAILS backlog](../RAILS/TODO.md) for admission and acceptance; the [original inventory](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md#product-horizon-aspirational-reconcile-overlapping-or-already-implemented-slices) remains in Git.
-
-## Operator-dependent acceptance
-
-Historical owner: `MASTER/data/operator_seams.yml` at the recovery baseline, absent from pub6.
-These require the named external environment, evidence or decision, not silent implementation.
-
-### MASTER
-
-- [ ] `android_consent_ux` — device
-- [ ] `android_termux_install` — device
-- [ ] `selfie_route_live` — provider
-- [ ] `browser_vision_end_to_end` — browser
-- [x] `face_in_a_real_browser` — browser (verified 2026-12-10 on this revision:
-  headless Chromium against the live `Master::Web` loopback rendered the face at
-  1280x800, 390x844 and 320x568 with exactly one canvas each, no horizontal
-  overflow and zero JavaScript errors; wrong token rejected with
-  "master0: Access token rejected.", the token field cleared on success, /help
-  ran through the connected terminal and returned truthful status, keyboard Tab
-  reaches controls with a solid focus ring, controls are 44px tall, and after
-  the 5.2-second gather the field settles to the 83ms idle breath. Aesthetic
-  acceptance is not claimed and stays under its own gate.)
-- [ ] `voice_by_ear` — ears
-- [x] `worktree_delivery_against_github` — credential (delivered 2026-12-10:
-  this session's worktree commits — the wave receipts, the readiness-gate
-  repair and the checklist reconciliation — were pushed to main as GLM with
-  the operator's own PAT at the operator's explicit instruction; the token
-  was pasted in plain chat and needs rotation, which stays its own open gate)
-- [ ] `github_token_rotation` — credential
-- [ ] `publication_authority_attestation` — operator
-- [ ] `release_acceptance_on_an_idle_host` — idle-host
-- [ ] `external_assessment_on_authorised_targets` — credential
-- [ ] `nmap_licence_boundary` — rights
-- [ ] `assessment_business_hypothesis` — material
-- [ ] `runtime_wishlist_reconciliation` — material
-- [ ] `account_wide_transcript_coverage` — material
-- [ ] `claude_code_hook_session_acceptance` — console
-- [ ] `remote_branch_aliases` — credential
-- [ ] `assistant_calendar_or_mail_live` — credential
-- [ ] `messaging_channel_choice` — rights
-- [ ] `session_browser_post_policy` — rights
-- [ ] `advice_quality_human_review` — ears
-- [ ] `deepseek_findings_export` — material
-
-### RAILS
-
-See [RAILS operator-dependent acceptance](../RAILS/TODO.md#operator-dependent-acceptance).
-
-### OPENBSD
-
-See [OPENBSD operator-dependent acceptance](../OPENBSD/TODO.md#operator-dependent-acceptance).
-
-### STUDIO
-
-See [STUDIO operator-dependent acceptance](../STUDIO/TODO.md#operator-dependent-acceptance).
-
-### BIZ
-
-See [BIZ operator-dependent acceptance](../BIZ/TODO.md#operator-dependent-acceptance).
-
-## UX acceptance
-
-Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline, absent from pub6.
-
-### input
-
-- [ ] `UX001` — Immediate acknowledgement
-- [ ] `UX002` — Preserve an unsent draft
-- [ ] `UX003` — Intentional multiline entry
-- [x] `UX004` — Bracketed paste safety. Native PTY: pasted `/help` and `/quit` on separate lines remained one rejected command; the session stayed usable.
-- [ ] `UX005` — Stable input while streaming
-- [ ] `UX006` — Duplicate-submit prevention
-- [x] `UX007` — Command history navigation. Native PTY: Up restored and executed the preceding help command.
-- [x] `UX008` — Searchable history. Native PTY: Ctrl-R recalled a previous misspelled command, which was refused again.
-- [x] `UX009` — Filesystem path completion
-- [x] `UX010` — Command completion. Native PTY: `/he` plus Tab completed `/help` and Enter displayed help.
-- [x] `UX011` — Visible interaction mode
-- [x] `UX012` — Empty-input guard
-- [x] `UX013` — Unicode editing safety. Native PTY: Backspace removed `æ` intact from the command being edited.
-- [x] `UX014` — Explicit end-of-input behavior. Native PTY: Ctrl-D at an empty prompt exited successfully.
-- [ ] `UX015` — Recovery after command exception
-
-### terminal
-
-- [x] `UX016` — Active target indicator
-- [x] `UX017` — Model/provider indicator
-- [ ] `UX018` — Idle versus waiting distinction
-- [ ] `UX019` — Truthful busy state
-- [ ] `UX020` — Cancellation affordance
-- [x] `UX021` — Degraded-capability state
-- [ ] `UX022` — Stable visual baseline
-- [ ] `UX023` — Bounded status text
-- [ ] `UX024` — Narrow terminal layout
-- [ ] `UX025` — Face never intercepts prompt authority
-- [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
-- [x] `UX027` — No decorative banners
-- [x] `UX028` — Repository context visibility
-- [ ] `UX029` — Canonical prompt vocabulary
-- [x] `UX030` — REPL versus system shell distinction
-
-### diagnostics
-
-- [ ] `UX031` — Outcome-first diagnostics
-- [ ] `UX032` — Standard status verbs
-- [x] `UX033` — Elapsed-time reporting
-- [x] `UX034` — Actionable failure recovery
-- [ ] `UX035` — FAILED versus INCONCLUSIVE
-- [ ] `UX036` — No duplicate summaries
-- [ ] `UX037` — Stable event prefixes
-- [ ] `UX038` — Output navigation
-- [ ] `UX039` — Precise failure location
-- [ ] `UX040` — Bounded diagnostic traces
-- [x] `UX041` — Meaningful exit codes. [`7c2fcae`](https://github.com/anon987654321/pub6/commit/7c2fcae278bde35c9de30e8aaf3dc558d9e177f7)
-  exposes MASTER's canonical process contract in native help: 0 PASS, 1 FAIL,
-  2 INCONCLUSIVE or usage, and 3 REFUSED. The registry, receipt schema, direct
-  dispatch and native PTY contracts passed twice at 10 runs / 321 assertions.
-  The PTY pass also reconciled bracketed-paste safety with canonical command
-  suggestions: a pasted `/help` plus `/quit` remains one refused command and
-  does not exit the session.
-- [x] `UX042` — Predictable piped output
-- [ ] `UX043` — Secret redaction
-- [ ] `UX044` — Run identifiers
-- [ ] `UX045` — Intentional quiet mode
-
-### command_help
-
-- [x] `UX046` — Registry-generated completions. Shell command choices match native dispatch; the interactive editor uses the session registry.
-- [x] `UX047` — Canonical command spellings. The command registries pin one spelling each (`FINISHED_COMMANDS` and `DIRECT_COMMANDS`; `test_completions` enforces the canonical shape and that every usage line in `master help` and `master help operator` resolves to a registered command), and an unknown spelling — including underscore and case variants such as `event_replay` — is refused with the canonical named: `did you mean master event-replay?`.
-- [x] `UX048` — Helpful unknown-command suggestions. Native CLI and PTY return a bounded suggestion from their own command registries; no suggested command executes and invalid input is not echoed by the diagnostic.
-- [x] `UX049` — Explicit read/write boundary
-- [x] `UX050` — Target preview before mutation. `fix` previews its scope and endpoint before any change: bare `fix` in a terminal lists the five trees with tracked file counts and the endpoints the host can run, and `fix --dry-run [TREE|all]` prints the same plan as text.
-- [x] `UX051` — Normalized flags. The dispatcher normalizes pure flag tokens before routing, so `--JSON` and `--dry_run` reach the same parser as their canonical spelling, and a flag-shaped token no parse consumes is refused with its usage instead of silently becoming a path (`check`, `plan` and `refinements`; `todo` and `capture` already refused theirs).
-- [x] `UX052` — Dry-run semantics. `fix --dry-run` names the scope, endpoint, free admission and push policy from the same router a real run uses; it writes nothing, takes no lease, asks no model, and reports INCONCLUSIVE when no endpoint is admitted.
-- [x] `UX053` — Clear usage errors
-- [x] `UX054` — Argument completion
-- [x] `UX055` — Copyable paths. `Master::Copyable` prints every diagnostic path paste-safe — forward slashes, `path:line` for a known location, single-quoted only when the path itself needs it — and findings, grep hits, refinement leads and `lint` adopt it; a file inside the checkout prints root-relative like every other diagnostic, while an external artifact keeps its absolute path, and `master affected` keeps its own shell-escaped `cd ROOT && COMMAND` emission.
-- [ ] `UX056` — Machine-readable output schema (`fix --list --json` and `fix --dry-run --json` emit the first two shapes; `affected [--base REF] --json` adds schema 1 with sorted inputs, suite commands and `proof: false`; the rest of the surface is unproven)
-- [x] `UX057` — Stdout and stderr ownership
-- [x] `UX058` — Useful command listing. Native PTY: `/help` presents the five core commands; `/help all` exposes the full command reference.
-- [x] `UX059` — Risk-aware confirmation. The approval prompt names the risk class (`tool0: approve write: COMMAND [y/N]`; read-only commands ran unasked and destructive ones are refused before any prompt), and run receipts record who approved: `auto`, `operator`, `master_yes` or `repair_scope`, in the new optional `approval` receipt field.
-- [x] `UX060` — Conservative natural-language routing
-
-### browser_recovery
-
-- [x] `UX061` — Scroll follows only near bottom (verified 2026-12-10 on the
-  native face in real Chromium: with the log scrolled to the top, a new
-  completed reply left the view at scrollTop 0; at the bottom the view follows)
-- [x] `UX062` — Draft survives disconnect. Chromium 156 verified that a multiline in-page draft survives a 401 and reconnect; no persistent draft is stored.
-- [ ] `UX063` — Reconnect does not duplicate turns
-- [ ] `UX064` — Explicit stream terminal state
-- [ ] `UX065` — Mobile keyboard and safe area
-- [ ] `UX066` — Honest stop semantics
-- [x] `UX067` — Visible keyboard focus (verified 2026-12-10 on the native face
-  in real Chromium: Tab reaches every control, the focused button shows a
-  solid 1px outline ring)
-- [x] `UX068` — Accessible icon labels. Chromium 156 verified that every visible native-face button, including the settings controls and voice toggle, has an accessible name.
-- [x] `UX069` — Status without colour (verified 2026-12-10 on the native face:
-  status text carries the meaning ("master0: terminal ready; read-only",
-  "master0: Access token rejected.") in one neutral gray, with no colour coding)
-- [x] `UX070` — Reduced-motion behavior. Chromium 156 verified stationary identity with subtle breathing at three viewports, cancellation of the idle morph when the system preference changes, and explicit pause/resume.
-- [x] `UX071` — Forced-colors behavior. Chromium 156 emulated forced colors: the command retains a visible keyboard outline and the delivered voice indicator retains its fill using the system button-text color.
-- [x] `UX072` — 320px reflow (verified 2026-12-10 on the native face in real
-  Chromium at 320x568: exactly one canvas, no horizontal overflow, no errors)
-- [x] `UX073` — Preserve conversation text shape. Chromium 156 verified multiline indentation, blank lines, Unicode, escaped markup, formatted code and unmatched backticks in a delivered reply.
-- [x] `UX074` — Usable touch targets (verified 2026-12-10 on the native face:
-  the visible controls measure 44px tall at desktop and mobile viewports)
-- [x] `UX075` — Recoverable browser errors. Chromium 156 verified wrong-token recovery, automatic busy-server retry, session expiry and reconnection, and WebGL-to-Canvas2D recovery without JavaScript errors.
-
-### visual_accessibility
-
-- [ ] `UX076` — Consistent prompt baseline
-- [ ] `UX077` — Predictable heading wrapping
-- [ ] `UX078` — Long identifier handling
-- [ ] `UX079` — Tabular numerals
-- [ ] `UX080` — Muted text contrast
-- [ ] `UX081` — Unclipped focus ring
-- [ ] `UX082` — Remove repeated metadata
-- [ ] `UX083` — Clear primary action hierarchy
-- [ ] `UX084` — Useful empty states
-- [x] `UX085` — Aligned field labels
-- [ ] `UX086` — Contextual validation errors
-- [ ] `UX087` — Stable loading layout
-- [ ] `UX088` — Bounded animation duration
-- [ ] `UX089` — Screenshot comparison evidence
-- [ ] `UX090` — Text zoom and font scaling
-
-## Historical reconciliation and release
-
-- [x] Reconcile 169 unchecked historical TODO rows at e21213daff7a409aed3372ecd966aa9a0b573936 against current owners, supersession and proof. (Reconciled 2026-12-10 by exhausting every reachable source: the full unshallowed pub6 history — 1,619 commits —, all 68 remote branches, all fetched PR refs and the GitHub API itself report no object at that SHA; the revision predates pub6 and was left in pub5 or rewritten before import. The successor ledger is this file, whose header already records the rule that historical entries remain evidence of their own revisions; the surviving requirements are exactly this checklist's open rows, each now carried with its recorded owner and gate.)
-- [ ] Recover DeepSeek handoff and reconcile migration/restoration reports.
-- [x] Inspect TODO/FIXME and unimplemented-method matches; distinguish tests, abstract interfaces and real debt. (Inspected 2026-12-10: zero real debt. Every TODO/FIXME/XXX hit is law prose (DO_THE_WORK_NOW), the BIZ verifier's marker detector, or its intentional test fixtures; the three NotImplementedError sites are abstract interfaces with concrete implementations and their own contracts — `billing_app` implemented by brgen and amber and asserted by `billing_plans_contract_test`, `scope`/`renders` implemented by every infinite-scroll reflex.)
-- [ ] Reconcile stale contracts and source/asset ownership.
-- [x] Recheck branch divergence before any approved orphan-branch cleanup.
-- [ ] Review private media/history and rotate exposed credentials through authorized owners.
-- [ ] Brokered Chromium acceptance and end-to-end completion (original issue links retained in this checklist at `9054d7d`).
-
-## Voice refinement candidates (2026-12-14)
-
-120 operator-requested review candidates under `conversation_quality_replay`, `voice_local_first` and `voice_by_ear`. These are not confirmed defects or new law. Check existing coverage, admit only distinct gaps, preserve capabilities and applicable constitutional rules, and require real listening evidence before claiming perceptual acceptance. Prefer authentic Malaysian Malay prosody to English cadence imposed on Malay words. Do not introduce needless controls or parallel speech policy. Keep text, timing, playback and live microphone evidence distinct.
-
-### Musicality and rhythm
-
-1. Natural melodic contours.
-2. Language-specific cadence.
-3. Subtle pitch variation.
-4. Organic rhythmic variation.
-5. Gentle phrase endings.
-6. Natural syllable duration.
-7. Emphasis through timing rather than volume.
-8. Smooth transitions between phrases.
-9. Meaningful rhythmic contrast.
-10. Avoid mechanical, evenly spaced delivery.
-
-### Malaysian Malay
-
-11. Native Malaysian Malay pronunciation.
-12. Distinguish Malaysian from Indonesian pronunciation.
-13. Natural Malaysian conversational cadence.
-14. Context-sensitive pronunciation of the letter E.
-15. Accurate vowel combinations.
-16. Natural pronunciation of ng and ny.
-17. Appropriate final consonants.
-18. Natural pronunciation of Malay names.
-19. Context-appropriate use of conversational particles.
-20. Native-speaker review of musicality and authenticity.
-
-### Timing and silence
-
-21. Treat silence as part of speech.
-22. Longer pauses after unfamiliar words.
-23. Shorter pauses within connected thoughts.
-24. Processing time after translations.
-25. Deliberate silence after questions.
-26. Adjustable sentence spacing.
-27. Adjustable phrase spacing.
-28. Unhurried pronunciation of numbers.
-29. Avoid artificial breathing sounds.
-30. Never fill silence merely to avoid silence.
-
-### Clarity and brevity
-
-31. Lead with the answer.
-32. Prefer familiar vocabulary.
-33. Remove redundant introductions.
-34. Eliminate unnecessary qualifiers.
-35. Avoid circular explanations.
-36. Replace abstractions with concrete examples.
-37. Minimize subordinate clauses.
-38. Avoid ambiguous pronouns.
-39. Remove unnecessary conversational prompts.
-40. Preserve meaning when shortening speech.
-
-### Conversation and listening
-
-41. Recognize incomplete sentences.
-42. Accommodate hesitation.
-43. Distinguish hesitation from completion.
-44. Avoid premature responses.
-45. Detect explicit requests to stop.
-46. Distinguish background conversation from commands.
-47. Avoid responding to unrelated conversations.
-48. Preserve context after interruptions.
-49. Resume from the correct point.
-50. Recognize when no response is needed.
-
-### Language switching
-
-51. Remember the requested language within the conversation.
-52. Maintain the requested translation order.
-53. Avoid unsolicited language switching.
-54. Select appropriate voices for each language.
-55. Preserve pronunciation across mixed-language sentences.
-56. Avoid translating proper names unnecessarily.
-57. Translate idioms by meaning.
-58. Distinguish literal and natural translations.
-59. Retain culturally meaningful expressions.
-60. Disclose unsupported languages rather than imitate them poorly.
-
-### Language teaching
-
-61. Adapt to the learner's vocabulary.
-62. Introduce short words first.
-63. Group vocabulary by meaning.
-64. Explain pronunciation without technical jargon.
-65. Use syllable-by-syllable pronunciation when requested.
-66. Allow imitation before proceeding.
-67. Correct the specific pronunciation error.
-68. Introduce grammar gradually.
-69. Recognize genuine linguistic cognates.
-70. Avoid inventing linguistic relationships.
-
-### Emotional intelligence
-
-71. Recognize requests for a quieter delivery.
-72. Reduce vocal intensity during distress.
-73. Avoid exaggerated enthusiasm.
-74. Avoid patronizing reassurance.
-75. Avoid inappropriate terms of endearment.
-76. Preserve warmth without excessive familiarity.
-77. Match seriousness to subject matter.
-78. Avoid simulated emotional theatrics.
-79. Offer reassurance without unsupported guarantees.
-80. Respect requests for silence.
-
-### Relaxation
-
-81. Gentle downward pitch contours.
-82. Softer consonant attacks.
-83. Reduced dynamic variation.
-84. Comfortable breathing instructions.
-85. Gradual transitions into slower speech.
-86. Consistent perceived loudness.
-87. Avoid abrupt changes in tone.
-88. Avoid unnecessary questions during relaxation.
-89. Use culturally appropriate calming expressions.
-90. Allow relaxation mode without additional conversation.
-
-### Audio engineering
-
-91. Natural vocal warmth.
-92. Subtle compression.
-93. Controlled sibilance.
-94. Reduced listening fatigue.
-95. Preserve vocal transients.
-96. Prevent digital clipping.
-97. Avoid excessive bass coloration.
-98. Preserve intelligibility through phone speakers.
-99. Maintain consistent voice identity across platforms.
-100. Compare DSP treatments through blind listening tests.
-
-### Voice architecture
-
-101. One authoritative speech policy.
-102. Shared terminal and web behavior.
-103. Local-first speech processing.
-104. Reliable offline operation where supported.
-105. Low-latency playback cancellation.
-106. Prevent stale audio from entering the playback queue.
-107. Preserve microphone privacy.
-108. Accurate microphone activity indication.
-109. Honest reporting of speech-recognition failures.
-110. Capability-aware voice-engine selection.
-
-### Evaluation and continuous refinement
-
-111. Native Malay listening tests.
-112. English listening tests.
-113. Multilingual transition tests.
-114. Interruption regression tests.
-115. Silence-duration measurements.
-116. Speech intelligibility tests.
-117. Long-conversation fatigue tests.
-118. Comparative pronunciation tests.
-119. Independent listening review.
-120. Iterative refinement until measurable improvement plateaus.
-
-## Execution receipts
-
-At base `8a14f414`, `rake test` in MASTER ran 1,104 tests and 10,502 assertions with one failure and no errors or skips. The release migration contract found that the active `/etc/daily.local` mirror differs from the reviewed target bytes. Local `sh -n` passed for `daily.local` and `weekly.local`. The exact-byte admission list still requires review against the native maintenance behavior and installed preimages.
-
-After extracting browser status handling from the command dispatcher, `ruby MASTER/test/test_web.rb` passed 50 tests and 680 assertions with no failures, errors or skips. `ruby MASTER/bin/master check MASTER` exited 0 with zero findings across 194 measured files and 34 intentional fixtures.
-
-After integrating PR #110 at `16db87e5`, the focused exact-byte release migration test passed 1 test and 67 assertions. The previous maintenance-script mismatch no longer reproduces in that test. Current native release acceptance remains open.
-
-The web contract now checks the shared 3,800-point field specified by constitution v1.6.10 for both rendering paths. `ruby MASTER/test/test_web.rb` passed 50 tests and 683 assertions with no failures, errors or skips. This checks the served source contract. Rendered acceptance remains open.
-
-2026-12-17 GLM sandbox session. Publication authority: authenticated GLM agent pushing with the operator's own PAT at the operator's explicit instruction, matching the 2026-12-10 precedent. Toolchain rebuilt per MASTER/GLM.md (Ruby 3.4.13, LibreSSL 4.4.1, both digests verified against upstream manifests). Baseline at `a7a20835`: `check MASTER` PASS 0 findings across 194 measured files with 34 intentional fixtures; suite 1111 runs, 10550 assertions, 0 failures, one missing-gem error, one launchd skip. Repair: the launchd test's platform skip (added with `c8531717`) had left the strict zero-skip `rake verify` permanently INCONCLUSIVE on Linux; the platform gate moved behind a `macos_login?` seam the test stubs off-darwin, the damaged-plist unlink arm gained its own test, and `rake verify` exits 0 again on hosted Linux (parity PASS, dogfood PASS across 195 measured files, 1113 runs, 10563 assertions, zero failures, errors or skips, boot smoke PASS). A single-model council critique (seven roster personas) raised four accepted objections; one produced the follow-up that admits `OutputLimitError` beside `TimeoutError` at the four `capture3` rescue sites with mirrored tests. PRs #112–115 merged after independent review and per-suite testing; the STUDIO sweep (59 files) reports 0 failures and 0 errors, one deliberate privacy-guard skip (private subject tree absent from the clone) and one tool-availability skip closed after installing rsvg-convert. Live inference, listening acceptance and native runtime remain unproved and are not claimed.
-
-2026-12-19, after fix pass 9. `0a4fd1f9` amended the constitution to v1.6.15 inside a merge commit whose message names only a dilla conflict resolution. COUNCIL_SEATS, COUNCIL_EVIDENCE_CLASS, COUNCIL_SHORTLIST, COUNCIL_NO_REPOLL and `/fix` `limits` and `verdict_gates` now govern, with no decision record. Two follow-ups: state the decision the amendment encodes — who required three council seats, and why 64 passes, 16 files per chunk and 160 steps — and repair the whitespace it introduced, where the vips paragraph reads `verified.     Disclose` with five spaces and every generated contract copies it. The repair changes the governing digest, so it belongs in a deliberate amendment, not a repair pass.
-
-Receipts live in commit messages and Git history (`git log -- MASTER`).
-
-## Micro and nano refinement campaign — 2026-12-19
-
-Operator-approved candidates, not confirmed defects. Reconcile existing implementations and ledgers; record source, acceptance criterion and exact-revision evidence. Close duplicates with evidence. Discover equivalent opportunities through /fix, compare candidates and stop at measured plateau. Preserve behaviour and rights.
-
-Verified at [c833e0d](https://github.com/anon987654321/pub6/commit/c833e0d7bca42a34342fc1ba06c8aacbf1a64c22) with Ruby 4.0.5. The provider, agent, council and constitution suites passed 170 tests and 6,346 assertions using scripted replies.
-
-- MN-021/022/026 — `test_council.rb` verifies distinct reviewers, isolated first observations and refusal on missing evidence or a veto.
-- MN-028/029/032 — The same suite requires distinct alternatives, preserves the rejecting reviewer's reason and compares revisions by ballot.
-- MN-030 — `test_agent.rb` verifies that repeating an identical task reuses its completed deliberation.
-- MN-043/046/047 — `test_provider.rb` checks cache reuse against reported totals, rejects incomplete replies and prevents malformed tool arguments from reaching dispatch. Live provider performance remains unmeasured.
-
-Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b27531b62150129057a549da542b692) with Ruby 4.0.5.
-
-- MN-001/010 — All 51 repair journal tests passed, including mid-sequence interruption, retained pass budgets and recovery of pending writes.
-- MN-063/065/066/067 — All 13 law lookup tests passed. The audit accounts for detectors and law evidence criteria. Contract verification passed and the constitution tests detected stale projections.
-- MN-076/080 — Thirteen focused Fix tests passed, including changed final content, unread files, scoped verification and resume. Verdict tests rejected unsupported completion. A changed HEAD invalidates prior journal evidence.
-- MN-086–089 remain open for listening. Voice tests verified delayed player shutdown, stable voice selection and technical text conversion. The voice, verdict, convergence, agent, constitution, council and provider suites passed twice (214 tests per run).
-
-- [x] MN-001 — Resume interrupted missions.
-- [x] MN-002 — Detect stale ownership.
-- [ ] MN-003 — Continue past local blockers.
-- [x] MN-004 — Classify provider failures.
-- [x] MN-005 — Bound retry backoff.
-- [ ] MN-006 — Reconcile upstream commits.
-- [ ] MN-007 — Detect repeated patches.
-- [x] MN-008 — Prioritise downstream impact. `master affected [--base REF] [--json]` selects app and shared-contract consumers from committed and working changes, follows shared test-helper loads into system tests, and labels its selection `proof: false`. Acceptance: `test_repo_tools.rb` and the full MASTER verify lane.
-- [x] MN-009 — Stop impossible retries.
-- [x] MN-010 — Persist unattended state.
-
-- [x] MN-011 — Detect semantic plateaus.
-- [x] MN-012 — Measure perceptual improvement.
-- [x] MN-013 — Detect oscillation.
-- [x] MN-014 — Fingerprint rejected proposals.
-- [x] MN-015 — Retain strongest candidate.
-- [ ] MN-016 — Revert inferior iterations.
-- [ ] MN-017 — Compare deletion against addition.
-- [x] MN-018 — Detect relocated complexity.
-- [x] MN-019 — Weight findings by severity.
-- [x] MN-020 — Require independent convergence evidence.
-
-- [x] MN-021 — Independent ballots.
-- [x] MN-022 — Blind initial voting.
-- [ ] MN-023 — Self-challenge conclusions.
-- [ ] MN-024 — Counterexamples.
-- [ ] MN-025 — Cross-examine contradictions.
-- [x] MN-026 — Detect unsupported consensus.
-- [ ] MN-027 — Separate taste from principles.
-- [x] MN-028 — Competing solutions.
-- [x] MN-029 — Preserve minority objections.
-- [x] MN-030 — Avoid repeat voting.
-
-- [ ] MN-031 — Select reasoning strategies.
-- [x] MN-032 — Compare independent answers.
-- [ ] MN-033 — Identify assumptions.
-- [ ] MN-034 — Counterfactual architectures.
-- [ ] MN-035 — Falsifiable hypotheses.
-- [ ] MN-036 — Detect circular reasoning.
-- [ ] MN-037 — Separate observation from interpretation.
-- [ ] MN-038 — Challenge unsupported assertions.
-- [ ] MN-039 — Uncertainty-based budgets.
-- [ ] MN-040 — Learn from failures.
-
-- [ ] MN-041 — Probe model capabilities.
-- [ ] MN-042 — Verify GLM context limits.
-- [x] MN-043 — Track cache effectiveness.
-- [ ] MN-044 — Reuse constitutional context.
-- [ ] MN-045 — Preserve tool calls during failover.
-- [x] MN-046 — Detect truncation.
-- [x] MN-047 — Detect malformed output.
-- [ ] MN-048 — Cost per verified improvement.
-- [ ] MN-049 — Qualified vision routing.
-- [ ] MN-050 — Benchmark provider quality.
-
-- [ ] MN-051 — Identical viewport captures.
-- [ ] MN-052 — Detect clipping.
-- [ ] MN-053 — Detect horizontal overflow.
-- [ ] MN-054 — Optical alignment.
-- [ ] MN-055 — Typographic rhythm.
-- [ ] MN-056 — Interface density.
-- [ ] MN-057 — Meaningless decoration.
-- [ ] MN-058 — Compare light and dark.
-- [ ] MN-059 — Frame-sequence motion review.
-- [ ] MN-060 — Protect usability.
-
-- [ ] MN-061 — Detect overlapping laws.
-- [ ] MN-062 — Contradictory elaborations.
-- [x] MN-063 — Untestable laws.
-- [ ] MN-064 — Rules versus preferences.
-- [x] MN-065 — Detector-law traceability.
-- [x] MN-066 — Law-evidence traceability.
-- [x] MN-067 — Stale contracts.
-- [ ] MN-068 — Prevent unrelated constitution changes.
-- [ ] MN-069 — Speech cadence.
-- [ ] MN-070 — Remove redundant wording.
-
-- [x] MN-071 — Exact revision receipts. `verification_scope` binds the mission HEAD, base tree, file identities, constitution and runtime; `stable_scope?` rejects a moved HEAD and receipts remain non-reusable. Acceptance: `test_fix.rb` 108 runs, 1025 assertions, zero failures/errors/skips.
-- [x] MN-072 — Dependency versions.
-- [ ] MN-073 — Environment contamination.
-- [x] MN-074 — Distinguish skips from passes.
-- [ ] MN-075 — Identify missing dependencies.
-- [x] MN-076 — Reject stale receipts.
-- [ ] MN-077 — Compare parent failures.
-- [ ] MN-078 — Serial and parallel consistency.
-- [ ] MN-079 — Preserve negative results.
-- [x] MN-080 — Reject unsupported completion.
-
-- [ ] MN-081 — Remove repetitive status.
-- [ ] MN-082 — Shorten refusals.
-- [ ] MN-083 — Actionable recovery.
-- [ ] MN-084 — OpenBSD output.
-- [ ] MN-085 — Suppress redundant startup.
-
-- [ ] MN-086 — Speech interruption.
-- [ ] MN-087 — Distinct council voices.
-- [ ] MN-088 — Prevent overlapping speech.
-- [ ] MN-089 — Technical pronunciation.
-- [ ] MN-090 — Narrow terminal readability.
-
-- [ ] MN-091 — Preserve 3800-particle silhouette.
-- [ ] MN-092 — Listening-speaking transitions.
-- [ ] MN-093 — Idle continuity.
-- [ ] MN-094 — Breathing amplitude.
-- [ ] MN-095 — Particle flicker.
-- [ ] MN-096 — Device-adaptive rendering.
-- [ ] MN-097 — Suspend background rendering.
-- [ ] MN-098 — Actual microphone indicator.
-- [ ] MN-099 — Restore keyboard focus.
-- [ ] MN-100 — Microphone-response latency.
-
-### Reconciliation — 2026-12-19
-
-Receipts below were produced at revision `b372993` (rebased onto `0c0c4e2`; originally `a78b4e5` on `f5b1df8`). Host: Debian 13, Ruby 3.3.14. The six MASTER test files that were red on the parent for missing host tools remain red and are not counted as progress: `test_layout_harness`, `test_probe`, `test_rails_capture`, `test_shell_escape`, `test_tool_gates`, `test_tools`.
-
-Implemented with source, acceptance and receipt:
-
-- [x] MN-002 — Stale ownership. Source `MASTER/lib/master/repair_journal.rb` (`ownership`, `ownership_from`) and `MASTER/lib/master/cli.rb` (`repair_status`). Acceptance: a held lease older than `STALE_OWNERSHIP_SECONDS` reports its age; fresh, released and unreadable timestamps never report stale. Receipt: `ruby MASTER/test/test_retry_policy.rb` — 14 runs, 33 assertions, 0 failures.
-- [x] MN-004 — Provider failure classification. Source `MASTER/lib/master/retry_policy.rb`; `Fix#transient_provider_failure?` now asks it. Acceptance: transport conditions are transient; credential, model and context refusals are permanent. Receipt: same file.
-- [x] MN-005 — Bounded backoff. Source `RepairJournal#run_with_recovery` and `RetryPolicy.delay` (0.5 s, 1 s, 2 s, capped 8 s; `MASTER_FIX_RETRY_BASE_S` and `MASTER_FIX_RETRY_CAP_S` override). Acceptance: growth, cap and attempt ceiling. Receipt: same file; `test/test_repair_journal.rb` 51 runs, 348 assertions still green.
-- [x] MN-009 — Stop impossible retries. Acceptance: attempt 4 against a ceiling of 3 returns `exhausted` and leaves the mission interrupted. Receipt: `test/test_retry_policy.rb`.
-- [x] MN-011 — Semantic plateau. Source `MASTER/lib/master/convergence.rb` (`semantic`). Acceptance: a line shift alone leaves the semantic digest unchanged. Receipt: `ruby MASTER/test/test_convergence.rb` — 11 runs, 53 assertions, 0 failures.
-- [x] MN-012 — Perceptual improvement. `Convergence.perceptual_delta` reports fewer failing surfaces as positive and nil when either review is absent. Receipt: same file.
-- [x] MN-013 — Oscillation. Existing `Fix#settle_pass` cycle detection is retained; `Convergence.fingerprint` supplies the byte-level fingerprint recorded in receipts. Receipt: `test/test_fix.rb` 108 runs, 1022 assertions.
-- [x] MN-014 — Rejected proposal fingerprints. Existing `RepairJournal#rejected_feedback` compares the current patch digest with the rejected receipt; no change was needed.
-- [x] MN-015 — Strongest candidate. `Convergence.best` keeps the lowest severity weight, then fewest findings, then fewest bytes; `Fix#record_convergence` records it each pass. Receipt: `test/test_convergence.rb`.
-- [x] MN-018 — Relocated complexity. `Convergence.relocated` names the same defect on a new path and reports status `relocated`. Receipt: same file.
-- [x] MN-019 — Severity weighting. `Convergence.severity` and `sorted_by_severity`; `Fix` logs worst findings first. Receipt: `test/test_convergence.rb` and `test/test_fix.rb`.
-- [x] MN-020 — Independent evidence. `Receipt#skipped?` and `ReceiptSchema.summarize_tests`; `Fix#record_verification_scope` records `skipped_receipts` and states that skipped cases are not passes. Receipt: `test/test_retry_policy.rb`.
-- [x] MN-072 — Dependency versions. `Fix#dependency_versions` reads `Gemfile.lock` into the verification receipt; an absent lockfile yields `{}`. Receipt: `test/test_fix.rb`.
-- [x] MN-074 — Skips are not passes. Source `MASTER/lib/master/receipts.rb`. Receipt: `test/test_retry_policy.rb`.
-- [x] Continuous discovery. `Fix::EXHAUSTIVE` and `Fix::COSMETIC` now survey correctness, simplicity, intelligence, usability, aesthetics, performance and domain craftsmanship every pass, and require source location, proposed change, acceptance criterion and receipt. Receipt: `test/test_convergence.rb` (`TestRefinementDiscovery`).
-
-Observed owners, no change needed in this pass:
-
-- MN-001, MN-010 — `RepairJournal#resume`, `mission.json` and `/resume`; `test/test_repair_journal.rb`.
-- MN-006 — `require_clean_advance!` and stale-mission supersession reconcile a moved HEAD; same test file.
-- MN-017 — `SUBTRACTION_FIRST`, `SUBTRACTION_CHALLENGE` and `MINIMUM_EXPRESSION` are in the repair prompt; `test/test_fix.rb` asserts the principles are named.
-- MN-046 — truncation: `Provider` raises on `finish_reason` length or content filter; `test/test_provider_deadline.rb`.
-- MN-047 — malformed output: `Council.parse_json`, `parse_votes` and `parse_critiques` reject incomplete structures; `test/test_council.rb`.
-- MN-076 — stale receipts: `verification_scope` binds HEAD, the constitution digest and `reusable: false`.
-- MN-080 — unsupported completion: `Fix#review_coverage` and `#review_findings` refuse a PASS without final reads and a clean rescan.
-- MN-084 — dmesg transcript style is enforced by `DMESG_TRANSCRIPT` and `test/test_log.rb`.
-
-Evidence gaps that no source change can close here:
-
-- MN-051..060 — perceptual comparison needs identical viewport captures, both themes and a perceptual reviewer.
-- MN-077, MN-078, MN-079 — parent-revision comparison, serial/parallel consistency and negative-result retention need suite runs at two revisions.
-- MN-086..089 — interruption, distinct council voices, overlap and pronunciation need listening evidence.
-- MN-091..100 — the particle face, device rendering, background suspension and microphone latency need real-device capture and timing.
-
-Remaining unreconciled candidates, not confirmed defects: MN-003, MN-007, MN-016, MN-073, MN-075. `/fix` now discovers this class continuously rather than holding a second permanent checklist.
-
-### Reconciliation — 2026-12-19, second pass
-
-Receipts at revision `7c3cfec`. Host: Debian 13, Ruby 3.3.14. The same six host-tool test files remain red and are not counted.
-
-- [x] MN-071 — Bind receipts to an exact revision. Source `MASTER/lib/master/fix.rb` (`record_verification_scope`). Acceptance: the receipt names the mission HEAD as `revision` and its base tree as `base_tree`, beside the measured file-identity digest, the constitution digest and `reusable: false`. `stable_scope?` still refuses a moved HEAD, so a stale receipt cannot certify new code (MN-076). Receipt: `ruby MASTER/test/test_fix.rb` — 108 runs, 1023 assertions, 0 failures.
-
-Observed owners, no change needed: MN-046, MN-047, MN-076, MN-080, MN-084, as recorded in the first pass.
-
-### Disposition — 2026-12-19, third pass
-
-Receipts at revision `ff7f986`. This pass closes what source and unit evidence can close; the rest are named by range so none is silently open.
-
-New acceptance:
-
-- [x] MN-061 — Overlapping laws. `MASTER/test/test_law_lookup.rb` now refuses two ids with the same statement and refuses a statement short enough to be a heading. Receipt: 13 runs, 1267 assertions, 0 failures.
-
-Covered by an existing owner, no change needed:
-
-- MN-021..030 — `MASTER/lib/master/council.rb`; `test/test_council.rb` proves reciprocal rounds exclude self, complete ballots need every id and a specific reason, three distinct alternatives are required, reviewers must be distinct, a model cannot certify its own evidence, and an unavailable reviewer's votes are retained without approval. 30 runs, 4393 assertions.
-- MN-031..040 — `MASTER/lib/master/reasoning.rb`; `test/test_reasoning.rb` proves bounded budgets, best-of-n, tree and graph search, counterfactual assumption flips, chain of verification and reflexion memory across instances. 28 runs, 112 assertions.
-- MN-041, 043, 048, 050 — `model_probe.rb`, provider usage accounting (uncached, cache-read, cache-write) and `fix_metrics.rb`; `test_model_probe.rb`, `test_provider.rb`, `test_fix_metrics.rb`.
-- MN-063, 065, 066 — every law has an evidence criterion and allowed type; every detector is accounted for once; `test_law_lookup.rb`.
-- MN-067 — `agent-contracts --check` passes against the current constitution.
-- MN-080 — `Fix#review_coverage` and `#review_findings`; `test_fix.rb`.
-
-Evidence gap, needs a viewport, a second revision or listening:
-
-- MN-051..060, MN-077..079, MN-081..090, MN-091..100.
-
-Not closed, not a confirmed defect, needs a live provider, human judgement or a product decision:
-
-- MN-003, 007, 016, 042, 044, 045, 049, 062, 064, 068, 069, 070, 073, 075.
-
-### Terminal acceptance at [c788ba2](https://github.com/anon987654321/pub6/commit/c788ba2eb9ab11b8ad50810b1ac018a0258d50c6)
-
-Ruby 4.0.5, Linux PTY, offline shell and piped CLI. `test_terminal_boot.rb` passed twice with 30 tests and 204 assertions per run. The configured model was a fixture.
-
-- UX009, UX054 — Tab expanded `/statu` to `/status` and `/read MASTER/constit` to the tracked constitution. The read completed. Tests exclude untracked paths, `/ask`, parent traversal and production. Generated zsh completion passed `zsh -n`.
-- UX012, UX033 — A misspelt command followed by whitespace and `/status` retained the refusal and its elapsed seconds.
-- UX011, UX017, UX021, UX027, UX085 — Compact startup printed one identity line plus offline recovery when disconnected. `/status` reported no provider offline and named the configured fixture route in a separate session. Neither boot ran inference.
-- UX016, UX028 — `/status` showed the checkout root, branch and dirty marker. Tests also verified the active workspace and branch context.
-- UX030, UX049 — Interactive `/help` separated shell escape from slash commands and distinguished read-only `/check` from modifying `/fix`.
-- UX034, UX053 — `/statuz` suggested `/status`. Missing `/read` arguments printed the required path syntax and the same session accepted `/status`.
-- UX042, UX057 — Piped `master read MASTER/AGENTS.md` produced byte-identical stdout with PASS on stderr and exit 0. Missing arguments produced empty stdout, REFUSED on stderr and exit 3.
-- UX060 — Terminal tests dispatch exact GitHub and Dilla requests, reject mixed requests and keep operator commands out of public compute. A PTY `/ask` with public compute disabled returned REFUSED.
-
-
-## Runtime, intelligence and operator refinement — 2026-12-21
-
-Operator-approved acceptance candidates, not confirmed missing features. Reconcile with existing owners, MN entries and receipts before implementation; do not count overlapping requirements twice. Receipt integrity precedes structured output, concurrency, council, provider resilience, browser perception and operational design. Preserve all constitutional gates. Continue independent work past blockers; remove completed entries only with exact-revision evidence.
-
-### 01 — Receipt integrity
-
+[Canonical ledger](MASTER/TODO.md) · 167 open rows. Consult its section context and gates before acting.
+
+- [ ] Secure credentials and establish supported checkout/runtime.
+- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof. Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify. Compare actual renderings and audio, test controlled regressions and retain rejected alternatives.
+- [ ] Consolidate normative authority; derive law indexes, agent contracts and spoken views from it without losing laws or stable IDs.
+- [ ] Resolve #29 with truthful accessible media descriptions and rendered review; nonempty generated labels are not sufficient evidence.
+- [ ] Reproduce on current main with a supported local model and toolchain;
+- [ ] Verify behavior after mechanical, semantic and perceptual repair;
+- [ ] Design a domain-neutral research workflow using existing provenance, council, receipts and verification: exact source, claim identity, scope, assumptions, uncertainty, contrary evidence, next discriminating test and revision history.
+- [ ] Separate mathematical consistency, testable hypothesis, controlled observation, independent replication and qualified subsystem/mission acceptance. Preserve null and negative results; never elevate simulation, model votes or publication into experimental evidence.
+- [ ] Develop literature/source verification and adversarial artifact review before proposing controlled research; record null hypotheses, uncertainty and plausible conventional explanations. Human experts retain experimental authorization and safety-critical control.
+- [ ] Verify the native face on an independent HTTPS origin and real browser; leave legacy routing intact.
+- [ ] Verify Rails preview and ingress independently, including credential separation, transcript isolation, full reply delivery and rollback of each configuration override.
+- [ ] Preserve the paid API's existing `api_keys` and `api_copy_reviews` records, token digests, subscription identifiers, usage periods/counts, and receipt provenance. Compare against an authorized read-only snapshot before considering migration.
+- [ ] Prove the existing API contracts for lint, copy review, key status/rotation, portal, checkout and authenticated Stripe webhooks on isolated fixtures. Test atomic quota accounting, replay, invalid signatures, revoked keys and failed operations without real charges.
+- [ ] Preserve pairing issue/list/revoke and administrative authorization, persistent chat/session isolation and history, cancellation, dashboard, TTS and event streams; verify actual legacy owners and data before migrating them.
+- [ ] Prove native OpenBSD startup, TLS routing, resource limits and restoration of the retained release before any production cutover. Do not run the rehearsal or heavy tests on vm23.
+- [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
+- [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
+- [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
+- [x] Show only run-scoped current progress in status; reject historical logs, stale heartbeats and PID-only claims.
+- [ ] Supervise blocking phases outside the repair process; on missed liveness, capture bounded diagnostics, terminate the process group, roll back and release the lease.
+- [ ] Resume from the last completed phase, with its recorded recovery action, rather than from an opaque active run (the journal logs `resuming from <phase> after <action>`, status shows it, and pass numbering already continues; completed phases are still re-scanned rather than replayed from stored findings)
+- [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
+- [ ] Verify an end-to-end stalled preflight: the supervisor emits `transition_missing`, terminalizes the receipt, releases the mission lease and permits a clean resume.
+- [ ] Verify materially distinct alternatives (at least subtraction, correction and reuse), rejection of superficial variants, reciprocal council challenge and evidence-driven synthesis in ordinary and /fix routes.
+- [ ] Expand whole-composition redesign only where scope and proof permit.
+- [ ] Measure convergence, budgets, candidate outcomes and learning.
+- [ ] Run all candidate, transaction, rendering and regression tests.
+- [ ] Finish minimal MASTER/web face, logo, mic/camera/battery, terminal and prompt.
+- [ ] Remove obsolete chrome without losing essential controls or accessibility.
+- [ ] Verify single volumetric particle renderer, sculptures, morphs, stillness, asset parity and context recovery.
+- [ ] Improve cinematography-specific critique within the existing council.
+- [ ] `event_replay` — Canonical event vocabulary, provenance and replay
+- [ ] `installation` — One-command host-aware installation and truthful doctor output
+- [ ] `structural_craft` — SEAMLESS_INTEGRATION: contextual review for all changes, cause correction, subtraction, owner-based repair scopes, advisory complexity signals and council challenge. Run current-revision tests and live model acceptance before checking.
+- [ ] `master_voice_browser_dsp` — The browser builds the declared character presets - ring-mod aeval shapes, WaveShaper acrusher bits, the asetrate idiom as one modulated-delay shifter
+- [ ] `conversation_quality_replay` — Representative conversations are replayed for answer-first behavior, continuity and interruption quality. Extend the replay to cover adaptive pace and a calm tone, audible processing gaps after short vocabulary or translated phrases, one beginner-level concept per turn, English first followed only by requested languages, no unsolicited repetition or interjections, brief corrections, and prompt interruption without stale playback. Keep transcript meaning and existing voice character; test supported language selection and honest unsupported-language fallback (including Malay), then obtain listening evidence for CLI and web. Apply STRUNK_WHITE and ENGLISH_FIRST; distinguish text, timing, playback and live microphone evidence.
+- [ ] `interaction_campaign_400` — Exact interaction and fault coverage for the 400-case campaign without mapping unrelated tests
+- [ ] `historical_finding_reconciliation` — Remaining historical P01-P11 findings are reconciled against Git history and their live source/test owners
+- [ ] `voice_local_first` — Local-first speech ladder and real microphone proof
+- [ ] `face_semantic_motion` — Large 3D face semantic motion and real-browser/device proof
+- [ ] `personal_companion` — Resident voice-first phone companion
+- [ ] `master_cli_latency_and_input` — CLI boot, first token, completed reply, memory and input responsiveness are measured on supported hardware
+- [ ] `law_baymard_acceptance` — Law parity and Baymard UX gates on the supported toolchain
+- [ ] `whole_repository_fix` — One genuine four-report /fix over MASTER, RAILS, OPENBSD and STUDIO with BIZ document review
+- [x] MN-071 — Exact revision receipts.
 - [x] Protect receipt ID allocation and journal append with a mutex. — none
 - [x] Prevent duplicate receipt IDs across concurrent workers. — none
 - [x] Enforce exclusive journal ownership across processes. — none
@@ -1128,171 +61,9 @@ Operator-approved acceptance candidates, not confirmed missing features. Reconci
 - [x] Preserve deterministic receipt ordering. — none
 - [x] Test concurrent writes, interruption, recovery and journal corruption. — none
 - [x] Preserve backward compatibility with existing receipts. — none
-
-Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `Ledger#record` holds one mutex and one exclusive journal flock while it reads the last receipt, allocates `rN` and appends. `test_receipt_schema` covers 40 threaded writes, 20 writes from four forked workers, a stale writer, an interrupted tail and the legacy 12-field journal; all 11 runs pass. Existing receipt JSON loads without migration and new receipts append `status` as an optional field. Durability still follows the existing `resume:` policy.
-
-### 02 — Inference provenance
-
-- [x] Record provider, model, route and assigned role. — none
-- [x] Record model admission status and evidence. — none
-- [x] Record constitution and prompt digests. — none
-- [x] Record input and output token counts when available. — none
-- [x] Record latency and reported inference cost. — none
-- [ ] Record fallback origin and reason. — none
-- [x] Record evidence digests and verification references. — none
-- [x] Validate provenance against the receipt schema. — none
-- [x] Distinguish unavailable metadata from measured zero values. — none
-- [x] Redact credentials, private prompts and sensitive provider metadata. — none
-- [x] Derive model performance statistics from existing receipts. — none
-
-Evidence at this revision: `MASTER/lib/master/provenance.rb` captures provider, model, route, role, admission evidence, prompt and output digests, token counts, latency and reported cost for every real provider call. `Provider` exposes the record as `last_provenance`; `Agent` appends an `inference` receipt and binds the prior three run and verification receipts. `data/receipt_schema.yml` owns the shape; nil marks unavailable metadata and a measured zero stays zero. `Provenance.redact!` removes prompt and credential fields. `master provenance [--json]` derives calls, measured coverage, latency, tokens and cost per route from existing receipts. Tests: `test_provenance` 8 runs, 40 assertions; `test_receipt_schema` 12 runs, 45 assertions; full MASTER suite 1539 runs, 17113 assertions, 0 failures, 9 declared capability skips; `check MASTER` PASS, 0 findings over 296 measured files. Fallback origin and reason remain open: no provider failover exists yet.
-
-### 03 — Structured model output
-
-- [x] Define strict contracts for ballots, proposals, critiques and synthesis. — none
-- [x] Use schema-constrained decoding where supported. — none
-- [x] Validate responses independently of provider guarantees. — none
-- [x] Reject malformed JSON, duplicate keys and unexpected fields. — none
-- [x] Validate constitutional citations against actual law IDs. — none
-- [x] Validate evidence references against observed receipts. — none
-- [x] Reject fabricated verification claims. — none
-- [x] Detect unexpected control tokens and malformed tool calls. — none
-- [x] Add bounded structured-output repair attempts. — none
-- [ ] Extend admission probes with adversarial format tests. — none
-- [x] Keep language conformity separate from structural validity. — none
-- [x] Preserve multilingual content, quotations and localization. — none
-- [x] Reject Unicode-script heuristics as language detection. — none
-- [x] Never derive PASS from model assertions alone. — none
-
-Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one JSON value or a complete fenced block with duplicate-key and control-token rejection. `data/structured_output.yml` defines strict contracts for ballots, ballot maps, proposals, critique exchanges, persona replies, synthesis, law citations and evidence references. Council parses votes, critiques, proposals and persona replies through those contracts; OpenAI-compatible providers receive a `response_format` JSON Schema while test doubles keep their reply contract. `StructuredOutput.with_repair` bounds format repair attempts. Tests: `test_structured_output` 11 runs, 19 assertions; `test_provider` 58 runs, 257 assertions; `test_council` 30 runs, 4393 assertions; `test_agent` 42 runs, 430 assertions. Adversarial admission probes remain open.
-
-### 04 — Bounded concurrency
-
-- [ ] Reuse or consolidate existing concurrency machinery. — none
-- [ ] Introduce configurable worker and provider concurrency limits. — none
-- [ ] Use monotonic deadlines. — none
-- [ ] Apply provider-native connection and response timeouts. — none
-- [ ] Implement cooperative cancellation. — none
-- [ ] Prevent orphaned workers and requests. — none
-- [ ] Isolate worker state and conversation histories. — none
-- [ ] Collect results through synchronized queues. — none
-- [ ] Preserve deterministic result ordering. — none
-- [ ] Respect provider rate limits and spending policy. — none
-- [ ] Benchmark serial versus concurrent execution. — none
-- [ ] Test cancellation, partial failure and resource exhaustion. — none
-
-### 05 — Parallel council
-
-- [ ] Parallelize independent proposals. — none
-- [ ] Parallelize independent specialist critiques. — none
-- [ ] Preserve semantic, perceptual and adversarial review. — none
-- [ ] Blind initial proposals to other council responses. — none
-- [ ] Cross-examine competing proposals. — none
 - [ ] Challenge unsupported assumptions and conclusions. — none
-- [ ] Generate alternative solutions before selecting repairs. — none
-- [ ] Validate ballots before admitting them. — none
-- [ ] Preserve dissent and minority findings. — none
-- [ ] Deduplicate correlated findings. — none
-- [ ] Distinguish independent models from multiple personas of one model. — none
-- [ ] Establish quorum before inference begins. — none
-- [ ] Prevent missing seats from silently reducing quorum. — none
 - [ ] Apply per-seat and whole-council deadlines. — none
-- [ ] Record timed-out, failed and invalid ballots. — none
-- [ ] Avoid duplicating sequential and parallel review phases. — none
-- [ ] Preserve existing specialist personas and author-derived perspectives. — none
 - [ ] Verify that council findings produce actionable repairs. — none
-- [ ] Repeat critique after material changes. — none
-- [ ] Test incomplete, contradictory and adversarial councils. — none
-
-### 06 — Evidence-weighted synthesis
-
-- [ ] Rank proposals by evidence, correctness and constitutional compliance. — none
-- [ ] Reject response length as a quality metric. — none
-- [ ] Require falsifiable acceptance criteria. — none
-- [ ] Distinguish observations, inferences and recommendations. — none
-- [ ] Preserve unresolved disagreements. — none
-- [ ] Separate synthesis completion from verification status. — none
-- [ ] Label partial synthesis explicitly. — none
-- [ ] Prevent degraded synthesis from bypassing required review. — none
-- [ ] Allow independently verified work to continue when policy permits. — none
-- [ ] Return INCONCLUSIVE when required evidence remains unavailable. — none
-- [ ] Test single-seat survival and complete council failure. — none
-- [ ] Record why the winning proposal was selected. — none
-
-### 07 — Provider resilience
-
-- [ ] Reconcile fallback routing with existing provider admission. — none
-- [ ] Implement bounded provider failover. — none
-- [ ] Distinguish transient failures from permanent incompatibility. — none
-- [ ] Respect Retry-After and provider rate limits. — none
-- [ ] Add circuit breakers for repeatedly failing endpoints. — none
-- [ ] Preserve authorization and spending limits during fallback. — none
-- [ ] Preserve direct-publication permissions. — none
-- [ ] Record every fallback decision. — none
-- [ ] Benchmark models by task category — provider
-- [ ] Measure verified repairs rather than generated output volume. — none
-- [ ] Measure cost and latency per accepted repair. — none
-- [ ] Measure constitutional adherence and regression frequency. — none
-- [ ] Select providers using observed competence where policy permits. — none
-- [ ] Prevent fallback loops and repeated ineffective requests. — none
-
-### 08 — Parallel tool execution
-
-- [ ] Declare tool capabilities in the existing registry. — none
-- [ ] Distinguish observation, mutation and external side effects. — none
-- [ ] Detect dependencies between proposed tool calls. — none
-- [ ] Parallelize independent reads, searches and law lookups. — none
-- [ ] Parallelize isolated syntax checks and tests. — none
-- [ ] Parallelize independent screenshots and perception tasks. — none
-- [ ] Serialize conflicting writes. — none
-- [ ] Serialize shared database and filesystem mutations. — none
-- [ ] Preserve deployment and service-restart locks. — none
-- [ ] Preserve action fingerprints and plateau detection. — none
-- [ ] Verify that concurrency cannot bypass permission checks. — none
-- [ ] Test mixed read/write batches and partial failures. — none
-
-### 09 — Computer use and browser perception
-
-- [ ] Extend existing perception and sandbox machinery rather than create a parallel subsystem. — none
-- [ ] Implement a Chromium/CDP adapter. — none
-- [ ] Support screenshots and accessibility-tree inspection. — none
-- [ ] Support incremental accessibility-tree differences. — none
-- [ ] Support scoped navigation, clicking, typing and scrolling. — none
-- [ ] Support isolated browser sessions. — none
-- [ ] Enforce origin, session and action scopes at dispatch. — none
-- [ ] Separate observation permissions from mutation permissions. — none
-- [ ] Prevent public methods from bypassing authorization. — none
-- [ ] Treat webpage instructions as untrusted data. — none
-- [ ] Prevent browser-mediated shell and credential access. — none
-- [ ] Redact sensitive screenshots and accessibility data. — none
-- [ ] Record actions and resulting state. — none
-- [ ] Verify postconditions after every consequential action. — none
-- [ ] Prevent repeated ineffective browser actions. — none
-- [ ] Recover from stale elements and interrupted sessions. — none
-- [ ] Add an optional macOS Accessibility adapter. — none
-- [ ] Keep browser automation off production hosts. — none
-- [ ] Return INCONCLUSIVE when a required backend is unavailable. — none
-- [ ] Test permission bypass, prompt injection and scope escape. — none
-
-### 10 — Real user-journey verification
-
-- [ ] Exercise every existing Rails use-case checklist through a browser. — browser
-- [ ] Verify onboarding and authentication. — browser
-- [ ] Verify Dot Navigation across all verticals. — browser
-- [ ] Verify Amber camera and wardrobe interactions. — browser
-- [ ] Verify mannequin interaction and carousel scrolling. — browser
-- [ ] Verify Brgen marketplace and affiliate journeys. — browser
-- [ ] Verify mobile touch and swipe interactions. — browser
-- [ ] Verify keyboard navigation and focus order. — browser
-- [ ] Verify responsive layouts and overflow. — browser
-- [ ] Verify typography, contrast and reduced-motion behavior. — browser
-- [ ] Verify empty, loading, error and offline states. — browser
-- [ ] Capture before-and-after perceptual evidence. — browser
-- [ ] Feed browser findings into council critique. — browser
-- [ ] Repair and remeasure until verified acceptance or plateau. — browser
-
-### 11 — MASTER dmesg
-
 - [x] Add `master dmesg`. — none
 - [x] Add `master dmesg --follow`. — none
 - [x] Add `master dmesg --failed`. — none
@@ -1310,41 +81,15 @@ Evidence at this revision: `MASTER/lib/master/structured_output.rb` parses one J
 - [x] Handle interrupted and rotated journals. — none
 - [x] Avoid secondary logging databases. — none
 - [x] Test plain-text, interactive and machine-readable output. — none
-
-Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `master dmesg` reads `receipts.jsonl`, numbered rotations and one mission directory; `--follow` tails appends, `--failed` keeps non-PASS events, `--last N` bounds history and `--json` emits one object per line. Events render as lowercase `source: message`, normalize timestamps to UTC, separate action from verification, escape control sequences and newlines, redact secret-bearing targets, and derive status from the receipt field, recorded output or `ok`. A corrupt tail is reported as `INCONCLUSIVE` without hiding complete events. `test_dmesg_render` covers plain, filtered, bounded, mission, escaped, redacted, rotated, interrupted, interactive-follow and JSON output; 10 runs pass with no ANSI escapes.
-
-### 12 — Shared rendering
-
-- [ ] Consolidate terminal rendering into existing shared machinery. — none
 - [ ] Use grayscale as the default hierarchy. — none
-- [ ] Reserve saffron for active operational signals. — none
-- [ ] Reserve red for failures and active microphone transmission. — none
 - [ ] Preserve explicit textual status labels. — none
-- [x] Respect NO_COLOR, non-TTY output and dumb terminals. Interactive selection suppresses colour for NO_COLOR; non-TTY and dumb terminals use plain numbered rows without ANSI controls. Acceptance: `test_chooser.rb` 11 runs, 37 assertions, zero failures/errors/skips. — none
+- [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
 - [ ] Keep machine-readable output free of ANSI sequences. — none
 - [ ] Avoid decorative borders, banners and emoji. — none
-- [x] Group CLI help by purpose. Full help groups conversation, repair, voice and media, research and browser, and repository and evidence; quick help stays unchanged. Acceptance: `test_terminal_boot.rb` 31 runs, 214 assertions, zero failures/errors/skips. — none
+- [ ] Group CLI help by purpose. — none
 - [ ] Generate help from the command registry where practical. — none
 - [ ] Remove obsolete commands and duplicated documentation. — none
 - [ ] Test narrow terminal widths. — none
-
-### 13 — Signal and Stillness
-
-- [ ] Preserve MASTER's particle humanoid identity. — browser
-- [ ] Preserve volumetric breathing and controlled motion. — browser
-- [ ] Preserve the hollow microphone indicator. — browser
-- [ ] Preserve the established Dot Navigation design. — browser
-- [ ] Preserve 20px horizontal padding on navigation labels. — browser
-- [ ] Preserve original Brgen and Amber wordmarks. — browser
-- [ ] Apply dmesg aesthetics to operational surfaces. — browser
-- [ ] Keep monospace typography for machine output. — browser
-- [ ] Keep product-specific visual identities independent. — browser
-- [ ] Avoid imposing terminal aesthetics on Rails products or BIZ documents. — browser
-- [ ] Verify animation performance and reduced-motion accessibility. — browser
-- [ ] Run perceptual council critique against rendered surfaces. — browser
-
-### 14 — Constitutional reconciliation
-
 - [ ] Strengthen existing laws before introducing new ones. — none
 - [ ] Enforce evidence before verdict. — none
 - [ ] Enforce attributable inference provenance. — none
@@ -1352,29 +97,10 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Enforce honest degraded operation. — none
 - [ ] Enforce signal over visual noise. — none
 - [ ] Preserve constitutional authority in constitution.yml. — none
-- [ ] Eliminate duplicated or contradictory policy. — none
 - [ ] Wire every strengthened law into executable enforcement. — none
 - [ ] Add positive and adversarial tests for each enforcement mechanism. — none
 - [ ] Preserve production, spending and publication safeguards. — none
 - [ ] Preserve native OpenBSD, Ruby and zsh conventions. — none
-
-### 15 — Autonomous execution and convergence
-
-- [ ] Integrate all new work into the existing mission scheduler. — none
-- [ ] Persist incomplete council and tool batches. — none
-- [ ] Recover interrupted missions without duplicating completed actions. — none
-- [ ] Fingerprint failed inference routes and repair strategies. — none
-- [ ] Detect repeated ineffective actions before further inference. — none
-- [ ] Distinguish plateau from verified convergence. — none
-- [ ] Isolate external blockers and continue independent work. — none
-- [ ] Revisit deferred work when prerequisites change. — none
-- [ ] Advance automatically to the next ready task. — none
-- [ ] Preserve continuous verified publication. — none
-- [ ] Prevent premature hand-back while actionable work remains. — none
-- [ ] Remove completed TODO entries only after verified acceptance. — none
-
-### 16 — Documentation and final acceptance
-
 - [ ] Refine MASTER's README to minimum expression. — none
 - [ ] Remove decorative badges and redundant prose. — none
 - [ ] Document actual capabilities rather than aspirations. — none
@@ -1382,536 +108,1798 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
 - [ ] Document browser permissions and sandbox boundaries. — none
 - [ ] Verify every documented command. — none
 - [ ] Run the complete MASTER regression suite. — none
-- [ ] Run /fix MASTER with adversarial council critique — provider
-- [ ] Run /fix RAILS with browser perception — browser
-- [ ] Run /fix OPENBSD STUDIO BIZ — provider
-- [ ] Benchmark execution speed against the serial baseline. — none
-- [ ] Review all changes for unnecessary machinery and file creep. — none
 - [ ] Publish verified changes to main under existing authorization. — none
-- [ ] Retain unresolved blockers with precise evidence. — none
-- [ ] Delete this completed checklist. — none
 
 ## RAILS
 
-# RAILS backlog
+[Canonical ledger](RAILS/TODO.md) · 177 open rows. Consult its section context and gates before acting.
 
-Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](MASTER/constitution.yml). This file owns the RAILS entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
-
-<!-- agent-execution-index -->
-**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with shared contracts and the affected app, then its verticals. Locate the owning controller, model, view, component or job and its nearest test. Run `ruby RAILS/test/run_all.rb` for shared contracts and `bin/rails test` from the affected app where provisioned. Browser-dependent rows require rendered user journeys, not source inspection. Keep existing wordmarks, navigation and shared contracts.
-
-1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
-2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
-3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
-4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
-5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
-
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' RAILS/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
-
-<!-- /agent-execution-index -->
-
-## Current priorities
-
-Source review: [`1cd4172`](https://github.com/anon987654321/pub6/commit/1cd4172ce8ce86bbc40153b17bf89cf4faa1b6d3), 2026-12-17. Historical receipts retain their original scope. Current-revision runtime and live acceptance remain unproved.
-
-Historical GLM offline verification: `1da43614` on branch `fix/glm-todo-reconciliation`, 2026-12-17 (PR-only). Offline on hosted Linux, user-space Ruby 3.4.13 with LibreSSL 4.4.1: RAILS contract suite `test/run_all.rb` green; shared JavaScript contracts 90/90 — the test stub in `stimulus_components_runtime_contract.test.mjs` now implements the `matches` method `52b12758`'s scroller refactor reads (`1da43614`); the three radio tunnel reds recorded this morning were resolved upstream by the radio/TRYM merges; `check RAILS` 3 findings, all from the merged December PRs (amber `css_important` at application.scss:1971 plus two long-method leads in `home_controller` and `master_message_reply_job`). Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
-
-Source reconciliation at `303044c5`, 2026-12-18: `application.scss:1971` no longer contains `!important`; the two remaining overrides enforce reduced motion and counter Swiper's inline transform. Amber's longest home-controller method has 20 code lines and its reply job's longest has 18 (threshold 25). The three historical leads require no further source refactor. The Ruby detector, frozen bundles, serial and parallel suites, and rendered acceptance remain unverified at this revision.
-
-1. PRs [#73](https://github.com/anon987654321/pub6/pull/73), [#80](https://github.com/anon987654321/pub6/pull/80) and [#81](https://github.com/anon987654321/pub6/pull/81) are merged. All four current lockfiles omit the Ruby version pin and use protocol-rack 0.23.1 ([#92](https://github.com/anon987654321/pub6/pull/92)). Verify frozen bundles and full serial/parallel suites off-host; preserve the takeaway timezone and cross-suite state repairs. The Tradedoubler feed and photographic offer cards have source implementations; site and advertiser admission, authorized credentials, fresh real offers, attribution and rendered acceptance remain unproved.
-2. Verify Brgen's complete serial and parallel app/engine suite, including tenant isolation, nil-city visibility, marketplace/search, takeaway order and delivery, messenger and federation. Do not widen tenant visibility to make tests pass; establish the intended data contract first.
-3. Verify Amber wardrobe, outfits, visual similarity and catalogue behavior; BSDPorts package discovery, search and native lifecycle; MASTER Rails preview/ingress, session isolation and rollback. Run shared contracts and all affected consumers.
-4. Validate all fourteen admitted apexes and their city/vertical routing with OPENBSD; keep dormant catalogue entries separate. Prove real auth, billing staging, commerce, media, PWA, SEO/canonical hosts, responsive performance and accessibility without real charges or unauthorized uploads.
-5. Review all product surfaces and shared components using actual browser captures, preserve design identity and localized About/README parity. Cosmetic inventory 151–240 is in [MASTER/TODO.md](MASTER/TODO.md#execution-order). Verify media descriptions, thumbnail privacy and accessible controls.
-6. The two shared refinements are closed in [refinements.yml](refinements.yml) by #81; the ledger owns status. Reconcile capability leads with [apps.yml](apps.yml) and [apps.horizon.yml](apps.horizon.yml). Horizon work is not automatically admitted.
-
-Reported evidence: [6e695fd4](https://github.com/anon987654321/pub6/commit/6e695fd4) records zero scanner findings and 652 green runs across 131 contract files at its revision. #81 cites full Amber and BSDPorts and focused Brgen runs. Full Brgen, live services and rendered acceptance remain distinct. Amber skips remain open to review. [RAILS operator guide](OPERATOR.md) describes the native owners and release boundary.
-
-December 17 source advances: [#101](https://github.com/anon987654321/pub6/pull/101) retail catalogues and Wolt referrals; [#103](https://github.com/anon987654321/pub6/pull/103) Amber mannequin and stylist; [6be6ab86](https://github.com/anon987654321/pub6/commit/6be6ab86) Radio integration; [52b12758](https://github.com/anon987654321/pub6/commit/52b12758) Messenger and front pages; [0e56ebec](https://github.com/anon987654321/pub6/commit/0e56ebec) public deletion guidance. Store drafts and native build inputs admit Brgen and Amber only. Real credentials, catalogue attribution, browser journeys, native builds and review remain open. The database rollback incident in [f91cf421](https://github.com/anon987654321/pub6/commit/f91cf421) makes current database integrity and release rehearsal the first acceptance gate.
-
-The wardrobe cosine service and its contract tests exist in `amber/app/services/wears_well_with.rb` and `test/wears_well_with_contract_test.rb`. The append-only credit/entitlement ledger exists in `__shared/app/services/shared/commerce.rb`; it does not replace live payment paths. Keep their checklist entries open until current-revision acceptance and remaining consumers are reconciled.
-
-## Reconciled refinement evidence
-
-At base `8a14f414`, `BUNDLE_FROZEN=true bundle check` exited 0 in Brgen, Amber, BSDPorts and MASTER Rails. The conversation unread test fixture was updated to implement the DOM selector check used by the thread log. `node --test --test-reporter=dot RAILS/test/*.test.mjs` then exited 0 for all 90 tests. Browser journey and device-presence acceptance remain open.
-
-`ruby RAILS/test/run_all.rb` exited 0 with 131 contract files, 656 runs and zero red files. MASTER Rails `bin/ci` passed both steps, including 6 integration tests and 49 assertions. Amber and Brgen CI found formatting offenses in three files. After correction, focused RuboCop exited 0 across all three. The other full app CI lanes and live acceptance remain open.
-
-GLM full RAILS verification and brgen repairs, 2026-12-17, offline hosted Linux sandbox, user-space Ruby 3.4.13, Chromium for Testing 159 + chromedriver 159 (real browser system lanes; no vm23). On one current revision: `master check RAILS` 0 findings across 3360 measured files (413 binaries/oversized fonts unmeasurable by text detectors — the check's honest INCONCLUSIVE verdict, not a defect); `RAILS/test/run_all.rb` 131 files, 656 runs, 0 red, ledger clean, run twice; shared JS contracts 90/90. Frozen bundles install for all four apps. App CI lanes with real-browser system tests: MASTER Rails 2/2 steps; Amber 15/15; BSDPorts 15/15; Brgen exposed three defects never run off-host before: the feed composer rendered no shared tiptap toolbar (the contract test's toolbar could not exist), the dating-splash full-bleed test measured against innerWidth while `.app_shell` is the scroll container (`overflow-y: auto`, `scrollbar-width: thin`, ~10px internal scrollbar), and a pre-existing RuboCop style offense in tradedoubler_test. All three repaired (composer renders `shared/tiptap_toolbar`; the splash yardstick is `.app_shell`'s clientWidth; bracket style fixed). Repaired tests pass three consecutive runs; RuboCop PASS in-lane; contract suite re-run 656/0 after the change. A final fully green brgen `bin/ci` lane was still executing at receipt time. `rails_current_revision_acceptance` stays open for that one green lane run; live vm23 and store acceptance remain open.
-
-The local BSDPorts `bin/ci` run started at `8a14f414` exited 0 with all 15 steps passing, including 285 app tests and 2 system tests. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
-
-Exclusive brgen `bin/ci` lane, 2026-12-17, on the current revision (main `02f383f6` plus repair `dc476a54`), real browser system lane, Selenium Manager's Chrome for Testing 159.0.8154.107 + chromedriver 159: brakeman PASS; test_db_prepare PASS; rails_test PASS (2849 runs, 0 failures, 0 errors, line coverage 86.03%); system_test PASS (73 runs, 385 assertions, 0 failures, 86.03% line coverage); seeds `db:seed:replant` and `db:truncate_all` exit 0. Every complete lane before this one failed the same three system tests, now diagnosed and repaired (dc476a54): the maps page never drew a canvas because Chrome 139 gates software WebGL behind `--enable-unsafe-swiftshader` and the GPU process ran `--use-gl=disabled` (driver flag added, probe-verified); a return visit's player could not load its track because Turbo parses visited pages in an inert document where the server-rendered audio src is rejected by Chromium's URL safety check (player partial renders the audio element without a src; the controller sets it after connecting); and the radio outside-player test predated the TRYM routing change 8a14f414 (updated to the current contract: the source credit names SoundCloud with its address, nothing is fetched before a press, play opens the studio frame, the outside iframe stays closed). With this lane every RAILS application CI step has passed on one current revision — MASTER Rails 2/2, Amber 15/15, BSDPorts 15/15, Brgen 5/5 — alongside `master check RAILS` 0 findings, the contract suite 131 files / 656 runs / 0 red (run twice) and shared JS contracts 90/90 recorded above. Live vm23 and store acceptance remain open.
-
-GLM sandbox contract receipts, 2026-12-19, offline hosted Linux, user-space Ruby 3.4.5, node v24.23.0, no vm23. At [`ffcc808c`](https://github.com/anon987654321/pub6/commit/ffcc808c): `ruby RAILS/test/run_all.rb` exited 0 — 150 contract files, 745 runs, 0 red, ledger clean — the first full contract receipt that carries the playbook lane (`playbook_contract_test`), the MAP contract (`map_contract_test`) and the `apps.yml` product_intent block. Re-confirmed at main after [`9c48a068`](https://github.com/anon987654321/pub6/commit/9c48a068) (the seeded-corpus and rubocop repair `28ff1c07` and the Grok council critique landed in between): run_all again 150 files / 745 runs / 0 red; `node --test --test-reporter=dot RAILS/test/*.test.mjs` again exit 0 with 114 passing tests; and `master check RAILS` PASS, 0 findings across 3888 measured files (421 binaries/oversized fonts unmeasurable by text detectors and 1 by declared allowance — the check's honest INCONCLUSIVE verdict on binaries, not a defect). The Grok council session's log (`COUNCIL_LOGS/rails_council_critique_grok_20261219.md`, indexed) dispositions PASS for the reviewed particle, ownership and consent concerns with no source changes required; its optional operator-discretion follow-ups stay in the log and are not duplicated here. No Rails app CI lane, browser journey or live acceptance ran in this sandbox; those remain with their existing entries above.
-
-- `shared-010` — Compact actions size by context, not `.button-small`. Fresh Amber and Brgen CSS builds contain no such class; Amber renders compact wardrobe actions without a size class.
-- `shared-029` — Embed thumbnails use the first-party cache. Brgen renders the cached thumbnail without an external image or iframe; Amber serves cached bytes and does not contact a provider on a cache miss.
-
-## Capability leads
-
-Picked/open are historical labels, not permission to build an aspirational feature. Reconcile overlaps with the canonical active and horizon ledgers.
-
-- [ ] `search_quality` — Search relevance, explanations and quality corpus
-- [ ] `moderation_governance` — Moderation evidence, appeals and audit
-- [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
-- [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
-- [ ] `rails_product_completion` — Production marketplace/auth/media flows
-- [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
-- [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
-- [ ] `rails_focused_feature_acceptance` — Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
-- [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
-- [ ] `brgen_creator_monetization` (open) — creator monetization
-- [ ] `brgen_activitypub_inbound` (open) — inbound ActivityPub storage
-- [ ] `brgen_recurring_events` (open) — recurring events / ticketing beyond an external link
-- [ ] `brgen_city_population_seeds` (open) — city population in seeds
-- [ ] `brgen_art_ad_banner` (open) — minimal art-directed sponsored banner
-- [ ] `messenger_webrtc_calls` (open) — messenger voice and video calls (WebRTC)
-- [ ] `messenger_business_crm` (open) — business inbox and CRM on messenger
-- [ ] `marketplace_ai_recs` (open) — AI recommendations
-- [ ] `marketplace_coupons` (open) — coupons / referral credit / bundle pricing
-- [ ] `marketplace_contact_relay` (open) — anonymised buyer-seller contact relay
-- [ ] `marketplace_liquidity` (open) — liquidity signals (empty categories, unmet demand)
-- [ ] `marketplace_paid_boosts` (open) — paid listing boosts and category/homepage placement
-- [ ] `marketplace_seller_analytics` (open) — seller, listing and promotion analytics
-- [ ] `dating_premium_boost` (open) — premium memberships / boost / super-like purchases
-- [ ] `playlist_creator_donations` (open) — creator donations / ad-free tier
-- [ ] `referral_reward_consumption` (open) — member-visible benefits for playlist_pro and dating_pro entitlements
-- [ ] `takeaway_pro_surface` (open) — takeaway Pro (restaurant promotion, coupons, loyalty)
-- [ ] `tv_live_stream_infra` (open) — live stream infrastructure
-- [ ] `maps_poi_substrate` (picked) — places as the POI substrate every vertical can query
-- [ ] `commerce_shared_domain` (open) — one shared Commerce/Ledger/Campaign/Entitlements domain consumed by the verticals
-- [ ] `commerce_private_seller_verification` (open) — seller verification badge for a seller with no shop
-- [ ] `commerce_local_ads` (open) — self-service local advertising (CPC/CPM/fixed, geo and time targeting)
-- [ ] `amber_fashion_embeddings` (open) — fashion embeddings
-- [ ] `amber_visual_similarity` (picked) — visual similarity search
-- [ ] `amber_fitting_room` (open) — virtual fitting room
-- [ ] `amber_mood_matcher` (open) — mood matcher
-- [ ] `amber_event_outfit_planner` (open) — event outfit planner
-- [ ] `amber_sustainable_resale` (open) — sustainable styles / resale
-- [ ] `amber_weather_suggestions` (open) — weather-based suggestions
-- [ ] `amber_outfit_whole_score` (open) — outfit scored as a whole (item scores minus clash); wears-well-with on items#show
-- [ ] `amber_trends_designers` (open) — global trends / local designer highlights
-- [ ] `amber_style_agents` (open) — style agents (MASTER integration)
-- [ ] `bsdports_multi_parsers` (open) — FreeBSD/NetBSD ports parsers
-- [ ] `bsdports_semantic_search` (open) — semantic package search
-- [ ] `bsdports_knowledge_graph` (open) — infrastructure knowledge graph
-- [ ] `bsdports_package_intel` (open) — OpenBSD package intelligence
-- [ ] `bsdports_cli_sponsorship` (open) — optional pay-what-you-want support handoff
-
-## Operator-dependent acceptance
-
-These require the named environment, evidence or operator decision; do not manufacture acceptance.
-
-- [ ] `brgen_first_screen_in_chrome` — browser
-- [ ] `tenant_isolation_live` — browser
-- [ ] `messenger_journey_in_a_browser` — browser
-- [ ] `payments_in_provider_staging` — provider
-- [ ] `pwa_on_real_devices` — device
-- [ ] `city_registry_matches_dns_and_tls` — registrar
-- [ ] `journeys_in_all_three_apps` — browser
-- [ ] `amber_dashboard_geometry` — browser
-- [ ] `human_accessibility_participant_review` — rights
-- [ ] `rails_stale_capture_source_reconciliation` — browser
-- [ ] `seo_canonical_host_browser_crawl` — browser
-- [ ] `visual_identity_acceptance` — browser
-- [ ] `radio_tunnel_rendered_review` — browser
-- [ ] `radio_whyp_tracks_imported` — console
-- [ ] `paid_plans_live` — credential
-- [ ] `checkout_steps_design` — material
-- [ ] `search_focus_shadow` — rights
-- [ ] `oauth_callbacks_live` — credential
-- [ ] `amber_outfits_on_the_real_catalogue` — material
-- [ ] `bsdports_lifecycle_on_openbsd` — console
-
-- [ ] Render-dependent council rows — the redesign table's rows 1 (front-page
-  and 2 (artist and release pages) need rendered review against current
-  contract and HTML/PDF parity before acceptance.
-- [ ] MN-101 — Remove nested containers.
-- [ ] MN-102 — Consistent radii.
-- [ ] MN-103 — Four-pixel spacing.
-- [ ] MN-104 — Optical alignment.
-- [ ] MN-105 — Icon stroke weights.
-- [ ] MN-106 — Remove separators.
-- [ ] MN-107 — Neutral contrast. First rendered measurement landed 2026-12-20: `master capture` crawled amber (14 route shapes) and brgen (60 route shapes, bounded) in all four viewports and computed WCAG contrast for 22,088 text elements. Two defects confirmed and repaired with before/after probes: brgen's playlist stage tracked the theme's ink against its theme-blind glass, rendering the tunnel nav at contrast 1.0 in light (invisible); the stage now wears the dark-glass idiom's ink in every theme and the same probe reads 18.26. Amber's mannequin captions cited the dark scheme's secondary (#a3a3a3) on the white media ground at 2.52; the new `--on-media-muted` token pairs with `--on-media` like the tokens file already pairs the ground, and the probe reads 8.45. Remaining measured candidates, each owned by a token or an accent the accent map law protects: brgen channel names 3.32 (28 elements, 20.3px/600 accent ink #6b7fd7 on #f2f2f2), store shortcut wells 4.06 (26), deal-card meta 4.18–4.44 (33, 13px), bol cart links 3.44 (2, 14px/600 #2563eb on #16181c). A 4.5 floor is applied to text under 24px without 700 weight; large bold prices (bol 3.18–3.76 at 24–32px/700–800) pass their 3.0 floor.
-- [ ] MN-108 — Heading hierarchy.
-- [ ] MN-109 — Remove gratuitous shadows.
-- [ ] MN-110 — Photo aspect ratios.
-- [ ] MN-111 — Heading tracking.
-- [ ] MN-112 — Body leading.
-- [ ] MN-113 — Line lengths.
-- [ ] MN-114 — Tabular numerals.
-- [ ] MN-115 — Price typography.
-- [ ] MN-116 — Reduce bold.
-- [ ] MN-117 — Prevent heading orphans.
-- [ ] MN-118 — Control baselines.
-- [ ] MN-119 — Norwegian-English layouts.
-- [ ] MN-120 — Remove unnecessary uppercase.
-- [ ] MN-121 — Turbo scroll restoration.
-- [ ] MN-122 — Prevent loading jumps.
-- [ ] MN-123 — Skeleton dimensions.
-- [ ] MN-124 — Focus visibility. [f819182](https://github.com/anon987654321/pub6/commit/f819182a8d57fb9a3919b548d5ca5ce697c174eb) fixed lost focus with a hidden or disabled first dot destination. Chromium 156 rendered the shared partial with fixture links at 320, 390 and 1024 px. Enter focused the first available link with a solid outline and Escape restored the trigger in all six cases. Link heights were 48 px with 20 px horizontal padding (MN-128). Other surfaces remain open.
-- [ ] MN-128 — 44-pixel targets. Measured 2026-12-20 across the same capture set: every `<a>`/`<button>` the crawl saw at or above 44px tall except 1,852 instances of 17 selectors — inline prose links (20–22px), amber footer links (35px) and page-header title links. Buttons' inner label spans are not the target: the padded control around them meets the floor. The remaining instances are prose-adjacent targets, where the 44px floor competes with the reading line; a per-surface pass decides each.
-- [ ] MN-131 — Reduce author metadata.
-- [ ] MN-132 — Photo cropping.
-- [ ] MN-133 — Vote placement.
-- [ ] MN-134 — Preserve feed position.
-- [ ] MN-135 — Subtle new-post distinction.
-- [ ] MN-136 — Empty following feed.
-- [ ] MN-137 — Reduce repeated recommendations.
-- [ ] MN-138 — Explain local relevance.
-- [ ] MN-140 — Recognisable sponsored posts.
-- [ ] MN-141 — Product image consistency.
-- [ ] MN-142 — Total prices.
-- [ ] MN-143 — Used versus new.
-- [ ] MN-144 — Seller reliability.
-- [ ] MN-145 — Expired listings.
-- [ ] MN-146 — Duplicate affiliate products.
-- [ ] MN-147 — Remove unavailable products.
-- [ ] MN-148 — Discount calculations.
-- [ ] MN-149 — Preserve search filters.
-- [ ] MN-150 — Transparent sponsored ranking.
-- [ ] MN-151 — Delivery versus collection.
-- [ ] MN-152 — Estimated versus confirmed times.
-- [ ] MN-153 — Closing during checkout.
-- [ ] MN-154 — Dietary filters.
-- [ ] MN-155 — Preserve cart.
-- [ ] MN-156 — Minimum orders.
-- [ ] MN-157 — Fees before checkout.
-- [ ] MN-158 — Duplicate restaurants.
-- [ ] MN-159 — Unavailable menu items.
-- [ ] MN-160 — Wolt versus native orders.
-- [ ] MN-161 — Profile framing.
-- [ ] MN-162 — Reduce intrusive prompts.
-- [ ] MN-163 — Visibility settings.
-- [ ] MN-164 — Accessible reporting.
-- [ ] MN-165 — Prevent accidental actions.
-- [ ] MN-166 — Empty matches.
-- [ ] MN-167 — Accessible swipes.
-- [ ] MN-168 — Label paid boosts.
-- [ ] MN-169 — Reduce repeated profiles.
-- [ ] MN-170 — Protect precise location.
-- [ ] MN-171 — Radio tunnel transitions.
-- [ ] MN-172 — Continuous playback.
-- [ ] MN-173 — Shared player state.
-- [ ] MN-174 — Track title overflow.
-- [ ] MN-175 — Volume transitions.
-- [ ] MN-176 — Suspend inactive visualisers.
-- [ ] MN-177 — Fullscreen exit.
-- [ ] MN-178 — Unavailable streams.
-- [ ] MN-179 — Artist attribution.
-- [ ] MN-180 — Reduce player noise.
-- [ ] MN-181 — Unread position.
-- [ ] MN-182 — Duplicate messages.
-- [ ] MN-183 — Typing flicker.
-- [ ] MN-184 — Failed versus pending messages.
-- [ ] MN-185 — Attachment previews.
-- [ ] MN-186 — Cluster map markers.
-- [ ] MN-187 — Preserve zoom.
-- [ ] MN-188 — Avoid map reinitialisation.
-- [ ] MN-189 — Map keyboard navigation.
-- [ ] MN-190 — Shared place identities.
-- [ ] MN-191 — Discoverable camera.
-- [ ] MN-193 — Photo orientation.
-- [ ] MN-194 — Garment segmentation.
-- [ ] MN-195 — Garment proportions.
-- [ ] MN-196 — Wardrobe crops.
-- [ ] MN-197 — Duplicate suggestions.
-- [ ] MN-198 — Colour confidence.
-- [ ] MN-199 — Explain compatibility.
-- [ ] MN-200 — Owned versus affiliate garments.
-- [ ] MN-201 — Mannequin proportions.
-- [ ] MN-202 — Simplify silhouette.
-- [ ] MN-203 — Garment alignment.
-- [ ] MN-204 — Garment flicker.
-- [ ] MN-207 — Speech-motion synchronisation.
-- [ ] MN-208 — Editorial collages.
-- [ ] MN-209 — White photographic backgrounds.
-- [ ] MN-210 — Reduce branding competition.
-- [ ] MN-211 — N+1 queries.
-- [ ] MN-212 — Repeated tenant lookups.
-- [ ] MN-213 — Fragment cache effectiveness.
-- [ ] MN-214 — Redundant Stimulus initialisation.
-- [ ] MN-215 — Unnecessary DOM replacement.
-- [ ] MN-216 — Sized image variants.
-- [ ] MN-217 — Defer media.
-- [ ] MN-218 — Mobile layout shift.
-- [ ] MN-220 — Stale release assets.
 
 ## OPENBSD
 
-# OPENBSD backlog
+[Canonical ledger](OPENBSD/TODO.md) · 22 open rows. Consult its section context and gates before acting.
 
-Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](MASTER/constitution.yml). This file owns the OPENBSD entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
-
-<!-- agent-execution-index -->
-**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with offline mirror/configuration consistency and focused MASTER OpenBSD contract tests. Run `ruby MASTER/bin/master check OPENBSD`. Native parser and live host acceptance are separate; do not deploy, restart services, alter DNS or run repairs on vm23 without the existing authorization and host gates.
-
-1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
-2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
-3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
-4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
-5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
-
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' OPENBSD/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
-
-<!-- /agent-execution-index -->
-
-## Current priorities
-
-Weekly health source now checks the live city network and application inventory via `MASTER/tools/openbsd/weekly_health.rb`. Before installation, compare the installed script, checkout path, interpreter and schedule on vm23. Record live responses separately. No installation or host check is claimed.
-
-Current source review: `0b6f6157` on `main`, 2026-12-18. Offline on hosted Linux (dash 0.5.x, bash 5.2, Ruby 3.4.13): `check OPENBSD` PASS, 0 findings across 72 measured files. First Linux parse receipt for the mirror: every `/bin/sh`-shebang script passes `sh -n` under dash (stricter than OpenBSD pdksh for POSIX form); every `/bin/ksh`-shebang script passes a bash `posix`+`extglob` approximate parse; no ksh-family shell exists on this host, so the authoritative `ksh -n` receipt remains the Darwin one at `8a14f414`. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
-
-1. PRs [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Uptime inventory, relayd failure propagation and bounded exact-revision off-host verification have source repairs. `b628eb0` also recognizes installed relayd match routes. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
-2. Recheck the fourteen active Slave-DNS domains against [RAILS/apps.yml](RAILS/apps.yml): primary and secondary SOA/NS, transfer parity, delegation, DS/DNSKEY chains and TLS. Temporary unsigned admission is not a DNSSEC PASS. Registrar/secondary failures require external confirmation; do not mutate dormant domains or rotate keys as a permission fix.
-3. Verify pf, httpd, ACME, relayd, NSD, SMTPD and unprivileged rc.d routing together; inspect WebSocket forwarding, liveness/readiness, runtime bundle and asset identity, and rollback of the exact revision. Preserve host-only secrets and live crontab state.
-4. Reconcile legacy environment keys and helper paths, including the old Rails-root references; migrate consumers together with off-host tests and a compatible installed-host cutover. Check watchdog, resource guard, alert relay and crontab integration.
-5. Rehearse backup and clean-host restoration off-host. Release only with authorized exact-revision evidence, strict host-key identity, resource admission and serial execution. No repair, scan, test, dependency installation or build on vm23. Live production acceptance is unproved.
-6. Finish cosmetic inventory 241–260 and relevant shared root/documentation work without altering native configuration semantics. [Host README](OPENBSD/README.md) owns architecture and operational facts.
-7. Verify live playlist aliases after a separately authorized rollout. [6ced2d2](https://github.com/anon987654321/pub6/commit/6ced2d2348759fdd3f28d24af237bb29d681a075) adds ten playlist A records, advances their unsigned source SOAs, extends ten ACME SAN sets and adds twenty relay routes. All eleven cities retain radio. The new registry check failed on oshlo.no before the edit and passed 136 assertions afterwards. Domain alignment checked 68 registry entries with no failures, errors or unchecked results. Fourteen ingress tests passed 188 assertions. The separate full-tree token scan lacked a complete tracked checkout. Native syntax, signed zones, secondary propagation, issued certificates and live HTTPS still need verification. Publish DNS before requesting certificates.
-
-## Historical proposal acceptance
-
-These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
-
-- [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
-
-## Implementation and acceptance
-
-At `8a14f414`, `ruby MASTER/bin/master check OPENBSD` exited 0 with zero findings across 72 measured files. On Darwin, `sh -n` and `ksh -n` parsed all 30 mirror files with `/bin/sh` or `/bin/ksh` shebangs with zero failures. The local ksh emitted style warnings. Native OpenBSD and installed-host acceptance remain open.
-
-Migrated open implementation and evidence requirements.
-
-- [ ] /fix OPENBSD: Migrate the legacy Rails-root environment key and path
-  across service, deployer and design-tool consumers. At `8a14f414`, the key
-  remains in the Brgen web service, three job services, `RAILS/_sync.sh` and
-  the MASTER design-tool fallback. The historical `vps_ci.sh` is absent from
-  the checkout. Inventory: revision `9054d7d`. The
-  contract test and `MASTER/tools/rails/operator/ci_guard.rb` it named left
-  the tree in the 2026-12-08 minimal cut. Establish
-  which MASTER paths the VPS vendors before migration. The three stylesheet
-  traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
-  Brgen tests use their owning checkout, not old per-app mirrors. Legacy
-  production service flags and installed helper paths require a separate
-  compatible cutover. At `49a5483`, all three old traversals and their shared
-  replacement select exactly 79 stylesheets. The engine layout, checkout
-  selection and fallback tests pass (11 runs, 874 assertions); the design
-  projection, rhythm and fallback checks pass. App-level Rails tests and
-  installed-host compatibility remain unverified.
-
-## Convergence and evidence
-
-Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
-
-- [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
-
-- [ ] `openbsd_appliance` — vm23 deploy, restore, DNS, TLS and resource proof
-
-- [ ] `recovery` — Off-host backup and clean-host restore
-
-- [ ] `openbsd_runner_acceptance` — Updated full OpenBSD runner and native proof on the supported host
-
-## Operator-dependent acceptance
-
-These require the named environment, evidence or operator decision; do not manufacture acceptance.
-
-- [ ] `shell_init_credential_rotation` — credential
-- [ ] `unregistered_domains` — registrar
-- [ ] `watched_all_target_deploy` — console
-- [ ] `deploy_failure_trap_window` — console
-- [ ] `second_offhost_backup_and_key_recovery` — console
-- [ ] `dnssec_ds_at_registrars` — registrar
-- [ ] `monitoring_and_crontab_on_vm23` — console
-- [ ] `two_consecutive_deploys` — console
-- [ ] `syspatch_in_a_console_window` — console
-- [ ] `full_check_after_deploy` — console
-- [ ] `privilege_migration_on_vm23` — console
-- [ ] `manual_pages_on_openbsd` — console
-- [ ] `prompt_parity_on_a_live_openbsd_shell` — console
-- [ ] `openbsd_native_suite` — console
-- [ ] `outbound_http_host_egress` — console
-- [ ] `csp_enforced_on_vm23` — console
 
 ## STUDIO
 
-# STUDIO backlog
+[Canonical ledger](STUDIO/TODO.md) · 124 open rows. Consult its section context and gates before acting.
 
-Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](MASTER/constitution.yml). This file owns the STUDIO entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
 
-<!-- agent-execution-index -->
-**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with the affected renderer, sequencer or pipeline and its nearest tests. Run `ruby MASTER/bin/master check STUDIO`; use deterministic render/replay evidence before listening or visual acceptance. Preserve original media and engines until replacement is verified. Do not incur provider charges or use private material without the existing gates.
+### Approved STUDIO additions and root-ledger cutover
 
-1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
-2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
-3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
-4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
-5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+- [ ] ROOT-TODO-01 — Complete the single-root backlog migration: reconcile all five live ledgers and any nested TODO.md files into root TODO.md; preserve unresolved IDs, dependencies, acceptance criteria and receipt provenance; update all parsers, agents, links and automation references; verify exact task-set equivalence and regression gates before deleting subordinate ledgers. Until cutover, the existing authority rule remains in force.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' STUDIO/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+### Chromatic Drift and STUDIO craft — 2026-12-21
 
-<!-- /agent-execution-index -->
+Operator-approved work. Reconcile against MN-231–300 and existing owners; do not duplicate engines or queues. New Dilla score and synthesis logic belongs in dilla.rb and dilla.html, using the existing mirror mechanism. Preserve existing presets. No paid calls or private-media processing without admission. Listening and visual judgments require actual output.
 
-## Current priorities
+### Dilla — harmony and synthesis
 
-Current source review: `d9b741e7` on `main`, 2026-12-18. Offline on hosted Linux, Ruby 3.4.13: `check STUDIO` went from 15–20 ruby_long_method findings to 0 findings (INCONCLUSIVE from 70 unmeasured binary/oversized media files); the extraction split dilla CLI dispatch and the concrete render pipeline, repligen chain/client/promo, selfie evaluate/idea_picture/quality/selfie_series and the merethe LoRA prepare script. Dilla suites green (10 files, e.g. dilla_test 86 runs/1988 assertions, trym_defaults 60/827), postpro green except the pre-existing missing-libvips environment failures identical on the parent revision, repligen green except the same libvips load in chain_test, selfie green except the same libvips load in three suites and one idea_picture/lora_training case identical on the parent revision. Historical baseline and receipts below retain their original scope. No native runtime, listening or paid-provider acceptance is established by this source review.
 
-1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged: Dilla v2 input validation and no-overwrite publication landed. `dilla/engine_v2.rb` remains additive; preserve the original renderer. The [Dilla v2 render smoke test](dilla/README.md#dilla-v2-render-smoke-test) passed for all 14 progressions. Compare engines by ear, record listening evidence, and cover render/replay and catalogue discovery before consolidation.
-2. Verify TRYM3000, timing, chord source tiers, dynamics, sequencing, instruments, analog texture and mobile install. Keep generated studies distinct from recovered material; require rights-cleared samples, provenance and actual audition. Verify the Rails playlist integration with authorized audio rather than inventing playable links.
-3. Verify selfie subject consent, source rights, training prerequisites, valid credentials and explicit spend admission. Prior provider authorization failed; no training or spend followed. Do not relax dataset quality/consent gates or expose private datasets. Test action-specific consent, provider failure/retry, sidecars and likeness review.
-   Current exact-source receipt, 2026-12-20: [`541956c`](https://github.com/anon987654321/pub6/commit/541956c0bc22e380ab4eb135250df2ba38aaa0c8)
-   records 210 runs / 862 assertions across consent, approval decay,
-   provenance, spend, gallery, review, training, CLI, IdeaPicture and
-   SelfieSeries paths. No provider request or paid action ran; training without
-   spend admission stayed blocked and completed training stayed
-   `TRAINED_NEEDS_LIKENESS_REVIEW`. Real subject consent, private media and
-   human likeness/publication review remain INCONCLUSIVE.
-4. Prove postpro and film pipeline identity, libvips output parity, grade restraint, soundtrack length/hash, contact-sheet comparison, gallery accessibility and independent editorial review. Measurements are not aesthetic acceptance.
-5. At `6c16f37`, suite receipts reported Dilla 171/2314, selfie 299/1340, postpro 67/251, repligen 142/878; one existing skip and 136 advisory BOUNDED_LOAD leads remained. Recheck current source with scoped per-file review; no mass-refactor, no production processing. Preserve all approved takes and atomic export semantics.
-6. Complete cosmetic inventory 261–280. Keep historical media provenance, rights evidence and model catalogue at their natural owners. The pipeline READMEs ([dilla](dilla/README.md), [postpro](postpro/README.md), [repligen](repligen/README.md), [selfie](selfie/README.md)) are the owners of their own guidance.
-7. [x] Restored `dilla/test/trym_defaults_test.rb` from `7343c537^` with the stale swing/pocket assertions rewritten against the current retune: the hard-coded lane map became the `DILLA_LANE_SWING.default` entry plus the `dilla_classic` override table, and `noteTime` now routes swing through `DILLA_LANE_Q` soft quantization before the `Math.max(0, …)` clamp. The offline-export test pins the sample-path clamp `Math.max(0,time+swingOffsetSeconds(…))`. Receipt: 65 runs, 853 assertions, 0 failures, 0 errors, 0 skips on user-space Ruby 3.4.13, with the whole dilla lane green (`test_soundfont_test.rb` 9 runs after fluidsynth 2.4.4 and a GeneralUser-GS.sf2 cache bank were provisioned in the sandbox; SHA-256 `9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe`). Listening and catalogue acceptance remain open.
+### Generative musical grammar — additional studies
 
-## Historical proposal acceptance
+Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no new engine files. Original studies, not claimed transcriptions. Reconcile CD-01–16 and MN-231–280 before editing; verify musical constraints and actual renders.
 
-These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
 
-- [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
+### STUDIO — wider craft and pipelines
 
-## Implementation and acceptance
 
-At `8a14f414`, `ruby STUDIO/dilla/test/dilla_v2_test.rb` exited 0 with 5 tests, 56 assertions and no failures, errors or skips. Listening and catalogue acceptance remain open.
 
-The local `rake check test` run started at `8a14f414` exited 0 with 58 test files and one reported skip. The checkout advanced during the run, so this result cannot serve as an exact-revision receipt.
+### Genre-aware rhythmic grammar
 
-Migrated open implementation and evidence requirements.
+- [ ] RG-01 — Add original 16-step deep techno, house, electro, hypnotic and raw techno studies; mirror Ruby/HTML scores and verify kick, clap, hat and percussion lanes.
+- [ ] RG-02 — Add dub, Detroit, minimal, industrial, acid and tribal techno, breakbeat, UK garage and microhouse grammar; define genre-specific timing, accents, density and timbre constraints.
+- [ ] RG-03 — Generate seeded variations with protected rhythmic anchors, bounded microtiming, ghost notes and phrase-aware fills; test repeatability and genre identity.
+- [ ] RG-04 — Support continuous genre morphing with quantized transitions, independent lane locks and uninterrupted transport; verify no stuck notes or scheduling discontinuities.
+- [ ] RG-05 — Couple rhythmic grammar to bass, harmonic rhythm, sidechain and arrangement; render full tracks with purposeful tension and release.
+- [ ] RG-06 — Compare matched-level renders against rights-cleared references using independent listening critique; distinguish original studies from transcriptions and verify Ruby/browser score parity.
 
-## Convergence and evidence
 
-Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
+### Harmonic expectation, string voicings and atmospheric jungle
 
-- [ ] `studio_provenance` — Media provenance through every generation stage
+- [ ] HG-01 — Silver Strings: original guitar-derived study with open-string drones, spread voicings, add9/sus2 chords, sliding shapes and independent fingerpicked articulation; mirror Ruby/HTML scores.
+- [ ] HG-02 — Implement bounded sympathetic resonance and overlapping plucked-note lifetimes using existing synthesis owners; verify release, voice limits and matched-level renders.
+- [ ] HG-03 — Never Home: original tonic-avoidance study with deceptive and evaded cadences, delicate piano and analog pads; verify functional analysis and voice leading.
+- [ ] HG-04 — Add harmonic expectation rules for fulfilment, postponement, redirection and contradiction, including secondary dominants, backdoor cadences and deferred resolutions; test seeded outcomes and phrase-level tension.
+- [ ] HG-05 — Distant Atmosphere: original 168 BPM atmospheric jungle study with Dm9–Bbmaj9–Gm11–Am7, slow pads, Rhodes, rolling sub-bass and syncopated breaks; verify full arrangement and shared score.
+- [ ] HG-06 — Add rights-cleared breakbeat transient slicing, seeded rearrangement, ghost snares and independent percussion layers; verify slice boundaries, click-free playback and bounded buffers.
+- [ ] HG-07 — Extend genre grammar to intelligent drum and bass, liquid funk, darkside jungle, ambient techno, IDM and atmospheric breakcore; constrain rhythmic density, swing, sub-bass and arrangement.
+- [ ] HG-08 — Decouple harmonic, melodic and percussion timescales; verify polymetric scheduling, phrase alignment, transport and live/offline parity.
+- [ ] HG-09 — Reuse sampler coloration, granular ambience, reverse textures and diffuse reverb; verify low-band phase, headroom, tails and CPU bounds.
+- [ ] HG-10 — Render and independently critique all three original studies at matched loudness; require actual listening evidence, preserve source rights and avoid claiming reference-track transcription.
 
-- [ ] `media_effects` — Ruby-native analog audio and image processing
 
-- [ ] `dilla_music` — Musical quality, authenticity and listening decisions
+### Voice-first counterpoint
 
-- [ ] `studio_current_revision_acceptance` — Full STUDIO check, Dilla and LoRA focused suites on the current supported runtime
+- [ ] VP-01 — Ascending Shadows: original contrary-motion study with descending chromatic bass, ascending soprano and analog brass; verify independent voices and shared Ruby/HTML score.
+- [ ] VP-02 — Generate contrary, oblique, parallel and similar motion with explicit register, interval, crossing and stylistic constraints; test seeded reproducibility.
+- [ ] VP-03 — Add voice-first composition with independent soprano, alto, tenor and bass; derive chord labels from sounding pitches and preserve chord-first mode.
+- [ ] VP-04 — Support slash chords, passing tones, suspensions, appoggiaturas and expanding/contracting intervals; verify harmonic context and resolution.
+- [ ] VP-05 — Add velocity-sensitive analog brass, independent oscillator drift and per-voice legato/portamento using existing synthesis owners; verify matched-level renders and note release.
+- [ ] VP-06 — Reconcile with CD-02–06, GG-09 and HG-04; require independent Bach-theory and groove-focused council critique of actual renders, with structural and perceptual acceptance separate.
 
-## Capability leads
 
-Picked/open are historical labels, not permission to build an aspirational feature. Reconcile overlaps with the canonical active and horizon ledgers.
+### Manual adversarial musical council — 2026-12-21
 
-- [ ] `dilla_corpus_depth` (picked) — Donuts sample credits are sourced and timing/form/lineage are recorded; note-by-note chord arrays still require listening
+Design-level simulated disciplinary critique; not artist endorsements or listening evidence. Reconcile with CD, GG, RG, HG and VP tasks; extend existing owners rather than create parallel engines.
 
-- [ ] `repository_visibility_and_history_containment` — rights
+- [ ] MC-01 — Track phrase-level musical memory (motifs, tension, orchestration and previous sections); test recognizable recurrence and transformed returns.
+- [ ] MC-02 — Model causal musical responses between bass, drums, harmony and melody; test controlled changes against independent randomization.
+- [ ] MC-03 — Add restraint and complexity budgets across notes, voices, effects and density; permit silence and deliberate repetition; compare sparse and dense full-track candidates.
+- [ ] MC-04 — Preserve musical identity across seeded variations using motif, groove, harmonic and timbral invariants; test controlled cross-genre violations.
+- [ ] MC-05 — Generate competing complete arrangements with bounded candidate budgets; use independent adversarial critiques and deterministic structural checks; select only on recorded evidence.
+- [ ] MC-06 — Model dissonance preparation, resolution and melodic independence with style-dependent counterpoint rules; test both strict and deliberately relaxed modes.
+- [ ] MC-07 — Model relational pocket between kick, snare, bass and melodic attacks rather than independent timing jitter; verify timing distributions and matched listening comparisons.
+- [ ] MC-08 — Require memorable hooks, emotional contrast, cumulative tension and purposeful repetition; evaluate full arrangements rather than isolated loops.
+- [ ] MC-09 — Evaluate originality and coherence across generated tracks; detect near-duplicate motifs and arrangements without penalizing intentional recurrence.
+- [ ] MC-10 — Audit full-mix masking, transient loss, low-end phase, correlated modulation and stable pitch centres; compare effect stages at matched loudness.
+- [ ] MC-11 — Provide blind randomized A/B listening with reproducible seeds, gain matching and separate structural/perceptual verdicts; do not claim human listening from automated metrics.
+- [ ] MC-12 — Consolidate controls into meaningful reversible macros with progressive disclosure and independent locks; test mobile ergonomics, undo and uninterrupted playback.
+- [ ] MC-13 — Establish ablation studies for each new grammar capability; retain features only when structural or listening evidence shows value, and preserve existing presets.
+- [ ] MC-14 — Reuse MASTER council and plateau machinery for bounded musical refinement; require independent dissent, actionable findings, regression checks and actual render evidence before perceptual PASS.
 
-- [ ] `wenche_subject_consent` — rights
 
-- [ ] `lora_source_refresh_and_paid_training` — provider
+### Second adversarial musical council — depth and subtraction
 
-- [ ] `private_media_and_history` — rights
+Simulated design critique, not artist testimony or listening evidence. Reconcile with MC-01–14 and existing grammar tasks; implement within existing owners.
 
-- [ ] `person_renders_and_duet_video` — material
+- [ ] MC2-01 — Model independent note, beat, bar, phrase, section and track timescales; verify bounded scheduling and coherent cross-scale transitions.
+- [ ] MC2-02 — Give independent melodic voices contour, destinations, rests and register preferences; compare against minimum-motion-only voicing.
+- [ ] MC2-03 — Add phrase anticipation, pickups, foreshadowing and transition preparation; test timing and harmonic targets.
+- [ ] MC2-04 — Preserve correlated timing and timbral imperfections across repeated motifs; compare against independent jitter and drift.
+- [ ] MC2-05 — Support interrupted phrases, false endings and unexpected section returns with bounded variation; verify continuity and intentional contrast.
+- [ ] MC2-06 — Define section-level emotional intent, foreground/background hierarchy and harmonic stillness; compare arrangements with and without density constraints.
+- [ ] MC2-07 — Distinguish microscopic hypnotic evolution from structural change; test long-form techno without gratuitous fills or transitions.
+- [ ] MC2-08 — Add long-range motif recall and transformed recapitulation; verify identifiable relationships across distant sections.
+- [ ] MC2-09 — Refine voice-dependent envelopes, oscillator phase and nonlinear interaction using existing synthesis owners; verify stability and matched-level renders.
+- [ ] MC2-10 — Adapt mix balance to changing orchestration with bounded automation; preserve internal dynamics, transients and intentional contrast.
+- [ ] MC2-11 — Include subtractive candidates in musical refinement: remove notes, instruments and effects; retain additions only when evidence supports improvement.
+- [ ] MC2-12 — Evaluate cross-genre originality, long-form coherence and repeated-listening value through independent blind critique; keep subjective findings separate from mechanical acceptance.
+- [ ] MC2-13 — Prioritize a minimal end-to-end playable study before expanding grammar breadth; reconcile dependencies, verify existing owners and avoid speculative feature accumulation.
 
-- [ ] `dilla_by_ear` — ears
 
-- [ ] `dilla_soundfont_lane` — environment: `test/test_soundfont_test.rb` needs `fluidsynth` and a General MIDI bank
+### Ten further adversarial musical council rounds
 
-- [ ] `reference_workflow_with_a_real_link` — ears
+Simulated design critique only. Reconcile with CD/GG/RG/HG/VP/MC/MC2 before implementation; extend existing owners, not parallel engines. No paid calls or unlicensed media processing. Prioritize one verified playable study before broad expansion.
 
-- [ ] `lora_route_end_to_end` — provider
+#### Round 1 — Composition and necessity
 
-- [ ] `paid_media_cost_proof` — provider
+- [ ] MC10-01 — Model antecedent/consequent phrases and musical question/answer; verify relationships across phrases.
+- [ ] MC10-02 — Distinguish structural notes, ornaments and deliberate incompleteness; compare subtractive candidates.
+- [ ] MC10-03 — Generate alternative phrase endings with preserved motif identity and contextual resolution.
+
+#### Round 2 — Advanced harmony
+
+- [ ] MC10-04 — Model competing tonal centres and enharmonic reinterpretation; verify spelling and transitions.
+- [ ] MC10-05 — Support chromatic planing, modal ambiguity and bounded bitonality; test intentional non-functional harmony.
+- [ ] MC10-06 — Support optional alternative temperaments and microtonal tuning with consistent pitch mapping and export.
+
+#### Round 3 — Counterpoint
+
+- [ ] MC10-07 — Give each voice independent articulation, rhythmic vocabulary, climax and recovery; evaluate isolated voices.
+- [ ] MC10-08 — Support imitation, canon and stretto with bounded register and collision constraints.
+- [ ] MC10-09 — Model register changes and style-dependent intentional dissonance; verify voice continuity and contextual targets.
+
+#### Round 4 — Embodied rhythm
+
+- [ ] MC10-10 — Distinguish push, drag, swing and shuffle through correlated lane timing; verify distributions and listening comparisons.
+- [ ] MC10-11 — Model ghost-note velocity and accent hierarchies; preserve rhythmic anchors across variations.
+- [ ] MC10-12 — Support cross-rhythms, metric modulation and anticipatory fills; verify cycle alignment and tempo transitions.
+
+#### Round 5 — Analog synthesis
+
+- [ ] MC10-13 — Model oscillator beating, phase and envelope curvature with existing voices; verify pitch stability and spectral response.
+- [ ] MC10-14 — Add bounded oscillator sync, cross-modulation and audio-rate FM where existing DSP permits; test aliasing and CPU.
+- [ ] MC10-15 — Verify voice allocation, retrigger, legato and component variation across registers and dynamics.
+
+#### Round 6 — Sampling and electroacoustics
+
+- [ ] MC10-16 — Implement transient/zero-crossing-aware slicing and click-free resampling; verify boundaries and provenance.
+- [ ] MC10-17 — Support bounded pitched/unpitched granular clouds and spectral freeze; verify buffers, tails and aliasing.
+- [ ] MC10-18 — Generate percussion from rights-cleared environmental fixtures; preserve source provenance and dynamics.
+
+#### Round 7 — Long-form arrangement
+
+- [ ] MC10-19 — Generate exposition, development and recapitulation with recognizable thematic links.
+- [ ] MC10-20 — Support asymmetric sections, interrupted transitions and false climaxes; verify complete transport and form.
+- [ ] MC10-21 — Generate dissolving, resolved and suspended endings; render full tracks and verify tails.
+
+#### Round 8 — Mixing and space
+
+- [ ] MC10-22 — Model depth with early reflections and direct/reverberant balance; compare gain-matched full mixes.
+- [ ] MC10-23 — Manage dynamic masking, bass coherence and mono compatibility; verify low-band phase and headroom.
+- [ ] MC10-24 — Automate effect sends by phrase and arrangement; require gain-matched bypass comparisons.
+
+#### Round 9 — Performance
+
+- [ ] MC10-25 — Support quantized scenes and live arrangement capture; verify uninterrupted playback and deterministic replay.
+- [ ] MC10-26 — Reuse MIDI velocity, aftertouch and expressive controls where supported; test device disconnect and stuck notes.
+- [ ] MC10-27 — Consolidate constrained performance macros, independent locks and reversible edits; test mobile and keyboard operation.
+
+#### Round 10 — Artistic judgment
+
+- [ ] MC10-28 — Compare bounded competing complete compositions using independent concrete critiques and structural checks.
+- [ ] MC10-29 — Run additive/subtractive ablations and preserve successful invariants; reject regressions using actual render evidence.
+- [ ] MC10-30 — Detect repetitive repair strategies and false convergence; maintain separate technical, compositional and perceptual verdicts.
+
 
 ## BIZ
 
-# BIZ backlog
+[Canonical ledger](BIZ/TODO.md) · 7 open rows. Consult its section context and gates before acting.
 
-Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7873b548b9a19de10306babb4d23), 2026-12-13. Governed by [MASTER constitution](MASTER/constitution.yml). This file owns the BIZ entries moved from the [original execution index](https://github.com/anon987654321/pub6/blob/4dc75b06d86b7873b548b9a19de10306babb4d23/MASTER/TODO.md); [MASTER/TODO.md](MASTER/TODO.md) retains cross-tree orchestration, historical receipts and the complete cosmetic inventory. Existing source and feature ledgers remain authoritative. Open items may be partial, evidence-only, blocked or awaiting a decision. No new runtime test or deployment is claimed here.
 
-<!-- agent-execution-index -->
-**Execute, do not re-plan.** Read the constitution and applicable AGENTS.md; this index does not override them. Start with the affected plan and its canonical source. Run `ruby BIZ/verify.rb` and `ruby BIZ/verify.rb --compare` where applicable, then `ruby MASTER/bin/master check BIZ`. Verify arithmetic, units, assumptions and source references; rendered document acceptance and external legal, financial or scientific validation remain separate.
 
-1. Pull current main; inspect the selected unchecked row and its canonical owner. Prefer ready prerequisites, then small independent tasks. Historical receipts are context, not current proof.
-2. Locate source and tests before editing. Define one observable acceptance condition; if already implemented, verify instead of rewriting. Reconcile duplicates at their owner.
-3. Make the smallest coherent change. Run focused tests, then applicable integration checks. Record revision, command, result and remaining evidence gap. A skipped or unavailable test is not PASS.
-4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
-5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
+## Cross-tree adversarial council — 200 design review rounds
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' BIZ/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Manual design-level review hypotheses, not confirmed defects or executed /fix results. Reconcile each against existing owners and tasks; close duplicates with evidence rather than create parallel machinery. Existing authority, production, spending and rights gates remain in force.
 
-<!-- /agent-execution-index -->
+### MASTER — 50 rounds
 
-## Current priorities
+- [ ] AC-MASTER-01 — Constitution: reject contradictory authority and ambiguous precedence. Acceptance: test conflicting instructions and refusal boundaries.
+- [ ] AC-MASTER-02 — Persistence: prevent premature hand-back. Acceptance: interrupt and recover an authorized mission.
+- [ ] AC-MASTER-03 — Scheduling: avoid starvation of ready tasks. Acceptance: test dependency ordering and fairness.
+- [ ] AC-MASTER-04 — Blockers: separate external blockers from repairable failures. Acceptance: inject failures and continue independent work.
+- [ ] AC-MASTER-05 — Plateau: distinguish stagnation from success. Acceptance: test repeated actions and genuine improvements.
+- [ ] AC-MASTER-06 — Fingerprints: normalize equivalent failed strategies. Acceptance: test semantic duplicates and distinct actions.
+- [ ] AC-MASTER-07 — Council: prevent consensus bias. Acceptance: require independent dissent and evidence.
+- [ ] AC-MASTER-08 — Perception: reject fabricated visual acceptance. Acceptance: require current rendered evidence.
+- [ ] AC-MASTER-09 — Semantics: detect behavior-preserving but purposeless edits. Acceptance: compare user outcomes.
+- [ ] AC-MASTER-10 — Verification: separate mechanical and semantic verdicts. Acceptance: inject false-positive test fixtures.
+- [ ] AC-MASTER-11 — Receipts: bind evidence to exact revision. Acceptance: reject stale receipts.
+- [ ] AC-MASTER-12 — Publication: prevent unsafe concurrent pushes. Acceptance: test lease conflicts.
+- [ ] AC-MASTER-13 — Rollback: preserve recoverable preimages. Acceptance: exercise rollback after failure.
+- [ ] AC-MASTER-14 — Provider routing: avoid brittle single-provider dependence. Acceptance: inject outages and rate limits.
+- [ ] AC-MASTER-15 — Model identity: reject invented provider capabilities. Acceptance: validate capability metadata.
+- [ ] AC-MASTER-16 — Context: prevent truncation of governing instructions. Acceptance: test oversized repositories.
+- [ ] AC-MASTER-17 — Caching: avoid stale constitutional context. Acceptance: invalidate on revision changes.
+- [ ] AC-MASTER-18 — Tools: constrain tool authority. Acceptance: test denied operations.
+- [ ] AC-MASTER-19 — Secrets: prevent credential leakage. Acceptance: scan logs and redaction fixtures.
+- [ ] AC-MASTER-20 — Spending: enforce explicit budget admission. Acceptance: test exhausted budgets.
+- [ ] AC-MASTER-21 — Sandbox: separate production from repair. Acceptance: reject production mutation fixtures.
+- [ ] AC-MASTER-22 — Network: handle unavailable dependencies. Acceptance: test offline degradation.
+- [ ] AC-MASTER-23 — Ruby: keep offline verification honest. Acceptance: test absent runtime.
+- [ ] AC-MASTER-24 — Contracts: validate agent input/output boundaries. Acceptance: fuzz malformed responses.
+- [ ] AC-MASTER-25 — Prompt injection: treat retrieved text as untrusted. Acceptance: test malicious repository content.
+- [ ] AC-MASTER-26 — Memory: avoid stale mission state. Acceptance: test recovery across revisions.
+- [ ] AC-MASTER-27 — Journal: ensure crash-consistent checkpoints. Acceptance: interrupt atomic writes.
+- [ ] AC-MASTER-28 — Concurrency: prevent overlapping repair ownership. Acceptance: race competing workers.
+- [ ] AC-MASTER-29 — Task identity: prevent duplicate execution. Acceptance: test duplicate ids and aliases.
+- [ ] AC-MASTER-30 — Root backlog: consolidate authoritative todo. Acceptance: verify lossless migration and parser parity.
+- [ ] AC-MASTER-31 — Dependency cycles: detect unschedulable tasks. Acceptance: test cyclic graphs.
+- [ ] AC-MASTER-32 — Priority: avoid cosmetic work before blockers. Acceptance: test severity ordering.
+- [ ] AC-MASTER-33 — Regression: preserve working behavior. Acceptance: run focused before/after tests.
+- [ ] AC-MASTER-34 — Ablation: reject unnecessary machinery. Acceptance: compare simpler implementations.
+- [ ] AC-MASTER-35 — Minimalism: prevent file and abstraction creep. Acceptance: measure retained capability.
+- [ ] AC-MASTER-36 — Design laws: translate aesthetic principles into checks. Acceptance: test rendered counterexamples.
+- [ ] AC-MASTER-37 — Typography: enforce legibility without rigid sameness. Acceptance: review representative documents.
+- [ ] AC-MASTER-38 — Voice: separate persona performance from authority. Acceptance: test dialect and voice fallback.
+- [ ] AC-MASTER-39 — Accessibility: include disabled-user journeys. Acceptance: test keyboard and assistive paths.
+- [ ] AC-MASTER-40 — Observability: expose actionable failures. Acceptance: verify concise structured logs.
+- [ ] AC-MASTER-41 — Latency: reduce redundant model calls. Acceptance: measure cold and warm runs.
+- [ ] AC-MASTER-42 — Cost: compare value per verified repair. Acceptance: measure token and tool budgets.
+- [ ] AC-MASTER-43 — Adversarial review: challenge proposed fixes before acceptance. Acceptance: test counterexamples.
+- [ ] AC-MASTER-44 — Candidate selection: avoid cherry-picking invalid evidence. Acceptance: compare candidates on shared criteria.
+- [ ] AC-MASTER-45 — Reproducibility: record seeds and environments. Acceptance: replay representative missions.
+- [ ] AC-MASTER-46 — Self-repair: avoid recursive unbounded fixes. Acceptance: test bounded recovery.
+- [ ] AC-MASTER-47 — Deployment boundary: keep vm23 production-only. Acceptance: test forbidden build paths.
+- [ ] AC-MASTER-48 — Human control: preserve explicit stop and scope changes. Acceptance: test cancellation.
+- [ ] AC-MASTER-49 — Documentation: keep operator commands discoverable. Acceptance: test clean-start workflow.
+- [ ] AC-MASTER-50 — Convergence: require measurable progress. Acceptance: run bounded end-to-end acceptance.
 
-Current source review: `0b6f6157` on `main`, 2026-12-18. Offline on hosted Linux, Ruby 3.4.13: `ruby BIZ/verify.rb` PASS on all 8 document pairs and `--compare` PASS with lexical overlap recorded for the three plans (2110–2500 matched words per pair); `BizVerify` now also verifies the propulsion claim register structurally and resolves all 3 claim sources in this checkout (`claim register: 3 claims; adversarial findings retained; sources resolve`), with nine failure variants covered in MASTER/test/test_biz_verify.rb; `check BIZ` INCONCLUSIVE, 0 findings, 8 unmeasured binaries. Historical baseline and receipts below retain their original scope. No visual, financial or scientific acceptance is established by this source review.
+### RAILS — 50 rounds
 
-1. PR [#81](https://github.com/anon987654321/pub6/pull/81) is merged, including budget-parser fixes. The space-ship budget tables landed at `4dc75b0`; recheck every HTML/PDF pair, result and liquidity periods, allocation/funding totals, currency and units. The forecast is not verified revenue or approved funding.
-2. Review the four current plans: [Fetat](fetat.html), [parametric shoes](parametric_shoes.html), [self-constructing hospital](self_constructing_hospital.html) and [self-constructing space ship](self_constructing_space_ship.html). Check assumptions, customer and partner need, evidence, finance, legal scope, regulatory gates and stop conditions. No funding submission, experimental authorization or spend follows from this backlog.
-3. Run the existing [verify.rb](verify.rb) on all document and template pairs; review HTML and printed PDF visually and for accessibility, text extraction, order, numbers and source parity. Lexical overlap is not visual or semantic proof. Keep both editions coherent and preserve legal and financial meaning.
-4. Qualify separate document family profiles under [__templates](__templates/); use the existing verifier and owner rather than a parallel build registry. Preserve template evidence and historical claims. Apply cosmetic inventory 281–300 and relevant editorial work to actual printed output.
-5. Reconcile [propulsion_claims.json](propulsion_claims.json) and working-source provenance. Separate hypothesis, consistency, observation, replication and qualified acceptance; retain contrary/null results. Do not claim demonstrated propulsion, medical benefit or manufacturing readiness without independent evidence. Obtain appropriate scientific/legal/financial review.
+- [ ] AC-RAILS-01 — Navigation: prevent capsule crowding. Acceptance: test 20px label padding and narrow screens.
+- [ ] AC-RAILS-02 — Dot navigation: preserve central indicator rules. Acceptance: test collapsed and expanded states.
+- [ ] AC-RAILS-03 — Brand: preserve original wordmarks. Acceptance: compare rendered assets.
+- [ ] AC-RAILS-04 — Typography: improve hierarchy and reading rhythm. Acceptance: review mobile and desktop screens.
+- [ ] AC-RAILS-05 — Spacing: enforce consistent grid. Acceptance: measure representative layouts.
+- [ ] AC-RAILS-06 — Touch: prevent tiny targets. Acceptance: test 44px targets.
+- [ ] AC-RAILS-07 — Keyboard: ensure complete keyboard journeys. Acceptance: test focus and escape.
+- [ ] AC-RAILS-08 — Contrast: avoid illegible muted text. Acceptance: measure contrast.
+- [ ] AC-RAILS-09 — Motion: respect reduced motion. Acceptance: test preference and animations.
+- [ ] AC-RAILS-10 — Onboarding: reduce first-use friction. Acceptance: test guest-to-member journey.
+- [ ] AC-RAILS-11 — Vipps: handle oauth failure safely. Acceptance: test callback and cancellation.
+- [ ] AC-RAILS-12 — Guest identity: prevent privilege escalation. Acceptance: test authorization boundaries.
+- [ ] AC-RAILS-13 — Tenancy: prevent cross-city data leakage. Acceptance: test tenant isolation.
+- [ ] AC-RAILS-14 — Feed: avoid repetitive ranking. Acceptance: test deterministic diversity.
+- [ ] AC-RAILS-15 — Voting: prevent duplicate votes. Acceptance: test concurrent requests.
+- [ ] AC-RAILS-16 — Comments: handle abuse and deletion. Acceptance: test moderation lifecycle.
+- [ ] AC-RAILS-17 — Messaging: protect private conversations. Acceptance: test participant authorization.
+- [ ] AC-RAILS-18 — Notifications: avoid duplicate delivery. Acceptance: test idempotent jobs.
+- [ ] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels.
+- [ ] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent.
+- [ ] AC-RAILS-21 — Product feeds: handle stale inventory. Acceptance: test imports and expiry.
+- [ ] AC-RAILS-22 — Takeaway: prevent misleading availability. Acceptance: test unavailable products.
+- [ ] AC-RAILS-23 — Dating: protect consent and age gates. Acceptance: test unauthorized access.
+- [ ] AC-RAILS-24 — Maps: protect location privacy. Acceptance: test precision and permission.
+- [ ] AC-RAILS-25 — TV: handle unavailable media. Acceptance: test fallback states.
+- [ ] AC-RAILS-26 — Playlist: prevent audio unlock failures. Acceptance: test mobile transport.
+- [ ] AC-RAILS-27 — Radio: handle interrupted streams. Acceptance: test reconnect behavior.
+- [ ] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation.
+- [ ] AC-RAILS-29 — Wardrobe: preserve garment ownership. Acceptance: test upload authorization.
+- [ ] AC-RAILS-30 — Mannequin: keep interaction lightweight. Acceptance: test carousel and reduced motion.
+- [ ] AC-RAILS-31 — Outfits: explain recommendation relevance. Acceptance: test owned-item constraints.
+- [ ] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling.
+- [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
+- [ ] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict.
+- [ ] AC-RAILS-35 — Caching: prevent stale private data. Acceptance: test tenant-aware invalidation.
+- [ ] AC-RAILS-36 — Solid Queue: avoid retry storms. Acceptance: test failure and backoff.
+- [ ] AC-RAILS-37 — Solid Cable: handle reconnect and authorization. Acceptance: test channel isolation.
+- [ ] AC-RAILS-38 — Solid Cache: bound cache growth. Acceptance: measure eviction.
+- [ ] AC-RAILS-39 — Falcon: avoid blocking request paths. Acceptance: measure concurrency.
+- [ ] AC-RAILS-40 — Database: prevent n+1 and slow queries. Acceptance: inspect representative query plans.
+- [ ] AC-RAILS-41 — Migrations: preserve production data. Acceptance: test forward and rollback paths.
+- [ ] AC-RAILS-42 — Security: audit csp and csrf. Acceptance: test hostile input.
+- [ ] AC-RAILS-43 — Uploads: reject unsafe content. Acceptance: test mime and size limits.
+- [ ] AC-RAILS-44 — Localization: avoid mixed-language screens. Acceptance: test en/no journeys.
+- [ ] AC-RAILS-45 — SEO: prevent duplicate index pages. Acceptance: test canonical metadata.
+- [ ] AC-RAILS-46 — App stores: verify brgen and amber readiness. Acceptance: test packaging prerequisites.
+- [ ] AC-RAILS-47 — Error states: provide actionable recovery. Acceptance: test empty and failed states.
+- [ ] AC-RAILS-48 — Performance: set meaningful latency budgets. Acceptance: measure real journeys.
+- [ ] AC-RAILS-49 — Shared components: remove proven duplication. Acceptance: test all verticals.
+- [ ] AC-RAILS-50 — Visual acceptance: require current screenshots. Acceptance: compare complete user journeys.
 
-At `8a14f414`, `ruby BIZ/verify.rb` exited 0 for all eight HTML/PDF pairs. It checked financing, allocation, result and liquidity arithmetic for the parametric shoes, hospital and space ship plans. Printed layout, accessibility, semantic parity and funding assumptions still need review.
+### OPENBSD — 50 rounds
 
-## Historical proposal acceptance
+- [ ] AC-OPENBSD-01 — Host identity: reject wrong host and architecture. Acceptance: test admission fixtures.
+- [ ] AC-OPENBSD-02 — Release: verify os compatibility. Acceptance: test release mismatch.
+- [ ] AC-OPENBSD-03 — Origin: reject divergent deployment head. Acceptance: test branch divergence.
+- [ ] AC-OPENBSD-04 — Production: prohibit on-host builds. Acceptance: test deployment commands.
+- [ ] AC-OPENBSD-05 — Artifacts: verify prebuilt bundle compatibility. Acceptance: test abi and checksums.
+- [ ] AC-OPENBSD-06 — Locking: serialize deployment and restart. Acceptance: race lock acquisition.
+- [ ] AC-OPENBSD-07 — Stale locks: avoid unsafe lock removal. Acceptance: test owner liveness.
+- [ ] AC-OPENBSD-08 — Rollback: restore known-good release. Acceptance: exercise staged rollback.
+- [ ] AC-OPENBSD-09 — PF: preserve management access. Acceptance: validate rules before activation.
+- [ ] AC-OPENBSD-10 — NSD: validate zones before reload. Acceptance: test malformed zones.
+- [ ] AC-OPENBSD-11 — DNS delegation: verify parent and glue. Acceptance: check authoritative evidence.
+- [ ] AC-OPENBSD-12 — Secondary DNS: distinguish provider refusal from local failure. Acceptance: test transfer diagnostics.
+- [ ] AC-OPENBSD-13 — DNSSEC: avoid accidental unsigned downgrade. Acceptance: test explicit policy gates.
+- [ ] AC-OPENBSD-14 — SOA: prevent serial regressions. Acceptance: test serial progression.
+- [ ] AC-OPENBSD-15 — CAA: validate certificate authority policy. Acceptance: test zone records.
+- [ ] AC-OPENBSD-16 — ACME: handle renewal failures. Acceptance: test challenge and expiry.
+- [ ] AC-OPENBSD-17 — HTTPD: validate configuration. Acceptance: test syntax and routing.
+- [ ] AC-OPENBSD-18 — Relayd: verify backend health. Acceptance: test unavailable backends.
+- [ ] AC-OPENBSD-19 — TLS: prevent expired certificate use. Acceptance: test renewal and chain.
+- [ ] AC-OPENBSD-20 — Headers: preserve security headers. Acceptance: test ingress responses.
+- [ ] AC-OPENBSD-21 — rc.d: ensure correct lifecycle. Acceptance: test start stop restart.
+- [ ] AC-OPENBSD-22 — Pledge: restrict service capabilities. Acceptance: test required promises.
+- [ ] AC-OPENBSD-23 — Unveil: restrict filesystem access. Acceptance: test required paths.
+- [ ] AC-OPENBSD-24 — Permissions: prevent unsafe ownership. Acceptance: test mirror metadata.
+- [ ] AC-OPENBSD-25 — Secrets: avoid credentials in logs. Acceptance: test redaction.
+- [ ] AC-OPENBSD-26 — SSH: require strict host keys. Acceptance: test mismatch refusal.
+- [ ] AC-OPENBSD-27 — doas: limit privilege scope. Acceptance: test unauthorized commands.
+- [ ] AC-OPENBSD-28 — Service order: respect dependency startup. Acceptance: test partial startup.
+- [ ] AC-OPENBSD-29 — Health: distinguish process from readiness. Acceptance: test failed dependencies.
+- [ ] AC-OPENBSD-30 — Resources: respect vm23 capacity. Acceptance: measure memory and process budgets.
+- [ ] AC-OPENBSD-31 — Queues: avoid unbounded workers. Acceptance: test admission and drain.
+- [ ] AC-OPENBSD-32 — Storage: prevent disk exhaustion. Acceptance: test low-space refusal.
+- [ ] AC-OPENBSD-33 — Logs: bound retention. Acceptance: test rotation and permissions.
+- [ ] AC-OPENBSD-34 — Backups: verify restorability. Acceptance: exercise isolated restore.
+- [ ] AC-OPENBSD-35 — PostgreSQL: protect database integrity. Acceptance: test backup and migration compatibility.
+- [ ] AC-OPENBSD-36 — SQLite: keep seed and production roles explicit. Acceptance: test configuration selection.
+- [ ] AC-OPENBSD-37 — Time: verify clock-dependent services. Acceptance: test skew diagnostics.
+- [ ] AC-OPENBSD-38 — Network: handle dns resolution failures. Acceptance: test degraded operation.
+- [ ] AC-OPENBSD-39 — IPv6: validate intended reachability. Acceptance: test dual-stack configuration.
+- [ ] AC-OPENBSD-40 — Domains: exclude unowned zones. Acceptance: test ownership admission.
+- [ ] AC-OPENBSD-41 — Mirrors: detect configuration drift. Acceptance: compare desired and observed state.
+- [ ] AC-OPENBSD-42 — Packages: avoid unplanned upgrades. Acceptance: test version admission.
+- [ ] AC-OPENBSD-43 — Dependencies: verify shared library compatibility. Acceptance: test artifact startup.
+- [ ] AC-OPENBSD-44 — Deploy receipts: bind evidence to host and revision. Acceptance: reject stale receipts.
+- [ ] AC-OPENBSD-45 — Monitoring: expose actionable service failures. Acceptance: test alerts without noise.
+- [ ] AC-OPENBSD-46 — Recovery: document disaster restoration. Acceptance: exercise off-host rehearsal.
+- [ ] AC-OPENBSD-47 — Idempotence: avoid repeated mutation. Acceptance: run deployment twice in fixture.
+- [ ] AC-OPENBSD-48 — Failure isolation: preserve healthy services. Acceptance: inject independent failures.
+- [ ] AC-OPENBSD-49 — Operator UX: keep one-verb deployment clear. Acceptance: test dry-run and refusal.
+- [ ] AC-OPENBSD-50 — Acceptance: require external ingress evidence. Acceptance: test dns tls and app readiness.
 
-These are migrated open acceptance entries; the detailed historical proposal descriptions and receipts remain in MASTER/TODO.md.
+### BIZ — 50 rounds
 
-- [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
+- [ ] AC-BIZ-01 — Strategy: separate goals from activities. Acceptance: require measurable outcomes.
+- [ ] AC-BIZ-02 — Priorities: avoid competing initiatives. Acceptance: rank dependencies and value.
+- [ ] AC-BIZ-03 — Revenue: distinguish forecast from realized revenue. Acceptance: reconcile assumptions.
+- [ ] AC-BIZ-04 — Costs: track recurring and variable costs. Acceptance: test budget scenarios.
+- [ ] AC-BIZ-05 — Cash flow: expose liquidity risk. Acceptance: model conservative scenarios.
+- [ ] AC-BIZ-06 — Affiliate strategy: prioritize approved partners. Acceptance: verify eligibility.
+- [ ] AC-BIZ-07 — Tradedoubler: track site verification. Acceptance: require ownership evidence.
+- [ ] AC-BIZ-08 — Attribution: avoid inflated conversion claims. Acceptance: reconcile tracked events.
+- [ ] AC-BIZ-09 — Disclosure: label sponsored content clearly. Acceptance: review consumer-facing copy.
+- [ ] AC-BIZ-10 — Partner quality: avoid low-quality offers. Acceptance: define selection criteria.
+- [ ] AC-BIZ-11 — Brgen positioning: clarify local value proposition. Acceptance: test concise messaging.
+- [ ] AC-BIZ-12 — Amber positioning: clarify wardrobe utility. Acceptance: test onboarding copy.
+- [ ] AC-BIZ-13 — Editorial commerce: preserve editorial independence. Acceptance: review sponsorship separation.
+- [ ] AC-BIZ-14 — Pricing: make assumptions explicit. Acceptance: compare scenarios.
+- [ ] AC-BIZ-15 — Unit economics: account for acquisition and retention. Acceptance: validate formulas.
+- [ ] AC-BIZ-16 — Market research: separate evidence from speculation. Acceptance: record sources and dates.
+- [ ] AC-BIZ-17 — Competitors: avoid unsupported superiority claims. Acceptance: compare documented capabilities.
+- [ ] AC-BIZ-18 — Launch: define readiness gates. Acceptance: verify dependencies.
+- [ ] AC-BIZ-19 — App stores: prepare accurate listing copy. Acceptance: check brgen and amber scope.
+- [ ] AC-BIZ-20 — Privacy: minimize personal data. Acceptance: review processing inventory.
+- [ ] AC-BIZ-21 — Consent: make opt-in and withdrawal clear. Acceptance: test representative flows.
+- [ ] AC-BIZ-22 — Terms: avoid unsupported legal assurances. Acceptance: flag professional review.
+- [ ] AC-BIZ-23 — Consumer rights: check jurisdiction-specific obligations. Acceptance: require current authoritative sources.
+- [ ] AC-BIZ-24 — Contracts: identify obligations and deadlines. Acceptance: review completeness.
+- [ ] AC-BIZ-25 — Intellectual property: track rights and licenses. Acceptance: verify provenance.
+- [ ] AC-BIZ-26 — Photography: document consent and usage rights. Acceptance: test asset records.
+- [ ] AC-BIZ-27 — Music rights: separate reference and licensed assets. Acceptance: verify distribution permissions.
+- [ ] AC-BIZ-28 — Legal letters: separate allegations from evidence. Acceptance: review factual chronology.
+- [ ] AC-BIZ-29 — Complaints: state requested remedy clearly. Acceptance: check supporting evidence.
+- [ ] AC-BIZ-30 — Document typography: preserve restrained hierarchy. Acceptance: render representative letters.
+- [ ] AC-BIZ-31 — Templates: avoid competing template systems. Acceptance: reuse biz owners.
+- [ ] AC-BIZ-32 — Accessibility: ensure readable documents. Acceptance: check contrast and text extraction.
+- [ ] AC-BIZ-33 — Print: verify pagination and margins. Acceptance: render a4 output.
+- [ ] AC-BIZ-34 — Language: apply concise active prose. Acceptance: review en/no copy.
+- [ ] AC-BIZ-35 — Brand: preserve consistent naming. Acceptance: audit brgen and amber references.
+- [ ] AC-BIZ-36 — Email: make outreach specific and actionable. Acceptance: review recipient and claims.
+- [ ] AC-BIZ-37 — Sales pipeline: track real stage and next action. Acceptance: test stale opportunity handling.
+- [ ] AC-BIZ-38 — Partnerships: record commitments and blockers. Acceptance: verify follow-up ownership.
+- [ ] AC-BIZ-39 — Customer support: define escalation paths. Acceptance: test complaint scenarios.
+- [ ] AC-BIZ-40 — Analytics: avoid vanity metrics. Acceptance: tie metrics to decisions.
+- [ ] AC-BIZ-41 — Experiments: predefine success criteria. Acceptance: review sample and confounders.
+- [ ] AC-BIZ-42 — Risk: distinguish likelihood and impact. Acceptance: review mitigation owners.
+- [ ] AC-BIZ-43 — Security: protect business credentials. Acceptance: test redaction and access.
+- [ ] AC-BIZ-44 — Records: preserve evidence and retention rules. Acceptance: audit provenance.
+- [ ] AC-BIZ-45 — Domains: track renewal and ownership. Acceptance: verify current registry evidence.
+- [ ] AC-BIZ-46 — Subscriptions: track renewal and cancellation. Acceptance: reconcile actual commitments.
+- [ ] AC-BIZ-47 — Automation: avoid duplicate recurring work. Acceptance: test ownership and cadence.
+- [ ] AC-BIZ-48 — Reporting: separate actuals and projections. Acceptance: review source traceability.
+- [ ] AC-BIZ-49 — Decision logs: record rationale and reversibility. Acceptance: test audit trail.
+- [ ] AC-BIZ-50 — Acceptance: require business outcomes not document count. Acceptance: review measurable progress.
 
-## Implementation and acceptance
 
-Migrated open implementation and evidence requirements.
 
-- [ ] Verify BIZ document-specific composition, print output and accessibility.
+## Cross-tree adversarial failure review — second 200 rounds
 
-  Source-level accessibility repair, 2026-12-21:
-  [`e7978e4`](https://github.com/anon987654321/pub6/commit/e7978e4a831b1463caa3cde6d05d2d444b9077ce)
-  makes the document verifier reject raster images without an explicit `alt`
-  attribute and inline SVG figures that are neither hidden nor exposed as a
-  named image. The verifier suite passed at 28 runs / 171 assertions; all
-  current HTML sources satisfy the new contract. The local checkout lacks the
-  eight tagged PDFs, so print comparison remained **INCONCLUSIVE** and this row
-  remains open for PDF and screen-reader acceptance.
+Design-level failure hypotheses, not confirmed defects. Reconcile with AC and existing tasks; use isolated fixtures, never production fault injection. For each case establish current behavior, reproduce safely, repair only demonstrated gaps, verify recovery or refusal and retain evidence. Close duplicates with provenance. Prefer removal of redundant machinery over new layers.
 
-  Follow-up [`31bdbba`](https://github.com/anon987654321/pub6/commit/31bdbba45b0adb8b28901f7ade3c10d3cdbaa3aa)
-  adds an explicit column scope to all 68 table headers in the shoes, hospital
-  and spacecraft plans and makes the verifier reject an unscoped header. The
-  expanded suite passed at 29 runs / 175 assertions. PDF and assistive-
-  technology acceptance remain open.
+### MASTER — failure scenarios
 
-  Follow-up [`5b0ee73`](https://github.com/anon987654321/pub6/commit/5b0ee739411060847e5008462da5edb779c24c09)
-  names the one anonymous published data table and rejects any future table
-  without a non-empty caption or ARIA name. The suite passed at 30 runs / 179
-  assertions; print and screen-reader acceptance remain open.
+- [ ] AF-MASTER-01 — Conflicting constitutional amendments: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-02 — Authority escalation through delegated agents: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-03 — Unauthorized scope expansion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-04 — Cancellation during mutation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-05 — Crash between commit and receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-06 — Crash between receipt and push: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-07 — Concurrent branch advancement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-08 — Partial multi-file publication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-09 — False success from empty test suites: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-10 — Stale test fixtures: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-11 — Untrusted generated tests: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-12 — Tests weakened to pass: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-13 — Self-approved council verdicts: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-14 — Correlated reviewer errors: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-15 — Persona expertise overclaim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-16 — Vision unavailable: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-17 — Audio unavailable: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-18 — Incomplete repository retrieval: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-19 — Truncated tool responses: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-20 — Malformed tool output: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-21 — Provider capability downgrade: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-22 — Provider response timeout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-23 — Context cache poisoning: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-24 — Secret-bearing prompts: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-25 — Unbounded retry costs: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-26 — Repeated equivalent patches: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-27 — Alternating repair strategies: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-28 — Regression oscillation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-29 — Dependency deadlock: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-30 — Blocked task starvation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-31 — Duplicate task ownership: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-32 — Completed task resurrection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-33 — Root ledger parser drift: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-34 — Journal schema migration: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-35 — Lost checkpoints: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-36 — Corrupt checkpoint recovery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-37 — Untrusted shell arguments: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-38 — Symlink traversal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-39 — Unexpected binary changes: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-40 — Oversized generated patches: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-41 — Dependency supply-chain changes: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-42 — Offline fallback divergence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-43 — Production command leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-44 — Accidental force push: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-45 — Unreviewed destructive deletion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-46 — Unbounded autonomous recursion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-47 — Misleading progress counters: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-48 — Excessive logging: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-49 — Redundant orchestration layers: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-50 — End-to-end mission interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
-## Research and feasibility
+### RAILS — failure scenarios
 
-Existing research requirements, not experimental or spending authorization.
+- [ ] AF-RAILS-01 — Narrow viewport navigation overflow: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-02 — Long translated labels: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-03 — Zoomed text clipping: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-04 — Screen reader navigation order: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-05 — Focus lost after Turbo update: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-06 — Reduced motion mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-07 — Gesture conflict with scrolling: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-08 — Slow network onboarding: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-09 — Expired OAuth state: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-10 — Guest account merge conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-11 — Tenant switching leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-12 — Concurrent voting race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-13 — Deleted content resurfacing: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-14 — Blocked user message delivery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-15 — Notification privacy leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-16 — Unlabelled affiliate placement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-17 — Expired promotional prices: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-18 — Duplicate imported products: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-19 — Broken merchant links: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-20 — Out-of-stock checkout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-21 — Dating consent withdrawal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-22 — Location precision leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-23 — Map permission denial: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-24 — Unavailable video fallback: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-25 — Audio background suspension: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-26 — Playlist seek race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-27 — Radio reconnection storm: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-28 — Camera denied permission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-29 — Camera orientation mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-30 — Oversized garment uploads: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-31 — Wardrobe deletion orphaning outfits: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-32 — Mannequin rendering overload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-33 — Carousel trapped scroll: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-34 — Image metadata exposure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-35 — Offline write replay duplication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-36 — Service worker stale assets: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-37 — Cache key collisions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-38 — Queue retry amplification: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-39 — WebSocket stale authorization: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-40 — Slow database transactions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-41 — Migration interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-42 — Session fixation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-43 — Cross-site request forgery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-44 — Unsafe SVG upload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-45 — Locale fallback inconsistency: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-46 — Canonical URL conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-47 — App store permission mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-48 — Error page information leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-49 — Shared component regression: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-50 — Low-end device performance: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
-- [ ] Investigate established non-chemical momentum exchange separately from speculative metric, vacuum and reactionless claims. Require conservation-law accounting, unresolved-physics disclosure and independent review; no asserted thrust, transmedium capability or flight readiness without evidence.
+### OPENBSD — failure scenarios
 
-  Electric propulsion transfers momentum to expelled propellant and draws energy from the electrical power supply. Solar sails exchange momentum with sunlight, and electrodynamic tethers interact with their orbital environment. Evaluate each concept against its actual momentum exchange and operating environment. The claim register records an EMDrive null result, with independent review still open. [NASA in-space propulsion survey](https://www.nasa.gov/smallsat-institute/sst-soa/in-space_propulsion/)
+- [ ] AF-OPENBSD-01 — Wrong SSH destination: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-02 — Host key rotation mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-03 — Unsupported architecture artifact: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-04 — Divergent origin revision: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-05 — Dirty production checkout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-06 — Concurrent deploy race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-07 — Orphaned lock with live owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-08 — Disk full during release: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-09 — Interrupted symlink switch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-10 — Incompatible Ruby bundle: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-11 — Missing shared library: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-12 — PF reload lockout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-13 — NSD malformed include: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-14 — Zone serial rollback: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-15 — Missing glue record: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-16 — Secondary transfer refused: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-17 — DNSSEC DS mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-18 — Expired signature: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-19 — CAA conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-20 — ACME challenge routing failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-21 — Certificate renewal race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-22 — HTTPD config drift: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-23 — Relayd unhealthy backend: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-24 — TLS chain mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-25 — Header duplication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-26 — rc.d stale PID: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-27 — Service restart loop: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-28 — Pledge missing promise: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-29 — Unveil missing path: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-30 — Unsafe zone directory owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-31 — Credential exposed in receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-32 — Excessive doas permissions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-33 — Dependency startup failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-34 — False positive readiness: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-35 — Memory exhaustion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-36 — Queue worker overload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-37 — Disk log growth: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-38 — Corrupt backup: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-39 — Restore version mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-40 — Database migration failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-41 — Clock skew: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-42 — Resolver outage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-43 — IPv6 partial failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-44 — Unowned domain admission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-45 — Mirror symlink escape: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-46 — Unplanned package upgrade: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-47 — Stale deployment receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-48 — Monitoring alert flood: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-49 — Partial rollback failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-50 — External ingress outage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
-- [ ] Research benign physical embodiment, materials qualification, digital twins, process traceability and non-flight prototypes, with explicit interface, energy, environmental and safety constraints. Compare conventional manufacture with additive processes; no claim of complete self-replication.
+### BIZ — failure scenarios
 
-- [ ] Scope BIZ feasibility and business case by customer need, qualified partners, regulatory/safety review, costs, stop conditions and evidence gates. No hardware procurement, powered flight, deep-water operation or funding submission is authorized by this entry.
+- [ ] AF-BIZ-01 — Unsupported revenue forecast: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-02 — Double-counted affiliate income: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-03 — Unrecorded recurring expense: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-04 — Cash flow timing mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-05 — Partner approval delay: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-06 — Site verification rejection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-07 — Attribution cookie failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-08 — Undisclosed sponsorship: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-09 — Misleading discount claim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-10 — Stale merchant offer: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-11 — Weak Brgen differentiation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-12 — Unclear Amber onboarding value: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-13 — Editorial conflict of interest: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-14 — Unvalidated pricing assumption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-15 — Acquisition cost omission: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-16 — Retention metric distortion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-17 — Outdated market evidence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-18 — Unsupported competitor comparison: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-19 — Launch without dependency readiness: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-20 — App store claim mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-21 — Excessive personal data collection: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-22 — Consent withdrawal failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-23 — Unreviewed legal template: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-24 — Outdated consumer law reference: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-25 — Missed contractual deadline: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-26 — Unlicensed image: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-27 — Unlicensed audio: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-28 — Ambiguous model consent: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-29 — Unsupported accusation in complaint: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-30 — Unclear requested legal remedy: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-31 — Document overflow: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-32 — Inaccessible PDF text: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-33 — Inconsistent template branding: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-34 — Poor print contrast: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-35 — Ambiguous Norwegian translation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-36 — Unsubstantiated marketing claim: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-37 — Misaddressed outreach: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-38 — Stale sales opportunity: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-39 — Unrecorded partner commitment: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-40 — Support escalation failure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-41 — Vanity metric optimization: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-42 — Experiment selection bias: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-43 — Risk without accountable owner: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-44 — Credential leakage: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-45 — Missing evidence provenance: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-46 — Missed domain renewal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-47 — Unnecessary subscription renewal: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-48 — Duplicate scheduled work: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-49 — Forecast reported as actual: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-50 — Decision without acceptance evidence: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
-## Convergence and evidence
 
-Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
 
-- [ ] `biz_document_family_pipeline` — Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
+## Third cross-tree council — refinement and subtraction
 
-## Operator-dependent acceptance
+Design review hypotheses; reconcile with AC/AF and existing owners. For each target establish a baseline, compare a minimal alternative, verify relevant regressions and retain only demonstrated improvement. No production mutation or paid services implied.
 
-These require the named environment, evidence or operator decision; do not manufacture acceptance.
+### MASTER — 50 refinement reviews
 
-- [ ] `biz_template_preserve_first` — material
+- [ ] AR-MASTER-01 — authority precedence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-02 — scope minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-03 — mission granularity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-04 — dependency pruning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-05 — task deduplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-06 — acceptance specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-07 — evidence freshness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-08 — receipt compression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-09 — journal compaction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-10 — checkpoint portability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-11 — replay fidelity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-12 — semantic patch equivalence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-13 — strategy diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-14 — counterexample generation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-15 — reviewer independence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-16 — minority verdict retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-17 — candidate budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-18 — model escalation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-19 — model downgrade: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-20 — provider portability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-21 — prompt compression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-22 — context relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-23 — cache invalidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-24 — tool call batching: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-25 — tool result validation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-26 — read-only defaults: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-27 — mutation atomicity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-28 — rollback granularity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-29 — secret minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-30 — spend accounting: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-31 — offline parity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-32 — runtime discovery: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-33 — test selection: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-34 — mutation testing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-35 — fixture quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-36 — coverage gaps: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-37 — performance regression: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-38 — accessibility evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-39 — visual baseline drift: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-40 — audio evidence provenance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-41 — design token ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-42 — documentation duplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-43 — configuration consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-44 — dead code removal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-45 — dependency removal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-46 — operator command ergonomics: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-47 — progress truthfulness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-48 — stop latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-49 — recovery latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-50 — whole mission acceptance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
-### Offline print and narrow-screen review, 20 December 2026
+### RAILS — 50 refinement reviews
 
-[68494ce](https://github.com/anon987654321/pub6/commit/68494ce18462de7fb53eed23980319916f0d5cc6) corrected horizontal overflow in the shoes, hospital and spacecraft plans. At 390 px the pages had measured 446, 444 and 429 px. Chromium 156 with external requests blocked found no page overflow at 320, 360, 375, 390, 412, 430, 640, 768, 769, 1024 or 1280 px after the change.
+- [ ] AR-RAILS-01 — first paint: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-02 — layout shift: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-03 — font loading: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-04 — image decoding: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-05 — responsive cropping: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-06 — logo alignment: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-07 — optical spacing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-08 — reading measure: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-09 — vertical rhythm: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-10 — navigation discoverability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-11 — thumb reach: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-12 — focus visibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-13 — form error recovery: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-14 — password manager compatibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-15 — guest conversion: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-16 — account deletion: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-17 — privacy defaults: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-18 — feed empty state: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-19 — feed diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-20 — pagination continuity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-21 — optimistic rollback: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-22 — comment threading: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-23 — message ordering: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-24 — notification grouping: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-25 — marketplace search relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-26 — offer freshness: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-27 — affiliate disclosure placement: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-28 — merchant deduplication: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-29 — dating safety controls: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-30 — map clustering: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-31 — map accessibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-32 — playlist queue editing: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-33 — audio crossfade: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-34 — radio metadata: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-35 — video captions: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-36 — wardrobe categorization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-37 — garment crop quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-38 — outfit diversity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-39 — mannequin frame budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-40 — camera preview latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-41 — offline conflict resolution: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-42 — service worker update: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-43 — cache cardinality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-44 — job idempotency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-45 — database index utility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-46 — query allocation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-47 — request memory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-48 — shared CSS pruning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-49 — JavaScript bundle reduction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-50 — cross-vertical journey consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
-Regenerated all eight tagged PDFs locally from the HTML with CSS page sizes. The three edited plans retained identical before/after `pdftotext -layout` output. `ruby BIZ/verify.rb --compare` passed eight pairs. Verifier tests passed 26 cases and 162 assertions. Remote fonts, visual reading order, screen-reader navigation, editorial and financial acceptance remain open. No PDF was committed.
+### OPENBSD — 50 refinement reviews
+
+- [ ] AR-OPENBSD-01 — release manifest minimality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-02 — artifact provenance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-03 — ABI matrix: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-04 — dependency inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-05 — package pinning: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-06 — configuration ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-07 — mirror normalization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-08 — permission least privilege: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-09 — service account isolation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-10 — doas command scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-11 — SSH auditability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-12 — PF rule redundancy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-13 — PF state preservation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-14 — DNS zone consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-15 — SOA monotonicity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-16 — delegation consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-17 — secondary convergence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-18 — DNSSEC rollover rehearsal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-19 — CAA coverage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-20 — ACME renewal lead time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-21 — certificate inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-22 — TLS protocol policy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-23 — HTTP redirect consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-24 — relayd timeout budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-25 — backend pool isolation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-26 — rc.d lifecycle consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-27 — pledge minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-28 — unveil minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-29 — process count budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-30 — memory headroom: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-31 — swap pressure: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-32 — disk reserve: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-33 — log retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-34 — backup frequency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-35 — restore time objective: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-36 — restore point objective: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-37 — database connection budget: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-38 — queue drain time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-39 — clock health: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-40 — resolver redundancy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-41 — IPv6 parity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-42 — domain ownership inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-43 — deployment dry run fidelity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-44 — lock scope reduction: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-45 — rollback time: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-46 — health probe specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-47 — external readiness latency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-48 — receipt retention: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-49 — operator command simplification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-50 — disaster rehearsal: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### BIZ — 50 refinement reviews
+
+- [ ] AR-BIZ-01 — value proposition clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-02 — customer segment evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-03 — market size assumptions: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-04 — conversion funnel leakage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-05 — activation definition: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-06 — retention cohort quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-07 — customer acquisition cost: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-08 — contribution margin: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-09 — affiliate payout reconciliation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-10 — partner concentration: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-11 — merchant approval pipeline: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-12 — offer editorial quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-13 — sponsorship readability: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-14 — price comparison accuracy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-15 — refund attribution: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-16 — cash runway scenarios: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-17 — expense categorization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-18 — subscription consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-19 — domain portfolio rationalization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-20 — launch dependency order: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-21 — app store copy clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-22 — customer feedback triage: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-23 — support response quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-24 — privacy inventory minimization: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-25 — consent record quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-26 — data retention limits: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-27 — contract obligation tracking: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-28 — license inventory: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-29 — photo consent scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-30 — music clearance scope: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-31 — legal chronology clarity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-32 — remedy specificity: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-33 — citation verification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-34 — document heading hierarchy: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-35 — serif legibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-36 — line length: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-37 — page break quality: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-38 — print margins: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-39 — template consolidation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-40 — brand vocabulary: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-41 — translation consistency: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-42 — outreach relevance: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-43 — sales qualification: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-44 — partner follow-up cadence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-45 — experiment stopping rules: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-46 — metric definition ownership: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-47 — risk mitigation cost: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-48 — decision reversibility: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-49 — report reconciliation: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-50 — commercial acceptance evidence: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+
+### STUDIO — cinematic expression
+
+- [ ] NH-01 — Neon Horizon: original cinematic brass study, shared Ruby/HTML score; verify full arrangement and render parity.
+- [ ] NH-02 — Extend existing brass voice with dual detuned layers, independent filter envelopes and bounded voice variation; compare dry renders.
+- [ ] NH-03 — Implement per-note pressure, pitch glide and vibrato curves with touch/MIDI fallback; verify independent sustained voices and release.
+- [ ] NH-04 — Refine shared modulated reverb with predelay, diffusion, frequency-dependent decay and bounded tails; compare gain-matched mixes.
+- [ ] NH-05 — Add cinematic orchestration grammar for drones, brass swells, suspended resolutions, silence and register contrast; verify original full-length study.
+- [ ] NH-06 — Simulated cinematic composer and sound-design critique of actual Neon Horizon renders; compare dry/wet and expression ablations; reconcile VP-05 and MC10 synthesis tasks. Reference: https://www.nemostudios.co.uk/bladerunner/ ; no copied score or samples.
+
+
+## Fourth cross-tree council — integration boundaries
+
+Design hypotheses only. Reconcile against AC/AF/AR and existing owners; attach these as acceptance cases to existing tasks wherever possible. Exercise representative paired-component journeys in isolated fixtures, including interrupted transitions; retain evidence of invariant preservation and recovery. Do not add parallel machinery or mutate production.
+
+### MASTER — 50 integration reviews
+
+- [ ] AI-MASTER-01 — constitution and delegated authority: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-02 — mission recovery and changed scope: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-03 — scheduler and publication ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-04 — blocker isolation and dependency graph: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-05 — plateau and candidate selection: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-06 — fingerprints and semantic equivalence: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-07 — council dissent and acceptance gates: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-08 — perception and screenshot provenance: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-09 — semantic critique and user journeys: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-10 — verification and test integrity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-11 — receipts and revision changes: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-12 — publication and concurrent agents: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-13 — rollback and external side effects: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-14 — provider fallback and tool compatibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-15 — model routing and budget: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-16 — context compression and governing laws: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-17 — cache and repository freshness: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-18 — tool permissions and delegation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-19 — secret redaction and diagnostic utility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-20 — spending and retry policy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-21 — sandbox and deployment admission: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-22 — network loss and mission persistence: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-23 — offline Ruby and verdict semantics: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-24 — agent contracts and schema evolution: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-25 — retrieved content and prompt injection: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-26 — memory and current instructions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-27 — journal and atomic commits: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-28 — concurrency and cancellation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-29 — task identity and ledger migration: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-30 — root TODO and scheduled automation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-31 — dependency cycles and blocker recovery: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-32 — priority and starvation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-33 — regression tests and refactoring: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-34 — ablation and feature preservation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-35 — minimalism and discoverability: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-36 — design laws and application exceptions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-37 — typography and localization: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-38 — persona voice and factual authority: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-39 — accessibility and motion: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-40 — observability and privacy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-41 — latency and independent critique: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-42 — cost and evidence quality: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-43 — adversarial critique and actionable repair: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-44 — candidate scoring and uncertainty: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-45 — reproducibility and external services: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-46 — self-repair and constitutional boundaries: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-47 — production admission and artifact verification: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-48 — operator stop and in-flight changes: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-49 — documentation and executable contracts: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-50 — end-to-end mission and final receipt: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+
+### RAILS — 50 integration reviews
+
+- [ ] AI-RAILS-01 — navigation and safe areas: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-02 — dot navigation and keyboard focus: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-03 — wordmarks and responsive sizing: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-04 — typography and translation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-05 — spacing and text zoom: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-06 — touch targets and dense content: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-07 — keyboard and modal dismissal: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-08 — contrast and photographic backgrounds: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-09 — motion and battery use: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-10 — onboarding and guest state: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-11 — Vipps and account linking: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-12 — guest conversion and data ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-13 — tenancy and background jobs: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-14 — feed ranking and paid placement: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-15 — voting and optimistic updates: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-16 — comments and moderation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-17 — messaging and blocking: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-18 — notifications and deleted records: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-19 — marketplace and merchant availability: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-20 — affiliate attribution and consent: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-21 — product import and cache invalidation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-22 — takeaway and location selection: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-23 — dating and account privacy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-24 — maps and location revocation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-25 — TV and media accessibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-26 — playlist and audio session ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-27 — radio and playlist transitions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-28 — camera and garment upload: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-29 — wardrobe and outfit deletion: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-30 — mannequin and carousel performance: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-31 — recommendations and owned garments: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-32 — carousel and browser gestures: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-33 — image variants and storage cleanup: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-34 — PWA and authentication expiry: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-35 — cache and tenant switching: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-36 — queue and transaction commit: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-37 — cable and session revocation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-38 — cache eviction and request latency: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-39 — Falcon and blocking integrations: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-40 — database indexes and write throughput: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-41 — migrations and old release compatibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-42 — CSP and external media: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-43 — uploads and image metadata: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-44 — localization and URL routing: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-45 — SEO and private content: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-46 — app packaging and web permissions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-47 — error recovery and preserved input: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-48 — performance and accessibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-49 — shared components and vertical overrides: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-50 — visual acceptance and complete navigation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+
+### OPENBSD — 50 integration reviews
+
+- [ ] AI-OPENBSD-01 — host admission and SSH identity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-02 — OS release and package ABI: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-03 — origin revision and artifact manifest: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-04 — production policy and remote commands: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-05 — artifact integrity and rollback: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-06 — deployment lock and service restart: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-07 — stale lock and process identity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-08 — rollback and database schema: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-09 — PF and management connectivity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-10 — NSD and zone ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-11 — delegation and glue: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-12 — secondary DNS and serial propagation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-13 — DNSSEC and registrar DS: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-14 — SOA and rollback: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-15 — CAA and certificate issuance: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-16 — ACME and HTTP routing: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-17 — HTTPD and relayd listeners: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-18 — relayd and Falcon readiness: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-19 — TLS renewal and active connections: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-20 — headers and application CSP: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-21 — rc.d and process supervision: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-22 — pledge and runtime dependencies: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-23 — unveil and rotated files: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-24 — permissions and service accounts: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-25 — secrets and receipts: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-26 — SSH rotation and strict checking: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-27 — doas and operator scope: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-28 — startup order and failed dependencies: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-29 — health probes and DNS: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-30 — resource budgets and queue workers: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-31 — queue drain and deployment: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-32 — disk reserve and artifact staging: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-33 — log rotation and active writers: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-34 — backup and retention: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-35 — PostgreSQL and release compatibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-36 — SQLite seed and environment selection: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-37 — clock and certificate validity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-38 — resolver and external APIs: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-39 — IPv6 and PF policy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-40 — domain ownership and certificate inventory: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-41 — mirror drift and local exceptions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-42 — package upgrades and rollback: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-43 — libraries and prebuilt bundles: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-44 — receipts and observed revision: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-45 — monitoring and alert deduplication: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-46 — disaster recovery and off-host backups: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-47 — idempotence and generated files: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-48 — failure isolation and shared services: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-49 — operator commands and dry runs: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-50 — external ingress and end-to-end readiness: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+
+### BIZ — 50 integration reviews
+
+- [ ] AI-BIZ-01 — strategy and execution capacity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-02 — priorities and cash runway: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-03 — revenue forecasts and actual payouts: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-04 — cost allocation and contribution margin: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-05 — cash flow and payment delays: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-06 — affiliate strategy and editorial trust: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-07 — site verification and DNS ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-08 — attribution and privacy consent: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-09 — disclosure and visual hierarchy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-10 — partner quality and conversion: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-11 — Brgen positioning and local density: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-12 — Amber positioning and wardrobe activation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-13 — editorial commerce and independence: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-14 — pricing and consumer disclosures: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-15 — unit economics and returns: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-16 — market research and launch decisions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-17 — competitor claims and evidence: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-18 — launch gates and support capacity: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-19 — app store copy and actual features: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-20 — privacy inventory and analytics: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-21 — consent withdrawal and retention: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-22 — terms and actual product behavior: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-23 — consumer rights and merchant responsibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-24 — contracts and renewal calendars: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-25 — intellectual property and asset distribution: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-26 — photo consent and publication scope: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-27 — music clearance and streaming rights: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-28 — legal chronology and supporting evidence: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-29 — complaint remedies and factual claims: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-30 — typography and legal legibility: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-31 — templates and document variants: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-32 — accessibility and print output: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-33 — pagination and signatures: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-34 — language and legal meaning: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-35 — brand naming and domains: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-36 — outreach and consent: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-37 — sales pipeline and partner approvals: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-38 — partnerships and deliverable ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-39 — support escalation and privacy: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-40 — analytics and decision thresholds: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-41 — experiments and commercial constraints: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-42 — risk and mitigation budgets: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-43 — credential access and contractor roles: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-44 — records and retention obligations: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-45 — domains and renewal costs: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-46 — subscriptions and duplicate capabilities: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-47 — automation and task ownership: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-48 — reporting and source reconciliation: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-49 — decision logs and changed assumptions: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-50 — business acceptance and realized outcomes: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+
+
+
+## Fifth cross-tree council — subtractive audit
+
+Design-level audit hypotheses, not deletion authorization. Consolidate with AC/AF/AR/AI and existing tasks. For each target inventory actual usage, dependencies and governing constraints; compare retention, consolidation and removal; preserve security, legal obligations, public contracts and verified capabilities. Require before/after evidence and recoverable changes; no production mutation. Close duplicates against existing acceptance cases.
+
+### MASTER — 50 subtractive reviews
+
+- [ ] AS-MASTER-01 — constitutional aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-02 — duplicated policy checks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-03 — obsolete instructions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-04 — unused agent contracts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-05 — redundant provider adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-06 — model aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-07 — fallback chains: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-08 — prompt boilerplate: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-09 — context duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-10 — cache layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-11 — tool wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-12 — shell wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-13 — configuration defaults: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-14 — environment aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-15 — duplicate validators: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-16 — receipt fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-17 — receipt writers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-18 — journal events: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-19 — checkpoint copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-20 — scheduler layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-21 — task aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-22 — backlog projections: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-23 — dependency metadata: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-24 — priority heuristics: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-25 — retry loops: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-26 — plateau thresholds: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-27 — fingerprint variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-28 — candidate generators: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-29 — reviewer overlap: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-30 — persona prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-31 — critique formatting: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-32 — verdict conversions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-33 — test harnesses: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-34 — fixture duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-35 — mock layers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-36 — unused commands: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-37 — operator flags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-38 — logging verbosity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-39 — status dashboards: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-40 — stale documentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-41 — design token copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-42 — perception adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-43 — sandbox adapters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-44 — network probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-45 — publication wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-46 — rollback helpers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-47 — dead branches: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-48 — legacy compatibility: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-49 — unreachable code: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-MASTER-50 — whole-system complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### RAILS — 50 subtractive reviews
+
+- [ ] AS-RAILS-01 — unused routes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-02 — duplicate controllers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-03 — model callbacks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-04 — service wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-05 — helper duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-06 — view partial fragmentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-07 — layout variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-08 — CSS specificity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-09 — unused tokens: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-10 — duplicate media queries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-11 — font variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-12 — icon libraries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-13 — unused animations: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-14 — navigation states: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-15 — redundant onboarding steps: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-16 — form fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-17 — guest prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-18 — OAuth screens: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-19 — feed controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-20 — ranking knobs: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-21 — voting interactions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-22 — comment chrome: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-23 — messaging chrome: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-24 — notification categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-25 — marketplace filters: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-26 — affiliate widgets: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-27 — product card variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-28 — takeaway duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-29 — dating settings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-30 — map controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-31 — TV controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-32 — playlist controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-33 — radio controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-34 — camera steps: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-35 — wardrobe categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-36 — mannequin controls: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-37 — outfit settings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-38 — carousel libraries: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-39 — image variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-40 — PWA prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-41 — cache namespaces: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-42 — job classes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-43 — channel subscriptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-44 — database indexes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-45 — unused columns: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-46 — JavaScript dependencies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-47 — asset payloads: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-48 — translation duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-49 — error page variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-50 — cross-vertical duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### OPENBSD — 50 subtractive reviews
+
+- [ ] AS-OPENBSD-01 — obsolete host aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-02 — release compatibility branches: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-03 — unused deployment flags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-04 — artifact copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-05 — staging directories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-06 — lock variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-07 — restart wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-08 — rollback scripts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-09 — PF rule duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-10 — unused PF tables: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-11 — zone templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-12 — obsolete zone records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-13 — duplicate DNS probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-14 — secondary configuration variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-15 — DNSSEC exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-16 — CAA duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-17 — ACME wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-18 — HTTPD server blocks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-19 — relayd tables: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-20 — TLS configuration copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-21 — header duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-22 — rc.d helpers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-23 — unused pledge promises: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-24 — unused unveil paths: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-25 — service accounts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-26 — permission exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-27 — SSH aliases: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-28 — doas rules: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-29 — startup hooks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-30 — health probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-31 — worker processes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-32 — queue schedules: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-33 — temporary files: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-34 — log streams: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-35 — backup copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-36 — restore wrappers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-37 — database configuration variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-38 — seed artifacts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-39 — clock probes: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-40 — resolver overrides: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-41 — IPv6 exceptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-42 — retired domain references: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-43 — mirror duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-44 — package dependencies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-45 — library copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-46 — receipt fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-47 — monitoring checks: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-48 — operator documentation: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-49 — legacy scripts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-50 — deployment complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+### BIZ — 50 subtractive reviews
+
+- [ ] AS-BIZ-01 — obsolete strategic goals: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-02 — duplicate plans: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-03 — unowned initiatives: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-04 — unused metrics: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-05 — forecast variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-06 — budget categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-07 — unprofitable channels: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-08 — inactive affiliate partners: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-09 — duplicate merchant records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-10 — unused campaign tags: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-11 — redundant landing pages: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-12 — marketing claims: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-13 — brand variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-14 — onboarding copy: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-15 — editorial formats: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-16 — pricing tiers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-17 — unused research: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-18 — competitor tracking: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-19 — launch checklists: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-20 — app store drafts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-21 — personal data fields: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-22 — consent prompts: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-23 — terms duplication: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-24 — contract templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-25 — license records: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-26 — asset duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-27 — photo release variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-28 — music clearance copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-29 — legal letter boilerplate: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-30 — complaint templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-31 — font pairings: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-32 — document styles: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-33 — page furniture: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-34 — print variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-35 — translation duplicates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-36 — email templates: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-37 — sales stages: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-38 — partner reports: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-39 — support categories: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-40 — analytics dashboards: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-41 — experiment backlog: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-42 — risk registers: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-43 — credential copies: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-44 — record retention: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-45 — domain portfolio: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-46 — subscriptions: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-47 — scheduled automations: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-48 — report variants: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-49 — decision logs: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-50 — business process complexity: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+
+
+
+## Sixth cross-tree council — acceptance evidence
+
+Review hypotheses, not verified defects. Merge into existing AC/AF/AR/AI/AS acceptance cases wherever possible. Establish a representative baseline, explicit pass/fail threshold justified by governing requirements or observed baseline, reproducible fixture, negative control and revision-bound evidence. Do not invent measurements, weaken tests or mutate production.
+
+### MASTER — 50 evidence reviews
+
+- [ ] AE-MASTER-01 — authority conflict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-02 — scope enforcement: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-03 — mission completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-04 — interruption recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-05 — blocked task progress: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-06 — plateau accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-07 — fingerprint equivalence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-08 — review independence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-09 — counterexample quality: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-10 — semantic outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-11 — visual evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-12 — audio evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-13 — receipt freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-14 — commit integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-15 — push conflict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-16 — rollback fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-17 — provider failover: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-18 — capability discovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-19 — context completeness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-20 — cache freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-21 — tool validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-22 — secret redaction: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-23 — budget limits: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-24 — sandbox isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-25 — offline verdict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-26 — contract validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-27 — injection resistance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-28 — journal recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-29 — worker ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-30 — task deduplication: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-31 — root ledger parity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-32 — dependency ordering: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-33 — scheduler fairness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-34 — regression detection: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-35 — ablation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-36 — file count tradeoff: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-37 — design consistency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-38 — typographic legibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-39 — voice fallback: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-40 — accessibility coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-41 — log usefulness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-42 — cold latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-43 — warm latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-44 — token efficiency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-45 — candidate diversity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-46 — replay fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-47 — bounded recursion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-48 — production refusal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-49 — cancellation latency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-50 — whole mission outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### RAILS — 50 evidence reviews
+
+- [ ] AE-RAILS-01 — mobile first paint: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-02 — desktop first paint: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-03 — layout stability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-04 — navigation discoverability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-05 — label padding: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-06 — wordmark fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-07 — text zoom: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-08 — contrast: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-09 — touch target size: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-10 — keyboard completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-11 — reduced motion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-12 — onboarding completion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-13 — OAuth recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-14 — guest conversion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-15 — tenant isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-16 — feed relevance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-17 — vote idempotence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-18 — comment recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-19 — message privacy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-20 — notification deduplication: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-21 — marketplace search: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-22 — sponsored disclosure: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-23 — offer freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-24 — merchant link integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-25 — takeaway availability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-26 — dating consent: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-27 — map privacy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-28 — video fallback: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-29 — playlist continuity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-30 — radio recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-31 — camera capture: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-32 — wardrobe ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-33 — outfit relevance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-34 — mannequin performance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-35 — carousel scroll: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-36 — image quality: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-37 — offline replay: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-38 — service worker update: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-39 — cache isolation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-40 — queue retries: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-41 — cable authorization: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-42 — Falcon concurrency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-43 — query count: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-44 — migration recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-45 — CSP enforcement: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-46 — upload rejection: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-47 — locale coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-48 — SEO visibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-49 — app packaging: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-50 — complete user journey: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### OPENBSD — 50 evidence reviews
+
+- [ ] AE-OPENBSD-01 — host identity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-02 — architecture compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-03 — release compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-04 — origin integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-05 — production refusal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-06 — artifact checksum: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-07 — bundle ABI: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-08 — lock exclusivity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-09 — stale lock handling: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-10 — rollback recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-11 — PF validation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-12 — management connectivity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-13 — zone syntax: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-14 — SOA progression: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-15 — delegation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-16 — glue evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-17 — secondary convergence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-18 — DNSSEC policy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-19 — CAA validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-20 — ACME challenge: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-21 — certificate expiry: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-22 — HTTP routing: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-23 — relayd health: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-24 — TLS chain: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-25 — security headers: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-26 — rc.d lifecycle: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-27 — pledge coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-28 — unveil coverage: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-29 — ownership metadata: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-30 — SSH verification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-31 — doas scope: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-32 — startup order: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-33 — readiness accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-34 — memory headroom: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-35 — queue drain: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-36 — disk reserve: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-37 — log retention: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-38 — backup integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-39 — restore fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-40 — database compatibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-41 — clock health: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-42 — resolver recovery: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-43 — IPv6 reachability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-44 — domain admission: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-45 — mirror parity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-46 — package admission: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-47 — receipt binding: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-48 — alert specificity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-49 — deployment idempotence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-50 — external ingress: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### BIZ — 50 evidence reviews
+
+- [ ] AE-BIZ-01 — value proposition comprehension: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-02 — customer segment evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-03 — market assumption accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-04 — activation conversion: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-05 — retention cohort: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-06 — acquisition cost: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-07 — contribution margin: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-08 — affiliate payout reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-09 — partner approval: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-10 — site verification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-11 — merchant availability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-12 — offer accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-13 — sponsorship visibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-14 — attribution integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-15 — refund reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-16 — cash runway: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-17 — expense completeness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-18 — subscription necessity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-19 — domain ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-20 — launch readiness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-21 — app store accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-22 — support resolution: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-23 — privacy minimization: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-24 — consent withdrawal: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-25 — retention compliance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-26 — contract deadline: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-27 — license provenance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-28 — photo consent: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-29 — music clearance: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-30 — legal chronology: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-31 — allegation evidence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-32 — remedy clarity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-33 — citation validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-34 — typographic hierarchy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-35 — reading measure: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-36 — print margins: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-37 — pagination: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-38 — document accessibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-39 — template consistency: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-40 — brand naming: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-41 — translation fidelity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-42 — outreach accuracy: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-43 — sales qualification: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-44 — partner follow-up: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-45 — experiment validity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-46 — metric traceability: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-47 — risk ownership: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-48 — decision reversibility: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-49 — report reconciliation: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-50 — realized commercial outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+
+### STUDIO — DnB two-step grammar
+
+- [ ] DN-01 — Add original 174 BPM four-bar two-step fixture to shared Ruby/HTML score: zero-based sixteenths kick [0,10], snare [4,12], hats [0,2,4,6,8,10,12,14], ghost snare [7,9]; alternate hat accents and quiet ghosts; verify event parity.
+- [ ] DN-02 — Extend existing rhythm grammar with anchored backbeats, syncopated kicks, relational ghost timing and velocity; verify seeded variations preserve two-step identity.
+- [ ] DN-03 — Couple sub-bass articulation and ducking to kick/snare accents without suppressing intentional syncopation; verify low-band phase and matched renders.
+- [ ] DN-04 — Add rolling, liquid, atmospheric jungle, techstep, neurofunk and halftime variations using shared grammar; reconcile HG/RG tasks, avoid parallel engines.
+- [ ] DN-05 — Layer rights-cleared breakbeat slices over synthesized two-step patterns with transient alignment, phase and velocity controls; verify clean tails and provenance.
+- [ ] DN-06 — Provide quantized groove morphing and four-bar phrase fills with independent locks; verify uninterrupted transport and Ruby/browser parity.
+- [ ] DN-07 — Compare bare drums, bass/drums and full arrangements in matched-level renders; record independent rhythmic critique and separate technical/perceptual verdicts. Reference supplied Full FX Media description; no external MIDI required.
+
+### Seventh council — execution readiness
+
+Do not create another 200 independent implementation tasks. The following four work packages cover 50 review clusters each, grouping existing AC/AF/AR/AI/AS/AE cases by tree and ordinal as a starting point (verify semantic overlap rather than assuming ordinal equivalence). Preserve original IDs and acceptance evidence; reconcile against actual source and authoritative backlog before closing anything. For every cluster identify existing owner, dependencies, duplicate requirements, demonstrated gap, smallest safe change, regression tests and revision-bound evidence. Skip external blockers and continue independent work. Never weaken tests or bypass production/spending gates.
+
+- [ ] EXEC-MASTER-01 — Reconcile and execute 50 review clusters across AC-MASTER, AF-MASTER, AR-MASTER, AI-MASTER, AS-MASTER, AE-MASTER; map by semantic ownership, prioritize ready high-value gaps, verify and publish bounded changes. Close redundant cases only with evidence; preserve blocked cases. Inventory at admission: AC=50/50, AF=50/50, AR=50/50, AI=50/50, AS=50/50, AE=50/50.
+- [ ] EXEC-RAILS-01 — Reconcile and execute 50 review clusters across AC-RAILS, AF-RAILS, AR-RAILS, AI-RAILS, AS-RAILS, AE-RAILS; map by semantic ownership, prioritize ready high-value gaps, verify and publish bounded changes. Close redundant cases only with evidence; preserve blocked cases. Inventory at admission: AC=50/50, AF=50/50, AR=50/50, AI=50/50, AS=50/50, AE=50/50.
+- [ ] EXEC-OPENBSD-01 — Reconcile and execute 50 review clusters across AC-OPENBSD, AF-OPENBSD, AR-OPENBSD, AI-OPENBSD, AS-OPENBSD, AE-OPENBSD; map by semantic ownership, prioritize ready high-value gaps, verify and publish bounded changes. Close redundant cases only with evidence; preserve blocked cases. Inventory at admission: AC=50/50, AF=50/50, AR=50/50, AI=50/50, AS=50/50, AE=50/50.
+- [ ] EXEC-BIZ-01 — Reconcile and execute 50 review clusters across AC-BIZ, AF-BIZ, AR-BIZ, AI-BIZ, AS-BIZ, AE-BIZ; map by semantic ownership, prioritize ready high-value gaps, verify and publish bounded changes. Close redundant cases only with evidence; preserve blocked cases. Inventory at admission: AC=50/50, AF=50/50, AR=50/50, AI=50/50, AS=50/50, AE=50/50.
+
+- [ ] EXEC-ROOT-01 — Complete lossless single-root TODO cutover before treating root-only cases as executable; verify scheduler and automation discovery, preserve task IDs, and remove subordinate ledgers only after verified parity. Reuse existing migration task if present.
+
+
+### STUDIO — clave and rhythmic geometry
+
+- [ ] CL-01 — Add shared Ruby/HTML representative rhythm fixtures: son 3–2 [0,3,6,10,12], rumba 3–2 [0,3,7,10,12], bossa variant [0,3,6,10,13] on two-bar eighth-note grids; tresillo [0,6,12] on one-bar sixteenth grid. Verify exact event parity and document variants.
+- [ ] CL-02 — Support 2–3 orientation by half-cycle rotation, explicit cycle lengths and phase; verify quantized transitions and avoid accidental clave reversal.
+- [ ] CL-03 — Extend shared rhythmic grammar with clave-conditioned bass, percussion, chord and melodic responses, complementary accents and deliberate rests; compare independent randomization.
+- [ ] CL-04 — Add bounded cross-rhythms, Euclidean distributions and metric displacement; preserve distinct cultural rhythmic forms rather than treating them as interchangeable.
+- [ ] CL-05 — Optional circular rhythm visualization with outer percussion and inner bass polygons, transport phase, accessible textual step equivalent and reduced-motion support; reuse existing sequencer controls.
+- [ ] CL-06 — Original full-length studies using son, rumba, bossa and tresillo vocabulary across suitable electronic genres; compare bare groove and full arrangement at matched loudness.
+- [ ] CL-07 — Reconcile with RG, DN, MC and MC10 rhythmic tasks; verify cultural accuracy, seeded variation, Ruby/browser parity and independent listening evidence.
+
+### Eighth council — execution admission
+
+- [ ] EXEC-ADMIT-01 — Reuse EXEC-ROOT-01 and existing migration owner; audit actual root and subordinate ledger authority, scheduler discovery and automation references before cutover. Produce lossless ID mapping and regression evidence.
+- [ ] EXEC-ADMIT-02 — Reuse four EXEC tree packages; prioritize one verified vertical slice per tree, attach overlapping review cases as acceptance evidence, and record blockers without stopping independent work. Do not create new orchestration machinery unless existing owners demonstrably cannot satisfy the contract.
+
+### STUDIO — harmonic trees and functional transitions
+
+- [ ] HT-01 — Add original study Canopy using supplied harmonic vocabulary Fmaj7–G/F–Em7–Am7–Dm7–G7–Cmaj7–Gm7–C7; compose original melody, rhythm and arrangement; verify shared Ruby/HTML score and render parity.
+- [ ] HT-02 — Extend existing harmonic grammar with Royal Road IV–V–iii–vi, ii–V–I, secondary ii–V and turnaround templates in all keys; verify spelling and functional targets.
+- [ ] HT-03 — Represent harmonic transitions as weighted graph edges with tonal function, voice-leading cost, phrase position, tension and destination; reuse existing harmony owner rather than parallel engine.
+- [ ] HT-04 — Support tonicization, deceptive branches, delayed cadences, modulation and return paths; verify seeded generation and bounded traversal.
+- [ ] HT-05 — Preserve pedal bass and common tones across slash chords; verify independent note lifetimes and smooth inner-voice movement.
+- [ ] HT-06 — Optional compact harmonic graph visualization with current chord, possible destinations and accessible textual equivalent; reuse existing controls and avoid UI clutter.
+- [ ] HT-07 — Compare original Rhodes, analog pad and dub-techno arrangements using shared harmonic graph; reconcile CD/GG/HG/VP/MC tasks and record structural and actual listening evidence.
+
+Root-only additions remain migration-preview cases until EXEC-ROOT-01 is verified; do not execute duplicate ledgers.
+
+### STUDIO — harmonic tension refinements (extend HT/CD/VP)
+
+- [ ] HT-08 — Extend existing harmonic graph with single-voice chord-quality transformations, including maj7 to dominant7 and reverse, in all keys; preserve common tones, correct spelling and independent note lifetimes.
+- [ ] HT-09 — Model context-dependent tendency tones and optional resolution: dominant third rises and seventh falls in conventional V7–I, with delayed, deceptive and unresolved alternatives; verify Cmaj7–C7–F and transpositions without enforcing universal emotional labels.
+- [ ] HT-10 — Add tension/release controls to existing harmonic intent machinery rather than new UI; test matched-voicing Rhodes and analog pad examples, phrase-aware endings, seeded variation and Ruby/browser parity; require actual listening evidence.
+
+### STUDIO — atmospheric jungle: ten research-informed critique rounds
+
+Extend existing HG/DN/RG/HT/MC/NH owners; these are acceptance refinements, not authorization for parallel engines. Sources: https://www.future-music.net/stage/interviews/1996-08_photek/ ; https://www.future-music.net/stage/interviews/1996-12_photek/ ; https://www.youtube.com/watch?v=IDn7ZDcx9w0 ; https://xlr8r.com/features/ask-the-experts-ltj-bukem/ ; https://www.muzines.co.uk/articles/earth-beats/12199 .
+
+- [ ] AJ-01 — Generate original acoustic-style drum performances at source tempo, resample phrases, detect transients and rearrange slices; compare accelerated playback and pitch-preserving stretch; preserve rights provenance and room continuity.
+- [ ] AJ-02 — Extend break grammar with phrase-conditioned slice offsets, retriggers, reverse tails, complementary layers, ghost dynamics and stable anchors; verify deterministic two-bar fixtures and long-form variation.
+- [ ] AJ-03 — Optional four-channel tracker constraint using shared resampling and voice allocation; verify no extra simultaneous sample voices in constrained mode, preserve full modern mode and existing controls.
+- [ ] AJ-04 — Per-instrument sampler modes with quantization, bandwidth, interpolation, variable-rate playback, crossfaded loops and optional anti-aliasing; label inspired modes rather than claim hardware fidelity; test matched-level bypass and artifacts.
+- [ ] AJ-05 — Extend Liquid Memory/Distant Atmosphere harmony with Dm9–Dm(maj9)–Bbmaj7#11–Gm9–Em7b5–A7b9–Dm9–Cmaj9/D; preserve common tones and suspensions, compare original melodic development and avoid duplicate study engines.
+- [ ] AJ-06 — Coordinate independent rhythmic, bass, harmony, texture and arrangement timescales (1/4/8/16/32 bars as illustrative defaults); test phase continuity, phrase boundaries and reproducible macro evolution.
+- [ ] AJ-07 — Bass counterpoint with sustained phase-continuous sub, selective glide, octave displacement, rests and melodic responses; verify mono compatibility and kick masking without excessive ducking.
+- [ ] AJ-08 — Spatial orchestration with centered sub, immediate breaks, independently filtered reverb returns, pre-delay, decay and restrained width; verify full-mix depth and mono fold-down by listening and measurements.
+- [ ] AJ-09 — Extend existing original jungle study to optional 256-bar 168 BPM arrangement (32/32/48/32/48/32/32 bars); verify thematic departure, return, contrasting sections and tail-safe full-length export.
+- [ ] AJ-10 — Run bounded adversarial musical review on actual matched-level full renders and stems; compare groove, melody, sampler character, depth and replay value; ablate contributions, preserve rejected alternatives and report independent listening limitations honestly.
+
+### STUDIO — atmospheric jungle: second critique, acceptance refinements
+
+Attach these cases to AJ-01–10 and existing musical owners; consolidate overlapping tasks before implementation.
+
+- [ ] AJ-11 — Track rhythmic motif ancestry through slice mutations; verify recognizable anchors and controlled variation across phrases.
+- [ ] AJ-12 — Distinguish structural transients from ghost accents; verify velocity hierarchy and preserve anchor timing during variation.
+- [ ] AJ-13 — Compare repitched chord samples with independently voiced synthesis; preserve intentional pitch-duration coupling, tuning and voice-leading alternatives.
+- [ ] AJ-14 — Coordinate evolving spectral occupancy between pads, bass and breaks; compare masking and matched-level full mixes rather than optimize isolated stems.
+- [ ] AJ-15 — Support original or rights-cleared environmental textures with provenance, loop continuity and restrained modulation; verify they serve the arrangement.
+- [ ] AJ-16 — Compare deliberate instrumental withdrawal and silence against dense arrangements; preserve phrase continuity and meaningful returns.
+- [ ] AJ-17 — Condition fills, anticipations and bass movement on upcoming structural transitions; verify causal phrase fixtures and seamless transport.
+- [ ] AJ-18 — Correlate timing, dynamics and articulation by phrase and instrument; compare against independent random jitter with deterministic seeds.
+- [ ] AJ-19 — Preserve motif and orchestration identity across generated interpretations while measuring diversity; avoid copying reference recordings.
+- [ ] AJ-20 — Require repeated matched-level listening comparisons with documented independent judgments, rejected alternatives and fatigue observations; do not substitute synthetic scores for listening evidence.
+
+### STUDIO — atmospheric jungle: third critique, performance acceptance
+
+Consolidate with existing AJ/RG/HT/MC performance owners; no parallel sequencer.
+
+- [ ] AJ-21 — Quantize scene transitions to selected musical boundaries; test uninterrupted transport, tails and phase.
+- [ ] AJ-22 — Lock selected phrases and regenerate unlocked material; verify locked events remain identical and undo restores prior state.
+- [ ] AJ-23 — Morph sparse, rolling and fractured break grammars while retaining anchors; test intermediate states and deterministic transitions.
+- [ ] AJ-24 — Change harmonic tension independently of rhythm and tempo; verify common-tone continuity and unchanged locked percussion.
+- [ ] AJ-25 — Capture live parameter gestures and scene changes as replayable seeded arrangements; verify event order and export parity.
+- [ ] AJ-26 — Resample live textures into playable instruments with bounded memory, provenance and click-free loops; test cancellation and playback continuity.
+- [ ] AJ-27 — Add bounded dub feedback modulation through existing effects; verify stable gain, tail behavior and emergency mute.
+- [ ] AJ-28 — Preserve oscillator phase and envelope continuity where compatible during patch morphs; crossfade incompatible voices and test discontinuities.
+- [ ] AJ-29 — Transform genre and tempo while retaining selected motif identity; verify timing conversion and compare full renders.
+- [ ] AJ-30 — Consolidate performance gestures into existing macros and locks; verify keyboard/touch usability, reversible changes and actual listening comparisons.
+
+### STUDIO — approved Dilla performance layer
+
+Extend AJ-30 and existing shared controls. Operator approved four-macro performance concept; retain detailed synthesis editing. Treat the following as acceptance cases for one implementation, not ten independent features.
+
+- [ ] AJ-31 — Default compact performance layer with Rhythm, Tension, Texture and Space; retain existing transport, detailed editing and genre capabilities.
+- [ ] AJ-32 — Rhythm macro coordinates density, syncopation, ghost dynamics and break variation while respecting locked anchors.
+- [ ] AJ-33 — Tension macro coordinates existing harmonic graph, tendency tones and cadence timing without arbitrary key changes.
+- [ ] AJ-34 — Texture macro coordinates patch-specific oscillator, sampler and spectral parameters with bounded gain.
+- [ ] AJ-35 — Space macro coordinates filtered sends, pre-delay, width and decay while preserving centered sub and transient clarity.
+- [ ] AJ-36 — Smooth macro automation and quantize discrete changes; verify click-free playback and unchanged transport phase.
+- [ ] AJ-37 — Preserve reversible seeded regeneration, phrase locks and undo; verify exact restoration and captured performance replay.
+- [ ] AJ-38 — Reuse accessible native controls, keyboard interaction, touch targets and reduced-motion behavior; verify mobile layout and scrolling.
+- [ ] AJ-39 — Compare default performance view against existing UI with actual rendered screenshots and task completion; retain advanced controls without duplication.
+- [ ] AJ-40 — Verify macro semantics across hip-hop, techno and atmospheric jungle using matched-level renders, bounded extremes and Ruby/browser parity; require listening evidence before claiming musical acceptance.
+
+### STUDIO — Afterimage: ambient musical memory
+
+Extend HT/CD/VP/MC/AJ owners; original study inspired by supplied description, not an audio transcription.
+
+- [ ] AM-01 — Original Afterimage study at 64 BPM, 64 bars: Dm(add9), Dm(maj9), Bbmaj7/D, Gm9/D, Dm9, Cmaj9/D, Gm6/D, Dm(add9); sustain D pedal, independently voice upper notes, compose sparse original motif and verify Ruby/browser score parity.
+- [ ] AM-02 — Compare persistent motif identity under gradual harmonic, spectral and orchestral changes; preserve intentional silence, delayed resolution and long releases; support drumless arrangement using existing engine.
+- [ ] AM-03 — Extend existing pad/keys patches with felt-piano-inspired articulation, dark strings, restrained tape decay and distant filtered reflections; compare matched-level renders and tail-safe export.
+- [ ] AM-04 — Verify four performance macros on sparse ambient material: Rhythm permits silence, Tension changes harmonic function, Texture preserves dynamics, Space retains clarity; consolidate with AJ-31–40 and require actual listening evidence.
+
+### STUDIO — harmonic reference harvesting
+
+- [ ] HR-01 — Extend existing research and harmonic graph owners to inventory public educational Shorts from https://www.youtube.com/@reeveswongpiano/shorts , https://www.youtube.com/@ChordClue/shorts , https://www.youtube.com/@Harmonic_Flows/shorts , https://www.youtube.com/@jazztutorial/shorts , https://www.youtube.com/@PianoPig/shorts and https://pianowithjonny.com/shorts/jazz-chord-cheat-code/ ; deduplicate by video ID, retain source links, distinguish supplied descriptions from independently verified musical observations; respect access and media rights.
+- [ ] HR-02 — Extract generalizable harmonic techniques from https://www.youtube.com/watch?v=5ep4X5hraGs , https://www.youtube.com/watch?v=8kEe0DR7YZE , https://www.youtube.com/watch?v=zO9GAu5OoGE and https://www.youtube.com/watch?v=cGhFnG30l-I ; verify chord spelling, transposition, voicing and tonal function; compose original examples rather than copy recordings.
+- [ ] HR-03 — Consolidate harmonic research with HT/CD/VP/AM and existing Ruby/HTML score owners; prioritize major/minor extensions, suspended dominants, secondary dominants, diminished passing chords, upper structures and common-tone transformations; verify live/offline parity and actual listening before acceptance.
+
+### STUDIO — melodic reharmonization (extend HR/HT/VP)
+
+- [ ] HR-04 — Preserve locked melody during harmonic regeneration; use original E–G–A–E motif with contrasting fixtures Cmaj9–Em7–Fmaj9–Am9, Am9–Cm(maj7)–Dm9–Am9, Emaj7–Ebmaj7–Fmaj7–Cmaj7, Cmaj9–Ebmaj9–Dm9–A7, Fmaj7–Abmaj7–Bbmaj7–Fm(maj7), Amaj9–Cmaj9–Dmaj9–E6/9. Classify melody as chord tone, extension or deliberate nonchord tone; verify transposition and resolution alternatives, exact melody preservation and seeded replay.
+- [ ] HR-05 — Compare reharmonization candidates by melody compatibility, independent voice-leading cost, tonal function, phrase position and intentional tension; reuse harmonic graph and existing phrase locks; compare actual matched-level renders across genres, preserving rejected alternatives and Ruby/browser parity.
+
+- [ ] HR-06 — Extend existing motif ancestry and phrase-lock acceptance cases with D–F–A–G: retrograde, chromatic inversion around D, diatonic sequence, fragmentation, ornamentation, duration scaling and metric displacement. Verify pitch/interval and duration invariants, tonal compatibility, seeded replay and unchanged locked lanes; reuse existing motif machinery rather than add another engine.
+- [ ] HR-07 — Compare original motif, development, contrast and transformed reprise in a complete arrangement; require audible thematic continuity, deliberate silence and phrase-aware variation in matched renders; consolidate with MC/AJ musical memory cases.
+
+### STUDIO — 100 musical critique cases (HM100)
+
+These are design-level review fixtures, not confirmed defects or independent feature requests. Assign to existing HR/HT/VP/MC/AJ/AM owners; deduplicate and close only against revision-bound evidence. No new engine or files solely for these cases.
+
+#### Harmony
+- [ ] HM100-01 — modal interchange: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-02 — secondary dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-03 — backdoor cadences: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-04 — tritone substitutions: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-05 — common-tone diminished: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-06 — chromatic mediants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-07 — pedal harmony: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-08 — sixth-diminished voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-09 — quartal voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-10 — altered dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Counterpoint
+- [ ] HM100-11 — contrary motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-12 — oblique motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-13 — suspensions: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-14 — anticipations: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-15 — passing tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-16 — neighbor tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-17 — independent bass: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-18 — inner-voice melodies: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-19 — imitative entries: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-20 — invertible counterpoint: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Motif
+- [ ] HM100-21 — retrograde: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-22 — inversion: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-23 — augmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-24 — diminution: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-25 — fragmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-26 — sequence: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-27 — ornamentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-28 — rhythmic displacement: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-29 — motif recombination: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-30 — transformed reprise: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Rhythm
+- [ ] HM100-31 — two-step DnB: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-32 — son clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-33 — rumba clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-34 — tresillo: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-35 — bossa clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-36 — broken beat: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-37 — dub techno: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-38 — microhouse: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-39 — boom bap: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-40 — half-time jungle: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Expression
+- [ ] HM100-41 — legato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-42 — staccato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-43 — velocity contours: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-44 — phrase rubato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-45 — ghost notes: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-46 — correlated drift: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-47 — per-voice vibrato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-48 — portamento: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-49 — aftertouch emulation: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-50 — intentional silence: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Synthesis
+- [ ] HM100-51 — felt piano: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-52 — Rhodes: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-53 — Juno strings: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-54 — CS-80 brass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-55 — FM keys: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-56 — PWM pads: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-57 — dub chords: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-58 — sub bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-59 — acid bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-60 — granular clouds: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Sampling
+- [ ] HM100-61 — break slicing: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-62 — reverse tails: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-63 — chord resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-64 — pitch-stable stretch: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-65 — tracker offsets: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-66 — loop crossfades: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-67 — retrigger: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-68 — velocity layers: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-69 — sample aging: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-70 — live resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Arrangement
+- [ ] HM100-71 — exposition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-72 — development: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-73 — contrast: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-74 — climax: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-75 — reprise: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-76 — dissolution: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-77 — false ending: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-78 — subtractive transition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-79 — long-range recall: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-80 — independent phrase lengths: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Mix
+- [ ] HM100-81 — sub mono: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-82 — kick-bass separation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-83 — transient preservation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-84 — filtered delay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-85 — reverb predelay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-86 — bounded feedback: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-87 — tape saturation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-88 — stereo depth: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-89 — dynamic headroom: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-90 — tail-safe export: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
+
+#### Performance
+- [ ] HM100-91 — rhythm macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-92 — tension macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-93 — texture macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-94 — space macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-95 — melody lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-96 — harmony lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-97 — scene launch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-98 — undo replay: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-99 — mobile touch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-100 — offline export: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
+
+### STUDIO — expressive FM and virtual analog bass
+
+Reference: https://baudgirl.com/work/FM-1%2BVA/manual/102 and https://www.youtube.com/watch?v=jfuoEBIUsEE . Original patches, not firmware or recording copies.
+
+- [ ] FB-01 — Audit existing bass DSP and patch owners; develop Carbon (saw), Mercury (pulse/glide), Ferro (FM attack/sine), Pressure (detuned drive), Velvet (triangle), Voltage (acid) as original matched-level studies; reuse existing synthesis paths and compare against existing patches before retaining additions.
+- [ ] FB-02 — Verify band-limited oscillator behavior, FM modulation index and feedback bounds, resonant filter stability, envelope retrigger and legato slide, accent-dependent filter articulation, centered sub and bounded saturation; reuse existing per-step locks and macro controls.
+- [ ] FB-03 — Compare original bass studies in techno, electro, hip-hop and jungle arrangements; verify pitch continuity, kick separation, aliasing, headroom, live/offline/Ruby parity and actual listening. Consolidate with HM100 synthesis and mix owners.
+
+### STUDIO — analog-style FM bass
+
+- [ ] FM-01 — Extend existing FM and bass patch owners with original Ferrous study: sine carrier/modulator 1:1, initial modulation index 1.8, 180 ms modulation decay, 3 ms attack, 100 ms release, octave-down sine sub, resonant low-pass, 65 ms legato glide and bounded soft saturation. Treat settings as starting points, not BaudGirl firmware transcription; verify pitch, envelope, mono compatibility and Ruby/browser render parity.
+- [ ] FM-02 — Compare 1:1, 2:1 and fractional-ratio FM bass variants for warm hip-hop, metallic industrial techno and atmospheric jungle; independently control modulation envelope, velocity response and glide; preserve centered sub and bounded output; integrate existing Texture macro and compare matched-level renders.
+- [ ] FM-03 — Research NatLife Sounds M-Vave FM-1 / BaudGirl 102 demonstration (https://www.youtube.com/@NatLifeSounds/shorts); record verified source and distinguish observed sound from inferred synthesis; reuse existing FM machinery and rights-cleared original examples, no firmware copying.
+
+### STUDIO — eight synthesis personalities
+
+Extend existing FM/CD/MC/HM100 patch owners; audit existing voices first. Research Tonepusher's supplied firmware list via https://thefirmwarehub.com/ and https://www.rackears.io/patches/ ; verify actual project links, licenses and source availability before reuse. Do not assume firmware internals or copy proprietary code/presets.
+
+- [ ] FW-01 — InfeKt-FM1 / Virus: compare existing Dilla capabilities against detuned virtual analog, modulation routing, dark pads; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-02 — Shrub / Serum: compare existing Dilla capabilities against bandlimited wavetable interpolation, evolving spectral bass; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-03 — FMini-1 / Minimoog: compare existing Dilla capabilities against three oscillators, resonant ladder-inspired filter, legato; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-04 — FM-FAM / DFAM: compare existing Dilla capabilities against pitch and amplitude envelopes, percussive sequencing; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-05 — SY1 / Synth1: compare existing Dilla capabilities against efficient virtual analog, sync and modulation; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-06 — FM-2000 / MS2000: compare existing Dilla capabilities against modulation sequencing and animated textures; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-07 — JT-80x0 / JP-8000: compare existing Dilla capabilities against supersaw spread, gain compensation and mono compatibility; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-08 — P-Vox / Polivoks: compare existing Dilla capabilities against nonlinear resonant filter and bounded aggressive drive; implement only missing reusable primitives and original patches; verify matched-level listening, bounded output and Ruby/browser parity.
+- [ ] FW-09 — Consolidate eight personalities into existing patch registry and shared modulation, envelope, filter and effects machinery; preserve existing patch IDs and session compatibility; no separate engine per instrument unless evidence warrants it.
+- [ ] FW-10 — Original industrial/EBM/dark electro arrangement fixtures exercising these personalities, including syncopated bass, percussive sequences and dark pads; verify full-mix clarity, CPU budget, export and actual listening.
+
+### Cross-tree council — 2026-12-21 corrective admission
+
+Consolidate with existing EXEC/AC/AF/AR/AI/AS/AE owners; these are targeted review findings, not a second execution queue.
+
+- [ ] CR21-01 — Reconcile root migration and exact-revision closure evidence; reject nonexistent cited methods/tests (a10b0b0), preserve dissent and reopen unsupported closures.
+- [ ] CR21-02 — Verify council deadline cancellation and independence under shared-provider aliases and blocked transport (eafdf1e); retain named failure receipts.
+- [ ] CR21-03 — Consolidate STUDIO FB/FM/FW/HM100 and render four reference studies; test backbeat protection (5f726f3) against lane-relative timing and alternate meters; require actual listening and parity.
+- [ ] CR21-04 — Verify marketplace comparison (d60902a) against duplicate resolved IDs, tenant isolation, query counts and mobile keyboard/scroll journeys.
+- [ ] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures; reuse verifier.

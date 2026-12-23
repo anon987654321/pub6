@@ -5,6 +5,22 @@ require_relative "../lib/master/local_runtime"
 require_relative "../lib/master/model_probe"
 
 class TestFix < Minitest::Test
+  def test_a_passed_over_model_is_named_on_the_admitted_seat
+    seats = %w[first second].map do |model|
+      Master::Provider.new(name: "ollama", model: model, key: nil, base: "http://127.0.0.1:11434/v1",
+                           format: :openai)
+    end
+    probe = Object.new
+    probe.define_singleton_method(:free_repair_admission) { |seat, _ledger| seat.model == "second" }
+
+    admitted = Master::Fix.send(:admit_free_candidate, seats, Master::Ledger.new, env: {}, io: StringIO.new,
+                                probe: probe)
+
+    assert_equal "second", admitted.model
+    assert_equal ["ollama:first", "admission failed"], admitted.fallback
+  end
+
+
   include TestHelpers
 
   def setup
@@ -41,9 +57,10 @@ class TestFix < Minitest::Test
     assert_empty repeated, "the prompt repeats these lines: #{repeated.inspect}"
   end
 
-  def fix(provider = nil)
+  def fix(provider = nil, max_passes = nil)
     agent = provider && -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
-    Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
+    passes = max_passes || Master::Fix::DEFAULT_MAX_PASSES
+    Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log, max_passes: passes)
   end
 
   def offline_provider(requests)
@@ -678,6 +695,44 @@ class TestFix < Minitest::Test
     assert_equal "INCONCLUSIVE", result.status
     assert_match(/repair cycle: pass 2 repeats state 0/, result.reason)
     assert_equal 6, provider.requests.size
+  end
+
+  def test_an_inferior_iteration_is_reverted_to_the_strongest_state
+    provider = ScriptedProvider.new(*revert_scenario_replies)
+    result = fix(provider, 3).run(["a.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/safety limit 3/, result.reason)
+
+    final = File.read(File.join(@dir, "a.rb"))
+    assert_includes final, "rescue StandardError => error",
+                    "the regressed iteration must not survive in the tree"
+    assert_includes final, "raise error # guarded",
+                    "the loop must continue from the restored state, not stall"
+
+    revert = @ledger.receipts.find { |receipt| receipt.tool == "revert_iteration" }
+    assert revert, "a regressed pass must leave a revert receipt"
+    assert revert.ok
+    assert_match(/pass 2 measured worse than the strongest state; restored the strongest retained bytes from pass 1/, revert.output)
+  end
+
+  # Pass 1 repairs the silent rescue, pass 2 reintroduces it (a regression
+  # against the retained strongest state), pass 3 works on from the restored
+  # bytes.
+  def revert_scenario_replies
+    repair = [act(call("read", { "path" => "a.rb" })),
+              act(call("edit", { "path" => "a.rb",
+                                 "old" => "  parse\nrescue StandardError\nend",
+                                 "new" => "  parse\nrescue StandardError => error\n  raise error\nend" })),
+              say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    regress = [act(call("read", { "path" => "a.rb" })),
+               act(call("edit", { "path" => "a.rb",
+                                  "old" => "rescue StandardError => error\n  raise error",
+                                  "new" => "rescue StandardError" })),
+               say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    continue = [act(call("read", { "path" => "a.rb" })),
+                act(call("edit", { "path" => "a.rb", "old" => "raise error", "new" => "raise error # guarded" })),
+                say("Incomplete.\n\nstatus: INCONCLUSIVE")]
+    repair + regress + continue
   end
 
   def test_clean_scan_retains_detector_applicability_and_excludes_skipped_paths
@@ -1833,6 +1888,64 @@ class TestFix < Minitest::Test
     assert_equal votes, feedback.fetch(:votes)
     assert_includes repair.instance_variable_get(:@critique_paths), "a.rb"
     assert_equal objection, repair.send(:pass_critique_summary)
+  end
+
+  # A council rejection revised into an accepted patch leaves an
+  # accountability receipt: every finding, the rejected and accepted
+  # digests, and the repair writes that carried the change.
+  def test_accepted_revision_records_finding_resolution_accountability
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    votes = JSON.generate(paths: ["a.rb"], votes: { "Architect" => { "decision" => "REJECT", "reason" => "hides parse errors" } })
+    rejected = Digest::SHA256.hexdigest("rejected")
+    accepted = Digest::SHA256.hexdigest("revised")
+    repair.instance_variable_set(:@council_feedback,
+                                 { state: measured, reason: "prior council rejection", votes: votes, digest: rejected })
+    Master::Council.stub(:review_patch, lambda { |**_kwargs|
+      @ledger.record(tool: "council_patch", target: "a.rb", before: accepted, ok: true, output: votes)
+      nil
+    }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    resolution = @ledger.receipts.reverse.find { |receipt| receipt.tool == "council_resolution" }
+    assert resolution.ok
+    assert_equal rejected, resolution.before
+    assert_equal accepted, resolution.after
+    evidence = JSON.parse(resolution.output)
+    assert_equal [{ "role" => "Architect", "reason" => "hides parse errors" }], evidence.fetch("findings")
+    assert_equal %w[a.rb], evidence.fetch("repair_writes")
+    assert_match(/byte-level accountability/, evidence.fetch("acceptance"))
+    assert_nil repair.instance_variable_get(:@council_feedback)
+  end
+
+  # An accepted review of unchanged bytes is a re-poll, not a resolution:
+  # the accountability receipt fails and the objection stays open.
+  def test_accepted_repoll_of_unchanged_bytes_keeps_council_objections_open
+    seats = %w[Architect Security Skeptic].to_h { |role| [role, ScriptedProvider.new] }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, log: @log, council: seats)
+    measured = { architecture: {}, findings: [], bytes: 3, identities: [] }
+    first = @ledger.receipts.size
+    @ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    votes = JSON.generate(paths: ["a.rb"], votes: { "Architect" => { "decision" => "REJECT", "reason" => "hides parse errors" } })
+    digest = Digest::SHA256.hexdigest("rejected")
+    repair.instance_variable_set(:@council_feedback,
+                                 { state: measured, reason: "prior council rejection", votes: votes, digest: digest })
+    Master::Council.stub(:review_patch, lambda { |**_kwargs|
+      @ledger.record(tool: "council_patch", target: "a.rb", before: digest, ok: true, output: votes)
+      nil
+    }) do
+      repair.send(:critique_pass, first, measured)
+    end
+    resolution = @ledger.receipts.reverse.find { |receipt| receipt.tool == "council_resolution" }
+    refute resolution.ok
+    assert_equal digest, resolution.before
+    assert_equal digest, resolution.after
+    feedback = repair.instance_variable_get(:@council_feedback)
+    refute_nil feedback
+    assert_equal "prior council rejection", feedback.fetch(:reason)
   end
 
   def test_pass_critique_acceptance_records_no_revision_demand

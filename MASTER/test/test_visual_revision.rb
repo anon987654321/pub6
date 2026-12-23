@@ -42,7 +42,8 @@ class TestVisualRevision < Minitest::Test
 
   def repair(provider, view)
     council = Master::Agent::SPECIALISTS.to_h do |role|
-      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
+      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture",
+                                                     acceptance: { criterion: "the owner suite passes with the change", check: "test_run" })))
       model.define_singleton_method(:label) { "local:#{role}" }
       [role, model]
     end

@@ -5,16 +5,35 @@ contracts:
   ballot:
     type: object
     required: [decision, reason]
-    optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap]
+    optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap, challenges, acceptance, claims]
     fields:
       decision: { kind: enum, values: [KEEP, REJECT, INCONCLUSIVE] }
       reason: { kind: nonempty_string }
+      challenges: { kind: string_list, min: 1 }
       proposals: { kind: proposal_set }
       evidence_class: { kind: nonempty_string }
       evidence_class_status: { kind: nonempty_string }
       evidence: { kind: any }
       critique_proposals: { kind: proposal_set }
       proposal_gap: { kind: nonempty_string }
+      acceptance: { kind: contract_ref, contract: acceptance_criteria }
+      claims: { kind: claim_list }
+  acceptance_criteria:
+    type: object
+    required: [criterion, check]
+    optional: []
+    fields:
+      criterion: { kind: nonempty_string }
+      check: { kind: enum, values: [test_run, law_check, visual_compare, operator_signoff] }
+  claim_list:
+    type: claim_list
+  claim:
+    type: object
+    required: [statement, kind]
+    optional: []
+    fields:
+      statement: { kind: nonempty_string }
+      kind: { kind: enum, values: [observation, inference, recommendation] }
   ballot_map:
     type: map
     each_contract: ballot
@@ -36,18 +55,20 @@ contracts:
   synthesis:
     type: object
     required: [parents, proposal]
-    optional: [evidence]
+    optional: [evidence, acceptance]
     fields:
       parents: { kind: string_list, min: 2 }
       proposal: { kind: nonempty_string }
       evidence: { kind: string_list }
+      acceptance: { kind: contract_ref, contract: acceptance_criteria }
   persona_reply:
     type: object
     required: [observation]
-    optional: [proposals]
+    optional: [proposals, claims]
     fields:
       observation: { kind: nonempty_string }
       proposals: { kind: proposal_set }
+      claims: { kind: claim_list }
   law_citation:
     type: law_citation
   evidence_ref:

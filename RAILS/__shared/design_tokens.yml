@@ -205,6 +205,7 @@ shared_chrome:
   color_warning: "#c9a227"
   color_info: "#5b9fd4"
   color_danger: "#d1594a"
+  color_active: "#e39025"
   focus_ring: 2px solid var(--accent, currentColor)
   elev_1: 1px solid var(--border)
   transition_fast: 180ms
@@ -224,6 +225,13 @@ shared_chrome:
   bar_height: 44px
   page_gutter: clamp(16px, 5vw, 48px)
   feed_max: 600px
+signal_reservations:
+  saffron: "#e39025"
+  red: "#d1594a"
+  rule: A reserved hue may not decorate, brand or highlight any other state. A new
+    use for a reserved hue is a design decision that lands in this block first. Every
+    active-state token draws saffron through color_active; every failure or live-microphone
+    token draws red through color_danger.
 system:
   tile_min: 224px
   tile_gap_row: 24px
@@ -908,7 +916,7 @@ face_interface:
       i: 0.1003
       v: 0.103
       "*": 0.1103
-      Y: 0.1161
+      "Y": 0.1161
       "n": 0.1222
       "y": 0.1288
       e: 0.1379
@@ -928,8 +936,8 @@ face_interface:
     window_accent: "#E0E5EE"
     window_cool: "#A4AEBE"
     spinner_tint:
-      from: "#FF7777"
-      to: "#8F1010"
+      from: "#e39025"
+      to: "#8a5417"
     fit: 0.92
     camera: 3.2
     aspect: 2.0

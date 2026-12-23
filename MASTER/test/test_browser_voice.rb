@@ -57,4 +57,17 @@ class TestBrowserVoice < Minitest::Test
     assert_equal -3, result.rate
     assert_equal -5, result.pitch
   end
+
+  def test_browser_payload_carries_only_the_buildable_lanes
+    payload = Master::Voice.browser_payload
+    assert_equal %w[archivist archivist_nb engineer], payload.fetch("characters").keys.sort
+    payload.fetch("characters").each_value do |utterance|
+      assert utterance.keys.all? { |key| %w[rate pitch].include?(key) }
+      assert utterance["rate"].is_a?(Numeric) && utterance["pitch"].is_a?(Numeric)
+    end
+    room = payload.fetch("room")
+    assert_equal({ "hz" => 0.18, "cents" => 7 }, room.fetch("wow"))
+    assert room["carrier_hz"].positive? && room["gain"].positive?
+    assert room["attack_ms"].positive? && room["release_ms"].positive?
+  end
 end

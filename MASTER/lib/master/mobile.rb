@@ -36,7 +36,16 @@ module Master
       Log.out("mobile", "speech #{Voice.on_path?('termux-tts-speak', env) ? 'available; opt in with /tts' : 'unavailable'}", io: io)
       Log.out("mobile", "microphone #{Voice.microphone(env) || 'unavailable'}", io: io)
       Log.out("mobile", "widget #{File.file?(path) && !File.symlink?(path) ? 'shortcut exists' : 'not installed'}", io: io)
+      Log.out("mobile", "parser #{parser_state}", io: io)
       result("PASS", "mobile capabilities inspected; Android widget and permissions unverified")
+    end
+
+    # The boot attempt either loaded nokogiri or left it absent; the device
+    # installer is the sanctioned way to complete the parser and image stack.
+    def parser_state
+      return "absent; tools/device/termux_install.sh completes browse and photo-review" unless defined?(Nokogiri)
+
+      ParserBinding.broken? ? "broken; libxml2 mismatch, reinstall nokogiri" : "ready"
     end
 
     def install_widget(directory, path, source)

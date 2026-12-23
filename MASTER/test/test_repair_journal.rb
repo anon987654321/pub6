@@ -218,6 +218,24 @@ class TestRepairJournal < Minitest::Test
     lock&.close
   end
 
+  def test_status_names_a_finished_mission_with_no_proof_receipt
+    session = journal
+    session.run(["a.rb"]) do |mission, _ledger|
+      mission.admit(["a.rb"], [])
+      done
+    end
+    path = File.join(session.dir, "mission.json")
+    record = JSON.parse(File.read(path))
+    record.delete("result_receipt")
+    File.write(path, JSON.generate(record))
+    File.chmod(0o600, path)
+
+    out = StringIO.new
+    Master::CLI.new(io: out, input: StringIO.new, env: {}, root: @root, state_dir: File.join(@tmp, "state")).status
+
+    assert_includes out.string, "transition_missing proof; durable handoff missing"
+  end
+
   def test_a_process_that_dies_mid_mission_is_named_at_resume
     base = File.join(@tmp, "state")
     pid = fork do
@@ -441,6 +459,28 @@ class TestRepairJournal < Minitest::Test
       assert_equal first.dir, j.dir
       assert_equal ["a.rb"], j.state.fetch("pending_chunk")
       assert_equal ["a.rb"], j.scope
+      done
+    end
+  end
+
+  def test_deferred_owner_is_ledgered_and_revisited_on_resume
+    first = journal
+    first.run(["a.rb"]) do |j, _ledger|
+      j.admit(["a.rb"], [])
+      j.checkpoint("repair", pass: 1, pending_chunk: ["a.rb"])
+      j.defer("a.rb", "model refuses this scope")
+      j.pause("context does not fit", cause: :task_blocked)
+      done
+    end
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    deferred = state.fetch("deferrals")
+    assert_equal 1, deferred.size
+    assert_equal({ "owner" => "a.rb", "reason" => "model refuses this scope" }, deferred.first.except("deferred_at"))
+    assert_match(/\A\d{4}-\d{2}-\d{2}T/, deferred.first.fetch("deferred_at"))
+    journal.run([]) do |j, _ledger|
+      entry = j.state.fetch("deferrals").first
+      assert_equal({ "owner" => "a.rb", "reason" => "model refuses this scope" }, entry.except("deferred_at", "revisited_at"))
+      assert_match(/\A\d{4}-\d{2}-\d{2}T/, entry.fetch("revisited_at"))
       done
     end
   end

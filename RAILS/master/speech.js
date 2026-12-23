@@ -10,6 +10,16 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   const Recognition = environment.SpeechRecognition || environment.webkitSpeechRecognition;
   // Replies are spoken unless the visitor turns speech off.
   let enabled = canSpeak(), recognition = null, generation = 0, handsFree = false, reply = 0, busy = false;
+  // The declared character's browser-buildable subset (speechSynthesis
+  // multipliers), served in /voice.json. Without it the voice stays dry.
+  let character = null;
+  function setCharacter(preset) {
+    if (!preset || typeof preset !== "object") { character = null; return false; }
+    const rate = Number(preset.rate), pitch = Number(preset.pitch);
+    if (!Number.isFinite(rate) || !Number.isFinite(pitch)) { character = null; return false; }
+    character = { rate, pitch };
+    return true;
+  }
   const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
     const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
@@ -46,6 +56,38 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
+  // Technical tokens read as prose confuse the ear. A slash command drops the
+  // slash the eye reads but the voice stumbles on, and an identifier that
+  // runs capital letters into digits (UX087, MN-041) is spelled. Prose, code
+  // fences and ordinary words are untouched.
+  function speakable(text) {
+    return text
+      .replace(/(^|[\s("])\/([a-z][\w-]*)/gi, "$1$2")
+      .replace(/\b[A-Z]{2,}(?:[-.]?\d+)+\b/g, match => match.split("").join(" "));
+  }
+  // Phrasing: sentences group up to the 30-word ceiling, so the engine's
+  // between-utterance pause lands on a sentence boundary instead of mid
+  // clause. A sentence longer than the ceiling splits at word bounds, exactly
+  // as before; no byte of the reply is dropped.
+  function phrases(text) {
+    const sentences = text.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/gu) || [];
+    const parts = [];
+    let queue = "", words = 0;
+    const flush = () => { if (queue.trim()) parts.push(queue); queue = ""; words = 0; };
+    for (const sentence of sentences) {
+      const count = (sentence.match(/\S+/g) || []).length;
+      if (count > 30) {
+        flush();
+        parts.push(...(sentence.match(/\s*[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || []));
+        continue;
+      }
+      if (words + count > 30) flush();
+      queue += sentence;
+      words += count;
+    }
+    flush();
+    return parts;
+  }
   async function speak(text, done = () => {}) {
     let finished = false;
     const turn = ++reply;
@@ -63,13 +105,16 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     if (turn !== reply || !enabled) return;
     if (!selected) { enabled = false; note("No installed local " + languageName() + " voice, so replies are shown only."); finish(); return; }
     synthesis.cancel();
-    // Split at whitespace without dropping any content, including long words.
-    const parts = text.match(/\s*[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
+    const parts = phrases(speakable(text));
     if (!parts.length) { finish(); return; }
     parts.forEach((part, index) => {
       const utterance = new environment.SpeechSynthesisUtterance(part);
       utterance.voice = selected;
       utterance.lang = selected.lang;
+      if (character) {
+        utterance.rate = character.rate;
+        utterance.pitch = character.pitch;
+      }
       utterance.onerror = event => {
         if (turn !== reply || finished) return;
         note("Speech stopped: " + event.error);
@@ -172,5 +217,5 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
   }
   function setHandsFree(value) { handsFree = value; }
   function speaking() { return enabled && !!synthesis?.speaking; }
-  return { toggle, speak, speaking, busy: () => busy, listen, stopRecognition, stop, setLanguage, setHandsFree, enabled: () => enabled };
+  return { toggle, speak, speaking, busy: () => busy, listen, stopRecognition, stop, setLanguage, setHandsFree, setCharacter, enabled: () => enabled };
 }

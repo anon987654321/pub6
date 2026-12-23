@@ -208,6 +208,7 @@ tokens:
     color_warning: "#c9a227"
     color_info: "#5b9fd4"
     color_danger: "#d1594a"
+    color_active: "#e39025"
     focus_ring: "2px solid var(--accent, currentColor)"
     elev_1: "1px solid var(--border)"
     transition_fast: "180ms"
@@ -226,6 +227,24 @@ tokens:
     bar_height: "44px"
     page_gutter: "clamp(16px, 5vw, 48px)"
     feed_max: "600px"
+  # Hue reservations, family-wide. TOKENS: components consume the semantic
+  # roles (color_active, color_danger), never raw values. COLOUR: state is
+  # never carried by colour alone, so every reserved state keeps its textual
+  # label; the hue is the second channel, never the only one.
+  signal_reservations:
+    saffron: "#e39025"  # role: color_active
+    red: "#d1594a"      # role: color_danger
+    rule: >-
+      Saffron is reserved for active operational signals only: a live
+      spinner, an in-progress meter, work running now. Red is reserved for
+      failures and active microphone transmission only. A reserved hue may
+      not decorate, brand or highlight any other state, and a new use for a
+      reserved hue is a design decision that lands in this block first.
+      Every active-state token draws saffron through color_active; every
+      failure or live-microphone token draws red through color_danger.
+      COLOUR: state is never carried by colour alone, so every reserved
+      state keeps its textual label; the hue is the second channel, never
+      the only one.
   # The one geometry. Measured from joi.com on 2026-08-31 at 1440x900 with images
   # and media blocked, then moulded to this repo's law. Structure lives here and
   # is shared by every app; colour stays in the dialect blocks below, which is why
@@ -903,10 +922,13 @@ tokens:
       tone_near: "#F0F0F0"
       # The terminal window's own colour, beside the face tones so every
       # terminal colour has one definition: the status line's accent and cool
-      # annotation (Face::Window), and the CLI star's host-load red ramp.
+      # annotation (Face::Window), and the CLI star's host-load ramp. Host
+      # load is an active signal, so the ramp draws saffron through the
+      # signal_reservations rule; red stays reserved for failures and the
+      # live microphone.
       window_accent: "#E0E5EE"
       window_cool: "#A4AEBE"
-      spinner_tint: { from: "#FF7777", to: "#8F1010" }
+      spinner_tint: { from: "#e39025", to: "#8a5417" }
       fit: 0.92
       camera: 3.2
       aspect: 2.0

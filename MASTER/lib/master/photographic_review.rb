@@ -104,7 +104,7 @@ module Master
       # A complete editorial observation remains valid for identical image
       # bytes and governing inputs, but never establishes release readiness.
       key = review_key(path, before)
-      cached = @page_reviews[key]
+      cached = @state_mutex.synchronize { @page_reviews[key] }
       return cached if cached
 
       view = critique(bytes, path, dimensions, photograph: true)
@@ -116,8 +116,10 @@ module Master
       raise ArgumentError, "photograph changed during council review" unless fingerprint(inputs(path)) == before
       receipt = @ledger.record(tool: "perceptual_review", target: path, ok: false,
                                before: before, output: JSON.generate(evidence))
-      Council.emit_receipt(@council_io, receipt, fields: %w[status model photographic_observation editorial_council reason])
-      @page_reviews[key] = evidence if evidence.fetch(:editorial_council).key?(:final)
+      @state_mutex.synchronize do
+        Council.emit_receipt(@council_io, receipt, fields: %w[status model photographic_observation editorial_council reason])
+        @page_reviews[key] = evidence if evidence.fetch(:editorial_council).key?(:final)
+      end
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: path, ok: false, output: e.message)

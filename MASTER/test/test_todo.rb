@@ -70,6 +70,44 @@ class TestTodo < Minitest::Test
     assert_equal({ open: 1, done: 1 }, ledger.summary.fetch("none"))
   end
 
+  def test_a_ledger_falls_back_to_its_default_gate
+    ledger = self.ledger(todo: "- [ ] Nobody named me.\n", gates: "vocabulary:\n  operator: decide\ndefault: operator\n")
+
+    assert_equal "operator", ledger.open_rows.first.gate
+    assert_empty ledger.audit
+  end
+
+  def test_a_ledger_with_an_ungated_row_fails_the_repository_count
+    FileUtils.rm_f(@todo)
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Nobody gated me.\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), "vocabulary:\n  none: here\n")
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 1, status
+    assert_includes err, "FAIL 1 open across 1 TODO files; 0 ready on this host; 1 ungated"
+  end
+
+  def test_the_command_reads_the_gates_beside_the_ledger
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Keep the detectors green.\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 0, status
+    assert_includes io.string, "TODO.md: 3 open, 0 ungated"
+  end
+
   def test_audit_passes_when_every_open_row_resolves
     assert_empty ledger.audit
   end
@@ -91,6 +129,47 @@ class TestTodo < Minitest::Test
   def test_audit_names_an_unknown_gate_in_the_map
     problems = ledger(gates: GATES.sub("Work: none", "Work: moonlight")).audit
     assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
+  end
+
+  def test_the_command_names_a_root_row_its_owner_ledger_already_carries
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    File.write(@todo, <<~MD)
+      # Root
+
+      - [ ] Keep the detectors green.
+      - [ ] A root-only idea nobody owns.
+    MD
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --duplicates]) }
+
+    assert_equal 0, status
+    assert_includes io.string, "line 3: Keep the detectors green. -> MASTER/TODO.md (line 5)"
+    refute_includes io.string, "root-only"
+    assert_includes err, "PASS 1 root rows repeat a row another ledger owns"
+  end
+
+  def test_the_command_counts_every_todo_file_under_the_root
+    FileUtils.rm_f(@todo)
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    FileUtils.mkdir_p(File.join(@dir, "RAILS"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "RAILS", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 0, status
+    assert_includes err, "PASS 6 open across 2 TODO files; 2 ready on this host"
+    assert_includes io.string, "none: 2 open, 2 done"
+    assert_includes io.string, "operator: 2 open, 0 done"
   end
 
   def test_the_command_reports_ready_rows_and_passes_the_audit

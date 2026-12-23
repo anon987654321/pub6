@@ -132,7 +132,7 @@ module Master
     end
 
     def claims(args)
-      raise ArgumentError, "usage: research claims FILE" unless args.size == 1
+      raise ArgumentError, "usage: master research claims FILE" unless args.size == 1
 
       path = File.expand_path(args.first)
       raise ArgumentError, "claim register must be a regular local file" unless File.file?(path) && !File.symlink?(path)

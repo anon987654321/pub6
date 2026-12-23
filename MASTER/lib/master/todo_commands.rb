@@ -7,7 +7,7 @@ module Master
   # `master todo`: the TODO ledger asked by gate instead of read end to end.
   # Read-only, no model, no changes.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all|--duplicates]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -20,6 +20,8 @@ module Master
       when "--audit" then todo_audit(ledger)
       when "--json" then todo_json(ledger)
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
+      when "--all" then todo_repository
+      when "--duplicates" then todo_duplicates
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
       end
     rescue ArgumentError, SystemCallError, Psych::Exception => error
@@ -36,6 +38,80 @@ module Master
       Log.out("todo", "#{ledger.open_rows.size} open, #{done} done; #{ledger.ready.size} ready on this host", io: @io)
       Result.new(status: "PASS", reason: "#{ledger.ready.size} of #{ledger.open_rows.size} open rows are actionable here",
                  reply: "#{ledger.ready.size} of #{ledger.open_rows.size} rows actionable here")
+    end
+
+    # Every tree keeps its own ledger. This counts them together, so the
+    # operator sees the whole backlog and what each part waits for.
+    def todo_repository
+      files = Dir.glob(File.join(@root, "{TODO.md,*/TODO.md}")).sort
+      totals = Hash.new { |hash, key| hash[key] = { open: 0, done: 0 } }
+      files.each { |path| count_ledger(path, totals) }
+      files.each { |path| Log.out("todo", ledger_line(path), io: @io) }
+      totals.sort.each { |gate, counts| Log.out("todo", "#{gate}: #{counts.fetch(:open)} open, #{counts.fetch(:done)} done", io: @io) }
+      open = totals.values.sum { |counts| counts.fetch(:open) }
+      ungated = totals.fetch("ungated", { open: 0 }).fetch(:open)
+      reason = "#{open} open across #{files.size} TODO files; #{totals.fetch('none', { open: 0 }).fetch(:open)} ready on this host"
+      reason += "; #{ungated} ungated" if ungated.positive?
+      Log.out("todo", reason, io: @io)
+      Result.new(status: ungated.zero? ? "PASS" : "FAIL", reason: reason, reply: reason)
+    end
+
+    # The root ledger repeats rows the owner ledgers already carry. Each
+    # repeat is named with the ledger that owns it, so a supersede pass can
+    # point at it instead of leaving two open copies of one task.
+    def todo_duplicates
+      root_todo = File.join(@root, "TODO.md")
+      root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
+      index = {}
+      tree_ledgers.each do |label, ledger|
+        ledger.rows.each { |row| (index[Todo.normalized_title(row.title)] ||= []) << [label, row] }
+      end
+      matches = root.open_rows.filter_map { |row| [row, index[Todo.normalized_title(row.title)]] if index.key?(Todo.normalized_title(row.title)) }
+      matches.each { |row, owners| Log.out("todo", duplicate_line(row, owners), io: @io) }
+      reason = "#{matches.size} root rows repeat a row another ledger owns"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    def duplicate_line(row, owners)
+      label, owner = owners.first
+      "line #{row.line}: #{row.title[0, 60]} -> #{label}/TODO.md (line #{owner.line})"
+    end
+
+    def tree_ledgers
+      Dir.glob(File.join(@root, "*/TODO.md")).sort.to_h do |path|
+        label = path.delete_prefix(File.join(@root, "/")).delete_suffix("/TODO.md")
+        [label, Todo.new(todo_path: path, gates_path: gates_path(path))]
+      end
+    end
+
+    # Gates belong beside the ledger they describe; a tree that has not
+    # written its own map falls back to the MASTER vocabulary.
+    def gates_path(path = nil)
+      if path == File.join(@root, "TODO.md")
+        root_map = File.join(@root, "MASTER", "data", "todo_gates_root.yml")
+        return root_map if File.exist?(root_map)
+      end
+      local = path && File.join(File.dirname(path), "data", "todo_gates.yml")
+      return local if local && File.exist?(local)
+
+      File.join(@root, "MASTER", "data", "todo_gates.yml")
+    end
+
+    # A ledger whose rows resolve to nothing is not triaged yet; say so here
+    # rather than folding the gap into the repository total.
+    def ledger_line(path)
+      ledger = Todo.new(todo_path: path, gates_path: gates_path(path))
+      ungated = ledger.open_rows.count { |row| row.gate.nil? }
+      "#{path.delete_prefix(File.join(@root, '/'))}: #{ledger.open_rows.size} open, #{ungated} ungated"
+    end
+
+    def count_ledger(path, totals)
+      ledger = Todo.new(todo_path: path, gates_path: gates_path(path))
+      ledger.rows.each do |row|
+        counts = totals[row.gate || "ungated"]
+        row.open? ? counts[:open] += 1 : counts[:done] += 1
+      end
     end
 
     def todo_rows(rows, label)
@@ -60,7 +136,7 @@ module Master
         { id: row.id, line: row.line, state: row.state, gate: row.gate, origin: row.origin,
           section: row.section, title: row.title }
       end
-      @io.puts(JSON.generate(rows))
+      @io.puts(JSON.generate(schema: 1, rows: rows))
       Result.new(status: "PASS", reason: "#{rows.size} rows", reply: "#{rows.size} rows")
     end
 

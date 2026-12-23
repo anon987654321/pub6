@@ -419,3 +419,161 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "FAIL: claim register: expected a regular file"
   end
 end
+
+# The document-family pipeline: one register declares distinct business
+# profiles, each publishing a coherent HTML/PDF pair from its own template.
+class TestBizVerifyFamilies < Minitest::Test
+  def setup
+    @root = Dir.mktmpdir
+    @io = StringIO.new
+    @calls = []
+    @runner = Object.new
+    calls = @calls
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      calls << [argv, cwd, timeout]
+      ["Pages: 1\nEncrypted: no\n", 0]
+    end
+    FileUtils.mkdir_p(File.join(@root, "data", "__templates"))
+  end
+
+  def teardown
+    FileUtils.remove_entry(@root)
+  end
+
+  def register(families = [family])
+    FileUtils.mkdir_p(File.join(@root, "data"))
+    File.write(File.join(@root, "data", "families.json"), JSON.generate({ schema: 1, families: families }))
+  end
+
+  def family(profile: "business-plan", kind: "plan", title: "Forretningsplan",
+             template: "__templates/business_plan.html")
+    { "profile" => profile, "kind" => kind, "title" => title, "template" => template }
+  end
+
+  def write_template(profile: "business-plan", title: "Forretningsplan",
+                     template: "__templates/business_plan.html", body: nil, newline: true)
+    path = File.join(@root, template)
+    FileUtils.mkdir_p(File.dirname(path))
+    document = +<<~HTML
+      <!doctype html>
+      <html lang="no">
+      <head><meta charset="utf-8"><meta name="biz-family" content="#{profile}"><title>#{title}</title></head>
+      <body>
+      <h1>#{title}</h1>
+      <p>Familie #{profile}.</p>
+      <h2>Grunnlag</h2>
+      <p>Strukturdokument uten egne beløp.</p>
+      </body>
+      </html>
+    HTML
+    document << "<section><p>tillegg</p></section>\n" if body == :extra
+    document = document.chomp + "\n" if newline
+    File.write(path, document.chomp + (newline ? "\n" : ""))
+  end
+
+  def verify(compare: false, root: @root)
+    Master::BizVerify.new(root: root, io: @io, runner: @runner, compare: compare).run
+  end
+
+  def test_absent_register_opts_out_without_a_family_report
+    FileUtils.mkdir_p(File.join(@root, "__templates"))
+    File.write(File.join(@root, "plan.html"), "<html><body><h1>Plan</h1></body></html>\n")
+    File.write(File.join(@root, "plan.pdf"), "fixture")
+    assert verify
+    refute_includes @io.string, "families:"
+  end
+
+  def plan_pair
+    File.write(File.join(@root, "plan.html"), "<html><body><h1>Plan</h1></body></html>\n")
+    File.write(File.join(@root, "plan.pdf"), "fixture")
+  end
+
+  def test_coherent_family_passes_and_awaits_print_without_a_pdf
+    plan_pair
+    register
+    write_template
+    refute verify, "an unprinted family keeps the run inconclusive, like any unbuilt pair"
+    assert_includes @io.string, "BLOCKED: __templates/business_plan: PDF not built"
+    assert_includes @io.string, "families: 1 profiles; 0 coherent; 1 awaiting print"
+    assert_includes @io.string, "INCONCLUSIVE: 2 document pairs"
+    assert_equal 1, @calls.size, "an awaiting family never reaches pdfinfo"
+  end
+
+  def test_coherent_family_with_built_pdf_passes_on_the_pair_floor
+    plan_pair
+    register
+    write_template
+    File.write(File.join(@root, "__templates", "business_plan.pdf"), "fixture")
+    assert verify
+    assert_includes @io.string, "families: 1 profiles; 1 coherent"
+    assert_equal 2, @calls.size, "the pair path owns the pdfinfo floor"
+  end
+
+  def test_register_defects_fail_before_any_document_is_read
+    register([{ "profile" => "business plan", "kind" => "plan", "title" => "Forretningsplan",
+                "template" => "__templates/business_plan.html" }])
+    refute verify
+    assert_includes @io.string, "FAIL: family register: business plan: invalid profile id"
+
+    register([family(kind: "brochure")])
+    refute verify
+    assert_includes @io.string, 'unknown kind "brochure"'
+
+    register([family(template: "../outside/business_plan.html")])
+    refute verify
+    assert_includes @io.string, "template must name an authored HTML file"
+
+    register([family(profile: "business-plan", template: "")])
+    refute verify
+    assert_includes @io.string, "template must be a non-empty string"
+  end
+
+  def test_incoherent_document_fails_the_family
+    register
+    write_template(title: "Noe annet")
+    refute verify
+    assert_includes @io.string, "FAIL: family business-plan: leading h1 must carry the register title"
+
+    write_template
+    source = File.read(File.join(@root, "__templates", "business_plan.html"))
+    File.write(File.join(@root, "__templates", "business_plan.html"),
+               source.sub('content="business-plan"', 'content="other"'))
+    refute verify
+    assert_includes @io.string, "missing or wrong biz-family meta"
+  end
+
+  def test_prose_and_accessibility_floors_apply_to_family_documents
+    register
+    write_template(newline: false)
+    refute verify
+    assert_includes @io.string, "final newline missing"
+
+    write_template(body: :extra)
+    source = File.read(File.join(@root, "__templates", "business_plan.html"))
+    File.write(File.join(@root, "__templates", "business_plan.html"),
+               source.sub("</body>", "<img src=\"x.png\">\n</body>"))
+    refute verify
+    assert_includes @io.string, "image 1 has no alt attribute"
+  end
+
+  def test_directory_at_the_register_path_is_not_treated_as_absent
+    pair = File.join(@root, "plan.html")
+    File.write(pair, "<html><body><h1>Plan</h1></body></html>\n")
+    File.write(File.join(@root, "plan.pdf"), "fixture")
+    Dir.mkdir(File.join(@root, "data", "families.json"))
+    refute verify
+    assert_includes @io.string, "FAIL: family register: expected a regular file"
+  end
+
+  def test_missing_template_file_is_a_register_defect
+    register
+    refute verify
+    assert_includes @io.string, "business-plan: template must name an authored HTML file"
+  end
+
+  def test_broken_json_and_foreign_paths_fail_without_raising
+    File.write(File.join(@root, "data", "families.json"), "{not json")
+    refute verify
+    assert_includes @io.string, "FAIL: family register: JSON::ParserError"
+  end
+end

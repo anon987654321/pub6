@@ -278,9 +278,26 @@ class TestWeb < Minitest::Test
     assert_includes page, "const interval = motionInterval(now);"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
+    assert_includes request("GET", "/").body, 'src="voice_dsp.js"'
     assert_includes request("GET", "/").body, 'src="dot_navigation.js"'
     assert_equal File.read(Master::Web::DOT_SCRIPT), request("GET", "/dot_navigation.js").body
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
+  end
+
+  def test_voice_payload_declares_the_browser_buildable_lanes
+    payload = JSON.parse(request("GET", "/voice.json").body)
+    assert_equal %w[archivist archivist_nb engineer], payload.fetch("characters").keys.sort
+    assert_equal({ "rate" => 0.92, "pitch" => 0.94 }, payload.fetch("characters").fetch("archivist"))
+    assert_equal({ "rate" => 1.02, "pitch" => 1.08 }, payload.fetch("characters").fetch("engineer"))
+    room = payload.fetch("room")
+    assert_equal 116, room.fetch("carrier_hz")
+    assert_equal 2.0, room.fetch("ratio")
+    assert_equal 0.06, room.fetch("index")
+    assert_equal({ "hz" => 0.18, "cents" => 7 }, room.fetch("wow"))
+    assert_equal 0.035, room.fetch("gain")
+    refute_includes request("GET", "/voice.json").body, @token
+    assert_equal File.read(Master::Web::VOICE_DSP), request("GET", "/voice_dsp.js").body
+    assert_includes request("GET", "/voice_dsp.js").body, "function roomTone"
   end
 
   def test_embedded_preview_does_not_expose_operator_surface

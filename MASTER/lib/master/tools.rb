@@ -61,6 +61,28 @@ module Master
         parameters: { type: "object", properties: properties, required: required.map(&:to_s) } }
     end
 
+    # Effect classes stay out of the provider-facing spec: they classify what
+    # a call can touch, not what the model may send. The batch executor runs
+    # only observation runs in parallel and never reorders or parallelizes
+    # the other two classes.
+    EFFECTS = %w[observation mutation external].freeze
+    TOOL_EFFECTS = {
+      "read" => "observation", "verification_receipt" => "observation",
+      "list" => "observation", "search" => "observation", "manual" => "observation",
+      "write" => "mutation", "remove" => "mutation", "edit" => "mutation",
+      "research" => "external", "browse" => "external", "hear_drums" => "external",
+      "run" => "external"
+    }.freeze
+
+    # Agent-side dispatches live beside the registry, so one map answers for
+    # every callable name.
+    AGENT_EFFECTS = { "law" => "observation", "council" => "observation",
+                      "visual_candidates" => "external", "apply_visual_candidate" => "mutation" }.freeze
+
+    def self.effect(name)
+      TOOL_EFFECTS.fetch(name) { AGENT_EFFECTS.fetch(name) }
+    end
+
     SPECS = [
       spec("read", "Read a whole text file.", [:path], path: "path relative to the project root"),
       spec("verification_receipt", "Read a complete failed verification receipt listed in the current repair task.", [:id],
@@ -403,6 +425,15 @@ module Master
     end
 
     # Only runtime-owned verification calls this entrypoint; it is not a model tool.
+    # The newest recorded test-suite output for a target. Read before a run it
+    # is the parent; read after, the child.
+    def last_test_output(target)
+      @ledger.receipts.reverse_each.find do |receipt|
+        receipt.tool == "run" && receipt.verification == "test_suite" &&
+          receipt.target == target && receipt.output.is_a?(String)
+      end&.output
+    end
+
     def run_verification(argv, directory: ".", require_tests: false)
       raise Denied, "verification prohibited on production" if ProductionHost.detected?(env: @env)
 

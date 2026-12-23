@@ -9,6 +9,7 @@ require "stringio"
 require "uri"
 require_relative "web_ingress"
 require_relative "web_upstream"
+require_relative "voice_shaping"
 
 module Master
   # One read-only surface. The public adapter is open to every visitor and
@@ -30,6 +31,7 @@ module Master
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
     SPEECH = File.join(FACE_ROOT, "speech.js")
+    VOICE_DSP = File.join(FACE_ROOT, "voice_dsp.js")
     DOT_SCRIPT = File.join(File.dirname(FACE_ROOT), "__shared", "frontend", "dot_navigation.js")
     DOT_STYLE = File.join(File.dirname(FACE_ROOT), "__shared", "app", "assets", "stylesheets", "dot_navigation.css")
     FONT_NAME = "JetBrainsMonoNerdFont-Regular.woff2"
@@ -274,7 +276,8 @@ module Master
       @offline = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="offline"')
       @embed_origins = @public ? self.class.embed_origins(env) : []
       @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
-                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8"), "/dot_navigation.js" => File.read(DOT_SCRIPT, encoding: "UTF-8") }.freeze
+                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8"), "/dot_navigation.js" => File.read(DOT_SCRIPT, encoding: "UTF-8"),
+                   "/voice_dsp.js" => File.read(VOICE_DSP, encoding: "UTF-8") }.freeze
       @font = File.binread(FONT).freeze
       load_pwa_assets
     end
@@ -300,7 +303,8 @@ module Master
       when ["GET", "/preview"], ["HEAD", "/preview"] then serve_preview(response)
       when ["GET", "/offline"], ["HEAD", "/offline"] then serve_offline(response)
       when ["GET", "/manifest.webmanifest"], ["HEAD", "/manifest.webmanifest"], ["GET", "/icon.svg"], ["HEAD", "/icon.svg"], ["GET", "/worker.js"], ["HEAD", "/worker.js"] then serve_pwa_asset(request, response)
-      when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"], ["GET", "/dot_navigation.js"], ["HEAD", "/dot_navigation.js"] then serve_script(request, response)
+      when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"], ["GET", "/dot_navigation.js"], ["HEAD", "/dot_navigation.js"], ["GET", "/voice_dsp.js"], ["HEAD", "/voice_dsp.js"] then serve_script(request, response)
+      when ["GET", "/voice.json"], ["HEAD", "/voice.json"] then serve_voice_payload(response)
       when ["GET", "/fonts/#{FONT_NAME}"], ["HEAD", "/fonts/#{FONT_NAME}"] then serve_font(request, response)
       when ["GET", "/up"], ["HEAD", "/up"] then serve_health(response)
       when ["POST", "/session"] then connect_session(request, response)
@@ -372,6 +376,12 @@ module Master
     def serve_script(request, response)
       response["Content-Type"] = "text/javascript; charset=utf-8"
       response.body = @scripts.fetch(request.path)
+    end
+
+    # The face's declared voice payload: browser-buildable character
+    # utterance subsets plus the room FM spec.
+    def serve_voice_payload(response)
+      json(response, 200, **Voice.browser_payload)
     end
 
     def serve_font(request, response)

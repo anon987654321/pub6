@@ -367,7 +367,7 @@ module Master
       end
       configured["MASTER_RELAY_ALLOW_EXTERNAL"] = "0" unless authorized_relay
       %w[MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| configured.delete(key) }
-      Log.out("model", "free repair: authorized relay or OXLLM/FreeLLMAPI/kilo; PR only", io: io)
+      Log.out("model", "free repair: authorized relay or OXLLM/FreeLLMAPI/kilo routes; publish direct to main only through the verified-write gates", io: io)
       configured
     end
 
@@ -510,18 +510,22 @@ module Master
                   explicit_lead: true, confirm: confirm, admitted: true)
     end
 
-    def self.admit_free_candidate(candidates, ledger, env:, io:)
+    def self.admit_free_candidate(candidates, ledger, env:, io:, probe: nil)
       require_relative "model_probe"
-      probe = ModelProbe.new(env: env, io: io)
+      probe ||= ModelProbe.new(env: env, io: io)
       pool = ModelPool.new(candidates, env: env, io: io)
+      skipped = {}
       candidates.size.times do
         candidate = pool.next
         break unless candidate
 
+        pool.skipped.each { |label, reason| skipped[label] ||= reason }
         if probe.free_repair_admission(candidate, ledger)
+          candidate.fallback = skipped.first if skipped.any?
           Log.out("model", "admitted #{candidate.label} for free repair", io: io)
           return candidate
         end
+        skipped[candidate.label] ||= "admission failed"
         pool.cooldown(candidate, 30)
       end
       nil
@@ -789,6 +793,7 @@ module Master
       end
 
       current = baseline
+      @strongest = { pass: 0, measure: previous, contents: snapshot_contents(files) }
       outcomes = []
       @refinement_leads = Master::Refinements.discover(root: @root, paths: files, limit: Master::Refinements::MAX_LEADS)
       record_refinement_leads
@@ -836,8 +841,57 @@ module Master
       critique_pass(first, measured)
       record_convergence(pass, previous, measured)
       record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
+      current, measured = retain_strongest_state(files, current, measured, pass)
       @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
       [outcomes, current, measured]
+    end
+
+    # Retain the strongest measured state and undo an iteration that
+    # measures worse than it.
+    def retain_strongest_state(files, current, measured, pass)
+      restored = revert_inferior_iteration(files, measured, pass)
+      return restored if restored
+
+      if @strongest && Convergence.severity_weight(measured[:findings]) < Convergence.severity_weight(@strongest[:measure][:findings])
+        @strongest = { pass: pass + 1, measure: measured, contents: snapshot_contents(files) }
+      end
+      [current, measured]
+    end
+
+    # An iteration that measures worse than the strongest retained state must
+    # not survive: restore the strongest bytes through the same receipted
+    # write path and continue from them. settle_pass treats the restored state
+    # like recovery, not like a repeated cycle. The snapshot lives in memory,
+    # so a resumed mission retains the resumed tree as its strongest known
+    # state; no earlier pass can be resurrected across processes.
+    def revert_inferior_iteration(files, measured, pass)
+      strongest = @strongest
+      return nil unless strongest
+      return nil unless Convergence.severity_weight(measured[:findings]) > Convergence.severity_weight(strongest[:measure][:findings])
+
+      @tools.with_write_scope(files, expected_digests: @expected_digests) do
+        strongest[:contents].each do |relative, content|
+          path = File.join(@root, relative)
+          next if File.file?(path) && File.binread(path) == content
+
+          outcome = @tools.call("write", "path" => relative, "content" => content)
+          raise ArgumentError, "revert write refused for #{relative}: #{outcome}" if outcome.start_with?("error:")
+        end
+      end
+      @ledger.record(tool: "revert_iteration", target: files.first || @root, ok: true,
+                     output: "pass #{pass + 1} measured worse than the strongest state; restored the strongest retained bytes" +
+                             (strongest[:pass].zero? ? " (baseline)" : " from pass #{strongest[:pass]}"))
+      @log.out("fix", "pass #{pass + 1} regressed; restored the strongest retained state")
+      @reverted_pass = true
+      fresh = scan(files)
+      [fresh, fresh.measure]
+    end
+
+    def snapshot_contents(files)
+      files.each_with_object({}) do |relative, contents|
+        path = File.join(@root, relative)
+        contents[relative] = File.binread(path) if File.file?(path)
+      end
     end
 
     def recover_removed_dependencies(measured)
@@ -886,6 +940,14 @@ module Master
     end
 
     def settle_pass(files, outcomes, pass, measured, previous, seen)
+      if @reverted_pass
+        # Returning to the strongest bytes after a worse iteration is
+        # recovery, not convergence or an oscillation. Review again within
+        # the remaining budget.
+        seen[measured] ||= pass + 1
+        @reverted_pass = false
+        return nil
+      end
       if @recovered_pass
         # Returning to the original bytes after a proven bad removal is
         # recovery, not convergence or an oscillation. Review again within budget.
@@ -935,7 +997,7 @@ module Master
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.cause == :council_review
 
-      @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output }
+      @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output, digest: receipt.before }
       @log.out("fix", "council rejected final diff; revising within remaining pass budget")
       nil
     end
@@ -1059,6 +1121,7 @@ module Master
       end
       reason = "provider interrupted repair: #{failure.output}"
       cause = transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked
+      @journal&.defer(failure.target, failure.output) if cause == :task_blocked
       @journal&.pause(reason, cause:)
       raise Paused, reason
     end
@@ -1083,6 +1146,7 @@ module Master
         return repair_chunk(chunk, current)
       end
 
+      @journal&.defer(blocker_key(chunk), stall.output)
       @journal&.pause(stall.output, cause: :task_blocked)
       raise Paused, stall.output
     end
@@ -1418,15 +1482,44 @@ module Master
       @advisory_digest = receipt&.before if objection&.include?(Council::INDEPENDENCE_GAP)
       @pass_critique_digest = receipt&.before if accepted
       @pass_critique_accepted = accepted
-      # The latest patch carries no outstanding objection once its critique accepted.
-      @council_feedback = nil if accepted
+      # The latest patch carries no outstanding objection once its critique
+      # accepted and the prior findings produced changed source. An accepted
+      # re-poll of unchanged bytes stays an open objection.
+      @council_feedback = nil if accepted && (@council_feedback.nil? || record_council_resolution(receipt, writes))
       return if objection.nil?
 
       @log.out("council", "pass critique: #{objection}")
       return unless receipt && Council.rejected_patch?(receipt)
 
       @critique_paths.merge(writes.map(&:target))
-      @council_feedback = { state: measured, reason: objection, votes: receipt.output }
+      @council_feedback = { state: measured, reason: objection, votes: receipt.output, digest: receipt.before }
+    end
+
+    # Accountability for a revised patch: every recorded finding from the
+    # rejected review must land on changed source, or the objection stays
+    # open. This receipt binds findings to the rejected and accepted digests
+    # and to the repair writes that carried the revision; the semantic
+    # adequacy of the resolution rests with the accepted ballots, which saw
+    # the new bytes.
+    def record_council_resolution(receipt, writes)
+      prior = JSON.parse(@council_feedback.fetch(:votes))
+      findings = prior.fetch("votes").select { |_, vote| vote.fetch("decision") == "REJECT" }
+                      .map { |role, vote| { "role" => role, "reason" => vote.fetch("reason").to_s[0, 200] } }
+      changed = !receipt.before.to_s.empty? && receipt.before != @council_feedback[:digest]
+      @ledger.record(tool: "council_resolution", target: receipt.target, ok: changed,
+                     before: @council_feedback[:digest], after: receipt.before,
+                     output: JSON.generate(
+                       findings: findings,
+                       repair_writes: writes.map(&:target).uniq.sort,
+                       acceptance: "byte-level accountability only; verify the resolved repair"
+                     ))
+      if changed
+        @log.out("council", "council findings carried into revised patch: #{findings.size} findings, " \
+                            "#{writes.map(&:target).uniq.size} repair paths")
+      else
+        @log.out("council", "accepted review observed unchanged bytes; council objections stay open")
+      end
+      changed
     end
 
     # Perceptual critique over the surfaces this pass touched. A visible

@@ -20,8 +20,58 @@ class WeeklyHealthTest < Minitest::Test
       200
     end
     refute WeeklyHealth.run(%w[first second], output:, check:)
-    assert_equal ["EOFError", 200], output.string.lines.map { |line| JSON.parse(line).fetch("status") }
+    statuses = output.string.lines.map { |line| JSON.parse(line) }.select { |row| row.key?("host") }
+                      .map { |row| row.fetch("status") }
+    assert_equal ["EOFError", 200], statuses
     assert WeeklyHealth.run(["second"], output:, check:)
     refute WeeklyHealth.run(["second"], output:, check: ->(_) { 503 })
+  end
+
+  BOX_PS = <<~PS
+    15360 puma: master -C /var/www/brgen/current/config/puma.rb
+     8192 puma: worker 0 -C /var/www/amber.nu/current/config/puma.rb
+     4096 ruby /var/www/bsdports.org/current/bin/rails
+     2048 httpd: parent /usr/sbin/httpd
+  PS
+
+  def test_box_state_makes_the_shared_box_siblings_visible
+    box = WeeklyHealth.box_state(run: -> { ["0.42 0.31 0.22 /1/2/3", 1_073_741_824, BOX_PS] })
+    assert box.fetch(:visible)
+    assert_equal({ processes: 1, rss_kb: 15_360 }, box.dig(:siblings, "brgen"))
+    assert_equal({ processes: 1, rss_kb: 8_192 }, box.dig(:siblings, "amber"))
+    assert_equal({ processes: 1, rss_kb: 4_096 }, box.dig(:siblings, "bsdports"))
+    assert_equal 29_696, box.fetch(:rss_total_kb)
+  end
+
+  def fleet_state(amber_processes: 1, rss_total_kb: 25_600)
+    { kind: "box", visible: true, loadavg: "0.42 0.31 0.22 /1/2/3", usermem_bytes: 1_073_741_824,
+      rss_total_kb:, at: Time.now.utc.to_s,
+      siblings: { "brgen" => { processes: 1, rss_kb: 15_360 },
+                  "amber" => { processes: amber_processes, rss_kb: amber_processes.zero? ? 0 : 8_192 },
+                  "bsdports" => { processes: 1, rss_kb: 4_096 } } }
+  end
+
+  def test_box_visibility_fails_the_week_when_a_sibling_vanishes
+    output = StringIO.new
+    refute WeeklyHealth.run(["ok.example"], output:, check: ->(_) { 200 }, state: -> { fleet_state(amber_processes: 0) })
+    box = JSON.parse(output.string.lines.last)
+    assert_equal "box", box.fetch("kind")
+    assert_equal 0, box.dig("siblings", "amber", "processes")
+
+    output = StringIO.new
+    assert WeeklyHealth.run(["ok.example"], output:, check: ->(_) { 200 }, state: -> { fleet_state })
+
+    output = StringIO.new
+    refute WeeklyHealth.run(["ok.example"], output:, check: ->(_) { 200 }, state: -> { fleet_state(rss_total_kb: 1_000_000) })
+  end
+
+  def test_unavailable_box_state_stays_observational
+    invisible = { kind: "box", visible: false, loadavg: "", usermem_bytes: 0, rss_total_kb: 0,
+                  at: Time.now.utc.to_s,
+                  siblings: { "brgen" => { processes: 0, rss_kb: 0 }, "amber" => { processes: 0, rss_kb: 0 },
+                              "bsdports" => { processes: 0, rss_kb: 0 } } }
+    output = StringIO.new
+    assert WeeklyHealth.run(["ok.example"], output:, check: ->(_) { 200 }, state: -> { invisible })
+    assert_equal false, JSON.parse(output.string.lines.last).fetch("visible")
   end
 end

@@ -154,6 +154,12 @@ body[data-theme="wscons"] .empty_state,
   min-height: 1rem;
 }
 
+/* UX088: the shimmer must end for visitors who ask for stillness; the
+   skeleton keeps its shape and contrast without the sweep. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
 @keyframes shared-skeleton-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }

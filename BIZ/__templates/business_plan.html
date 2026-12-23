@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="biz-family" content="business-plan">
+<title>Forretningsplan</title>
+<style>
+body { font-family: Georgia, 'Times New Roman', serif; max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.55; color: #111; }
+h1, h2, h3 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.6em; }
+footer { margin-top: 3rem; font-size: .85rem; color: #444; border-top: 1px solid #999; padding-top: .6rem; }
+</style>
+</head>
+<body>
+<h1>Forretningsplan</h1>
+<p>Denne profilen er familien registrert som <code>business-plan</code> i <code>data/families.json</code>.
+Den binder sammen planene for de enkelte tilbudene og forteller hvordan de hører sammen.
+Regnskap, budsjett og likviditet eies av plansdokumentene selv; denne profilen gjentar ingen beløp.</p>
+
+<h2>Formål og tilbud</h2>
+<p>Tilbudene beskrives i fire plansdokumenter: Fetat, parametriske sko, det selvkonstruerende
+sykehuset og det selvkonstruerende romskipet. Hvert dokument eier sin egen verdiestnad,
+kundesegment og leverandørkjede. Ingen av dem forplikter selskapet til levering før et
+signert kundeforhold ligger til grunn.</p>
+
+<h2>Marked og kanaler</h2>
+<p>Kundene finnes i to grupper: offentlig og privat helse som trenger dokumenterte prosesser,
+og teknikkmiljøer som trenger parametrisk produksjon. Kanalene er direkte salg og partnere
+som allerede leverer i markedet. Markedets størrelse er ikke dokumentert her og skal aldri
+leses som et løfte.</p>
+
+<h2>Milepæler og stoppbetingelser</h2>
+<p>Arbeidet følger planene i rekkefølge med målbar aksept i hvert trinn. Et trinn stopper når
+et bevis gjenstår, ikke når en frist går ut. Hver plansdokument beskriver egne stoppbetingelser;
+denne profilen legger ingen til.</p>
+
+<h2>Hvor tallene bor</h2>
+<p>Alle beløp bor i plansdokumentenes egne tabeller og kontrolleres av <code>verify.rb</code>.
+Denne profilen er struktur, ikke regnskap.</p>
+
+<footer>BIZ-familie <code>business-plan</code> · strukturdokument · verifiserbar med <code>ruby BIZ/verify.rb</code></footer>
+</body>
+</html>

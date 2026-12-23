@@ -97,6 +97,15 @@ class TestTerminalBoot < Minitest::Test
     refute File.exist?(shortcut)
   end
 
+  def test_mobile_inspect_reports_the_parser_state_and_the_device_installer
+    run, = mobile_widget_fixture
+    assert_equal "PASS", run.call([]).status
+    assert_match(/parser (ready|broken|absent[^"]*)/, @output.string)
+    if @output.string.include?("parser absent")
+      assert_includes @output.string, "tools/device/termux_install.sh"
+    end
+  end
+
   def mobile_widget_fixture
     require_relative "../lib/master/mobile"
     home = File.join(@tmp, "home")
@@ -456,10 +465,11 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "REFUSED: inference prohibited on production"
   end
 
-  def test_status_lists_the_model_routes_the_banner_shows
+  def test_status_lists_the_model_routes_the_banner_shows_once
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
     assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/status\n/quit\n")
-    assert_includes @output.string, "model public text; discovery on first request"
+    assert_equal 1, @output.string.scan("public text; discovery on first request").length
+    refute_includes @output.string, "route0:"
   end
 
   def test_prompt_marks_failure_and_slow_turns_without_colour
@@ -481,6 +491,58 @@ class TestTerminalBoot < Minitest::Test
     assert_equal "public % ", plain.send(:shell_prompt)
     plain.send(:terminal_status)
     assert_includes @output.string, "last turn: refused; 3.4s"
+  end
+
+  def test_status_text_stays_bounded_whatever_upstream_said
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1" }, io: @output, provider: nil, voice: nil)
+    cli.instance_variable_set(:@discovery_pending, true)
+    cli.instance_variable_set(:@last_outcome, "inconclusive #{'x' * 500}")
+    cli.instance_variable_set(:@last_took, 1.2)
+    cli.instance_variable_set(:@public_attempts, ["model exploded: #{'y' * 500}\nsecond line must never appear"])
+    cli.send(:terminal_status)
+    lines = @output.string.lines.map(&:chomp).grep_v(/\A\z/)
+    assert_operator lines.length, :<=, 12
+    lines.each { |line| assert_operator line.length, :<=, 200, line }
+    refute_includes @output.string, "x" * 200
+    refute_includes @output.string, "second line must never appear"
+    assert_includes @output.string, "last turn: inconclusive #{'x' * 120}"
+  end
+
+  def test_finish_keeps_the_verdict_as_the_final_transcript_line
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm" }, io: @output, provider: nil, voice: nil)
+    @output.puts("master0: scan details buffered ahead of the verdict")
+    code = cli.send(:finish, Master::Result.new(status: "INCONCLUSIVE", reason: "gates unresolved", reply: ""),
+                    io: @output)
+    assert_equal Master::EXIT_CODES.fetch("INCONCLUSIVE"), code
+    lines = @output.string.lines.map(&:chomp)
+    assert_match(/\Amaster0: INCONCLUSIVE gates unresolved\z/, lines.last)
+    scan = lines.index { |line| line.include?("scan details") }
+    assert_equal 0, scan
+    assert_operator lines.length - 1, :>, scan, "verdict closes the combined transcript"
+  end
+
+  def test_command_exception_keeps_the_prompt_usable
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
+    cli.define_singleton_method(:run_command) { |_| raise RuntimeError, "fixture boom" }
+    assert_equal :continue, cli.send(:repl_turn, "/anything")
+    assert_includes @output.string, "command raised RuntimeError: fixture boom"
+    assert_includes cli.send(:shell_prompt), "inconclusive % "
+    cli.define_singleton_method(:run_command) { |_| 0 }
+    assert_equal :continue, cli.send(:repl_turn, "/anything")
+    refute_includes cli.send(:shell_prompt), "inconclusive"
+  end
+
+  def test_turn_diagnostics_name_the_ledger_cursor_they_reached
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1.1
+    cli.send(:note_turn, 2, started)
+    cli.send(:terminal_status)
+    refute_includes @output.string, "receipts to", "an empty session carries no receipt cursor"
+
+    cli.instance_variable_get(:@ledger).record(tool: "read", target: "missing.rb", ok: false, output: "missing")
+    cli.send(:note_turn, 2, started)
+    cli.send(:terminal_status)
+    assert_match(/last turn: inconclusive; 1\.\ds; receipts to r1/, @output.string)
   end
 
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
