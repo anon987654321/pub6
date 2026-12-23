@@ -767,7 +767,11 @@ module Master
     def terminal_status
       status
       Log.out("master", "terminal: #{context_prompt.join(' ')}; text: #{lane}", io: @io)
-      Log.out("master", "last turn: #{bounded(@last_outcome)}; #{format('%.1fs', @last_took)}", io: @io) if @last_took
+      if @last_took
+        note = "last turn: #{bounded(@last_outcome)}; #{format('%.1fs', @last_took)}"
+        note += "; receipts to #{@last_turn_receipt}" if @last_turn_receipt
+        Log.out("master", note, io: @io)
+      end
       route_lines.each { |line| @io.puts plain_terminal(line.sub(/ at master0(?=:)/, "")) }
       @public_attempts&.each { |message| Log.out("model", plain_terminal(bounded(message)), io: @io) }
       Log.out("model", CLI.no_route, io: @io) if @public_unavailable
@@ -1108,6 +1112,8 @@ module Master
       @last_failure = { 1 => "fail", 2 => "inconclusive", 3 => "refused" }[code]
       @last_outcome = @last_failure || (code == 0 ? "done" : "no verdict")
       @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      last = @ledger.receipts.last
+      @last_turn_receipt = last.id if last&.id.to_s.match?(/\Ar[1-9][0-9]*\z/)
     end
 
     def private_boot_turn?(line)

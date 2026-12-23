@@ -647,7 +647,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
   does not exit the session.
 - [x] `UX042` — Predictable piped output
 - [x] `UX043` — Secret redaction. (`Dmesg#target` redacts token, secret, password, api-key and credential targets, and `Ledger.redacted_receipts` exposes metadata only (`test_dmesg_json_is_machine_readable_and_redacted`, `test_redacted_receipts_redacts_raw_content`).)
-- [ ] `UX044` — Run identifiers
+- [x] `UX044` — Run identifiers. (`CLI.note_turn` captures the ledger cursor the turn reached and `terminal_status` appends "receipts to rN" so REPL diagnostics correlate with dmesg receipt ids; an empty session carries no cursor (`test_turn_diagnostics_name_the_ledger_cursor_they_reached`).)
 - [ ] `UX045` — Intentional quiet mode
 
 ### command_help

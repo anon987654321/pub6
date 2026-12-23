@@ -531,6 +531,19 @@ class TestTerminalBoot < Minitest::Test
     refute_includes cli.send(:shell_prompt), "inconclusive"
   end
 
+  def test_turn_diagnostics_name_the_ledger_cursor_they_reached
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1", "MASTER_COMPACT" => "0" }, io: @output, provider: nil, voice: nil)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1.1
+    cli.send(:note_turn, 2, started)
+    cli.send(:terminal_status)
+    refute_includes @output.string, "receipts to", "an empty session carries no receipt cursor"
+
+    cli.instance_variable_get(:@ledger).record(tool: "read", target: "missing.rb", ok: false, output: "missing")
+    cli.send(:note_turn, 2, started)
+    cli.send(:terminal_status)
+    assert_match(/last turn: inconclusive; 1\.\ds; receipts to r1/, @output.string)
+  end
+
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
     runtime = Object.new
     def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")
