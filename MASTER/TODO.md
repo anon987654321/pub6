@@ -619,7 +619,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX022` — Stable visual baseline
 - [x] `UX023` — Bounded status text. (`CLI.bounded` caps `/status` segments to one 160-character line and drops overrun continuations, whatever upstream produced (`test_status_text_stays_bounded_whatever_upstream_said`).)
 - [ ] `UX024` — Narrow terminal layout
-- [ ] `UX025` — Face never intercepts prompt authority
+- [x] `UX025` — Face never intercepts prompt authority. (`CLI.browser_turn` routes all face input as conversation, and shell-looking input through the face never executes (`test_the_browser_face_has_no_shell` proves `! pwd` via the face is inert).)
 - [x] `UX026` — Monochrome operability. The native PTY editor and help tests run successfully with `NO_COLOR=1` and no model.
 - [x] `UX027` — No decorative banners
 - [x] `UX028` — Repository context visibility
@@ -636,7 +636,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX036` — No duplicate summaries
 - [x] `UX037` — Stable event prefixes. (`Log.out` emits the fixed `unit0: fact` prefix and `Dmesg#line` keeps the fixed `source: at id status target= action=` field order, both anchored by regex (`test_dmesg_prints_one_plain_event_line_per_receipt`).)
 - [ ] `UX038` — Output navigation
-- [ ] `UX039` — Precise failure location
+- [x] `UX039` — Precise failure location. (`Copyable.path` renders `path:line` for every diagnostic surface: law findings are pinned byte-for-byte including unsafe-path quoting (`test_findings_render_the_copyable_path`), grep hits and refinement leads carry the same `path:line` shape (`test_grep_preserves_the_entire_matching_line`).)
 - [x] `UX040` — Bounded diagnostic traces. (`Dmesg#run` bounds output through `--last N` and the failed-event filter (`test_dmesg_filters_failed_events_and_bounds_history`).)
 - [x] `UX041` — Meaningful exit codes. [`7c2fcae`](https://github.com/anon987654321/pub6/commit/7c2fcae278bde35c9de30e8aaf3dc558d9e177f7)
   exposes MASTER's canonical process contract in native help: 0 PASS, 1 FAIL,
