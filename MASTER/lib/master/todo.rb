@@ -37,6 +37,13 @@ module Master
       @rows.each { |row| resolve(row) }
     end
 
+    # Two rows about the same work compare equal once the qualifier after the
+    # first dash or bracket is dropped, case and punctuation go, and only the
+    # leading words remain.
+    def self.normalized_title(title)
+      title.split(/[—(]/).first.to_s.downcase.gsub(/[^a-z0-9 ]/, " ").split.first(12).join(" ")
+    end
+
     def open_rows = rows.select(&:open?)
 
     # Open rows this checkout can act on without waiting for anything outside it.

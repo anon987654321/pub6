@@ -7,7 +7,7 @@ module Master
   # `master todo`: the TODO ledger asked by gate instead of read end to end.
   # Read-only, no model, no changes.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all|--duplicates]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -21,6 +21,7 @@ module Master
       when "--json" then todo_json(ledger)
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
       when "--all" then todo_repository
+      when "--duplicates" then todo_duplicates
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
       end
     rescue ArgumentError, SystemCallError, Psych::Exception => error
@@ -51,6 +52,36 @@ module Master
       Log.out("todo", reason, io: @io)
       Result.new(status: "PASS", reason: reason, reply: reason)
     end
+
+    # The root ledger repeats rows the owner ledgers already carry. Each
+    # repeat is named with the ledger that owns it, so a supersede pass can
+    # point at it instead of leaving two open copies of one task.
+    def todo_duplicates
+      root = Todo.new(todo_path: File.join(@root, "TODO.md"), gates_path: gates_path)
+      index = {}
+      tree_ledgers.each do |label, ledger|
+        ledger.rows.each { |row| (index[Todo.normalized_title(row.title)] ||= []) << [label, row] }
+      end
+      matches = root.open_rows.filter_map { |row| [row, index[Todo.normalized_title(row.title)]] if index.key?(Todo.normalized_title(row.title)) }
+      matches.each { |row, owners| Log.out("todo", duplicate_line(row, owners), io: @io) }
+      reason = "#{matches.size} root rows repeat a row another ledger owns"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    def duplicate_line(row, owners)
+      label, owner = owners.first
+      "line #{row.line}: #{row.title[0, 60]} -> #{label}/TODO.md (line #{owner.line})"
+    end
+
+    def tree_ledgers
+      Dir.glob(File.join(@root, "*/TODO.md")).sort.to_h do |path|
+        label = path.delete_prefix(File.join(@root, "/")).delete_suffix("/TODO.md")
+        [label, Todo.new(todo_path: path, gates_path: gates_path)]
+      end
+    end
+
+    def gates_path = File.join(@root, "MASTER", "data", "todo_gates.yml")
 
     def count_ledger(path, totals)
       ledger = Todo.new(todo_path: path, gates_path: File.join(@root, "MASTER", "data", "todo_gates.yml"))

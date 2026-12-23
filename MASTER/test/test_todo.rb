@@ -93,6 +93,28 @@ class TestTodo < Minitest::Test
     assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
   end
 
+  def test_the_command_names_a_root_row_its_owner_ledger_already_carries
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    File.write(@todo, <<~MD)
+      # Root
+
+      - [ ] Keep the detectors green.
+      - [ ] A root-only idea nobody owns.
+    MD
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --duplicates]) }
+
+    assert_equal 0, status
+    assert_includes io.string, "line 3: Keep the detectors green. -> MASTER/TODO.md (line 5)"
+    refute_includes io.string, "root-only"
+    assert_includes err, "PASS 1 root rows repeat a row another ledger owns"
+  end
+
   def test_the_command_counts_every_todo_file_under_the_root
     FileUtils.rm_f(@todo)
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
