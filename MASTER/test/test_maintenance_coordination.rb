@@ -19,6 +19,50 @@ class TestMaintenanceCoordination < Minitest::Test
     end
   end
 
+  # Each of these gives up when the lock is taken, so two that start in the same
+  # minute cost one of them its run: core-reclaim an hour, renew-certs a week.
+  def test_jobs_that_share_the_lease_never_start_together
+    crontab = File.read(File.expand_path("../../OPENBSD/data/root.crontab", __dir__))
+    starts = %w[relayd-watchdog renew-certs.sh core-reclaim.sh keep-warm.sh].to_h do |job|
+      field = crontab[/^(\S+) \S+ \S+ \S+ \S+ (?:\S+=\S+ )*#{Regexp.escape("/usr/local/bin/#{job}")}/, 1]
+      [job, cron_minutes(field)]
+    end
+
+    starts.to_a.combination(2) do |(first, held), (second, wanted)|
+      assert_empty held & wanted, "#{first} and #{second} start together and share #{LOCK}"
+    end
+  end
+
+  def cron_minutes(field)
+    range, step = field.split("/")
+    first, last = range == "*" ? [0, 59] : range.split("-").map { |part| Integer(part, 10) }
+    (first..(last || first)).step(Integer(step || "1", 10)).to_a
+  end
+
+  def test_renewal_waits_a_bounded_time_for_the_lease
+    requires "zsh"
+
+    Dir.mktmpdir do |fixture|
+      lock = File.join(fixture, "lock")
+      acme = File.join(fixture, "acme-client.conf")
+      File.write(acme, "")
+      env = { "OPENBSD_APPLY_LOCK_DIR" => lock, "RENEW_CERTS_ACME_CONF" => acme, "RENEW_CERTS_SSL_DIR" => fixture }
+      script = File.join(BIN, "renew-certs.sh")
+
+      Dir.mkdir(lock)
+      output, status = Open3.capture2e(env.merge("RENEW_CERTS_LOCK_WAIT" => "0"), "zsh", script)
+      assert_equal 75, status.exitstatus, output
+      assert_includes output, "lock unavailable after 0s"
+
+      release = Thread.new { sleep 1; Dir.rmdir(lock) }
+      output, status = Open3.capture2e(env.merge("RENEW_CERTS_LOCK_WAIT" => "20"), "zsh", script)
+      release.join
+      assert_equal 1, status.exitstatus, output
+      assert_includes output, "no held certificate matches"
+      refute File.exist?(lock), "renewal left its lock behind"
+    end
+  end
+
   def test_shedding_remains_available_during_release
     source = File.read(File.join(BIN, "resource_guard.sh"))
     shed = source.split("if [[ $shed -eq 1 ]]; then").last.split("# Restore path:").first

@@ -17,9 +17,14 @@ module Master
       return ["unknown", "no prior receipts to learn from", 0.0] if receipts.empty?
 
       relevant = relevant_receipts(scope_files, receipts)
-      return ["unknown", "no prior receipts touch #{scope_files.join(', ')}", 0.0] if relevant.empty?
+      return ["unknown", "no prior receipts touch #{scope_label(scope_files)}", 0.0] if relevant.empty?
 
       analyze(relevant)
+    end
+
+    # One path speaks for itself; a tree of them is a count, not a transcript.
+    def scope_label(scope_files)
+      scope_files.one? ? scope_files.first : "#{scope_files.size} files"
     end
 
     # Prequential score for a scope: for each terminal receipt in order, predict
@@ -96,7 +101,7 @@ module Master
     # Summarize the outcome history for a scope as a one-line dmesg record.
     def summary(scope_files, ledger:, root:)
       prediction, reason, confidence = predict(scope_files, ledger: ledger, root: root)
-      "predict#{scope_files.size}: /fix #{scope_files.join(', ')} #{prediction} (#{reason}, confidence #{(confidence * 100).round}%)"
+      "predict#{scope_files.size}: /fix #{scope_label(scope_files)} #{prediction} (#{reason}, confidence #{(confidence * 100).round}%)"
     end
   end
 end

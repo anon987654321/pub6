@@ -745,8 +745,7 @@ module Master
 
     def predict_and_log(files)
       require_relative "task_outcome" unless defined?(Master::TaskOutcome)
-      prediction, reason, confidence = Master::TaskOutcome.predict(files, ledger: @ledger, root: @root)
-      @log.out("fix", "predict#{files.size}: /fix #{files.join(', ')} #{prediction} (#{reason}, confidence #{(confidence * 100).round}%)")
+      @log.out("fix", Master::TaskOutcome.summary(files, ledger: @ledger, root: @root))
     end
 
     def scope(args)
