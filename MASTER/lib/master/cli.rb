@@ -656,12 +656,12 @@ module Master
                       state_dir: state_dir)
       return dry_run_json(plan) if json
 
-      @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
-      @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
-      @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
-      @io.puts("  push      #{plan.push ? 'yes' : 'no'}")
+      Log.out("scope", plan.scopes.map { |group| group.join(", ") }.join(" | "), io: @io)
+      Log.out("endpoint", plan.endpoint || "none; the run stops at the model gate", io: @io)
+      Log.out("free", plan.free_only ? "yes" : "no", io: @io)
+      Log.out("push", plan.push ? "yes" : "no", io: @io)
       if plan.resume
-        @io.puts("  resume    unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}")
+        Log.out("resume", "unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}", io: @io)
       end
       Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
     rescue Fix::ScopeError => error

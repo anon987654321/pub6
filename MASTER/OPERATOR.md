@@ -195,7 +195,7 @@ constitution and starts the command as a nonblocking process, for example:
     MASTER/bin/master fix all --free
 
 Use relay:qwen or relay:openhands when that is the actual host. A signed-in
-Claude Code session sets relay:claude-opus-5-5 and omits both free-model
+Claude Code session sets relay:claude-opus-5-6 and omits both free-model
 markers; raise MASTER_RELAY_TIMEOUT for long reviews. For interactive
 work run MASTER/bin/master with the same environment instead. While the child
 runs, the existing host agent reads each request-NNNN.json and answers using

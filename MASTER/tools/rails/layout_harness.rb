@@ -18,7 +18,6 @@
 require "cgi"
 require "json"
 require "tmpdir"
-require "sass-embedded"
 require_relative "../../lib/master/process_runner"
 require_relative "../../lib/master/production_host"
 
@@ -64,7 +63,7 @@ module LayoutHarness
   end
 
   def stylesheet(app)
-
+    require "sass-embedded"
     entry = File.join(ROOT, "RAILS", app, "app/assets/stylesheets/application.scss")
     paths = Dir.glob(File.join(ROOT, "RAILS/*/app/assets/stylesheets")) +
             Dir.glob(File.join(ROOT, "RAILS/*/engines/*/app/assets/stylesheets")) +

@@ -30,8 +30,9 @@ module Master
     end
 
     def scan_result(scan, detail: nil)
-      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
+      # The summary counts the fixtures; only a gap needs its path named.
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
+      gaps.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
       measured = scan.files.size - scan.skipped.size
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
       summary = "#{scan.findings.size} findings; #{measured} measured#{binary_note(scan)}, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \

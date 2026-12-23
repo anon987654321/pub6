@@ -20,7 +20,8 @@ module Master
       "ksh" => -> { Sandbox.executable?("ksh") },
       "vips" => -> { Sandbox.image_probe.start_with?("libvips ") },
       # Names that differ only in case must stay distinct, as on Linux and OpenBSD; APFS folds them.
-      "case_sensitive_fs" => -> { Dir.mktmpdir { |dir| File.write(File.join(dir, "caseprobe"), "x"); !File.exist?(File.join(dir, "CASEPROBE")) } }
+      "case_sensitive_fs" => -> { Dir.mktmpdir { |dir| File.write(File.join(dir, "caseprobe"), "x"); !File.exist?(File.join(dir, "CASEPROBE")) } },
+      "unprivileged_user" => -> { !Process.euid.zero? }
     }.freeze
 
     module_function

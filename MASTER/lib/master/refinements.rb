@@ -3,7 +3,7 @@
 require "digest"
 require "json"
 require "set"
-require "nokogiri"
+require_relative "log"
 require_relative "scan"
 
 module Master
@@ -56,6 +56,7 @@ module Master
     CSS_COMMENT = %r{/\*.*?\*/}m
     RESERVED_RECEIPT = /reserved:\s*container\b/
     RESERVED_IMAGE = /<(\w+)[^>]*\bclass="([^"]*)"[^>]*>((?:\s|<%[^>]*%>)*)<img\b/m
+    MARKUP = %w[.html .htm .erb].freeze
     DECLARATION = /(?<property>[a-z-]+)\s*:\s*(?<value>[^;]+);/i
 
     class << self
@@ -73,6 +74,7 @@ module Master
       @root = File.realpath(root)
       @files = Scan.files(@root, paths || ["."]).reject { |path| Scan.fixture?(path) }
       @scan = Scan.new(@files, root: @root).run
+      admit_markup
     end
 
     def discover(limit = MAX_LEADS)
@@ -85,6 +87,18 @@ module Master
     end
 
     private
+
+    # The CLI boots on hosts that cannot build the parser, so its absence is a
+    # named gap in the leads rather than a load failure for every command.
+    def admit_markup
+      count = @files.count { |path| markup?(path) }
+      require "nokogiri" if count.positive?
+    rescue LoadError
+      @files.reject! { |path| markup?(path) }
+      Log.out("leads", "SKIPPED #{count} markup files; nokogiri unavailable")
+    end
+
+    def markup?(path) = path.end_with?(*MARKUP)
 
     def simplicity_leads
       architecture = @scan.measure.fetch(:architecture)
@@ -141,7 +155,7 @@ module Master
     end
 
     def usability_leads_for(path, text)
-      if path.end_with?(".html", ".htm", ".erb")
+      if markup?(path)
         html_usability(path, text)
       elsif path.end_with?(".css", ".scss", ".sass")
         css_usability(path, text)
@@ -167,7 +181,7 @@ module Master
         text = read_text(path)
         next unless text
 
-        if path.end_with?(".html", ".htm", ".erb")
+        if markup?(path)
           leads.concat(html_performance(path, text))
         elsif path.end_with?(".css", ".scss", ".sass")
           leads.concat(css_performance(path, text))

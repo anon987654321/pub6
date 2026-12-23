@@ -41,7 +41,7 @@ module Master
                   optional_key: "KILO_API_KEY" },
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
     }.freeze
-    DEFAULT = "anthropic:claude-opus-5-5"
+    DEFAULT = "anthropic:claude-opus-5-6"
     CONTEXT_OVERFLOW = "longer than the context length"
 
     RETRIES = 2

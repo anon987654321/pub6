@@ -652,6 +652,25 @@ class TestFix < Minitest::Test
     assert_includes runner.send(:architecture_context, ["a.rb"]), '["a.rb","b.rb"]'
   end
 
+  def test_growth_never_recommends_a_strategy_without_leads
+    passed = Master::Result.new(status: "PASS", reason: "done", reply: "status: PASS")
+    runner = fix
+    runner.instance_variable_set(:@architecture_baseline, Master::Scan.architecture([["a.rb", "a"], ["b.rb", "b"]]))
+    names = Array.new(5) { |index| "file#{index}.rb" }
+    leads = { deletion: 14, absorption: 0, derivation: 0, inversion: 0, reuse: 5, correction: 0 }
+            .transform_values { |count| { count: count, items: names.first(count) } }
+    runner.stub(:architecture_growth?, true) do
+      Master::Scan.stub(:architecture_counterfactual, leads) do
+        outcome = runner.send(:counterfactual_repair, ["b.rb"], passed)
+        assert_equal "INCONCLUSIVE", outcome.status
+        assert_includes outcome.reason, "compare reuse (5: file0.rb, file1.rb, file2.rb, +2 more)"
+      end
+      Master::Scan.stub(:architecture_counterfactual, leads.transform_values { { count: 0, items: [] } }) do
+        assert_includes runner.send(:counterfactual_repair, ["b.rb"], passed).reason, "no measured strategy"
+      end
+    end
+  end
+
   def test_mechanical_cache_reuses_only_identical_readable_inputs
     checks = 0
     detector = Master::Law.new("fixture", "LINT_BEAUTIFY", ["*.rb"], nil, lambda do |text, _path|
