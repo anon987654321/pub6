@@ -31,7 +31,7 @@ function mannequinPoints() {
       const t = (distance - offset) / spans[segment]
       const at = j => a[j] + (b[j] - a[j]) * t
       const index = points.length, phase = index * GOLDEN
-      const seed = hash01(index * 17 + 7919)
+      const seed = hash01(index)
       points.push({ x: side * (at(1) + at(2) * Math.cos(phase)), y: at(0),
         z: at(4) + at(3) * Math.sin(phase), seed, part })
     }
@@ -77,8 +77,8 @@ function drawStipple(ctx, points, width, height, pixel, phase, dressed, gaze, re
   const breath = (responding ? .025 : .012) * Math.sin(phase * (responding ? 3 : .8))
   ctx.clearRect(0, 0, width, height)
   for (const p of points) {
-    // A sleeve or a trouser leg stands in for the limb inside it.
-    if (dressed[p.part]) continue
+    // Keep hands and feet visible beyond the garment overlay.
+    if (dressed[p.part] && (p.part === "arm" ? p.y < .035 : p.y < .79)) continue
     // MASTER's coherent compression wave; no frame-random displacement.
     const wave = .002 * Math.sin(phase * .8) * Math.sin(4 * p.x + 6 * p.y + 2 * p.z - 1.7 * phase)
     const chest = Math.max(0, 1 - Math.abs(p.y + .39) * 4)
@@ -87,7 +87,7 @@ function drawStipple(ctx, points, width, height, pixel, phase, dressed, gaze, re
     const y = p.y + .8 * wave
     const z = p.z * Math.cos(turn) - p.x * Math.sin(turn) + .3 * wave
     const depth = z * c - x * s, perspective = 1 / (1 - depth * .25)
-    const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) + .5))
+    const dot = Math.max(1, Math.floor(pixel * (.85 + .5 * p.seed) + .5))
     ctx.globalAlpha = Math.max(.18, Math.min(.94, .57 + depth * 3.2))
     ctx.fillRect(Math.floor(width / 2 + (x * c + z * s) * perspective * scale - dot / 2),
       Math.floor(height / 2 + (y + .03) * perspective * scale - dot / 2), dot, dot)
@@ -105,8 +105,6 @@ export default class extends Controller {
     this.points = mannequinPoints()
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.paused = false
-    this.hold = true
-    this.nextLook = performance.now() + 5000
     this.gaze = this.aim = 0
     this.track = event => {
       const box = this.canvasTarget.getBoundingClientRect()
@@ -131,7 +129,7 @@ export default class extends Controller {
     })
     this.intersection.observe(this.element)
     this.sync = this.sync.bind(this)
-    this.focus = () => { this.hold = true; this.sync() }
+    this.focus = () => this.sync()
     this.carouselTarget.addEventListener("focusin", this.focus)
     this.carouselTarget.addEventListener("pointerdown", this.focus)
     this.motion.addEventListener("change", this.sync)
@@ -151,7 +149,6 @@ export default class extends Controller {
     if (this.hasCarouselTarget) this.carouselTarget.removeEventListener("pointerdown", this.focus)
     clearTimeout(this.timer)
     this.resize?.disconnect()
-    this.motionActive = false
     this.intersection?.disconnect()
     this.worn?.disconnect()
     this.motion?.removeEventListener("change", this.sync)
@@ -162,8 +159,6 @@ export default class extends Controller {
 
   toggle() {
     this.paused = !this.paused
-    if (!this.paused) this.hold = true
-    this.nextLook = performance.now() + 5000
     this.sync()
   }
 
@@ -263,7 +258,6 @@ export default class extends Controller {
 
   showRecommendation() {
     this.stopVoice()
-    this.hold = true
     const look = this.recommendationTarget
     if (this.hasAnswerTarget) {
       const empty = !look.querySelector("img")
@@ -304,7 +298,6 @@ export default class extends Controller {
   next() { this.step(1) }
 
   step(direction) {
-    this.hold = true
     if (this.hasRecommendationTarget && !this.recommendationTarget.hidden) {
       this.recommendationTarget.hidden = true
       if (this.hasAnswerTarget) {
@@ -334,17 +327,12 @@ export default class extends Controller {
     if (this.swiper) {
       // CSS fades the slides. The fixed wrapper never emits transitionend.
       this.swiper.params.speed = 0
-      if (!running) this.nextLook = performance.now() + 5000
     }
     if (running) this.tick()
   }
 
   tick() {
     this.timer = setTimeout(() => {
-      if (!this.hold && !this.carouselTarget.hidden && this.swiper && performance.now() >= this.nextLook) {
-        this.swiper.slideNext(0)
-        this.nextLook = performance.now() + 5000
-      }
       this.gaze += (this.aim - this.gaze) * .3
       this.phase += .083
       this.draw()
