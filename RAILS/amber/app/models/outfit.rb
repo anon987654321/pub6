@@ -56,10 +56,11 @@ class Outfit < ApplicationRecord
   end
 
   # Wearing the outfit is wearing each garment in it: the counts, the wear log
-  # and every figure built on them read the garments.
+  # and every figure built on them read the garments. One since sold or given
+  # away stays in the look but is not worn, or it would return to the wardrobe.
   def wear!
     transaction do
-      items.each { |item| item.wear!(outfit: self) }
+      items.reject(&:released?).each { |item| item.wear!(outfit: self) }
       touch
     end
   end

@@ -39,6 +39,18 @@ class WardrobeAnalyticsTest < ActiveSupport::TestCase
     assert_equal 2, summary[:never_worn]
   end
 
+  test "a garment that has left is neither unworn nor underused" do
+    owner = user("analytics-left@example.com")
+    %w[sold donated released recycled].each do |state|
+      owner.items.create!(title: state, category: "Tops", lifecycle_state: state)
+    end
+
+    summary = WardrobeAnalytics.new(owner).summary
+
+    assert_equal [ 0, 0 ], summary.values_at(:never_worn, :underused)
+    assert_empty summary[:tips]
+  end
+
   test "cost per wear averages each garment's own ratio and ignores the unpriced" do
     owner = user("analytics-cpw@example.com")
     owner.items.create!(title: "Dear", category: "Dresses", price_cents: 90_000, times_worn: 2)   # 450

@@ -8,7 +8,8 @@ class CapsuleBuilder
   end
 
   def build(limit: DEFAULT_LIMIT, occasion: nil, season: nil)
-    candidates = @user.items.joy
+    # A garment sold, given away or boxed to go cannot be packed into a capsule.
+    candidates = @user.items.joy.in_rotation
     candidates = candidates.by_occasion(occasion) if occasion.present?
     candidates = candidates.where(season: [ season, "All-Season", nil, "" ]) if season.present?
 

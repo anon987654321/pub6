@@ -30,7 +30,7 @@ class HomeController < ApplicationController
     items = Current.user.items
     @items_count = items.count
     @joy_count = items.joy.count
-    @never_worn_count = items.never_worn.count
+    @never_worn_count = items.active_wardrobe.never_worn.count
     # Utilisation used to count `updated_at`, which is "touched", not "worn":
     # every media job, AI tagging pass and seasonal archive sweep bumped it, so
     # the headline stat on the front page inflated itself. WearLog is the event

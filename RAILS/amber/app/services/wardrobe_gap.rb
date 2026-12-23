@@ -25,7 +25,7 @@ class WardrobeGap
 
   def gaps
     ESSENTIALS.filter_map do |category, minimum|
-      count = @user.items.by_category(category).count
+      count = owned.by_category(category).count
       next if count >= minimum
 
       {
@@ -56,6 +56,9 @@ class WardrobeGap
 
   private
 
+  # Not what was sold or given away: a coat that left is a gap again.
+  def owned = @user.items.active_wardrobe
+
   def connector_gaps
     CONNECTORS.filter_map do |connector|
       key, category, colours = connector.values_at(:key, :category, :colors)
@@ -75,7 +78,7 @@ class WardrobeGap
   # A connector matters when the wardrobe holds no item in its category
   # wearing one of the colours that bridge between clothing groups.
   def connector_colour_present?(category:, colours:)
-    @user.items.by_category(category).any? do |item|
+    owned.by_category(category).any? do |item|
       GarmentWords.english(item.color).split.intersect?(colours)
     end
   end

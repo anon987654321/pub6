@@ -53,8 +53,8 @@ class WardrobeAnalytics
   def total_items = @total_items ||= counts_by_state.values.sum
   def active_items = @active_items ||= total_items - RELEASED_STATES.sum { |state| state_count(state) }
   def declutter_box = @declutter_box ||= state_count("declutter_box")
-  def never_worn = @never_worn ||= items.never_worn.count
-  def underused = @underused ||= items.underused.count
+  def never_worn = @never_worn ||= items.active_wardrobe.never_worn.count
+  def underused = @underused ||= items.active_wardrobe.underused.count
   def overdue_challenges = @overdue_challenges ||= DeclutterChallenge.where(user: user).overdue.count
 
   # The mean of each garment's own cost-per-wear, not total spend over total
