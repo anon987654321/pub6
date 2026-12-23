@@ -78,6 +78,13 @@ class Tv::Video < ApplicationRecord
   after_update_commit :record_video_published, if: :published_status_change?
   after_create_commit -> { VideoDurationJob.perform_later(id) }, if: -> { video_file.attached? && duration_seconds.nil? }
 
+  # Every counted view goes through here. The channel's total is the sum of its
+  # videos' views, kept as they happen; the feed once counted only the video.
+  def count_view!
+    increment!(:views_count)
+    Tv::Channel.update_counters(tv_channel_id, total_views: 1)
+  end
+
   # Off the preloaded comments: an ordered query would load each comment's
   # user lazily, which strict loading refuses.
   def comments_oldest_first = comments.sort_by(&:created_at)

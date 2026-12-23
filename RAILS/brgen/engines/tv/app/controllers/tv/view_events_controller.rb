@@ -25,7 +25,7 @@ class Tv::ViewEventsController < Tv::BaseController
     return head :not_found unless video
 
     event = video.view_events.create!(user: Current.user)
-    video.increment!(:views_count)
+    video.count_view!
     render json: { id: event.id, url: video_view_event_path(video, event) }
   end
 

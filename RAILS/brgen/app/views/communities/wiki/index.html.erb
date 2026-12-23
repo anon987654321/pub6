@@ -5,7 +5,7 @@
     <p><%= link_to @community.name, community_path(@community) %></p>
     <%= tag.h1 t("wiki.heading") %>
   </hgroup>
-  <% if @community.moderator?(Current.user) %>
+  <% if may_edit_wiki? %>
     <%= link_to t("wiki.new_page"), new_community_wiki_path(@community), class: "button" %>
   <% end %>
 </div>
@@ -20,5 +20,5 @@
   <%= render "shared/empty_state",
         title: t("wiki.empty_title"),
         body: t("wiki.empty_body"),
-        action: @community.moderator?(Current.user) ? { label: t("wiki.new_page"), path: new_community_wiki_path(@community) } : nil %>
+        action: may_edit_wiki? ? { label: t("wiki.new_page"), path: new_community_wiki_path(@community) } : nil %>
 <% end %>

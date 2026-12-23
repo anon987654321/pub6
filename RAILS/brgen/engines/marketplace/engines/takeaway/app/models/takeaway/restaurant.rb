@@ -54,6 +54,9 @@ class Takeaway::Restaurant < ApplicationRecord
   # a typo rather than an ambition; the form enforces the same ceiling.
   MAX_DELIVERY_RADIUS_KM = 50
 
+  # The form offers the present minute, and filling it in takes a few more.
+  SCHEDULING_GRACE = 15.minutes
+
   MAX_COVER_BYTES = 8.megabytes
   COVER_CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
 
@@ -117,14 +120,17 @@ class Takeaway::Restaurant < ApplicationRecord
   # most of what scheduling is for — but only for a time the kitchen is open.
   # With no hours recorded the kitchen has said nothing about when it cooks, so
   # being listed alone decides: most restaurants have no hours yet, and refusing
-  # their orders would empty the vertical.
+  # their orders would empty the vertical. A time already gone is refused either
+  # way: a scheduled order has no expiry, so one placed for yesterday would wait
+  # in the kitchen's queue for good.
   def accepting_orders?(scheduled_for: nil)
     return false unless self.class.publicly_visible.exists?(id:)
-    return true unless hours_known?
-    return open_now? if scheduled_for.blank?
+    return !hours_known? || open_now? if scheduled_for.blank?
 
     moment = Time.zone.parse(scheduled_for.to_s)
-    moment.present? && Takeaway::OpeningHour.open_at?(id, moment)
+    return false if moment.nil? || moment < SCHEDULING_GRACE.ago
+
+    !hours_known? || Takeaway::OpeningHour.open_at?(id, moment)
   rescue ArgumentError
     false
   end

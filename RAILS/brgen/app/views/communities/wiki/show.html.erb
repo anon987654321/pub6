@@ -6,7 +6,7 @@
       <p><%= link_to t("wiki.heading"), community_wiki_index_path(@community) %></p>
       <%= tag.h1 @page.title %>
     </hgroup>
-    <% if @community.moderator?(Current.user) %>
+    <% if may_edit_wiki? %>
       <%= link_to t("actions.edit"), edit_community_wiki_path(@community, @page), class: "button" %>
     <% end %>
   </div>
@@ -26,7 +26,7 @@
           <li role="listitem">
             <time datetime="<%= revision.created_at.iso8601 %>"><%= time_ago(revision.created_at) %></time>
             <%= revision.user&.display_name || t("wiki.someone") %>
-            <% if @community.moderator?(Current.user) %>
+            <% if may_edit_wiki? %>
               <%= button_to t("wiki.revert"), revert_community_wiki_path(@community, @page, revision_id: revision.id),
                     method: :post, class: "button button_ghost",
                     data: { turbo_confirm: t("wiki.confirm_revert") } %>

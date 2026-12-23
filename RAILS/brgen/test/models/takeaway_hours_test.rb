@@ -81,6 +81,20 @@ class TakeawayHoursTest < ActiveSupport::TestCase
     end
   end
 
+  test "a time already gone is refused, hours or no hours" do
+    now = Time.zone.local(2026, 8, 10, 12, 0)
+
+    travel_to now do
+      refute @restaurant.accepting_orders?(scheduled_for: 1.day.ago)
+      assert @restaurant.accepting_orders?(scheduled_for: 5.minutes.ago), "the form was open while the clock moved"
+
+      hours(weekday: now.wday, opens: 0, closes: 24 * 60)
+      refute @restaurant.accepting_orders?(scheduled_for: 7.days.ago)
+      assert @restaurant.accepting_orders?(scheduled_for: 1.hour.from_now)
+      refute @restaurant.accepting_orders?(scheduled_for: "ikke et tidspunkt")
+    end
+  end
+
   test "the tip is part of the total, not added somewhere else later" do
     item = Takeaway::MenuItem.create!(restaurant: @restaurant, name: "Fiskesuppe", price_cents: 18_900, available: true)
     order = place_takeaway_order!(user: @buyer, restaurant: @restaurant, item: item, tip_cents: 3_000)

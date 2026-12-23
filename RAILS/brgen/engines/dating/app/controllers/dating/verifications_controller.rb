@@ -2,23 +2,30 @@
 
 # Asking to be verified, and — for whoever reviews — answering.
 class Dating::VerificationsController < Dating::BaseController
+  POSE_KEY = :dating_verification_pose
+
   before_action :require_user_session
   before_action :set_profile, only: %i[new create]
   # Each request is a photo a person has to review.
   rate_limit to: 5, within: 1.hour, only: :create, name: "verification_requests",
     with: -> { redirect_back fallback_location: root_path, alert: t("shared.flash.rate_limited") }
 
-  # The pose is drawn here and carried in the form, so the reviewer knows which
-  # gesture was asked for. Drawing it at submit time would let a stale photo be
-  # posted against whatever pose came up.
+  # The pose is drawn here and kept in the session, never read from the form: a
+  # requester who names the pose can match it to a photo they already have. A
+  # reload keeps the gesture first asked for, so refreshing is not a second draw.
   def new
-    @verification = @profile.verifications.new(pose: Dating::Verification.pose_for_request)
+    session[POSE_KEY] = Dating::Verification.pose_for_request unless asked_pose
+    @verification = @profile.verifications.new(pose: asked_pose)
   end
 
   def create
-    @verification = @profile.verifications.new(pose: params.require(:verification)[:pose])
-    @verification.selfie.attach(params.require(:verification)[:selfie]) if params.dig(:verification, :selfie)
+    # Posted without the page, or after the session ended: no gesture was asked for.
+    return redirect_to(new_verification_path) unless asked_pose
+
+    @verification = @profile.verifications.new(pose: asked_pose)
+    @verification.selfie.attach(params.dig(:verification, :selfie)) if params.dig(:verification, :selfie)
     if @verification.save
+      session.delete(POSE_KEY)
       redirect_to profile_path, notice: t("flash.dating.verification_sent")
     else
       render :new, status: :unprocessable_entity
@@ -47,6 +54,8 @@ class Dating::VerificationsController < Dating::BaseController
   end
 
   private
+
+  def asked_pose = session[POSE_KEY].presence_in(Dating::Verification::POSES)
 
   def set_profile
     @profile = current_dating_profile

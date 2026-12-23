@@ -38,6 +38,16 @@ class Communities::WikiControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Vær grei"
   end
 
+  test "the creator writes it even without a membership row" do
+    @community.community_memberships.where(user: @owner).delete_all
+    sign_in_as(@owner)
+
+    get community_wiki_index_path(@community)
+    assert_select "a[href=?]", new_community_wiki_path(@community)
+    get new_community_wiki_path(@community)
+    assert_response :success
+  end
+
   # A public community's wiki open to every visitor is a spam surface, and the
   # mod queue is the only tool for cleaning one.
   test "a member cannot write it" do

@@ -12,6 +12,7 @@ class Communities::WikiController < ApplicationController
   before_action :require_readable!
   before_action :require_moderator!, only: %i[new create edit update revert]
   before_action :set_page, only: %i[show edit update revert]
+  helper_method :may_edit_wiki?
 
   def index
     @pages = @community.wiki_pages.order(:title)
@@ -65,8 +66,11 @@ class Communities::WikiController < ApplicationController
   end
 
   def require_moderator!
-    head :forbidden unless @community.moderator?(Current.user)
+    head :forbidden unless may_edit_wiki?
   end
+
+  # The creator owns the community before any membership row says so.
+  def may_edit_wiki? = @community.moderator?(Current.user) || @community.owner?(Current.user)
 
   def set_page
     @page = @community.wiki_pages.find_by!(slug: params[:id])

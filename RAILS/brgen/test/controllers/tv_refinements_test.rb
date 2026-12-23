@@ -94,6 +94,16 @@ class TvRefinementsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a view in the feed adds to the channel's total too" do
+    sign_in_as(@owner)
+    host! "tv.brgen.no"
+
+    assert_difference [ -> { @video.reload.views_count.to_i }, -> { @channel.reload.total_views.to_i } ], 1 do
+      post tv.video_view_events_path(@video)
+    end
+    assert_response :success
+  end
+
   test "the channel list reads live state in one query" do
     2.times { |i| Tv::Channel.create!(user: @owner, name: "Kanal #{i}", slug: "kanal-#{SecureRandom.hex(4)}") }
     Tv::Broadcast.create!(channel: @channel, user: @owner, title: "Nå", status: "live")

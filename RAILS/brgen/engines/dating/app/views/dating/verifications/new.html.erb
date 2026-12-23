@@ -9,9 +9,6 @@
 
 <%= form_with model: @verification, url: verifications_path, scope: :verification, multipart: true, class: "form_wrap" do |f| %>
   <%= render "shared/errors", object: @verification %>
-  <%# The pose travels with the form. Drawn at submit time instead, a stale
-      photo could be posted against whichever gesture happened to come up. %>
-  <%= f.hidden_field :pose, value: @verification.pose %>
   <div class="field">
     <%= f.label :selfie, t("dating.verify_selfie") %>
     <%= f.file_field :selfie, accept: "image/*", capture: "user", required: true %>

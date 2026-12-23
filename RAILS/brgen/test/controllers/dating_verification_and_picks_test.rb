@@ -42,16 +42,32 @@ class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
 
     get dating.new_verification_path
     assert_response :success
-    pose = response.body[/name="verification\[pose\]"[^>]*value="([a-z_]+)"/, 1] ||
-           response.body[/value="([a-z_]+)"[^>]*name="verification\[pose\]"/, 1]
-    assert_includes Dating::Verification::POSES, pose
+    asked = css_select(".verify_pose").text.strip
+    pose = Dating::Verification::POSES.find { |name| I18n.t("dating.poses.#{name}") == asked }
+    assert pose, "the page names the gesture"
+    other = (Dating::Verification::POSES - [ pose ]).first
 
     assert_difference -> { Dating::Verification.count }, 1 do
       post dating.verifications_path, params: {
-        verification: { pose: pose, selfie: fixture_selfie },
+        verification: { pose: other, selfie: fixture_selfie },
       }
     end
-    assert_equal pose, Dating::Verification.order(:created_at).last.pose
+    assert_equal pose, Dating::Verification.order(:created_at).last.pose, "the form cannot choose the gesture"
+  end
+
+  test "a reload asks for the same gesture, and a post without one asks first" do
+    sign_in_as(@viewer)
+
+    assert_no_difference -> { Dating::Verification.count } do
+      post dating.verifications_path, params: { verification: { pose: "thumbs_up", selfie: fixture_selfie } }
+    end
+    assert_redirected_to dating.new_verification_path
+
+    asked = Array.new(6) do
+      get dating.new_verification_path
+      css_select(".verify_pose").text.strip
+    end
+    assert_equal 1, asked.uniq.size
   end
 
   test "a selfie is required and one request at a time" do
