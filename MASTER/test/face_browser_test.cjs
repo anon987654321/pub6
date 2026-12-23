@@ -589,18 +589,21 @@ const brgenMarkPage = `<!doctype html><meta charset="utf-8"><body>` +
   `<span class="brand_text">brgen<span class="brand_text__particles" aria-hidden="true">brgen</span></span>` +
   `</a></header></body>`;
 
-async function sampleDraws(page, limit) {
+async function sampleMotion(page, limit) {
   return page.evaluate(async span => {
     const times = [];
+    const breaths = [];
     const draw = renderer.draw;
-    renderer.draw = state => { times.push(performance.now()); draw.call(renderer, state); };
+    renderer.draw = state => { times.push(performance.now()); breaths.push(state.breath); draw.call(renderer, state); };
     await new Promise(resolve => setTimeout(resolve, span));
     renderer.draw = draw;
     const deltas = times.slice(1).map((time, index) => time - times[index]).sort((a, b) => a - b);
     return {
       draws: times.length,
       median: deltas[Math.floor(deltas.length / 2)] || 0,
-      worst: deltas[deltas.length - 1] || 0
+      worst: deltas[deltas.length - 1] || 0,
+      samples: breaths.length,
+      breathDeviation: breaths.length ? Math.max(...breaths.map(value => Math.abs(value - 1))) : 0
     };
   }, limit);
 }
@@ -796,11 +799,31 @@ async function checkMotionPerformance(browser) {
     // The 5.2s arrival window is deliberately active at 32ms; idle cadence
     // starts after it.
     await fast.waitForTimeout(5400);
-    const idle = await sampleDraws(fast, 1200);
+    const idle = await sampleMotion(fast, 1200);
     assert.ok(idle.draws >= 6, `the face keeps drawing (${idle.draws} draws in 1.2s)`);
     assert.ok(idle.median >= 40, `idle rendering is throttled, not unbounded (median ${idle.median.toFixed(1)}ms)`);
     assert.ok(idle.worst < 1500, `no long stall in the frame cadence (worst gap ${idle.worst.toFixed(1)}ms)`);
-    console.log(`face0: idle cadence median ${idle.median.toFixed(1)}ms worst ${idle.worst.toFixed(1)}ms PASS`);
+    assert.ok(idle.breathDeviation > 0.02 && idle.breathDeviation <= 0.045,
+      `the idle breath follows the declared shallow contour, not the voice spike (${idle.breathDeviation.toFixed(4)})`);
+    console.log(`face0: idle cadence median ${idle.median.toFixed(1)}ms worst ${idle.worst.toFixed(1)}ms breath ${idle.breathDeviation.toFixed(4)} PASS`);
+
+    // A hidden document suspends the loop at once and resumes on return.
+    const stopped = await fast.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      return { frame, frameTimer };
+    });
+    assert.equal(stopped.frame, 0);
+    assert.equal(stopped.frameTimer, 0, "a hidden page holds no frame or timer");
+    const resumed = await fast.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      return lastDraw;
+    });
+    await fast.waitForFunction(previous => lastDraw > previous, resumed);
+    console.log("face0: hidden page suspends the render loop and resumes PASS");
     if (await fast.locator("#command").isEnabled()) {
       await fast.locator("#command").fill("/quit");
       await fast.locator("#send").click();
@@ -820,10 +843,11 @@ async function checkMotionPerformance(browser) {
     assert.equal(state.paused, false, "reduced motion is calm, not frozen");
     assert.equal(state.mask, 0);
     assert.equal(state.maskTimer, 0, "no arrival, turning or morphing under reduced motion");
-    const breathing = await sampleDraws(calmPage, 1200);
+    const breathing = await sampleMotion(calmPage, 1200);
     assert.ok(breathing.draws >= 4, `breathing continues under reduced motion (${breathing.draws} draws)`);
     assert.ok(breathing.median >= 40, `reduced-motion rendering stays on the budget (median ${breathing.median.toFixed(1)}ms)`);
-    console.log(`face0: reduced motion keeps breathing on the budget PASS`);
+    assert.equal(breathing.breathDeviation, 0, `reduced motion removes even the shallow breath (${breathing.breathDeviation})`);
+    console.log(`face0: reduced motion keeps breathing on the budget, amplitude flat PASS`);
   } finally {
     if (await calmPage.locator("#command").isEnabled()) {
       await calmPage.locator("#command").fill("/quit");
@@ -831,6 +855,107 @@ async function checkMotionPerformance(browser) {
       await calmPage.locator("#connect").waitFor({ state: "visible" });
     }
     await calmPage.close();
+  }
+}
+
+async function checkSpeechDiscipline(browser) {
+  // A local voice double, installed before the page scripts run, records
+  // every utterance parameter and every cancel, so the speech discipline is
+  // measured at the utterance level without a live synthesizer.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  await page.addInitScript(() => {
+    const events = [];
+    const voice = { name: "Microsoft Ava Online (Natural)", lang: "en-US", localService: true, default: false };
+    class Utterance {
+      constructor(text) { this.text = text; events.push({ type: "utterance", text, rate: null, pitch: null, voice: null }); }
+    }
+    const synthesis = {
+      cancelled: 0,
+      speaking: false,
+      getVoices: () => [voice],
+      speak(utterance) {
+        const record = events[events.length - 1];
+        record.rate = utterance.rate;
+        record.pitch = utterance.pitch;
+        record.voice = utterance.voice && utterance.voice.name;
+        synthesis.speaking = true;
+        if (!/hold/.test(utterance.text)) {
+          setTimeout(() => { synthesis.speaking = false; if (utterance.onend) utterance.onend(); }, 4);
+        }
+      },
+      cancel() { synthesis.cancelled++; synthesis.speaking = false; events.push({ type: "cancel" }); },
+      addEventListener: () => {}
+    };
+    window.__speech = { events, synthesis };
+    // speechSynthesis is a native getter on Window; a plain assignment would
+    // silently fail, so replace the property itself.
+    Object.defineProperty(window, "speechSynthesis", { value: synthesis, configurable: true, writable: true });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance, configurable: true, writable: true });
+  });
+  try {
+    await page.goto(origin);
+    await page.waitForFunction(() => !!voicePayload && !!(voicePayload.characters));
+    // The boot character is the served archivist preset, distinct from the
+    // engineer preset in the same payload.
+    const boot = await page.evaluate(async () => {
+      const presets = voicePayload.characters;
+      await speech.speak("first line for the declared character");
+      return {
+        presets,
+        spoken: window.__speech.events.filter(event => event.type === "utterance"),
+        distinct: presets.archivist.rate !== presets.engineer.rate && presets.archivist.pitch !== presets.engineer.pitch
+      };
+    });
+    assert.equal(boot.distinct, true, "the served presets are distinct characters");
+    const archivist = boot.spoken.find(event => event.rate !== null);
+    assert.ok(archivist, "the face spoke with the applied character");
+    assert.equal(archivist.rate, boot.presets.archivist.rate);
+    assert.equal(archivist.pitch, boot.presets.archivist.pitch);
+    assert.equal(archivist.voice, "Microsoft Ava Online (Natural)");
+    // A second character preset moves the same utterance channel.
+    const engineer = await page.evaluate(async () => {
+      speech.setCharacter(voicePayload.characters.engineer);
+      await speech.speak("second line for the engineer character");
+      return window.__speech.events.filter(event => event.type === "utterance").at(-1);
+    });
+    assert.equal(engineer.rate, boot.presets.engineer.rate);
+    assert.equal(engineer.pitch, boot.presets.engineer.pitch);
+    assert.notEqual(engineer.rate, archivist.rate);
+    console.log(`face0: distinct council characters applied (archivist ${archivist.rate}/${archivist.pitch}, engineer ${engineer.rate}/${engineer.pitch}) PASS`);
+
+    // A held reply never overlaps the next one: the new turn cancels the
+    // held queue first, and the stale turn can never complete afterwards.
+    const overlap = await page.evaluate(async () => {
+      const before = window.__speech.synthesis.cancelled;
+      let heldDone = false;
+      speech.speak("hold the first reply open", () => { heldDone = true; });
+      await speech.speak("second reply interrupts the held one");
+      return {
+        before,
+        after: window.__speech.synthesis.cancelled,
+        heldDone,
+        order: window.__speech.events.filter(event => event.type !== "utterance" || event.text.includes("reply")).map(event => event.type)
+      };
+    });
+    assert.ok(overlap.after > overlap.before, "the second turn cancels the held queue");
+    assert.equal(overlap.heldDone, false, "a cancelled turn can no longer complete");
+    console.log("face0: overlapping speech is prevented by the turn token PASS");
+
+    // Turning speech off interrupts the current utterance at once and frees
+    // the busy flag; the microphone never hears a cancelled reply.
+    const interrupt = await page.evaluate(async () => {
+      const before = window.__speech.synthesis.cancelled;
+      speech.speak("hold while speech is turned off", () => {});
+      speech.toggle();
+      return { enabled: speech.enabled(), busy: speech.busy(), cancelled: window.__speech.synthesis.cancelled, before };
+    });
+    assert.equal(interrupt.enabled, false);
+    assert.equal(interrupt.busy, false, "the busy flag frees at once");
+    assert.ok(interrupt.cancelled > interrupt.before, "the live utterance is cancelled");
+    console.log("face0: speech interruption cancels and frees the lane PASS");
+  } finally {
+    await page.close();
   }
 }
 
@@ -857,6 +982,7 @@ test(`chapter 13 surfaces keep identity, aesthetics and measured calm in chromiu
     await checkProductIndependence(browser);
     await checkFaceAesthetics(browser);
     await checkMotionPerformance(browser);
+    await checkSpeechDiscipline(browser);
   } finally {
     if (browser) await browser.close();
     await stopService(service);
