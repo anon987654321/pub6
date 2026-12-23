@@ -708,7 +708,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 - [ ] `UX076` — Consistent prompt baseline
 - [ ] `UX077` — Predictable heading wrapping
 - [ ] `UX078` — Long identifier handling
-- [ ] `UX079` — Tabular numerals
+- [x] `UX079` — Tabular numerals. (The one live ticker in the trees — the playlist transport duration — now declares `font-variant-numeric: tabular-nums`, so its digits hold their columns instead of jittering each second, joining amber's lining-nums tabular-nums and bsdports' tabular-nums declarations (`test/numerals_test.cjs` pins the transport rule and guards the existing two against regression); the face shows no ticking numerals, so it needs none, and rendered jitter measurement stays with the browser rows.)
 - [x] `UX080` — Muted text contrast. (`Refinements#contrast_leads` computes the WCAG 4.5:1 ratio and emits the `low_text_contrast` lead, and the fixture test pins the kind (`test_fixture_leads_have_a_complete_proposal_and_evidence_gap`).)
 - [ ] `UX081` — Unclipped focus ring
 - [x] `UX082` — Remove repeated metadata. (`Refinements#metadata_leads` counts the four classic repeats scoped to the document head — meta name=description, meta name=viewport, title and rel=canonical — and emits a `repeated_metadata` lead per duplicated kind, while SVG titles in the body stay outside the count (`test_repeated_head_metadata_is_a_lead_and_a_clean_head_is_not`); the first live scan flagged one real double title, which the head-scoped recount shows was an inline SVG's accessible name, and the served heads of all five roots now scan clean.)

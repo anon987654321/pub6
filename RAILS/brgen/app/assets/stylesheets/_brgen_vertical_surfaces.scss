@@ -1387,6 +1387,7 @@ body.vertical_playlist .playlist_details {
 
 .playlist_transport_time {
   font: 0.75rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
   color: var(--color-muted);
   min-width: 2.5rem;
   text-align: center;
