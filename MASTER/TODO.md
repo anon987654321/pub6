@@ -1033,7 +1033,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-074 — Distinguish skips from passes.
 - [x] MN-075 — Identify missing dependencies. No change needed; implemented and verified. The architecture survey measures `missing_local_dependencies` — literal callers of removed or absent sources — and a removed source with a literal caller cannot pass (`test_removed_source_with_a_literal_caller_cannot_pass`, 1 run, 8 assertions green on this host; the repair flow restores the required dependency and records `restored required dependency`).
 - [x] MN-076 — Reject stale receipts.
-- [ ] MN-077 — Compare parent failures.
+- [x] MN-077 — Compare parent failures. `Master::TestDelta` reads the failing case names out of a suite's own failure blocks, and `Verification#verify` compares each run with the last recorded test-suite receipt for the same target, logging "2 inherited, 1 new, 0 fixed (TestB#test_two)". A repair that fixes one case and breaks another now names both instead of reporting a count that nets to zero. `test/test_test_delta.rb` and `test/test_verification.rb#test_verification_names_the_failures_a_run_inherited_and_introduced` prove it.
 - [x] MN-078 — Serial and parallel consistency. No change needed; implemented and verified. `Council.observe` preserves member order and answers identically serially and in parallel — the parallel lane is the same block over the same three members, only threaded (`test_observation_preserves_order_and_serial_default`, `test_parallel_observation_waits_for_all_workers_on_error`). `test_council`: 30 runs, 4393 assertions, zero failures/errors/skips.
 - [x] MN-079 — Preserve negative results. No change needed; implemented and verified. The event ledger keeps non-PASS events (`dmesg --failed` filters to them, `test_dmesg_filters_failed_events_and_bounds_history`), unfinished missions stay recorded as INCONCLUSIVE references with their reason (`mission_reference`), and `test_dmesg_render`: 11 runs, 74 assertions, zero failures/errors/skips.
 - [x] MN-080 — Reject unsupported completion.
@@ -1659,4 +1659,4 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
   ledger — the browser rows behind a real-browser perception gate, the provider rows behind the provider gate, the device
   rows behind hardware — and `master todo --audit` PASS holds every one of them to a named gate (`all open rows resolve to
   a gate`), so nothing unresolved was dropped and nothing blocker-free hides behind a tag.) — none
-- [ ] Delete this completed checklist. — none
+- [ ] Delete this completed checklist. The block still holds three open rows (`/fix MASTER with adversarial council critique`, `/fix RAILS with browser perception`, `/fix OPENBSD STUDIO BIZ`), so deleting it would drop unresolved work; an operator decides whether to move them into the live sections first. — operator

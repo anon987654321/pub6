@@ -425,6 +425,15 @@ module Master
     end
 
     # Only runtime-owned verification calls this entrypoint; it is not a model tool.
+    # The newest recorded test-suite output for a target. Read before a run it
+    # is the parent; read after, the child.
+    def last_test_output(target)
+      @ledger.receipts.reverse_each.find do |receipt|
+        receipt.tool == "run" && receipt.verification == "test_suite" &&
+          receipt.target == target && receipt.output.is_a?(String)
+      end&.output
+    end
+
     def run_verification(argv, directory: ".", require_tests: false)
       raise Denied, "verification prohibited on production" if ProductionHost.detected?(env: @env)
 

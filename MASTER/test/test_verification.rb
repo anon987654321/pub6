@@ -41,6 +41,7 @@ class TestVerification < Minitest::Test
       end
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         calls << [directory, argv]
         directory != "MASTER"
@@ -57,12 +58,33 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_verification_names_the_failures_a_run_inherited_and_introduced
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "MASTER"))
+      File.write(File.join(dir, "MASTER", "Rakefile"), "")
+      outputs = ["  1) Failure:\nTestA#test_one [a.rb:1]:\n",
+                 "  1) Failure:\nTestA#test_one [a.rb:1]:\n\n  2) Failure:\nTestB#test_two [b.rb:2]:\n"]
+      tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| outputs.first }
+      tools.define_singleton_method(:run_verification) { |_argv, directory:| outputs.shift; true }
+      lines = []
+      log = Object.new
+      log.define_singleton_method(:out) { |_kind, text| lines << text }
+
+      Master::Verification.new(root: dir, tools: tools, log: log).run(%w[MASTER/a.rb])
+
+      assert(lines.any? { |line| line.include?("1 inherited, 1 new") }, lines.inspect)
+      assert(lines.any? { |line| line.include?("TestB#test_two") }, lines.inspect)
+    end
+  end
+
   def test_product_suite_cannot_certify_unowned_paths
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "MASTER"))
       File.write(File.join(dir, "MASTER/Rakefile"), "")
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |argv, directory:| calls << [directory, argv]; true }
       log = quiet_log
       verifier = Master::Verification.new(root: dir, tools: tools, log: log)
@@ -83,6 +105,7 @@ class TestVerification < Minitest::Test
       zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
       write_native_config_fixtures(dir, { zone: zone })
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |_, directory:| true }
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       assert verifier.run([zone])
@@ -100,6 +123,7 @@ class TestVerification < Minitest::Test
       end
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         calls << [directory, argv]
         directory != "alpha"
@@ -119,6 +143,7 @@ class TestVerification < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, "app", ".master"))
       File.write(File.join(dir, "app", ".master", "verify"), "#!/bin/sh\nexit 0\n")
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |*| flunk("arbitrary hook invoked") }
       refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["app/a.rb"])
     end
@@ -138,6 +163,7 @@ class TestVerification < Minitest::Test
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "Rakefile"), "")
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |_argv, directory:| flunk("ran #{directory}") }
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       refute verifier.run(%w[OPENBSD/README.md])
@@ -149,6 +175,7 @@ class TestVerification < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, "MASTER"))
       File.write(File.join(dir, "MASTER/Rakefile"), "")
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |_, directory:| directory == "MASTER" }
       refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(%w[MASTER/a.rb OPENBSD/README.md])
     end
@@ -160,6 +187,7 @@ class TestVerification < Minitest::Test
       write_native_config_fixtures(dir, { zone: zone })
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         calls << [directory, argv]
         true
@@ -179,6 +207,7 @@ class TestVerification < Minitest::Test
       write_native_config_fixtures(dir, { zone: zone })
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         calls << [directory, argv]
         true
@@ -231,6 +260,7 @@ class TestVerification < Minitest::Test
 
   def native_config_verifier(dir, calls)
     tools = Object.new
+    tools.define_singleton_method(:last_test_output) { |_| nil }
     tools.define_singleton_method(:run_verification) do |argv, directory:|
       calls << [directory, argv]
       argv.first != "nsd-checkzone"
@@ -267,6 +297,7 @@ class TestVerification < Minitest::Test
     old = ENV["MASTER_PRODUCTION"]
     ENV["MASTER_PRODUCTION"] = "1"
     tools = Object.new
+    tools.define_singleton_method(:last_test_output) { |_| nil }
     tools.define_singleton_method(:run_verification) { |*| raise "production verification ran" }
     refute Master::Verification.new(root: "/nonexistent", tools: tools, log: quiet_log).run(["OPENBSD/mirror/etc/pf.conf"])
   ensure
@@ -298,6 +329,7 @@ class TestVerification < Minitest::Test
       end
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:, **_options|
         calls << [directory, argv]
         true
@@ -328,6 +360,7 @@ class TestVerification < Minitest::Test
       end
       calls = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:, **_options|
         calls << [directory, argv]
         true
@@ -344,6 +377,7 @@ class TestVerification < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, "MASTER"))
       File.write(File.join(dir, "MASTER", "Rakefile"), "")
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) { |*| raise "wrong verification owner" }
       refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["RAILS/a.rb"])
     end
@@ -358,6 +392,7 @@ class TestVerification < Minitest::Test
       lock = Mutex.new
       state = { in_flight: 0, max: 0 }
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         lock.synchronize do
           state[:in_flight] += 1
@@ -386,6 +421,7 @@ class TestVerification < Minitest::Test
       state = { peers: 0, ran: [] }
       probe = method(:failing_suite_probe)
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         probe.call(lock, state, directory)
       end
@@ -423,6 +459,7 @@ class TestVerification < Minitest::Test
       lock = Mutex.new
       events = []
       tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
       tools.define_singleton_method(:run_verification) do |argv, directory:|
         lock.synchronize { events << [directory, argv, Thread.current.object_id] }
         sleep 0.01

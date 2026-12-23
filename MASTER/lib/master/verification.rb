@@ -3,6 +3,7 @@
 require "rbconfig"
 require_relative "concurrency"
 require_relative "production_host"
+require_relative "test_delta"
 
 module Master
   # Run the existing product-owned checks; do not substitute MASTER's tests
@@ -240,9 +241,12 @@ module Master
         return false
       end
 
+      target = "#{directory}: #{argv.shelljoin}"
+      parent = @tools.last_test_output(target)
       @log.out("fix", "verify #{directory}: #{argv.join(' ')} starting")
       ok = @tools.run_verification(argv, directory: directory)
-      @log.out("fix", "verify #{directory}: #{ok ? 'PASS' : 'FAIL'}")
+      delta = TestDelta.compare(parent, @tools.last_test_output(target))
+      @log.out("fix", "verify #{directory}: #{ok ? 'PASS' : 'FAIL'}; #{TestDelta.line(delta)}") if delta
       ok
     end
   end
