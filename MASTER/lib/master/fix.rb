@@ -300,13 +300,40 @@ module Master
         integration = integration_review(root, ledger, io)
         outcome = integration_outcome(outcome, integration)
       end
-      if outcome.status == "PASS" && env["MASTER_FIX_PUSH"] != "0"
-        pushed = RepairPublication.new(File.realpath(root), journal, ledger).publish
-        Log.out("fix", "pushed #{pushed}", io: io) if pushed
-      end
+      outcome = publish_mission(journal, ledger, outcome, root:, env:, io:, confirm:) if publishable?(outcome, integration)
       [outcome, integration]
     end
-    private_class_method :run_sequence_step
+
+    # Tests passed and no finding remains; only a second opinion is missing.
+    # The repair ships with that gap in its commit, and the verdict keeps it.
+    REVIEW_GAPS = %i[council_review perception_pending].freeze
+
+    def self.publishable?(outcome, integration)
+      return false if integration && integration.status != "PASS"
+
+      outcome.status == "PASS" || (outcome.status == "INCONCLUSIVE" && REVIEW_GAPS.include?(outcome.cause))
+    end
+
+    # A push that cannot land costs this tree its publication, not the trees
+    # after it. The verified bytes stay in the checkout.
+    def self.publish_mission(journal, ledger, outcome, root:, env:, io:, confirm:)
+      return outcome if env["MASTER_FIX_PUSH"] == "0"
+
+      root = File.realpath(root)
+      retest = lambda do
+        tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal, env: env)
+        Verification.new(root: root, tools: tools, log: Log).run(journal.scope)
+      end
+      gap = outcome.reason unless outcome.status == "PASS"
+      pushed = RepairPublication.new(root, journal, ledger, retest: retest, gap: gap).publish
+      Log.out("fix", "pushed #{pushed}", io: io) if pushed
+      outcome
+    rescue RepairPublication::Error => error
+      ledger.record(tool: "publication", target: root, ok: false, output: error.message)
+      Log.out("fix", "INCONCLUSIVE not published: #{error.message}; verified changes stay in the checkout", io: io)
+      Verdict.result("INCONCLUSIVE", "#{outcome.reason}; not published: #{error.message}", outcome.reply)
+    end
+    private_class_method :run_sequence_step, :publishable?, :publish_mission
 
     def self.log_mission(journal, outcome, io)
       return unless journal.state["prior_missions"] || journal.state["remaining_groups"]
@@ -1118,6 +1145,8 @@ module Master
         @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
         return split.flat_map { |part| repair_chunk(part, current) }
       end
+      return defer_chunk(chunk, "context window too small for one owner: #{failure.output}") if failure.tool == "provider_context_overflow"
+
       reason = "provider interrupted repair: #{failure.output}"
       cause = transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked
       @journal&.defer(failure.target, failure.output) if cause == :task_blocked
@@ -1145,9 +1174,16 @@ module Master
         return repair_chunk(chunk, current)
       end
 
-      @journal&.defer(blocker_key(chunk), stall.output)
-      @journal&.pause(stall.output, cause: :task_blocked)
-      raise Paused, stall.output
+      defer_chunk(chunk, stall.output)
+    end
+
+    # One stuck owner never costs the rest of the tree its repair. The next
+    # pass revisits it, and until it resolves the verdict stays INCONCLUSIVE.
+    def defer_chunk(chunk, reason)
+      @journal&.defer(chunk.join(" "), reason)
+      @journal&.checkpoint(repair_phase, pending_chunk: nil)
+      @log.out("fix", "deferred #{chunk.size} files: #{reason}; continuing with the next owner")
+      [result("INCONCLUSIVE", "deferred #{chunk.join(', ')}: #{reason}")]
     end
 
     def blocker_key(chunk)

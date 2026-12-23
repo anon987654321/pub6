@@ -431,9 +431,8 @@ module Master
       end
 
       pending = finished ? remaining : [state.fetch("args"), *remaining]
-      if !resume_only && groups != [[]] && groups != pending && groups != [pending.first]
-        raise Error, "unfinished repair sequence; use /resume before changing scope"
-      end
+      # Finish what was started, then do what was asked. Neither is refused.
+      pending += groups.reject { |group| group.empty? || pending.include?(group) } unless resume_only
       prior = state.fetch("prior_missions", [])
       prior += [mission_reference(state, id)] if finished
       [pending, prior, !finished]
@@ -453,9 +452,11 @@ module Master
       end
 
       changes, status = Open3.capture2("git", "-C", @root, "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none")
-      unless status.success? && changes.empty? && head == current
-        raise Error, "stale repair requires a clean advanced checkout; preserve local changes and review the journal"
-      end
+      raise Error, "repair checkout state unavailable" unless status.success? && head == current
+
+      # Local edits belong to their owner. A fresh mission reads them as its
+      # baseline and publication refuses to commit them.
+      Log.out("repair", "kept #{changes.lines.size} local changes; they are not this repair's work") unless changes.empty?
       current
     end
 

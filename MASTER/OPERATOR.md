@@ -603,7 +603,7 @@ Up to `max_passes` (default 64, `MASTER_FIX_MAX_PASSES`) passes run. Each pass:
 
 ### Agent turn and tools
 
-The agent (160 max steps for fix) proposes tool calls; each read/write/run is recorded as a receipt in the Ledger. Every changed file must be read before and after (`review_coverage`). Provider context overflow splits the chunk into owner-unit halves and retries observation-only turns; transient provider errors retry within budget; stalls get one observation-only retry before pausing (`INCONCLUSIVE`). A constitution change mid-repair triggers a safety stop.
+The agent (160 max steps for fix) proposes tool calls; each read/write/run is recorded as a receipt in the Ledger. Every changed file must be read before and after (`review_coverage`). Provider context overflow splits the chunk into owner-unit halves and retries observation-only turns; transient provider errors retry within budget; stalls get one observation-only retry, then the batch is deferred and the next owner proceeds. A deferred batch is revisited on every later pass and keeps the verdict INCONCLUSIVE until it resolves. Only a missing model stops the run. A constitution change mid-repair triggers a safety stop.
 
 ### Verdict gates (`Verdict.repair`)
 
@@ -624,7 +624,9 @@ ANTI_SIMULATION: hypothetical language (`would/could/might/should/will/plan/inte
 
 ### Cosmetic review and publication
 
-After verified convergence, a separate cosmetic review runs within the same pass budget (same scoped writes and evidence gates). A changed finish returns to ordinary repair and verification; an unchanged, verified finish closes. On PASS with `MASTER_FIX_PUSH != "0"`, `RepairPublication#publish` commits verified edits on `main` and pushes to origin. No branches, worktrees or pull requests; no force pushes.
+After verified convergence, a separate cosmetic review runs within the same pass budget (same scoped writes and evidence gates). A changed finish returns to ordinary repair and verification; an unchanged, verified finish closes. With `MASTER_FIX_PUSH != "0"`, `RepairPublication#publish` commits verified edits on `main` and pushes to origin. It publishes a PASS, and also a repair whose checks pass with no finding left when only council or perceptual review is missing; the commit names that open review and the verdict stays INCONCLUSIVE. When origin advanced, it fast-forwards across commits that touch other files, retests the combined tree and tries again, three times at most. A same-file conflict or a failing test leaves the verified edits in the checkout, and the next tree still runs. No branches, worktrees or pull requests; no force pushes.
+
+A new `/fix` never waits on an old one: unfinished trees run first, then the named scope. Local edits are kept, named and never published.
 
 ### Pass budget
 

@@ -277,7 +277,8 @@ class TestFix < Minitest::Test
       refute retry_event.ok
       assert_includes retry_event.output, "file missing"
       assert_equal stall.id, retry_event.intent
-      assert_raises(Master::Fix::Paused) { runner.send(:repair_interruption, chunk, nil, [failure, stall]) }
+      outcome, = runner.send(:repair_interruption, chunk, nil, [failure, stall])
+      assert_includes outcome.reason, "deferred b.rb: repeated unsuccessful read"
     end
   end
 
@@ -286,7 +287,9 @@ class TestFix < Minitest::Test
     write = @ledger.record(tool: "edit", target: "b.rb", ok: true, before: "old", after: "new")
     stall = @ledger.record(tool: "agent_stop", target: "edit", ok: false, output: "stalled")
     runner.stub(:repair_chunk, ->(*) { flunk "mutation replayed" }) do
-      assert_raises(Master::Fix::Paused) { runner.send(:repair_interruption, ["b.rb"], nil, [write, stall]) }
+      outcome, = runner.send(:repair_interruption, ["b.rb"], nil, [write, stall])
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_includes outcome.reason, "deferred b.rb: stalled"
     end
     refute @ledger.receipts.any? { |row| row.tool == "blocker_retry" }
   end
@@ -368,7 +371,7 @@ class TestFix < Minitest::Test
     assert @log.lines.any? { |line| line.include?("verified plateau") }
   end
 
-  def test_repeated_false_pass_pauses_after_one_fresh_attempt
+  def test_repeated_false_pass_is_deferred_after_one_fresh_attempt
     FileUtils.mkdir_p(File.join(@dir, "other"))
     File.write(File.join(@dir, "other/z.rb"), File.read(File.join(@dir, "a.rb")))
     commit_all(@dir)
@@ -379,10 +382,12 @@ class TestFix < Minitest::Test
       say("No actionable defect established.\n\nstatus: PASS")
     )
     result = fix(provider).run(%w[b.rb other/z.rb])
-    assert_equal "INCONCLUSIVE", result.status
-    assert_includes result.reason, "PASS contradicted by 1 findings"
-    assert_includes result.reason, "no repair writes or finding resolution"
-    assert_equal 4, provider.requests.size
+    assert_equal "FAIL", result.status
+    assert_includes result.reason, "1 findings remain"
+    deferred = @log.lines.find { |line| line.include?("deferred") }
+    assert_includes deferred, "PASS contradicted by 1 findings"
+    assert_includes deferred, "no repair writes or finding resolution"
+    assert_operator provider.requests.size, :>, 4, "the owners after the stuck one were never reached"
     assert_equal 1, @ledger.receipts.count { |r| r.tool == "blocker_retry" }
     assert_empty @ledger.writes
     receipt = @ledger.receipts.find { |r| r.tool == "repair_findings" }
@@ -990,6 +995,70 @@ class TestFix < Minitest::Test
     assert_equal "FAIL", Master::Fix.integration_outcome(fail, gap).status
     assert_equal "FAIL", Master::Fix.integration_outcome(pass, fail).status
     assert_equal "PASS", Master::Fix.integration_outcome(pass, pass).status
+  end
+
+  # Another session published while this one repaired.
+  def upstream_commit(remote, base, name, content)
+    clone = File.join(base, "other-#{name}")
+    system("git", "clone", "-q", remote, clone, exception: true)
+    system("git", "-C", clone, "config", "user.email", "o@example.invalid", exception: true)
+    system("git", "-C", clone, "config", "user.name", "other", exception: true)
+    File.write(File.join(clone, name), content)
+    commit_all(clone)
+    system("git", "-C", clone, "push", "-q", "origin", "main", exception: true)
+  end
+
+  def test_publication_integrates_an_advanced_main_and_retests_it
+    Dir.mktmpdir do |base|
+      remote = File.join(base, "remote.git")
+      publisher = publication_fixture(remote)
+      upstream_commit(remote, base, "theirs.rb", "y = 1\n")
+      retested = 0
+      publisher.instance_variable_set(:@retest, -> { retested += 1; true })
+      publisher.instance_variable_set(:@gap, "one reviewer missing")
+      publisher.send(:push_snapshot)
+
+      show = ->(path) { remote_git(remote, "show", "main:#{path}") }
+      assert_equal ["y = 1\n", "x = 2\n"], [show["theirs.rb"], show["b.rb"]]
+      assert_equal 1, retested
+      assert_includes remote_git(remote, "log", "-1", "--format=%B", "main"), "Review still open: one reviewer missing"
+      assert_equal "y = 1\n", File.read(File.join(@dir, "theirs.rb"))
+    end
+  end
+
+  def remote_git(remote, *arguments)
+    output, status = Open3.capture2("git", "--git-dir=#{remote}", *arguments)
+    assert status.success?, arguments.join(" ")
+    output
+  end
+
+  def test_publication_never_merges_the_same_file_or_a_failing_tree
+    Dir.mktmpdir do |base|
+      remote = File.join(base, "remote.git")
+      publisher = publication_fixture(remote)
+      upstream_commit(remote, base, "theirs.rb", "y = 1\n")
+      publisher.instance_variable_set(:@retest, -> { false })
+      error = assert_raises(Master::RepairPublication::Error) { publisher.send(:push_snapshot) }
+      assert_match(/tests fail after integrating/, error.message)
+
+      upstream_commit(remote, base, "b.rb", "x = 9\n")
+      error = assert_raises(Master::RepairPublication::Error) { publisher.send(:push_snapshot) }
+      assert_match(/changed the same files: b\.rb/, error.message)
+      assert_equal "x = 9\n", remote_git(remote, "show", "main:b.rb")
+      assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
+    end
+  end
+
+  def test_only_a_missing_review_ships_without_a_pass
+    ready = ->(status, cause = nil) { Master::Verdict.result(status, "r", cause: cause) }
+    ships = ->(outcome, integration = nil) { Master::Fix.send(:publishable?, outcome, integration) }
+    assert ships[ready["PASS"]]
+    assert ships[ready["INCONCLUSIVE", :council_review]]
+    assert ships[ready["INCONCLUSIVE", :perception_pending]]
+    refute ships[ready["INCONCLUSIVE", :verification_failed]]
+    refute ships[ready["INCONCLUSIVE"]]
+    refute ships[ready["FAIL", :council_review]]
+    refute ships[ready["PASS"], ready["INCONCLUSIVE"]]
   end
 
   def test_sequence_stops_at_interrupted_tree

@@ -286,15 +286,16 @@ class TestRepairJournal < Minitest::Test
     assert_equal "x = 3\n", File.read(@path)
   end
 
-  def test_advanced_head_with_dirty_worktree_retains_checkpoint
+  def test_advanced_head_with_local_edits_starts_fresh_and_keeps_them
     old_dir = interrupt_before_receipt(apply: true)
     commit_all(@root)
     File.write(@path, "operator edit\n")
-    error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk } }
-    assert_match(/clean advanced checkout/, error.message)
+    capture_io { journal.run(["a.rb"]) { done } }
     assert_equal "operator edit\n", File.read(@path)
-    id, = Master::RepairJournal.current_record(base: File.join(@tmp, "state"))
-    assert_equal File.basename(old_dir), id
+    id, state = Master::RepairJournal.current_record(base: File.join(@tmp, "state"))
+    refute_equal File.basename(old_dir), id
+    assert_equal File.basename(old_dir), state.fetch("superseded_mission")
+    assert File.directory?(old_dir), "the old evidence was removed"
   end
 
   def test_advanced_head_restarts_only_explicit_scope_not_old_pending_sequence
@@ -359,17 +360,17 @@ class TestRepairJournal < Minitest::Test
     assert_equal groups.first(2), visited
     assert_equal [["OPENBSD"]], first.state.fetch("remaining_groups")
     assert_equal [["MASTER"]], first.state.fetch("prior_missions").map { |row| row.fetch("args") }
-    assert_raises(Master::RepairJournal::Error) { journal.run_sequence([["STUDIO"]]) { flunk } }
 
+    # A new request joins the queue behind the unfinished work.
     resumed = journal
     visited.clear
-    resumed.run_sequence([[]], resume_only: true) do |j, _|
+    resumed.run_sequence([["STUDIO"], ["OPENBSD"]]) do |j, _|
       visited << j.args
       done
     end
-    assert_equal groups.drop(1), visited
-    assert_equal groups, resumed.sequence_report.map { |row| row.fetch("args") }
-    assert_equal 3, resumed.sequence_report.map { |row| row.fetch("id") }.uniq.size
+    assert_equal groups.drop(1) + [["STUDIO"]], visited
+    assert_equal groups + [["STUDIO"]], resumed.sequence_report.map { |row| row.fetch("args") }
+    assert_equal 4, resumed.sequence_report.map { |row| row.fetch("id") }.uniq.size
     assert_empty resumed.state.fetch("remaining_groups", [])
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
