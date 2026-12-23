@@ -1141,6 +1141,7 @@ module Master
       end
       reason = "provider interrupted repair: #{failure.output}"
       cause = transient_provider_failure?(failure) ? :provider_unavailable : :task_blocked
+      @journal&.defer(failure.target, failure.output) if cause == :task_blocked
       @journal&.pause(reason, cause:)
       raise Paused, reason
     end
@@ -1165,6 +1166,7 @@ module Master
         return repair_chunk(chunk, current)
       end
 
+      @journal&.defer(blocker_key(chunk), stall.output)
       @journal&.pause(stall.output, cause: :task_blocked)
       raise Paused, stall.output
     end

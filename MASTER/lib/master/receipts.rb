@@ -48,6 +48,7 @@ module Master
       validate_identities!(record) if record.key?("identities")
       validate_pass_budget!(record) if record.key?("pass_limit") || record.key?("passes_started")
       validate_phase_history!(record) if record["phase_history"]
+      validate_deferrals!(record) if record.key?("deferrals")
       validate_sequence!(record)
       if record.key?("free_only") && record["free_only"] != true
         raise ArgumentError, "invalid free repair policy"
@@ -70,6 +71,16 @@ module Master
                   paths.call(row["args"]) && STATUSES.include?(row["status"]) && row["reason"].is_a?(String)
               end
       raise ArgumentError, "invalid repair sequence" unless valid && prior.map { |row| row["id"] }.uniq.size == prior.size
+    end
+
+    def validate_deferrals!(record)
+      keys = %w[owner reason deferred_at revisited_at]
+      valid = record.fetch("deferrals").is_a?(Array) && record.fetch("deferrals").all? do |entry|
+        entry.is_a?(Hash) && (entry.keys - keys).empty? &&
+          %w[owner reason deferred_at].all? { |key| entry[key].is_a?(String) && !entry[key].empty? } &&
+          (entry.key?("revisited_at") ? entry["revisited_at"].is_a?(String) && !entry["revisited_at"].empty? : true)
+      end
+      raise ArgumentError, "invalid deferral ledger" unless valid
     end
 
     def validate_phase!(record)

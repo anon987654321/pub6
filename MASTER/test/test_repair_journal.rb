@@ -463,6 +463,28 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_deferred_owner_is_ledgered_and_revisited_on_resume
+    first = journal
+    first.run(["a.rb"]) do |j, _ledger|
+      j.admit(["a.rb"], [])
+      j.checkpoint("repair", pass: 1, pending_chunk: ["a.rb"])
+      j.defer("a.rb", "model refuses this scope")
+      j.pause("context does not fit", cause: :task_blocked)
+      done
+    end
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    deferred = state.fetch("deferrals")
+    assert_equal 1, deferred.size
+    assert_equal({ "owner" => "a.rb", "reason" => "model refuses this scope" }, deferred.first.except("deferred_at"))
+    assert_match(/\A\d{4}-\d{2}-\d{2}T/, deferred.first.fetch("deferred_at"))
+    journal.run([]) do |j, _ledger|
+      entry = j.state.fetch("deferrals").first
+      assert_equal({ "owner" => "a.rb", "reason" => "model refuses this scope" }, entry.except("deferred_at", "revisited_at"))
+      assert_match(/\A\d{4}-\d{2}-\d{2}T/, entry.fetch("revisited_at"))
+      done
+    end
+  end
+
   def test_transient_provider_pause_retries_same_mission_under_the_lease
     base = File.join(@tmp, "state")
     attempts = 0

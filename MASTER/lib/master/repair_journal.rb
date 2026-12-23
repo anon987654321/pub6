@@ -230,6 +230,19 @@ module Master
       interrupt_phase(cause, reason: reason)
     end
 
+    # Deferred work stays in the ledger until a resume revisits it: a task
+    # blocker names the owner and why, and replaying the mission after the
+    # prerequisites changed is the revisit.
+    def defer(owner, reason)
+      now = Time.now.utc.iso8601
+      entry = { "owner" => owner.to_s, "reason" => reason.to_s, "deferred_at" => now }
+      checkpoint(@state.fetch("phase"), deferrals: deferrals + [entry])
+    end
+
+    def deferrals
+      @state.fetch("deferrals", [])
+    end
+
     def checkpoint(phase, **fields)
       now = Time.now.utc.iso8601
       transition = { "from" => @state["phase"], "to" => phase, "at" => now }
@@ -462,7 +475,9 @@ module Master
       policy = free_only || @state["free_only"] ? { free_only: true } : {}
       abandoned = @state.fetch("interrupted_phase")
       action = @state.fetch("interruption_reason")
-      checkpoint("resuming", status: nil, reason: nil, **policy)
+      now = Time.now.utc.iso8601
+      revisited = deferrals.map { |entry| entry.merge("revisited_at" => now) }
+      checkpoint("resuming", status: nil, reason: nil, deferrals: revisited, **policy)
       Log.out("repair", "resuming from #{abandoned} after #{action}")
     end
 
