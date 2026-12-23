@@ -190,7 +190,7 @@ module Master
       "mobile" => ["[--install-widget | --remove-widget]", "inspect or configure the Android foreground shortcut"],
       "snapshot" => ["OUTPUT.tgz [TREE]", "verify and export committed source off-host"],
       "dilla" => ["", "render a short local beat and repeat it until Ctrl-C"],
-      "todo" => ["[--ready|--audit|--json|--gate NAME]", "list TODO rows by the environment each waits for; no model, no changes"],
+      "todo" => ["[--ready|--audit|--json|--gate NAME|--all]", "list TODO rows by the environment each waits for; no model, no changes"],
       "status" => ["", "show constitution, model, voice and detector state"],
       "help" => ["", "operator releases, certificates, models and host tools"],
       "voice" => ["render PATH [cli|web]", "render the original Lysbue WAV off-host"],

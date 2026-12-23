@@ -995,7 +995,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 
 - [x] MN-071 — Exact revision receipts. `verification_scope` binds the mission HEAD, base tree, file identities, constitution and runtime; `stable_scope?` rejects a moved HEAD and receipts remain non-reusable. Acceptance: `test_fix.rb` 108 runs, 1025 assertions, zero failures/errors/skips.
 - [x] MN-072 — Dependency versions.
-- [ ] MN-073 — Environment contamination.
+- [x] MN-073 — Environment contamination. (2026-12-21: a command the model wrote runs in a replaced environment, not an inherited one. `ProcessRunner.child_environment` drops secret-shaped names (API key, token, secret, password, credential, private key) and `spawn_parts` merges any caller-supplied environment into that scrubbed copy, so `unsetenv_others` never widens it back. `test_a_command_never_inherits_a_credential_from_the_parent` proves a secret-shaped name is absent while an ordinary one survives; the guardian and the guarded child apply the same rule.)
 - [x] MN-074 — Distinguish skips from passes.
 - [x] MN-075 — Identify missing dependencies. No change needed; implemented and verified. The architecture survey measures `missing_local_dependencies` — literal callers of removed or absent sources — and a removed source with a literal caller cannot pass (`test_removed_source_with_a_literal_caller_cannot_pass`, 1 run, 8 assertions green on this host; the repair flow restores the required dependency and records `restored required dependency`).
 - [x] MN-076 — Reject stale receipts.

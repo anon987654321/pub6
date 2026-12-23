@@ -93,6 +93,25 @@ class TestTodo < Minitest::Test
     assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
   end
 
+  def test_the_command_counts_every_todo_file_under_the_root
+    FileUtils.rm_f(@todo)
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    FileUtils.mkdir_p(File.join(@dir, "RAILS"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "RAILS", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 0, status
+    assert_includes err, "PASS 6 open across 2 TODO files; 2 ready on this host"
+    assert_includes io.string, "none: 2 open, 2 done"
+    assert_includes io.string, "operator: 2 open, 0 done"
+  end
+
   def test_the_command_reports_ready_rows_and_passes_the_audit
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)

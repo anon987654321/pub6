@@ -12,6 +12,18 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
+  def test_a_command_never_inherits_a_credential_from_the_parent
+    previous = { "MASTER_TEST_TOKEN" => ENV["MASTER_TEST_TOKEN"], "MASTER_TEST_PLAIN" => ENV["MASTER_TEST_PLAIN"] }
+    ENV["MASTER_TEST_TOKEN"] = "leak-me"
+    ENV["MASTER_TEST_PLAIN"] = "visible"
+    out, status = Master::ProcessRunner.capture(["/bin/sh", "-c", 'printf "%s|%s" "$MASTER_TEST_TOKEN" "$MASTER_TEST_PLAIN"'],
+                                                cwd: Dir.pwd, timeout: 10)
+    assert_equal 0, status
+    assert_equal "|visible", out.strip, "a secret-shaped name is dropped; an ordinary name survives"
+  ensure
+    previous.each { |name, value| value ? ENV[name] = value : ENV.delete(name) }
+  end
+
   def test_signal_after_the_group_leader_is_reaped_reports_nothing_left
     pid = Process.spawn("sh", "-c", "exit 0", pgroup: true)
     Process.wait(pid)

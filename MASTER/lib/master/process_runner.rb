@@ -9,11 +9,27 @@ module Master
   # Owns process-group lifetime and lossless output collection.
   module ProcessRunner
     GRACE = 2
+    # A command the model wrote never needs a credential, so the child
+    # environment drops secret-shaped names before the shell sees them.
+    SECRET_ENV = /(?:^|_)(?:API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|PRIVATE_KEY)(?:_|$)/i
 
     module_function
 
+    def child_environment
+      ENV.to_h.reject { |name, _| name.match?(SECRET_ENV) }
+    end
+
+    # A caller may hand its own environment first, the way Process.spawn
+    # accepts one; it is merged into the scrubbed copy, never inherited raw.
+    def spawn_parts(argv)
+      return [child_environment, argv] unless argv.first.is_a?(Hash)
+
+      [child_environment.merge(argv.first.transform_keys(&:to_s)), argv.drop(1)]
+    end
+
     def capture(argv, cwd:, timeout:, &on_output)
-      Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
+      env, command = spawn_parts(argv)
+      Open3.popen2e(env, *command, chdir: cwd, pgroup: true, unsetenv_others: true) do |stdin, out, wait|
         stdin.close
         out.binmode
         text = +"".b
@@ -63,9 +79,10 @@ module Master
       parent_read, parent_write = IO.pipe
       output_read, output_write = IO.pipe
       status_read, status_write = IO.pipe
-      pid = Process.spawn(RbConfig.ruby, __FILE__, JSON.generate(argv), timeout.to_s,
+      pid = Process.spawn(child_environment, RbConfig.ruby, __FILE__, JSON.generate(argv), timeout.to_s,
                           chdir: cwd, pgroup: true, in: parent_read, out: output_write,
-                          err: output_write, 3 => status_write, 4 => lease, close_others: true)
+                          err: output_write, 3 => status_write, 4 => lease, close_others: true,
+                          unsetenv_others: true)
       [parent_read, output_write, status_write].each(&:close)
       text = +"".b
       status = +""
@@ -149,7 +166,8 @@ module Master
       status.close_on_exec = true
       Signal.trap("TERM") {}
       begin
-        child = Process.spawn(*argv, in: File::NULL, close_others: true)
+        env, command = spawn_parts(argv)
+        child = Process.spawn(env, *command, in: File::NULL, close_others: true, unsetenv_others: true)
       rescue SystemCallError => error
         warn "spawn failed: #{error.class}: #{error.message}"
         status.puts(error.is_a?(Errno::ENOENT) ? 127 : 126)
