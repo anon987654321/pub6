@@ -6,7 +6,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## MASTER
 
-[Canonical ledger](MASTER/TODO.md) · 188 open rows. Consult its section context and gates before acting.
+[Canonical ledger](MASTER/TODO.md) · 167 open rows. Consult its section context and gates before acting.
 
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
@@ -654,7 +654,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 
 ## STUDIO
 
-[Canonical ledger](STUDIO/TODO.md) · 84 open rows. Consult its section context and gates before acting.
+[Canonical ledger](STUDIO/TODO.md) · 124 open rows. Consult its section context and gates before acting.
 
 - [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
 - [ ] Verify TRYM3000 audio, sequencing, mobile install, analog texture and instrument emulation.
