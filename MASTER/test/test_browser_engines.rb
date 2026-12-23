@@ -4,6 +4,8 @@ require_relative "helper"
 require_relative "../lib/master/browser_engines"
 
 class TestBrowserEngines < Minitest::Test
+  include TestHelpers
+
   def setup
     @dir = File.realpath(Dir.mktmpdir)
     @env = { "XDG_DATA_HOME" => @dir }
@@ -71,7 +73,7 @@ class TestBrowserEngines < Minitest::Test
   end
 
   def test_prepare_reuses_valid_managed_install_without_download
-    skip "unprivileged installer" if Process.euid.zero?
+    requires("unprivileged_user")
     service = engines
     spec = service.send(:asset, "obscura")
     root = File.join(@dir, "master/browsers")

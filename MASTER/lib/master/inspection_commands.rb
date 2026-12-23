@@ -30,8 +30,9 @@ module Master
     end
 
     def scan_result(scan, detail: nil)
-      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
+      # The summary counts the fixtures; only a gap needs its path named.
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
+      gaps.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
       measured = scan.files.size - scan.skipped.size
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
       summary = "#{scan.findings.size} findings; #{measured} measured#{binary_note(scan)}, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \
@@ -119,9 +120,23 @@ module Master
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
       planned = scan.findings.count { |finding| emit_plan(finding) }
-      scan_result(scan, detail: "#{planned} with extraction plans")
+      survey = emit_architecture_survey(scan.measure)
+      scan_result(scan, detail: "#{planned} with extraction plans; #{survey.size} counterfactual strategies measured")
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # The same six-strategy measure /fix uses to reject unjustified growth,
+    # shown to the operator without a model. Counts are leads, never deletion
+    # orders: each candidate still needs behaviour proof.
+    def emit_architecture_survey(measure)
+      survey = Scan.architecture_survey(measure)
+      counts = Scan.architecture_counts(measure.fetch(:architecture))
+      Log.out("plan", "architecture survey: #{survey.map { |name, count| "#{name}=#{count}" }.join(' ')}", io: @io)
+      Log.out("plan", "architecture inventory: files=#{counts[:files]} directories=#{counts[:directories]} " \
+                      "depth=#{counts[:depth]} duplicate_excess_paths=#{counts[:duplicate_excess_paths]} " \
+                      "duplicate_excess_methods=#{counts[:duplicate_excess_methods]}", io: @io)
+      survey
     end
 
     def emit_plan(finding)
@@ -590,16 +605,21 @@ module Master
         return
       end
       rows.each do |row|
-        detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
+        detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens,
+                           :cache_read_tokens, :cache_write_tokens, :cost, :cost_currency,
+                           :cost_mixed_currencies, :cost_unavailable).map { |key, value| "#{key} #{value}" }
         @io.puts("provenance: #{row[:provider]}:#{row[:model]} #{row[:role]}; #{detail.join('; ')}")
       end
       accepted.each do |row|
-        detail = row.slice(:calls, :measured, :latency_ms, :cost, :cost_currency, :cost_unavailable)
+        detail = row.slice(:calls, :measured, :latency_ms, :cost, :cost_currency, :cost_mixed_currencies,
+                           :cost_unavailable, :input_tokens, :output_tokens, :cache_read_tokens, :cache_write_tokens)
                     .map { |key, value| "#{key} #{value}" }
         @io.puts("provenance: accepted repair #{row[:commit]}; #{detail.join('; ')}")
       end
       (outcome_rows || []).each do |row|
-        detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens, :cost).map { |key, value| "#{key} #{value}" }
+        detail = row.slice(:calls, :measured, :avg_latency_ms, :input_tokens, :output_tokens,
+                           :cache_read_tokens, :cache_write_tokens, :cost, :cost_currency,
+                           :cost_mixed_currencies, :cost_unavailable).map { |key, value| "#{key} #{value}" }
         @io.puts("outcome: #{row[:outcome]}; #{detail.join('; ')}")
       end
     end

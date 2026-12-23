@@ -43,6 +43,25 @@ class TestMissionChain < Minitest::Test
     assert_nil Master::MissionChain.unsupported_claim(complete)
   end
 
+  def test_a_research_mission_owes_its_own_chain
+    jumped = state("started", "admitted", "finished", status: "PASS")
+              .merge("mission_type" => "research", "result_receipt" => "r1")
+    assert_equal ["admitted→retrieved"], Master::MissionChain.missing(jumped)
+    assert_equal "admitted→retrieved", Master::MissionChain.unsupported_claim(jumped)
+
+    whole = state("started", "admitted", "retrieved", "finished", status: "PASS")
+             .merge("mission_type" => "research", "result_receipt" => "r1")
+    assert_empty Master::MissionChain.missing(whole)
+    assert_nil Master::MissionChain.unsupported_claim(whole)
+  end
+
+  def test_a_research_mission_owes_no_checkout_edges
+    whole = state("started", "admitted", "retrieved", "finished", status: "PASS")
+             .merge("mission_type" => "research", "result_receipt" => "r1")
+    assert_empty Master::MissionChain.missing_edges(whole)
+    assert_equal ["proof"], Master::MissionChain.missing_edges(whole.merge("result_receipt" => nil))
+  end
+
   def test_a_jump_over_verification_is_named_as_an_edge
     jumped = state("started", "scope", "admitted", "baseline", "finished", status: "PASS")
 

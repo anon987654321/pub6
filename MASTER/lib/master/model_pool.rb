@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require "json"
+require_relative "log"
+require_relative "provider"
 
 module Master
   # Round-robin across multiple keyless free-gateway endpoints so one
@@ -76,7 +77,7 @@ module Master
       return spec if spec.is_a?(Master::Provider)
 
       name, model = spec.split(":", 2)
-      preset = Master::Provider::PRESETS.fetch(name) { raise Error, "unknown provider #{name}" }
+      preset = Master::Provider::PRESETS.fetch(name) { raise Provider::Error, "unknown provider #{name}" }
       base = @env[preset[:base_env].to_s] || preset[:base]
       key = nil
       Master::Provider.new(name: name, model: model, key: key, base: base,

@@ -119,7 +119,10 @@ module Webhooks
       if PAID_NAMES.include?(name)
         Webhooks::PaymentPaid.mark_paid!(payable, reference:)
         Webhooks::PaymentPaid.enqueue_google_conversion(payable)
-      elsif FAILED_NAMES.include?(name)
+      elsif FAILED_NAMES.include?(name) && payable.payment_reference == reference
+        # Money that arrived counts whichever attempt brought it, but only the
+        # current attempt can fail. A redelivered EXPIRED for an earlier one
+        # would reopen a payment the buyer is completing, and charge them twice.
         payable.fail_payment!(provider: "vipps")
       end
     end

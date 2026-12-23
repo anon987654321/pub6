@@ -93,6 +93,38 @@ class TestConcurrency < Minitest::Test
     assert_operator parallel, :<, serial
   end
 
+  # The enforcement the bounded-concurrency row asks for: every thread the
+  # runtime spawns lives in a declared site with a stated bound. A new raw
+  # Thread.new fails here until it routes through Master::Concurrency.map
+  # or joins this table with its cap.
+  def test_every_raw_thread_lives_in_a_declared_bounded_site
+    declared = {
+      "master/concurrency.rb" => "the bounded owner: one worker per item slice",
+      "master/browser_replay.rb" => "one server lifecycle thread per replay session",
+      "master/voice_speech.rb" => "batches of EDGE_PARALLEL joined before the next slice",
+    }
+    found = thread_sites
+    unexpected = found.keys - declared.keys
+    assert_empty unexpected,
+                 "raw threads outside a declared bounded site: #{unexpected.join(', ')}; " \
+                 "route the work through Master::Concurrency.map or declare the site and its bound here"
+    missing = declared.keys - found.keys
+    assert_empty missing, "declared bounded site no longer spawns its thread: #{missing.join(', ')}; update the contract"
+    declared.each_key do |name|
+      assert_equal 1, found.fetch(name), "#{name} declares one bounded thread site but carries #{found.fetch(name)}"
+    end
+  end
+
+  private
+
+  def thread_sites
+    lib = File.expand_path("../lib", __dir__)
+    Dir.glob(File.join(lib, "**", "*.rb")).sort.filter_map do |path|
+      count = File.readlines(path).count { |line| line.match?(/Thread\.(new|start)/) }
+      [path.delete_prefix("#{lib}/"), count] if count.positive?
+    end.to_h
+  end
+
   def measure
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     yield

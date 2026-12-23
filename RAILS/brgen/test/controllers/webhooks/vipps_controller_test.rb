@@ -97,6 +97,33 @@ class Webhooks::VippsControllerTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = nil
   end
 
+  # The id inside an old reference still names the order, so a late failure for
+  # the first attempt used to fail the second while the buyer was paying it.
+  test "a late failure for an earlier attempt leaves the current one pending" do
+    Brgen::CitySeed.sync! if City.table_exists?
+    ActsAsTenant.current_tenant = City.find_by!(domain: "brgen.no")
+    buyer = User.create!(email_address: "vl-#{SecureRandom.hex(4)}@brgen.no", password: "password123")
+    listing = Marketplace::Listing.create!(
+      user: User.create!(email_address: "vls-#{SecureRandom.hex(4)}@brgen.no", password: "password123"),
+      title: "Ting #{SecureRandom.hex(3)}", category: Marketplace::Category.create!(name: "L-#{SecureRandom.hex(3)}"),
+      price_cents: 20_000, status: "active", currency: "NOK"
+    )
+    order = Marketplace::Order.create!(buyer:, listing:, quantity: 1, price_cents: 20_000)
+    first = "brgen-order-#{order.id}-aaaa1111"
+    second = "brgen-order-#{order.id}-bbbb2222"
+    order.mark_payment_pending!(provider: "vipps", reference: first)
+    order.fail_payment!(provider: "vipps")
+    order.mark_payment_pending!(provider: "vipps", reference: second)
+
+    late = { reference: first, name: "EXPIRED", success: true, occurred: Time.current.httpdate }.to_json
+    post webhooks_vipps_path, params: late, headers: headers_for(late)
+
+    assert_response :ok
+    assert_equal [ "pending", second ], order.reload.values_at(:payment_status, :payment_reference)
+  ensure
+    ActsAsTenant.current_tenant = nil
+  end
+
   # A basket is one Vipps payment over several sellers' lines. AUTHORIZED has
   # to pay every line once; the CAPTURED that follows, or a redelivery, must
   # not pay any of them again.

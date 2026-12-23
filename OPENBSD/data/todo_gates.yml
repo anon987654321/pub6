@@ -1,0 +1,20 @@
+# Gates for OPENBSD/TODO.md.
+#
+# Rows here carry their own gate when they name one inline ("— browser",
+# "— rights"). The rest await an owner's decision: this file records that,
+# rather than claiming a development host can start them today.
+vocabulary:
+  none: actionable in this checkout on any development host
+  tool: needs a local tool the checkout does not own
+  provider: needs a model provider credential or a live API
+  browser: needs a real browser run against a rendered page
+  device: needs a physical device
+  ears: needs a human listening judgement
+  credential: needs an operator-held credential or account
+  rights: needs a rights or licence decision
+  material: needs private material, media or a dataset
+  console: needs a host console or root session
+  operator: needs an operator decision or authorisation
+  product: owned by a tree backlog or product owner, not this file
+
+default: operator

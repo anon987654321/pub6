@@ -185,7 +185,7 @@ module Master
       "voice-browser" => ["CHARACTER", "show a browser voice character preset (archivist, engineer, archivist_nb)"],
       "voice-preset" => ["TEMPERATURE", "show a default voice temperature preset (calm, neutral, alert, grave)"],
       "voice-tone" => ["[TONE]", "show the voice tone filter chain (default, ionosphere, midnight, shortwave)"],
-      "research" => ["SOURCE PUBLIC WORDS", "discover public metadata; codepen takes no query"],
+      "research" => ["SOURCE PUBLIC WORDS | claims FILE | history [WORDS] | adopt FILE", "discover public metadata; claims, history and proof-gated adoption read local state"],
       "browse" => ["URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]", "observe public pages"],
       "browsers" => ["", "list discovered browsers"],
       "mobile" => ["[--install-widget | --remove-widget]", "inspect or configure the Android foreground shortcut"],
@@ -220,6 +220,7 @@ module Master
         :research,
         "research claims FILE inspect a local cumulative evidence register",
         "research history [WORDS] recall local public metadata; no network",
+        "research adopt FILE admit a lesson only with a proof at this revision",
         :browse, :'photo-review', :capture, :council, :probe
       ]],
       ["repository and evidence:", %i[
@@ -460,7 +461,15 @@ module Master
 
     def research(paths)
       require_relative "research"
-      Research.new(env: @env, io: @io, ledger: @ledger, history_dir: File.join(state_dir, "research"), root: @root).run(paths)
+      discovery = Research.discovery?(paths) && !ProductionHost.detected?(env: @env)
+      research = Research.new(env: @env, io: @io, ledger: @ledger, history_dir: File.join(state_dir, "research"), root: @root)
+      return research.run(paths) unless discovery
+
+      journal = RepairJournal.new(root: @root, base: state_dir, mission_type: "research",
+                                  command: $PROGRAM_NAME, env: @env)
+      research.run_journaled(journal, paths)
+    rescue RepairJournal::Error => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     def browsers(paths)
@@ -647,12 +656,12 @@ module Master
                       state_dir: state_dir)
       return dry_run_json(plan) if json
 
-      @io.puts("  scope     #{plan.scopes.map { |group| group.join(', ') }.join(' | ')}")
-      @io.puts("  endpoint  #{plan.endpoint || 'none; the run stops at the model gate'}")
-      @io.puts("  free      #{plan.free_only ? 'yes' : 'no'}")
-      @io.puts("  push      #{plan.push ? 'yes' : 'no'}")
+      Log.out("scope", plan.scopes.map { |group| group.join(", ") }.join(" | "), io: @io)
+      Log.out("endpoint", plan.endpoint || "none; the run stops at the model gate", io: @io)
+      Log.out("free", plan.free_only ? "yes" : "no", io: @io)
+      Log.out("push", plan.push ? "yes" : "no", io: @io)
       if plan.resume
-        @io.puts("  resume    unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}")
+        Log.out("resume", "unfinished at #{plan.resume[:phase]}, #{FixTargets.age(plan.resume[:updated])}", io: @io)
       end
       Result.new(status: plan.endpoint ? "PASS" : "INCONCLUSIVE", reason: "dry run; nothing changed", reply: "")
     rescue Fix::ScopeError => error
@@ -809,7 +818,7 @@ module Master
 
     def repair_status(attach: nil)
       record = RepairJournal.current_record(base: state_dir)
-      return unless record
+      return scoped_status(attach: attach) unless record
 
       id, state = record
       head = state["head"].to_s
@@ -829,8 +838,39 @@ module Master
       if point
         @io.puts "repair0: resumed from #{plain_terminal(point[:from])} after #{plain_terminal(point[:action])}"
       end
+      scoped_status(attach: attach)
     rescue RepairJournal::Error, KeyError => e
       Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
+    end
+
+    # Mission types that own no checkout scope still record durable phases.
+    # Report the current one so an interruption is visible, not buried in the
+    # journal the operator would have to open by hand.
+    SCOPED_MISSION_TYPES = %w[research].freeze
+
+    def scoped_status(attach: nil)
+      SCOPED_MISSION_TYPES.each do |type|
+        record = RepairJournal.current_record(base: state_dir, mission_type: type)
+        next unless record
+
+        _, state = record
+        @io.puts "#{type}0#{" at #{attach}" if attach}: #{plain_terminal(scoped_detail(state))}"
+        gap = MissionChain.unsupported_claim(state)
+        @io.puts "#{type}0: transition_missing #{plain_terminal(gap)}; PASS claim unsupported" if gap
+        point = MissionChain.resume_point(state)
+        @io.puts "#{type}0: resumed from #{plain_terminal(point[:from])} after #{plain_terminal(point[:action])}" if point
+      end
+    end
+
+    def scoped_detail(state)
+      phase = state.fetch("phase")
+      head = state["head"].to_s
+      at = head.empty? ? "" : " at #{head[0, 7]}"
+      return "last #{state.fetch('mission_type')} #{state.fetch('status')}#{at}" if phase == "finished"
+
+      detail = "unfinished#{at}, last checkpoint #{phase}"
+      detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
+      detail
     end
 
     def print_chain_gaps(state)

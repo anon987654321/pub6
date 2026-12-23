@@ -40,7 +40,11 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 */5 * * * * /usr/local/bin/resource_guard.sh
 
 # renew-certs — weekly ACME renewal (stage-1 installs renew-certs.sh)
-0 2 * * 1 /usr/local/bin/renew-certs.sh >> /var/log/cert-renewal.log 2>&1
+#
+# relayd-watchdog, renew-certs, core-reclaim and keep-warm share one apply lock
+# and give up when another holds it. The watchdog owns every fifth minute, so the
+# others start between its ticks and never on each other's minute.
+2 2 * * 1 /usr/local/bin/renew-certs.sh >> /var/log/cert-renewal.log 2>&1
 
 # uptime-check — public /up on every apps.yml host, plus the master face.
 # Installed to /usr/local/bin so root cron does not exec the checkout; it reads
@@ -75,14 +79,14 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 # restart took swap from 1142M/1264M (91%) to 812M (64%). The box paged
 # continuously at rest; a page-in is what a visitor feels — amber's home was
 # 12.19s to first byte cold against 0.40s warm.
-40 * * * * /usr/local/bin/core-reclaim.sh >> /var/log/core-reclaim.log 2>&1
+47 * * * * /usr/local/bin/core-reclaim.sh >> /var/log/core-reclaim.log 2>&1
 
 # keep-warm — a visitor never pays for the page-in.
 #
 # One loopback render of brgen and amber every ten minutes keeps their working
 # sets resident. Not bsdports or master: resource_guard sheds those. Warming what
 # another job exists to shed is how two jobs fight.
-*/10 * * * * /usr/local/bin/keep-warm.sh >> /var/log/keep-warm.log 2>&1
+3-53/10 * * * * /usr/local/bin/keep-warm.sh >> /var/log/keep-warm.log 2>&1
 
 # drain-jobs — bounded Solid Queue run for amber and bsdports.
 #

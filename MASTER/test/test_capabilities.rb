@@ -18,7 +18,7 @@ class TestCapabilities < Minitest::Test
   end
 
   def test_the_probe_names_what_it_can_observe_and_refuses_the_rest
-    assert_equal %w[ksh vips zsh], Master::Capabilities.names.sort
+    assert_equal %w[case_sensitive_fs ksh unprivileged_user vips zsh], Master::Capabilities.names.sort
     assert_raises(ArgumentError) { Master::Capabilities.available?("curses") }
   end
 

@@ -15,7 +15,7 @@
 #
 # Install: doas cp OPENBSD/mirror/usr/local/bin/keep-warm.sh /usr/local/bin/ &&
 #          doas chmod 755 /usr/local/bin/keep-warm.sh
-# Cron (root): */10 * * * * /usr/local/bin/keep-warm.sh >> /var/log/keep-warm.log 2>&1
+# Cron (root): 3-53/10 * * * * /usr/local/bin/keep-warm.sh >> /var/log/keep-warm.log 2>&1
 
 set -e
 export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin

@@ -122,9 +122,6 @@ module Master
       def judge(ledger, io:)
         council_consensus_ok?(ledger, io: io)
       end
-
-      private
-
     end
   end
 end

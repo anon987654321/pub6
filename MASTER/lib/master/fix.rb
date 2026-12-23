@@ -593,13 +593,13 @@ module Master
       else
         Log.out("council", "personas debate on the lead model; its approval is not independent and cannot close a consequential repair", io: io)
       end
-      [council, mission_perception(model, journal, root: root, env: env, ledger: ledger, io: io, council: council, discover: discover),
+      [council, mission_perception(journal, root: root, env: env, ledger: ledger, io: io, council: council, discover: discover),
        indexed_context?(env), Constitution.load]
     end
 
     # Resolve perception only after determining whether this mission owns
     # a visual surface. An infrastructure-only repair need not probe vision.
-    def self.mission_perception(model, journal, root:, env:, ledger:, io:, council:, discover:)
+    def self.mission_perception(journal, root:, env:, ledger:, io:, council:, discover:)
       requested = mission_scopes(root, journal.args).first
       visual_work = !Perception.targets(journal.scope || Scan.files(root, requested), root: root).empty?
       Perception.from_env(root: root, ledger: ledger, env: env, council: council,
@@ -745,8 +745,7 @@ module Master
 
     def predict_and_log(files)
       require_relative "task_outcome" unless defined?(Master::TaskOutcome)
-      prediction, reason, confidence = Master::TaskOutcome.predict(files, ledger: @ledger, root: @root)
-      @log.out("fix", "predict#{files.size}: /fix #{files.join(', ')} #{prediction} (#{reason}, confidence #{(confidence * 100).round}%)")
+      @log.out("fix", Master::TaskOutcome.summary(files, ledger: @ledger, root: @root))
     end
 
     def scope(args)
@@ -1372,7 +1371,7 @@ module Master
     def ask_settle(chunk, findings, outcome, evidence, pending)
       outcome = review_coverage(chunk, outcome, evidence)
       outcome = review_findings(chunk, findings, outcome, evidence)
-      outcome = counterfactual_repair(chunk, outcome, evidence) if outcome.status == "PASS"
+      outcome = counterfactual_repair(chunk, outcome) if outcome.status == "PASS"
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       log_landed(evidence.writes.map(&:target).uniq & chunk, outcome)
@@ -1381,28 +1380,38 @@ module Master
 
     # Compare six counterfactual repair strategies against the observed
     # architecture: deletion, absorption, derivation, inversion, reuse,
-    # correction. Reject unjustified growth: if a strategy would reduce the
-    # architecture count that the current repair grew, record the gap and
-    # downgrade to INCONCLUSIVE until the simpler candidate is proved.
-    def counterfactual_repair(chunk, outcome, evidence)
+    # correction. Reject unjustified growth: name the strategy with the fewest
+    # leads to work through, record the gap and downgrade to INCONCLUSIVE until
+    # the simpler candidate is proved. A strategy without leads can reduce
+    # nothing, so it is never the recommendation.
+    def counterfactual_repair(chunk, outcome)
       current = scan(chunk)
       arch = current.measure.fetch(:architecture)
-      survey = Scan.architecture_survey(current.measure)
+      survey = Scan.architecture_counterfactual(current.measure)
+      counts = survey.transform_values { |found| found.fetch(:count) }
       growth = architecture_growth?(arch)
       @ledger.record(tool: "counterfactual", target: chunk.join(" "), ok: true,
-                     output: JSON.generate(strategy: survey, architecture_growth: growth,
-                                           before: @architecture_baseline,
-                                           after: arch))
-      @log.out("fix", "counterfactual survey #{chunk.size} files: #{survey.map { |k, v| "#{k}=#{v}" }.join(' ')}")
+                     output: JSON.generate(strategy: counts, candidates: survey.transform_values { |found| found.fetch(:items) },
+                                           architecture_growth: growth, before: @architecture_baseline, after: arch))
+      @log.out("fix", "counterfactual survey #{chunk.size} files: #{counts.map { |k, v| "#{k}=#{v}" }.join(' ')}")
       return outcome unless growth
 
-      simplest = survey.min_by { |_, count| count }
-      reason = "unjustified growth: #{simplest[0]} (#{simplest[1]}) would reduce what this repair grew; record the simpler candidate first"
+      strategy, found = survey.select { |_, entry| entry.fetch(:count).positive? }.min_by { |_, entry| entry.fetch(:count) }
       @ledger.record(tool: "unjustified_growth", target: chunk.join(" "), ok: false,
-                     output: JSON.generate(strategy: simplest[0], count: simplest[1],
+                     output: JSON.generate(strategy: strategy, count: found&.fetch(:count), candidates: found&.fetch(:items),
                                            architecture_growth: true))
+      reason = "unjustified growth: #{growth_advice(strategy, found)}"
       @log.out("fix", reason)
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
+    end
+
+    def growth_advice(strategy, found)
+      return "no measured strategy reduces it; justify the added structure" unless strategy
+
+      count = found.fetch(:count)
+      shown = found.fetch(:items).first(3)
+      shown += ["+#{count - shown.size} more"] if count > shown.size
+      "compare #{strategy} (#{count}: #{shown.join(', ')}) before keeping what this repair grew"
     end
 
     # Never adopt unexpected bytes as a new write precondition during a mission.

@@ -84,12 +84,19 @@ module Master
       problems
     end
 
+    # A wrapped row keeps its text on indented lines below the marker. The gate
+    # a long row declares can land on the last of those lines, so the row is
+    # read whole; otherwise the row resolves to its section default and hides
+    # the gate it names.
+    CONTINUATION = /\A\s{2,}\S/
+
     private
 
     def parse
       rows = []
       section = nil
       fenced = false
+      current = nil
       File.readlines(@todo_path, chomp: true).each_with_index do |line, index|
         if line.match?(FENCE)
           fenced = !fenced
@@ -99,12 +106,26 @@ module Master
 
         if (heading = line.match(HEADING))
           section = heading[:title]
+          current = nil
           next
         end
-        row = line.match(ROW) or next
-        rows << build_row(row, section, index + 1)
+        current = consume(line, section, index, current, rows)
       end
       rows
+    end
+
+    # A row owns the indented lines that follow it, so the gate it declares can
+    # sit on any of them. Returning the open row keeps that scope for the next
+    # line without a second pass over the file.
+    def consume(line, section, index, current, rows)
+      if (row = line.match(ROW))
+        rows << build_row(row, section, index + 1)
+        return rows.last
+      end
+      return nil unless current && line.match?(CONTINUATION)
+
+      extend_row(current, line)
+      current
     end
 
     def build_row(row, section, line)
@@ -112,6 +133,12 @@ module Master
       declared = inline_gate(body)
       Row.new(id: identifier(body), title: body, state: row[:state], section: section,
               declared: declared, gate: vocabulary.key?(declared) ? declared : nil, line: line)
+    end
+
+    def extend_row(row, line)
+      row.title = "#{row.title} #{line.strip}"
+      row.declared = inline_gate(row.title)
+      row.gate = vocabulary.key?(row.declared) ? row.declared : nil
     end
 
     def inline_gate(body)

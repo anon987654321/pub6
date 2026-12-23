@@ -71,12 +71,14 @@ module Master
       task
     end
 
+    # One unreadable task is skipped and named; it must not hide the rest of the queue.
     def pending_tasks
-      Dir.children(@dir).select { |n| n.match?(/\A\d{8}\.json\z/) }.map do |name|
+      Dir.children(@dir).select { |n| n.match?(/\A\d{8}\.json\z/) }.filter_map do |name|
         read_task(name.delete_suffix(".json"))
+      rescue JSON::ParserError, SystemCallError => e
+        Log.out("batch", "task #{name} unreadable, skipped: #{e.class}: #{e.message}", io: @io)
+        nil
       end.select { |t| t["status"] == "pending" }
-    rescue
-      []
     end
 
     def mark_done(id)

@@ -83,10 +83,16 @@ module Master
       raise ArgumentError, "invalid deferral ledger" unless valid
     end
 
+    def mission_phases(mission_type = "repair")
+      table = DATA.fetch("mission").fetch("phases_by_type")
+      table.fetch(mission_type.to_s) { raise ArgumentError, "unknown mission type: #{mission_type}" }
+    end
+
     def validate_phase!(record)
-      unless DATA.fetch("mission").fetch("phases").include?(record.fetch("phase")) &&
+      kind = record.fetch("mission_type", "repair")
+      unless mission_phases(kind).include?(record.fetch("phase")) &&
              (record["status"].nil? || STATUSES.include?(record["status"]))
-        raise ArgumentError, "invalid repair checkpoint phase or status"
+        raise ArgumentError, "invalid #{kind} checkpoint phase or status"
       end
       if record.key?("constitution_digest") && !record["constitution_digest"].to_s.match?(/\A[0-9a-f]{64}\z/)
         raise ArgumentError, "invalid mission constitution digest"
@@ -113,7 +119,7 @@ module Master
       raise ArgumentError, "invalid repair phase history" unless history.is_a?(Array) && !history.empty?
 
       history.each { |transition| validate!("phase_transition", transition) }
-      phases = DATA.fetch("mission").fetch("phases")
+      phases = mission_phases(record.fetch("mission_type", "repair"))
       linked = history.all? do |entry|
         phases.include?(entry["to"]) && (entry["from"].nil? || phases.include?(entry["from"])) &&
           (entry["status"].nil? || STATUSES.include?(entry["status"]))

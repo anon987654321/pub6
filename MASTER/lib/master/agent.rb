@@ -30,6 +30,11 @@ module Master
     # nothing, so the calls cannot consume each other's results or conflict
     # on a write.
     PARALLEL_TOOLS = (Tools::TOOL_EFFECTS.select { |_, effect| effect == "observation" }.keys + ["law"]).freeze
+    # The same observation class is also the only class whose exact repeated
+    # payloads may be replaced by a digest reference in the outbound history:
+    # the first full copy stays verbatim, so neither evidence nor law coverage
+    # loses its one complete statement.
+    REUSABLE_TOOLS = PARALLEL_TOOLS.freeze
 
     attr_reader :ledger
 
@@ -641,8 +646,10 @@ module Master
 
     # The full earlier result remains in this turn's history. Reobserve each
     # request, then substitute a reference only for exact repeated payloads.
+    # Every observation-class result qualifies, so a repeated manual page or
+    # verification receipt costs a reference line, not a second full copy.
     def reuse_observation(call, receipt, result)
-      return result unless receipt&.ok && %w[read list search law].include?(receipt.tool)
+      return result unless receipt&.ok && REUSABLE_TOOLS.include?(receipt.tool)
 
       digest = Digest::SHA256.hexdigest(result)
       key = [receipt.tool, receipt.target, receipt.before, receipt.after, digest]

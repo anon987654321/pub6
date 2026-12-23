@@ -236,8 +236,8 @@ class TestFixDryRun < Minitest::Test
 
     assert_equal "INCONCLUSIVE", result.status
     assert_equal "dry run; nothing changed", result.reason
-    assert_includes out.string, "scope     MASTER | RAILS | OPENBSD | STUDIO | BIZ"
-    assert_includes out.string, "endpoint  none; the run stops at the model gate"
+    assert_includes out.string, "scope0: MASTER | RAILS | OPENBSD | STUDIO | BIZ"
+    assert_includes out.string, "endpoint0: none; the run stops at the model gate"
   end
 
   def test_a_named_scope_and_its_model_appear_in_the_plan
@@ -247,8 +247,8 @@ class TestFixDryRun < Minitest::Test
     result = cli.fix(["--dry-run", "RAILS"])
 
     assert_equal "PASS", result.status
-    assert_includes out.string, "scope     RAILS"
-    assert_includes out.string, "endpoint  ollama:a"
+    assert_includes out.string, "scope0: RAILS"
+    assert_includes out.string, "endpoint0: ollama:a"
   end
 
   def test_a_dry_run_can_be_read_as_json
@@ -270,7 +270,7 @@ class TestFixDryRun < Minitest::Test
 
       out = StringIO.new
       cli_for(checkout, state, out).fix(["--dry-run", "MASTER"])
-      assert_match(/resume {4}unfinished at admitted/, out.string)
+      assert_match(/resume0: unfinished at admitted/, out.string)
 
       other = StringIO.new
       cli_for(checkout, state, other).fix(["--dry-run", "BIZ"])

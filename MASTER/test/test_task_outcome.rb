@@ -64,6 +64,16 @@ class TestTaskOutcome < Minitest::Test
     assert_includes summary, "predict1: /fix MASTER/lib/foo.rb likely"
   end
 
+  # A bare /fix admits hundreds of files; naming each one twice buried the verdict.
+  def test_a_wide_scope_is_counted_not_listed
+    files = Array.new(300) { |index| "MASTER/lib/file#{index}.rb" }
+    summary = Master::TaskOutcome.summary(files, ledger: @ledger, root: Dir.pwd)
+
+    assert_equal "predict300: /fix 300 files unknown (no prior receipts to learn from, confidence 0%)", summary
+    record(tool: "write", target: "RAILS/other.rb")
+    assert_includes Master::TaskOutcome.summary(files, ledger: @ledger, root: Dir.pwd), "no prior receipts touch 300 files"
+  end
+
   def test_mixed_outcome_is_unknown
     record(tool: "write", target: "MASTER/lib/foo.rb", ok: true)
     record(tool: "write", target: "MASTER/lib/foo.rb", ok: false)

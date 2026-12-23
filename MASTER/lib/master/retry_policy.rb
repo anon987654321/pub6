@@ -81,7 +81,7 @@ module Master
                    delay_s: delay(attempt, base: base, cap: cap, jitter: jitter, rng: rng))
     end
 
-    def wait(seconds, sleeper: ->(value) { Kernel.sleep(value) })
+    def wait(seconds, sleeper: ->(value) { ::Kernel.sleep(value) })
       sleeper.call(seconds) if seconds.positive?
     end
   end

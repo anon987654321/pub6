@@ -365,7 +365,7 @@ class TestProvider < Minitest::Test
 
   def test_environment_selects_the_provider
     assert_nil Master::Provider.from_env({})
-    assert_equal "anthropic:claude-opus-5-5", Master::Provider.from_env("ANTHROPIC_API_KEY" => "k").label
+    assert_equal "anthropic:claude-opus-5-6", Master::Provider.from_env("ANTHROPIC_API_KEY" => "k").label
     assert_equal "ollama:qwen3.5:0.8b", Master::Provider.from_env("MASTER_MODEL" => "ollama:qwen3.5:0.8b").label
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "openai:gpt") }
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "nope:x") }

@@ -20,7 +20,7 @@
 #
 # Install: doas cp OPENBSD/mirror/usr/local/bin/core-reclaim.sh /usr/local/bin/ &&
 #          doas chmod 755 /usr/local/bin/core-reclaim.sh
-# Cron (root): 40 * * * * /usr/local/bin/core-reclaim.sh >> /var/log/core-reclaim.log 2>&1
+# Cron (root): 47 * * * * /usr/local/bin/core-reclaim.sh >> /var/log/core-reclaim.log 2>&1
 
 set -e
 

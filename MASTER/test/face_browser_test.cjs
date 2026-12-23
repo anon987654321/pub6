@@ -792,7 +792,7 @@ async function checkFaceAesthetics(browser) {
 
 async function checkMotionPerformance(browser) {
   // Idle rendering is throttled on a fixed budget and never unbounded; under
-  // prefers-reduced-motion the head keeps breathing but stays in place.
+  // prefers-reduced-motion the head holds still.
   const fast = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
   await fast.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
   try {

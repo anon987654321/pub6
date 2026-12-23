@@ -122,7 +122,7 @@ class RepoHygieneContractTest < Minitest::Test
     end
     # The Ruby selector is sourced by the deploy and weekly integrity scripts.
     assert_empty git_files("OPENBSD").reject { |path|
-      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab OPENBSD/lib/ruby_select.sh].include?(path) ||
+      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab OPENBSD/data/todo_gates.yml OPENBSD/lib/ruby_select.sh].include?(path) ||
         path.start_with?("OPENBSD/mirror/")
     }, "operator tooling belongs in MASTER, not the host image"
   end

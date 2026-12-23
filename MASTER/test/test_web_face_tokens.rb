@@ -17,6 +17,7 @@ class TestWebFaceTokens < Minitest::Test
     assert_includes block, "--bg: #FFFFFF"
     assert_includes block, "--text: #000000"
     assert_includes block, "--border: #D9D9D9"
+    assert_match(/--font: .*ui-monospace/, block)
   end
 
   def test_the_face_keeps_no_palette_of_its_own

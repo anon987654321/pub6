@@ -1236,7 +1236,8 @@ module Dilla
     }.freeze
 
     def available?
-      tool_available?("fluidsynth") && !pad_soundfont_path.nil?
+      bank = pad_soundfont_path
+      tool_available?("fluidsynth") && !bank.nil? && File.file?(bank)
     end
 
     def pad_soundfont_path

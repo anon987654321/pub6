@@ -11,11 +11,17 @@ if [[ ${1:-} == -h || ${1:-} == --help ]]; then
 fi
 
 # Serialize with mirror installation and DNSSEC renewal, including relayd restart.
+# This job runs once a week, so a lock held for a moment must not cost the week.
 LOCK_DIR=${OPENBSD_APPLY_LOCK_DIR:-/var/run/pub6-apply.lock}
-if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
-  print -ru2 -- "renew-certs: shared apply lock unavailable: $LOCK_DIR"
-  exit 75
-fi
+typeset -i lock_wait=${RENEW_CERTS_LOCK_WAIT:-600} waited=0
+until mkdir -m 700 "$LOCK_DIR" 2>/dev/null; do
+  if (( waited >= lock_wait )); then
+    print -ru2 -- "renew-certs: shared apply lock unavailable after ${waited}s: $LOCK_DIR"
+    exit 75
+  fi
+  sleep 5
+  waited+=5
+done
 release_apply_lock() {
   rm -f "$LOCK_DIR/owner"
   rmdir "$LOCK_DIR" || print -ru2 -- "renew-certs: stale lock remains: $LOCK_DIR"

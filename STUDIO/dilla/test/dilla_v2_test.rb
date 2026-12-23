@@ -78,6 +78,21 @@ class TestDillaV2 < Minitest::Test
     end
   end
 
+  # The bass once computed its envelope and rendered without it, so each note
+  # started at full level and stopped on a click.
+  def test_bass_notes_rise_and_die_with_their_envelope
+    renderer = DillaV2::Renderer.new(DillaV2.select_progression("1"),
+                                     { bars: 1, seed: 1, drums: "dilla_shadow_full", groove: "dilla_shadow", kit: "kit_dust" })
+    music = DillaV2::Buffer.new(1.0)
+    renderer.instance_variable_set(:@music, music)
+    renderer.send(:bass, 0, 36, 1.0)
+    count = (0.55 * DillaV2::SR).to_i
+    peak = ->(from, to) { music.left[from...to].map(&:abs).max }
+
+    assert_operator peak.call(count - 20, count), :<, 0.02 * peak.call(0, count)
+    assert_operator peak.call(count * 3 / 4, count), :<, 0.5 * peak.call(0, count / 4)
+  end
+
   private
 
   def cli(*args)

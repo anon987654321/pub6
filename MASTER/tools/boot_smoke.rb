@@ -9,6 +9,10 @@ require "fileutils"
 require "tmpdir"
 require_relative "../lib/master"
 
+# A commit hook exports its own repository and index. The disposable repository
+# would inherit them and stage its sample into the commit being made.
+IO.popen(%w[git rev-parse --local-env-vars], &:readlines).each { |name| ENV.delete(name.chomp) }
+
 Dir.mktmpdir("master-boot") do |dir|
   run = ->(*args) { system(*args, chdir: dir, exception: true) }
   run.call("git", "init", "-q")

@@ -185,17 +185,7 @@ module Master
         %w[provider model role].map { |key| value(receipt.provenance, key) }
       end
       groups.sort_by { |provider, model, role| [provider, model, role] }.map do |(provider, model, role), calls|
-        latencies = calls.filter_map { |receipt| value(receipt.provenance, "latency_ms") }
-        measured = calls.count { |receipt| value(receipt.provenance, "metadata_status") != "unavailable" }
-        {
-          provider: provider, model: model, role: role,
-          calls: calls.size, measured: measured,
-          avg_latency_ms: latencies.empty? ? nil : (latencies.sum.to_f / latencies.size).round(1),
-          input_tokens: sum(calls, "input_tokens"),
-          output_tokens: sum(calls, "output_tokens"),
-          cache_read_tokens: sum(calls, "cache_read_tokens"),
-          cost: sum(calls, "cost")
-        }.compact
+        measured_row({ provider: provider, model: model, role: role, calls: calls.size }, calls)
       end
     end
 
@@ -216,18 +206,43 @@ module Master
         end
       end
       outcomes.sort_by { |outcome, _| outcome.to_s }.map do |outcome, calls|
-        latencies = calls.filter_map { |receipt| value(receipt.provenance, "latency_ms") }
-        {
-          outcome: outcome.to_s,
-          calls: calls.size,
-          measured: calls.count { |receipt| value(receipt.provenance, "metadata_status") != "unavailable" },
-          avg_latency_ms: latencies.empty? ? nil : (latencies.sum.to_f / latencies.size).round(1),
-          input_tokens: sum(calls, "input_tokens"),
-          output_tokens: sum(calls, "output_tokens"),
-          cache_read_tokens: sum(calls, "cache_read_tokens"),
-          cost: sum(calls, "cost")
-        }.compact
+        measured_row({ outcome: outcome.to_s, calls: calls.size }, calls)
       end
+    end
+
+    # The measured totals every aggregate row carries: measured calls, average
+    # latency, the four token counts and the honest cost block, with nil for
+    # anything no call measured — unavailable stays absent, never zero.
+    def measured_row(head, calls)
+      latencies = calls.filter_map { |receipt| value(receipt.provenance, "latency_ms") }
+      row = head.merge(
+        measured: calls.count { |receipt| value(receipt.provenance, "metadata_status") != "unavailable" },
+        avg_latency_ms: latencies.empty? ? nil : (latencies.sum.to_f / latencies.size).round(1),
+        input_tokens: sum(calls, "input_tokens"),
+        output_tokens: sum(calls, "output_tokens"),
+        cache_read_tokens: sum(calls, "cache_read_tokens"),
+        cache_write_tokens: sum(calls, "cache_write_tokens"),
+        cost_unavailable: calls.count { |call| value(call.provenance, "cost").nil? }
+      )
+      merge_cost!(row, calls)
+      row.compact
+    end
+
+    # Measured costs only. A sum exists only when every priced call shares one
+    # currency (or none declares one); mixed currencies report themselves
+    # instead of collapsing into a number no reader can spend.
+    def merge_cost!(row, calls)
+      priced = calls.select { |call| value(call.provenance, "cost") }
+      return row if priced.empty?
+
+      currencies = priced.filter_map { |call| value(call.provenance, "cost_currency") }.uniq
+      if currencies.size > 1 || currencies.size == 1 && priced.size > priced.count { |call| value(call.provenance, "cost_currency") }
+        row[:cost_mixed_currencies] = true
+      else
+        row[:cost] = sum(calls, "cost")
+        row[:cost_currency] = currencies.first if currencies.size == 1
+      end
+      row
     end
 
     # Cost and latency per accepted repair: the inference receipts each
@@ -235,7 +250,8 @@ module Master
     # RepairPublication records it only after the remote tip confirms the
     # commit — and its segment runs from the previous git_push (or the ledger
     # start) to this one. Sums cover measured values only; a call without
-    # measured cost counts in cost_unavailable, never as zero.
+    # measured cost counts in cost_unavailable, never as zero, and mixed
+    # currencies report themselves instead of collapsing into one sum.
     def accepted_repair_stats(receipts)
       publications = receipts.select { |receipt| receipt.tool == "git_push" }
       boundaries = publications.map { |receipt| receipts.index(receipt) }
@@ -251,11 +267,11 @@ module Master
           latency_ms: sum(calls, "latency_ms"),
           input_tokens: sum(calls, "input_tokens"),
           output_tokens: sum(calls, "output_tokens"),
-          cost: sum(calls, "cost"),
+          cache_read_tokens: sum(calls, "cache_read_tokens"),
+          cache_write_tokens: sum(calls, "cache_write_tokens"),
           cost_unavailable: calls.count { |call| value(call.provenance, "cost").nil? }
         }
-        currencies = calls.filter_map { |call| value(call.provenance, "cost_currency") }.uniq
-        row[:cost_currency] = currencies.first if currencies.size == 1
+        merge_cost!(row, calls)
         row.compact
       end
     end

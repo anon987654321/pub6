@@ -92,7 +92,6 @@ module Master
       raise ArgumentError, "reload reason is required" if reason.to_s.strip.empty?
       resolved = File.realpath(path)
       previous = @@last
-      before_paths = previous ? previous.law_locations.keys.sort : []
       snapshot = load(resolved)
       changed = previous ? previous.changes_from(snapshot) : []
       event = {

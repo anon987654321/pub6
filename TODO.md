@@ -78,7 +78,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [x] Handle interrupted and rotated journals. — none
 - [x] Avoid secondary logging databases. — none
 - [x] Test plain-text, interactive and machine-readable output. — none
-- [ ] Enforce bounded concurrency. — none
+- [x] Enforce bounded concurrency. (verified 2026-12-24: `Master::Concurrency` stays the one owner for parallel model work — worker cap from `MASTER_CONCURRENCY` bounded by the host, monotonic deadlines, cooperative cancellation, no worker threads outlive a run (`test_concurrency` 9 runs, 24 assertions); every parallel surface routes through it: verification, perception, visual candidates, agent dispatch at `Concurrency.worker_limit`, council's three-seat roster with its one-worker-per-seat contract documented at the call; the two remaining raw `Thread.new` sites are declared and bounded — one server lifecycle thread in `browser_replay`, `EDGE_PARALLEL` batch joins in `voice_speech` — and `test_every_raw_thread_lives_in_a_declared_bounded_site` now refuses any raw thread outside the declared table, naming the file and the two lawful remedies; receipt journal writes stay serialized by mutex plus exclusive flock.) — none
 
 ## RAILS
 

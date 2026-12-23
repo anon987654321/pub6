@@ -16,6 +16,7 @@ module Master
   class RepairJournal
     Error = Class.new(StandardError)
     MAX_PROVIDER_RETRIES = 3
+    OTHER_KINDS = %w[research council].freeze
     PAUSE_CAUSES = %w[provider_unavailable task_blocked safety_stop].freeze
     TRANSIENT_PAUSE_CAUSES = %w[provider_unavailable].freeze
     attr_reader :dir, :state, :lease
@@ -52,7 +53,7 @@ module Master
         groups, prior, resume_first, superseded = sequence_plan(groups, resume_only)
         # Preserve the inference boundary across both interrupted missions and
         # the gap between owners in an unfinished sequence, under the lease.
-        previous = self.class.current(base: File.dirname(@base))
+        previous = self.class.current(base: File.dirname(@base), mission_type: mission_type)
         continuing = !superseded && previous &&
                      (previous["phase"] != "finished" || !previous.fetch("remaining_groups", []).empty?)
         free_only ||= continuing && previous["free_only"]
@@ -76,6 +77,24 @@ module Master
     # substituting the current tree's verdict for the entire sequence.
     def sequence_report
       @state.fetch("prior_missions", []) + [mission_reference(@state, File.basename(@dir))]
+    end
+
+    # A mission that owns no checkout scope (research, capture). The revision
+    # still binds the evidence: an interrupted mission resumes at the same
+    # revision, and a moved revision starts a new mission and leaves the old
+    # one on disk. Repair keeps its stricter clean-advance rule in
+    # run_sequence; this path never rewrites or resumes across revisions.
+    def run_scoped(args, resume_only: false, &block)
+      previous_lease = @lease
+      self.class.with_private_file(File.join(@base, "lock"), File::RDWR | File::CREAT, "unsafe mission lock") do |lock|
+        raise Error, "another #{mission_type} mission owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        @lease = lock
+        open_scoped_mission(args, resume_only: resume_only)
+        run_with_recovery(&block)
+      end
+    ensure
+      @lease = previous_lease
     end
 
     # Read the last durable state without taking the repair lease or changing it.
@@ -329,17 +348,19 @@ module Master
                                       max_attempts: MAX_PROVIDER_RETRIES,
                                       base: retry_base, cap: retry_cap, kind: :transient)
         unless decision.retry?
-          Log.out("fix", "provider interruption #{decision.reason}; mission remains interrupted")
+          Log.out(channel, "provider interruption #{decision.reason}; mission remains interrupted")
           return result
         end
 
         retries += 1
         interrupted = @state["interrupted_phase"] || "unknown"
-        Log.out("fix", "provider interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES} in #{format('%.1fs', decision.delay_s)}")
+        Log.out(channel, "interrupted #{interrupted}; retry #{retries}/#{MAX_PROVIDER_RETRIES} in #{format('%.1fs', decision.delay_s)}")
         RetryPolicy.wait(decision.delay_s, sleeper: retry_sleeper)
         checkpoint("resuming", status: nil, reason: nil)
       end
     end
+
+    def channel = mission_type == "repair" ? "fix" : mission_type
 
     def retry_base = Float(ENV.fetch("MASTER_FIX_RETRY_BASE_S", RetryPolicy::DEFAULT_BASE_S.to_s))
     def retry_cap = Float(ENV.fetch("MASTER_FIX_RETRY_CAP_S", RetryPolicy::DEFAULT_CAP_S.to_s))
@@ -391,7 +412,7 @@ module Master
     end
 
     def sequence_plan(groups, resume_only)
-      record = self.class.current_record(base: File.dirname(@base))
+      record = self.class.current_record(base: File.dirname(@base), mission_type: mission_type)
       return [groups, [], resume_only] unless record
 
       id, state = record
@@ -438,8 +459,27 @@ module Master
       current
     end
 
+    def open_scoped_mission(args, resume_only:)
+      previous = self.class.current_record(base: File.dirname(@base), mission_type: mission_type)
+      if previous
+        id, @state = previous
+        @dir = File.join(@base, id)
+        private_directory(@dir)
+        if @state.fetch("phase") != "finished" && @state.fetch("head") == head
+          return resume(args)
+        end
+
+        Log.out(mission_type, "preserved unfinished mission #{id} at #{@state.fetch('head')[0, 7]}; new mission at #{head[0, 7]}") unless @state.fetch("phase") == "finished"
+      end
+      raise Error, "no unfinished #{mission_type} mission to resume" if resume_only
+
+      fresh_mission(args, fresh_head: head, remaining: [], prior: [], superseded: nil, free_only: false)
+    rescue JSON::ParserError, KeyError, ArgumentError => e
+      raise Error, "invalid #{mission_type} checkpoint: #{e.class}"
+    end
+
     def open_mission(args, resume_only:, remaining: [], prior: [], superseded: nil, free_only: false)
-      previous = self.class.current_record(base: File.dirname(@base))
+      previous = self.class.current_record(base: File.dirname(@base), mission_type: mission_type)
       if previous
         id, @state = previous
         @dir = File.join(@base, id)
@@ -478,10 +518,12 @@ module Master
       Log.out("repair", "preserved stale mission #{superseded}; new mission #{id} at #{fresh_head[0, 7]}") if superseded
     end
 
+    # Repair resumes only on the same committed HEAD, because its write
+    # preconditions belong to those bytes. A mission whose subject is an
+    # argument (a query, a review) resumes on that subject instead.
     def resume(args, free_only: false)
-      unless @state.fetch("root") == @root && @state.fetch("head") == head &&
-             (args.empty? || args == @state.fetch("args"))
-        raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
+      unless @state.fetch("root") == @root && resumable?(args)
+        raise Error, "interrupted #{mission_type} belongs to another #{resume_subject}; inspect #{@dir}/mission.json"
       end
       # Holding the lease proves the old writer no longer owns it, not that
       # its unfinished phase succeeded. Preserve the missing transition before
@@ -493,8 +535,17 @@ module Master
       now = Time.now.utc.iso8601
       revisited = deferrals.map { |entry| entry.merge("revisited_at" => now) }
       checkpoint("resuming", status: nil, reason: nil, deferrals: revisited, **policy)
-      Log.out("repair", "resuming from #{abandoned} after #{action}")
+      Log.out(mission_type, "resuming from #{abandoned} after #{action}")
     end
+
+    def resumable?(args)
+      same_subject = args.empty? || args == @state.fetch("args")
+      return same_subject unless mission_type == "repair"
+
+      same_subject && @state.fetch("head") == head
+    end
+
+    def resume_subject = mission_type == "repair" ? "HEAD or scope" : "subject"
 
     def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)
       checkpoint("interrupted", interrupted_phase: @state.fetch("phase"),

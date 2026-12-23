@@ -64,6 +64,14 @@ module Payments
       end
     end
 
+    test "a rate limit polls again and a refusal does not" do
+      { "429" => 1, "408" => 1, "404" => 0 }.each do |code, polls|
+        VippsAdapter.stub(:payment_state, ->(reference:) { raise VippsClient::Error, "vipps: HTTP #{code} from x" }) do
+          assert_enqueued_jobs(polls) { PollVippsPaymentJob.perform_now(@payment.id) }
+        end
+      end
+    end
+
     test "a webhook wake enqueues the poll for a pending payment" do
       controller = Webhooks::VippsController.new
 

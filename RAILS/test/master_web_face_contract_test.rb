@@ -51,7 +51,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'window.addEventListener("deviceorientation", orient)'
     assert_includes page, 'await sensor.requestPermission() !== "granted"'
     assert_includes page, 'const clamp = n => Math.max(-1, Math.min(1, n))'
-    assert_match(/const breath = 1 \+ \(still \? 0 : \.\d+ \* Math\.sin\(t \* 1\.35\)/, page)
+    assert_match(/const breath = 1 \+ \(calm\(\) \? 0 : still \? \.\d+ \* Math\.sin\(t \* \.42\)\s*: \.\d+ \* Math\.sin\(t \* 1\.35\)/, page)
     assert_includes page, 'gazeX + (targetX - gazeX) * ease'
     assert_includes particles, 'Math.cos(state.pitch || 0)'
     assert_includes particles, 'uniform float pitch;'
@@ -94,7 +94,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'aria-label="Read answers aloud"'
     assert_includes page, 'aria-label="Pause motion"'
     assert_includes page, 'src="speech.js"'
-    assert_includes page, "ui-monospace"
+    assert_includes page, "var(--font)"
     refute_match(/<pre id="wordmark"/, page)
   end
 

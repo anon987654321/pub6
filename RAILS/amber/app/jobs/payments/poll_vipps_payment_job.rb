@@ -11,6 +11,8 @@ module Payments
 
     MAX_ATTEMPTS = 12
     BASE_WAIT = 5.seconds
+    # A refusal answers the same next time. A timeout or a rate limit does not.
+    REFUSED = /HTTP 4(?!08|29)/
 
     def perform(payment_id, attempt: 1)
       payment = VippsPayment.includes(:user, :purchasable).find_by(id: payment_id)
@@ -25,8 +27,7 @@ module Payments
       poll_again(payment_id, attempt)
     rescue Payments::VippsClient::Error => e
       Rails.logger.warn("[vipps/poll] payment=#{payment_id} attempt=#{attempt}: #{e.message}")
-      # A refusal answers the same next time; an outage does not.
-      poll_again(payment_id, attempt) if attempt < MAX_ATTEMPTS && e.message.exclude?("HTTP 4")
+      poll_again(payment_id, attempt) if attempt < MAX_ATTEMPTS && !e.message.match?(REFUSED)
     end
 
     private

@@ -10,36 +10,17 @@ class MapContractTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   MAP = File.join(ROOT, "MAP.md")
 
-  PATHS = %w[
-    MASTER
-    RAILS
-    RAILS/brgen
-    RAILS/amber
-    RAILS/bsdports
-    RAILS/master
-    RAILS/__shared
-    OPENBSD
-    STUDIO
-    BIZ
-    RAILS/test/run_all.rb
-    RAILS/test/run_apps.rb
-    RAILS/test/known_failures.yml
-    RAILS/test/known_app_failures.yml
-    RAILS/test/off_host_lane.md
-    RAILS/COUNCIL_LOGS
-    RAILS/COUNCIL_LOGS/INDEX.md
-    RAILS/apps.yml
-    MASTER/tools/lane/bootstrap.sh
-    MASTER/tools/lane/receipt.sh
-    RAILS/__shared/lib/shared/engine.rb
-  ].freeze
+  TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
 
+  # The paths come from the map itself. A list kept here went stale while the
+  # map named two ledgers that a merge had deleted.
   def test_every_path_the_map_names_exists
     assert File.file?(MAP), "MAP.md exists at the root — it is the router a fresh session reads first"
 
-    PATHS.each do |relative|
-      path = File.join(ROOT, relative)
-      assert File.file?(path) || File.directory?(path),
+    named = File.read(MAP, encoding: "UTF-8").scan(/`([^`]+)`/).flatten.filter_map { |code| code[%r{(?:#{TREES.join('|')})/\S*}] }.uniq
+    assert_empty TREES.reject { |tree| named.any? { |path| path.start_with?("#{tree}/") } }, "MAP.md no longer routes into every tree"
+    named.each do |relative|
+      assert File.exist?(File.join(ROOT, relative)),
              "MAP.md names #{relative}, which does not exist — fix the map or the tree, not the receipt"
     end
   end
