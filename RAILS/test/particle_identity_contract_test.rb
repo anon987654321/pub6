@@ -67,4 +67,21 @@ class ParticleIdentityContractTest < Minitest::Test
     refute_nil tick
     refute_match(/slideNext|slidePrev|nextLook/, tick)
   end
+  def test_amber_particle_lifecycle_guards
+    source = File.read(MANNEQUIN)
+    tick = source[/^  tick\(\) \{.*?^  \}/m]
+    refute_nil tick
+    assert_match(/return\s*\n/, tick)
+    %w[!this.motion this.motion.matches this.paused !this.visible document.hidden].each do |condition|
+      assert_includes tick, condition
+    end
+    disconnect = source[/^  disconnect\(\) \{.*?^  \}/m]
+    refute_nil disconnect
+    assert_includes disconnect, "clearTimeout(this.timer)"
+    assert_includes disconnect, "this.motion = null"
+    assert_includes disconnect, "this.intersection?.disconnect()"
+    assert_includes disconnect, "this.resize?.disconnect()"
+    assert_includes disconnect, "this.worn?.disconnect()"
+  end
+
 end
