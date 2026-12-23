@@ -144,7 +144,7 @@ test "following timeline does not include a removed post" do
     hidden = post_by(@author, title: "Bare for oss #{SecureRandom.hex(3)}")
     hidden.update_columns(community_id: secret.id)
     open_post = post_by(@author, title: "For alle #{SecureRandom.hex(3)}")
-    announced = ->(post) { enqueued_jobs.count { |job| job["job_class"] == "Fediverse::DistributeJob" && job["arguments"].to_s.include?(post.slug) } }
+    announced = ->(post) { enqueued_jobs.count { |job| job["job_class"] == "Fediverse::DistributeJob" && job["arguments"].to_s.then { |sent| sent.include?("Announce") && sent.include?(post.slug) } } }
 
     [ hidden, open_post ].each { |post| Repost.create!(user: @booster, post: post) }
 
