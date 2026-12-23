@@ -180,7 +180,31 @@ module Master
       document = parse_document(text)
       label_ids = document.css("label[for]").filter_map { |label| label["for"] }.to_set
       heading_leads(path, text, document) + image_alt_leads(path, text, document) +
-        control_leads(path, text, document, label_ids)
+        control_leads(path, text, document, label_ids) + label_leads(path, text, document)
+    end
+
+    # UX085: an aligned field label names exactly one control — either it
+    # points at the control's id or it wraps the control. A label that does
+    # neither reads text that belongs to no field.
+    def label_leads(path, text, document)
+      return [] if path.end_with?(".erb")
+
+      named = document.css("input, select, textarea, button, meter, output, progress").filter_map { |control| control["id"] }.to_set
+      document.css("label").filter_map do |label|
+        target = label["for"]
+        next if target && named.include?(target)
+        next if target.nil? && label.css("input, select, textarea, button, meter, output, progress").any?
+
+        candidate(
+          dimension: :usability, path: path, line: line_for(text, label),
+          kind: "dangling_label_for",
+          source: target ? "label for=#{target} names no control in this document" : "label wraps no form control and names none",
+          proposed: "Point the label at its control's id or wrap the control inside the label, so every field reads one aligned name.",
+          acceptance: "Clicking the label focuses the field and the accessibility tree pairs each label with exactly one control.",
+          evidence: "Static DOM of this document only; rendered geometry, click routing and split partials are not observed.",
+          confidence: "medium", mechanism: "nokogiri a11y"
+        )
+      end
     end
 
     def heading_leads(path, text, document)

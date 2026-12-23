@@ -51,6 +51,17 @@ class TestRefinements < Minitest::Test
     end
   end
 
+  def test_a_dangling_label_is_a_lead_while_paired_labels_are_not
+    write("form.html", '<html><body><label for="gone">Email</label><label>Name<input></label><label for="ok">City</label><input id="ok"><button>Send</button></body></html>')
+
+    leads = Master::Refinements.discover(root: @root)
+    dangling = leads.select { |lead| lead.kind == "dangling_label_for" }
+    assert_equal ["form.html"], dangling.map(&:path).uniq
+    assert_includes dangling.first.source, "for=gone"
+    assert_equal :usability, dangling.first.dimension
+    assert_equal "nokogiri a11y", dangling.first.mechanism
+  end
+
   def test_unbounded_animation_requires_a_reduced_motion_guard
     write("pulse.css", ".pulse { animation: pulse 2s infinite; }")
     write("bounded.css", ".ok { animation: fade 1s ease 1; }")
