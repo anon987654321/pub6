@@ -933,7 +933,7 @@ Verified at [95b4968](https://github.com/anon987654321/pub6/commit/95b4968b6b275
 - [x] MN-014 — Fingerprint rejected proposals.
 - [x] MN-015 — Retain strongest candidate.
 - [ ] MN-016 — Revert inferior iterations.
-- [ ] MN-017 — Compare deletion against addition.
+- [x] MN-017 — Compare deletion against addition. No change needed; implemented and verified. Council proposals require three materially distinct, actionable alternatives comparing deletion, direct correction and reuse where applicable; missing, duplicate and empty proposals are refused, complete ballots are ranked by recorded evidence, and convergence never prefers a larger tree on equal severity and findings (`test_critique_proposals_require_three_distinct_nonempty_options`, `test_rank_candidates_orders_by_recorded_components_only`, `test_best_retains_the_smallest_severity_then_findings_then_bytes`). `test_council`: 51 runs, 4537 assertions; `test_convergence`: 11 runs, 53 assertions — zero failures/errors/skips.
 - [x] MN-018 — Detect relocated complexity.
 - [x] MN-019 — Weight findings by severity.
 - [x] MN-020 — Require independent convergence evidence.
