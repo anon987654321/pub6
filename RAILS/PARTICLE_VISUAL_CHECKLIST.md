@@ -6,7 +6,7 @@ This checklist is **rendered** evidence only.
 
 ## MASTER face (`RAILS/master`)
 
-- [ ] Default: hard-edged stipple, dark ground `#080808`, legible head silhouette
+- [ ] Default: hard-edged stipple, white ground `#FFFFFF`, legible head with eyes and mouth
 - [ ] No blur, glow, or soft bloom on particles
 - [ ] Motion on: gentle breath / bounded turn only when interaction or pending work
 - [ ] `prefers-reduced-motion`: head holds; only subtle breath/speech if any

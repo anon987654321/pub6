@@ -71,11 +71,9 @@ function idleMaskPhase(seconds) {
   return smooth((14 - seconds) / 4);
 }
 
-// One persistent point field; both renderers use the same geometry and motion.
-function particleRenderer(canvas) {
-  const count = 3800;
-  const masks = maskTargets();
-  const points = Array.from({ length: count }, (_, i) => {
+// The approved head: a simple volume with subtle facial geometry.
+function facePoints(count, masks) {
+  return Array.from({ length: count }, (_, i) => {
     const y = 2 * (i + .5) / count - 1;
     const phase = i * Math.PI * (3 - Math.sqrt(5));
     const radial = Math.sqrt(1 - y * y);
@@ -86,12 +84,24 @@ function particleRenderer(canvas) {
     const nose = Math.exp(-(x ** 2 / .012 + (y - .02) ** 2 / .065));
     const mouth = front ? Math.exp(-(x ** 2 / .050 + (y - .37) ** 2 / .0018)) : 0;
     if (front) z += .25 * nose - .19 * eye - .09 * mouth;
-    const seed = ((i * 2654435761) >>> 0) / 4294967296;
+    // hash01, not the golden ratio: phase already turns by it, and a seed on the
+    // same ratio follows the angle, which weighted one side of the head and
+    // tore its arrival in two.
+    const seed = hash01(i);
+    // On white paper a hollow is ink. These once lightened toward the ground, as
+    // they had on black, and left the head without eyes or mouth.
     // Every face point has one stable destination in the signal aperture.
     const ring = .64 + .18 * (seed - .5);
-    return { x, y, z: z * .65, seed, phase, mask: masks[i], shade: (1 - .82 * eye) * (1 - .63 * mouth),
+    return { x, y, z: z * .65, seed, phase, mask: masks[i], shade: .6 + 1.1 * eye + .9 * mouth,
       sx: ring * Math.cos(phase), sy: ring * Math.sin(phase), sz: .08 * (seed - .5) };
   });
+}
+
+// One persistent point field; both renderers use the same geometry and motion.
+function particleRenderer(canvas) {
+  const count = 3800;
+  const masks = maskTargets();
+  const points = facePoints(count, masks);
   const gpuCanvas = canvas.cloneNode(false);
   let gpu = webgl(gpuCanvas, points);
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -123,7 +133,8 @@ function particleRenderer(canvas) {
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
     const cp = Math.cos(state.pitch || 0), sp = Math.sin(state.pitch || 0);
     for (const p of points) {
-      const drift = (1 - state.settle) * (.3 + p.seed * .75);
+      // Eyes and mouth find their places first; the rest gathers around them.
+      const drift = (1 - state.settle) * (.3 + p.seed * .75) * (1.25 - .5 * p.shade);
       let x = ((p.x * (1 - mask) + p.mask.x * mask) * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
       let y = ((p.y * (1 - mask) + p.mask.y * mask) * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
       let z = (p.z * (1 - mask) + p.mask.z * mask) * (1 - signal) + p.sz * signal;
@@ -138,7 +149,7 @@ function particleRenderer(canvas) {
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
       // Stable, hard-edged stipple marks on the physical pixel grid.
-      const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) * (1 + .4 * mask * (1 - signal)) + .5));
+      const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) * (1 + (.4 * mask + .7 * (p.shade - .6) * (1 - mask)) * (1 - signal)) + .5));
       ctx.fillStyle = "rgba(0,0,0," + light.toFixed(3) + ")";
       ctx.fillRect(Math.floor(width / 2 + (x * c + z * s) * perspective * scale - dot / 2),
         Math.floor(height / 2 + y * perspective * scale - dot / 2), dot, dot);
@@ -175,7 +186,7 @@ function webgl(canvas, points) {
     varying float light;
     void main() {
       float t = motion.x, settle = motion.y, turn = motion.z, breath = motion.w;
-      float drift = (1.0 - settle) * (0.3 + detail.x * 0.75);
+      float drift = (1.0 - settle) * (0.3 + detail.x * 0.75) * (1.25 - 0.5 * detail.z);
       vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal);
       float x = form.x * breath + drift * cos(detail.y + t * 0.2);
       float y = form.y * breath + drift * sin(detail.y + t * 0.2);
@@ -190,7 +201,7 @@ function webgl(canvas, points) {
       y = y * cos(pitch) + yawDepth * sin(pitch);
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, y) * perspective * scale.x;
-      float dotSize = max(1.0, floor(scale.y * (0.65 + detail.x) * (1.0 + 0.4 * mask * (1.0 - signal)) + 0.5));
+      float dotSize = max(1.0, floor(scale.y * (0.65 + detail.x) * (1.0 + (0.4 * mask + 0.7 * (detail.z - 0.6) * (1.0 - mask)) * (1.0 - signal)) + 0.5));
       vec2 center = floor(resolution * 0.5 + p - dotSize * 0.5) + dotSize * 0.5;
       gl_Position = vec4(2.0 * center.x / resolution.x - 1.0, 1.0 - 2.0 * center.y / resolution.y, 0.0, 1.0);
       gl_PointSize = dotSize;
