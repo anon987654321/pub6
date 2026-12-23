@@ -118,9 +118,7 @@ module Shared
       # the way to them; secure mirrors the store, production only, because
       # relayd terminates TLS and force_ssl is deliberately off, so nothing
       # else would ever set the flag on this cookie.
-      cookies.signed.permanent[:session_id] = {
-        value: Current.session.id, **Shared::SessionPolicy.flags,
-      }
+      write_session_cookie(awaiting_code: user.try(:otp_enabled?))
 
       # A member who enabled TOTP must present a current code on this device
       # before the session is good for anything (Shared::TwoFactorGate). Set
@@ -128,6 +126,18 @@ module Shared
       # entries cannot drift apart; reset_session above already cleared any
       # previous flag, so re-signing in re-arms the challenge honestly.
       session[:two_factor_pending] = true if user.try(:otp_enabled?)
+    end
+
+    def write_session_cookie(awaiting_code:)
+      cookies.signed.permanent[:session_id] = {
+        value: Current.session.cookie_value(awaiting_code: awaiting_code), **Shared::SessionPolicy.flags
+      }
+    end
+
+    # The code was right, or two-factor is gone: this device is signed in.
+    def settle_two_factor!
+      session.delete(:two_factor_pending)
+      write_session_cookie(awaiting_code: false) if Current.session
     end
 
     def terminate_session
@@ -249,14 +259,15 @@ module Shared
     end
 
     def find_session_by_cookie
-      session = ::Session.includes(:user).find_by(id: cookies.signed[:session_id])
-      return if session.nil?
-      if session.created_at < ::Session::MAX_AGE.ago
-        session.destroy!
+      record, awaiting_code = ::Session.from_cookie(cookies.signed[:session_id])
+      return if record.nil?
+      if record.created_at < ::Session::MAX_AGE.ago
+        record.destroy!
         cookies.delete(:session_id, domain: :all)
         return
       end
-      session
+      session[:two_factor_pending] = true if awaiting_code
+      record
     end
 
     def supports_guests?

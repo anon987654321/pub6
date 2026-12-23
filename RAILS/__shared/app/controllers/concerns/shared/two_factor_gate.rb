@@ -42,7 +42,7 @@ module Shared
         # 2FA vanished under the flag — purged account, or disabled on another
         # device between sign-in and this request. Clear and continue; the
         # session itself is real, only the challenge is gone.
-        session.delete(:two_factor_pending)
+        settle_two_factor!
         return
       end
 
