@@ -70,6 +70,32 @@ class TestTodo < Minitest::Test
     assert_equal({ open: 1, done: 1 }, ledger.summary.fetch("none"))
   end
 
+  def test_the_command_archives_a_repeated_root_row_and_keeps_its_owner
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    File.write(@todo, <<~MD)
+      # Root
+
+      - [ ] Keep the detectors green.
+      - [ ] A root-only idea nobody owns.
+    MD
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    capture_io { status = cli.dispatch(%w[todo --archive]) }
+
+    assert_equal 0, status
+    assert_includes io.string, "archived 1 root rows"
+    root = File.read(@todo)
+    refute_includes root, "Keep the detectors green"
+    assert_includes root, "root-only idea"
+    archived = File.read(File.join(@dir, "MASTER", "TODO.archive.md"))
+    assert_includes archived, "- [ ] Keep the detectors green. — moved: MASTER/TODO.md (line 5, open there)"
+    assert_includes File.read(File.join(@dir, "MASTER", "TODO.md")), "Keep the detectors green"
+  end
+
   def test_a_ledger_falls_back_to_its_default_gate
     ledger = self.ledger(todo: "- [ ] Nobody named me.\n", gates: "vocabulary:\n  operator: decide\ndefault: operator\n")
 
@@ -105,7 +131,7 @@ class TestTodo < Minitest::Test
     capture_io { status = cli.dispatch(%w[todo --all]) }
 
     assert_equal 0, status
-    assert_includes io.string, "TODO.md: 3 open, 0 ungated"
+    assert_includes io.string, "TODO.md: 3 open, 0 ungated, 0 ready"
   end
 
   def test_audit_passes_when_every_open_row_resolves

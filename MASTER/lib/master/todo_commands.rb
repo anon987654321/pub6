@@ -7,7 +7,7 @@ module Master
   # `master todo`: the TODO ledger asked by gate instead of read end to end.
   # Read-only, no model, no changes.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all|--duplicates]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all|--duplicates|--archive]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -22,6 +22,7 @@ module Master
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
       when "--all" then todo_repository
       when "--duplicates" then todo_duplicates
+      when "--archive" then todo_archive
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
       end
     rescue ArgumentError, SystemCallError, Psych::Exception => error
@@ -62,15 +63,60 @@ module Master
     def todo_duplicates
       root_todo = File.join(@root, "TODO.md")
       root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
-      index = {}
-      tree_ledgers.each do |label, ledger|
-        ledger.rows.each { |row| (index[Todo.normalized_title(row.title)] ||= []) << [label, row] }
+      owners = tree_ledgers.flat_map { |label, ledger| ledger.rows.map { |row| [label, row] } }
+      matches = root.open_rows.filter_map do |row|
+        owner = owners.find { |_, candidate| Todo.same_task?(row.title, candidate.title) }
+        [row, owner] if owner
       end
-      matches = root.open_rows.filter_map { |row| [row, index[Todo.normalized_title(row.title)]] if index.key?(Todo.normalized_title(row.title)) }
-      matches.each { |row, owners| Log.out("todo", duplicate_line(row, owners), io: @io) }
+      matches.each { |row, owner| Log.out("todo", duplicate_line(row, [owner]), io: @io) }
       reason = "#{matches.size} root rows repeat a row another ledger owns"
       Log.out("todo", reason, io: @io)
       Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    # Repeat rows belong in the archive, not in a ledger somebody reads as work
+    # to do. The move is a removal here and an append there; nothing is dropped.
+    def todo_archive
+      root_todo = File.join(@root, "TODO.md")
+      root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
+      owners = tree_ledgers.flat_map { |label, ledger| ledger.rows.map { |row| [label, row] } }
+      matches = root.open_rows.filter_map do |row|
+        owner = owners.find { |_, candidate| Todo.same_task?(row.title, candidate.title) }
+        [row, owner] if owner
+      end
+      reason = "#{matches.size} root rows repeat a row another ledger owns"
+      if matches.empty?
+        Log.out("todo", "nothing to archive; #{reason}", io: @io)
+        return Result.new(status: "PASS", reason: "nothing to archive; #{reason}", reply: reason)
+      end
+
+      archive = File.join(@root, "MASTER", "TODO.archive.md")
+      File.open(archive, "a") do |file|
+        file.puts("\n## Moved #{Time.now.strftime('%Y-%m-%d')}\n")
+        matches.each { |row, (label, owner)| file.puts(archive_line(row, label, owner)) }
+      end
+      drop_rows(root_todo, matches.map(&:first))
+      Log.out("todo", "archived #{matches.size} root rows; #{reason}", io: @io)
+      Result.new(status: "PASS", reason: "archived #{matches.size} root rows; #{reason}",
+                 reply: "archived #{matches.size} root rows")
+    end
+
+    def archive_line(row, label, owner)
+      state = owner.open? ? "open there" : "done there"
+      title = row.title.sub(/\s+[—–-]\s+[a-z][a-z-]*\s*\z/, "")
+      "- [ ] #{title} — moved: #{label}/TODO.md (line #{owner.line}, #{state})"
+    end
+
+    # A row spans its line and the indented lines under it.
+    def drop_rows(path, rows)
+      lines = File.readlines(path)
+      drop = rows.flat_map do |row|
+        index = row.line - 1
+        last = index
+        last += 1 while lines[last + 1]&.match?(/\A\s{2,}\S/) && !lines[last + 1].match?(/\A\s*-\s*\[/)
+        (index..last).to_a
+      end
+      File.write(path, (lines.each_with_index.reject { |_, index| drop.include?(index) }.map(&:first)).join)
     end
 
     def duplicate_line(row, owners)
@@ -103,7 +149,8 @@ module Master
     def ledger_line(path)
       ledger = Todo.new(todo_path: path, gates_path: gates_path(path))
       ungated = ledger.open_rows.count { |row| row.gate.nil? }
-      "#{path.delete_prefix(File.join(@root, '/'))}: #{ledger.open_rows.size} open, #{ungated} ungated"
+      "#{path.delete_prefix(File.join(@root, '/'))}: #{ledger.open_rows.size} open, #{ungated} ungated, " \
+        "#{ledger.ready.size} ready"
     end
 
     def count_ledger(path, totals)

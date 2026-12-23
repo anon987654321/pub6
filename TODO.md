@@ -61,9 +61,6 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [x] Preserve deterministic receipt ordering. — none
 - [x] Test concurrent writes, interruption, recovery and journal corruption. — none
 - [x] Preserve backward compatibility with existing receipts. — none
-- [ ] Challenge unsupported assumptions and conclusions. — none
-- [ ] Apply per-seat and whole-council deadlines. — none
-- [ ] Verify that council findings produce actionable repairs. — none
 - [x] Add `master dmesg`. — none
 - [x] Add `master dmesg --follow`. — none
 - [x] Add `master dmesg --failed`. — none
@@ -81,34 +78,7 @@ Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequi
 - [x] Handle interrupted and rotated journals. — none
 - [x] Avoid secondary logging databases. — none
 - [x] Test plain-text, interactive and machine-readable output. — none
-- [ ] Use grayscale as the default hierarchy. — none
-- [ ] Preserve explicit textual status labels. — none
-- [ ] Respect NO_COLOR, non-TTY output and dumb terminals. — none
-- [ ] Keep machine-readable output free of ANSI sequences. — none
-- [ ] Avoid decorative borders, banners and emoji. — none
-- [ ] Group CLI help by purpose. — none
-- [ ] Generate help from the command registry where practical. — none
-- [ ] Remove obsolete commands and duplicated documentation. — none
-- [ ] Test narrow terminal widths. — none
-- [ ] Strengthen existing laws before introducing new ones. — none
-- [ ] Enforce evidence before verdict. — none
-- [ ] Enforce attributable inference provenance. — none
 - [ ] Enforce bounded concurrency. — none
-- [ ] Enforce honest degraded operation. — none
-- [ ] Enforce signal over visual noise. — none
-- [ ] Preserve constitutional authority in constitution.yml. — none
-- [ ] Wire every strengthened law into executable enforcement. — none
-- [ ] Add positive and adversarial tests for each enforcement mechanism. — none
-- [ ] Preserve production, spending and publication safeguards. — none
-- [ ] Preserve native OpenBSD, Ruby and zsh conventions. — none
-- [ ] Refine MASTER's README to minimum expression. — none
-- [ ] Remove decorative badges and redundant prose. — none
-- [ ] Document actual capabilities rather than aspirations. — none
-- [ ] Document concurrency, fallback and degraded-operation behavior. — none
-- [ ] Document browser permissions and sandbox boundaries. — none
-- [ ] Verify every documented command. — none
-- [ ] Run the complete MASTER regression suite. — none
-- [ ] Publish verified changes to main under existing authorization. — none
 
 ## RAILS
 
