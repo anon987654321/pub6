@@ -66,6 +66,12 @@ async function pageFor(browser, viewport, reducedMotion = "no-preference") {
   return page;
 }
 
+async function openSettings(page) {
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  if (!await settings.isVisible()) await page.getByRole("button", { name: "Show menu", exact: true }).click();
+  await settings.click();
+}
+
 async function checkLayouts(browser) {
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
     const page = await pageFor(browser, { width, height }, "reduce");
@@ -108,7 +114,7 @@ async function checkLayouts(browser) {
       assert.equal(await page.locator("#send").isVisible(), true);
       await page.locator("#command").fill("");
       assert.equal(await page.locator("#settings-panel").isVisible(), false);
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await openSettings(page);
       // Reduced motion keeps the head in place but alive; Motion stops and starts it.
       assert.equal(await page.evaluate(() => !paused && calm()), true);
       await page.waitForFunction(previous => lastDraw > previous, await page.evaluate(() => lastDraw));
@@ -175,16 +181,63 @@ async function checkRequest(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true);
 }
 
+async function checkStopSemantics(page) {
+  const command = page.locator("#command");
+  const stop = page.getByRole("button", { name: "Stop after current model call", exact: true });
+  let release, turnId, stopped = false;
+  const pending = new Promise(resolve => { release = resolve; });
+  const handler = async route => {
+    const request = route.request().postDataJSON();
+    if (request.text === "stop fixture") {
+      turnId = request.turn_id;
+      await pending;
+      return route.fulfill({ json: { status: "INCONCLUSIVE", reply: "", reason: "cancelled at model boundary; provider-side cancellation unverified" } });
+    }
+    if (request.text === "/stop" && request.turn_id === turnId) {
+      stopped = true;
+      await route.fulfill({ json: { status: "PASS", reply: "", output: "", reason: "stop requested; provider may still be computing" } });
+      release();
+      return;
+    }
+    return route.fallback();
+  };
+  await page.route("**/turn", handler);
+  try {
+    await command.fill("stop fixture");
+    await page.locator("#send").click();
+    await stop.waitFor({ state: "visible" });
+    await stop.click();
+    await page.waitForFunction(() => !turnBusy);
+    assert.equal(stopped, true);
+    assert.equal(await command.inputValue(), "stop fixture");
+    assert.equal(await stop.isVisible(), false);
+    assert.match(await page.locator("#status").textContent(), /provider-side cancellation unverified/);
+    assert.match(await page.locator("#transcript .turn").last().locator(".asked").textContent(), /% stop fixture\n$/);
+    console.log("face0: honest stop PASS");
+  } finally {
+    release();
+    await page.unroute("**/turn", handler);
+  }
+}
+
 async function checkMobileRecovery(page) {
   const command = page.locator("#command");
   await command.fill("draft\nsecond line");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openSettings(page);
   await page.getByRole("button", { name: "Previous command" }).click();
   assert.equal(await command.inputValue(), "/help");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openSettings(page);
   await page.getByRole("button", { name: "Next command" }).click();
   assert.equal(await command.inputValue(), "draft\nsecond line");
-  await page.route("**/turn", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "session expired" }) }), { times: 1 });
+  let draftAttempts = 0;
+  const expireDraft = route => {
+    const request = route.request().postDataJSON();
+    if (request.text !== "draft\nsecond line") return route.fallback();
+    draftAttempts++;
+    return route.fulfill({ status: draftAttempts === 1 ? 401 : 500, contentType: "application/json",
+      body: JSON.stringify({ error: draftAttempts === 1 ? "session expired" : "duplicate draft submission" }) });
+  };
+  await page.route("**/turn", expireDraft);
   await page.locator("#send").click();
   await page.locator("#connect").waitFor({ state: "visible" });
   assert.equal(await command.inputValue(), "draft\nsecond line");
@@ -194,6 +247,9 @@ async function checkMobileRecovery(page) {
   await page.waitForFunction(() => ready);
   assert.equal(await command.inputValue(), "draft\nsecond line");
   assert.equal(await page.locator("#transcript").isVisible(), true);
+  assert.equal(draftAttempts, 1, "reconnect must not resubmit the preserved draft");
+  await page.unroute("**/turn", expireDraft);
+  console.log("face0: reconnect without duplicate turn PASS");
   await command.fill("/new");
   await page.locator("#send").click();
   await page.waitForFunction(() => !turnBusy && history.length === 0);
@@ -218,7 +274,7 @@ async function checkConversationShape(page) {
 }
 
 async function checkAccessibleControls(page) {
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openSettings(page);
   assert.equal(await page.getByRole("button", { name: /\S/ }).count(), await page.locator("button:visible").count());
   assert.equal(await page.getByRole("textbox", { name: "MASTER command" }).isVisible(), true);
   await page.keyboard.press("Escape");
@@ -241,7 +297,7 @@ async function checkFallback(page) {
 
 async function checkPreview(page) {
   await page.goto(origin + "/preview");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openSettings(page);
   for (const id of ["terminal", "mic", "cam", "tts"]) {
     assert.equal(await page.locator("#" + id).isVisible(), false);
   }
@@ -417,7 +473,7 @@ async function checkInteraction(browser) {
     await authenticate(page);
     await checkRequest(page);
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("conversing")), true);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await openSettings(page);
     await page.getByRole("button", { name: "Larger conversation" }).click();
     assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), true);
     assert.equal(await page.locator("#transcript").evaluate(el => document.activeElement === el), true);
@@ -426,12 +482,12 @@ async function checkInteraction(browser) {
     await checkMobileRecovery(page);
     await checkConversationShape(page);
     await checkAccessibleControls(page);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await openSettings(page);
     await page.locator("#command").focus();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
     await page.getByRole("button", { name: "About", exact: true }).click();
     assert.equal(await page.locator("#info-panel").isVisible(), true);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await openSettings(page);
     assert.equal(await page.locator("#info-panel").isVisible(), false);
     await page.getByText("Boot log", { exact: true }).click();
     assert.match(await page.locator("#boot-details pre").textContent(), /constitution/);
@@ -439,6 +495,7 @@ async function checkInteraction(browser) {
     assert.equal(await page.evaluate(() => frame), 0);
     assert.equal(await page.evaluate(() => frameTimer), 0);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await checkStopSemantics(page);
     await checkFallback(page);
     await page.keyboard.press("Escape");
     await checkVoiceIndicator(page);

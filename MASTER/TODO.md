@@ -674,10 +674,10 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
   native face in real Chromium: with the log scrolled to the top, a new
   completed reply left the view at scrollTop 0; at the bottom the view follows)
 - [x] `UX062` — Draft survives disconnect. Chromium 156 verified that a multiline in-page draft survives a 401 and reconnect; no persistent draft is stored.
-- [ ] `UX063` — Reconnect does not duplicate turns
+- [x] `UX063` — Reconnect does not duplicate turns. Chromium 141 expired a multiline draft submission, reconnected through the native face and preserved the draft with exactly one submission (`checkMobileRecovery`; `face0: reconnect without duplicate turn PASS`).
 - [ ] `UX064` — Explicit stream terminal state
 - [ ] `UX065` — Mobile keyboard and safe area
-- [ ] `UX066` — Honest stop semantics
+- [x] `UX066` — Honest stop semantics. Chromium 141 kept the cancelled draft and reported provider-side cancellation as unverified (`checkStopSemantics`; `face0: honest stop PASS`); the server scopes stop to session and turn, rolls back only cancelled history and warns that the provider may still compute (`test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history`: 1 run, 12 assertions, zero failures/errors/skips).
 - [x] `UX067` — Visible keyboard focus (verified 2026-12-10 on the native face
   in real Chromium: Tab reaches every control, the focused button shows a
   solid 1px outline ring)
