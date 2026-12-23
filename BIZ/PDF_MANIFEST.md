@@ -16,3 +16,15 @@ Recorded 2026-12-18 at head `38fb48bf`. Total: 2,997,739 bytes.
 | `self_constructing_space_ship.pdf` | 76623 | `d28d65aba9277cd0c0e9bdff774d664fe5ae7b3427327eacd8309c623a45e6b2` |
 
 Sources: `BIZ/fetat.html`, `BIZ/parametric_shoes.html`, `BIZ/self_constructing_hospital.html`, `BIZ/self_constructing_space_ship.html`, `BIZ/__templates/bob.html`, `BIZ/__templates/bob2.html`, `BIZ/__templates/bob3.html`, `BIZ/__templates/htu.html`
+
+Document-family pipeline, 2026-12-23: `data/families.json` declares five business profiles —
+`business-plan`, `funding`, `legal`, `corporate`, `financial` — each authored as its own template
+(`__templates/business_plan.html`, `__templates/funding_request.html`, `__templates/legal_framework.html`,
+`__templates/corporate_profile.html`, `__templates/financial_overview.html`). `verify.rb` checks every
+profile for coherence (the `biz-family` meta names its profile, the register title is the one leading
+h1, the prose and accessibility floors hold) and reports `families: 5 profiles; N coherent; M awaiting
+print`. The PDFs print from the templates on demand (`chrome --headless --print-to-pdf`), stay untracked
+like every PDF here, and the pair path owns the PDF floor. Printed 2026-12-23 from the templates with
+Chromium: all five pairs verified, `--compare` reports full lexical overlap per family (196/196,
+148/148 words on the first two checked), and the overall verdict stays INCONCLUSIVE until the eight
+plan pairs are also printed in the same run.

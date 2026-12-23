@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="biz-family" content="financial">
+<title>Finansiell oversikt</title>
+<style>
+body { font-family: Georgia, 'Times New Roman', serif; max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.55; color: #111; }
+h1, h2, h3 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.6em; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; }
+footer { margin-top: 3rem; font-size: .85rem; color: #444; border-top: 1px solid #999; padding-top: .6rem; }
+</style>
+</head>
+<body>
+<h1>Finansiell oversikt</h1>
+<p>Familien registrert som <code>financial</code> fastsetter regnskapsspråket som alle beløp i
+plansdokumentene følger. Den inneholder ingen egne beløp; eierskapet til hvert tall ligger i
+plansdokumentets egne tabeller, og <code>verify.rb</code> kontrollerer aritmetikken der.</p>
+
+<h2>Valuta og enheter</h2>
+<p>Alle beløp oppgis i NOK. Tabeller i millioner er merket «NOK millioner» og ganges med én
+million i kontrollen. Prosentandeler oppgis med mellomrom før prosenttegnet og skal summere
+til nøyaktig 100. Avvik fra disse formene avvises av kontrollen, ikke rettes i ettertid.</p>
+
+<h2>Bokføringsprinsipper</h2>
+<ul>
+<li>Inntekt føres når den er opptjent; milepælsbokføring merkes som sådan i tabellen.</li>
+<li>Kapitalinnbetalinger føres i likviditetsbudsjettet, ikke i resultatbudsjettet.</li>
+<li>Utgående saldo i én periode er inngående saldo i neste.</li>
+<li>Et kapitalbehov som overstiger summen av finansieringskildene, avvises.</li>
+</ul>
+
+<h2>Hva oversikten ikke påstår</h2>
+<p>Ingen tabell i plansdokumentene er revidert, ingen inntekt er sikret, og ingen finansiering
+er innvilget. Et resultatbudsjett er et regnestykke med kontrollert aritmetikk. Fremtidige
+beløp avhenger av beslutninger som ennå ikke er tatt.</p>
+
+<footer>BIZ-familie <code>financial</code> · regnskapsspråk · verifiserbar med <code>ruby BIZ/verify.rb</code></footer>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "families": [
+    {
+      "profile": "business-plan",
+      "kind": "plan",
+      "title": "Forretningsplan",
+      "template": "__templates/business_plan.html"
+    },
+    {
+      "profile": "funding",
+      "kind": "funding",
+      "title": "Finansiering og søknad",
+      "template": "__templates/funding_request.html"
+    },
+    {
+      "profile": "legal",
+      "kind": "legal",
+      "title": "Juridisk rammeverk",
+      "template": "__templates/legal_framework.html"
+    },
+    {
+      "profile": "corporate",
+      "kind": "corporate",
+      "title": "Selskapsprofil",
+      "template": "__templates/corporate_profile.html"
+    },
+    {
+      "profile": "financial",
+      "kind": "financial",
+      "title": "Finansiell oversikt",
+      "template": "__templates/financial_overview.html"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="biz-family" content="funding">
+<title>Finansiering og søknad</title>
+<style>
+body { font-family: Georgia, 'Times New Roman', serif; max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.55; color: #111; }
+h1, h2, h3 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.6em; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; }
+footer { margin-top: 3rem; font-size: .85rem; color: #444; border-top: 1px solid #999; padding-top: .6rem; }
+</style>
+</head>
+<body>
+<h1>Finansiering og søknad</h1>
+<p>Familien registrert som <code>funding</code> beskriver søknadsprosessen og dens forutsetninger.
+Den er ikke en søknad, ikke en tildeling og ikke et løfte om kapital.</p>
+
+<h2>Innovasjon Norge som prosess</h2>
+<p>Plansdokumentene med finansieringstabeller angir ønsket søknadsbeløp og kapitalbehov.
+Beløpene kontrolleres av <code>verify.rb</code> mot tabellenes egen aritmetikk. Ingen søknad
+er sendt, og ingen tildeling er gitt. Et beløp i et plansdokument er et ønsket grunnlag for
+en fremtidig søknad, aldri en bevilgning.</p>
+
+<h2>Vedlegg en søknad forutsetter</h2>
+<ul>
+<li>Fullt gjennomarbeidet plansdokument med kontrollerte tabeller.</li>
+<li>Dokumentert kundebehov fra en navngitt motpart, ikke en antakelse.</li>
+<li>Regulatorisk avklaring for det tilbudet som søkes for.</li>
+<li>Stoppgrenser og bruk av bevilgede midler, beskrevet før utbetaling.</li>
+</ul>
+
+<h2>Stoppgrenser</h2>
+<p>Søknadsarbeidet stopper når et vedlegg mangler, når plansdokumentets tall ikke lenger
+samsvarer med virkeligheten, eller når betingelsene i søknaden ville endre planens stoppgrenser.
+Ingen utgift følger av denne profilen.</p>
+
+<footer>BIZ-familie <code>funding</code> · prosessbeskrivelse · verifiserbar med <code>ruby BIZ/verify.rb</code></footer>
+</body>
+</html>
