@@ -1116,19 +1116,19 @@ class TestRailsRelease < Minitest::Test
     subject.send(:preflight_host_gems!, [])
   end
 
-  def test_production_gems_reads_registry_gems_only
-    Dir.mktmpdir do |dir|
-      File.write(File.join(dir, "Gemfile"), "source \"https://rubygems.org\"\n")
-      subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, io: StringIO.new)
-      stub_out = ["  * rack (3.2.9)\n  * rails (8.2.0.alpha 8f6dd0a)\n  * brgen-maps (0.1.0 at engines/maps)\n  * json (3.3.1)\n", Struct.new(:success?).new(true)]
-      Open3.stub(:capture2e, stub_out) { assert_equal %w[rack-3.2.9 json-3.3.1], subject.send(:production_gems, Gem2.new("brgen", dir)) }
+def test_production_gems_asks_bundler_for_registry_specs_and_ignores_noise
+  Dir.mktmpdir do |dir|
+    subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, io: StringIO.new)
+    listed = ["warning: something noisy\n", "rack-3.2.9\n", "json-3.3.1\n", "Fetching gem metadata\n"].join
+    Open3.stub(:capture2e, [listed, Struct.new(:success?).new(true)]) do
+      assert_equal %w[rack-3.2.9 json-3.3.1], subject.send(:production_gems, Gem2.new("brgen", dir))
+    end
+    Open3.stub(:capture2e, ["no gemfile\n", Struct.new(:success?).new(false)]) do
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:production_gems, Gem2.new("brgen", dir)) }
     end
   end
+end
 
-  App = Struct.new(:name, :deploy_group)
-
-  # Suites, builds and restarts are spent only on what changed. An app that
-  # stopped answering meanwhile is released like any other, suite first.
   def test_fleet_spends_nothing_on_unchanged_apps
     out = StringIO.new
     answers = { "same" => [true, true], "sick" => [true, false], "changed" => [false] }

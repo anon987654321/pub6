@@ -271,13 +271,20 @@ module Deploy
     end
 
     # The registry gems the application loads in production, as name-version.
-    # Git and path gems print more than a version and are not installed from a
-    # gem file.
-    def production_gems(app)
-      out, status = Open3.capture2e({ "BUNDLE_WITHOUT" => "development:test" }, "bundle", "list", chdir: app.deploy_root)
-      raise Failure, "#{app.name}: bundle list failed: #{out.lines.last(3).join.strip}" unless status.success?
+    # Git and path gems live in the tree and are not installed from a gem file;
+    # bundler knows which is which, so ask it instead of reading its listing.
+    PRODUCTION_REGISTRY_GEMS = <<~'RUBY_SOURCE'.freeze
+      Bundler.definition.requested_specs.to_a
+             .select { |spec| spec.source.is_a?(Bundler::Source::Rubygems) }
+             .each { |spec| puts "#{spec.name}-#{spec.version}" }
+    RUBY_SOURCE
 
-      out.scan(/^\s*\* (\S+) \((\d[^ )]*)\)\s*$/).map { |name, version| "#{name}-#{version}" }
+    def production_gems(app)
+      out, status = Open3.capture2e({ "BUNDLE_WITHOUT" => "development:test" }, "bundle", "exec", RbConfig.ruby, "-e",
+                                    PRODUCTION_REGISTRY_GEMS, chdir: app.deploy_root)
+      raise Failure, "#{app.name}: bundler could not list its gems: #{out.lines.last(3).join.strip}" unless status.success?
+
+      out.lines.map(&:strip).grep(/\A[A-Za-z0-9_.-]+-\d[\w.]*\z/)
     end
 
     def installed_host_gems(app)
