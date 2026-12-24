@@ -93,6 +93,9 @@ class MessengerChromeTest < ApplicationSystemTestCase
     page.execute_script("document.querySelector(\"#messages > li\").scrollIntoView()")
     assert_not page.evaluate_script(at_tail_js), "the reader is scrolled up"
     assert_operator find(".messenger_conversation_header").evaluate_script("this.getBoundingClientRect().top"), :>=, 0
+    # The log learns it was scrolled from a scroll listener, which runs on the
+    # next frame. A line appended in the same tick would find it still at the tail.
+    page.evaluate_async_script("const done = arguments[arguments.length - 1]; requestAnimationFrame(() => requestAnimationFrame(() => done(true)))")
     # A line arriving over the cable is a new child of the log; append one the
     # same way, so the test does not depend on the cable reaching the browser.
     page.execute_script(<<~JS)
