@@ -234,4 +234,3 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
   end
 end
-

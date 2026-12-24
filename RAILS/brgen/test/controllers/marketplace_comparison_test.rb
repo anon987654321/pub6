@@ -20,7 +20,7 @@ class MarketplaceComparisonTest < ActionDispatch::IntegrationTest
 
   test "compares decision attributes for public listings" do
     host! "markedsplass.brgen.no"
-    get marketplace.compare_listings_path(ids: [@first.to_param, @second.to_param])
+    get marketplace.compare_listings_path(ids: [ @first.to_param, @second.to_param ])
 
     assert_response :success
     assert_select "table.marketplace_compare" do
@@ -43,7 +43,7 @@ class MarketplaceComparisonTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = @bergen
     host! "markedsplass.brgen.no"
 
-    get marketplace.compare_listings_path(ids: [@first.to_param, @second.to_param, oslo_listing.id])
+    get marketplace.compare_listings_path(ids: [ @first.to_param, @second.to_param, oslo_listing.id ])
 
     assert_response :success
     assert_includes response.body, @first.title
@@ -59,7 +59,7 @@ class MarketplaceComparisonTest < ActionDispatch::IntegrationTest
     )
     host! "markedsplass.brgen.no"
 
-    get marketplace.compare_listings_path(ids: [@first.to_param, incompatible.to_param])
+    get marketplace.compare_listings_path(ids: [ @first.to_param, incompatible.to_param ])
 
     assert_redirected_to marketplace.listings_path
     assert_equal I18n.t("marketplace.compare_needs_two"), flash[:alert]
