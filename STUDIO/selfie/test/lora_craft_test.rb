@@ -14,7 +14,7 @@ class TestStudioLoraCraft < Minitest::Test
     skip "private subject tree is untracked and absent from this checkout" unless File.file?(descriptor_path)
 
     descriptor = File.read(descriptor_path)
-    assert_includes descriptor, "in her forties"
+    assert_match(/in her forties|47-year-old/, descriptor)
     refute_includes descriptor, "smooth fair skin"
   end
 

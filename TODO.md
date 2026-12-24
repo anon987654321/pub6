@@ -1825,6 +1825,9 @@ Implement in existing Dilla Ruby/HTML owners, with shared seeded scores and no n
 - [ ] SC-17 — LoRA identity/style disentanglement: extend SC-09 with caption and dataset coverage for pose, expression, distance, optics, lighting, environment and composition; keep subject identity distinct from photographic direction, preserve independent holdouts and rights gates. Acceptance: authorized synthetic fixtures detect repetitive composition and caption leakage; no training required. — none
 - [ ] SC-18 — Editorial feedback and council: reuse MASTER photographic_review reciprocal ballots and STUDIO review contracts without duplicating normative laws; independently compare contact sheets, reject redundant frames, compare original/developed takes, verify silver_presence, silver_depth and chromatic_restraint or record missing presets. Acceptance: mocked independent critics disagree and reconcile with visible evidence; operator retains final selection. — none
 - [ ] SC-19 — Live photographic acceptance: run SC-14–18 against authorized private holdouts and distinct photographic briefs; compare baseline/refined captures for composition, likeness, diversity and cost, record revision-bound receipts and negative results. No external review, upload or paid training without explicit admission. — provider
+- [ ] SC-20 — Likeness series by default: `STUDIO/selfie/likeness_series.rb` (craft-engine sittings, flux-3.1 with five frontal reference crops, clear-skin lead, raw capture, Wan 2.7 clips, frames from clips) becomes the default `photograph.rb --selfie-series` route; wire the engine's sittings, MASTER photographic laws and the clear-skin lead without a flag, drop the pore-and-asperity skin clause from the shot grammar, and keep consent, source rights and the per-subject review scope as hard gates. Evidence: operator-accepted frames on 2026-12-24, ledger rows, and a test that a default run needs no flag.
+- [ ] SC-21 — STUDIO redundancy and structure: merge `selfie` and the `lora` verbs into one owner with a shallow tree, remove dead code after tracing callers, tests, Rakefile and docs; candidates so far are `selfie/audit.rb` and `selfie/evaluate.rb` (named nowhere) and sixteen `postpro/lib` and `repligen` files with no static referrer, which may load by glob. Measure files, lines, depth and referrers before and after; run the studio suite in parts (a single run exceeds 900 seconds); lose no capability.
+- [ ] SC-22 — Review gate transport: `review_gate.rb` fails closed unless the editorial council returns a recommended, listed selection with a reason; extract MASTER `PhotographicCouncil` only after reading the real module and its tests. Needs operator-provided provider keys and three distinct visual models; no key is obtained by an agent.
 - [ ] SC-13 — Run focused suites and current-revision STUDIO acceptance; record commands, revision, environment and evidence gaps; never equate mechanical PASS with aesthetic acceptance.
 
 ### STUDIO — Historical proposal acceptance
@@ -1869,6 +1872,7 @@ These require the named environment, evidence or operator decision; do not manuf
 - [ ] `wenche_subject_consent` — rights
 - [ ] `lora_source_refresh_and_paid_training` — provider
 - [ ] `private_media_and_history` — rights
+- [ ] `external_photographic_review_default` — provider
 - [ ] `person_renders_and_duet_video` — material
 - [ ] `dilla_by_ear` — ears
 - [ ] `dilla_soundfont_lane` — environment: `test/test_soundfont_test.rb` needs `fluidsynth` and a General MIDI bank

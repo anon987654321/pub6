@@ -440,6 +440,27 @@ The scorer runs only with separate likeness-review consent, an eligible independ
 framing (README §1); `Selfie.phone_selfie` is an explicit arm's-length
 distortion study, not the default.
 
+## Likeness series
+
+`ruby STUDIO/selfie/likeness_series.rb stills|clips|frames NAME` is the recipe
+the operator accepted for Ragnhild on 2026-12-24.
+
+1. `stills` compiles craft-engine sittings (`Selfie.recipe`) into prompts. Each
+   prompt leads with identity, swaps the engine's pore-and-asperity clause for
+   clear even skin, and renders raw on `black-forest-labs/flux-3.1-image` with
+   five frontal face crops from `references/`. No heavy grade; it made her dark
+   and older.
+2. `clips` animates a chosen still with `wan-video/wan-2.7-i2v`: one small
+   gesture, 5 seconds, 720p.
+3. `frames` takes every half second from each clip. The operator picks; the
+   ArcFace score falls on turned heads, so it screens and never decides.
+
+Renders run in waves of six. Dozens at once time out the local ffmpeg and
+ffprobe. References are face-only crops; the full sources, and any frame showing
+anything but her face and clothed shoulders, never leave the machine. Consent is
+checked before every call. The accepted finals stay in the git-ignored
+`lora/NAME/out/`.
+
 ## Free compute
 
 Audit, likeness, evaluation, validation and postpro are local and free; they need only Ruby, ffmpeg and libvips. Training is the one paid step. Export the exact subject package with `ruby STUDIO/selfie/train.rb --subject NAME --package-only`, then run that package on a free GPU (Kaggle or Colab) if you accept the third-party data exposure. Replicate remains the default because it keeps the subject photographs inside the existing provider relationship and produces a receipt; do not trade likeness or privacy for free GPU time.
