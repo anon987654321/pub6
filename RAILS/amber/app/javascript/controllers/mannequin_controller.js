@@ -71,14 +71,13 @@ function mannequinPoints() {
   return points
 }
 
-function drawStipple(ctx, points, width, height, pixel, phase, dressed, gaze, responding) {
+function drawStipple(ctx, points, width, height, pixel, phase, gaze, responding) {
   const scale = Math.min(width / 1.02, height / 1.96)
   const yaw = .035 * Math.sin(phase * .45), c = Math.cos(yaw), s = Math.sin(yaw)
   const breath = (responding ? .025 : .012) * Math.sin(phase * (responding ? 3 : .8))
   ctx.clearRect(0, 0, width, height)
   for (const p of points) {
-    // Keep hands and feet visible beyond the garment overlay.
-    if (dressed[p.part] && (p.part === "arm" ? p.y < .035 : p.y < .79)) continue
+    // Garment images above the canvas occlude only their painted pixels.
     // MASTER's coherent compression wave; no frame-random displacement.
     const wave = .002 * Math.sin(phase * .8) * Math.sin(4 * p.x + 6 * p.y + 2 * p.z - 1.7 * phase)
     const chest = Math.max(0, 1 - Math.abs(p.y + .39) * 4)
@@ -104,7 +103,6 @@ export default class extends Controller {
     if (!this.ctx) return
     this.points = mannequinPoints()
     this.described = null
-    this.dressed = {}
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.paused = false
     this.gaze = this.aim = 0
@@ -283,14 +281,11 @@ export default class extends Controller {
     if (outfit === this.described) return
     if (!outfit) {
       this.described = null
-      this.dressed = {}
       this.captionTargets.forEach(caption => { caption.hidden = true })
       this.draw()
       return
     }
     this.described = outfit
-    const wears = zone => !!outfit.querySelector(`.amber_mannequin_garment--${zone}`)
-    this.dressed = { arm: wears("torso"), leg: wears("legs") }
     const index = Array.from(this.carouselTarget.querySelectorAll(".swiper-slide")).indexOf(outfit)
     this.captionTargets.forEach((caption, i) => { caption.hidden = i !== index })
     this.draw()
@@ -356,6 +351,6 @@ export default class extends Controller {
       canvas.height = height
     }
     this.ctx.fillStyle = getComputedStyle(canvas).color
-    drawStipple(this.ctx, this.points, width, height, pixel, this.phase, this.dressed || {}, this.gaze, this.recognition || this.utterance)
+    drawStipple(this.ctx, this.points, width, height, pixel, this.phase, this.gaze, this.recognition || this.utterance)
   }
 }
