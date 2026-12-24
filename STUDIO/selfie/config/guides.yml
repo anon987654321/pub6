@@ -119,6 +119,69 @@ checks:
     size. A contact sheet cannot establish focus, texture, expression, likeness
     or optical quality at 100%.
 
+# What makes a photograph good, and what makes a generated one look fake: read
+# from the sources named below on 2026-12-25, not from memory. Each rule carries
+# its evidence and its limit. The papers use general photo sets (AVA, AADB,
+# PARA), not portraits, so the portrait use is an inference and says so.
+good_photograph:
+  weight_of_factors:
+    rule: judge composition first, then light and colour, then subject emphasis; symmetry and repetition last
+    evidence: >-
+      Liu and Wagemans (arXiv 2603.18108): on PARA, Composition is the dominant
+      factor, followed closely by Light and Color; on AADB, interesting content
+      ranks first, then object emphasis and colour. Ordinal only, no numeric
+      weights for these sets.
+    limit: general photo sets, not portraits; the paper contradicts itself on symmetry
+    sources: ["https://arxiv.org/html/2603.18108v1"]
+  principles:
+    rule: >-
+      aesthetic quality is the degree to which an image keeps the principles of
+      photography: balance, rhythm, harmony, contrast, unity
+    evidence: "Survey, arXiv 2103.11616, section 1; the survey lists them and does not rank them"
+    limit: no effect sizes; it is silent on portraits and on generated images
+    sources: ["https://ar5iv.labs.arxiv.org/html/2103.11616"]
+  practitioner_consensus:
+    rules:
+      - light and timing outrank gear; "you're taking a picture of light"
+      - subject, scene and story matter more than exposure settings
+      - a real expression caught between moments beats a held pose
+      - shoot many frames of one scene and cull; one commenter puts the keep rate at 3 to 5 percent
+      - check the edges of the frame, not only the centre
+    evidence: Hacker News threads 33457017 and 17714814; commenter opinion, no measurement
+    limit: a minority doubts the rule of thirds and the golden section; read them as tendencies
+    sources: ["https://news.ycombinator.com/item?id=33457017", "https://news.ycombinator.com/item?id=17714814"]
+  fake_tells:
+    evidence: Hacker News thread 41262547; every cause below is commenter speculation, and two commenters ask for a source
+    tells:
+      wax_sheen: wax-like or glossy skin, even on good Flux LoRA output
+      busy_space: every area filled with objects, so no quiet space
+      smooth_noise: smoother than a real sensor, which carries noise and compression texture
+      lost_detail: hair, ears, fabric folds and fine skin texture fail first
+    named_causes: [aesthetic tuning toward a glossy style, retouched training photos, preference optimisation, lost high frequencies, wrong noise statistics]
+    countermeasures:
+      - ask for minimal, white or empty space in the prompt
+      - ask for an ordinary capture, such as a phone or security-camera look
+      - lower the style strength where the model allows
+      - restore highlights and shadows in post
+      - add fine grain in post, since real photographs carry sensor noise
+    limit: no countermeasure is measured; treat each as one thing to try and compare
+    sources: ["https://news.ycombinator.com/item?id=41262547"]
+  scoring_tools:
+    evidence: >-
+      Both READMEs, read 2026-12-25. photo-scout's page was cut at about 40k of
+      105k characters; its calibration percentiles and floors come from a
+      model-written summary of the rest and are unverified.
+    limit: neither tool was tested here, and neither is portrait-specific
+    laion_aesthetic: linear head on CLIP embeddings, MIT licence; the README states no score range, calibration or resolution advice
+    photo_scout: >-
+      composite 0.40 LAION + 0.45 MUSIQ + 0.15 CLIP subject, less penalties for
+      blur, blown highlights and crushed blacks; raw LAION ran 3.88 to 6.03
+      (median 5.02) on one library, so scores need calibrating on the user's own
+      set; measure at a longest side of 1024 px, since resolution moves the score
+    use_here: a scorer may rank candidates beside ArcFace; it screens and never decides
+    sources: ["https://github.com/LAION-AI/aesthetic-predictor", "https://github.com/BriansLifeLLC/photo-scout"]
+  unread: UNIAA (arXiv 2404.09619) could not be read, so its attribute taxonomy is not used here
+
 # How the measurable checks were calibrated, so they can be regenerated.
 calibration:
   tool: STUDIO/selfie/judge.rb

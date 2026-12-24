@@ -45,7 +45,7 @@ module Postpro
     def self.decode_command(input)
       [
         "ffmpeg", "-nostdin", "-v", "error", "-i", input,
-        "-map", "0:v:0", "-an", "-sn", "-dn", "-vsync", "0",
+        "-map", "0:v:0", "-an", "-sn", "-dn", "-fps_mode", "passthrough",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"
       ]
     end

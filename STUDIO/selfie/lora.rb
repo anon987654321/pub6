@@ -1192,6 +1192,7 @@ module Studio
       def self.prompting = load.fetch("prompting")
       def self.checks = load.fetch("checks")
       def self.calibration = load.fetch("calibration")
+      def self.good_photograph = load.fetch("good_photograph")
     end
   end
 end

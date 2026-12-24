@@ -4,6 +4,21 @@ require_relative "../../repligen/test/minitest_helper"
 require_relative "../lora"
 
 class TestStudioLoraCraft < Minitest::Test
+  # The good-photograph rules are research notes; each must name where it came
+  # from and what it cannot claim, so none becomes law by repetition.
+  def test_good_photograph_rules_cite_evidence_and_limits
+    data = Studio::Lora::Guides.good_photograph
+    sourced = data.values.grep(Hash).select { _1.key?("sources") }
+
+    assert_operator sourced.size, :>=, 5
+    sourced.each do |entry|
+      assert entry.fetch("sources").all? { _1.start_with?("https://") }
+      refute_empty entry.fetch("evidence", entry["rule"].to_s)
+    end
+    assert data.fetch("weight_of_factors").key?("limit")
+    assert_match(/could not be read/, data.fetch("unread"))
+  end
+
   # Black Forest Labs asks for the medium and style first, so the stock opens
   # the caption instead of trailing it as a tag.
   # Her renders first settled too old, then too young. The descriptor keeps the
