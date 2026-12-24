@@ -37,4 +37,17 @@ class TestModelPool < Minitest::Test
 
     assert_empty subject.skipped
   end
+
+  def test_a_cooldown_is_visible_until_its_deadline_and_expires_after_it
+    subject = pool(["ollama:first"])
+
+    refute subject.send(:cooled?, "ollama:first"), "an unclaimed model is not cooled"
+    subject.cooldown("ollama:first", 30)
+    assert subject.send(:cooled?, "ollama:first"), "a claim cools the model"
+    assert_match(/\A\d+s\z/, subject.send(:cooldown_for, "ollama:first"), "an active cooldown reports whole seconds")
+
+    subject.cooldown("ollama:first", -1)
+    refute subject.send(:cooled?, "ollama:first"), "a passed deadline releases the model"
+    assert_equal "expired", subject.send(:cooldown_for, "ollama:first"), "a passed cooldown reports expiry"
+  end
 end
