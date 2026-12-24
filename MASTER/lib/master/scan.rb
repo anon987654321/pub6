@@ -5,6 +5,7 @@ require "digest"
 require "ripper"
 require "pathname"
 require "tsort"
+require "set"
 
 module Master
   # Runs every applicable detector over a set of files. Nothing leaves the
@@ -47,6 +48,40 @@ module Master
       # Missing or empty requested scopes are evidence gaps, not successful scans.
       unmatched = paths.reject { |path| list.any? { |file| path == "." || file == path || file.start_with?("#{path}/") } }
       (list + unmatched).sort.uniq
+    end
+
+    # Files changed since BASE (committed + unstaged), intersected with the
+    # normal path scope. BASE may be a revision, ref, or the empty tree.
+    # When BASE is unset or blank, returns the full files(root, paths) list
+    # so callers can share one code path. Evidence: test_scan_incremental.
+    def self.changed_files(root, paths: ["."], base: ENV["BASE"])
+      full = files(root, paths)
+      return full if base.nil? || base.to_s.strip.empty?
+
+      root = File.realpath(root)
+      # Committed changes since base, plus the working tree and index.
+      committed, status = Open3.capture2(
+        "git", "--literal-pathspecs", "-C", root,
+        "diff", "--name-only", "-z", "--diff-filter=ACMRT", "#{base.strip}...HEAD", "--", *paths
+      )
+      raise IOError, "incremental base unavailable: #{base}" unless status.success?
+
+      unstaged, status = Open3.capture2(
+        "git", "--literal-pathspecs", "-C", root,
+        "diff", "--name-only", "-z", "--diff-filter=ACMRT", "HEAD", "--", *paths
+      )
+      raise IOError, "incremental working-tree diff unavailable" unless status.success?
+
+      staged, status = Open3.capture2(
+        "git", "--literal-pathspecs", "-C", root,
+        "diff", "--name-only", "-z", "--diff-filter=ACMRT", "--cached", "--", *paths
+      )
+      raise IOError, "incremental index diff unavailable" unless status.success?
+
+      changed = (committed.split("\0") + unstaged.split("\0") + staged.split("\0")).reject(&:empty?).uniq
+      # Only paths the ordinary scan would admit; never expand the scope.
+      allowed = full.to_set
+      changed.select { |path| allowed.include?(path) }.sort
     end
 
     # Paths the scan measures by digest only, each with the reason it cannot

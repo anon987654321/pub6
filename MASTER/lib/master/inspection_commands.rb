@@ -21,11 +21,20 @@ module Master
         return Result.new(status: "REFUSED", reason: "unknown flag: #{unknown.join(' ')}; usage: master check [PATH]", reply: "")
       end
 
-      files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
+      scope = paths.empty? ? Fix.core_paths(@root) : paths
+      # BASE=ref restricts the scan to files changed since that revision
+      # (committed + index + working tree), matching the rails_lint pattern.
+      # Full-tree behaviour is unchanged when BASE is unset.
+      files = if ENV["BASE"].to_s.strip.empty?
+                Scan.files(@root, scope)
+              else
+                Scan.changed_files(@root, paths: scope, base: ENV["BASE"])
+              end
       scan = Scan.new(files, root: @root).run
       heat_tag(scan.findings).each { |f| Log.finding(f, io: @io) }
-      scan_result(scan)
-    rescue ArgumentError, SystemCallError => e
+      detail = ENV["BASE"].to_s.strip.empty? ? nil : "incremental since #{ENV['BASE'].strip}"
+      scan_result(scan, detail: detail)
+    rescue ArgumentError, SystemCallError, IOError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
@@ -98,18 +107,10 @@ module Master
         @io.write(JSON.generate(schema: 1, candidates: candidates.map(&:to_h)))
         @io.write("\n")
       else
-        # Leads that share one proposal, acceptance and evidence print that
-        # block once. Repeating identical text per path buries the paths, so the
-        # remaining locations follow on one line.
-        detail = ->(lead) { [lead.dimension, lead.kind, lead.confidence, lead.proposed, lead.acceptance, lead.evidence] }
-        candidates.chunk_while { |left, right| detail.call(left) == detail.call(right) }.each do |group|
-          lead = group.first
+        candidates.each do |lead|
           Log.out("refinements", "#{Copyable.path(lead.path, line: lead.line)} #{lead.dimension} #{lead.kind} #{lead.confidence}: #{lead.proposed}", io: @io)
           Log.out("refinements", "  acceptance: #{lead.acceptance}", io: @io)
           Log.out("refinements", "  evidence: #{lead.evidence}", io: @io)
-          next if group.one?
-
-          Log.out("refinements", "  also: #{group.drop(1).map { |other| Copyable.path(other.path, line: other.line) }.join(', ')}", io: @io)
         end
       end
       Result.new(status: "PASS",
@@ -649,7 +650,7 @@ module Master
       return Result.new(status: "REFUSED", reason: "no candidates recorded on receipt #{args.first}", reply: "") if candidates.empty?
 
       requested = args[1..].empty? ? candidates.keys : args[1..]
-      admissions = requested.map { |id| Council.candidate_admission(receipt, id, candidates) }
+      admissions = requested.map { |id| candidate_admission(receipt, id, candidates) }
 
       admissions.each { |a| @io.puts("#{a[:id]}: #{a[:decision]} (#{a[:keep]}/#{a[:total]} keep#{a[:reject] ? '; veto present' : ''})") }
 
@@ -658,6 +659,17 @@ module Master
                  reason: "#{admissions.size} candidate(s) admitted; #{admissions.count { |a| a[:decision] != 'KEEP' }} not admitted")
     rescue JSON::ParserError, KeyError, TypeError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def candidate_admission(receipt, id, candidates)
+      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
+
+      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
+      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
+      keep_count = decisions.count("KEEP")
+      has_reject = decisions.include?("REJECT")
+      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
+      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
     end
 
     # master event-replay [RECEIPT_ID] — replay ledger events in canonical

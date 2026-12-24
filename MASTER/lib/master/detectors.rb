@@ -41,20 +41,66 @@ module Master
   end
 
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
-    # The character class keeps this detector from matching its own source.
-    eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
-    shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
-    # A command starts an expression; a backtick inside a regex character class does not.
-    backtick = /(?:^|[\s(=,\[{!|&])`[^`]*#\{|%x[({\[][^)}\]]*#\{/
-    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
-    text.each_line.with_index(1).filter_map do |line, n|
-      next if !line.valid_encoding? || line.match?(/\A\s*#/)
+    next [] unless text.valid_encoding?
+    next [] unless text.match?(/\beval\b|\b(system|exec|spawn)\b|`|%x/)
 
-      code = line.gsub(quoted, '""')
-      next unless eval_call.match?(code) || shell_call.match?(line) || backtick.match?(code)
-
-      [n, "eval or a shell command built from interpolated input"]
+    # Token-based: strings, comments and regexes are never code. Catches
+    # eval(...), system/exec/spawn with an interpolated string argument,
+    # and backtick / %x commands that embed interpolation.
+    begin
+      tokens = Ripper.lex(text)
+    rescue ArgumentError => error
+      next [[1, "cannot establish call safety: #{error.message}"]]
     end
+
+    findings = []
+    i = 0
+    while i < tokens.size
+      pos, kind, word, = tokens[i]
+      line = pos.first
+
+      if kind == :on_ident && word == "eval"
+        # Method call form: eval( or eval <arg>. Skip when it is a receiver
+        # field (obj.eval) — previous non-space token is ".".
+        prev = i.pred.downto(0).find { |j| tokens[j][1] != :on_sp }
+        if prev.nil? || tokens[prev][1] != :on_period
+          findings << [line, "eval or a shell command built from interpolated input"]
+        end
+      elsif kind == :on_ident && %w[system exec spawn].include?(word)
+        # Look ahead for a double-quoted string argument that contains
+        # interpolation (embexpr). Separate-arg form system("tar", "xf", x)
+        # has no embexpr inside the first string and stays clean.
+        j = i + 1
+        j += 1 while j < tokens.size && tokens[j][1] == :on_sp
+        if j < tokens.size && tokens[j][1] == :on_lparen
+          j += 1
+          j += 1 while j < tokens.size && tokens[j][1] == :on_sp
+        end
+        if j < tokens.size && tokens[j][1] == :on_tstring_beg && tokens[j][2].start_with?('"')
+          k = j + 1
+          interpolated = false
+          while k < tokens.size && tokens[k][1] != :on_tstring_end
+            interpolated = true if tokens[k][1] == :on_embexpr_beg
+            k += 1
+          end
+          findings << [line, "eval or a shell command built from interpolated input"] if interpolated
+        end
+      elsif kind == :on_backtick || (kind == :on_ident && word == "x" && i > 0 && tokens[i - 1][1] == :on_op && tokens[i - 1][2] == "%")
+        # Backtick command or %x(...) — flag when the body contains embexpr.
+        k = i + 1
+        interpolated = false
+        closer = kind == :on_backtick ? :on_tstring_end : :on_rparen
+        # %x may use ( { [ delimiters; Ripper still emits embexpr inside.
+        while k < tokens.size
+          interpolated = true if tokens[k][1] == :on_embexpr_beg
+          break if tokens[k][1] == closer || tokens[k][1] == :on_tstring_end
+          k += 1
+        end
+        findings << [line, "eval or a shell command built from interpolated input"] if interpolated
+      end
+      i += 1
+    end
+    findings.uniq
   end
 
   Law.define("ruby_sql_string", principle: "UNSAFE_CALLS", files: ["*.rb"]) do |text|
@@ -372,5 +418,81 @@ module Master
         [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
       end
     end
+  end
+
+  # Rails multi-tenant surfaces: prefer a named city scope (in_current_city) or
+  # an explicit city_id / Current.city constraint when enumerating records that
+  # look tenant-owned. acts_as_tenant default_scope is real but invisible at the
+  # call site — the same reason CityScoped exists in RAILS.
+  Law.define("rails_tenant_scoping", principle: "RAILS_QUERY_ECONOMY", files: ["*.rb"]) do |text, path|
+    next [] unless text.valid_encoding?
+    # Law fixtures live under test/fixtures/laws and must still fire.
+    # Skip ordinary app tests, specs, and schema history only.
+    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    next [] if rel.match?(%r{\A(test|spec)/}) && !rel.include?("fixtures/laws/")
+    next [] if rel.match?(%r{db/(migrate|schema)})
+    next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
+
+    # Explicit scoping tokens that satisfy the law for this line.
+    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
+
+    findings = []
+    text.each_line.with_index(1) do |line, n|
+      next if line.lstrip.start_with?("#")
+      next if scoped.match?(line)
+
+      # Constant.relation enumeration without a visible city constraint.
+      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.(all|find_each|find_in_batches|in_batches)\b/)
+        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+        next
+      end
+
+      # Model.where(...) that neither binds city_id nor chains a city scope.
+      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.where\s*\(/) && !line.match?(/city_id|city:\s/)
+        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+      end
+    end
+    findings
+  end
+
+  # Rails request boundary: GET-shaped actions must not mutate state.
+  # Conventionally GET methods are index/show/new/edit. Flag mutator calls
+  # inside those method bodies. Principle: RAILS_REQUEST_BOUNDARY.
+  Law.define("rails_get_mutation", principle: "RAILS_REQUEST_BOUNDARY", files: ["*.rb"]) do |text, path|
+    next [] unless text.valid_encoding?
+    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    fixture = rel.include?("fixtures/laws/")
+    next [] unless fixture || path.to_s.match?(/_controller\.rb\z/)
+    next [] if rel.match?(%r{\A(test|spec)/}) && !fixture
+
+    get_actions = %w[index show new edit]
+    mutators = /\.(save!?|update!?|destroy!?|delete|create!?|update_attribute|update_columns?|increment!?|decrement!?|touch|delete_all|update_all|insert_all|upsert)\b|\bupdate_attribute\b|\bupdate_columns?\b/
+
+    findings = []
+    lines = text.each_line.to_a
+    i = 0
+    while i < lines.size
+      line = lines[i]
+      # Match "def index" / "def show" etc. at method definition depth.
+      if (m = line.match(/\A(\s*)def\s+(#{Regexp.union(get_actions)})\b/))
+        indent = m[1]
+        action = m[2]
+        i += 1
+        while i < lines.size
+          body = lines[i]
+          # Method ends at next def/class/module at same or lower indent, or "end" at same indent.
+          break if body.match?(/\A#{Regexp.escape(indent)}(def|class|module|end)\b/)
+          if !body.lstrip.start_with?("#") && mutators.match?(body)
+            findings << [i + 1, "GET-shaped action ##{action} mutates state; use POST/PATCH/DELETE (RAILS_REQUEST_BOUNDARY)"]
+            # One finding per action is enough signal.
+            break
+          end
+          i += 1
+        end
+      else
+        i += 1
+      end
+    end
+    findings
   end
 end
