@@ -74,11 +74,11 @@ await client.call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced
 await client.call("Page.navigate",{url});
 await waitFor(()=>client.eval("document.readyState==='complete'&&typeof st_!=='undefined'&&document.querySelector('#tracks')?.children.length>=9"),"initialized interface: "+name);
 assert(await client.eval("document.documentElement.scrollWidth<=innerWidth+1"),"horizontal overflow at "+width);
-assert(await client.eval("[...document.querySelectorAll('#track-preset optgroup[label=\"Hip-hop\"] option')].slice(-4).map(o=>o.value).join('|')==='Sunday Upstairs|Night Window|The Late Bus|Soundcheck Below'"),"archive studies visible in hip-hop");
-assert(await client.eval("pat_.d==='track:pressure-print'&&aud_.bpm===128&&aud_.tape===66&&st_.stepCount===64"),"new sessions start on the Pressure Print arrangement");
+assert(await client.eval("[...document.querySelectorAll(\x27#track-preset optgroup\x27)].map(g=>g.label).join(\x27|\x27)===\x27Ethereal|Hard|Studies|Cosmic|Techno\x27"),"preset groups: four hip-hop feels, then techno");
+assert(await client.eval("pat_.d===\x27splinter\x27&&aud_.bpm===82&&st_.stepCount===16"),"new sessions start on the slow hard piece, Splinter Moon");
 if(name==="http"&&width===1280){
 const sessionBefore=await client.eval("JSON.stringify(session())");
-await client.eval("(()=>{const select=document.querySelector('#track-preset');select.value='Slum Village Glow';select.dispatchEvent(new Event('change'));})()");
+await client.eval("(()=>{const select=document.querySelector('#track-preset');select.value='Glow Study';select.dispatchEvent(new Event('change'));})()");
 await click("#track-preview",touch);
 await waitFor(()=>client.eval("!!previewSound&&!st_.offlineRendering"),"four-bar audition rendered and started",45000);
 const preview=await client.eval("({seconds:previewSound.source.buffer.duration,samples:renderMetrics(previewSound.source.buffer),unchanged:JSON.stringify(session())==="+JSON.stringify(sessionBefore)+"})");
@@ -93,7 +93,7 @@ await click("#stop",touch);
 await client.eval("document.querySelector('#track-preset').value='Submarine Divorce'");
 await click("#track-load",touch);
 assert(await client.eval("pat_.d==='track:sublevel'&&aud_.bpm===132&&aud_.tape===47&&aud_.drumSonitex===51&&st_.stepCount===64"),"complete authored track load");
-await client.eval("document.querySelector('#track-preset').value='Bach’s Slippers'");
+await client.eval("document.querySelector('#track-preset').value='Evening Canon'");
 await click("#track-load",touch);
 assert(await client.eval("pat_.d==='evening-canon'&&st_.stepCount===16&&pat_.keysVoice==='rhodes_mark1'&&aud_.tape===54&&aud_.drumSonitex===82"),"hip-hop brings its own desk");
 if(touch)assert.equal(await client.eval("getComputedStyle(document.querySelector('#viz')).visibility"),"hidden","reduced motion");

@@ -61,7 +61,7 @@ module Dilla
     "ob6_pad":{"name":"OB-6 · slow swell","type":"analog","layers":[["sawtooth",1,0.3,-11],["sawtooth",1,0.3,10],["square",0.5,0.12,-3]],"attack":0.5,"decay":7,"sustain":0.82,"release":2.6,"resonance":1.9,"swell":true,"brightness":0.24,"level":0.7}
     },
     "pieces":[
-    {"id":"bachs-slippers","title":"Bach’s Slippers","harmony":"evening-canon","bpm":66,"swing":52,"drums":"evening_canon","browser_drums":"evening-canon","groove":"dilla_shadow","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"figure":[0,1,2,3,1,2,3,2],
+    {"id":"bachs-slippers","title":"Evening Canon","harmony":"evening-canon","bpm":66,"swing":52,"drums":"evening_canon","browser_drums":"evening-canon","groove":"dilla_shadow","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},"figure":[0,1,2,3,1,2,3,2],
     "segments":[
     {"symbol":"Ebmaj9","bass":"Eb2","keys":["G3","Bb3","D4","F4"],"pads":["Eb3","G3","D4"],"steps":16},
     {"symbol":"Bb9/D","bass":"D2","keys":["F3","Bb3","C4","F4"],"pads":["D3","F3","C4"],"steps":16},
@@ -81,7 +81,7 @@ module Dilla
     {"symbol":"Bbsus9","bass":"Bb1","keys":["Ab3","C4","Eb4","F4"],"pads":["Bb2","Ab3","Eb4"],"steps":16}
     ],
     "tune":[[4,"G4",6],[12,"Bb4",4],[16,"D5",10],[28,"C5",4],[32,"Eb5",8],[40,"D5",6],[48,"Db5",12],[68,"C5",6],[76,"Bb4",4],[80,"Bb4",6],[88,"D5",6],[96,"C5",12],[120,"C5",4],[124,"D5",3],[128,"F5",8],[136,"D5",6],[144,"C5",6],[152,"D5",6],[160,"C5",6],[168,"Eb5",6],[176,"F5",8],[184,"Eb5",6],[192,"F5",6],[200,"D5",6],[208,"Eb5",8],[218,"D5",4],[224,"C5",8],[232,"A4",6],[240,"C5",6],[248,"Ab4",6]]},
-    {"id":"moon-parking","title":"Moon Parking","harmony":"catalogue:astral_journey","bpm":82,"swing":54,"drums":"dusty_laid_back","browser_drums":"laid-back","groove":"astral_pocket","voices":{"keys":"rhodes_mark1","pads":"ob6_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    {"id":"moon-parking","title":"Splinter Moon","harmony":"catalogue:astral_journey","bpm":82,"swing":54,"drums":"splinter","browser_drums":"splinter","groove":"astral_pocket","voices":{"keys":"rhodes_mark1","pads":"ob6_pad","tune":"voyager_lead","bass":"voyager_bass"},
     "segments":[
     {"symbol":"Dm9","bass":"D2","keys":["C4","E4","F4","A4"],"pads":["D3","A3","C4","E4","F4"],"steps":32},
     {"symbol":"G13sus","bass":"G2","keys":["C4","E4","F4","A4"],"pads":["G3","C4","E4","F4","A4"],"steps":32},
@@ -101,7 +101,7 @@ module Dilla
     {"symbol":"A7sus4","bass":"A1","keys":["B3","D4","E4","G4"],"pads":["A3","D4","E4","G4","B4"],"steps":32}
     ],
     "tune":[[8,"A4",4],[14,"C5",2],[16,"E5",10],[40,"D5",4],[46,"C5",2],[48,"A4",10],[72,"G4",4],[78,"B4",2],[80,"D5",10],[104,"A4",4],[110,"B4",2],[112,"G4",10],[136,"A4",4],[142,"B4",2],[144,"D5",10],[168,"F5",4],[174,"D5",2],[176,"B4",10],[200,"C5",4],[206,"B4",2],[208,"E5",12],[232,"Eb5",4],[238,"D5",2],[240,"C5",10],[264,"Bb4",4],[270,"D5",2],[272,"F5",10],[296,"E5",4],[302,"D5",2],[304,"A4",10],[328,"C5",4],[334,"E5",2],[336,"G5",10],[360,"G5",4],[366,"Eb5",2],[368,"C5",10],[392,"B4",4],[398,"D5",2],[400,"E5",10],[424,"F5",4],[430,"E5",2],[432,"Db5",10],[456,"D5",4],[462,"E5",2],[464,"F5",10],[488,"E5",4],[494,"D5",2],[496,"B4",8]]},
-    {"id":"buttered-stairs","title":"Buttered Stairs","harmony":"catalogue:afterglow","bpm":84,"swing":54,"drums":"dilla_broken_full","browser_drums":"broken","groove":"dilla_shadow","voices":{"keys":"rhodes_dusty","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    {"id":"buttered-stairs","title":"Afterglow","harmony":"catalogue:afterglow","bpm":84,"swing":54,"drums":"dilla_broken_full","browser_drums":"broken","groove":"dilla_shadow","voices":{"keys":"rhodes_dusty","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
     "segments":[
     {"symbol":"Fm9","bass":"F2","keys":["Ab3","C4","Eb4","G4"],"pads":["F3","Ab3","Eb4","G4","C5"],"steps":32},
     {"symbol":"Abmaj9/Eb","bass":"Eb2","keys":["Bb3","C4","Eb4","Ab4"],"pads":["Eb3","G3","C4","Bb4"],"steps":32},
@@ -113,7 +113,7 @@ module Dilla
     {"symbol":"C7b9b13","bass":"C2","keys":["Bb3","Db4","E4","Ab4"],"pads":["C3","E3","Bb3","Db4","Ab4"],"steps":32}
     ],
     "tune":[[6,"C5",3],[10,"Eb5",2],[12,"C5",2],[14,"Bb4",2],[16,"G4",10],[38,"C5",3],[42,"Eb5",2],[44,"F5",3],[48,"Eb5",10],[70,"F5",3],[74,"Eb5",2],[76,"C5",2],[78,"Ab4",2],[80,"G4",10],[104,"Bb4",4],[110,"D5",2],[112,"Eb5",8],[134,"Db5",3],[138,"F5",2],[140,"Db5",2],[142,"C5",2],[144,"Ab4",10],[166,"Db5",3],[170,"F5",2],[172,"G5",3],[176,"F5",10],[196,"Eb5",4],[202,"C5",3],[208,"Bb4",10],[230,"Ab4",3],[234,"Bb4",2],[236,"Db5",3],[240,"C5",8]]},
-    {"id":"drunk-trolley","title":"Drunk Trolley","harmony":"drunk-trolley","bpm":96,"swing":53,"drums":"flylo_knock","browser_drums":"knock","groove":"los_angeles","voices":{"keys":"wurlitzer_200a","pads":"ob6_pad","tune":"virus_lead","bass":"voyager_bass"},
+    {"id":"drunk-trolley","title":"Concrete Knock","harmony":"drunk-trolley","bpm":96,"swing":53,"drums":"flylo_knock","browser_drums":"knock","groove":"los_angeles","voices":{"keys":"wurlitzer_200a","pads":"ob6_pad","tune":"virus_lead","bass":"voyager_bass"},
     "segments":[
     {"symbol":"Gbm11","bass":"Gb1","keys":["A3","B3","E4","Ab4"],"pads":["Gb2","A3","Ab4"],"steps":16},
     {"symbol":"Dmaj9#11","bass":"D2","keys":["A3","Db4","E4","Ab4"],"pads":["D3","A3","Ab4"],"steps":16},
@@ -125,7 +125,7 @@ module Dilla
     {"symbol":"Db7#9","bass":"Db2","keys":["F3","B3","E4","Ab4"],"pads":["Db3","F3","E4"],"steps":16}
     ],
     "tune":[[3,"E5",2],[6,"Db5",2],[9,"B4",5],[19,"E5",2],[22,"Db5",2],[25,"Ab4",5],[35,"F5",2],[38,"D5",2],[41,"C5",5],[51,"F5",2],[54,"D5",2],[57,"Bb4",5],[67,"D5",2],[70,"F5",2],[73,"A5",5],[83,"G5",2],[86,"Eb5",2],[89,"D5",5],[99,"E5",2],[102,"C5",2],[105,"B4",5],[115,"E5",2],[118,"Db5",2],[121,"B4",5]]},
-    {"id":"choir-on-a-moped","title":"Choir on a Moped","harmony":"choir-moped","bpm":80,"swing":53,"drums":"in_space","browser_drums":"in-space","groove":"in_space","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
+    {"id":"choir-on-a-moped","title":"Choir Loft","harmony":"choir-moped","bpm":80,"swing":53,"drums":"in_space","browser_drums":"in-space","groove":"in_space","voices":{"keys":"rhodes_mark1","pads":"microkorg_pad","tune":"voyager_lead","bass":"voyager_bass"},
     "segments":[
     {"symbol":"Abmaj9","bass":"Ab1","keys":["C4","Eb4","G4","Bb4"],"pads":["Ab2","C4","G4"],"steps":16},
     {"symbol":"Cm7","bass":"C2","keys":["Bb3","Eb4","G4","C5"],"pads":["C3","Bb3","G4"],"steps":8},

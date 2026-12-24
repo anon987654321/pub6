@@ -23,7 +23,7 @@ for(const preset of ARCHIVE_PRESETS){
   assert.deepEqual(preset.voice.slice(1),["archive_dark_pad"]);
   assert.equal(songBars(preset),48);
 }
-const preset=ARCHIVE_PRESETS.find(p=>p.n==="The Late Bus"),take=session();
+const preset=ARCHIVE_PRESETS.find(p=>p.n==="Off-Grid Rattle"),take=session();
 Object.assign(take.pat,preset); take.song=true; take.aud.bpm=85;
 const events=tick=>compileStep(tick%16,2,{session:take,tick,stepCount:16,applyProb:true});
 const breakTick=7*16+14;
@@ -436,22 +436,21 @@ return "factory song reset and locks: PASS";
 
 const factoryCatalogue=extract("const TECHNO_PRESETS=","const TECHNO_DRUMS=");
 const factoryCatalogueTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+sources.slice(2).join("\n")+`
-assert.equal(LEGACY_PRESETS.length,25);
+assert.equal(LEGACY_PRESETS.length,8);
 assert.equal(new Set(LEGACY_PRESETS.map(p=>p.n)).size,LEGACY_PRESETS.length,"unique archive labels");
 assert.equal(new Set(LEGACY_PRESETS.map(p=>[p.d,p.b,p.k,p.p].join("|"))).size,LEGACY_PRESETS.length,"selection round trips");
 for(const [name,drums,keys,bpm] of [
-["J Dilla","dilla_shadow_full","catalogue:players",93],
-["Flying Lotus","flylo_knock","catalogue:coltrane_soup",96],
-["Slum Village Glow","dilla_classic","legacy:slum_village",98],
-["Flying Lotus Cosmic","flylo_broken","legacy:flylo_space",140]
+["Coltrane Soup","flylo_knock","catalogue:coltrane_soup",96],
+["Butter Study","dilla_classic","legacy:soulquarians_butter",96],
+["Glow Study","dilla_classic","legacy:slum_village",98],
+["Donut Study","dilla_shadow_full","catalogue:time_donut",90],
+["Cosmic Drift","flylo_broken","legacy:flylo_space",140]
 ]){
 const preset=LEGACY_PRESETS.find(p=>p.n===name);
 assert.deepEqual([preset.d,preset.k,preset.bpm[0]],[drums,keys,bpm]);
 assert(preset.voice.every(id=>Object.hasOwn(PATCH_CATALOGUE,id)),"missing playable voice "+name);
 assert(Object.hasOwn(LEGACY_PRINTS,preset.print),"missing analogue print "+name);
 }
-assert.deepEqual(DRUM_PATTERNS["legacy-dilla-classic"].k,Array.from({length:16},(_,i)=>({0:.9,6:.7,12:.85})[i]||0));
-assert.deepEqual(DRUM_PATTERNS["legacy-flylo-broken"].s,Array.from({length:16},(_,i)=>({4:.95,11:.9})[i]||0));
 let presets=0,events=0;
 for(const style of PRESETS.filter(s=>!s.preset)){
 const take=session();take.song=true;take.pat={d:style.d,b:style.b,k:style.k,p:style.p,keysVoice:["club-acid","acid"].includes(style.k)?"club_acid":"club_stab",drumMachine:isTechno(style.d)?"club909":"mpc60"};
@@ -540,7 +539,7 @@ extract("function resetFactorySong(","function prepareFactorySong(")+
 extract("function presetPreviewTake(","async function exportWAV(")+`
 const FACTORY_AUDIO={...CLUB_AUDIO,...SOUL_AUDIO,bpm:128};
 const before=JSON.stringify(session());
-const girl=PRESETS.find(s=>s.n==="Slum Village Glow"),club=PRESETS.find(s=>s.n==="Pressure Print");
+const girl=PRESETS.find(s=>s.n==="Glow Study"),club=PRESETS.find(s=>s.n==="Pressure Print");
 const soulTake=presetPreviewTake(girl),clubTake=presetPreviewTake(club);
 assert.equal(soulTake.aud.bpm,98);assert.equal(soulTake.steps,16);
 assert.equal(clubTake.steps,64);assert.equal(clubTake.aud.tape,66);

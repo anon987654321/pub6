@@ -327,13 +327,39 @@ checks remain inconclusive.
 
 ### Browser demo take (2026-12-23)
 
+## The preset menu
+
+The page opens on **Splinter Moon**, a slow, hard piece (82 BPM, Dm9 to G13sus
+to Cmaj9, an OB-6 pad), not on the club track; the club track is one click
+away. Sixteen hip-hop presets sit in four groups, slow to fast inside each,
+then the six techno presets:
+
+- **Ethereal** (slow, wide): Evening Canon, Window Light, Choir Loft, Gospel
+  Hour, Afterglow, Feather Voicings.
+- **Hard** (drums that leave the 2 and 4 backbeat): Splinter Moon, Concrete
+  Knock, Off-Grid Rattle.
+- **Studies** (boom-bap progressions kept as studies): Life Study, Butter
+  Study, Glow Study, Donut Study, Organic Roll.
+- **Cosmic**: Coltrane Soup, Cosmic Drift, One Drop Below.
+
+Thirty-four presets became sixteen. Presets that shared one harmony family
+and one drum pattern merged, and every progression stays reachable from the
+harmony list. `splinter` is the new drum pattern: a displaced snare on steps
+6 and 14, kicks on 0, 3, 7, 10, 13 and 15, accented hats in a 3-3-3-3-4
+grouping and rolled ghost notes. It lives in `data/dilla.json` and the page,
+and a test holds the kick row of both to one another.
+
+`afta_breath` in `data/grooves.json` is a **[study]** groove: a softer relative
+of `dilla_classic`. Its numbers are authored, not measured, and claim no
+imitation of any artist.
+
 `dilla.wav` is the committed browser demo. It renders the original gospel and
-broken-beat study "The Late Bus" (48 bars, 85 BPM, 136.82 s) with seed
+broken-beat study "The Late Bus", now named Off-Grid Rattle (48 bars, 85 BPM, 136.82 s) with seed
 20261223, a 30% fugue layer and the analog desk below. Measured: peak −4.11
 dBFS, RMS −18.09 dBFS, crest 14.0 dB, stereo correlation 0.597, LUFS estimate
 −16.4, 0 clipped and 0 invalid samples. SHA-256
 `d78e85f715ca1c693c0a3030ab2c5c16dc699c37aeaf4e2ab58b676865dea967`. Export it
-from the page: load The Late Bus, set seed 20261223, then press WAV. The only
+from the page: load Off-Grid Rattle (the recorded files keep the name it had), set seed 20261223, then press WAV. The only
 post-export edit removes 4.56 s of digital silence below −80 dBFS from the tail
 and leaves 0.5 s; no audible sample changes.
 

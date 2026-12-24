@@ -135,10 +135,10 @@ class TestTrymDefaults < Minitest::Test
   # A first visit opens on a slow, lush piece, not the club track. The operator
   # called the club opening unusable; the club path stays one click away.
   def test_a_first_visit_opens_on_a_slow_lush_piece_not_the_club_track
-    assert_includes js, 'const bootPreset=PRESETS.find(p=>p.n==="Moon Parking");'
+    assert_includes js, 'const bootPreset=PRESETS.find(p=>p.n==="Splinter Moon");'
     assert_includes js, "else loadPreset(bootPreset);}catch(e)"
     refute_includes js, "else restoreSession(buildClubPreset(clubPreset(bootStyle.preset)"
-    moon = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1][/\{n:'Moon Parking'[^\n]*/]
+    moon = js[/const HIPHOP_PRESETS=\[(.*?)\n\]/m, 1][/\{n:'Splinter Moon'[^\n]*/]
     bpm = moon[/bpm:\[(\d+),(\d+)\]/, 1].to_i
 
     assert_operator bpm, :<=, 90, "the opening piece is slow"
@@ -147,8 +147,8 @@ class TestTrymDefaults < Minitest::Test
 
   def test_there_are_two_kinds_of_preset_and_no_other_list
     assert_includes js, "const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];"
-    hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'/).flatten
-    assert_equal ["Bach’s Slippers", "Moon Parking", "Buttered Stairs", "Drunk Trolley", "Choir on a Moped"], hiphop
+    hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\]/m, 1].scan(/\{n:'([^']+)'/).flatten
+    assert_equal ["Evening Canon", "Splinter Moon", "Afterglow", "Concrete Knock", "Choir Loft"], hiphop
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 
@@ -172,7 +172,7 @@ class TestTrymDefaults < Minitest::Test
   def test_both_engines_play_the_same_pieces
     load File.join(ROOT, "dilla", "dilla.rb") unless defined?(Dilla)
     assert_equal js, Dilla.mirrored_page(js), "run: ruby dilla.rb mirror"
-    presets = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'.*?,d:'([^']+)',b:'([^']+)'/)
+    presets = js[/const HIPHOP_PRESETS=\[(.*?)\n\]/m, 1].scan(/\{n:'([^']+)'.*?,d:'([^']+)',b:'([^']+)'/)
     assert_equal presets.sort, mirror.fetch("pieces").map { |piece| piece.values_at("title", "browser_drums", "harmony") }.sort
     assert_equal 11, %w[piece techno].sum { |source| Dilla.progressions.count { |row| row["source"] == source } }
   end
