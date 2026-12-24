@@ -15,9 +15,10 @@ class PortStructuredDataTest < ActionDispatch::IntegrationTest
 
   def schema_of(type)
     css_select("script[type='application/ld+json']").map { JSON.parse(_1.text) }.each do |document|
-      items = document["@graph"] || [document]
+      items = document["@graph"] || [ document ]
       found = items.find { _1["@type"] == type }
-      return found if found
+      # In a graph the context belongs to the document, not to each node.
+      return { "@context" => document["@context"] }.merge(found) if found
     end
     nil
   end

@@ -88,13 +88,13 @@ class PortsController < ApplicationController
       paragraphs: [
         @port.comment.to_s,
         "#{@port.name} is part of the OpenBSD ports tree. Its pkgpath is #{@port.pkgpath}. " \
-        "This page lists the ports that depend on it and any recorded security advisories."
+        "This page lists the ports that depend on it and any recorded security advisories.",
       ],
       sections: [
         { heading: "What depends on #{@port.name}?",
-          paragraphs: [dependents_sentence] },
+          paragraphs: [ dependents_sentence ] },
         { heading: "Is there a security advisory for #{@port.name}?",
-          paragraphs: [advisories_sentence] }
+          paragraphs: [ advisories_sentence ] },
       ]
     )
     response.headers["Link"] = Shared::AgentSurface.alternate_link_header(port_url(@port))
