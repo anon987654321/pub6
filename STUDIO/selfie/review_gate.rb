@@ -205,3 +205,8 @@ module Studio
     end
   end
 end
+if $PROGRAM_NAME == __FILE__
+  result = Studio::Visual::ReviewGate.new.run(paths: ARGV.empty? ? nil : ARGV)
+  puts JSON.pretty_generate(result)
+  exit(result["status"] == "REVIEW_BLOCKED" ? 3 : 0)
+end

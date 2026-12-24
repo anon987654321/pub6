@@ -112,7 +112,7 @@ task :check do
 
   %w[
     repligen/bin/studio repligen/doctor.rb selfie/lora.rb selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb selfie/selfie_film.rb selfie/selfies_gallery.rb
-    selfie/quality.rb selfie/review.rb selfie/review_gate.rb selfie/review_assets.rb
+    selfie/quality.rb selfie/review.rb selfie/review_gate.rb
     repligen/client.rb selfie/consent.rb selfie/validate.rb selfie/migrate_local.rb selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
     dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
     dilla/analog_core.rb postpro/postpro.rb postpro/uncanny.rb postpro/motion.rb postpro/motion_process.rb

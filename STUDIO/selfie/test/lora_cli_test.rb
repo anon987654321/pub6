@@ -48,6 +48,19 @@ class TestStudioLoraCli < Minitest::Test
     assert_equal ["--all", "--timeout", "7200"], seen
   end
 
+def test_every_standalone_script_has_a_verb
+  { "audit" => "audit.rb", "evaluate" => "evaluate.rb", "series" => "likeness_series.rb",
+    "gate" => "review_gate.rb", "promo" => "promo_piece.rb", "film" => "selfie_film.rb" }.each do |verb, file|
+    seen = nil
+    status = CLI.stub(:script_command, ->(script, arguments) { seen = [script, arguments]; 0 }) do
+      CLI.run_flags([verb, "--subject", "x"])
+    end
+
+    assert_equal 0, status, verb
+    assert_equal [file, ["--subject", "x"]], seen, verb
+  end
+end
+
   def test_readiness_api_wraps_the_quality_gate_without_provider_calls
     require_relative "../quality"
     quality = { "state" => "BLOCKED", "provider_calls" => 0, "subjects" => [] }

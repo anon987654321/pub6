@@ -202,14 +202,17 @@ module Studio
         success ? 0 : ($?.exitstatus || 1)
       end
 
-      def promo_command(argv)
-        success = system(Studio::Subprocess.environment, RbConfig.ruby, File.expand_path("promo_piece.rb", __dir__), *argv)
+      def script_command(file, argv)
+        success = system(Studio::Subprocess.environment, RbConfig.ruby, File.expand_path(file, __dir__), *argv)
         success ? 0 : ($?.exitstatus || 1)
       end
 
+      def promo_command(argv)
+        script_command("promo_piece.rb", argv)
+      end
+
       def film_command(argv)
-        success = system(Studio::Subprocess.environment, RbConfig.ruby, File.expand_path("selfie_film.rb", __dir__), *argv)
-        success ? 0 : ($?.exitstatus || 1)
+        script_command("selfie_film.rb", argv)
       end
 
       def selfie_render(request)
@@ -239,6 +242,10 @@ module Studio
         when "develop-frame" then develop_frame_command(argv.drop(1))
         when "promo" then promo_command(argv.drop(1))
         when "train" then train_command(argv.drop(1))
+        when "audit" then script_command("audit.rb", argv.drop(1))
+        when "evaluate" then script_command("evaluate.rb", argv.drop(1))
+        when "series" then script_command("likeness_series.rb", argv.drop(1))
+        when "gate" then script_command("review_gate.rb", argv.drop(1))
         when "-h", "--help", nil then puts help
         else abort "lora: unknown command #{argv.first.inspect} (see --help)"
         end
@@ -357,8 +364,7 @@ module Studio
         photograph_command(["--selfie-series", "--subject", subject, "--count", count.to_s])
       end
 
-      def help
-        <<~TEXT
+      HELP = <<~TEXT
           lora - the STUDIO likeness subject tool
           usage:
             ruby STUDIO/selfie/lora.rb                 ask what to do (interactive)
@@ -380,10 +386,18 @@ module Studio
             ruby STUDIO/selfie/lora.rb develop-frame DIRECTORY INDEX [--preset NAME]
                                                        develop an explicitly chosen original frame once
             ruby STUDIO/selfie/lora.rb promo SUBJECT   clips, cut and soundtrack for the promo
+            ruby STUDIO/selfie/lora.rb audit --subject NAME
+                                                       dataset audit: duplicates, sharpness, captions
+            ruby STUDIO/selfie/lora.rb evaluate --subject NAME --generated DIR [--rank]
+                                                       post-training likeness metrics
+            ruby STUDIO/selfie/lora.rb series stills|clips|frames NAME
+                                                       the accepted likeness series (README)
+            ruby STUDIO/selfie/lora.rb gate [PATHS]    editorial council over delivered finals
           The subject craft itself (scenes, prompting rules, grades) lives in
           this file as Studio::Lora::Craft and Studio::Lora::Selfie.
         TEXT
-      end
+
+      def help = HELP
     end
     module Craft
       # The arm's length framing with a three-metre portrait's proportion.

@@ -20,7 +20,7 @@ require "yaml"
 require_relative "../repligen/output_paths"
 require_relative "../repligen/subprocess"
 require_relative "../postpro/uncanny"
-require_relative "likeness"
+require_relative "face_embed"
 
 module Studio
   module Lora

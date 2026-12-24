@@ -315,7 +315,7 @@ module Studio
       def local_gate(_step, inputs, directory, force:)
         candidate = inputs.fetch("candidate") { raise ArgumentError, "gate needs a candidate" }
         reference = inputs.fetch("reference") { raise ArgumentError, "gate needs a reference" }
-        require_relative "../selfie/likeness"
+        require_relative "../selfie/face_embed"
         result = Studio::Lora::Likeness.likeness(reference: reference, candidate: candidate)
         receipt = File.join(directory, "gate.json")
         File.write(receipt, JSON.pretty_generate(result))

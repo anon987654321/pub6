@@ -61,12 +61,15 @@ def test_editorial_council_is_recorded_as_a_reviewed_receipt
   status = Struct.new(:ok, :exitstatus) do
     def success? = ok
   end.new(true, 0)
+  review = { "status" => "INCONCLUSIVE", "editorial_status" => "RECOMMENDED",
+             "shortlist" => ["SELFIE_one.jpg"],
+             "selected" => { "selected" => "SELFIE_one.jpg", "reason" => "holds the eye and leaves space" } }
   capture = lambda do |*command, env:|
     if command.first == "ffmpeg"
       File.write(command.last, "png")
       ["", "", status]
     else
-      [JSON.generate({ "status" => "INCONCLUSIVE", "editorial_status" => "RECOMMENDED" }), "", status]
+      [JSON.generate(review), "", status]
     end
   end
   gate = Studio::Visual::ReviewGate.new(root: @root, env: env, capture: capture)
@@ -76,5 +79,22 @@ def test_editorial_council_is_recorded_as_a_reviewed_receipt
   assert_equal "REVIEWED", result.fetch("status")
   assert_equal "REVIEWED_EDITORIAL", result.fetch("publication_state")
   assert File.file?(File.join(@root, result.fetch("receipt")))
+end
+def test_a_bare_recommendation_without_a_listed_selection_stays_inconclusive
+  [{}, { "shortlist" => ["SELFIE_one.jpg"], "selected" => { "selected" => "SELFIE_two.jpg", "reason" => "x" } },
+   { "shortlist" => ["SELFIE_one.jpg"], "selected" => { "selected" => "SELFIE_one.jpg", "reason" => "  " } }].each do |extra|
+    env = { "MASTER_VISION_MODEL" => "gemini:gemini-2.5-flash", "MASTER_COUNCIL_MODELS" => "gemini:one,gemini:two,gemini:three",
+            "GEMINI_API_KEY" => "fixture", "MASTER_ALLOW_EXTERNAL_REVIEW" => "1" }
+    status = Struct.new(:ok, :exitstatus) { def success? = ok }.new(true, 0)
+    review = { "status" => "INCONCLUSIVE", "editorial_status" => "RECOMMENDED" }.merge(extra)
+    capture = lambda do |*command, env:|
+      File.write(command.last, "png") if command.first == "ffmpeg"
+      command.first == "ffmpeg" ? ["", "", status] : [JSON.generate(review), "", status]
+    end
+
+    result = Studio::Visual::ReviewGate.new(root: @root, env: env, capture: capture).run
+
+    assert_equal "INCONCLUSIVE", result.fetch("status"), extra.inspect
+  end
 end
 end

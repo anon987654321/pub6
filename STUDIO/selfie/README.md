@@ -12,6 +12,26 @@ reviews separate. Keep private media and credentials out of the public repositor
 explicit operator publication approval is recorded. The 2026-11-24 approval in Privacy covers
 only the named files.
 
+## Which command do I run
+
+One door: `ruby STUDIO/selfie/lora.rb VERB`. With no verb it asks. The scripts
+beside it are the engines behind the verbs; run a verb, not a script.
+
+| I want to | Verb |
+| --- | --- |
+| render a selfie series for a subject | `selfie --subject NAME` |
+| make stills, clips and frames the way Ragnhild's accepted set was made | `series stills\|clips\|frames NAME` |
+| make or animate one photograph | `photograph` |
+| cut a finished selfie film or a promo | `film`, `promo SUBJECT` |
+| pull candidate frames out of a video | `frames VIDEO NEW_DIR` |
+| check that a subject may be trained or rendered | `validate`, `readiness` |
+| audit a dataset (duplicates, sharpness, captions) | `audit --subject NAME` |
+| train a likeness model | `train --all --approve-spend-usd USD` |
+| measure a trained model against its dataset | `evaluate --subject NAME --generated DIR` |
+| review a finished series against holdouts | `review --subject NAME` |
+| put delivered finals before the council | `gate [PATHS]` |
+| recover private source material | `recover` |
+
 ## Editorial review gate
 
 `selfie.rb` runs the configured editorial council after rendering and writes a
@@ -34,7 +54,7 @@ ruby STUDIO/selfie/selfie.rb --all-subjects --count 4
 Review delivered finals directly, or rerun council over existing assets:
 
 ```sh
-ruby STUDIO/selfie/review_assets.rb
+ruby STUDIO/selfie/lora.rb gate
 ruby STUDIO/repligen/bin/studio review
 rake -f STUDIO/repligen/Rakefile review
 ```
