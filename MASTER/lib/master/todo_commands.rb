@@ -13,7 +13,7 @@ module Master
   # the root, so a tree that grows its own ledger again is counted — and any
   # ungated row in it fails the repository total.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--sections|--duplicates [THRESHOLD]|--close|--all]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -26,6 +26,9 @@ module Master
       when "--audit" then todo_audit(ledger)
       when "--json" then todo_json(ledger)
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
+      when "--sections" then todo_sections(ledger)
+      when "--duplicates" then todo_duplicates(ledger, args.fetch(1, nil))
+      when "--close" then todo_close(ledger)
       when "--all" then todo_repository
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
       end
@@ -106,6 +109,56 @@ module Master
                  "#{problems.size} ungated or stale rows"
                end
       Result.new(status: problems.empty? ? "PASS" : "FAIL", reason: reason, reply: reason)
+    end
+
+    # Council rounds are sections, so this shows review method beside product
+    # work. It counts; it does not decide what to merge.
+    def todo_sections(ledger)
+      counts = ledger.section_counts
+      counts.each do |section, pair|
+        Log.out("todo", "#{section}: #{pair.fetch(:open)} open, #{pair.fetch(:done)} done", io: @io)
+      end
+      reason = "#{counts.size} sections; #{ledger.open_rows.size} open rows"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    # Merge candidates, never merges. The ledger loses a unique acceptance
+    # criterion the moment a row is deleted, so this reports and stops.
+    MAX_REPORTED_DUPLICATES = 50
+
+    def todo_duplicates(ledger, threshold_arg)
+      threshold = threshold_arg ? Float(threshold_arg) : 0.85
+      raise ArgumentError, "--duplicates THRESHOLD must be between 0 and 1" unless threshold.between?(0.0, 1.0)
+
+      pairs = ledger.duplicates(threshold: threshold)
+      shown = pairs.first(MAX_REPORTED_DUPLICATES)
+      shown.each do |score, left, right|
+        Log.out("todo", format("%.2f line %d ~ line %d: %s | %s",
+                               score, left.line, right.line, left.title, right.title), io: @io)
+      end
+      bound = pairs.size > shown.size ? " (showing #{shown.size} of #{pairs.size})" : ""
+      reason = "#{pairs.size} near-duplicate pair(s) at >= #{threshold}; reported, not merged#{bound}"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    # The backlog is one root ledger. When no open row remains it names no
+    # work, so it is removed. Refuse while a row is open: deleting a live
+    # ledger would destroy the only record of the remaining work.
+    def todo_close(ledger)
+      open = ledger.open_rows.size
+      unless open.zero?
+        reason = "refused: #{open} open row(s) remain in TODO.md"
+        Log.out("todo", reason, io: @io)
+        return Result.new(status: "REFUSED", reason: reason, reply: reason)
+      end
+
+      path = File.join(@root, "TODO.md")
+      File.delete(path)
+      reason = "removed TODO.md: #{ledger.rows.size} rows all done"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
     end
 
     def todo_json(ledger)

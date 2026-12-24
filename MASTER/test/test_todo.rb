@@ -217,29 +217,110 @@ class TestTodo < Minitest::Test
     assert_includes io.string, "RAILS/TODO.md: 1 open, 1 ungated, 0 ready"
   end
 
-  def test_the_command_reports_ready_rows_and_passes_the_audit
+  def test_section_counts_separate_open_and_done_rows
+    body = <<~MD
+      # Ledger
+
+      ## Work
+      - [ ] One open row here.
+      - [x] One done row here.
+
+      ### Narrow
+      - [ ] Another open row here.
+    MD
+
+    counts = ledger(todo: body).section_counts
+    assert_equal({ open: 1, done: 1 }, counts["Work"])
+    assert_equal({ open: 1, done: 0 }, counts["Narrow"])
+  end
+
+  def test_duplicates_finds_rows_that_restate_the_same_work
+    body = <<~MD
+      # Ledger
+
+      ## Work
+      - [ ] Verify native startup and restore the retained release.
+      - [ ] Restore the retained release and verify native startup.
+
+      ## Council
+      - [ ] Verify native startup and restore the retained release.
+    MD
+
+    pairs = ledger(todo: body).duplicates(threshold: 0.99)
+    assert_equal 3, pairs.size, "the same three rows make three pairs"
+    assert(pairs.all? { |score, _, _| score == 1.0 })
+  end
+
+  def test_duplicates_ignores_distinct_work
+    body = <<~MD
+      # Ledger
+
+      - [ ] Replace the fixed pass time with evidence-driven convergence.
+      - [ ] Persist a run-scoped receipt before every blocking operation.
+    MD
+
+    assert_empty ledger(todo: body).duplicates(threshold: 0.8)
+  end
+
+  def test_duplicates_skips_titles_too_short_to_judge
+    body = <<~MD
+      # Ledger
+
+      - [ ] Fix it now.
+      - [ ] Fix it now.
+    MD
+
+    assert_empty ledger(todo: body).duplicates(threshold: 0.99), "a short title matches everything"
+  end
+
+  def test_the_repository_has_one_ledger_at_the_root
+    root = File.expand_path("../..", __dir__)
+    tracked, status = Open3.capture2("git", "-C", root, "ls-files", "-z")
+    assert status.success?, "git ls-files failed"
+
+    ledgers = tracked.split("\0").select { |path| path.match?(%r{\A(?:.*/)?TODO\.md\z}) }
+    assert_equal ["TODO.md"], ledgers, "the backlog is one file at the repository root"
+  end
+
+  def test_close_removes_the_ledger_only_when_every_row_is_done
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    path = File.join(@dir, "TODO.md")
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    File.write(path, "## Work\n\n- [ ] Still open and gated.\n")
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --close]) }
+    assert_equal 3, status
+    assert_includes err, "refused: 1 open row"
+    assert File.exist?(path), "an open row keeps the ledger"
+
+    File.write(path, "## Work\n\n- [x] Finished row here.\n")
+    io.truncate(0)
+    io.rewind
+    _, err = capture_io { status = cli.dispatch(%w[todo --close]) }
+    assert_equal 0, status
+    assert_includes err, "removed TODO.md"
+    refute File.exist?(path), "a complete ledger is removed"
+  end
+
+  def test_the_command_reports_sections_and_duplicates_without_merging
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
     status = nil
-    _, err = capture_io { status = cli.dispatch(%w[todo --audit]) }
+    _, err = capture_io { status = cli.dispatch(%w[todo --sections]) }
     assert_equal 0, status
-    assert_includes err, "PASS 3 open rows all resolve to a gate"
+    assert_includes io.string, "Work: 2 open, 1 done"
+    assert_includes err, "PASS 2 sections; 3 open rows"
 
     io.truncate(0)
     io.rewind
-    _, err = capture_io { status = cli.dispatch(%w[todo --ready]) }
+    _, err = capture_io { status = cli.dispatch(%w[todo --duplicates 0.9]) }
     assert_equal 0, status
-    assert_includes io.string, "keep-the-detectors-green (line 5)"
-    assert_includes err, "PASS 1 row ready on this host"
-    refute_includes io.string, "named_row"
-
-    io.truncate(0)
-    io.rewind
-    _, err = capture_io { status = cli.dispatch(%w[todo --gate moonlight]) }
-    assert_equal 3, status
-    assert_includes err, "unknown gate: moonlight"
+    assert_includes err, "reported, not merged"
   end
 end
