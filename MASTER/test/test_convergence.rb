@@ -34,6 +34,24 @@ class TestConvergence < Minitest::Test
     assert_equal 0, report.severity_after
   end
 
+  def test_a_report_answers_whether_it_regressed
+    worse = Master::Convergence.report(measure([lint_finding]), measure([lint_finding, rescue_finding]))
+    same = Master::Convergence.report(measure([rescue_finding]), measure([rescue_finding]))
+
+    assert worse.regressed?, "a heavier severity weight is a regression"
+    refute same.regressed?, "an unchanged weight is not a regression"
+  end
+
+  def test_perceptual_delta_counts_fewer_failures_and_needs_both_sides
+    before = { "rendered" => { status: "FAIL" }, "audio" => { status: "FAIL" } }
+    after = { "rendered" => { status: "PASS" }, "audio" => { status: "FAIL" } }
+
+    assert_equal 1, Master::Convergence.perceptual_delta(before, after)
+    assert_equal(-1, Master::Convergence.perceptual_delta(after, before))
+    assert_nil Master::Convergence.perceptual_delta(nil, after)
+    assert_nil Master::Convergence.perceptual_delta(before, nil)
+  end
+
   def test_introducing_a_security_finding_is_a_regression
     before = measure([lint_finding])
     after = measure([lint_finding, "#{rescue_finding} plus more"])
