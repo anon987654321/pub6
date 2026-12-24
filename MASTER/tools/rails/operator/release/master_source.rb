@@ -26,6 +26,7 @@ module Deploy
       RAILS/master/config/locales/about.en.yml RAILS/master/config/locales/about.nb.yml
       RAILS/master/app/controllers/face_controller.rb
       RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js
+      RAILS/master/voice_dsp.js
       RAILS/master/manifest.webmanifest RAILS/master/icon.svg RAILS/master/worker.js
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt

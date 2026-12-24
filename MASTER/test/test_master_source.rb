@@ -4,6 +4,20 @@ require "minitest/autorun"
 require_relative "../tools/rails/operator/release/master_source"
 
 class TestMasterSource < Minitest::Test
+  # The release stages a fixed list; the face reads its files at boot. A file
+  # the face reads and the list omits passes staging and answers 500 on /health.
+  def test_the_staged_list_carries_every_file_the_face_reads
+    require_relative "../lib/master"
+    require_relative "../lib/master/web"
+    root = File.expand_path("../..", __dir__)
+    read = %i[TOKENS FACE PARTICLES SPEECH VOICE_DSP DOT_SCRIPT DOT_STYLE].map { |name| Master::Web.const_get(name) }
+    read << File.join(root, "MASTER", "data", "tokens.yml")
+    read.each do |path|
+      relative = path.delete_prefix("#{root}/")
+      assert_includes Deploy::MasterSource::REQUIRED, relative, "#{relative} is read at boot but not staged"
+    end
+  end
+
   def test_stage_pinned_bytes_without_secrets_or_mutable_checkout
     fixture do |root, output|
       dir = Deploy::MasterSource.new(root: root).stage(output)
