@@ -60,10 +60,10 @@ module Master
       line = pos.first
 
       if kind == :on_ident && word == "eval"
-        # Method call form: eval( or eval <arg>. Skip when it is a receiver
-        # field (obj.eval) — previous non-space token is ".".
+        # Method call form: eval( or eval <arg>. A method on a receiver
+        # (obj.eval, obj&.eval) and the symbol :eval are not Kernel#eval.
         prev = i.pred.downto(0).find { |j| tokens[j][1] != :on_sp }
-        if prev.nil? || tokens[prev][1] != :on_period
+        if prev.nil? || !(%i[on_period on_symbeg].include?(tokens[prev][1]) || tokens[prev][2] == "&.")
           findings << [line, "eval or a shell command built from interpolated input"]
         end
       elsif kind == :on_ident && %w[system exec spawn].include?(word)
@@ -418,81 +418,5 @@ module Master
         [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
       end
     end
-  end
-
-  # Rails multi-tenant surfaces: prefer a named city scope (in_current_city) or
-  # an explicit city_id / Current.city constraint when enumerating records that
-  # look tenant-owned. acts_as_tenant default_scope is real but invisible at the
-  # call site — the same reason CityScoped exists in RAILS.
-  Law.define("rails_tenant_scoping", principle: "RAILS_QUERY_ECONOMY", files: ["*.rb"]) do |text, path|
-    next [] unless text.valid_encoding?
-    # Law fixtures live under test/fixtures/laws and must still fire.
-    # Skip ordinary app tests, specs, and schema history only.
-    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
-    next [] if rel.match?(%r{\A(test|spec)/}) && !rel.include?("fixtures/laws/")
-    next [] if rel.match?(%r{db/(migrate|schema)})
-    next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
-
-    # Explicit scoping tokens that satisfy the law for this line.
-    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
-
-    findings = []
-    text.each_line.with_index(1) do |line, n|
-      next if line.lstrip.start_with?("#")
-      next if scoped.match?(line)
-
-      # Constant.relation enumeration without a visible city constraint.
-      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.(all|find_each|find_in_batches|in_batches)\b/)
-        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
-        next
-      end
-
-      # Model.where(...) that neither binds city_id nor chains a city scope.
-      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.where\s*\(/) && !line.match?(/city_id|city:\s/)
-        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
-      end
-    end
-    findings
-  end
-
-  # Rails request boundary: GET-shaped actions must not mutate state.
-  # Conventionally GET methods are index/show/new/edit. Flag mutator calls
-  # inside those method bodies. Principle: RAILS_REQUEST_BOUNDARY.
-  Law.define("rails_get_mutation", principle: "RAILS_REQUEST_BOUNDARY", files: ["*.rb"]) do |text, path|
-    next [] unless text.valid_encoding?
-    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
-    fixture = rel.include?("fixtures/laws/")
-    next [] unless fixture || path.to_s.match?(/_controller\.rb\z/)
-    next [] if rel.match?(%r{\A(test|spec)/}) && !fixture
-
-    get_actions = %w[index show new edit]
-    mutators = /\.(save!?|update!?|destroy!?|delete|create!?|update_attribute|update_columns?|increment!?|decrement!?|touch|delete_all|update_all|insert_all|upsert)\b|\bupdate_attribute\b|\bupdate_columns?\b/
-
-    findings = []
-    lines = text.each_line.to_a
-    i = 0
-    while i < lines.size
-      line = lines[i]
-      # Match "def index" / "def show" etc. at method definition depth.
-      if (m = line.match(/\A(\s*)def\s+(#{Regexp.union(get_actions)})\b/))
-        indent = m[1]
-        action = m[2]
-        i += 1
-        while i < lines.size
-          body = lines[i]
-          # Method ends at next def/class/module at same or lower indent, or "end" at same indent.
-          break if body.match?(/\A#{Regexp.escape(indent)}(def|class|module|end)\b/)
-          if !body.lstrip.start_with?("#") && mutators.match?(body)
-            findings << [i + 1, "GET-shaped action ##{action} mutates state; use POST/PATCH/DELETE (RAILS_REQUEST_BOUNDARY)"]
-            # One finding per action is enough signal.
-            break
-          end
-          i += 1
-        end
-      else
-        i += 1
-      end
-    end
-    findings
   end
 end

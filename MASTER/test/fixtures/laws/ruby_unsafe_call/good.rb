@@ -7,3 +7,6 @@ KEY = /["'`]([a-z][\w.]*)#{INTERPOLATION}/
 doc = "never call eval(user_input) from a controller"
 example = 'system("rm #{tmp}") is wrong; use system("rm", tmp)'
 regex_like = /eval\s*\(/
+
+enable_coverage :eval
+sandbox&.eval(source)
