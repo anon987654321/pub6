@@ -12,7 +12,9 @@
 # Stack default: Rails 8.2.0.alpha, any installed Ruby, SQLite, Falcon, Solid Queue/Cache, relayd TLS
 #
 # Feature statuses are verified against landed code, not asserted from memory.
-# Planned/aspirational work lives in apps.horizon.yml (agent: ignore). Active apps: 0 port/missing gaps.
+# Planned/aspirational work lives in apps.horizon.yml (agent: ignore). Two brgen
+# rows stand at status: port (encrypted referral splinters; MediaGo and Revcontent
+# attribution); they await suite and live verification. The rest are done or planned.
 
 # Canonical Rails fleet stack. Rails source and revision are pinned; Ruby is
 # not: the fleet runs on whatever Ruby is installed. Gemfiles and lockfile

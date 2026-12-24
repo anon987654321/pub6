@@ -193,7 +193,7 @@ module Operator
       end
 
       rows.map { |row| Outcome.new(row.fetch("file"), row.fetch("status").to_sym, row.fetch("runs"),
-                                   row.fetch("assertions"), row.fetch("failures"), "") }
+                                   row.fetch("assertions"), row.fetch("failures"), row.fetch("output", "").to_s) }
     rescue JSON::ParserError, SystemCallError, KeyError, TypeError, NoMethodError, ArgumentError => error
       expected.map { |file| Outcome.new(file, :worker_error, 0, 0, 0, "worker report rejected: #{error.class}: #{error.message}") }
     end
@@ -375,7 +375,7 @@ if __FILE__ == $PROGRAM_NAME
                        environment: Operator::RedLedger.environment,
                        outcomes: outcomes.map do |o|
                          row = { file: o.file, status: o.status.to_s, runs: o.runs, assertions: o.assertions, failures: o.failures }
-                         row[:output] = o.output if o.status == :worker_error
+                         row[:output] = o.output unless o.status == :pass
                          row
                        end,
                        ledger_violations: violations
