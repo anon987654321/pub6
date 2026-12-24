@@ -85,11 +85,15 @@ module Studio
       # it, and Groove#swing_delay_s was repaired to honor its own comment —
       # swing percent is the off-16th's position within the eighth, so the
       # slide spans (50..66) to land 54 in the pocket and 66 exactly on the
-      # triplet instead of a third of the way there. Refused promotions: as
+      # triplet instead of a third of the way there. Eighth promotion
+      # (2026-12-24): cassette_wow_random_walk. The refusal recorded here on
+      # 2026-11-07 rested on the wow being a 0.55/5.7 Hz sine pair.
+      # Sonitex#wow_flutter! now moves sample position through seeded bounded
+      # StochasticWalk pairs in drift_channel!, and the wear battery drives
+      # that path with wow at 0.8, so the refusal no longer described the
+      # code. Refused promotions: as
       # before, plus
-      # cassette_wow_random_walk (the wow is a sinusoid, not a random
-      # walk — naming it a random walk would be a lie with a passing test next
-      # to it) and bandwidth_shaped_hiss (NOISE is a white stream; nothing
+      # bandwidth_shaped_hiss (NOISE is a white stream; nothing
       # shapes its bandwidth except the preset's own lowpass pass, which is
       # already covered by sp1200_bandwidth), and Master#saturate! cited as
       # dynamic_bass_saturation (the tanh saturator is not bass-specific;
@@ -129,6 +133,11 @@ module Studio
           status: :verified,
           implementation: "STUDIO/dilla/dilla.rb#nudge",
           regression_test: "STUDIO/dilla/test/test_dilla_groove_test.rb#test_the_pocket_nudges_kick_late_and_snare_early",
+        }.freeze,
+        %i[dilla cassette_wow_random_walk].freeze => {
+          status: :verified,
+          implementation: "STUDIO/dilla/dilla.rb#drift_channel!",
+          regression_test: "STUDIO/dilla/test/test_dilla_wear_test.rb#test_wow_flutter_is_seeded_and_keeps_the_first_sample",
         }.freeze,
       }.freeze
       STATUSES = %i[verified unavailable unverified].freeze

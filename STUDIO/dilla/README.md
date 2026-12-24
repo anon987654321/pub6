@@ -366,6 +366,15 @@ asymmetric saturation (`recordingStages`, `masterWear`), sampler and record wear
 drum drive, per-stroke tune and decay drift, and Werckmeister tuning. Directions
 without a code path and a test remain unverified.
 
+Audit 2026-12-24: the Ruby chain (`dilla.rb`) was read direction by direction.
+Eight of the 65 DILLA directions carry a code path and a test under
+`AnalogCapabilities::IMPLEMENTATION_STATUS`, the newest being
+`cassette_wow_random_walk` through `Sonitex#drift_channel!`. Directions the Ruby
+chain does not model stay unverified: choke groups, tape start and stop, splice
+clicks, print-through, console crosstalk, chamber reflections, stylus
+mistracking, triplet intrusions, pattern mutation, call-response fills and
+velocity curves. The browser chain (`dilla.html`) awaits the same audit.
+
 ### TRYM3000 recording chain and song mode
 
 New sessions run a 64-bar arrangement (intro 8, build 8, first drop 12, breakdown 8, rebuild 4, second drop 16, outro 8) with section-specific instrumentation, fills, harmonic transposition and an outro fade. Song/Loop switches arrangement playback; WAV and MIDI follow the same event compiler. The default patch pair is Prophet-5 and Juno-106 inspired.
