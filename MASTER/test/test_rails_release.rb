@@ -1050,10 +1050,52 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:select_fleet_apps) { [nil, [:app]] }
     subject.define_singleton_method(:prepare_fleet_release!) {}
     subject.define_singleton_method(:settled_apps) { |_| [] }
-    subject.define_singleton_method(:verify_apps!) { |_| raise Deploy::RailsRelease::Failure, "local proof failed" }
+    order = []
+    subject.define_singleton_method(:preflight_host_gems!) { |_| order << :host }
+    subject.define_singleton_method(:verify_apps!) { |_| order << :verify; raise Deploy::RailsRelease::Failure, "local proof failed" }
     subject.define_singleton_method(:manual_fleet_preparation!) { raise "remote preparation must not run" }
     error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
     assert_equal "local proof failed", error.message
+    assert_equal %i[host verify], order, "the host answers before the suites spend their minutes"
+  end
+
+  Gem2 = Struct.new(:name, :deploy_root)
+
+  # One run names every gap, not one gem per thirteen-minute verification.
+  def test_host_preflight_names_every_missing_gem_at_once
+    out = StringIO.new
+    listing = ["crass-1.0.10", "rack-3.2.9", "prism-2.3.0", "json-3.3.1", "nokogiri-1.19.7"]
+    fake = host(/specifications/ => ["rack-3.2.9.gemspec\ncrass-1.0.8.gemspec\nprism-2.1.0.gemspec\n" \
+                                      "json-3.3.10.gemspec\nnokogiri-1.19.7-x86_64-openbsd.gemspec\n", true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, runner: fake, io: out)
+    subject.instance_variable_set(:@meta, { "vps" => "dev@city.example", "ssh_identity_file" => "~/.ssh/none" })
+    subject.define_singleton_method(:production_gems) { |_| listing }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:preflight_host_gems!, [Gem2.new("brgen", "/x")]) }
+    assert_includes error.message, "vm23 lacks 3 installed gems"
+    %w[brgen:\ crass-1.0.10 brgen:\ prism-2.3.0 brgen:\ json-3.3.1].each { |gap| assert_includes error.message, gap }
+    refute_includes error.message, "rack-3.2.9"
+    refute_includes error.message, "nokogiri", "a platform suffix still counts as installed"
+    assert fake.scripts.any? { |line| line.include?("/home/brgen/.bundle/gems/ruby/*/specifications") }
+  end
+
+  def test_host_preflight_passes_when_the_host_carries_everything
+    out = StringIO.new
+    fake = host(/specifications/ => ["rack-3.2.9.gemspec\njson-3.3.1.gemspec\n", true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, runner: fake, io: out)
+    subject.instance_variable_set(:@meta, { "vps" => "dev@city.example", "ssh_identity_file" => "~/.ssh/none" })
+    subject.define_singleton_method(:production_gems) { |_| %w[rack-3.2.9 json-3.3.1] }
+    subject.send(:preflight_host_gems!, [Gem2.new("brgen", "/x")])
+    assert_includes out.string, "every production gem is installed on vm23"
+    subject.send(:preflight_host_gems!, [])
+  end
+
+  def test_production_gems_reads_registry_gems_only
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "Gemfile"), "source \"https://rubygems.org\"\n")
+      subject = Deploy::FleetRelease.new(root: @root, target: "rails", state_dir: @root, io: StringIO.new)
+      stub_out = ["  * rack (3.2.9)\n  * rails (8.2.0.alpha 8f6dd0a)\n  * brgen-maps (0.1.0 at engines/maps)\n  * json (3.3.1)\n", Struct.new(:success?).new(true)]
+      Open3.stub(:capture2e, stub_out) { assert_equal %w[rack-3.2.9 json-3.3.1], subject.send(:production_gems, Gem2.new("brgen", dir)) }
+    end
   end
 
   App = Struct.new(:name, :deploy_group)

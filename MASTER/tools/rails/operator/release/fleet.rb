@@ -66,6 +66,7 @@ module Deploy
       with_local_lease("fleet-release.lock") do
         timed_stage("identity") { prepare_fleet_release! }
         settled = timed_stage("comparison") { settled_apps(selected) }
+        timed_stage("host") { preflight_host_gems!(selected - settled) }
         verify_stage!(selected - settled)
         timed_stage("preparation") { manual_fleet_preparation! }
         dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
@@ -243,6 +244,41 @@ module Deploy
 
     def verify_stage!(apps)
       timed_stage("verification") { verify_apps!(apps) } unless apps.empty?
+    end
+
+    # Every gem an application resolves that vm23 does not carry, in one answer
+    # and before the suites run. The staged bundle check finds them one release
+    # at a time, each after a full verification. vm23 neither resolves nor
+    # compiles for a release, so the gap is closed from verified .gem files.
+    def preflight_host_gems!(apps)
+      return if apps.empty?
+
+      gaps = apps.flat_map { |app| host_gem_gaps(app) }
+      return log("host0: every production gem is installed on vm23") if gaps.empty?
+
+      raise Failure, "vm23 lacks #{gaps.size} installed gem#{'s' unless gaps.size == 1}:\n  #{gaps.join("\n  ")}"
+    end
+
+    def host_gem_gaps(app)
+      installed = installed_host_gems(app)
+      production_gems(app).reject { |gem| installed.any? { |have| have == gem || have.start_with?("#{gem}-") } }
+                          .map { |gem| "#{app.name}: #{gem}" }
+    end
+
+    # The registry gems the application loads in production, as name-version.
+    # Git and path gems print more than a version and are not installed from a
+    # gem file.
+    def production_gems(app)
+      out, status = Open3.capture2e({ "BUNDLE_WITHOUT" => "development:test" }, "bundle", "list", chdir: app.deploy_root)
+      raise Failure, "#{app.name}: bundle list failed: #{out.lines.last(3).join.strip}" unless status.success?
+
+      out.scan(/^\s*\* (\S+) \((\d[^ )]*)\)\s*$/).map { |name, version| "#{name}-#{version}" }
+    end
+
+    def installed_host_gems(app)
+      out = remote("doas /bin/sh -c 'ls /home/#{app.name}/.bundle/gems/ruby/*/specifications " \
+                   "/usr/local/lib/ruby/gems/*/specifications/default 2>/dev/null; true'")
+      out.lines.map(&:strip).select { _1.end_with?(".gemspec") }.map { _1.delete_suffix(".gemspec") }
     end
 
     # What already runs this content needs no suite, build, upload or restart.
