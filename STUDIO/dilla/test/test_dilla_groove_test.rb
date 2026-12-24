@@ -147,4 +147,20 @@ class TestDillaCorrelatedDynamics < Minitest::Test
               Dilla::Event.new(0.6, 0.0, :hats, nil, 0.5, nil)]
     assert_equal 2, Dilla.suppress_hat_overlap(events, 0.4).size
   end
+
+  # The atmospheric study pocket is a softer relative of the classic one: the
+  # snare leans less early, the kick less late, the spread is wider (more
+  # breathing) and nothing is degraded. Its numbers are authored, not measured,
+  # and the profile must say so.
+  def test_the_afta_breath_pocket_is_softer_than_the_classic_one
+    pockets = Dilla.catalogue.fetch("groove_profiles")
+    soft = pockets.fetch("afta_breath")
+    classic = pockets.fetch("dilla_classic")
+
+    assert_operator soft.dig("nudge", "snare").abs, :<, classic.dig("nudge", "snare").abs
+    assert_operator soft.dig("nudge", "kick"), :<, classic.dig("nudge", "kick")
+    assert_operator soft.fetch("spread_ms"), :>=, classic.fetch("spread_ms")
+    assert_equal false, soft.fetch("degrade")
+    assert_match(/not measurements|no imitation/, soft.fetch("comment"))
+  end
 end

@@ -1198,6 +1198,8 @@ const HIPHOP_PRESETS=[
 ];
 const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];
 const hauntedFridgePreset=PRESETS.find(p=>p.n==="Haunted Fridge");
+// A first visit opens on a slow, lush piece (82 BPM, Dm9 to G13sus to Cmaj9, an OB-6 pad, the late-snare astral pocket) and not on the club track. The club path is one click away.
+const bootPreset=PRESETS.find(p=>p.n==="Moon Parking");
 
 const TECHNO_DRUMS=["club-hypnotic","club-concrete","hate-pummel","hate-grind"];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string"&&pattern.startsWith("track:");
@@ -4199,7 +4201,7 @@ applyLayout(st_.density);
 resizeVizCanvas();
 buildUI();
 buildStudio();
-try{const saved=readStorage(SESSION_KEY);if(location.hash.length>1)decodeState(location.hash.slice(1));else if(saved)restoreSession(JSON.parse(saved));else restoreSession(buildClubPreset(clubPreset(bootStyle.preset),{...session(),aud:FACTORY_AUDIO}));}catch(e){log('session restore: '+e.message,'w');}
+try{const saved=readStorage(SESSION_KEY);if(location.hash.length>1)decodeState(location.hash.slice(1));else if(saved)restoreSession(JSON.parse(saved));else loadPreset(bootPreset);}catch(e){log('session restore: '+e.message,'w');}
 syncUIFromState();document.addEventListener('change',saveSession);window.addEventListener('pagehide',saveSession);
 log(`TRYM3000 ready · ${harmonyPatternName(pat_.k)} · type help in terminal`,"k");
 

@@ -144,6 +144,32 @@
       "quantize_strength": {
         "default": 0.0
       }
+    },
+    "afta_breath": {
+      "comment": "[study] A softer, slower relative of dilla_classic for atmospheric instrumental hip-hop: less snare lead, more continuous breathing, ghosts kept light, no degrade. The numbers are an authored starting point to listen against, not measurements of any artist, and the profile claims no imitation.",
+      "spread_ms": 8,
+      "nudge": {
+        "kick": 8,
+        "snare": -10,
+        "hat": -2,
+        "ghost": 3
+      },
+      "drag_ms": 5,
+      "swing_by_lane": {
+        "kick": 51.5,
+        "snare": 52,
+        "hat": 50.5,
+        "ghost": 51
+      },
+      "quantize_strength": {
+        "kick": 0.18,
+        "snare": 0.25,
+        "hat": 0.08,
+        "ghost": 0.12,
+        "default": 0.0
+      },
+      "ghost_notes": true,
+      "degrade": false
     }
   },
   "aliases": {

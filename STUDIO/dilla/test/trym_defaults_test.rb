@@ -132,6 +132,19 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, "fxSeed=newSeed();"
     assert_includes js, "if(laneRoutes)refreshLaneFX();else st_.randomizeFxPending=true;"
   end
+  # A first visit opens on a slow, lush piece, not the club track. The operator
+  # called the club opening unusable; the club path stays one click away.
+  def test_a_first_visit_opens_on_a_slow_lush_piece_not_the_club_track
+    assert_includes js, 'const bootPreset=PRESETS.find(p=>p.n==="Moon Parking");'
+    assert_includes js, "else loadPreset(bootPreset);}catch(e)"
+    refute_includes js, "else restoreSession(buildClubPreset(clubPreset(bootStyle.preset)"
+    moon = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1][/\{n:'Moon Parking'[^\n]*/]
+    bpm = moon[/bpm:\[(\d+),(\d+)\]/, 1].to_i
+
+    assert_operator bpm, :<=, 90, "the opening piece is slow"
+    assert_includes js, "$id('club-preset').addEventListener('click',()=>{\n  loadPreset(hauntedFridgePreset);"
+  end
+
   def test_there_are_two_kinds_of_preset_and_no_other_list
     assert_includes js, "const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];"
     hiphop = js[/const HIPHOP_PRESETS=\[(.*?)\n\];/m, 1].scan(/\{n:'([^']+)'/).flatten
