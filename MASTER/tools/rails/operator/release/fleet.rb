@@ -445,15 +445,7 @@ module Deploy
     # One advisory database serves every application, so only the first updates it.
     def verify_together(checks)
       assert_revision!
-      pending = checks.filter_map do |name, args, path|
-        key = verification_key(name)
-        if key && (proven = verified_content[key])
-          log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
-          next
-        end
-        log "verify0: #{name}: start"
-        [name, args, path, key]
-      end
+      pending = unproven_checks(checks)
       runs = pending.each_with_index.map do |(name, args, path, _key), index|
         env = index.zero? ? {} : { "BUNDLER_AUDIT_UPDATE" => "0" }
         Thread.new do
@@ -469,6 +461,18 @@ module Deploy
         remember_verified!(key) if key && !failure
         log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
         failure
+      end
+    end
+
+    def unproven_checks(checks)
+      checks.filter_map do |name, args, path|
+        key = verification_key(name)
+        if key && (proven = verified_content[key])
+          log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
+          next
+        end
+        log "verify0: #{name}: start"
+        [name, args, path, key]
       end
     end
 
