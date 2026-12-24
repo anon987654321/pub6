@@ -462,7 +462,9 @@ module Master
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
 
     # Explicit scoping tokens that satisfy the law for this line.
-    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
+    # user_id / account_id bind the row to an owner (jobs that end a single
+    # account or prune by identity rather than city).
+    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b|user_id\s*:|\buser:\s*|account_id\s*:/
 
     findings = []
     text.each_line.with_index(1) do |line, n|
