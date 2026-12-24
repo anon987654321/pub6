@@ -18,6 +18,9 @@ const origin = "http://127.0.0.1:53188";
 const token = randomBytes(32).toString("hex");
 const engine = process.env.MASTER_FACE_ENGINE || "webkit";
 const engines = { webkit, firefox, chromium };
+// One stall bound for every frame window: a longer gap is a freeze a visitor
+// can see, and the idle cadence and the arrival share it.
+const STALL_MS = 1500;
 
 function refuseProduction() {
   assert.ok(!["vm23", "brgen"].includes(hostname().split(".")[0].toLowerCase()), "production host");
@@ -152,7 +155,19 @@ async function authenticate(page) {
   await page.locator("#connect").click();
   await page.waitForFunction(() => document.querySelector("#status").textContent === "master0: Access token rejected.");
   assert.equal(await page.locator("#token").inputValue(), "");
+  // The refusal reads at the field: marked invalid, described by the status
+  // line one row above, and focused so the operator can retype at once.
+  assert.equal(await page.locator("#token").getAttribute("aria-invalid"), "true");
+  assert.equal(await page.locator("#token").getAttribute("aria-describedby"), "status");
+  assert.equal(await page.locator("#token").evaluate(el => document.activeElement === el), true);
+  assert.ok(await page.evaluate(() => {
+    const field = document.getElementById("token").getBoundingClientRect();
+    const status = document.getElementById("status").getBoundingClientRect();
+    return status.bottom <= field.top && field.top - status.bottom <= 16;
+  }), "the refusal message must sit one row above the field");
+  console.log("face0: a refused token reports at the field (aria-invalid, described by the adjacent status) PASS");
   await page.locator("#token").fill(token);
+  assert.equal(await page.locator("#token").getAttribute("aria-invalid"), null, "typing clears the invalid mark");
   await page.locator("#token").press("Enter");
   await page.waitForFunction(() => ready);
   assert.equal(await page.locator("#token").inputValue(), "");
@@ -807,7 +822,7 @@ async function checkMotionPerformance(browser) {
     const idle = await sampleMotion(fast, 1200);
     assert.ok(idle.draws >= 6, `the face keeps drawing (${idle.draws} draws in 1.2s)`);
     assert.ok(idle.median >= 40, `idle rendering is throttled, not unbounded (median ${idle.median.toFixed(1)}ms)`);
-    assert.ok(idle.worst < 1500, `no long stall in the frame cadence (worst gap ${idle.worst.toFixed(1)}ms)`);
+    assert.ok(idle.worst < STALL_MS, `no long stall in the frame cadence (worst gap ${idle.worst.toFixed(1)}ms)`);
     assert.ok(idle.breathDeviation > 0.02 && idle.breathDeviation <= 0.045,
       `the idle breath follows the declared shallow contour, not the voice spike (${idle.breathDeviation.toFixed(4)})`);
     console.log(`face0: idle cadence median ${idle.median.toFixed(1)}ms worst ${idle.worst.toFixed(1)}ms breath ${idle.breathDeviation.toFixed(4)} PASS`);
@@ -1526,14 +1541,21 @@ async function checkFrameSequence(browser) {
       const frames = [];
       renderer.draw = state => {
         draws++;
-        frames.push({ t: state.t, settle: state.settle, breath: state.breath, turn: state.turn, ripple: state.ripple });
+        frames.push({ at: performance.now(), t: state.t, settle: state.settle, breath: state.breath, turn: state.turn, ripple: state.ripple });
         draw.call(renderer, state);
       };
       await wait(4800);
       renderer.draw = draw;
       return { draws, frames, mode: renderer.mode() };
     });
-    assert.ok(review.draws >= 60, `the face kept drawing through the window (${review.draws} draws)`);
+    // The cadence floor belongs to checkMotionPerformance; this window only
+    // has to show the arrival ran without a stall, so it measures continuity.
+    // Measured on this host: 58, 123 and 124 draws for the same code, so a
+    // draw count alone reads the host's graphics, not the face.
+    const gaps = review.frames.slice(1).map((frame, index) => frame.at - review.frames[index].at);
+    const worstGap = Math.max(...gaps);
+    assert.ok(review.draws >= 24, `the face kept drawing through the window (${review.draws} draws)`);
+    assert.ok(worstGap < STALL_MS, `no stall interrupts the arrival (worst gap ${worstGap.toFixed(0)}ms)`);
     for (const frame of review.frames) {
       assert.ok(Number.isFinite(frame.t) && Number.isFinite(frame.settle) && Number.isFinite(frame.breath), "every frame carries finite state");
       assert.ok(Math.abs(frame.breath - 1) <= 0.045, `the breath stays on the declared shallow contour (${frame.breath.toFixed(4)})`);
@@ -1546,7 +1568,8 @@ async function checkFrameSequence(browser) {
       assert.ok(settles[i] - settles[i - 1] <= 0.15, `no frame jumps ahead of the declared gather (${settles[i - 1].toFixed(3)} -> ${settles[i].toFixed(3)})`);
     }
     assert.equal(settles[settles.length - 1], 1, "the arrival settles inside the window");
-    console.log(`face0: arrival frame sequence runs and settles (${review.draws} draws, settle ${settles[0].toFixed(2)}->1, pixels move, gather monotone) PASS`);
+    console.log(`face0: arrival frame sequence runs and settles (${review.draws} draws, worst gap ${worstGap.toFixed(0)}ms, ` +
+      `settle ${settles[0].toFixed(2)}->1, pixels move, gather monotone) PASS`);
   } finally {
     if (await page.locator("#command").isEnabled()) {
       await page.locator("#command").fill("/quit");

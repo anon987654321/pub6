@@ -697,6 +697,15 @@ function lockTerminal(message, clear = false) {
   updateHistoryControls();
   note(message);
 }
+// A refused credential reports at the field, not only in the log: the status
+// line it describes sits one row above, so the message and the field read as
+// one. Typing clears the mark.
+function rejectToken(message) {
+  lockTerminal(message);
+  accessToken.setAttribute("aria-invalid", "true");
+  accessToken.setAttribute("aria-describedby", "status");
+  accessToken.focus({ preventScroll: true });
+}
 async function requestTurn(line, turnId = null, cursor = null, speechLanguage = null) {
   const body = { text: line };
   if (turnId) body.turn_id = turnId;
@@ -769,14 +778,15 @@ async function authenticate(focus = false) {
       if (localRuntime) {
         const token = accessToken.value.trim();
         accessToken.value = "";
-        if (!token) { lockTerminal("Access token required."); return; }
+        if (!token) { rejectToken("Access token required."); return; }
         headers.Authorization = "Bearer " + token;
       }
       const session = await fetch("/session", { method: "POST", headers, cache: "no-store", credentials: "same-origin" });
       if (generation !== authGeneration) return;
       if (!session.ok) {
-        lockTerminal(session.status === 429 ? "Too many sessions; press Connect to retry." :
-          session.status === 401 && localRuntime ? "Access token rejected." : "Connection failed.");
+        if (session.status === 429) lockTerminal("Too many sessions; press Connect to retry.");
+        else if (session.status === 401 && localRuntime) rejectToken("Access token rejected.");
+        else lockTerminal("Connection failed.");
         return;
       }
       ({ response, result } = await requestTurn("/status"));
@@ -792,6 +802,8 @@ async function authenticate(focus = false) {
     }
     ready = true;
     accessToken.value = "";
+    accessToken.removeAttribute("aria-invalid");
+    accessToken.removeAttribute("aria-describedby");
     updateHistoryControls();
     unlock.hidden = true;
     command.disabled = send.disabled = false;
@@ -817,6 +829,10 @@ async function authenticate(focus = false) {
   }
 }
 connect.addEventListener("click", () => authenticate(true));
+accessToken.addEventListener("input", () => {
+  accessToken.removeAttribute("aria-invalid");
+  accessToken.removeAttribute("aria-describedby");
+});
 accessToken.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); authenticate(true); }
 });

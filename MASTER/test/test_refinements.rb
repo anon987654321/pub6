@@ -239,6 +239,22 @@ class TestRefinements < Minitest::Test
     assert_includes result.reason, "refinement leads"
   end
 
+  def test_cli_refinements_prints_a_shared_detail_once
+    write("a.html", %(<html><body><img src="a.png"></body></html>))
+    write("b.html", %(<html><body><img src="b.png"></body></html>))
+
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, root: @root, provider: nil, voice: nil, env: {})
+    result = cli.send(:refinements, %w[a.html b.html])
+
+    assert_equal "PASS", result.status
+    lines = io.string.lines.map(&:chomp).reject(&:empty?)
+    repeated = lines.tally.select { |_line, count| count > 1 }.keys
+    assert_equal ["refinements0:   also: b.html:1"], repeated, "only the location line may repeat"
+    assert_includes io.string, "a.html:1"
+    assert_includes io.string, "b.html:1"
+  end
+
   def test_cli_refinements_json_is_parseable
     write("index.html", %(<html><body><img src="a.png"></body></html>))
 
