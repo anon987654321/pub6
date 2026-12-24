@@ -176,6 +176,12 @@ module Master
         architecture: self.class.architecture(identities).merge(self.class.dependency_structure(structure, identities)) }
     end
 
+    # A directory this crowded is a lead for absorption: files join their
+    # owner, or a front door names which to run. Framework layouts, data and
+    # generated trees are conventional and exempt.
+    DENSE_DIRECTORY = 50
+    CONVENTIONAL_DIRECTORY = %r{(\A|/)(app/(models|controllers|views|jobs|helpers|mailers|channels)|db/migrate|test|fixtures|public|assets|locales|node_modules|vendor|data|images|demo_media|COUNCIL_LOGS)(/|\z)}
+
     # One inventory, derived from observed identities. Exact equality is a
     # lead, not permission to delete distinct assets, tests or aliases.
     def self.architecture(identities)
@@ -189,12 +195,17 @@ module Master
         end
       end
       directories = children.keys.reject(&:empty?).sort
+      dense = directories.filter_map do |path|
+        entries = children.fetch(path).uniq.size
+        "#{path} (#{entries} entries)" if entries > DENSE_DIRECTORY && !CONVENTIONAL_DIRECTORY.match?(path)
+      end
       duplicates = identities.select { |_, digest| digest }.group_by(&:last).values
                              .map { |entries| entries.map(&:first).uniq.sort }.select { |group| group.size > 1 }.sort
       {
         files: paths.size, directories: directories.size,
         depth: paths.map { |path| path.count("/") }.max || 0,
         single_child_directories: directories.select { |path| children.fetch(path).uniq.one? },
+        dense_directories: dense,
         identical_content: duplicates
       }
     end
@@ -479,7 +490,7 @@ module Master
       clones = Array(arch[:method_clones])
       clone_entries = clones.flat_map { |group| clone_names(group) }
       { deletion: candidates(duplicate_paths + leaf_files),
-        absorption: candidates(arch.fetch(:single_child_directories)),
+        absorption: candidates(arch.fetch(:single_child_directories) + Array(arch[:dense_directories])),
         derivation: candidates(local_deps.select { |_, target| inventory.key?(target) }.map { |from, to| "#{from} -> #{to}" }),
         inversion: candidates(clone_entries),
         reuse: candidates(identical.map { |group| group.join(" = ") } + clones.map { |group| clone_names(group).join(" = ") }),

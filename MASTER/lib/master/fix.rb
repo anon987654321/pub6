@@ -1388,6 +1388,8 @@ module Master
       groups["Single-child directories"] = observation.fetch(:single_child_directories).select do |dir|
         chunk.any? { |path| path.start_with?("#{dir}/") }
       end
+      groups["Dense directories (absorb files into owners; name which command to run; never add here)"] =
+        Array(observation[:dense_directories]).select { |entry| chunk.any? { |path| path.start_with?("#{entry.split(' (').first}/") } }
       groups["Matching nontrivial Ruby method shapes (not equivalence)"] =
         Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } }
       groups["Late top-level requires (not violations)"] =

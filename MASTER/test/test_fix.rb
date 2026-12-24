@@ -502,6 +502,18 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_crowded_directories_are_leads_but_framework_layouts_are_not
+    crowded = (1..51).map { |i| ["OWNER/tool/file#{i}.rb", "d#{i}"] }
+    models = (1..60).map { |i| ["RAILS/app/app/models/m#{i}.rb", "m#{i}"] }
+    measured = Master::Scan.architecture(crowded + models)
+
+    assert_equal ["OWNER/tool (51 entries)"], measured.fetch(:dense_directories)
+    assert_equal 1, Master::Scan.architecture_counts(measured).fetch(:dense_directories)
+    lead = Master::Scan.architecture_counterfactual(architecture: measured, identities: crowded + models, findings: [])
+    assert_includes lead.fetch(:absorption).fetch(:items), "OWNER/tool (51 entries)"
+    assert_empty Master::Scan.architecture(crowded.first(50)).fetch(:dense_directories)
+  end
+
   def test_architecture_inventory_keeps_duplicate_paths_and_nesting_explicit
     identities = [
       ["MASTER/lib/deep/only.rb", "a"],
