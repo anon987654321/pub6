@@ -11,7 +11,7 @@ module Studio
     # model, starts training, or writes into a subject directory.
     class Validator
       ROOT = File.expand_path(__dir__).freeze
-      STANDARDS_PATH = File.join(ROOT, "training_standards.yml").freeze
+      STANDARDS_PATH = File.join(ROOT, "config", "training_standards.yml").freeze
       SUBJECTS = File.join(ROOT, "lora").freeze
       TRAINING_STANDARD = YAML.safe_load_file(STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false).freeze
       SUBJECT_NAME = /\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/.freeze

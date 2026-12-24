@@ -32,7 +32,7 @@ module Studio
     # and not a black hole around the garment.
     PAPER = [ 238, 238, 238 ].freeze
 
-    def initialize(spec = YAML.safe_load_file(File.join(__dir__, "demo_wardrobe.yml")))
+    def initialize(spec = YAML.safe_load_file(File.join(__dir__, "config", "demo_wardrobe.yml")))
       @spec = spec
     end
 

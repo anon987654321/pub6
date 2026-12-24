@@ -29,7 +29,7 @@ module Studio
     SOURCE_COMMIT = "8e1955ae130592ab7c20ee266c024f061431c67e".freeze
     SOURCE_BASE_URL = "https://raw.githubusercontent.com/anon987654321/pub4/#{SOURCE_COMMIT}/media/__lora/me2".freeze
     TRAINING_STANDARD = YAML.safe_load_file(
-      File.expand_path("../../training_standards.yml", __dir__),
+      File.expand_path("../../config/training_standards.yml", __dir__),
       permitted_classes: [], permitted_symbols: [], aliases: false
     ).freeze
     TRAINER = TRAINING_STANDARD.fetch("replicate").fetch("trainer").freeze

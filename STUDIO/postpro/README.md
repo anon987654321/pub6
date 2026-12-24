@@ -559,7 +559,7 @@ group-level disposition, so the recovered document stays legible from this tree:
 | --- | --- | --- |
 | A | Chain engine (1–24) | The repligen chain engine did not migrate; the generation lane is `../selfie/` with `../repligen/`. Items 7 and 11 — per-shot provenance sidecars and the contact-sheet fan-out — are built (`lib/sidecars.rb`, `lib/contact_sheet.rb`, `lib/random_takes.rb`, `--heavy --random`). |
 | B | Chain vocabulary (25–46) | Not migrated as chains. Individual capabilities exist where a single tool needs them (`depth.rb`, `lib/relight.rb`). |
-| C | Geometry inversion (47–58) | Built as runtime data: `../selfie/guides.yml` `layers.geometry` (`portrait_distance_m`, `selfie_distance_cm`, the ask-for-distance rule). |
+| C | Geometry inversion (47–58) | Built as runtime data: `../selfie/config/guides.yml` `layers.geometry` (`portrait_distance_m`, `selfie_distance_cm`, the ask-for-distance rule). |
 | D | Light (59–71) | `layers.light` carries the four patterns, short/broad and the catchlight rule; `lib/relight.rb` covers the one generative stage. |
 | E | Expression (72–81) | `layers.expression` carries the selection rule; dataset curation follows it in `../selfie/`. |
 | F | Defeating the uncanny (82–98) | Built: `uncanny.rb` measures texture, tonal range, clipping and specular spread; `../selfie/judge.rb` calibrates thresholds against private references and ratchets them (items 96–98). |

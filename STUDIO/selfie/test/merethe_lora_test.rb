@@ -45,7 +45,7 @@ class TestMeretheLoraPackage < Minitest::Test
   end
 
   def test_trainer_and_recipe_match_the_shared_fast_flux_standard
-    standard = YAML.safe_load_file(File.expand_path("../../selfie/training_standards.yml", __dir__))
+    standard = YAML.safe_load_file(File.expand_path("../../selfie/config/training_standards.yml", __dir__))
     replicate = standard.fetch("replicate")
     assert_equal replicate.fetch("trainer"), Studio::MeretheLora::TRAINER
     assert_equal replicate.fetch("version"), Studio::MeretheLora::TRAINER_VERSION

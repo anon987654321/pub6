@@ -88,9 +88,9 @@ and developed images; inspect finalists at full size. See
 
 > Recovered provenance: this document was written against pub4 (2026-08-25,
 > preserved at pub4@5c1529710, read-only) and restored into pub5 because
-> `STUDIO/selfie/guides.yml` cites it as its source. The body below is verbatim
+> `STUDIO/selfie/config/guides.yml` cites it as its source. The body below is verbatim
 > as recovered. Where the body names pub4-era state, the pub5 mapping is:
-> the four layers are runtime data in `STUDIO/selfie/guides.yml` (`layers:`),
+> the four layers are runtime data in `STUDIO/selfie/config/guides.yml` (`layers:`),
 > the house grade default lives in `../postpro/postpro.rb` and
 > `../postpro/lib/presets.rb`, and §4's uncanny metrics are measured by
 > `../postpro/uncanny.rb` with its ratchet. MASTER's rules in this
@@ -244,7 +244,7 @@ not fitted to a published 2383 datasheet; and the halation ring and tint are
 reasoned from the physics without a scan to compare against.
 
 The apparatus rig (slit-scan, motion-drawing, envelope cutting) and the survey
-behind it are recorded in [APPARATUS.md](APPARATUS.md).
+behind it are recorded in [APPARATUS.md](docs/APPARATUS.md).
 
 ## Sources
 
@@ -533,7 +533,7 @@ separate `training_dataset` rights entry. Model publication and distribution
 are independent permissions and default to false; the three subject records
 here carry the operator's 2026-11-24 approval for both.
 
-Copy `consent.example.yml` to the local
+Copy `config/consent.example.yml` to the local
 `merethe/consent.yml`. Record written subject permission in a
 private file under `evidence/`; use separate rights evidence for each source
 set. A public webpage is provenance, not permission to train or send
@@ -626,7 +626,7 @@ The existing FLUX.1 baseline uses one pinned trainer and canonical contract:
 - Dataset: 12–18 varied, captioned, private photographs around 1024px
 - Destination: `REPLICATE_DESTINATION` in the local, owner-only `subject.env`
 
-The exact contract lives in `STUDIO/selfie/training_standards.yml`. The same
+The exact contract lives in `STUDIO/selfie/config/training_standards.yml`. The same
 file supplies the Replicate request, dataset-size bounds and inference defaults.
 The validator checks the local plan, trigger, captions, filesystem permissions,
 consent and source-rights records before training is eligible.
@@ -713,7 +713,7 @@ after generation and training, not a substitute for either.
 
 ## Subject environment
 
-Copy `subject.env.example` to the ignored local
+Copy `config/subject.env.example` to the ignored local
 `merethe/subject.env` when private subject configuration is
 needed. Keep the descriptor and model settings outside Git. A private training
 manifest may live under \`weights/merethe/replicate_training.json\`.

@@ -21,7 +21,7 @@ module Studio
     module Training
       ROOT = File.expand_path(__dir__).freeze
       SUBJECTS = Validator::BATCH_SUBJECTS
-      STANDARD_PATH = File.join(ROOT, "training_standards.yml").freeze
+      STANDARD_PATH = File.join(ROOT, "config", "training_standards.yml").freeze
       STANDARD = YAML.safe_load_file(
         STANDARD_PATH, permitted_classes: [], permitted_symbols: [], aliases: false
       ).freeze

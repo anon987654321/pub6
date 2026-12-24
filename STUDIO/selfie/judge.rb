@@ -25,7 +25,7 @@ require_relative "face_embed"
 module Studio
   module Lora
     module Judge
-      THRESHOLDS_FILE = File.join(__dir__, "thresholds.yml")
+      THRESHOLDS_FILE = File.join(__dir__, "config", "thresholds.yml")
       IMAGE_EXT = %w[.jpg .jpeg .png .webp].freeze
       MIN_REFERENCE_IMAGES = 5
       LIKENESS_THRESHOLD = Likeness::THRESHOLD

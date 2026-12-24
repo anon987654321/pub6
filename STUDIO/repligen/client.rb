@@ -480,7 +480,7 @@ module Studio
 
       CONFIG_PATH = File.expand_path("~/.config/repligen/config.json").freeze
       BASE = "https://api.replicate.com/v1"
-      TRAINING_STANDARDS_PATH = File.expand_path("../selfie/training_standards.yml", __dir__).freeze
+      TRAINING_STANDARDS_PATH = File.expand_path("../selfie/config/training_standards.yml", __dir__).freeze
       TRAINING_STANDARDS = YAML.safe_load_file(
         TRAINING_STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false
       ).freeze

@@ -1177,12 +1177,12 @@ module Studio
       end
     end
 
-    # The recovered photography notes as runtime data (selfie/guides.yml): which
+    # The recovered photography notes as runtime data (selfie/config/guides.yml): which
     # layer of a portrait a failure lives in and whether a grade can reach it,
     # the per-model prompting rules, the checks a render has to pass, and how the
     # measurable ones were calibrated.
     module Guides
-      PATH = File.join(__dir__, "guides.yml")
+      PATH = File.join(__dir__, "config", "guides.yml")
 
       def self.load
         @load ||= YAML.safe_load_file(PATH)

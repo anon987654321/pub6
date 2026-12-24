@@ -22,7 +22,7 @@ class DemoWardrobeTest < Minitest::Test
   end
 
   def test_the_whole_set_fits_its_own_budget
-    spec = YAML.safe_load_file(File.expand_path("../demo_wardrobe.yml", __dir__))
+    spec = YAML.safe_load_file(File.expand_path("../config/demo_wardrobe.yml", __dir__))
     assert_operator spec["garments"].size * spec["usd_per_image"], :<, spec["budget_usd"]
   end
 end

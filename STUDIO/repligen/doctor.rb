@@ -25,7 +25,7 @@ module Studio
       repligen/subprocess.rb repligen/test_runner.rb repligen/agent-guidance/claude/settings.json
       dilla/README.md dilla/dilla.rb dilla/lib/reference_analyzer.rb
       postpro/README.md postpro/postpro.rb postpro/video.yml
-      selfie/consent.rb selfie/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
+      selfie/consent.rb selfie/config/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
       selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb
       selfie/selfies_gallery.rb selfie/selfie.rb repligen/client.rb repligen/models.yml
       dilla/lib/analog_synth.rb dilla/dilla.html
