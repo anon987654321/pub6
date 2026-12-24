@@ -58,7 +58,7 @@ module Master
 
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
     next [] unless text.valid_encoding?
-    next [] unless text.match?(/\beval\b|\b(system|exec|spawn)\b|`|%x/)
+    next [] unless text.match?(/\beval\b|\b(system|exec|spawn|capture2|capture2e|capture3|popen2|popen2e|popen3|popen)\b|`|%x/)
 
     # Token-based: strings, comments and regexes are never code. Catches
     # eval(...), system/exec/spawn with an interpolated string argument,
