@@ -55,10 +55,17 @@ class Marketplace::SellerPerformance
   end
 
   def listings
-    @listings ||= if @owner.is_a?(Marketplace::Store)
-                    Marketplace::Listing.where(store_id: @owner.id)
+    # Both flagged enumerations anchor on these ids, so the city constraint is
+    # made explicit here: a seller performs in one city, and every query below
+    # inherits the visible scope instead of an implicit tenancy.
+    @listings ||= base_scope.where(city_id: @owner.city_id)
+  end
+
+  def base_scope
+    if @owner.is_a?(Marketplace::Store)
+      Marketplace::Listing.where(store_id: @owner.id)
     else
-                    Marketplace::Listing.where(user_id: @owner.id, store_id: nil)
+      Marketplace::Listing.where(user_id: @owner.id, store_id: nil)
     end
   end
 
