@@ -18,6 +18,9 @@ module Deploy
       MASTER/data/council_personas.yml
       MASTER/data/council_default_personas.yml
       MASTER/data/tokens.yml
+      MASTER/data/fix_metrics.yml MASTER/data/free_compute_lanes.yml
+      MASTER/data/standing_intents.yml MASTER/data/todo_gates_root.yml
+      MASTER/data/voice_sound.yml
       RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
       RAILS/master/Gemfile RAILS/master/Gemfile.lock RAILS/master/Rakefile RAILS/master/bin/rails
       RAILS/master/config/boot.rb RAILS/master/config/application.rb

@@ -18,6 +18,19 @@ class TestMasterSource < Minitest::Test
     end
   end
 
+  # MASTER/lib ships whole, so any data file it names may be read behind a web
+  # endpoint. operator.yml names the SSH host and identity file and stays home.
+  def test_the_staged_list_carries_every_data_file_the_library_reads
+    root = File.expand_path("../..", __dir__)
+    library = Dir[File.join(root, "MASTER/lib/**/*.rb")].map { |path| File.read(path, encoding: "UTF-8") }.join("\n")
+    Dir[File.join(root, "MASTER/data/*")].map { |path| path.delete_prefix("#{root}/") }.each do |relative|
+      next if relative == "MASTER/data/operator.yml" || !library.include?(File.basename(relative))
+
+      assert_includes Deploy::MasterSource::REQUIRED, relative, "#{relative} is named by MASTER/lib but not staged"
+    end
+    refute_includes Deploy::MasterSource::REQUIRED, "MASTER/data/operator.yml"
+  end
+
   def test_stage_pinned_bytes_without_secrets_or_mutable_checkout
     fixture do |root, output|
       dir = Deploy::MasterSource.new(root: root).stage(output)
