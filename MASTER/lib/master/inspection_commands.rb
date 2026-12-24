@@ -43,10 +43,14 @@ module Master
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
       gaps.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
       measured = scan.files.size - scan.skipped.size
+      # Host capability gaps are named skips, not silent "0 findings".
+      caps = Array(scan.capability_skips)
+      caps.each { |name| Log.out("law", "capability skip: #{name}", io: @io) }
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
       summary = "#{scan.findings.size} findings; #{measured} measured#{binary_note(scan)}, #{gaps.size} unmeasured#{gap_tally(gaps)}, " \
                 "#{scan.skipped.size - gaps.size} intentional fixtures"
-      Result.new(status: status, reason: [summary, detail].compact.join("; "), reply: "")
+      cap_note = caps.empty? ? nil : "capability-skips: #{caps.join(',')}"
+      Result.new(status: status, reason: [summary, detail, cap_note].compact.join("; "), reply: "")
     end
 
     def binary_note(scan)

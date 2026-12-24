@@ -6,6 +6,7 @@ require "ripper"
 require "pathname"
 require "tsort"
 require "set"
+require_relative "capabilities"
 
 module Master
   # Runs every applicable detector over a set of files. Nothing leaves the
@@ -20,7 +21,7 @@ module Master
 
     def self.fixture?(path) = path.start_with?(FIXTURE_DIR, "MASTER/#{FIXTURE_DIR}")
 
-    attr_reader :findings, :skipped, :files, :detector_laws, :binaries, :declared
+    attr_reader :findings, :skipped, :files, :detector_laws, :binaries, :declared, :capability_skips
 
     # Files under the given paths: git's view (tracked plus unignored) when
     # inside a work tree, the filesystem otherwise.
@@ -109,6 +110,15 @@ module Master
       @structure = {}
       @allowances = allowances || self.class.allowances(root)
       @declared = {}
+      # Host tools the scan does not own: named so "0 findings" is never silent
+      # about a missing capability. Probes are observational only.
+      @capability_skips = self.class.observe_capability_skips
+    end
+
+    def self.observe_capability_skips
+      Capabilities.missing(Capabilities.names)
+    rescue StandardError
+      []
     end
 
     # Only path-and-content detectors may use a mission-local cache.
