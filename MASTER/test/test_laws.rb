@@ -74,6 +74,15 @@ class TestLaws < Minitest::Test
     File.readlines(bad).each { |line| refute_empty law.check("command.rb", line), line }
   end
 
+  def test_every_listed_shell_sink_survives_the_candidate_guard
+    law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
+
+    Master::SHELL_SINKS.each do |sink|
+      source = %(#{sink}("ls \#{dir}")\n)
+      refute_empty law.check("command.rb", source), "#{sink} must reach the token walk"
+    end
+  end
+
   def test_unsafe_call_reads_eval_only_as_a_bare_call
     law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
 

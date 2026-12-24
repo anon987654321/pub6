@@ -56,9 +56,14 @@ module Master
     tokens[before][1] == :on_const && tokens[before][2] == "Kernel"
   end
 
+  # Shell sinks the unsafe call law inspects. The candidate guard and the
+  # token walk read one list, so a new sink cannot reach one and miss the other.
+  SHELL_SINKS = %w[system exec spawn capture2 capture2e capture3 popen2 popen2e popen3 popen].freeze
+  SHELL_SINK_GUARD = /\b(?:#{SHELL_SINKS.join("|")})\b/
+
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
     next [] unless text.valid_encoding?
-    next [] unless text.match?(/\beval\b|\b(system|exec|spawn|capture2|capture2e|capture3|popen2|popen2e|popen3|popen)\b|`|%x/)
+    next [] unless text.match?(/\beval\b|#{SHELL_SINK_GUARD}|`|%x/)
 
     # Token-based: strings, comments and regexes are never code. Catches
     # eval(...), system/exec/spawn with an interpolated string argument,
@@ -85,7 +90,7 @@ module Master
         if prev.nil? || !(receiver || symbol) || kernel_receiver?(tokens, prev)
           findings << [line, "eval or a shell command built from interpolated input"]
         end
-      elsif kind == :on_ident && %w[system exec spawn capture2 capture2e capture3 popen2 popen2e popen3 popen].include?(word)
+      elsif kind == :on_ident && SHELL_SINKS.include?(word)
         # Shell sinks: Kernel system/exec/spawn, Open3 capture/popen, IO.popen.
         # Flag only when the first string argument is double-quoted with
         # interpolation. Multi-arg literal form stays clean.
