@@ -74,7 +74,6 @@ class TestConstitution < Minitest::Test
     assert_includes spoken, "Preserve behaviour, data, contracts and operator intent."
     assert_includes spoken, "Strunk and White."
     assert_includes spoken, "Give each unit one reason to change."
-    assert_includes spoken, "Never run repairs, repository scans, AI inference, local fallback models or creative processing on vm23."
     refute_match(%r{https?://}, spoken)
     refute_match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/, spoken)
     refute_includes spoken, "require_evidence:"
@@ -350,7 +349,7 @@ class TestConstitution < Minitest::Test
 
   def test_absolute_section_contains_core_constraints
     absolute = @c.fetch("absolute")
-    %w[PRESERVE_FIRST TRUTHFUL_STATUS ANTI_SIMULATION REFUSE_RATHER_THAN_INVENT NO_TRUNCATION PRODUCTION_RESOURCE_STEWARDSHIP].each do |key|
+    %w[PRESERVE_FIRST TRUTHFUL_STATUS ANTI_SIMULATION REFUSE_RATHER_THAN_INVENT NO_TRUNCATION].each do |key|
       assert absolute.key?(key), "missing absolute.#{key}"
     end
   end

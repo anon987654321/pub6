@@ -345,7 +345,7 @@ class TestWeb < Minitest::Test
   end
 
   def test_browser_shares_safe_cli_commands_without_model_or_git
-    ["/prompt", "/law", "/law PRODUCTION_RESOURCE_STEWARDSHIP", "/help", "/quit"].each do |command|
+    ["/prompt", "/law", "/law PRESERVE_FIRST", "/help", "/quit"].each do |command|
       response = request(text: command)
       assert_equal 200, response.status
       assert_equal "PASS", JSON.parse(response.body).fetch("status"), command

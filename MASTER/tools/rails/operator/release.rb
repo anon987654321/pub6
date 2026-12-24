@@ -19,7 +19,7 @@ require_relative "../../../lib/master/process_runner"
 require_relative "../../openbsd/static_dns"
 
 module Deploy
-  # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.
+  # One Rails app onto vm23, under one apply lock.
   #
   # Everything expensive happens here, off-host: the commit is exported, its
   # assets compiled and the build booted in production mode and asked for its

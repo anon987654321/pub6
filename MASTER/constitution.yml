@@ -1,9 +1,9 @@
-# MASTER Constitution v1.6.20
+# MASTER Constitution v1.7.0
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.6.20"
+version: "1.7.0"
 
 identity:
   name: MASTER
@@ -36,21 +36,6 @@ absolute:
       change that meets the request.
     test: >-
       Verify before and after that required capabilities and contracts hold.
-
-  PRODUCTION_RESOURCE_STEWARDSHIP:
-    statement: >-
-      Production hosts serve users, not development workflows. Respect the
-      infrastructure provider and neighbouring tenants. Never run repairs,
-      repository scans, AI inference, local fallback models or creative
-      processing on vm23. A release may install and compile its pinned gems and
-      run tests on vm23, one release at a time under resource admission.
-      Deploy only an exact tested revision. Verify host identity and platform using strict
-      SSH host keys before expensive checks or changes. Serialize releases and
-      restarts; stop under sustained resource pressure. Recovery is no exception.
-    test: >-
-      Verify refusal before expensive work, pinned artifact and release receipts,
-      resource admission, rollback, service health, monitor logs, heartbeat,
-      alerts and sustained live resource readings. Source changes are not live proof.
 
   MAIN_PUBLICATION_AUTHORITY:
     statement: >

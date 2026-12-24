@@ -10,9 +10,9 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.20; Git blob 129a5e98b831aa44d7dddece26628e0de1800bbb; governing SHA-256 37e89abb5262accf13b39a78b69a63e566f8df145b49ec81e37307f9a8bd0a92.
+Source: constitution v1.7.0; Git blob 37c077c9ee00678a4377a01f3d7b78b695c6b07b; governing SHA-256 9bf1f6dc805b81f68b575f952f5bfcf0eea898f6f8bd1d32bce952172629a235.
 
-Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Entry laws: PRESERVE_FIRST, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 PRESERVE_FIRST:
@@ -22,21 +22,6 @@ PRESERVE_FIRST:
     change that meets the request.
   test: >-
     Verify before and after that required capabilities and contracts hold.
-
-PRODUCTION_RESOURCE_STEWARDSHIP:
-  statement: >-
-    Production hosts serve users, not development workflows. Respect the
-    infrastructure provider and neighbouring tenants. Never run repairs,
-    repository scans, AI inference, local fallback models or creative
-    processing on vm23. A release may install and compile its pinned gems and
-    run tests on vm23, one release at a time under resource admission.
-    Deploy only an exact tested revision. Verify host identity and platform using strict
-    SSH host keys before expensive checks or changes. Serialize releases and
-    restarts; stop under sustained resource pressure. Recovery is no exception.
-  test: >-
-    Verify refusal before expensive work, pinned artifact and release receipts,
-    resource admission, rollback, service health, monitor logs, heartbeat,
-    alerts and sustained live resource readings. Source changes are not live proof.
 
 MAIN_PUBLICATION_AUTHORITY:
   statement: >

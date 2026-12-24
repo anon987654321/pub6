@@ -12,7 +12,7 @@ module Master
     # Severity follows the principle a detector enforces, not the volume of
     # text a model wrote about it.
     HIGH = %w[
-      UNSAFE_CALLS NO_SILENT_RESCUE PRESERVE_FIRST PRODUCTION_RESOURCE_STEWARDSHIP
+      UNSAFE_CALLS NO_SILENT_RESCUE PRESERVE_FIRST
       CONSTITUTIONAL_INTEGRITY AUTHORIZATION MONEY_TRANSITIONS FOREIGN_WORK
     ].freeze
     HIGH_LAW = /(?:sql|unsafe|rescue|secret|token|auth|permission|migration|schema|pf_|dns|deploy|rc_block)/i
