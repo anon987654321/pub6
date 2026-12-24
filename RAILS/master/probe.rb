@@ -91,7 +91,7 @@ module FaceProbe
     worker = session.get("/worker.js", "Host" => host)
     template = File.binread(File.join(WEB, "worker.js"))
     digest = Digest::SHA256.new.update(offline.body.b)
-    ["particles.js", "speech.js", Master::Web::DOT_SCRIPT, Master::Web::FONT, "manifest.webmanifest", "icon.svg"].each do |name|
+    ["particles.js", "speech.js", Master::Web::DOT_SCRIPT, "voice_dsp.js", Master::Web::FONT, "manifest.webmanifest", "icon.svg"].each do |name|
       digest.update(File.binread(File.expand_path(name, WEB)))
     end
     verify_asset(worker, template.sub("__MASTER_ASSET_VERSION__", digest.update(template).hexdigest), "/worker.js")
