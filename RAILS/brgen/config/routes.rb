@@ -346,6 +346,8 @@ get "i/:token" => "invites#show", as: :invite
   get "sitemap.xml" => "sitemaps#index", as: :sitemap
   get "feed.rss" => "sitemaps#feed", as: :public_rss
   get "robots.txt" => "robots#show", as: :robots
+  # Plain-text index of this city host for answer engines (https://llmstxt.org/).
+  get "llms.txt" => "llms#show", as: :llms
 
   root "home#index"
   get "up" => "rails/health#show", as: :rails_health_check
