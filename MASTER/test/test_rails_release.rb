@@ -1018,6 +1018,33 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  # A screenshot or a ledger tick is no input to an application check. It still
+  # invalidates MASTER, whose suites read both, and any other path invalidates all.
+  def test_verification_key_ignores_outputs_and_ledgers_for_applications_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "1" * 40)
+    tree = { "RAILS/brgen/app/a.rb" => "a", "RAILS/test/screenshots/screenshot_x.png" => "p",
+             "TODO.md" => "t", "RAILS/TODO.md" => "r", "RAILS/test/other.rb" => "o" }
+    subject.define_singleton_method(:git) { |*| tree.map { |path, oid| "100644 blob #{oid}\t#{path}\n" }.join }
+    app = -> { subject.send(:verification_key, "brgen") }
+    master = -> { subject.send(:verification_key, "MASTER") }
+    app_before = app.call
+    master_before = master.call
+    %w[RAILS/test/screenshots/screenshot_x.png TODO.md RAILS/TODO.md].each do |path|
+      tree[path] += "x"
+      assert_equal app_before, app.call, "#{path} is no input to an application check"
+      refute_equal master_before, master.call, "#{path} still invalidates MASTER"
+      master_before = master.call
+    end
+    tree["RAILS/test/screenshots/new.png"] = "n"
+    assert_equal app_before, app.call
+    %w[RAILS/brgen/app/a.rb RAILS/test/other.rb].each do |path|
+      tree[path] += "x"
+      refute_equal app_before, app.call, "#{path} must invalidate the application pass"
+      app_before = app.call
+    end
+  end
+
   def test_fleet_verification_bounds_a_real_local_subprocess
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.define_singleton_method(:verification_timeout) { 1 }

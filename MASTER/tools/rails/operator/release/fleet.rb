@@ -535,8 +535,14 @@ module Deploy
       return unless @sha
 
       listing = git("ls-tree", "-r", @sha)
+      listing = listing.lines.reject { |line| UNREAD_BY_APPLICATIONS.match?(line.split("\t", 2).last.to_s) }.join unless name == "MASTER"
       Digest::SHA256.hexdigest([name, *verification_runtime, listing].join("\n"))
     end
+
+    # Written by the suites or kept as MASTER bookkeeping; no application step
+    # reads them (bin/ci runs the app directory, the shared lints and the app
+    # suites). MASTER keeps them in its own key, whose suites read the ledgers.
+    UNREAD_BY_APPLICATIONS = %r{\A(?:RAILS/test/screenshots/|(?:[A-Za-z]+/)?TODO\.md\n?\z)}
 
     def verification_runtime
       [RUBY_DESCRIPTION, RbConfig.ruby, OpenSSL::VERSION, OpenSSL::OPENSSL_LIBRARY_VERSION]
