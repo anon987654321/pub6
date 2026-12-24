@@ -40,6 +40,22 @@ module Master
     end
   end
 
+
+  # Kernel.eval is the unsafe call even written with a receiver; a document's
+  # own eval method is not.
+  def self.kernel_receiver?(tokens, period)
+    return false unless period && tokens[period][1] == :on_period
+
+    before = period.pred.downto(0).find { |j| tokens[j][1] != :on_sp }
+    return false unless before
+
+    if tokens[before][1] == :on_op && tokens[before][2] == "::"
+      before = (before + 1...tokens.size).find { |j| tokens[j][1] != :on_sp }
+      return false unless before
+    end
+    tokens[before][1] == :on_const && tokens[before][2] == "Kernel"
+  end
+
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
     next [] unless text.valid_encoding?
     next [] unless text.match?(/\beval\b|\b(system|exec|spawn)\b|`|%x/)
@@ -66,7 +82,7 @@ module Master
         receiver = prev && (tokens[prev][1] == :on_period ||
                             (tokens[prev][1] == :on_op && tokens[prev][2] == "&."))
         symbol = prev && tokens[prev][1] == :on_symbeg
-        if prev.nil? || !(receiver || symbol)
+        if prev.nil? || !(receiver || symbol) || kernel_receiver?(tokens, prev)
           findings << [line, "eval or a shell command built from interpolated input"]
         end
       elsif kind == :on_ident && %w[system exec spawn].include?(word)

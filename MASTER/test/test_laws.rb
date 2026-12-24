@@ -74,6 +74,16 @@ class TestLaws < Minitest::Test
     File.readlines(bad).each { |line| refute_empty law.check("command.rb", line), line }
   end
 
+  def test_unsafe_call_reads_eval_only_as_a_bare_call
+    law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
+
+    assert_equal [1], law.check("a.rb", %(eval(user_input)\n)).map(&:line)
+    assert_equal [1], law.check("a.rb", %(Kernel.eval(user_input)\n)).map(&:line)
+    assert_empty law.check("a.rb", %(handlers[:eval] = :eval\n)), "a symbol is not a call"
+    assert_empty law.check("a.rb", %(document.eval("1 + 1")\n)), "a receiver method is not Kernel#eval"
+    assert_empty law.check("a.rb", %(document&.eval("1 + 1")\n)), "a safe-navigation receiver method is not Kernel#eval"
+  end
+
   def test_html_structure_reads_markup_around_erb_tags
     alt = Master::Law::REGISTRY.fetch("html_img_alt")
     lang = Master::Law::REGISTRY.fetch("html_lang")
