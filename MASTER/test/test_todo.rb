@@ -2,8 +2,9 @@
 
 require_relative "helper"
 
-# MASTER/TODO.md is a ledger: every open row resolves to the environment it
-# waits for, and only the ungated rows are work a development host can start.
+# TODO.md at the repository root is a ledger: every open row resolves to the
+# environment it waits for, and only the ungated rows are work a development
+# host can start.
 class TestTodo < Minitest::Test
   GATES = <<~YAML
     vocabulary:
@@ -70,32 +71,6 @@ class TestTodo < Minitest::Test
     assert_equal({ open: 1, done: 1 }, ledger.summary.fetch("none"))
   end
 
-  def test_the_command_archives_a_repeated_root_row_and_keeps_its_owner
-    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
-    File.write(@todo, <<~MD)
-      # Root
-
-      - [ ] Keep the detectors green.
-      - [ ] A root-only idea nobody owns.
-    MD
-    io = StringIO.new
-    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
-
-    status = nil
-    capture_io { status = cli.dispatch(%w[todo --archive]) }
-
-    assert_equal 0, status
-    assert_includes io.string, "archived 1 root rows"
-    root = File.read(@todo)
-    refute_includes root, "Keep the detectors green"
-    assert_includes root, "root-only idea"
-    archived = File.read(File.join(@dir, "MASTER", "TODO.archive.md"))
-    assert_includes archived, "- [ ] Keep the detectors green. — moved: MASTER/TODO.md (line 5, open there)"
-    assert_includes File.read(File.join(@dir, "MASTER", "TODO.md")), "Keep the detectors green"
-  end
-
   def test_a_ledger_falls_back_to_its_default_gate
     ledger = self.ledger(todo: "- [ ] Nobody named me.\n", gates: "vocabulary:\n  operator: decide\ndefault: operator\n")
 
@@ -104,9 +79,8 @@ class TestTodo < Minitest::Test
   end
 
   def test_a_ledger_with_an_ungated_row_fails_the_repository_count
-    FileUtils.rm_f(@todo)
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Nobody gated me.\n")
+    File.write(@todo, "## Work\n\n- [ ] Nobody gated me.\n")
     File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), "vocabulary:\n  none: here\n")
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
@@ -181,33 +155,10 @@ class TestTodo < Minitest::Test
     assert_equal "section", row.origin
   end
 
-  def test_the_command_names_a_root_row_its_owner_ledger_already_carries
-    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
-    File.write(@todo, <<~MD)
-      # Root
-
-      - [ ] Keep the detectors green.
-      - [ ] A root-only idea nobody owns.
-    MD
-    io = StringIO.new
-    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
-
-    status = nil
-    _, err = capture_io { status = cli.dispatch(%w[todo --duplicates]) }
-
-    assert_equal 0, status
-    assert_includes io.string, "line 3: Keep the detectors green. -> MASTER/TODO.md (line 5)"
-    refute_includes io.string, "root-only"
-    assert_includes err, "PASS 1 root rows repeat a row another ledger owns"
-  end
-
   def test_the_command_counts_every_todo_file_under_the_root
-    FileUtils.rm_f(@todo)
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     FileUtils.mkdir_p(File.join(@dir, "RAILS"))
-    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
+    File.write(@todo, TODO)
     File.write(File.join(@dir, "RAILS", "TODO.md"), TODO)
     File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
     io = StringIO.new

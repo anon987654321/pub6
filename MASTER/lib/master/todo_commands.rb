@@ -6,14 +6,20 @@ require_relative "todo"
 module Master
   # `master todo`: the TODO ledger asked by gate instead of read end to end.
   # Read-only, no model, no changes.
+  #
+  # The backlog is the single root TODO.md; ROOT-TODO-01 consolidated the five
+  # tree ledgers into it, and their gates folded into
+  # MASTER/data/todo_gates_root.yml. `--all` still counts every TODO.md under
+  # the root, so a tree that grows its own ledger again is counted — and any
+  # ungated row in it fails the repository total.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all|--duplicates|--archive]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--all]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      ledger = Todo.new(todo_path: File.join(@root, "MASTER", "TODO.md"),
-                        gates_path: File.join(@root, "MASTER", "data", "todo_gates.yml"))
+      ledger = Todo.new(todo_path: File.join(@root, "TODO.md"),
+                        gates_path: gates_path(File.join(@root, "TODO.md")))
       case args.first
       when nil then todo_summary(ledger)
       when "--ready" then todo_rows(ledger.ready, "ready on this host")
@@ -21,8 +27,6 @@ module Master
       when "--json" then todo_json(ledger)
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
       when "--all" then todo_repository
-      when "--duplicates" then todo_duplicates
-      when "--archive" then todo_archive
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
       end
     rescue ArgumentError, SystemCallError, Psych::Exception => error
@@ -55,80 +59,6 @@ module Master
       reason += "; #{ungated} ungated" if ungated.positive?
       Log.out("todo", reason, io: @io)
       Result.new(status: ungated.zero? ? "PASS" : "FAIL", reason: reason, reply: reason)
-    end
-
-    # The root ledger repeats rows the owner ledgers already carry. Each
-    # repeat is named with the ledger that owns it, so a supersede pass can
-    # point at it instead of leaving two open copies of one task.
-    def todo_duplicates
-      root_todo = File.join(@root, "TODO.md")
-      root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
-      owners = tree_ledgers.flat_map { |label, ledger| ledger.rows.map { |row| [label, row] } }
-      matches = root.open_rows.filter_map do |row|
-        owner = owners.find { |_, candidate| Todo.same_task?(row.title, candidate.title) }
-        [row, owner] if owner
-      end
-      matches.each { |row, owner| Log.out("todo", duplicate_line(row, [owner]), io: @io) }
-      reason = "#{matches.size} root rows repeat a row another ledger owns"
-      Log.out("todo", reason, io: @io)
-      Result.new(status: "PASS", reason: reason, reply: reason)
-    end
-
-    # Repeat rows belong in the archive, not in a ledger somebody reads as work
-    # to do. The move is a removal here and an append there; nothing is dropped.
-    def todo_archive
-      root_todo = File.join(@root, "TODO.md")
-      root = Todo.new(todo_path: root_todo, gates_path: gates_path(root_todo))
-      owners = tree_ledgers.flat_map { |label, ledger| ledger.rows.map { |row| [label, row] } }
-      matches = root.open_rows.filter_map do |row|
-        owner = owners.find { |_, candidate| Todo.same_task?(row.title, candidate.title) }
-        [row, owner] if owner
-      end
-      reason = "#{matches.size} root rows repeat a row another ledger owns"
-      if matches.empty?
-        Log.out("todo", "nothing to archive; #{reason}", io: @io)
-        return Result.new(status: "PASS", reason: "nothing to archive; #{reason}", reply: reason)
-      end
-
-      archive = File.join(@root, "MASTER", "TODO.archive.md")
-      File.open(archive, "a") do |file|
-        file.puts("\n## Moved #{Time.now.strftime('%Y-%m-%d')}\n")
-        matches.each { |row, (label, owner)| file.puts(archive_line(row, label, owner)) }
-      end
-      drop_rows(root_todo, matches.map(&:first))
-      Log.out("todo", "archived #{matches.size} root rows; #{reason}", io: @io)
-      Result.new(status: "PASS", reason: "archived #{matches.size} root rows; #{reason}",
-                 reply: "archived #{matches.size} root rows")
-    end
-
-    def archive_line(row, label, owner)
-      state = owner.open? ? "open there" : "done there"
-      title = row.title.sub(/\s+[—–-]\s+[a-z][a-z-]*\s*\z/, "")
-      "- [ ] #{title} — moved: #{label}/TODO.md (line #{owner.line}, #{state})"
-    end
-
-    # A row spans its line and the indented lines under it.
-    def drop_rows(path, rows)
-      lines = File.readlines(path)
-      drop = rows.flat_map do |row|
-        index = row.line - 1
-        last = index
-        last += 1 while lines[last + 1]&.match?(/\A\s{2,}\S/) && !lines[last + 1].match?(/\A\s*-\s*\[/)
-        (index..last).to_a
-      end
-      File.write(path, (lines.each_with_index.reject { |_, index| drop.include?(index) }.map(&:first)).join)
-    end
-
-    def duplicate_line(row, owners)
-      label, owner = owners.first
-      "line #{row.line}: #{row.title[0, 60]} -> #{label}/TODO.md (line #{owner.line})"
-    end
-
-    def tree_ledgers
-      Dir.glob(File.join(@root, "*/TODO.md")).sort.to_h do |path|
-        label = path.delete_prefix(File.join(@root, "/")).delete_suffix("/TODO.md")
-        [label, Todo.new(todo_path: path, gates_path: gates_path(path))]
-      end
     end
 
     # Gates belong beside the ledger they describe; a tree that has not

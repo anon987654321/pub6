@@ -8,7 +8,7 @@
 [`BIZ`](../BIZ/) — plans.
 [`constitution.yml`](constitution.yml) — absolute authority.
 [`OPERATOR.md`](OPERATOR.md) — start, releases, certificates and models.
-[`TODO.md`](TODO.md) — open work and evidence.
+[`../TODO.md`](../TODO.md) — the repository backlog and evidence.
 [`bin`](bin) — entry points.
 [`lib/master`](lib/master) — execution.
 [`test`](test) — proof.

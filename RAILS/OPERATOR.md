@@ -18,7 +18,7 @@ Falcon release; pub6 readiness remains unproved.
 Hjerterom, MyToonz and Mr Damascy were deleted 2026-12-08 at the operator's
 request; apps.yml records where to recover them.
 
-Ideas in apps.horizon.yml are not active work. See [backlog](TODO.md)
+Ideas in apps.horizon.yml are not active work. See [backlog](../TODO.md)
 for outstanding acceptance. Historical operator references are not active commands.
 
 Launch priorities: fast first render, reliable core journeys, mobile interaction,

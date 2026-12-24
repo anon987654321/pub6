@@ -3,9 +3,9 @@
 require "yaml"
 
 module Master
-  # MASTER/TODO.md read as a ledger: every open row resolves to the gate it
-  # waits for, so a session can ask which rows this host can act on instead of
-  # reading the whole file.
+  # TODO.md (the repository root ledger) read as a ledger: every open row
+  # resolves to the gate it waits for, so a session can ask which rows this
+  # host can act on instead of reading the whole file.
   #
   # A row may declare its gate inline ("- [ ] `android_consent_ux` — device");
   # otherwise the section default in data/todo_gates.yml applies. An explicit
