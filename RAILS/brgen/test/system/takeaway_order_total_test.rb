@@ -83,6 +83,7 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     menu = "/restaurants/#{@restaurant.to_param}"
 
     visit_city("takeaway", menu)
+    answer_first_visit
     fill_in "takeaway_order_items_#{@soup.id}", with: "2"
     find(".takeaway_options summary").click
     check "takeaway_option_#{sauce.id}"
