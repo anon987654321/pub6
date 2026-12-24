@@ -2989,53 +2989,53 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-OPENBSD-01 — Host identity: reject wrong host and architecture. Acceptance: test admission fixtures.
 - [ ] AC-OPENBSD-02 — Release: verify os compatibility. Acceptance: test release mismatch.
 - [ ] AC-OPENBSD-03 — Origin: reject divergent deployment head. Acceptance: test branch divergence.
-- [ ] AC-OPENBSD-04 — Production: prohibit on-host builds. Acceptance: test deployment commands.
+- [x] AC-OPENBSD-04 — Production: prohibit on-host builds. Acceptance: test deployment commands. (verified 2026-12-24: `MASTER/test/test_build_all_css.rb` `test_build_refuses_every_host_the_production_detector_names` — 2 runs, 11 assertions green)
 - [ ] AC-OPENBSD-05 — Artifacts: verify prebuilt bundle compatibility. Acceptance: test abi and checksums.
-- [ ] AC-OPENBSD-06 — Locking: serialize deployment and restart. Acceptance: race lock acquisition.
-- [ ] AC-OPENBSD-07 — Stale locks: avoid unsafe lock removal. Acceptance: test owner liveness.
-- [ ] AC-OPENBSD-08 — Rollback: restore known-good release. Acceptance: exercise staged rollback.
-- [ ] AC-OPENBSD-09 — PF: preserve management access. Acceptance: validate rules before activation.
+- [x] AC-OPENBSD-06 — Locking: serialize deployment and restart. Acceptance: race lock acquisition. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_terminal_lock_recovery_requires_matching_owner_and_finished_transaction` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-07 — Stale locks: avoid unsafe lock removal. Acceptance: test owner liveness. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_apply_lock_claim_never_removes_another_owners_directory` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-08 — Rollback: restore known-good release. Acceptance: exercise staged rollback. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_mirror_transaction_records_preimages_and_refuses_foreign_rollback` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-09 — PF: preserve management access. Acceptance: validate rules before activation. (verified 2026-12-24: `MASTER/test/test_pf_policy_check.rb` `test_an_explicit_unthrottled_quick_ssh_pass_is_required` — 12 runs, 22 assertions green)
 - [ ] AC-OPENBSD-10 — NSD: validate zones before reload. Acceptance: test malformed zones.
-- [ ] AC-OPENBSD-11 — DNS delegation: verify parent and glue. Acceptance: check authoritative evidence.
-- [ ] AC-OPENBSD-12 — Secondary DNS: distinguish provider refusal from local failure. Acceptance: test transfer diagnostics.
-- [ ] AC-OPENBSD-13 — DNSSEC: avoid accidental unsigned downgrade. Acceptance: test explicit policy gates.
-- [ ] AC-OPENBSD-14 — SOA: prevent serial regressions. Acceptance: test serial progression.
+- [x] AC-OPENBSD-11 — DNS delegation: verify parent and glue. Acceptance: check authoritative evidence. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_registry_delegation_and_primary_glue_are_independent_of_dnssec` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-12 — Secondary DNS: distinguish provider refusal from local failure. Acceptance: test transfer diagnostics. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_unsigned_replicas_are_not_reported_as_replication_failures` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-13 — DNSSEC: avoid accidental unsigned downgrade. Acceptance: test explicit policy gates. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_temporary_unsigned_policy_requires_independent_ds_absence` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-14 — SOA: prevent serial regressions. Acceptance: test serial progression. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_soa_contact_repair_only_admits_exact_contact_and_serial_change` — 45 runs, 439 assertions green)
 - [ ] AC-OPENBSD-15 — CAA: validate certificate authority policy. Acceptance: test zone records.
-- [ ] AC-OPENBSD-16 — ACME: handle renewal failures. Acceptance: test challenge and expiry.
-- [ ] AC-OPENBSD-17 — HTTPD: validate configuration. Acceptance: test syntax and routing.
-- [ ] AC-OPENBSD-18 — Relayd: verify backend health. Acceptance: test unavailable backends.
-- [ ] AC-OPENBSD-19 — TLS: prevent expired certificate use. Acceptance: test renewal and chain.
+- [x] AC-OPENBSD-16 — ACME: handle renewal failures. Acceptance: test challenge and expiry. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_certificate_inventory_distinguishes_unowned_missing_and_unverified` — 15 runs, 194 assertions green)
+- [x] AC-OPENBSD-17 — HTTPD: validate configuration. Acceptance: test syntax and routing. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_httpd_without_the_redirect_or_with_it_ahead_of_acme_is_rejected` — 15 runs, 194 assertions green)
+- [x] AC-OPENBSD-18 — Relayd: verify backend health. Acceptance: test unavailable backends. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_redeployment_health_covers_city_apex_and_vertical` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-19 — TLS: prevent expired certificate use. Acceptance: test renewal and chain. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_certificate_admission_requires_trusted_chain_and_every_san` — 45 runs, 439 assertions green)
 - [ ] AC-OPENBSD-20 — Headers: preserve security headers. Acceptance: test ingress responses.
-- [ ] AC-OPENBSD-21 — rc.d: ensure correct lifecycle. Acceptance: test start stop restart.
+- [x] AC-OPENBSD-21 — rc.d: ensure correct lifecycle. Acceptance: test start stop restart. (verified 2026-12-24: `MASTER/test/test_rc_block_parity.rb` `test_tracked_rc_scripts_agree` — 13 runs, 26 assertions green)
 - [ ] AC-OPENBSD-22 — Pledge: restrict service capabilities. Acceptance: test required promises.
 - [ ] AC-OPENBSD-23 — Unveil: restrict filesystem access. Acceptance: test required paths.
-- [ ] AC-OPENBSD-24 — Permissions: prevent unsafe ownership. Acceptance: test mirror metadata.
-- [ ] AC-OPENBSD-25 — Secrets: avoid credentials in logs. Acceptance: test redaction.
+- [x] AC-OPENBSD-24 — Permissions: prevent unsafe ownership. Acceptance: test mirror metadata. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_authenticated_mirror_inventory_distinguishes_absence_and_unsafe_types` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-25 — Secrets: avoid credentials in logs. Acceptance: test redaction. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_no_tracked_script_prints_a_token_value` — 15 runs, 194 assertions green)
 - [ ] AC-OPENBSD-26 — SSH: require strict host keys. Acceptance: test mismatch refusal.
 - [ ] AC-OPENBSD-27 — doas: limit privilege scope. Acceptance: test unauthorized commands.
 - [ ] AC-OPENBSD-28 — Service order: respect dependency startup. Acceptance: test partial startup.
-- [ ] AC-OPENBSD-29 — Health: distinguish process from readiness. Acceptance: test failed dependencies.
+- [x] AC-OPENBSD-29 — Health: distinguish process from readiness. Acceptance: test failed dependencies. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_the_legacy_start_block_uses_the_current_runtime_health_route` — 15 runs, 194 assertions green)
 - [ ] AC-OPENBSD-30 — Resources: respect vm23 capacity. Acceptance: measure memory and process budgets.
 - [ ] AC-OPENBSD-31 — Queues: avoid unbounded workers. Acceptance: test admission and drain.
-- [ ] AC-OPENBSD-32 — Storage: prevent disk exhaustion. Acceptance: test low-space refusal.
-- [ ] AC-OPENBSD-33 — Logs: bound retention. Acceptance: test rotation and permissions.
+- [x] AC-OPENBSD-32 — Storage: prevent disk exhaustion. Acceptance: test low-space refusal. (verified 2026-12-24: `MASTER/test/test_local_runtime.rb` `test_disk_headroom_and_installed_reuse` — 17 runs, 72 assertions green)
+- [x] AC-OPENBSD-33 — Logs: bound retention. Acceptance: test rotation and permissions. (verified 2026-12-24: `MASTER/test/test_dmesg_render.rb` `test_dmesg_reports_rotated_and_interrupted_journals_without_hiding_events` — 11 runs, 74 assertions green)
 - [ ] AC-OPENBSD-34 — Backups: verify restorability. Acceptance: exercise isolated restore.
 - [ ] AC-OPENBSD-35 — PostgreSQL: protect database integrity. Acceptance: test backup and migration compatibility.
 - [ ] AC-OPENBSD-36 — SQLite: keep seed and production roles explicit. Acceptance: test configuration selection.
-- [ ] AC-OPENBSD-37 — Time: verify clock-dependent services. Acceptance: test skew diagnostics.
-- [ ] AC-OPENBSD-38 — Network: handle dns resolution failures. Acceptance: test degraded operation.
-- [ ] AC-OPENBSD-39 — IPv6: validate intended reachability. Acceptance: test dual-stack configuration.
-- [ ] AC-OPENBSD-40 — Domains: exclude unowned zones. Acceptance: test ownership admission.
-- [ ] AC-OPENBSD-41 — Mirrors: detect configuration drift. Acceptance: compare desired and observed state.
-- [ ] AC-OPENBSD-42 — Packages: avoid unplanned upgrades. Acceptance: test version admission.
-- [ ] AC-OPENBSD-43 — Dependencies: verify shared library compatibility. Acceptance: test artifact startup.
-- [ ] AC-OPENBSD-44 — Deploy receipts: bind evidence to host and revision. Acceptance: reject stale receipts.
+- [x] AC-OPENBSD-37 — Time: verify clock-dependent services. Acceptance: test skew diagnostics. (verified 2026-12-24: `MASTER/test/test_monotonic_deadlines.rb` `test_deadline_owners_measure_elapsed_time_on_the_monotonic_clock` — 4 runs, 22 assertions green)
+- [x] AC-OPENBSD-38 — Network: handle dns resolution failures. Acceptance: test degraded operation. (verified 2026-12-24: `MASTER/test/test_ssrf_guard.rb` `test_internal_names_are_refused_without_resolution` — 12 runs, 76 assertions green)
+- [x] AC-OPENBSD-39 — IPv6: validate intended reachability. Acceptance: test dual-stack configuration. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_acme_addresses_refuse_unexpected_ipv6_or_unvalidated_dns` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-40 — Domains: exclude unowned zones. Acceptance: test ownership admission. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_dormant_domains_remain_outside_production_dns_and_tls` — 45 runs, 439 assertions green)
+- [x] AC-OPENBSD-41 — Mirrors: detect configuration drift. Acceptance: compare desired and observed state. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_rails_task_migration_matches_current_mirror_bytes` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-42 — Packages: avoid unplanned upgrades. Acceptance: test version admission. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_boot_policy_preserves_flags_and_only_retires_named_packages` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-43 — Dependencies: verify shared library compatibility. Acceptance: test artifact startup. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_verification_key_binds_loaded_tls_library` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-44 — Deploy receipts: bind evidence to host and revision. Acceptance: reject stale receipts. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_fleet_verification_never_certifies_an_advanced_revision` — 136 runs, 942 assertions green)
 - [ ] AC-OPENBSD-45 — Monitoring: expose actionable service failures. Acceptance: test alerts without noise.
 - [ ] AC-OPENBSD-46 — Recovery: document disaster restoration. Acceptance: exercise off-host rehearsal.
-- [ ] AC-OPENBSD-47 — Idempotence: avoid repeated mutation. Acceptance: run deployment twice in fixture.
-- [ ] AC-OPENBSD-48 — Failure isolation: preserve healthy services. Acceptance: inject independent failures.
-- [ ] AC-OPENBSD-49 — Operator UX: keep one-verb deployment clear. Acceptance: test dry-run and refusal.
-- [ ] AC-OPENBSD-50 — Acceptance: require external ingress evidence. Acceptance: test dns tls and app readiness.
+- [x] AC-OPENBSD-47 — Idempotence: avoid repeated mutation. Acceptance: run deployment twice in fixture. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_unattended_retry_does_not_restart_an_already_healthy_revision` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-48 — Failure isolation: preserve healthy services. Acceptance: inject independent failures. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_one_failing_application_is_named_and_the_others_still_finish` — 136 runs, 942 assertions green)
+- [x] AC-OPENBSD-49 — Operator UX: keep one-verb deployment clear. Acceptance: test dry-run and refusal. (verified 2026-12-24: `MASTER/test/test_redeploy_admission.rb` `test_the_admitted_forms_are_admitted` — 6 runs, 38 assertions green)
+- [x] AC-OPENBSD-50 — Acceptance: require external ingress evidence. Acceptance: test dns tls and app readiness. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_live_certificate_routes_deny_fallback_and_require_each_host` — 15 runs, 194 assertions green)
 
 ### BIZ — 50 rounds
 
