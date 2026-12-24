@@ -2,6 +2,8 @@
 
 require "minitest/autorun"
 require "stringio"
+require "open3"
+require "tmpdir"
 require_relative "../tools/openbsd/static_dns"
 require_relative "../tools/rails/operator/release"
 
@@ -252,6 +254,26 @@ class DnssecContractTest < Minitest::Test
     assert_equal 42, findings.size
     assert findings.include?("amber.nu: authoritative SOA serial mismatch")
     assert_equal 28, findings.count { |row| row.include?("no authenticated SHA-256/SHA-384 DS") }
+  end
+
+  # The signer reads the host copy of acme-client.conf. 88c33db3 moved that file to
+  # the unquoted man-page form and left this reader on the quoted form, so every
+  # zone was refused as not admitted and a DNS release rolled back.
+  def test_signer_admits_every_tracked_zone_in_both_acme_forms
+    script = File.join(ROOT, "OPENBSD/mirror/usr/local/bin/nsd-resign")
+    zones = StaticDns.zone_declarations(root: ROOT).map(&:first).sort
+    acme = File.join(ROOT, StaticDns::ACME_CONF)
+    nsd = File.join(ROOT, StaticDns::NSD_CONF)
+    Dir.mktmpdir do |dir|
+      quoted = File.join(dir, "quoted.conf")
+      File.write(quoted, File.read(acme).gsub(/^domain[ \t]+([a-z0-9.-]+)[ \t]*\{/) { %(domain "#{$1}" {) })
+      [acme, quoted].each do |conf|
+        out, status = Open3.capture2e({ "ACME_CONF" => conf, "NSD_CONF" => nsd }, RbConfig.ruby, "-e",
+                                      "load ARGV.shift; puts ARGV.select { |z| admitted_zone?(z) }.join(',')", script, *zones)
+        assert status.success?, out
+        assert_equal zones, out.lines.last.to_s.strip.split(",").sort, "signer refused a tracked zone with #{File.basename(conf)}"
+      end
+    end
   end
 
   def test_acme_staging_rejects_unknown_and_duplicate_handles
