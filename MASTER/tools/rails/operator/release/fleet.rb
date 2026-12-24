@@ -403,13 +403,23 @@ module Deploy
       if upstream != sha
         if (!@lock_handed_off || @mirror_revision_check) && (ENV["MASTER_DEPLOY_REVISION"] == sha || @sha == sha)
           git("merge-base", "--is-ancestor", sha, upstream)
-          error = @lock_handed_off ? MirrorRevisionAdvanced : RevisionAdvanced
-          raise error, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+          # The commit under release is pushed and was verified as itself. A later
+          # push does not change what was tested; release it and let the next run
+          # carry the newer work.
+          note_pinned_revision(sha, upstream)
+          return sha
         end
         raise Failure, "fleet requires clean main at fresh origin/main"
       end
 
       sha
+    end
+
+    def note_pinned_revision(sha, upstream)
+      return if @pinned_noted == upstream
+
+      @pinned_noted = upstream
+      log "redeploy0: origin/main advanced to #{upstream[0, 8]}; releasing the verified #{sha[0, 8]}"
     end
 
     def assert_revision!

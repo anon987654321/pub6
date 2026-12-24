@@ -171,6 +171,20 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_pinned_child_releases_its_verified_commit_after_main_advances
+    old = "a" * 40
+    ahead = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                 /rev-parse --verify origin\/main/ => ["b" * 40, true], /status --porcelain/ => ["", true])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: ahead, io: StringIO.new, revision: old)
+    assert_equal old, subject.send(:pinned_revision)
+
+    diverged = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                    /rev-parse --verify origin\/main/ => ["b" * 40, true], /status --porcelain/ => ["", true],
+                    /merge-base/ => ["", false])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: diverged, io: StringIO.new, revision: old)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:pinned_revision) }
+  end
+
   def test_pinned_fleet_child_refuses_a_different_revision_before_transfer
     fake = host
     subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, revision: "b" * 40)
@@ -408,24 +422,31 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "rollback confirmed"
   end
 
-  def test_revision_advance_during_mirror_retries_only_after_verified_rollback
+  # An advance of main while the mirror transaction waits no longer aborts it:
+  # the commit being installed is pushed and verified. A history that left main
+  # still rolls the transaction back, and an unconfirmed rollback refuses a retry.
+  def test_revision_advance_during_mirror_commits_the_verified_commit
+    subject, fake, stage = mirror_retry_fixture(confirmed: true)
+    calls = []
+    stub_mirror_retry_observability(subject, calls: calls, confirmed: true)
+    subject.send(:run_mirror_transaction!, stage, "worker", {}, {}, [], nil, [], [], boot_enabled: nil)
+    assert calls.any? { |line| line.include?("ln #{stage}/commit #{stage}/decision") }
+    refute calls.any? { |line| line.include?("ln #{stage}/abort #{stage}/decision") }
+    assert fake.calls.any? { |argv| argv.include?("--is-ancestor") }
+    refute subject.instance_variable_get(:@mirror_revision_check)
+  end
+
+  def test_diverged_revision_during_mirror_rolls_back_and_refuses_retry_when_unconfirmed
     [true, false].each do |confirmed|
-      subject, fake, stage = mirror_retry_fixture(confirmed: confirmed)
+      subject, _fake, stage = mirror_retry_fixture(confirmed: confirmed, diverged: true)
       calls = []
       stub_mirror_retry_observability(subject, calls: calls, confirmed: confirmed)
       error = assert_raises(Deploy::RailsRelease::Failure) do
         subject.send(:run_mirror_transaction!, stage, "worker", {}, {}, [], nil, [], [], boot_enabled: nil)
       end
-      if confirmed
-        assert_kind_of Deploy::RailsRelease::RevisionAdvanced, error
-      else
-        refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
-        assert_includes error.message, "refusing automatic retry"
-      end
-      assert_equal confirmed, !!subject.instance_variable_get(:@lock_handoff_complete)
+      refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
       assert calls.any? { |line| line.include?("ln #{stage}/abort #{stage}/decision") }
       refute calls.any? { |line| line.include?("ln #{stage}/commit #{stage}/decision") }
-      assert fake.calls.any? { |argv| argv.include?("--is-ancestor") }
       refute subject.instance_variable_get(:@mirror_revision_check)
     end
   end
@@ -440,12 +461,14 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:mirror_hashes) { |_| {} }
   end
 
-  def mirror_retry_fixture(confirmed:)
+  def mirror_retry_fixture(confirmed:, diverged: false)
     out = StringIO.new
     old = "a" * 40
     newer = "b" * 40
-    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
-                /rev-parse --verify origin\/main/ => [newer, true])
+    overrides = { /branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                  /rev-parse --verify origin\/main/ => [newer, true] }
+    overrides[/merge-base/] = ["", false] if diverged
+    fake = host(overrides)
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: fake, io: out)
     subject.instance_variable_set(:@sha, old)
     subject.instance_variable_set(:@lock_owner, "fixture-owner")
@@ -1147,15 +1170,29 @@ class TestRailsRelease < Minitest::Test
     assert_raises(Deploy::RailsRelease::Failure) { subject.send(:reconcile_known_zone_update!, path, "a" * 64, "desired") }
   end
 
-  def test_revision_advance_requires_ancestry_and_no_unconfirmed_handoff
+  # A push after verification does not change what was tested. The pushed,
+  # verified commit goes out; a commit that is not on main still refuses.
+  def test_main_advance_releases_the_verified_commit_only_when_it_is_an_ancestor
     old = "a" * 40
     new_sha = "b" * 40
+    out = StringIO.new
     fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
                 /rev-parse --verify origin\/main/ => [new_sha, true])
-    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: fake, io: StringIO.new)
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: fake, io: out)
     subject.instance_variable_set(:@sha, old)
-    assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.send(:assert_revision!) }
+    assert_nil subject.send(:assert_revision!)
     assert fake.calls.any? { |argv| argv.include?("merge-base") && argv.include?("--is-ancestor") }
+    assert_equal 1, out.string.scan("releasing the verified aaaaaaaa").size
+    subject.send(:assert_revision!)
+    assert_equal 1, out.string.scan("releasing the verified").size, "the advance is logged once"
+
+    diverged = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                    /rev-parse --verify origin\/main/ => [new_sha, true], /merge-base/ => ["", false])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: diverged, io: StringIO.new)
+    subject.instance_variable_set(:@sha, old)
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:assert_revision!) }
+    refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
+
     subject.instance_variable_set(:@lock_handed_off, true)
     error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:assert_revision!) }
     refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
