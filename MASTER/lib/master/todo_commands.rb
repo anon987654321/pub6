@@ -120,6 +120,8 @@ module Master
       counts.each do |section, pair|
         Log.out("todo", "#{section}: #{pair.fetch(:open)} open, #{pair.fetch(:done)} done", io: @io)
       end
+      kinds = ledger.kind_counts
+      Log.out("todo", "review: #{kinds.fetch("review", 0)} open; work: #{kinds.fetch("work", 0)} open", io: @io)
       reason = "#{counts.size} sections; #{ledger.open_rows.size} open rows"
       Log.out("todo", reason, io: @io)
       Result.new(status: "PASS", reason: reason, reply: reason)

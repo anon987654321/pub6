@@ -273,6 +273,38 @@ class TestTodo < Minitest::Test
     assert_empty ledger(todo: body).duplicates(threshold: 0.99), "a short title matches everything"
   end
 
+  def test_kind_counts_read_the_chapter_not_the_tree_named_subheading
+    body = <<~MD
+      # Ledger
+
+      ## Cross-tree council
+      ### MASTER — 50 rounds
+      - [ ] One review row.
+      - [ ] Another review row.
+
+      ## MASTER
+      ### Current priorities
+      - [ ] One product row.
+    MD
+
+    counts = ledger(todo: body).kind_counts
+    assert_equal 2, counts["review"]
+    assert_equal 1, counts["work"]
+  end
+
+  def test_audit_flags_a_row_that_repeats_another
+    body = <<~MD
+      # Ledger
+
+      ## Work
+      - [ ] Verify native startup and restore the retained release.
+      - [ ] Restore the retained release and verify native startup.
+    MD
+
+    problems = ledger(todo: body).audit
+    assert(problems.any? { |problem| problem.include?("repeats line") }, problems.inspect)
+  end
+
   def test_the_repository_has_one_ledger_at_the_root
     root = File.expand_path("../..", __dir__)
     tracked, status = Open3.capture2("git", "-C", root, "ls-files", "-z")
@@ -315,6 +347,7 @@ class TestTodo < Minitest::Test
     _, err = capture_io { status = cli.dispatch(%w[todo --sections]) }
     assert_equal 0, status
     assert_includes io.string, "Work: 2 open, 1 done"
+    assert_includes io.string, "work: 3 open"
     assert_includes err, "PASS 2 sections; 3 open rows"
 
     io.truncate(0)

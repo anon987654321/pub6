@@ -38,7 +38,7 @@ module Master
       its into not no all every each when then than only also
     ].freeze
 
-    Row = Struct.new(:id, :title, :state, :section, :declared, :gate, :origin, :line, keyword_init: true) do
+    Row = Struct.new(:id, :title, :state, :section, :chapter, :declared, :gate, :origin, :line, keyword_init: true) do
       def open? = state == " "
       def done? = state == "x"
     end
@@ -88,6 +88,16 @@ module Master
 
     # Open and done rows per section. Council rounds are sections here, so this
     # shows how much of the ledger is review method rather than distinct work.
+    # A council round is review method, not a product requirement. Name the
+    # split so the operator sees how much of the ledger is method.
+    REVIEW_SECTION = /council|critique|review/i
+
+    def section_kind(section) = section.to_s.match?(REVIEW_SECTION) ? "review" : "work"
+
+    def kind_counts
+      open_rows.group_by { |row| section_kind(row.chapter || row.section) }.transform_values(&:size)
+    end
+
     def section_counts
       rows.group_by(&:section).transform_values do |group|
         { open: group.count(&:open?), done: group.count(&:done?) }
@@ -164,6 +174,7 @@ module Master
       (@sections.values + @overrides.values).uniq.reject { |name| vocabulary.key?(name) }.each do |name|
         problems << "unknown gate in #{File.basename(@gates_path)}: #{name}"
       end
+      problems.concat(repeated_rows)
       problems
     end
 
@@ -210,6 +221,21 @@ module Master
       suffix.reverse
     end
 
+    # An open row that repeats another row's words adds no work. Report it so a
+    # new row cannot restate an old one and inflate the count. Order is ignored;
+    # a row that differs by one tree name is not a repeat.
+    def repeated_rows
+      seen = {}
+      open_rows.filter_map do |row|
+        key = title_tokens(row.title).to_a.sort
+        next if key.size < MIN_TOKENS
+
+        first = seen[key]
+        seen[key] ||= row
+        "line #{row.line}: repeats line #{first.line}: #{row.id}" if first
+      end
+    end
+
     def title_tokens(title)
       title.downcase
            .gsub(/`[^`]*`/, " ")
@@ -222,6 +248,7 @@ module Master
     def parse
       rows = []
       section = nil
+      chapter = nil
       fenced = false
       current = nil
       File.readlines(@todo_path, chomp: true).each_with_index do |line, index|
@@ -232,11 +259,12 @@ module Master
         next if fenced
 
         if (heading = line.match(HEADING))
+          chapter = heading[:title] if heading[:hashes].length == 2
           section = heading[:title]
           current = nil
           next
         end
-        current = consume(line, section, index, current, rows)
+        current = consume(line, section, chapter, index, current, rows)
       end
       rows
     end
@@ -244,9 +272,9 @@ module Master
     # A row owns the indented lines that follow it, so the gate it declares can
     # sit on any of them. Returning the open row keeps that scope for the next
     # line without a second pass over the file.
-    def consume(line, section, index, current, rows)
+    def consume(line, section, chapter, index, current, rows)
       if (row = line.match(ROW))
-        rows << build_row(row, section, index + 1)
+        rows << build_row(row, section, chapter, index + 1)
         return rows.last
       end
       return nil unless current && line.match?(CONTINUATION)
@@ -255,10 +283,10 @@ module Master
       current
     end
 
-    def build_row(row, section, line)
+    def build_row(row, section, chapter, line)
       body = row[:body]
       declared = inline_gate(body)
-      Row.new(id: identifier(body), title: body, state: row[:state], section: section,
+      Row.new(id: identifier(body), title: body, state: row[:state], section: section, chapter: chapter,
               declared: declared, gate: vocabulary.key?(declared) ? declared : nil, line: line)
     end
 
