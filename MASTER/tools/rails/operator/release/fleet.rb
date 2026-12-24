@@ -66,8 +66,7 @@ module Deploy
       with_local_lease("fleet-release.lock") do
         timed_stage("identity") { prepare_fleet_release! }
         settled = timed_stage("comparison") { settled_apps(selected) }
-        timed_stage("host") { preflight_host_gems!(selected - settled) }
-        verify_stage!(selected - settled)
+        prove_before_spending!(selected - settled)
         timed_stage("preparation") { manual_fleet_preparation! }
         dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
         selected = select_cutover_apps(inventory, selected)
@@ -240,6 +239,12 @@ module Deploy
 
     def origin_release_options
       @origin_ip ? { origin_ip: @origin_ip } : {}
+    end
+
+    # The cheap host answer first, then the suites that take minutes.
+    def prove_before_spending!(apps)
+      timed_stage("host") { preflight_host_gems!(apps) }
+      verify_stage!(apps)
     end
 
     def verify_stage!(apps)
