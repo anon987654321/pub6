@@ -44,6 +44,13 @@ Rails.application.routes.draw do
     resources :comments, only: %i[create destroy]
   end
 
+  # Plain-text twin of a port page for answer engines (Shared::AgentSurface).
+  # The HTML page stays canonical; the twin names it in a Link header.
+  get "ports/:id/markdown" => "ports#markdown", as: :port_markdown
+
+  # Plain-text index of the public surface for answer engines (https://llmstxt.org/).
+  get "llms.txt" => "llms#show", as: :llms
+
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
   get "up", to: "rails/health#show", as: :rails_health_check

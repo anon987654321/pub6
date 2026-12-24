@@ -193,3 +193,8 @@ ruby MASTER/bin/master redeploy
 ```
 
 One verified revision, serialized deployment, durable receipts and rollback. Never repair, test, install dependencies or build on vm23.
+
+## Agent surface
+
+Each city host serves `/llms.txt`, naming that city feed and search. See
+`RAILS/__shared/README.md`.
