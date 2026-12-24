@@ -28,8 +28,9 @@ module Shared
     def set_current_user
       # The user loads with the session, as Shared::Authentication loads it;
       # strict loading refuses the lazy read the next line makes.
-      session_record = Session.includes(:user).find_by(id: cookies.signed[:session_id])
-      return false unless session_record
+      # A sign-in that still owes its code gets no live stream either.
+      session_record, awaiting_code = Session.from_cookie(cookies.signed[:session_id])
+      return false if session_record.nil? || awaiting_code
 
       self.current_user = session_record.user
       true

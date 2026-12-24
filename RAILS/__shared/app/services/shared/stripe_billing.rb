@@ -113,6 +113,10 @@ module Shared
       end
 
       row = Shared::BillingSubscription.find_or_initialize_by(stripe_subscription_id: object.fetch("id"))
+      # Stripe does not promise order, and it never revives a canceled
+      # subscription: an "active" that arrives afterwards is an older event.
+      return if row.status == "canceled"
+
       row.update!(user:, plan_key: metadata["plan"], status: object["status"].to_s,
                   stripe_customer_id: object["customer"], cancel_at_period_end: object["cancel_at_period_end"] == true,
                   current_period_end: period_end(object))

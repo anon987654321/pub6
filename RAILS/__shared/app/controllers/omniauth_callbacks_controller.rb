@@ -71,6 +71,7 @@ class OmniauthCallbacksController < ::ApplicationController
     user = User.find_by(email_address: email) if email.present?
     raise IdentityEmailConflict if user && removed_account?(user)
     raise IdentityEmailConflict if user && !verified_email
+    hand_to_proven_owner!(user) if user && !user.email_verified?
 
     # An email-less callback may own a placeholder account from before its
     # provider subject was recorded.
@@ -78,6 +79,22 @@ class OmniauthCallbacksController < ::ApplicationController
     user ||= create_oauth_user(auth, email, verified_email)
     persist_external_identity(user, auth)
     user
+  end
+
+  # Anyone can register an address they do not own and wait for its owner. The
+  # provider has now proved who owns this one, so whatever the first person could
+  # still sign in with ends here.
+  def hand_to_proven_owner!(user)
+    User.transaction do
+      ::ExternalIdentity.where(user_id: user.id).destroy_all
+      ::Session.where(user_id: user.id).destroy_all
+      user.password = SecureRandom.hex(24)
+      { email_verified_at: Time.current, email_verification_token: nil, magic_link_token: nil,
+        magic_link_expires_at: nil, otp_secret: nil, two_factor_enabled: false }.each do |column, value|
+        user[column] = value if user.has_attribute?(column)
+      end
+      user.save!
+    end
   end
 
   # Never lazy-load record.user: strict loading is enabled in every host.

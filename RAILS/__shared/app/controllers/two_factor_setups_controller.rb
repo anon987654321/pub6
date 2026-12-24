@@ -28,7 +28,7 @@ class TwoFactorSetupsController < ::ApplicationController
     if verify_totp(Current.user, params[:code].to_s)
       Current.user.confirm_otp!
       session[:two_factor_verified_at] = Time.current.to_i
-      session.delete(:two_factor_pending)
+      settle_two_factor!
       redirect_to account_path, notice: t("shared.flash.two_factor_enabled")
     else
       redirect_to two_factor_setup_path, alert: t("shared.flash.invalid_code")
@@ -39,7 +39,7 @@ class TwoFactorSetupsController < ::ApplicationController
     if verify_totp(Current.user, params[:code].to_s)
       Current.user.disable_otp!
       session.delete(:two_factor_verified_at)
-      session.delete(:two_factor_pending)
+      settle_two_factor!
       redirect_to account_path, notice: t("shared.flash.two_factor_disabled")
     else
       redirect_to two_factor_setup_path, alert: t("shared.flash.invalid_code")
@@ -49,7 +49,7 @@ class TwoFactorSetupsController < ::ApplicationController
   def verify
     if verify_totp(Current.user, params[:code].to_s)
       session[:two_factor_verified_at] = Time.current.to_i
-      session.delete(:two_factor_pending)
+      settle_two_factor!
       redirect_to after_authentication_url, notice: t("shared.flash.verified")
     else
       redirect_to two_factor_setup_path, alert: t("shared.flash.invalid_code")

@@ -42,7 +42,8 @@ module Brgen
       # Called on a timer by the server: relay anything posted on the web side.
       def poll
         out = []
-        @channels.each_value do |state|
+        # A copy: the client may join or leave on its own thread meanwhile.
+        @channels.values.each do |state|
           @bridge.messages_since(state[:channel], state[:last_id]).each do |m|
             state[:last_id] = m[:id]
             next if m[:nick] == @nick # don't echo our own line back

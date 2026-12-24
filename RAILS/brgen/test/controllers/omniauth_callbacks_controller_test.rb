@@ -34,6 +34,32 @@ class OmniauthCallbacksControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a proven owner takes over an address someone else registered" do
+    controller = OmniauthCallbacksController.new
+    squatter = User.new(email_address: "owner-#{SecureRandom.hex(4)}@example.test", password: "squatters-password")
+    squatter.require_email_verification = true
+    squatter.save!
+    squatter.sessions.create!(user_agent: "x", ip_address: "127.0.0.1")
+    auth = auth_for("google_oauth2", email_verified: true, email: squatter.email_address)
+
+    owner = controller.send(:find_or_create_user, auth)
+
+    assert_equal squatter.id, owner.id
+    assert owner.reload.email_verified?
+    refute owner.authenticate("squatters-password")
+    assert_equal 0, Session.where(user_id: owner.id).count
+    assert_equal 1, ExternalIdentity.where(user_id: owner.id).count
+  end
+
+  test "a verified account keeps its password when a provider joins it" do
+    member = User.create!(email_address: "member-#{SecureRandom.hex(4)}@example.test", password: "members-password")
+    auth = auth_for("google_oauth2", email_verified: true, email: member.email_address)
+
+    OmniauthCallbacksController.new.send(:find_or_create_user, auth)
+
+    assert member.reload.authenticate("members-password")
+  end
+
   test "an identity without an email cannot verify its synthetic placeholder" do
     controller = OmniauthCallbacksController.new
     controller.define_singleton_method(:external_identity_for) { |_auth| nil }

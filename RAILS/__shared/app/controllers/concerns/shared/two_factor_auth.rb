@@ -29,9 +29,8 @@ module Shared
       return false if step.nil?
 
       key = "shared/totp/#{user.id}/step/#{step}"
-      return false if Rails.cache.exist?(key)
-      Rails.cache.write(key, true, expires_in: TOTP_STEP_TTL)
-      true
+      # One write decides, so two requests with the same code cannot both pass.
+      Rails.cache.write(key, true, expires_in: TOTP_STEP_TTL, unless_exist: true) ? true : false
     end
 
     # The issuer is display metadata in authenticator apps, not security

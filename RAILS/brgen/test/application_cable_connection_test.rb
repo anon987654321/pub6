@@ -33,6 +33,10 @@ module ApplicationCable
       connect
 
       assert_equal user.id, connection.current_user.id
+
+      cookies.signed[:session_id] = session.cookie_value(awaiting_code: true)
+      connect
+      assert_nil connection.current_user, "a sign-in that owes a code reads no private stream"
     end
 
     # Signed-out visitors read the front page and post pages live; which streams

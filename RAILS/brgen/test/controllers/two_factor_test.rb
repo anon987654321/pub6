@@ -38,6 +38,19 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "dropping the browser session does not drop the code it still owes" do
+    enable
+    sign_in
+    cookies.delete(Rails.application.config.session_options.fetch(:key))
+    get account_path
+    assert_redirected_to two_factor_setup_path
+
+    post two_factor_verify_path, params: { code: code_for_step(-1) }
+    cookies.delete(Rails.application.config.session_options.fetch(:key))
+    get account_path
+    assert_response :success, "a device that gave its code stays signed in"
+  end
+
   test "the page turns two-factor off with a code" do
     enable
     get two_factor_setup_path

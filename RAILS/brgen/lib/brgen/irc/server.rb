@@ -38,12 +38,11 @@ module Brgen
           loop do
             sleep 2
             ActiveRecord::Base.connection_pool.with_connection { emit.call(session.poll) }
+          rescue StandardError => e
+            # One failed read costs this client one poll, not every message
+            # after it.
+            Rails.logger.debug { "irc emit failed: #{e.class}: #{e.message}" }
           end
-        rescue StandardError => e
-          # One dead client must not kill the broadcast loop, but a ghost
-          # disconnect deserves a line.
-          Rails.logger.debug { "irc emit failed: #{e.class}: #{e.message}" }
-          nil
         end
 
         socket.each_line do |line|
