@@ -6,7 +6,7 @@ class HomeController < ApplicationController
   def index
     return render_master_guest_home!(title: "Amber") if params[:master].present? && master_guest_home?
 
-    @frontpage_posts = Post.public_feed.includes(:outfit, :item, user: %i[profile privacy_setting]).limit(4)
+    @frontpage_posts = Post.public_feed.with_photos_for_display.includes(:outfit, :item, user: %i[profile privacy_setting]).limit(4)
 
     if authenticated?
       load_member_dashboard

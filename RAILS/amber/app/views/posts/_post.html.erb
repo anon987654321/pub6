@@ -10,6 +10,15 @@
 <% media = capture do %>
   <% cache [post, :embed, I18n.locale] do %><%= render("shared/link_embed", embed:) %><% end %>
 <% end if embed %>
+<% photos = capture do %>
+  <div class="post_photos">
+    <% post.photos.each do |photo| %>
+      <%= image_tag photo.variable? ? photo.variant(:card) : photo, class: "post_photo", loading: "lazy",
+            alt: t("amber.feed.photo_alt") %>
+    <% end %>
+  </div>
+<% end if post.photos.attached? %>
+<% media = safe_join([ media, photos ].compact) if photos %>
 <% comment_count = post.comment_count.to_i %>
 <% post_actions = capture do %>
   <%= link_to post_path(post, anchor: "comments"), class: "feed_action",

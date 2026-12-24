@@ -7,7 +7,15 @@ class Post < ApplicationRecord
 
   belongs_to :user
   belongs_to :outfit, optional: true, touch: true
-  belongs_to :item, optional: true, touch: true
+belongs_to :item, optional: true, touch: true
+
+# Photos taken or chosen in the front-page composer. Same two sizes as an
+# item photo, so the feed card and the picker share one set of variants.
+PHOTO_VARIANTS = Item::PHOTO_VARIANTS
+has_many_attached :photos do |attachable|
+  PHOTO_VARIANTS.each { |name, transformations| attachable.variant(name, **transformations) }
+end
+scope :with_photos_for_display, -> { includes(photos_attachments: { blob: :variant_records }) }
 
   include Shared::RichTextLength
   include Shared::LinkEmbeddable

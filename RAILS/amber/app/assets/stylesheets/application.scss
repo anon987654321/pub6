@@ -1378,6 +1378,35 @@
     outline-offset: 2px;
   }
 
+/* In the front-page composer the camera and the picker share one row under
+   the text, so the camera drops its corner position. */
+.amber_compose_photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.amber_compose_photos .media_picker_camera {
+  position: static;
+}
+
+/* Photos on a post card: a row that wraps, each frame keeping its own shape. */
+.post_photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.post_photo {
+  max-inline-size: 100%;
+  block-size: auto;
+  max-block-size: 24rem;
+  border-radius: var(--radius-small);
+}
+
   /* The burst overlay: a live rear-camera preview and one shutter for the
      whole set. The dialog element supplies the backdrop, the focus trap and
      Escape, so this rule only shapes the box. */
