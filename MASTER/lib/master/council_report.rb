@@ -350,15 +350,9 @@ module Master
     end
 
     # Public: candidate admission decision for council admission checks.
+    # The rule itself lives once in Council, beside rejected_patch?.
     def candidate_admission(receipt, id, candidates)
-      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
-
-      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
-      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
-      keep_count = decisions.count("KEEP")
-      has_reject = decisions.include?("REJECT")
-      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
-      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
+      Council.candidate_admission(receipt, id, candidates)
     end
 
     # Public: true when every candidate on the latest reviewable receipt has

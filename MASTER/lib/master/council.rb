@@ -664,6 +664,19 @@ module Master
       false
     end
 
+    # The one candidate-level admission rule: two affirmative votes and no
+    # explicit veto; abstention is not consent.
+    def candidate_admission(receipt, id, candidates)
+      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
+
+      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
+      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
+      keep_count = decisions.count("KEEP")
+      has_reject = decisions.include?("REJECT")
+      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
+      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
+    end
+
     def current_patch(root, writes, paths: writes.map(&:target))
       writes.each do |write|
         path = File.expand_path(write.target, root)

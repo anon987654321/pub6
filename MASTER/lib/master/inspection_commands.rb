@@ -649,7 +649,7 @@ module Master
       return Result.new(status: "REFUSED", reason: "no candidates recorded on receipt #{args.first}", reply: "") if candidates.empty?
 
       requested = args[1..].empty? ? candidates.keys : args[1..]
-      admissions = requested.map { |id| candidate_admission(receipt, id, candidates) }
+      admissions = requested.map { |id| Council.candidate_admission(receipt, id, candidates) }
 
       admissions.each { |a| @io.puts("#{a[:id]}: #{a[:decision]} (#{a[:keep]}/#{a[:total]} keep#{a[:reject] ? '; veto present' : ''})") }
 
@@ -658,17 +658,6 @@ module Master
                  reason: "#{admissions.size} candidate(s) admitted; #{admissions.count { |a| a[:decision] != 'KEEP' }} not admitted")
     rescue JSON::ParserError, KeyError, TypeError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
-    end
-
-    def candidate_admission(receipt, id, candidates)
-      return { id: id, decision: "REFUSED", keep: 0, total: 0, reject: false } unless candidates.key?(id)
-
-      ballots = receipt.output.is_a?(String) ? JSON.parse(receipt.output).fetch("votes", {}) : {}
-      decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
-      keep_count = decisions.count("KEEP")
-      has_reject = decisions.include?("REJECT")
-      decision = keep_count >= 2 && !has_reject ? "KEEP" : "REJECT"
-      { id: id, decision: decision, keep: keep_count, total: decisions.size, reject: has_reject }
     end
 
     # master event-replay [RECEIPT_ID] — replay ledger events in canonical
