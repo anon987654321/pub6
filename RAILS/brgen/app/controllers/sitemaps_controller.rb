@@ -37,10 +37,23 @@ class SitemapsController < ApplicationController
 
   def sitemap_entries
     subapp = Brgen::DomainRegistry.resolve(request.host).subapp
-    root = Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0")
+    root = Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0",
+                                             alternates: root_alternates)
     urls = [ about_url ]
     urls << food_about_url if subapp == :marketplace
     [ root, *about_entries(*urls), *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
+  end
+
+  # The city feed exists in the domain language and in English (LocalizedRequest
+  # reads ?locale=). The sitemap names both, plus x-default at the plain root,
+  # matching the hreflang links the layout emits.
+  def root_alternates
+    base = root_url
+    [
+      { hreflang: "nb", href: "#{base}?locale=nb" },
+      { hreflang: "en", href: "#{base}?locale=en" },
+      { hreflang: "x-default", href: base },
+    ]
   end
 
   # in_current_city is the city scoping, and it lives on the models: CityScoped

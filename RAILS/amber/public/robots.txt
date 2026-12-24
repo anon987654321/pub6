@@ -1,3 +1,27 @@
+# Answer engines. OAI-SearchBot and ChatGPT-User may read public pages; GPTBot
+# and Google-Extended train models, so they may not. Private paths stay private
+# for every agent, the search bots included.
+User-agent: OAI-SearchBot
+Disallow: /items
+Disallow: /outfits
+Disallow: /planned_outfits
+Disallow: /wardrobe_items
+Disallow: /connections
+Disallow: /live_streams
+Disallow: /messages
+Disallow: /my_creator_profile
+Disallow: /declutter
+Disallow: /ai/
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
 User-agent: *
 # /users/ is crawlable: member profiles say noindex themselves, which a
 # Disallow would hide from the crawler.

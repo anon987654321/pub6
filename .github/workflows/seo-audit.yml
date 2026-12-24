@@ -1,0 +1,44 @@
+# Audits the crawl surface of one host: robots.txt, sitemap.xml, llms.txt and
+# the page head. It reports; it does not gate a push. A host that is down or
+# mid-deploy must not paint main red, so this runs on a schedule and on demand.
+#
+# Set the repository variable SEO_AUDIT_URL (for example https://bsdports.org)
+# to enable the weekly run. Nothing here needs a secret.
+#
+# For a deeper view (Search Console, AI Overviews, Core Web Vitals), run
+# crawlseo self-hosted against the same host. That is a separate service with
+# its own database, not a step in this workflow.
+name: seo-audit
+"on":
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Base URL to audit (overrides SEO_AUDIT_URL)
+        required: false
+        type: string
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    if: ${{ (github.event.inputs.url || vars.SEO_AUDIT_URL) != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Audit the crawl surface
+        shell: ruby {0}
+        env:
+          SEO_AUDIT_URL: ${{ github.event.inputs.url || vars.SEO_AUDIT_URL }}
+        run: |
+          require_relative "RAILS/__shared/lib/shared/seo_audit"
+          exit(Shared::SeoAudit.report(ENV.fetch("SEO_AUDIT_URL")))

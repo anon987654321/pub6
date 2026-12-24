@@ -1,3 +1,19 @@
+# Answer engines. OAI-SearchBot and ChatGPT-User may read public pages; GPTBot
+# and Google-Extended train models, so they may not. The same policy brgen
+# serves, written once here because bsdports is one host.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
 User-agent: *
 Disallow: /admin
 

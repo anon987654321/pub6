@@ -34,4 +34,36 @@ class AgentSurfaceTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "No ports in the indexed tree currently depend on git."
     assert_includes response.body, "No security advisories are currently recorded for git."
   end
+
+  test "the twin also answers at the .md suffix" do
+    get "/ports/#{@port.to_param}.md"
+
+    assert_response :success
+    assert_equal "text/markdown", response.media_type
+    assert_includes response.body, "# git — OpenBSD port"
+  end
+
+  test "the HTML page names its twin in a Link header" do
+    get port_path(@port)
+
+    assert_response :success
+    assert_equal "text/html", response.media_type
+    assert_includes response.headers["Link"], port_markdown_url(@port)
+    assert_includes response.headers["Link"], %(type="text/markdown)
+  end
+
+  test "an explicit markdown Accept gets the twin instead of the page" do
+    get port_path(@port), headers: { "Accept" => "text/markdown" }
+
+    assert_response :success
+    assert_equal "text/markdown", response.media_type
+    assert_includes response.body, "# git — OpenBSD port"
+  end
+
+  test "a browser Accept still gets the HTML page" do
+    get port_path(@port), headers: { "Accept" => "text/html,application/xhtml+xml" }
+
+    assert_response :success
+    assert_equal "text/html", response.media_type
+  end
 end

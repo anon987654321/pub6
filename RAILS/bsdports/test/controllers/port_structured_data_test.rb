@@ -14,7 +14,12 @@ class PortStructuredDataTest < ActionDispatch::IntegrationTest
   end
 
   def schema_of(type)
-    css_select("script[type='application/ld+json']").map { JSON.parse(_1.text) }.find { _1["@type"] == type }
+    css_select("script[type='application/ld+json']").map { JSON.parse(_1.text) }.each do |document|
+      items = document["@graph"] || [document]
+      found = items.find { _1["@type"] == type }
+      return found if found
+    end
+    nil
   end
 
   test "a port page describes the port as a SoftwareApplication" do
@@ -30,6 +35,17 @@ class PortStructuredDataTest < ActionDispatch::IntegrationTest
     @port.update!(homepage: nil)
     get port_path(@port)
     assert_equal port_url(@port), schema_of("SoftwareApplication")["url"]
+  end
+
+  test "a port page answers its two questions as an FAQPage" do
+    get port_path(@port)
+
+    faq = schema_of("FAQPage")
+    assert faq, "the port page carries an FAQPage in its @graph"
+    questions = faq["mainEntity"].map { _1["name"] }
+
+    assert_includes questions, "What depends on git?"
+    assert_includes questions, "Is there a security advisory for git?"
   end
 
   test "the index lead is one sentence for a visitor and the install note links the rest" do

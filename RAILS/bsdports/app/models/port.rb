@@ -145,6 +145,32 @@ class Port < ApplicationRecord
     find_by(pkgpath: param.to_s) || find(param)
   end
 
+  # The two questions a port page answers, as schema.org FAQPage. dependents and
+  # advisories are already-bounded names/identifiers the controller passes in, so
+  # this stays a pure shape with no query of its own.
+  def faq_schema(dependents: [], advisories: [])
+    answers = [
+      [ "What depends on #{name}?",
+        dependents.any? ? "Ports depending on #{name}: #{dependents.join(', ')}." :
+                          "No ports in the indexed tree currently depend on #{name}." ],
+      [ "Is there a security advisory for #{name}?",
+        advisories.any? ? "Security advisories for #{name}: #{advisories.join(', ')}." :
+                          "No security advisories are currently recorded for #{name}." ],
+    ]
+
+    {
+      "@context" => "https://schema.org",
+      "@type" => "FAQPage",
+      "mainEntity" => answers.map do |question, answer|
+        {
+          "@type" => "Question",
+          "name" => question,
+          "acceptedAnswer" => { "@type" => "Answer", "text" => answer },
+        }
+      end,
+    }
+  end
+
   # The port as schema.org SoftwareApplication. url is the project's homepage
   # when the port names one, else the port's own page.
   def software_application_schema(page_url:)
