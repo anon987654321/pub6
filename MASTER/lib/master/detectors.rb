@@ -60,10 +60,10 @@ module Master
       line = pos.first
 
       if kind == :on_ident && word == "eval"
-        # Method call form: eval( or eval <arg>. A method on a receiver
-        # (obj.eval, obj&.eval) and the symbol :eval are not Kernel#eval.
+        # Method call form: eval( or eval <arg>. Skip when it is a receiver
+        # field (obj.eval) — previous non-space token is ".".
         prev = i.pred.downto(0).find { |j| tokens[j][1] != :on_sp }
-        if prev.nil? || !(%i[on_period on_symbeg].include?(tokens[prev][1]) || tokens[prev][2] == "&.")
+        if prev.nil? || tokens[prev][1] != :on_period
           findings << [line, "eval or a shell command built from interpolated input"]
         end
       elsif kind == :on_ident && %w[system exec spawn].include?(word)
@@ -418,5 +418,153 @@ module Master
         [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
       end
     end
+  end
+
+  # Rails multi-tenant surfaces: prefer a named city scope (in_current_city) or
+  # an explicit city_id / Current.city constraint when enumerating records that
+  # look tenant-owned. acts_as_tenant default_scope is real but invisible at the
+  # call site — the same reason CityScoped exists in RAILS.
+  Law.define("rails_tenant_scoping", principle: "RAILS_QUERY_ECONOMY", files: ["*.rb"]) do |text, path|
+    next [] unless text.valid_encoding?
+    # Law fixtures live under test/fixtures/laws and must still fire.
+    # Skip ordinary app tests, specs, and schema history only.
+    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    next [] if rel.match?(%r{\A(test|spec)/}) && !rel.include?("fixtures/laws/")
+    next [] if rel.match?(%r{db/(migrate|schema)})
+    next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
+
+    # Explicit scoping tokens that satisfy the law for this line.
+    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
+
+    findings = []
+    text.each_line.with_index(1) do |line, n|
+      next if line.lstrip.start_with?("#")
+      next if scoped.match?(line)
+
+      # Constant.relation enumeration without a visible city constraint.
+      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.(all|find_each|find_in_batches|in_batches)\b/)
+        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+        next
+      end
+
+      # Model.where(...) that neither binds city_id nor chains a city scope.
+      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.where\s*\(/) && !line.match?(/city_id|city:\s/)
+        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+      end
+    end
+    findings
+  end
+
+  # Rails request boundary: GET-shaped actions must not mutate state.
+  # Conventionally GET methods are index/show/new/edit. Flag mutator calls
+  # inside those method bodies. Principle: RAILS_REQUEST_BOUNDARY.
+  Law.define("rails_get_mutation", principle: "RAILS_REQUEST_BOUNDARY", files: ["*.rb"]) do |text, path|
+    next [] unless text.valid_encoding?
+    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    fixture = rel.include?("fixtures/laws/")
+    next [] unless fixture || path.to_s.match?(/_controller\.rb\z/)
+    next [] if rel.match?(%r{\A(test|spec)/}) && !fixture
+
+    get_actions = %w[index show new edit]
+    mutators = /\.(save!?|update!?|destroy!?|delete|create!?|update_attribute|update_columns?|increment!?|decrement!?|touch|delete_all|update_all|insert_all|upsert)\b|\bupdate_attribute\b|\bupdate_columns?\b/
+
+    findings = []
+    lines = text.each_line.to_a
+    i = 0
+    while i < lines.size
+      line = lines[i]
+      # Match "def index" / "def show" etc. at method definition depth.
+      if (m = line.match(/\A(\s*)def\s+(#{Regexp.union(get_actions)})\b/))
+        indent = m[1]
+        action = m[2]
+        i += 1
+        while i < lines.size
+          body = lines[i]
+          # Method ends at next def/class/module at same or lower indent, or "end" at same indent.
+          break if body.match?(/\A#{Regexp.escape(indent)}(def|class|module|end)\b/)
+          if !body.lstrip.start_with?("#") && mutators.match?(body)
+            findings << [i + 1, "GET-shaped action ##{action} mutates state; use POST/PATCH/DELETE (RAILS_REQUEST_BOUNDARY)"]
+            # One finding per action is enough signal.
+            break
+          end
+          i += 1
+        end
+      else
+        i += 1
+      end
+    end
+    findings
+  end
+
+  # Rails persistence: external I/O belongs after_commit (or in a job enqueued
+  # from after_commit). Flag before/after_save/create/update/destroy callbacks
+  # whose body looks like mail, HTTP, or perform_later. Principle: RAILS_PERSISTENCE.
+  Law.define("rails_after_commit_io", principle: "RAILS_PERSISTENCE", files: ["*.rb"]) do |text, path|
+    next [] unless text.valid_encoding?
+    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    fixture = rel.include?("fixtures/laws/")
+    next [] if rel.match?(%r{\A(test|spec)/}) && !fixture
+    next [] if rel.match?(%r{db/(migrate|schema)})
+    next [] unless text.match?(/after_(?:save|create|update|destroy|commit)|before_(?:save|create|update|destroy)/)
+
+    # Callback macros that run inside the transaction (not after_commit).
+    unsafe_cb = /\A\s*(before_validation|after_validation|before_save|after_save|before_create|after_create|before_update|after_update|before_destroy|after_destroy)\b/
+    # after_commit is the safe home for side effects.
+    safe_cb = /\A\s*after_commit\b/
+    io_call = /\b(deliver(?:_now|_later)?|perform_later|perform_now|Net::HTTP|HTTParty|Faraday|RestClient|open_uri|URI\.open|HTTP\.(?:get|post|put|patch|delete)|request\(|Faraday\.|Excon\.|Typhoeus\.)\b|\.deliver\b/
+
+    findings = []
+    lines = text.each_line.to_a
+    i = 0
+    while i < lines.size
+      line = lines[i]
+      if safe_cb.match?(line)
+        # Skip the after_commit block entirely (brace/do...end rough scan).
+        i += 1
+        if line.include?(" do") || line.rstrip.end_with?(" do") || lines[i]&.match?(/\A\s*(do|{)/)
+          depth = 1
+          while i < lines.size && depth > 0
+            depth += lines[i].scan(/\bdo\b|\{/).size
+            depth -= lines[i].scan(/\bend\b|\}/).size
+            i += 1
+          end
+        end
+        next
+      end
+
+      if (m = unsafe_cb.match?(line)) && (line.include?(" do") || line.rstrip.end_with?(" do") || (i + 1 < lines.size && lines[i + 1].match?(/\A\s*(do|{)/)))
+        # Block form: scan body for I/O
+        cb_name = line[/\b(before_\w+|after_\w+)/, 1]
+        i += 1
+        depth = 1
+        while i < lines.size && depth > 0
+          body = lines[i]
+          if !body.lstrip.start_with?("#") && io_call.match?(body)
+            findings << [i + 1, "#{cb_name} performs external I/O inside the transaction; move to after_commit or a job (RAILS_PERSISTENCE)"]
+            # Continue scanning but only one finding per callback is enough
+            # Mark and drain the block
+            while i < lines.size && depth > 0
+              depth += lines[i].scan(/\bdo\b|\{/).size
+              depth -= lines[i].scan(/\bend\b|\}/).size
+              i += 1
+            end
+            break
+          end
+          depth += body.scan(/\bdo\b|\{/).size
+          depth -= body.scan(/\bend\b|\}/).size
+          i += 1
+        end
+        next
+      elsif unsafe_cb.match?(line) && line.include?(":")
+        # Symbol form: after_create :send_mail — flag the registration line when
+        # the method name looks like delivery/notification.
+        if line.match?(/:\s*(send_|deliver_|notify_|mail_|email_|push_|webhook_|http_|request_)/) ||
+           line.match?(/:\s*\w+(mail|email|notify|deliver|webhook)\w*/i)
+          findings << [i + 1, "callback registers a side-effect method during the transaction; prefer after_commit (RAILS_PERSISTENCE)"]
+        end
+      end
+      i += 1
+    end
+    findings.uniq
   end
 end
