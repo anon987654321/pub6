@@ -13,6 +13,18 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_applies_matches_the_basename_glob_or_a_declared_shebang
+    law = Master::Law.new("applies_probe", "UNSAFE_CALLS", ["*.rb"], nil, ->(_text) { [] })
+    assert law.applies?("deep/dir/note.rb", "x = 1\n"), "a basename glob ignores directories"
+    refute law.applies?("note.js", "x = 1\n"), "a foreign extension stays out of scope"
+    refute law.applies?("bin/run", "#!/usr/bin/env ruby\n"), "no declared shebang means no extensionless match"
+
+    scripted = Master::Law.new("shebang_probe", "UNSAFE_CALLS", [], /\A#!.*\bruby\b/, ->(_text) { [] })
+    assert scripted.applies?("bin/run", "#!/usr/bin/env ruby\nputs 1\n"), "a declared shebang admits the script"
+    refute scripted.applies?("bin/run", "#!/bin/sh\nputs 1\n"), "a foreign shebang stays out of scope"
+    refute scripted.applies?("bin/run", "puts 1\n"), "a file without a shebang stays out of scope"
+  end
+
   def test_every_detector_names_a_principle_the_constitution_owns
     names = Master::Constitution.load.principle_names
     Master::Law.all.each do |law|
