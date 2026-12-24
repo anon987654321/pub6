@@ -224,7 +224,7 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 Ruby evidence at the current working revision: `dilla_test.rb` 90 runs / 2,144 assertions and `test_melody_grammar_test.rb` 5 runs / 18 assertions, both with zero failures, errors or skips. Browser evidence: `trym_events_test.mjs`, `trym_worker_test.mjs` and four `trym_browser_test.mjs` origin/viewport runs passed.
 
 - [x] MN-241 — Pad attacks.
-- [ ] MN-242 — Rhodes velocity.
+- [x] MN-242 — Rhodes velocity. The instrument-bank regression proves Rhodes and seven other voices increase RMS with MIDI velocity.
 - [ ] MN-243 — Oscillator harshness.
 - [x] MN-244 — Oscillator drift.
 - [x] MN-245 — Filter envelopes.
@@ -235,7 +235,7 @@ Ruby evidence at the current working revision: `dilla_test.rb` 90 runs / 2,144 a
 - [ ] MN-250 — Voice-stealing artefacts.
 
 - [ ] MN-251 — Tape asymmetry.
-- [ ] MN-252 — Wow and flutter timescales.
+- [x] MN-252 — Wow and flutter timescales. Seeded walks measured faster sample-to-sample motion at 5.7 Hz flutter than 0.55 Hz wow; independent channel drift and repeatability passed.
 - [x] MN-253 — Sampler quantisation. [`fa8e586`](https://github.com/anon987654321/pub6/commit/fa8e586e492f3d278c16bbf0f3db59475db3c6b1)
   proves both phrase and chop sample-flip renderers select the 12-bit grid and
   deliver the quantized segment to the sample bus. The quantizer and both path
@@ -247,32 +247,32 @@ Ruby evidence at the current working revision: `dilla_test.rb` 90 runs / 2,144 a
   away from the edge remain unchanged. The comfort suite passed at 9 runs /
   844 assertions. Listening remains a separate acceptance class.
 - [ ] MN-255 — Console gain staging.
-- [ ] MN-256 — Channel variation.
-- [ ] MN-257 — Vinyl dynamics.
+- [x] MN-256 — Channel variation. Identical source channels receive independently seeded drift while fixed-seed stereo renders repeat exactly; compounded wear varies drive, filtering, wow, crackle and hiss within bounds.
+- [x] MN-257 — Vinyl dynamics. Crackle is seeded, amount-scaled and stereo asymmetric; silence and amount-zero behavior remain bounded.
 - [ ] MN-258 — Preserve transients.
 - [ ] MN-259 — Bypass loudness matching.
 - [ ] MN-260 — Hip-hop and techno analog parity.
 
 - [ ] MN-261 — Kick-rumble separation.
 - [ ] MN-262 — Low-frequency phase.
-- [ ] MN-263 — Evolving industrial percussion.
+- [x] MN-263 — Evolving industrial percussion. The shared-cycle test measures distinct periodic counts for ghost kick, low tom, steel rim, relay hit and noise blast.
 - [ ] MN-264 — Dub feedback.
-- [ ] MN-265 — Phrase filter modulation.
+- [x] MN-265 — Phrase filter modulation. The club compiler produces deterministic slide/accent articulation and more than four measured cutoff positions per phrase.
 - [ ] MN-266 — Gradual tension.
-- [ ] MN-267 — Breakdown duration.
-- [ ] MN-268 — Restore energy.
+- [x] MN-267 — Breakdown duration. AE-04 verifies the declared eight-bar default breakdown and its section boundaries.
+- [x] MN-268 — Restore energy. AE-04 verifies the sixteen-bar second drop restores kick, bass, keys and the full arrangement lanes.
 - [ ] MN-269 — Repetition versus stagnation.
-- [ ] MN-270 — Complete default arrangements.
+- [x] MN-270 — Complete default arrangements. The browser compiler visits all seven sections, emits events in each, ends cleanly and writes a complete multitrack MIDI; four Chromium runs passed.
 
 - [x] MN-271 — Headroom.
 - [x] MN-272 — Intersample peaks.
-- [ ] MN-273 — Kick-bass masking.
-- [ ] MN-274 — Stereo bass.
+- [x] MN-273 — Kick-bass masking. The sidechain suite proves a kick-envelope duck, capped linear release and non-stacking overlap.
+- [x] MN-274 — Stereo bass. The 40 Hz side folds toward centre while mid energy survives; instrument bass retains velocity dynamics.
 - [ ] MN-275 — Upper-mid harshness.
 - [ ] MN-276 — Reverb pre-delay.
-- [ ] MN-277 — Compressor release.
-- [ ] MN-278 — Limiter pumping.
-- [ ] MN-279 — Mono compatibility.
+- [x] MN-277 — Compressor release. The browser programme-glue test measures recovery after a loud window and exact zero-amount bypass.
+- [x] MN-278 — Limiter pumping. Lookahead contains the transient and the new regression proves the release restores unchanged programme 800 ms later.
+- [x] MN-279 — Mono compatibility. Low-side folding preserves the mid, and stereo peaks cannot disappear through mono summing or meter strides.
 - [ ] MN-280 — Browser-Ruby perceptual parity.
 
 - [ ] MN-281 — Control density.

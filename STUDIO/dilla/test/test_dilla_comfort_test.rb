@@ -58,6 +58,18 @@ class TestDillaComfort < Minitest::Test
                     "a lookahead brings the gain down before the spike arrives"
   end
 
+  def test_limiter_releases_a_transient_without_pumping_the_later_programme
+    samples = sine(220.0, 0.12, 1.0)
+    100.times { |offset| samples[4_410 + offset] = 1.6 }
+    mix = stereo(samples)
+    Dilla::Master.limit!(mix, ceiling: 0.9, release_ms: 120.0)
+
+    late = mix.l[(Dilla::SAMPLE_RATE * 0.8).to_i..]
+    original = samples[(Dilla::SAMPLE_RATE * 0.8).to_i..]
+    assert_in_delta original.map(&:abs).max, late.map(&:abs).max, 0.0001,
+                    "the release must restore the unchanged programme hundreds of milliseconds later"
+  end
+
   def test_dither_is_seeded_silence_stays_silent_and_error_stays_inside_one_lsb
     Dir.mktmpdir do |dir|
       mix = stereo(Array.new(200) { |i| i.even? ? 0.5 : -0.5 })

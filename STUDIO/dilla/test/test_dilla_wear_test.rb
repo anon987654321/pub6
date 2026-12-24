@@ -71,10 +71,26 @@ class TestDillaWear < Minitest::Test
 
     assert_equal first.l, repeat.l
     assert_equal first.r, repeat.r
+    refute_equal first.l, first.r, "shared source audio still gets independent channel drift"
     assert_in_delta source.first, first.l.first, 1e-12
     refute_equal source, first.l
     assert first.l.all?(&:finite?)
     assert first.r.all?(&:finite?)
+  end
+
+  def test_flutter_has_a_faster_timescale_than_wow
+    walk = lambda do |rate|
+      AnalogCore::StochasticWalk.new(
+        rate_hz: rate, depth: 1.0, rng: Random.new(31), sample_rate: 1_000
+      ).run(4_000)
+    end
+    mean_step = lambda do |values|
+      values.each_cons(2).sum { |a, b| (a - b).abs } / (values.length - 1)
+    end
+
+    wow = mean_step.call(walk.call(0.55))
+    flutter = mean_step.call(walk.call(5.7))
+    assert_operator flutter, :>, wow * 3.0, "5.7 Hz flutter must vary faster than 0.55 Hz wow"
   end
 
   def test_compounded_wear_variation_is_seeded_and_bounded
@@ -106,6 +122,9 @@ class TestDillaWear < Minitest::Test
     assert_operator loud.l.map(&:abs).max, :>, base.l.map(&:abs).max * 5,
                    "the denser rig's spikes must land harder than the quiet rig's"
     assert_operator loud.l.map(&:abs).max, :<=, 0.5, "spikes clamp to the codec range"
+    untouched = flat(32, 0.25)
+    Dilla::Sonitex.crackle!(untouched, 0.0, Random.new(7))
+    assert_equal Array.new(32, 0.25), untouched.l, "zero amount leaves the programme untouched"
   end
 
   # DILLA rig key tape_transient_softening: one_pass drives each sample
