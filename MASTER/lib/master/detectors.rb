@@ -452,7 +452,9 @@ module Master
     in_rails = !path.to_s[%r{(?:\A|/)RAILS/}].nil?
     next [] unless in_rails || path.to_s.include?("fixtures/laws/")
 
-    rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
+    # Scan paths arrive with or without a leading "./" and sometimes without
+    # the tree prefix, so strip the prefix in either position before the skip.
+    rel = path.to_s.sub(%r{\A\./}, "").sub(%r{\A(?:MASTER|RAILS)/}, "").sub(%r{\A.*?/(?:MASTER|RAILS)/}, "")
     next [] if rel.match?(%r{\A(test|spec)/}) && !rel.include?("fixtures/laws/")
     next [] if rel.match?(%r{db/(migrate|schema)})
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)

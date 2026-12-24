@@ -84,6 +84,23 @@ class TestLaws < Minitest::Test
     assert_empty law.check("a.rb", %(document&.eval("1 + 1")\n)), "a safe-navigation receiver method is not Kernel#eval"
   end
 
+  def test_tenant_scoping_governs_rails_code_and_leaves_master_tooling_alone
+    law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
+    query = "Leads.where(status: params[:status]).each { |lead| lead.touch }\n"
+    scoped_query = "Leads.where(city_id: params[:city_id]).each { |lead| lead.touch }\n"
+    enumeration = "Account.all.each { |account| account.refresh! }\n"
+    tooling = "accounts.all.each { |account| account.refresh! }\n"
+
+    assert_equal [1], law.check("RAILS/app/models/lead.rb", query).map(&:line)
+    assert_equal [1], law.check("RAILS/app/models/account.rb", enumeration).map(&:line)
+    assert_empty law.check("RAILS/app/models/account.rb", "Account.in_current_city.each { |a| a.refresh! }\n")
+    assert_empty law.check("RAILS/app/models/lead.rb", scoped_query), "a city constraint satisfies the law"
+    assert_empty law.check("MASTER/lib/master/cli.rb", enumeration), "MASTER tooling holds no ActiveRecord relation"
+    assert_empty law.check("MASTER/lib/master/home.rb", tooling)
+    assert_empty law.check("RAILS/test/models/account_test.rb", enumeration), "tests are out of scope"
+    assert_empty law.check("RAILS/db/schema.rb", enumeration), "schema history is out of scope"
+  end
+
   def test_html_structure_reads_markup_around_erb_tags
     alt = Master::Law::REGISTRY.fetch("html_img_alt")
     lang = Master::Law::REGISTRY.fetch("html_lang")
