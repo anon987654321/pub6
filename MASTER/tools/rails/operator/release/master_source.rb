@@ -17,6 +17,7 @@ module Deploy
       MASTER/data/structured_output.yml
       MASTER/data/council_personas.yml
       MASTER/data/council_default_personas.yml
+      MASTER/data/tokens.yml
       RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
       RAILS/master/Gemfile RAILS/master/Gemfile.lock RAILS/master/Rakefile RAILS/master/bin/rails
       RAILS/master/config/boot.rb RAILS/master/config/application.rb
