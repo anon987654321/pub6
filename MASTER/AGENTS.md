@@ -524,3 +524,23 @@ declared; a host below it reports `INCONCLUSIVE ... provision Ruby 3.4 (runner
 The Rails app suites are a separate matter. They need `simplecov` and a database, and this sandbox has neither, so no brgen, amber or bsdports view test runs here. Do not claim one; the failure reads as `cannot load such file -- simplecov`.
 
 The layout harness (`tools/rails/layout_harness.rb`) answers layout questions without either. It compiles one app's stylesheet with `sass-embedded` and measures column counts in headless Chromium, one profile per width. A probe whose count never changes is refused: a fixture missing its `display:grid` ancestor would otherwise confirm any conversion by standing still.
+
+## Writing a law: locals, statements, and mutation checks
+
+Three habits that cost real defects in December 2026.
+
+A `Law.define` block runs in the module's scope, so a name assigned inside one
+block assigns the module-level local. A tenant-law block that wrote
+`literal = literal_text_lines(text)` overwrote the ERB copy regexp the
+Norwegian copy law uses, and that law then raised `RegexpError` on the first
+template with `<% %>`. Give each block local a name no other block uses.
+
+A law that reads a line sees a query cut in half. `Item.where(x)` followed by
+`  .in_current_city` read as unscoped, and a JavaScript heredoc line read as
+Ruby. Read a statement (`Master.line_statements`) and skip lines whose Ripper
+tokens are all string text (`Master.literal_text_lines`).
+
+A new test proves nothing until it fails. Break the code it covers and watch
+the test fail: narrow the sink guard, return `nil` from
+`RepairJournal.unfinished`, drop the replay GET admission check. Record the
+run counts in the commit message.
