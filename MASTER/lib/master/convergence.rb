@@ -60,6 +60,9 @@ module Master
     end
 
     def severity(finding)
+      # Prefer the structured weight on Law::Finding when present.
+      return finding.severity if finding.respond_to?(:severity)
+
       text = finding.to_s
       return 3 if HIGH.any? { |principle| text.include?("(#{principle})") }
       return 3 if HIGH_LAW.match?(text)
