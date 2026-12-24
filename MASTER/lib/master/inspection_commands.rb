@@ -98,10 +98,18 @@ module Master
         @io.write(JSON.generate(schema: 1, candidates: candidates.map(&:to_h)))
         @io.write("\n")
       else
-        candidates.each do |lead|
+        # Leads that share one proposal, acceptance and evidence print that
+        # block once. Repeating identical text per path buries the paths, so the
+        # remaining locations follow on one line.
+        detail = ->(lead) { [lead.dimension, lead.kind, lead.confidence, lead.proposed, lead.acceptance, lead.evidence] }
+        candidates.chunk_while { |left, right| detail.call(left) == detail.call(right) }.each do |group|
+          lead = group.first
           Log.out("refinements", "#{Copyable.path(lead.path, line: lead.line)} #{lead.dimension} #{lead.kind} #{lead.confidence}: #{lead.proposed}", io: @io)
           Log.out("refinements", "  acceptance: #{lead.acceptance}", io: @io)
           Log.out("refinements", "  evidence: #{lead.evidence}", io: @io)
+          next if group.one?
+
+          Log.out("refinements", "  also: #{group.drop(1).map { |other| Copyable.path(other.path, line: other.line) }.join(', ')}", io: @io)
         end
       end
       Result.new(status: "PASS",
