@@ -26,6 +26,19 @@ class TestMelodyGrammar < Minitest::Test
     assert left.any? { |event| event[:meta][:answer] }
   end
 
+  def test_density_controls_cell_events_without_suppressing_the_answer
+    sparse = Dilla::Melody::Profile.new(**Dilla.melody_profile("dilla").to_h.merge(density: 0.0))
+    full = Dilla::Melody::Profile.new(**Dilla.melody_profile("dilla").to_h.merge(density: 1.0))
+    generate = lambda do |profile|
+      Dilla::Melody.generate(profile:, keys_midi: grid(16), cycles: 2, step_s: 0.125, rng: Random.new(7))
+    end
+
+    silent = generate.call(sparse)
+    assert_empty silent.reject { |event| event[:meta][:answer] }
+    assert silent.any? { |event| event[:meta][:answer] }
+    assert generate.call(full).any? { |event| !event[:meta][:answer] }
+  end
+
   def test_notes_fall_back_to_the_nearest_grid_slot
     profile = Dilla.melody_profile("dilla")
     keys = Array.new(16)

@@ -1451,6 +1451,7 @@ if(section.name==="Outro")lanes=local<4?["k","h","o","b","keys","p"]:local<8?["k
 }
 if(pat.d==="track:pressure-print"&&section.name==="Breakdown")lanes=local<4?["keys","p"]:["h","keys","p"];
 if(pat.k==="legacy:slum_village"&&section.name==="Second drop"&&local<2)lanes=lanes.filter(lane=>lane!=="o"&&lane!=="c");
+if(section.name==="Breakdown")lanes=lanes.filter(lane=>!DRUM_LANES.includes(lane)&&lane!=="b");
 return {...section,lanes,bar,local,fill,progress:(local+(tick%16)/16)/section.bars};
 }
 offset+=section.bars;
@@ -2400,7 +2401,7 @@ return FUGUE_CONTOUR.map((degree,index)=>{
 const base=ladder[Math.max(0,Math.min(ladder.length-1,degree))];
 const mirrored=invert?anchor-(base-anchor):base;
 const length=FUGUE_RHYTHM[index];
-const event={step,midi:snapToLadder(mirrored+shift,ladder),length};
+const event={step,midi:shift?mirrored+shift:snapToLadder(mirrored,ladder),length};
 step+=length;
 return event;
 });

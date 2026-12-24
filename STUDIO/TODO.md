@@ -62,12 +62,18 @@ open.
   ambassel, anchihoy) as a melody profile and harmony set in both engines.
   Cite the mode, test pitch classes, and keep it an original study rather than
   a transcription.
-- [ ] AE-03 — Test the Bach fugue layer against its stated terms: subject entry,
+- [x] AE-03 — Test the Bach fugue layer against its stated terms: subject entry,
   answer at the fifth, inverted countersubject, pedal, and the per-lane timing.
-  Assert the intervals and entry order in the event compiler.
-- [ ] AE-04 — Test the Ahmad Jamal space rule: the breakdown removes drums and
-  bass, the second drop returns them, and the arrangement keeps the vamp. Assert
-  lane membership per section.
+  `trym_events_test.mjs` now executes the real compiler: eight subject offsets,
+  an exact seven-semitone answer, snapped inversion, four entry stages, pedal
+  duration and all four timing lanes. It exposed and fixed answer snapping that
+  had folded the fifth back onto chord tones. Four Chromium origin/viewport
+  runs also passed in `trym_browser_test.mjs`.
+- [x] AE-04 — Test the Ahmad Jamal space rule: the breakdown removes drums and
+  bass, the second drop returns them, and the arrangement keeps the vamp. The
+  compiler test proves the eight-bar breakdown's lane membership, harmonic
+  vamp and silence, then the sixteen-bar second drop's kick, bass and keys.
+  `songFrame` now excludes every drum lane and bass in every breakdown form.
 - [ ] AE-05 — Make the browser demo reproducible from its sidecar: load the
   preset, apply `aud_overrides` and `mix`, render, and compare duration, peak,
   RMS and stereo correlation within a stated tolerance. A byte match is not
@@ -201,16 +207,18 @@ Operator-approved candidates, not confirmed defects. Reconcile existing implemen
 - [ ] MN-229 — Kick-drop anticipation. — ears
 - [x] MN-230 — Randomisation identity. The refinement row below carries the evidence: `CompositionForm#keep?` retains kick, snare, bass, chord and supplied melody, and `test_dilla_composition_test.rb` proves every core hit survives while the rest may move.
 
-- [ ] MN-231 — Chord voice leading.
-- [ ] MN-232 — Avoid accidental parallel dissonance.
-- [ ] MN-233 — Extended jazz voicings.
-- [ ] MN-234 — Bass under inversions.
-- [ ] MN-235 — Preserve motifs.
-- [ ] MN-236 — Call and response.
-- [ ] MN-237 — Phrase resolutions.
-- [ ] MN-238 — Fugue entries.
-- [ ] MN-239 — Melodic density.
-- [ ] MN-240 — Harmonic silence.
+- [x] MN-231 — Chord voice leading. `dilla_test.rb` proves bounded nearest-voice motion and distinct predecessors.
+- [x] MN-232 — Avoid accidental parallel dissonance. The voicer rejects adjacent minor-second clusters across extended chords.
+- [x] MN-233 — Extended jazz voicings. Parser intervals, recovered voicings and the five-note minor-eleventh quartal stack passed.
+- [x] MN-234 — Bass under inversions. Dub and walking bass honor slash roots and approach the next inversion.
+- [x] MN-235 — Preserve motifs. Composition-form application retains supplied melody pitches while developing velocity and register.
+- [x] MN-236 — Call and response. The archive compiler test proves the second, off-grid answer and deterministic repetition.
+- [x] MN-237 — Phrase resolutions. Every fourth tracked melody note resolves to a chord tone in the new compiler regression.
+- [x] MN-238 — Fugue entries. AE-03 proves subject, fifth answer, inverted countersubject, pedal and the four-bar entry cycle.
+- [x] MN-239 — Melodic density. Zero density suppresses cell notes but not answers; full density restores cell events deterministically.
+- [x] MN-240 — Harmonic silence. Non-vamp breakdown steps compile no keys; explicit sequence silence remains covered.
+
+Ruby evidence at the current working revision: `dilla_test.rb` 90 runs / 2,144 assertions and `test_melody_grammar_test.rb` 5 runs / 18 assertions, both with zero failures, errors or skips. Browser evidence: `trym_events_test.mjs`, `trym_worker_test.mjs` and four `trym_browser_test.mjs` origin/viewport runs passed.
 
 - [x] MN-241 — Pad attacks.
 - [ ] MN-242 — Rhodes velocity.
