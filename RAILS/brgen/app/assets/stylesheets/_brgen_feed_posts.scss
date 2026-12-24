@@ -713,3 +713,41 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
    Avoids duplicating shared x- primitives.
 */
 // /module: brgen_feed_posts
+
+/* Search results: rows a reader can scan and a thumb can hit, each heading
+   closer to its own list than to the one above. */
+#live_search_results > section {
+  margin-block-start: var(--space-8);
+}
+
+#live_search_results > section > ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#live_search_results > section li {
+  padding-block: var(--space-2);
+  line-height: var(--leading-normal);
+}
+
+#live_search_results > section li > a {
+  display: block;
+  min-height: 1.5rem;
+}
+
+.search_result_snippet {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+}
+
+.local_activity_item > a {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+}
+
+/* Colour alone does not tell a link from its sentence. */
+.msg_reply_context a {
+  text-decoration: underline;
+}

@@ -2193,7 +2193,7 @@ width: 100dvw;
   border-radius: var(--radius-extra-small);
 }
 .tv_card_meta { padding-block-start: 8px; }
-.tv_card_title { display: block; font-weight: var(--weight-bold); color: var(--text); line-height: var(--leading-tight); text-decoration: none; }
+.tv_card_title { display: block; min-height: 1.5rem; font-weight: var(--weight-bold); color: var(--text); line-height: var(--leading-tight); text-decoration: none; }
 .tv_card_title:hover { color: var(--accent); }
 .tv_card_sub { color: var(--text-secondary); font-size: var(--text-small); margin-block-start: 4px; }
 .tv_views { font-variant-numeric: tabular-nums; }

@@ -62,11 +62,6 @@
         <%= render "shared/link_embed", embed: embed %>
       <% end %>
 
-      <%= render "posts/crosspost", post: @post, source: @crosspost_source, targets: @crosspost_targets,
-                                            crossposts: @crossposts %>
-
-      <%= render "posts/quotes", post: @post, quote_comment: @quote_comment, quotes: @quotes %>
-
       <div class="feed_post_actions">
         <%= turbo_frame_tag "post-vote-#{@post.id}", class: "post_vote_frame", "aria-live": "polite" do %>
           <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post) %>
@@ -101,6 +96,12 @@
           <% end %>
         <% end %>
       </div>
+
+      <%# Sending it on comes after answering it: votes, comments and share above. %>
+      <%= render "posts/crosspost", post: @post, source: @crosspost_source, targets: @crosspost_targets,
+                                            crossposts: @crossposts %>
+
+      <%= render "posts/quotes", post: @post, quote_comment: @quote_comment, quotes: @quotes %>
     </div>
   </div>
 </article>

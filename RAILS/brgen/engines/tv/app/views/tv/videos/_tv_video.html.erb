@@ -1,5 +1,6 @@
 <article class="tv_card">
-  <%= link_to video_path(tv_video), class: "tv_poster_link", aria: { label: tv_video.title } do %>
+  <%= link_to video_path(tv_video), class: "tv_poster_link",
+              aria: { label: [ tv_video.title, tv_video.duration_formatted.presence ].compact.join(", ") } do %>
     <div class="tv_poster<%= " tv_poster__empty" unless tv_video.thumbnail.attached? %>">
       <% if tv_video.thumbnail.attached? %>
         <%= responsive_image_tag(tv_video.thumbnail, alt: tv_video.title, loading: "lazy", class: "tv_poster_img") %>

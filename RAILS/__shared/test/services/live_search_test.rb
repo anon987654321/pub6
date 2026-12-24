@@ -115,7 +115,8 @@ class SharedLiveSearchTest < Minitest::Test
 
     result = Shared::LiveSearch.search(scope, query: "bicycles", columns: %w[title], vertical: "test", app: "test")
     assert_equal 0, result.result_count
-    assert_includes result.suggestions, "bicycles"
+    assert_includes result.suggestions, "bicycle"
+    refute_includes result.suggestions, "bicycles", "the reader just tried that word"
   end
 
   def test_a_listed_fts_virtual_table_uses_the_model_search_scope

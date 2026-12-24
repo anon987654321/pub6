@@ -52,7 +52,7 @@
         <% end %>
         <% if cart %>
           <%= link_to cart[:path], id: "cartLink",
-                      aria: { label: t("storefront.cart") },
+                      aria: { label: "#{t("storefront.cart")} #{cart[:count].to_i}" },
                       class: "nav_block nav_cart nav_hover#{ " nav_cart__active" if cart[:active] }" do %>
             <%= icon :cart, size: 22 %>
             <span class="nav_block_label"><%= t("storefront.cart") %></span>
@@ -93,7 +93,7 @@
           <%= tag.span account_label, class: "nav_block_label" %>
         <% end %>
         <% if cart %>
-          <%= link_to cart[:path], id: "cartLink", aria: { label: t("storefront.cart") },
+          <%= link_to cart[:path], id: "cartLink", aria: { label: "#{t("storefront.cart")} #{cart[:count].to_i}" },
                       class: "nav_block nav_cart nav_hover#{ " nav_cart__active" if cart[:active] }" do %>
             <%= icon :cart, size: 22 %>
             <span class="nav_block_label"><%= t("storefront.cart") %></span>

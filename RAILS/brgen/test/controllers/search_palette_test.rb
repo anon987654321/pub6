@@ -18,6 +18,19 @@ class SearchPaletteTest < ActionDispatch::IntegrationTest
 
   teardown { ActsAsTenant.current_tenant = nil }
 
+  # Ten searches run on this page; one finding nothing says nothing of the rest.
+  test "a page with results does not claim there are none" do
+    word = "fjordfunn#{SecureRandom.hex(3)}"
+    post = Post.create!(user: User.create!(email_address: "#{word}@example.com", password: "password123", city: City.find_by!(domain: "brgen.no")),
+                        city: City.find_by!(domain: "brgen.no"), title: "Et #{word} her", content: "Tekst")
+    get global_search_path(q: word)
+    assert_select "a[href=?]", post_path(post)
+    assert_select "#search_suggestions p", 0
+
+    get global_search_path(q: "ingenting#{SecureRandom.hex(4)}")
+    assert_select "#search_suggestions p", 1
+  end
+
   test "an index page owns the only results and suggestions slots its stream targets" do
     get communities_path
     assert_response :success

@@ -25,7 +25,7 @@
               live_search_target: "input",
               action: "input->live-search#input compositionend->live-search#input focus->search-focus#focus blur->search-focus#blur"
             },
-            aria: { label: t("search.query"), controls: local_assigns.fetch(:results_id, "live_search_results"), expanded: query.to_s.strip.present? } %>
+            aria: { label: t("search.query"), controls: local_assigns.fetch(:results_id, "live_search_results") } %>
       <%# capture, not call. The block was written in the calling view, so it
           owns that view's output buffer: .call appends its markup there and
           returns the last expression as a plain String, which <%= then escapes.

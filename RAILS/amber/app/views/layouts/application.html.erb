@@ -81,7 +81,8 @@
   <% end %>
 </div>
 
-<header class="amber_masthead<%= " amber_masthead__home" if home %>">
+<header>
+<div class="amber_masthead<%= " amber_masthead__home" if home %>">
   <% if home %>
     <%# Decorative 8-bit sparkles; the layer is a sibling of the canonical logo link.
         It cannot mask, filter, transform or otherwise touch the SVG. %>
@@ -100,10 +101,11 @@
       <%= render "shared/logo", id_prefix: "amber-nav", view_box: "60 104 410 115" %>
     <% end %>
   <% end %>
+</div>
+<%= tag.p t("home.purpose"), class: "amber_purpose" if home && !authenticated? %>
 </header>
 
 <% if home %>
-  <%= tag.p t("home.purpose"), class: "amber_purpose" unless authenticated? %>
   <nav class="amber_editorial_nav" aria-label="<%= t("nav.primary_nav") %>">
     <% if authenticated? %>
       <%= link_to t("home.new_in"), items_path %>

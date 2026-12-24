@@ -36,8 +36,15 @@ module Shared
         app: live_search_app_name,
       )
 
-      @search_suggestions = @live_search_result.suggestions
+      note_search_outcome(@live_search_result)
       @live_search_result.scope
+    end
+
+    # A page may run several searches at once. It offers other words only when
+    # none of them found anything, or it would deny the results it is showing.
+    def note_search_outcome(result)
+      @live_search_found ||= result.result_count.positive?
+      @search_suggestions = @live_search_found ? [] : result.suggestions
     end
 
     def live_search_app_name

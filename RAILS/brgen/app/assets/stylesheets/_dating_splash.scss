@@ -52,6 +52,9 @@ body.vertical_dating {
 }
 
 .dating_splash_start {
+  display: inline-grid;
+  min-height: var(--tap-min);
+  place-items: center;
   color: inherit;
   font-size: clamp(1.125rem, min(5.75cqi, 3.2svh), 3.25rem);
   font-weight: var(--weight-normal);

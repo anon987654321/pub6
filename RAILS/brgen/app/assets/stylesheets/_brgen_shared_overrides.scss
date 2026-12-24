@@ -717,7 +717,7 @@ body.vertical_marketplace .listing_filter_controls input {
   min-height: var(--tap-min);
   border: 1px solid var(--bol-rule);
   border-radius: var(--radius-medium);
-  background: var(--bol-white);
+  background: var(--store-page);
   padding: 0 12px;
   color: var(--bol-ink);
   /* 16px: below it iOS Safari zooms the page on focus. */
@@ -882,7 +882,7 @@ body.vertical_marketplace .store_pdp_info h1 {
 body.vertical_marketplace .store_buybox {
 
   border: 0;
-  background: var(--bol-white);
+  background: var(--store-page);
   padding: 24px;
 }
 
@@ -1381,7 +1381,7 @@ body.vertical_marketplace .storefront_bol_mega {
   overflow: auto;
   padding: 24px;
   border: 1px solid var(--bol-rule);
-  background: #fff;
+  background: var(--store-page);
 }
 
 body.vertical_marketplace .storefront_bol_categories[open] .storefront_bol_mega {
@@ -1563,7 +1563,7 @@ body.vertical_marketplace .listing_steps {
 body.vertical_marketplace .listing_step_link {
   min-height: var(--tap-min);
   border: 0;
-  background: #fff;
+  background: var(--store-page);
   color: var(--bol-muted);
   padding: 8px 8px;
   font: inherit;
@@ -1635,7 +1635,7 @@ body.vertical_marketplace .listing_photo_gallery {
   margin-top: 8px;
   padding: 0 12px;
   border: 0;
-  background: #fff;
+  background: var(--store-page);
   color: var(--bol-blue-text);
   font: inherit;
   cursor: pointer;
@@ -1680,7 +1680,7 @@ body.vertical_marketplace .media_thumb {
   position: relative;
   min-width: 0;
   border: 0;
-  background: #fff;
+  background: var(--store-page);
   cursor: grab;
 }
 
@@ -1717,7 +1717,7 @@ body.vertical_marketplace .media_thumb_rm {
   min-width: 32px;
   min-height: 32px;
   border: 0;
-  background: #fff;
+  background: var(--store-page);
   color: var(--bol-ink);
   cursor: pointer;
 }
@@ -1770,7 +1770,7 @@ body.vertical_marketplace .listing_review_card {
   align-items: center;
   padding: 16px;
   border: 0;
-  background: #fff;
+  background: var(--store-page);
 }
 
 body.vertical_marketplace .listing_review_cover {
@@ -1806,7 +1806,7 @@ body.vertical_marketplace .listing_published_notice {
   margin: 16px auto;
   padding: 12px 16px;
   border: 0;
-  background: #fff;
+  background: var(--store-page);
   color: var(--bol-ink);
 }
 

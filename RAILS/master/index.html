@@ -105,7 +105,7 @@
       <button id="info" type="button" aria-expanded="false" aria-controls="info-panel">About</button>
     </div>
   </nav>
-  <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. Intelligence with discipline. Type a question or /help. The public face is read-only; repairs run in the native terminal. Microphone, camera and speech are optional and local.</p><p><a href="/about">About MASTER</a></p></section>
+  <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. Intelligence with discipline. Type a question or /help. The public face is read-only; repairs run in the native terminal. Microphone, camera and speech are optional and local.</p><p><a id="about-link" href="/about">About MASTER</a></p></section>
   <section class="panel" id="settings-panel" aria-label="Settings" hidden>
     <details id="boot-details" hidden><summary>Boot log</summary><pre></pre></details>
     <button id="motion" type="button" aria-label="Pause motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Move</span></button>
@@ -141,6 +141,7 @@ const embedded = runtime === "embedded" || offline;
 // permissions.
 const preferenceKey = "master.presentation.v1";
 const spokenHere = /^(nb|nn|no)\b/i.test(navigator.language) ? "nb-NO" : "en-US";
+if (spokenHere === "nb-NO") document.getElementById("about-link").href = "/about/nb";
 function readPreferences() {
   try {
     const value = JSON.parse(window.localStorage.getItem(preferenceKey) || "{}");

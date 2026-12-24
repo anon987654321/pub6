@@ -109,7 +109,8 @@ module Shared
 
     def related_terms
       tokens = query.downcase.split(/[^[:alnum:]]+/).reject { |token| token.length < 3 }
-      tokens.flat_map { |token| [ token, token.chop, "#{token}s" ] }.uniq.first(5)
+      # Never the reader's own words: they were just tried.
+      (tokens.flat_map { |token| [ token, token.chop, "#{token}s" ] }.uniq - [ query.downcase ]).first(5)
     end
 
     def app_name

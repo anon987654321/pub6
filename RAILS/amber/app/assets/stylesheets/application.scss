@@ -516,6 +516,7 @@
   .amber_footer_col :is(a, button) {
     display: inline-flex;
     align-items: center;
+    min-width: 1.5rem;
     min-height: var(--tap-min, 44px);
     font-size: var(--luxury-font-meta);
     color: var(--luxury-muted);
@@ -2060,6 +2061,13 @@
      keeps the theme ink. */
   .amber_mannequin .amber_generated_note {
     color: var(--on-media-muted);
+  }
+
+  // The smallest words on the page are links too, and a thumb has to hit them.
+  .feed_card_byline > a:has(> .feed_card_time) {
+    display: inline-flex;
+    min-block-size: 1.5rem;
+    align-items: center;
   }
 
   .amber_purpose {
