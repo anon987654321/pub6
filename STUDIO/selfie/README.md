@@ -450,8 +450,9 @@ The local `series_plan` action returns up to 24 proposed sittings before any pai
 subject's pinned, reviewed LoRA by default. When the subject has no reviewed
 LoRA it falls back to the `references/` photographs, then to the published
 `sources/`: up to four recent `sources/additional/` photographs and four archive
-`sources/` photographs, sent to the catalogue's default reference engine,
-`google/nano-banana-2.1`. The ledger records `engine` and
+`sources/` photographs, sent to the series' likeness engine,
+`black-forest-labs/flux-3.1-image`. Each sitting carries the subject's own skin
+clause (`Craft.skin_for`), so a per-subject look reaches every prompt. The ledger records `engine` and
 `reference_photographs`. `--engine` and `--inference-profile` remain explicit
 overrides; no new flag is required for the default.
 

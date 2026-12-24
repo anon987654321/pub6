@@ -28,6 +28,9 @@ module Studio
       # Subject-specific sittings live in selfie/lora.rb with the rest of the craft.
       # Each prompt carries its own environment, moment, lens and light.
       SCENES = Studio::Lora::Selfie::SCENES
+      # Operator-accepted 2026-12-24: five clean frontal references on this engine
+      # read most like the subject. It replaces the catalogue default for series.
+      LIKENESS_ENGINE = "black-forest-labs/flux-3.1-image"
 
       def initialize(subject:, client: nil, directory: nil, scenes: nil, ledger_path: nil, engine: nil,
                      inference_profile: nil, subjects_root: nil, direction: "varied",
@@ -50,7 +53,7 @@ module Studio
         @reference_files = IdeaPicture.reference_files(File.join(@subjects_root, @subject))
         selected_engine = engine
         if selected_engine.nil? && inference_profile.nil? && @reference_files.any?
-          selected_engine = Studio::ReplicateClient::Models.default_engine
+          selected_engine = LIKENESS_ENGINE
         end
         @series = IdeaPicture.new(
           subject: @subject, directory: @directory, subjects_root: @subjects_root, client:,

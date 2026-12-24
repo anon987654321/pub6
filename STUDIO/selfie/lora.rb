@@ -410,8 +410,8 @@ module Studio
              "nostrils, natural asymmetry"
       # For a subject whose likeness should stay soft, the texture clause is the
       # difference between honest skin and a face aged by the prompt.
-      SKIN_SOFT = "smooth, even skin with natural warmth, soft light across the " \
-                  "face, subtle texture only where the light catches it, natural asymmetry"
+      SKIN_SOFT = "clear, even, rested skin with only faint fine lines, light natural " \
+                  "makeup, bright clean eyes, soft light across the face, natural asymmetry"
       LIGHT = "one clear light direction with a real shadow side, catchlights in " \
               "both eyes shaped by the source, highlights rolling off with retained texture"
       FOCUS = "sharp focus on the nearest eye"
@@ -1103,7 +1103,14 @@ module Studio
           "motion" => beat.fetch("motion"), "historical_source" => beat }
       end
 
+      # The sitting is compiled once; the subject's own skin clause then replaces
+      # the house texture clause, so a per-subject look reaches every prompt.
       def self.recipe(number, subject: nil, direction: "varied")
+        plan = compiled_recipe(number, subject:, direction:)
+        plan.merge("scene" => plan.fetch("scene").sub(Craft::SKIN) { Craft.skin_for(subject) })
+      end
+
+      def self.compiled_recipe(number, subject: nil, direction: "varied")
         return film_still_recipe(number) if direction == "film_still"
         return selfie_recipe(number) if direction == "selfies"
         return scenario_recipe(number) if direction == "scenarios"

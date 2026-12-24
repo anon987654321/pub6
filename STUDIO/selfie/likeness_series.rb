@@ -28,8 +28,6 @@ module Studio
       WAVE = 6
       DIRECTIONS = %w[presence gesture counterpoint editorial natural cinematic snapshot varied].freeze
       REFERENCES = %w[01 15 02 33 14].freeze
-      SKIN_CLAUSE = /, visible pores and fine vellus hair.*?(?=, sharp focus)/m
-      CLEAR_SKIN = ", clear even natural skin with only faint fine lines"
       LEAD = "Photograph of the woman in the reference photographs: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Slender build, natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
@@ -39,15 +37,15 @@ module Studio
       module_function
 
       # One craft-engine sitting becomes one prompt: the identity lead, then the
-      # sitting with its pore-and-asperity clause replaced by clear skin.
+      # sitting, which already carries the subject's own skin clause.
       def prompt(sitting_scene, lead: LEAD)
-        lead + sitting_scene.to_s.sub(SKIN_CLAUSE, CLEAR_SKIN)
+        lead + sitting_scene.to_s
       end
 
-      def sittings(range)
+      def sittings(range, subject:)
         range.map do |number|
           direction = DIRECTIONS[(number - 1) % DIRECTIONS.size]
-          recipe = Selfie.recipe(number, subject: nil, direction: direction)
+          recipe = Selfie.recipe(number, subject: subject, direction: direction)
           { "number" => number, "direction" => direction, "prompt" => prompt(recipe.fetch("scene")) }
         end
       end
@@ -101,7 +99,7 @@ if $PROGRAM_NAME == __FILE__
   case verb
   when "stills"
     first, last = (rest.first || "1..16").split("..").map(&:to_i)
-    Studio::Lora::LikenessSeries.sittings(first..last).each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
+    Studio::Lora::LikenessSeries.sittings(first..last, subject: name).each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
       wave.map do |sitting|
         Thread.new do
           bytes = call.call(Studio::Lora::LikenessSeries::STILL_MODEL,

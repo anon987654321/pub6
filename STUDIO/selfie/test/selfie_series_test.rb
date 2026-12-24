@@ -79,7 +79,7 @@ class TestSelfieSeries < Minitest::Test
     end
 
     def input_names(_model_id)
-      %w[prompt image_input aspect_ratio resolution output_format]
+      %w[prompt image_input images aspect_ratio resolution output_format]
     end
 
     def upload_file(path, subject:)
@@ -176,6 +176,26 @@ class TestSelfieSeries < Minitest::Test
     )
   end
 
+  def test_a_subjects_own_skin_clause_reaches_the_compiled_sitting
+    soft = Studio::Lora::Selfie.recipe(1, subject: "ragnhild", direction: "presence").fetch("scene")
+    house = Studio::Lora::Selfie.recipe(1, subject: "johann", direction: "presence").fetch("scene")
+
+    assert_includes soft, Studio::Lora::Craft::SKIN_SOFT
+    refute_includes soft, Studio::Lora::Craft::SKIN
+    assert_includes house, Studio::Lora::Craft::SKIN
+    refute_includes house, Studio::Lora::Craft::SKIN_SOFT
+  end
+
+  def test_series_with_references_defaults_to_the_likeness_engine
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "someone", "references"))
+      File.write(File.join(root, "someone", "references", "a.jpg"), "x")
+      series = Studio::Visual::SelfieSeries.new(subject: "someone", subjects_root: root, directory: root, client: FakeClient.new)
+
+      assert_equal Studio::Visual::SelfieSeries::LIKENESS_ENGINE, series.instance_variable_get(:@series).engine
+    end
+  end
+
   def test_series_defaults_to_native_development_and_retains_the_original
     box, recorder = recording_series
     box.run(count: 1)
@@ -261,9 +281,9 @@ class TestSelfieSeries < Minitest::Test
     rendered = run_series(series(client:, subjects_root: subject_root), count: 1)
 
     assert_equal 1, rendered.length
-    assert_equal "google/nano-banana-2.1", client.predictions.fetch(0).fetch(0)
+    assert_equal Studio::Visual::SelfieSeries::LIKENESS_ENGINE, client.predictions.fetch(0).fetch(0)
     assert_equal "https://files.replicate.delivery/01.jpg",
-                 client.predictions.fetch(0).fetch(1).fetch("image_input").first
+                 client.predictions.fetch(0).fetch(1).fetch("images").first
     assert_equal 1, client.uploads.length
   end
 
