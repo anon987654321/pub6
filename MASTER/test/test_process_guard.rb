@@ -123,6 +123,20 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
+  def test_cancellation_returns_within_the_deadline_and_a_small_grace
+    with_lease do |dir, lease|
+      started = Master::ProcessRunner.clock
+      _output, status = Master::ProcessRunner.guarded_capture(
+        [RbConfig.ruby, "-e", "STDOUT.sync = true; puts 'working'; sleep 30"], cwd: dir, timeout: 1, lease: lease
+      )
+      elapsed = Master::ProcessRunner.clock - started
+
+      assert_equal 124, status
+      assert_operator elapsed, :>=, 1, "cancellation waits for the deadline"
+      assert_operator elapsed, :<, 5, "cancellation returns within the deadline and a small grace"
+    end
+  end
+
   def test_deadline_reaps_direct_child
     with_lease do |dir, lease|
       pid = nil
