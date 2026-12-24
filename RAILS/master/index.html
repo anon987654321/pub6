@@ -14,7 +14,7 @@
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
   :root { color-scheme: light; --radius: 0; font: 14px/1.5 var(--font); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: var(--bg); color: var(--text); }
   body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
-  header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  header { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 400 clamp(.9375rem, 2.8vw, 1.125rem)/1 var(--font); letter-spacing: 0; color: var(--text); text-rendering: optimizeLegibility; }
   nav { display: flex; align-items: center; gap: 12px; }
   #mic { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 0; color: var(--text-secondary); }
@@ -27,7 +27,7 @@
   canvas { width: min(100%, 960px); height: 100%; max-height: 860px; min-height: 0; display: block; }
   footer { position: relative; justify-self: center; display: grid; gap: 4px; width: min(100%, 72ch); font-size: clamp(14px, 1.25vw, 19px); }
   #terminal { display: grid; gap: 4px; min-width: 0; }
-  .prompt { display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; }
+  .prompt { display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; font-size: max(1em, 16px); }
   input, textarea { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
   textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 12px 0; overflow-y: auto; }
   .prompt { align-items: end; }

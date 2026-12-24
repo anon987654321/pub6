@@ -354,6 +354,9 @@ async function checkVoiceIndicator(page) {
   const mic = page.locator("#mic");
   const delivered = page.locator("#mic[data-delivered]");
   assert.equal(await page.getByRole("button", { name: "Voice", exact: true }).isVisible(), true);
+  // Dictation appends to the draft, and the stop check keeps its cancelled
+  // draft; start empty so each utterance is the fixture text alone.
+  await page.locator("#command").fill("");
   await mic.click();
   await page.waitForFunction(() => !!window.testRecognition);
   assert.equal(await mic.getAttribute("aria-pressed"), "true");
@@ -1554,6 +1557,83 @@ async function checkFrameSequence(browser) {
   }
 }
 
+// Text scale and prompt alignment: the sigil and the typed text share one
+// baseline at every width, and the face survives 200% text without sideways
+// scroll, a clipped wordmark or a control under the 44px floor.
+async function checkTextScale(browser) {
+  const metrics = () => {
+    const read = el => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const context = document.createElement("canvas").getContext("2d");
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const measure = context.measureText("Hxg");
+      const lineHeight = parseFloat(style.lineHeight);
+      const top = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+      return top + (lineHeight - measure.fontBoundingBoxAscent - measure.fontBoundingBoxDescent) / 2 +
+        measure.fontBoundingBoxAscent;
+    };
+    return Math.abs(read(document.querySelector('label[for="command"]')) - read(document.getElementById("command")));
+  };
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    const page = await pageFor(browser, { width, height });
+    try {
+      await connect(page);
+      const delta = await page.evaluate(metrics);
+      assert.ok(delta <= 1, `prompt baseline at ${width} is ${delta.toFixed(2)}px off the typed text`);
+      const heading = await page.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        const range = document.createRange();
+        range.selectNodeContents(h1);
+        const box = h1.getBoundingClientRect();
+        return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size,
+          clipped: h1.scrollWidth > h1.clientWidth + 1, right: box.right,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      assert.equal(heading.lines, 1, `the wordmark wraps at ${width}px`);
+      assert.equal(heading.clipped, false, `the wordmark clips at ${width}px`);
+      assert.equal(heading.overflow, 0, `the face scrolls sideways at ${width}px`);
+      assert.ok(heading.right <= width, `wordmark runs past the ${width}px viewport`);
+      console.log(`face0: prompt baseline ${delta.toFixed(2)}px and one-line wordmark at ${width}x${height} PASS`);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const width of [320, 390]) {
+    const page = await pageFor(browser, { width, height: 844 });
+    try {
+      await connect(page);
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      await page.waitForTimeout(300);
+      const zoom = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const canvas = document.querySelector("canvas").getBoundingClientRect();
+        const footer = document.querySelector("footer").getBoundingClientRect();
+        const h1 = document.querySelector("h1");
+        const range = document.createRange();
+        range.selectNodeContents(h1);
+        const controls = [...document.querySelectorAll("button, input, textarea, select")]
+          .filter(el => el.offsetParent).map(el => el.getBoundingClientRect().height);
+        return { overflowX: doc.scrollWidth - doc.clientWidth, overflowY: doc.scrollHeight - doc.clientHeight,
+          canvasBottom: Math.round(canvas.bottom), footerTop: Math.round(footer.top),
+          lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size,
+          headingRight: h1.getBoundingClientRect().right, viewport: doc.clientWidth,
+          minControl: Math.round(Math.min(...controls)), controls: controls.length };
+      });
+      assert.equal(zoom.overflowX, 0, `200% text scrolls sideways at ${width}px`);
+      assert.equal(zoom.overflowY, 0, `200% text scrolls the page at ${width}px`);
+      assert.equal(zoom.lines, 1, `the wordmark wraps at ${width}px under 200% text`);
+      assert.ok(zoom.headingRight <= zoom.viewport, `the wordmark clips at ${width}px under 200% text`);
+      assert.ok(zoom.canvasBottom <= zoom.footerTop, `the canvas overlaps the prompt at ${width}px under 200% text`);
+      assert.ok(zoom.minControl >= 44, `a control falls to ${zoom.minControl}px under 200% text`);
+      console.log(`face0: 200% text ${width}px no scroll, wordmark ${Math.round(zoom.headingRight)}/${zoom.viewport}px, ` +
+        `controls ${zoom.controls} at ${zoom.minControl}px PASS`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 test(`chapter 13 surfaces keep identity, aesthetics and measured calm in chromium`, { timeout: 300000, skip: engine !== "chromium" }, async () => {
   refuseProduction();
   try {
@@ -1581,6 +1661,7 @@ test(`chapter 13 surfaces keep identity, aesthetics and measured calm in chromiu
     await checkVoiceLatency(browser);
     await checkHelpWording(browser);
     await checkDesignFloors(browser);
+    await checkTextScale(browser);
     await checkFrameSequence(browser);
   } finally {
     if (browser) await browser.close();
