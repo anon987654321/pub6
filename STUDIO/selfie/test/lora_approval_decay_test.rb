@@ -4,6 +4,10 @@ require_relative "../../repligen/test/minitest_helper"
 
 begin
   require "date"
+  require "digest"
+  require "fileutils"
+  require "json"
+  require "tmpdir"
   require_relative "../quality"
 rescue LoadError => error
   warn "skipping approval decay tests: #{error.message}"
@@ -62,4 +66,25 @@ class TestStudioLoraApprovalDecay < Minitest::Test
     assert_equal "CURRENT", decide(approved: "owner/model:abc", receipt: boundary)
     assert_equal "STALE_AGE", decide(approved: "owner/model:abc", receipt: receipt(date: Today - 91))
   end
+
+# review.rb names its folder with a T between date and time
+# (20261224T193703808776). The approval matcher once accepted digits only, so
+# no review it wrote could ever be approved.
+def test_a_review_folder_stamped_with_a_t_can_be_approved
+  Dir.mktmpdir("studio-approval-") do |root|
+    subject = File.join(root, "probe"); stamp = "20261224T193703808776"
+    directory = File.join(subject, ".cache", "likeness-review", stamp)
+    FileUtils.mkdir_p(directory, mode: 0o700)
+    [subject, File.join(subject, ".cache"), File.dirname(directory), directory].each { File.chmod(0o700, _1) }
+    images = Array.new(5) { { "role" => "HOLDOUT_REFERENCE" } } + Array.new(3) { { "role" => "CANDIDATE" } }
+    path = File.join(directory, "review.json")
+    File.write(path, JSON.generate("schema" => "studio.lora.review.v1", "subject" => "probe", "model_version" => "owner/model:abc",
+      "inference_profile" => "balanced", "consent_valid" => true, "review_consent_valid" => true,
+      "evaluation_set" => { "disjoint_from_training" => true }, "images" => images), perm: 0o600)
+    receipt = Quality.send(:approval_receipt, subject, Digest::SHA256.file(path).hexdigest)
+    refute_nil receipt, "the T-stamped review was not found"
+    assert_equal "owner/model:abc", receipt["model_version"]
+    assert_equal Date.new(2026, 12, 24), receipt["reviewed_at"]
+  end
+end
 end

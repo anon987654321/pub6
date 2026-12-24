@@ -344,7 +344,7 @@ module Studio
 
           secure_directory!(root, "private review directory")
           Dir.children(root).sort.each do |stamp|
-            next unless stamp.match?(/\A\d{14,20}(?:[-_][A-Za-z0-9_-]+)?\z/)
+            next unless stamp.match?(/\A\d{8}T?\d{6,12}(?:[-_][A-Za-z0-9_-]+)?\z/)
 
             directory = File.join(root, stamp)
             next unless File.directory?(directory) && !File.symlink?(directory)
@@ -392,7 +392,7 @@ module Studio
         receipt = File.join(root, stamp, "review.json")
         return unless File.file?(receipt) && !File.symlink?(receipt)
 
-        digits = stamp[/\A\d{14}/].to_s
+        digits = stamp.delete("T")[/\A\d{14}/].to_s
         reviewed_at = begin
           Time.strptime(digits, "%Y%m%d%H%M%S")
         rescue ArgumentError
