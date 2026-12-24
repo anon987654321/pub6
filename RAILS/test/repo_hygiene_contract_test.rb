@@ -121,8 +121,10 @@ class RepoHygieneContractTest < Minitest::Test
       assert File.file?(File.join(REPO_ROOT, rel)), "missing #{rel}"
     end
     # The Ruby selector is sourced by the deploy and weekly integrity scripts.
+    # OPENBSD/TODO.md and OPENBSD/data/todo_gates.yml left this allowlist when
+    # ROOT-TODO-01 folded the five tree ledgers into the root TODO.md.
     assert_empty git_files("OPENBSD").reject { |path|
-      %w[OPENBSD/README.md OPENBSD/TODO.md OPENBSD/data/root.crontab OPENBSD/data/todo_gates.yml OPENBSD/lib/ruby_select.sh].include?(path) ||
+      %w[OPENBSD/README.md OPENBSD/data/root.crontab OPENBSD/lib/ruby_select.sh].include?(path) ||
         path.start_with?("OPENBSD/mirror/")
     }, "operator tooling belongs in MASTER, not the host image"
   end
