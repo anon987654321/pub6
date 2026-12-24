@@ -602,4 +602,14 @@ class TestModelProbe < Minitest::Test
     refute probe.send(:reasoning_probe, CategoryFixture.new("ollama:w", failing: "reasoning")),
            "ascending order is not the descending sort the task demanded"
   end
+
+  def test_backoff_delay_doubles_per_attempt_with_bounded_jitter
+    probe = Master::ModelProbe.new(env: {}, io: StringIO.new)
+    delays = (0..4).map { |attempt| Array.new(20) { probe.backoff_delay(attempt) } }
+
+    assert delays.each_with_index.all? { |samples, attempt|
+      samples.all? { |delay| delay.between?(5 * 2**attempt, (5 * 2**attempt) + 2) }
+    }, "each attempt doubles the base delay and jitters by at most two seconds"
+    assert delays[4].min >= delays[0].max, "a later attempt never waits less than an earlier one"
+  end
 end
