@@ -709,6 +709,22 @@ class TestDillaHistoricalMaterial < Minitest::Test
                     "a phrase should step, not scatter: #{intervals.inspect}"
   end
 
+  def test_every_fourth_melody_note_resolves_to_a_chord_tone
+    progress = Dilla.progressions.find { |row| row["source"] == "artist_verified" && !row["melody_midi"] }
+    seq = sequencer(progress)
+    chord = Dilla::ChordParser.parse("Bbmaj7", Dilla.theory)
+    scale = Dilla.scale_for(chord, Dilla.theory)
+    tones = chord[:intervals].map { |interval| (chord[:root] + interval) % 12 }
+    previous = nil
+    notes = 32.times.map do
+      previous = seq.send(:pick_melody_note, chord, scale, chord[:root], false, "sweet_soul", previous)
+    end
+
+    notes.drop(1).each_with_index do |note, index|
+      assert_includes tones, note % 12, "phrase resolution at tracked note #{index + 1}" if ((index + 1) % 4).zero?
+    end
+  end
+
   def test_drum_timing_jitter_varies_between_bars_but_is_seeded
     seq = sequencer({})
     first = seq.send(:drum_hit, 0, 0, "kick", 1.0).time

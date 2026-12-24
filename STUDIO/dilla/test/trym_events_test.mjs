@@ -574,3 +574,56 @@ assert.match($id("track-preview-status").textContent,/Pause/);
 return "audition: 64 steps, loudness cap, stop, transport isolation and unchanged session";
 })();
 `);console.log(await previewTest(assert));
+
+
+const counterpointSource=extract("const WERCKMEISTER_CENTS=","function harmonyAt(");
+const counterpointCheck=new Function("assert",`
+const noteMidi=note=>{const m=/^([A-G])([#b]?)([0-8])$/.exec(note);return (+m[3]+1)*12+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]])+(m[2]==="#"?1:m[2]==="b"?-1:0);};
+`+counterpointSource+`
+const chord={keys:["C3","E3","G3","C4"],bass:"C2",steps:16};
+const subject=fugueLine(chord),answer=fugueLine(chord,{shift:7}),counter=fugueLine(chord,{invert:true});
+assert.deepEqual(subject.map(event=>event.step),[0,3,4,6,8,11,12,14]);
+for(let i=0;i<subject.length;i++){
+assert.equal(answer[i].midi-subject[i].midi,7,"answer must remain a fifth above the subject");
+assert.equal(counter[i].midi,snapToLadder(2*fugueLadder(chord)[1]-subject[i].midi,fugueLadder(chord)),"inverted countersubject");
+}
+assert.deepEqual(FUGUE_LANES,{subject:{ms:0,swing:.5},answer:{ms:13,swing:.5},counter:{ms:-9,swing:.3},pedal:{ms:-6,swing:0}});
+const entries=Array.from({length:5},(_,bar)=>fugueEvents(bar*16,chord));
+const voices=plan=>[...new Set(plan.events.map(event=>event.voice))];
+assert.deepEqual(voices(entries[0]),["subject"]);
+assert.deepEqual(voices(entries[1]),["subject","answer"]);
+assert.deepEqual(voices(entries[2]),["subject","answer","counter"]);
+assert.deepEqual(voices(entries[3]),["subject","answer","counter","pedal"]);
+assert.deepEqual(voices(entries[4]),["subject"],"the four-bar entry cycle repeats");
+const pedal=entries[3].events.find(event=>event.voice==="pedal");
+assert.equal(pedal.note,36);assert.equal(pedal.offset,0);assert.equal(pedal.length,15.2);
+assert.equal(fugueEvents(1,chord),null,"entries begin on their chord boundary");
+return {subject:subject.length,entries:4,answerInterval:7,pedal:true,laneTiming:true};
+`);
+console.log(JSON.stringify(counterpointCheck(assert)));
+
+const spaceCheck=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const take=session();take.song=true;take.aud.bpm=96;
+const sections=songSections(take.pat),breakdown=sections.find(section=>section.name==="Breakdown"),drop=sections.find(section=>section.name==="Second drop");
+assert.equal(breakdown.bars,8);assert.equal(drop.bars,16);
+const heard={Breakdown:[],["Second drop"]:[]};
+for(let tick=0;tick<songBars(take.pat)*16;tick++){
+const frame=songFrame(tick,true,take.pat);
+if(frame.name!=="Breakdown"&&frame.name!=="Second drop")continue;
+const events=compileStep(tick%16,.05+tick*.1,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:.1});
+heard[frame.name].push(...events);
+if(frame.name==="Breakdown"){
+assert(frame.lanes.every(lane=>!DRUM_LANES.includes(lane)&&lane!=="b"),"breakdown lane membership");
+assert(!events.some(event=>DRUM_VOICES.includes(event.voice)||event.voice==="bass"),"breakdown removes drums and bass");
+}else{
+assert(["k","b","keys","p"].every(lane=>frame.lanes.includes(lane)),"second drop restores the full arrangement");
+}
+}
+assert(heard.Breakdown.some(event=>event.voice==="keys"),"breakdown keeps the harmonic vamp");
+for(const voice of ["kick","bass","keys"])assert(heard["Second drop"].some(event=>event.voice===voice),"second drop restores "+voice);
+const breakStart=sections.slice(0,sections.indexOf(breakdown)).reduce((sum,section)=>sum+section.bars*16,0);
+const silence=compileStep(0,.05+breakStart*.1,{session:take,tick:breakStart,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:.1});
+assert(!silence.some(event=>event.voice==="keys"),"non-vamp steps retain harmonic silence");
+return {breakdownBars:breakdown.bars,dropBars:drop.bars,vamp:true,harmonicSilence:true,drumsAndBassRemoved:true,secondDropRestored:true};
+`);
+console.log(JSON.stringify(spaceCheck(assert)));
