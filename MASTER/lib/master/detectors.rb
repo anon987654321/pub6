@@ -60,10 +60,13 @@ module Master
       line = pos.first
 
       if kind == :on_ident && word == "eval"
-        # Method call form: eval( or eval <arg>. Skip when it is a receiver
-        # field (obj.eval) — previous non-space token is ".".
+        # Method call form: eval( or eval <arg>. A receiver field (obj.eval,
+        # obj&.eval) and a symbol literal (:eval) are not Kernel#eval.
         prev = i.pred.downto(0).find { |j| tokens[j][1] != :on_sp }
-        if prev.nil? || tokens[prev][1] != :on_period
+        receiver = prev && (tokens[prev][1] == :on_period ||
+                            (tokens[prev][1] == :on_op && tokens[prev][2] == "&."))
+        symbol = prev && tokens[prev][1] == :on_symbeg
+        if prev.nil? || !(receiver || symbol)
           findings << [line, "eval or a shell command built from interpolated input"]
         end
       elsif kind == :on_ident && %w[system exec spawn].include?(word)
@@ -427,7 +430,12 @@ module Master
   Law.define("rails_tenant_scoping", principle: "RAILS_QUERY_ECONOMY", files: ["*.rb"]) do |text, path|
     next [] unless text.valid_encoding?
     # Law fixtures live under test/fixtures/laws and must still fire.
-    # Skip ordinary app tests, specs, and schema history only.
+    # The law governs Rails application code: an ActiveRecord relation with a
+    # city column. MASTER tooling holds plain enumerables and constant lookups,
+    # so it is out of scope. Skip app tests, specs, and schema history too.
+    in_rails = !path.to_s[%r{(?:\A|/)RAILS/}].nil?
+    next [] unless in_rails || path.to_s.include?("fixtures/laws/")
+
     rel = path.to_s.sub(%r{\A.*?/(MASTER|RAILS)/}, "")
     next [] if rel.match?(%r{\A(test|spec)/}) && !rel.include?("fixtures/laws/")
     next [] if rel.match?(%r{db/(migrate|schema)})

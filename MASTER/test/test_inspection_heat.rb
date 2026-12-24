@@ -16,6 +16,7 @@ class TestInspectionHeat < Minitest::Test
       scan.define_singleton_method(:binaries) { binaries }
       scan.define_singleton_method(:declared) { {} }
       scan.define_singleton_method(:findings) { [] }
+      scan.define_singleton_method(:capability_skips) { [] }
     end
   end
 
