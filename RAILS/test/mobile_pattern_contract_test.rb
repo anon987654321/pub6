@@ -85,7 +85,7 @@ class MobilePatternContractTest < Minitest::Test
   def test_targets_and_type_keep_their_floor
     assert_match(/min-block-size:\s*max\(var\(--tap-min\)/, read(FORMS),
                  "the shared field no longer reaches the tap floor")
-    assert_match(/^\s*--font-size:\s*16px;/, read(TOKENS),
+    assert_match(/^\s*--font-size:\s*max\(100%, 16px\);/, read(TOKENS),
                  "a root size under 16px makes iOS zoom the field on focus")
   end
 

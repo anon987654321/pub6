@@ -83,15 +83,15 @@ $vertical-accent-ink: #110f19;
   // agree (see _vertical_maps_shell.scss) and silently got the system stack with
   // it, overriding brgen's face on that vertical alone. A palette is colour.
   --font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
-  /* px on purpose, and the one place it has to be. Every rung of the type scale
-     in _tokens.scss is rem, and rem is a multiple of whatever this resolves to,
-     so the scale needs exactly one absolute anchor to be a multiple *of*.
-     Express this in var(--text-base) and it defines itself. */
-  --font-size: 16px;
-  /* Absolute on purpose — ScaleLint absolute_line_height baseline = 1.
-     Unitless 1.25 matches at 16px root, but brgen uses --text-large (~18px) and
-     would open chrome 20→22.5px. PRESERVE until measured pass. */
-  --line-height: 20px; // scale: ok — sole absolute body rhythm anchor
+  /* The one anchor every rem multiplies: the size the reader set in the browser,
+     16px unless they enlarged it, and never less, because iOS zooms into a
+     smaller field. In px alone it ignored the reader. Express this in
+     var(--text-base) and it defines itself. */
+  --font-size: max(100%, 16px);
+  /* 20px at the default size, in rem so enlarged lines do not overlap. Unitless
+     1.25 matches at a 16px root, but brgen uses --text-large (~18px) and would
+     open chrome 20→22.5px; brgen restates it for its own root. */
+  --line-height: 1.25rem; // scale: ok — sole body rhythm anchor: 20px, and more when the reader enlarges text
   /* design_rules typography.hierarchy allows three weights and wants at least
      200 between them so a step is visible. --weight-bold was 700, which put it
      100 from --weight-heavy — a difference you cannot see, and the reason the

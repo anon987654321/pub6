@@ -25,7 +25,8 @@
          data-map-type-labels-value="<%= json_escape({ place: t("maps.kinds.place"), event: t("maps.types.event"), story: t("maps.types.story"), courier: t("maps.types.courier") }.to_json) %>"
          data-map-empty-label-value="<%= t("maps.no_points") %>"
          data-map-points-url-value="<%= request.path %>">
-  <div id="map" class="map_canvas" data-map-target="canvas" aria-hidden="true"></div>
+  <div id="map" class="map_canvas" data-map-target="canvas"
+       role="group" aria-label="<%= t("maps.map") %>"></div>
 
   <div class="map_hud" role="region" aria-label="<%= t("maps.hud_aria") %>">
     <div class="cluster">

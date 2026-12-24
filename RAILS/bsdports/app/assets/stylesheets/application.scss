@@ -146,7 +146,14 @@
 
   .port_row {
     font-family: var(--font);
-    font-size: var(--font-size);
+    font-size: 1rem;
+  }
+
+  // The wide root is 21px; a dense list keeps its 16px there.
+  @media (min-width: 1280px) {
+    .port_row {
+      font-size: calc(1rem / 1.3125);
+    }
   }
 
   main#main-content :is(button, input, select, textarea, a):focus-visible {
@@ -163,6 +170,15 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2) var(--space-4);
+  }
+
+  // Text enlarged in the browser wraps the bar to several lines. It then scrolls
+  // with the page instead of covering the heading.
+  @media (max-width: 18em) {
+    nav[data-pwa-primary-nav] {
+      position: static;
+      transform: none;
+    }
   }
 
   // The 2024 tabs: grey until current, then ink on a 1px ink rule. The grey

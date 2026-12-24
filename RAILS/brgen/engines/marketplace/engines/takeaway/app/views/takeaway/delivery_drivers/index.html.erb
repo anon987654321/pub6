@@ -8,7 +8,7 @@
 </div>
 
 <% if @delivery_drivers.any? %>
-  <div class="order_list" role="list" aria-label="<%= t("aria.delivery_drivers") %>">
+  <div class="order_list" role="group" aria-label="<%= t("aria.delivery_drivers") %>">
     <% @delivery_drivers.each do |driver| %>
       <% label = driver.user&.display_name || t("takeaway.anon") %>
       <%= render "shared/feed_card",

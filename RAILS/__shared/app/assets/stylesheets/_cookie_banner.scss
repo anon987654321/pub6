@@ -8,11 +8,11 @@
   z-index: calc(var(--z-toast) + 1);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-2);
   max-width: 82rem;
   max-height: min(90dvh, 42rem);
   margin-inline: auto;
-  padding: var(--space-4);
+  padding: var(--space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
@@ -42,13 +42,27 @@
   text-decoration: underline;
 }
 
-/* Three equal columns at every width: refusing is as near and as large as
-   accepting, and neither wraps to a line of its own. */
+/* Three equal choices at every width: refusing is as near and as large as
+   accepting, and neither wraps to a line of its own. Enlarged text stacks all
+   three rather than breaking "Avslå" in two. */
 .cookie_banner_actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Every phone at the usual text size. Narrower in em only when the reader has
+   enlarged the text, and then the banner is compact and the choices stack. */
+@media (min-width: 18em) {
+  .cookie_banner {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .cookie_banner_actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .cookie_banner_button {

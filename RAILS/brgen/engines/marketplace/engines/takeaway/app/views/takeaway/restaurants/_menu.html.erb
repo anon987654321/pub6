@@ -37,9 +37,9 @@
       <% section_id = "menu-category-#{index}" %>
       <section class="takeaway_menu_section" aria-labelledby="<%= section_id %>">
         <%= tag.h3 section_name, id: section_id, class: "store_heading menu_category_heading" %>
-        <div class="deal_grid" role="list">
+        <div class="deal_grid">
           <% items.each do |item| %>
-            <article class="deal_card" role="listitem">
+            <article class="deal_card">
               <div class="deal_card_img">
                 <% if item.photo.attached? %>
                   <%= responsive_image_tag item.photo, alt: "", widths: [ 360, 720 ], sizes: "(max-width: 768px) 50vw, 260px" %>

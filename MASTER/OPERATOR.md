@@ -1124,6 +1124,33 @@ and preview controls, then stops the service. Do not run it on vm23. An engine
 without working WebGL cannot pass the context-loss gate. Browser interaction
 proof is not independent aesthetic review or production TLS acceptance.
 
+The fleet's Gemfiles pin Rails from git, so a bare host needs the OpenSSL and
+libyaml headers before Bundler can build `openssl` and `psych`
+(`apt-get install libssl-dev libyaml-dev`). One `BUNDLE_PATH` serves all three
+apps, because they share the pinned Rails checkout:
+
+```zsh
+BUNDLE_PATH=/tmp/bundle-fleet bundle install --jobs 4
+BUNDLE_PATH=/tmp/bundle-fleet bin/rails dartsass:build
+BUNDLE_PATH=/tmp/bundle-fleet bin/rails db:prepare
+```
+
+The Rails fleet takes the same discipline through a probe that never starts a
+server, so boot the app first and point the probe at it:
+
+```zsh
+cd RAILS/bsdports && bin/rails server -p 53210 &
+BASE=http://127.0.0.1:53210 ROUTES="/,/ports,/about" DEEP="/,/ports" \
+  node MASTER/test/rails_rendered_probe.cjs
+```
+
+`ROUTES` sets the overflow renders, `DEEP` the routes that get contrast, focus
+and reduced-motion measurement, and `WIDTHS` defaults to 320x568, 390x844,
+768x1024 and 1280x800. The probe prints one `rails0:` receipt per measurement
+and exits nonzero on any violation. Contrast is judged only where the ground
+resolves from computed style; text over a photograph is counted apart, because
+pixels, not CSS, decide that case.
+
 Research uses the existing static HTTPS browser first. Obscura and Lightpanda are optional native adapters; Servo, Moli, Ladybird
 and Kitesurf remain evaluation candidates. A JavaScript-only engine cannot prove
 rendering. A software screenshot cannot prove WebGL or device permissions.

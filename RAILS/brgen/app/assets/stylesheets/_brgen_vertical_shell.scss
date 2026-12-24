@@ -40,18 +40,18 @@ body.vertical_takeaway {
   --store-focus: #0091c4;
   --store-star: #da591a;
   --store-container: 1440px;
-  --store-text-meta: 13px;
-  --store-text-heading: 21px;
-  --store-text-price: 32px;
-  --store-text-action: 15px;
-  --store-text-brand: 30px;
-  --store-text-brand-compact: 26px;
-  --store-text-hero-compact: 30px;
-  --store-text-glyph: 96px;
+  --store-text-meta: 0.7222rem;
+  --store-text-heading: 1.1667rem;
+  --store-text-price: 1.7778rem;
+  --store-text-action: 0.8333rem;
+  --store-text-brand: 1.6667rem;
+  --store-text-brand-compact: 1.4444rem;
+  --store-text-hero-compact: 1.6667rem;
+  --store-text-glyph: 5.3333rem;
   --store-icon-size: 15px;
   --store-gutter: 12px;
   --store-section: 32px;
-  font-size: 14px;
+  font-size: 0.7778rem;
   background: var(--store-page);
 }
 
@@ -78,7 +78,7 @@ body.vertical_takeaway {
   body.vertical_takeaway {
     --store-gutter: 44px;
     --store-section: 48px;
-    font-size: 16px;
+    font-size: 0.8889rem;
   }
 }
 
@@ -99,6 +99,12 @@ body[class*="vertical_"] main {
 body.vertical_playlist .brgen_logo_mark {
   z-index: calc(var(--z-toast) + 1);
   color: var(--color-text, var(--text));
+}
+
+/* The tunnel and the heart are dark on either theme, so the chrome over them
+   stays light. */
+body:has(.playlist_tunnel, .dating_splash) :is(.brgen_logo_mark, .search_palette_trigger) {
+  color: var(--on-media);
 }
 
 /* One column, one left edge.
