@@ -27,9 +27,13 @@ module Master
     # A review campaign writes one row per topic and repeats the same
     # acceptance sentence after each. Those rows are a template family, not
     # distinct work: the topic differs, the rest is boilerplate.
-    FAMILY = /\A(?<family>[A-Z]{2,4}-[A-Z]+)-(?<number>\d{1,3})\b/
+    # A campaign numbers its rows after a tree (AC-MASTER-01), a campaign code
+    # (HM100-63) or both. The prefix is whatever precedes the row number.
+    FAMILY = /\A(?<family>[A-Z]{2,5}[0-9]{0,4}(?:-[A-Z]+)?)-(?<number>\d{1,3})\b/
     SHARED_ACCEPTANCE = 80
     FAMILY_MINIMUM = 4
+    # Long merged rows wrap so a reader sees one topic group per line.
+    ROW_WIDTH = 110
     # The shared tail must start at a separator, not inside a word, or the
     # merge would cut a topic in half.
     ACCEPTANCE_START = /\A[:;,.(\s]/
@@ -50,11 +54,30 @@ module Master
       def size = rows.size
       def saved = size - 1
 
+      # A hundred topics do not fit on one line, so the topic list wraps. The
+      # acceptance sentence keeps its own line and its own words. Indented
+      # continuation lines belong to the row above them.
       def merged_row
         first = rows.first.title.match(FAMILY)[:number]
         last = rows.last.title.match(FAMILY)[:number]
-        "- [ ] #{family}-#{first}..#{last} — #{size} clustered reviews, one topic each: " \
-          "#{topics.join('; ')}; acceptance for every topic: #{acceptance}"
+        head = "- [ ] #{family}-#{first}..#{last} — #{size} clustered reviews, one topic each:"
+        "#{head}\n#{wrap_topics}\n  acceptance for every topic: #{acceptance}"
+      end
+
+      def wrap_topics(width: ROW_WIDTH)
+        lines = []
+        current = +"  "
+        topics.each do |topic|
+          piece = "#{topic}; "
+          if current.strip.empty? || current.length + piece.length <= width
+            current << piece
+          else
+            lines << current.rstrip
+            current = +"  " + piece
+          end
+        end
+        lines << current.rstrip
+        lines.join("\n")
       end
     end
 

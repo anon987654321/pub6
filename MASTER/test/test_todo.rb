@@ -375,6 +375,13 @@ class TestTodo < Minitest::Test
     "# Ledger\n\n#{prefix}\n\n#{rows.join("\n")}\n"
   end
 
+  def ledger_cli(body)
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), FLATTEN_GATES)
+    File.write(File.join(@dir, "TODO.md"), body)
+    Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: @dir, env: {})
+  end
+
   def test_flatten_merges_a_template_family_and_keeps_every_topic
     topics = %w[comprehension pricing activation retention]
     body = family_ledger(topics)
@@ -594,5 +601,29 @@ class TestTodo < Minitest::Test
     refute_includes live, "### Finished round"
     assert_includes live, "## Live campaign"
     assert_includes live, "### Live round"
+  end
+  # A campaign can number its rows after a code rather than a tree, so the
+  # family prefix may carry digits.
+  def test_flatten_merges_a_family_whose_prefix_carries_digits
+    cli = ledger_cli(<<~MD)
+      # Ledger
+
+      ## Work
+
+      - [ ] HM100-63 — chord resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate.
+      - [ ] HM100-64 — pitch-stable stretch: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate.
+      - [ ] HM100-65 — gated width: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate.
+      - [ ] HM100-66 — transient shaping: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate.
+    MD
+
+    _, err = capture_io { cli.dispatch(%w[todo --flatten --write]) }
+
+    assert_includes err, "merged 4 rows into 1 families"
+    merged = File.read(File.join(@dir, "TODO.md"))
+    assert_equal 1, merged.scan(/^- \[ \]/).size
+    assert_includes merged, "HM100-63..66", "the merged row keeps the id range"
+    %w[chord\ resampling pitch-stable\ stretch gated\ width transient\ shaping].each do |topic|
+      assert_includes merged, topic.tr("\\", "")
+    end
   end
 end

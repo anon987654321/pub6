@@ -2,7 +2,7 @@
 
 The single repository backlog. Consolidated 2026-12-24 under ROOT-TODO-01 from the five tree ledgers (`MASTER/TODO.md`, `RAILS/TODO.md`, `STUDIO/TODO.md`, `OPENBSD/TODO.md`, `BIZ/TODO.md`), one row per task, no second queue. `master todo` reads this file with the gates in `MASTER/data/todo_gates_root.yml`.
 
-Finished sections live in `TODO.archive.md`: 371 done rows moved there on 2026-12-24, every line unchanged. This file carries only work that still waits.
+Finished sections live in `TODO.archive.md`: 371 done rows moved there on 2026-12-24, every line unchanged. This file carries only work that still waits: 725 open rows.
 
 Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequisite; inspect its owner and existing evidence; define acceptance; implement the smallest coherent repair; verify; publish under existing authority. Skip external blockers and continue. Never run repairs on vm23. Preserve rights, spending and publication gates.
 
@@ -18,9 +18,10 @@ Two helpers keep this file short, and neither loses a row. `master todo --flatte
 
 ## MASTER
 
-- [x] TODO-ARCHIVE-01 — Move finished sections to the root `TODO.archive.md`. `master todo --archive` takes the outermost section with no open row, children included, and copies it unchanged. Verified 2026-12-24: 29 sections, 371 done rows moved, `TODO.md` 3666 lines to 2806; 1,628 rows before and after, identical line by line; audit PASS; mutations fail the archive tests; suite 1904 runs, 18958 assertions, 0 failures.
+- [x] TODO-FLATTEN-01 — Flatten template review families in this ledger. `master todo --flatten` groups open rows that share a section, an id prefix and an identical acceptance tail, then merges them into one row that keeps every topic and quotes the acceptance once. Verified 2026-12-24: 20 families, 935 rows to 20, open count 1640 to 725; every topic and every acceptance sentence survives, checked by script; audit PASS; suite green.
+- [x] TODO-ARCHIVE-01 — Move finished sections to the root `TODO.archive.md`. `master todo --archive` takes the outermost section with no open row, children included, and copies it unchanged. Verified 2026-12-24: 29 sections, 371 of 803 done rows moved; 803 done rows before equal 432 live plus 371 archived, compared line by line; audit PASS; two mutations fail the archive tests.
 
-- [x] TODO-FLATTEN-01 — Flatten template review families in this ledger. `master todo --flatten` groups open rows that share a section, an id prefix and an identical acceptance tail, then merges them into one row that keeps every topic and quotes the acceptance once. Verified 2026-12-24: 19 families, 835 rows to 19, open count 1640 to 824; all 835 topics and all five acceptance sentences survive; audit PASS; suite 1897 runs, 19179 assertions, 0 failures.
+## MASTER
 
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof. Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify. Compare actual renderings and audio, test controlled regressions and retain rejected alternatives.
@@ -2294,7 +2295,10 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 ### MASTER — failure scenarios
 
 - [x] AF-MASTER-01 — Conflicting constitutional amendments: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_clash_rulings.rb` `test_invalid_clashes_refuse_to_load` — 2 runs, 34 assertions green)
-- [ ] AF-MASTER-02..49 — 6 clustered reviews, one topic each: Authority escalation through delegated agents; Tests weakened to pass; Persona expertise overclaim; Dependency supply-chain changes; Accidental force push; Redundant orchestration layers; acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-MASTER-02..49 — 6 clustered reviews, one topic each:
+  Authority escalation through delegated agents; Tests weakened to pass; Persona expertise overclaim;
+  Dependency supply-chain changes; Accidental force push; Redundant orchestration layers;
+  acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [x] AF-MASTER-03 — Unauthorized scope expansion: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_computer_use.rb` `test_scope_gate_refuses_unknown_out_of_scope_and_closed_sessions` — 17 runs, 119 assertions green)
 - [x] AF-MASTER-04 — Cancellation during mutation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_concurrency.rb` `test_cooperative_cancellation_stops_pending_items` — 9 runs, 27 assertions green)
 - [x] AF-MASTER-05 — Crash between commit and receipt: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_repair_journal.rb` `test_a_process_that_dies_mid_mission_is_named_at_resume` — 55 runs, 370 assertions green)
@@ -2341,7 +2345,21 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 
 ### RAILS — failure scenarios
 
-- [ ] AF-RAILS-01..50 — 43 clustered reviews, one topic each: Narrow viewport navigation overflow; Long translated labels; Zoomed text clipping; Screen reader navigation order; Focus lost after Turbo update; Reduced motion mismatch; Slow network onboarding; Expired OAuth state; Guest account merge conflict; Tenant switching leakage; Concurrent voting race; Deleted content resurfacing; Blocked user message delivery; Notification privacy leak; Expired promotional prices; Duplicate imported products; Broken merchant links; Out-of-stock checkout; Dating consent withdrawal; Location precision leakage; Map permission denial; Unavailable video fallback; Audio background suspension; Playlist seek race; Radio reconnection storm; Camera denied permission; Camera orientation mismatch; Oversized garment uploads; Wardrobe deletion orphaning outfits; Mannequin rendering overload; Carousel trapped scroll; Image metadata exposure; Offline write replay duplication; Cache key collisions; Queue retry amplification; WebSocket stale authorization; Slow database transactions; Cross-site request forgery; Unsafe SVG upload; Canonical URL conflict; App store permission mismatch; Error page information leak; Low-end device performance; acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-RAILS-01..50 — 43 clustered reviews, one topic each:
+  Narrow viewport navigation overflow; Long translated labels; Zoomed text clipping;
+  Screen reader navigation order; Focus lost after Turbo update; Reduced motion mismatch;
+  Slow network onboarding; Expired OAuth state; Guest account merge conflict; Tenant switching leakage;
+  Concurrent voting race; Deleted content resurfacing; Blocked user message delivery;
+  Notification privacy leak; Expired promotional prices; Duplicate imported products; Broken merchant links;
+  Out-of-stock checkout; Dating consent withdrawal; Location precision leakage; Map permission denial;
+  Unavailable video fallback; Audio background suspension; Playlist seek race; Radio reconnection storm;
+  Camera denied permission; Camera orientation mismatch; Oversized garment uploads;
+  Wardrobe deletion orphaning outfits; Mannequin rendering overload; Carousel trapped scroll;
+  Image metadata exposure; Offline write replay duplication; Cache key collisions; Queue retry amplification;
+  WebSocket stale authorization; Slow database transactions; Cross-site request forgery; Unsafe SVG upload;
+  Canonical URL conflict; App store permission mismatch; Error page information leak;
+  Low-end device performance;
+  acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [x] AF-RAILS-07 — Gesture conflict with scrolling: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_pointer_gesture_surfaces_do_not_multiply` — 12 runs, 27 assertions green)
 - [x] AF-RAILS-16 — Unlabelled affiliate placement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/ad_visual_contract_test.rb` `test_affiliate_unit_marks_each_paid_link` — 11 runs, 102 assertions green)
 - [x] AF-RAILS-36 — Service worker stale assets: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/pwa_design_contract_test.rb` `test_no_worker_precaches_a_fingerprinted_asset` — 15 runs, 266 assertions green)
@@ -2352,7 +2370,13 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 
 ### OPENBSD — failure scenarios
 
-- [ ] AF-OPENBSD-01..48 — 18 clustered reviews, one topic each: Wrong SSH destination; Host key rotation mismatch; Unsupported architecture artifact; Incompatible Ruby bundle; NSD malformed include; Expired signature; CAA conflict; Header duplication; rc.d stale PID; Pledge missing promise; Unveil missing path; Excessive doas permissions; Dependency startup failure; Memory exhaustion; Queue worker overload; Corrupt backup; Restore version mismatch; Monitoring alert flood; acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-OPENBSD-01..48 — 18 clustered reviews, one topic each:
+  Wrong SSH destination; Host key rotation mismatch; Unsupported architecture artifact;
+  Incompatible Ruby bundle; NSD malformed include; Expired signature; CAA conflict; Header duplication;
+  rc.d stale PID; Pledge missing promise; Unveil missing path; Excessive doas permissions;
+  Dependency startup failure; Memory exhaustion; Queue worker overload; Corrupt backup;
+  Restore version mismatch; Monitoring alert flood;
+  acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [x] AF-OPENBSD-04 — Divergent origin revision: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_fleet_verification_never_certifies_an_advanced_revision` — 136 runs, 942 assertions green)
 - [x] AF-OPENBSD-05 — Dirty production checkout: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_follow_refuses_dirty_checkout_before_fetch_or_merge` — 136 runs, 942 assertions green)
 - [x] AF-OPENBSD-06 — Concurrent deploy race: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_terminal_lock_recovery_requires_matching_owner_and_finished_transaction` — 136 runs, 942 assertions green)
@@ -2388,7 +2412,23 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 
 ### BIZ — failure scenarios
 
-- [ ] AF-BIZ-01..50 — 50 clustered reviews, one topic each: Unsupported revenue forecast; Double-counted affiliate income; Unrecorded recurring expense; Cash flow timing mismatch; Partner approval delay; Site verification rejection; Attribution cookie failure; Undisclosed sponsorship; Misleading discount claim; Stale merchant offer; Weak Brgen differentiation; Unclear Amber onboarding value; Editorial conflict of interest; Unvalidated pricing assumption; Acquisition cost omission; Retention metric distortion; Outdated market evidence; Unsupported competitor comparison; Launch without dependency readiness; App store claim mismatch; Excessive personal data collection; Consent withdrawal failure; Unreviewed legal template; Outdated consumer law reference; Missed contractual deadline; Unlicensed image; Unlicensed audio; Ambiguous model consent; Unsupported accusation in complaint; Unclear requested legal remedy; Document overflow; Inaccessible PDF text; Inconsistent template branding; Poor print contrast; Ambiguous Norwegian translation; Unsubstantiated marketing claim; Misaddressed outreach; Stale sales opportunity; Unrecorded partner commitment; Support escalation failure; Vanity metric optimization; Experiment selection bias; Risk without accountable owner; Credential leakage; Missing evidence provenance; Missed domain renewal; Unnecessary subscription renewal; Duplicate scheduled work; Forecast reported as actual; Decision without acceptance evidence; acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [ ] AF-BIZ-01..50 — 50 clustered reviews, one topic each:
+  Unsupported revenue forecast; Double-counted affiliate income; Unrecorded recurring expense;
+  Cash flow timing mismatch; Partner approval delay; Site verification rejection; Attribution cookie failure;
+  Undisclosed sponsorship; Misleading discount claim; Stale merchant offer; Weak Brgen differentiation;
+  Unclear Amber onboarding value; Editorial conflict of interest; Unvalidated pricing assumption;
+  Acquisition cost omission; Retention metric distortion; Outdated market evidence;
+  Unsupported competitor comparison; Launch without dependency readiness; App store claim mismatch;
+  Excessive personal data collection; Consent withdrawal failure; Unreviewed legal template;
+  Outdated consumer law reference; Missed contractual deadline; Unlicensed image; Unlicensed audio;
+  Ambiguous model consent; Unsupported accusation in complaint; Unclear requested legal remedy;
+  Document overflow; Inaccessible PDF text; Inconsistent template branding; Poor print contrast;
+  Ambiguous Norwegian translation; Unsubstantiated marketing claim; Misaddressed outreach;
+  Stale sales opportunity; Unrecorded partner commitment; Support escalation failure;
+  Vanity metric optimization; Experiment selection bias; Risk without accountable owner; Credential leakage;
+  Missing evidence provenance; Missed domain renewal; Unnecessary subscription renewal;
+  Duplicate scheduled work; Forecast reported as actual; Decision without acceptance evidence;
+  acceptance for every topic: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
 ## Third cross-tree council — refinement and subtraction
 
@@ -2396,19 +2436,70 @@ Design review hypotheses; reconcile with AC/AF and existing owners. For each tar
 
 ### MASTER — 50 refinement reviews
 
-- [ ] AR-MASTER-01..50 — 50 clustered reviews, one topic each: authority precedence; scope minimization; mission granularity; dependency pruning; task deduplication; acceptance specificity; evidence freshness; receipt compression; journal compaction; checkpoint portability; replay fidelity; semantic patch equivalence; strategy diversity; counterexample generation; reviewer independence; minority verdict retention; candidate budget; model escalation; model downgrade; provider portability; prompt compression; context relevance; cache invalidation; tool call batching; tool result validation; read-only defaults; mutation atomicity; rollback granularity; secret minimization; spend accounting; offline parity; runtime discovery; test selection; mutation testing; fixture quality; coverage gaps; performance regression; accessibility evidence; visual baseline drift; audio evidence provenance; design token ownership; documentation duplication; configuration consolidation; dead code removal; dependency removal; operator command ergonomics; progress truthfulness; stop latency; recovery latency; whole mission acceptance; acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-MASTER-01..50 — 50 clustered reviews, one topic each:
+  authority precedence; scope minimization; mission granularity; dependency pruning; task deduplication;
+  acceptance specificity; evidence freshness; receipt compression; journal compaction;
+  checkpoint portability; replay fidelity; semantic patch equivalence; strategy diversity;
+  counterexample generation; reviewer independence; minority verdict retention; candidate budget;
+  model escalation; model downgrade; provider portability; prompt compression; context relevance;
+  cache invalidation; tool call batching; tool result validation; read-only defaults; mutation atomicity;
+  rollback granularity; secret minimization; spend accounting; offline parity; runtime discovery;
+  test selection; mutation testing; fixture quality; coverage gaps; performance regression;
+  accessibility evidence; visual baseline drift; audio evidence provenance; design token ownership;
+  documentation duplication; configuration consolidation; dead code removal; dependency removal;
+  operator command ergonomics; progress truthfulness; stop latency; recovery latency;
+  whole mission acceptance;
+  acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
 ### RAILS — 50 refinement reviews
 
-- [ ] AR-RAILS-01..50 — 50 clustered reviews, one topic each: first paint; layout shift; font loading; image decoding; responsive cropping; logo alignment; optical spacing; reading measure; vertical rhythm; navigation discoverability; thumb reach; focus visibility; form error recovery; password manager compatibility; guest conversion; account deletion; privacy defaults; feed empty state; feed diversity; pagination continuity; optimistic rollback; comment threading; message ordering; notification grouping; marketplace search relevance; offer freshness; affiliate disclosure placement; merchant deduplication; dating safety controls; map clustering; map accessibility; playlist queue editing; audio crossfade; radio metadata; video captions; wardrobe categorization; garment crop quality; outfit diversity; mannequin frame budget; camera preview latency; offline conflict resolution; service worker update; cache cardinality; job idempotency; database index utility; query allocation; request memory; shared CSS pruning; JavaScript bundle reduction; cross-vertical journey consistency; acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-RAILS-01..50 — 50 clustered reviews, one topic each:
+  first paint; layout shift; font loading; image decoding; responsive cropping; logo alignment;
+  optical spacing; reading measure; vertical rhythm; navigation discoverability; thumb reach;
+  focus visibility; form error recovery; password manager compatibility; guest conversion; account deletion;
+  privacy defaults; feed empty state; feed diversity; pagination continuity; optimistic rollback;
+  comment threading; message ordering; notification grouping; marketplace search relevance; offer freshness;
+  affiliate disclosure placement; merchant deduplication; dating safety controls; map clustering;
+  map accessibility; playlist queue editing; audio crossfade; radio metadata; video captions;
+  wardrobe categorization; garment crop quality; outfit diversity; mannequin frame budget;
+  camera preview latency; offline conflict resolution; service worker update; cache cardinality;
+  job idempotency; database index utility; query allocation; request memory; shared CSS pruning;
+  JavaScript bundle reduction; cross-vertical journey consistency;
+  acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
 ### OPENBSD — 50 refinement reviews
 
-- [ ] AR-OPENBSD-01..50 — 50 clustered reviews, one topic each: release manifest minimality; artifact provenance; ABI matrix; dependency inventory; package pinning; configuration ownership; mirror normalization; permission least privilege; service account isolation; doas command scope; SSH auditability; PF rule redundancy; PF state preservation; DNS zone consistency; SOA monotonicity; delegation consistency; secondary convergence; DNSSEC rollover rehearsal; CAA coverage; ACME renewal lead time; certificate inventory; TLS protocol policy; HTTP redirect consistency; relayd timeout budget; backend pool isolation; rc.d lifecycle consistency; pledge minimization; unveil minimization; process count budget; memory headroom; swap pressure; disk reserve; log retention; backup frequency; restore time objective; restore point objective; database connection budget; queue drain time; clock health; resolver redundancy; IPv6 parity; domain ownership inventory; deployment dry run fidelity; lock scope reduction; rollback time; health probe specificity; external readiness latency; receipt retention; operator command simplification; disaster rehearsal; acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-OPENBSD-01..50 — 50 clustered reviews, one topic each:
+  release manifest minimality; artifact provenance; ABI matrix; dependency inventory; package pinning;
+  configuration ownership; mirror normalization; permission least privilege; service account isolation;
+  doas command scope; SSH auditability; PF rule redundancy; PF state preservation; DNS zone consistency;
+  SOA monotonicity; delegation consistency; secondary convergence; DNSSEC rollover rehearsal; CAA coverage;
+  ACME renewal lead time; certificate inventory; TLS protocol policy; HTTP redirect consistency;
+  relayd timeout budget; backend pool isolation; rc.d lifecycle consistency; pledge minimization;
+  unveil minimization; process count budget; memory headroom; swap pressure; disk reserve; log retention;
+  backup frequency; restore time objective; restore point objective; database connection budget;
+  queue drain time; clock health; resolver redundancy; IPv6 parity; domain ownership inventory;
+  deployment dry run fidelity; lock scope reduction; rollback time; health probe specificity;
+  external readiness latency; receipt retention; operator command simplification; disaster rehearsal;
+  acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
 ### BIZ — 50 refinement reviews
 
-- [ ] AR-BIZ-01..50 — 50 clustered reviews, one topic each: value proposition clarity; customer segment evidence; market size assumptions; conversion funnel leakage; activation definition; retention cohort quality; customer acquisition cost; contribution margin; affiliate payout reconciliation; partner concentration; merchant approval pipeline; offer editorial quality; sponsorship readability; price comparison accuracy; refund attribution; cash runway scenarios; expense categorization; subscription consolidation; domain portfolio rationalization; launch dependency order; app store copy clarity; customer feedback triage; support response quality; privacy inventory minimization; consent record quality; data retention limits; contract obligation tracking; license inventory; photo consent scope; music clearance scope; legal chronology clarity; remedy specificity; citation verification; document heading hierarchy; serif legibility; line length; page break quality; print margins; template consolidation; brand vocabulary; translation consistency; outreach relevance; sales qualification; partner follow-up cadence; experiment stopping rules; metric definition ownership; risk mitigation cost; decision reversibility; report reconciliation; commercial acceptance evidence; acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
+- [ ] AR-BIZ-01..50 — 50 clustered reviews, one topic each:
+  value proposition clarity; customer segment evidence; market size assumptions; conversion funnel leakage;
+  activation definition; retention cohort quality; customer acquisition cost; contribution margin;
+  affiliate payout reconciliation; partner concentration; merchant approval pipeline;
+  offer editorial quality; sponsorship readability; price comparison accuracy; refund attribution;
+  cash runway scenarios; expense categorization; subscription consolidation;
+  domain portfolio rationalization; launch dependency order; app store copy clarity;
+  customer feedback triage; support response quality; privacy inventory minimization; consent record quality;
+  data retention limits; contract obligation tracking; license inventory; photo consent scope;
+  music clearance scope; legal chronology clarity; remedy specificity; citation verification;
+  document heading hierarchy; serif legibility; line length; page break quality; print margins;
+  template consolidation; brand vocabulary; translation consistency; outreach relevance; sales qualification;
+  partner follow-up cadence; experiment stopping rules; metric definition ownership; risk mitigation cost;
+  decision reversibility; report reconciliation; commercial acceptance evidence;
+  acceptance for every topic: inspect existing owner, measure representative baseline, compare a simpler or stronger alternative, record evidence and retain only verified improvement.
 
 ### STUDIO — cinematic expression
 
@@ -2425,19 +2516,99 @@ Design hypotheses only. Reconcile against AC/AF/AR and existing owners; attach t
 
 ### MASTER — 50 integration reviews
 
-- [ ] AI-MASTER-01..50 — 50 clustered reviews, one topic each: constitution and delegated authority; mission recovery and changed scope; scheduler and publication ownership; blocker isolation and dependency graph; plateau and candidate selection; fingerprints and semantic equivalence; council dissent and acceptance gates; perception and screenshot provenance; semantic critique and user journeys; verification and test integrity; receipts and revision changes; publication and concurrent agents; rollback and external side effects; provider fallback and tool compatibility; model routing and budget; context compression and governing laws; cache and repository freshness; tool permissions and delegation; secret redaction and diagnostic utility; spending and retry policy; sandbox and deployment admission; network loss and mission persistence; offline Ruby and verdict semantics; agent contracts and schema evolution; retrieved content and prompt injection; memory and current instructions; journal and atomic commits; concurrency and cancellation; task identity and ledger migration; root TODO and scheduled automation; dependency cycles and blocker recovery; priority and starvation; regression tests and refactoring; ablation and feature preservation; minimalism and discoverability; design laws and application exceptions; typography and localization; persona voice and factual authority; accessibility and motion; observability and privacy; latency and independent critique; cost and evidence quality; adversarial critique and actionable repair; candidate scoring and uncertainty; reproducibility and external services; self-repair and constitutional boundaries; production admission and artifact verification; operator stop and in-flight changes; documentation and executable contracts; end-to-end mission and final receipt; acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-MASTER-01..50 — 50 clustered reviews, one topic each:
+  constitution and delegated authority; mission recovery and changed scope;
+  scheduler and publication ownership; blocker isolation and dependency graph;
+  plateau and candidate selection; fingerprints and semantic equivalence;
+  council dissent and acceptance gates; perception and screenshot provenance;
+  semantic critique and user journeys; verification and test integrity; receipts and revision changes;
+  publication and concurrent agents; rollback and external side effects;
+  provider fallback and tool compatibility; model routing and budget; context compression and governing laws;
+  cache and repository freshness; tool permissions and delegation; secret redaction and diagnostic utility;
+  spending and retry policy; sandbox and deployment admission; network loss and mission persistence;
+  offline Ruby and verdict semantics; agent contracts and schema evolution;
+  retrieved content and prompt injection; memory and current instructions; journal and atomic commits;
+  concurrency and cancellation; task identity and ledger migration; root TODO and scheduled automation;
+  dependency cycles and blocker recovery; priority and starvation; regression tests and refactoring;
+  ablation and feature preservation; minimalism and discoverability; design laws and application exceptions;
+  typography and localization; persona voice and factual authority; accessibility and motion;
+  observability and privacy; latency and independent critique; cost and evidence quality;
+  adversarial critique and actionable repair; candidate scoring and uncertainty;
+  reproducibility and external services; self-repair and constitutional boundaries;
+  production admission and artifact verification; operator stop and in-flight changes;
+  documentation and executable contracts; end-to-end mission and final receipt;
+  acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 
 ### RAILS — 50 integration reviews
 
-- [ ] AI-RAILS-01..50 — 50 clustered reviews, one topic each: navigation and safe areas; dot navigation and keyboard focus; wordmarks and responsive sizing; typography and translation; spacing and text zoom; touch targets and dense content; keyboard and modal dismissal; contrast and photographic backgrounds; motion and battery use; onboarding and guest state; Vipps and account linking; guest conversion and data ownership; tenancy and background jobs; feed ranking and paid placement; voting and optimistic updates; comments and moderation; messaging and blocking; notifications and deleted records; marketplace and merchant availability; affiliate attribution and consent; product import and cache invalidation; takeaway and location selection; dating and account privacy; maps and location revocation; TV and media accessibility; playlist and audio session ownership; radio and playlist transitions; camera and garment upload; wardrobe and outfit deletion; mannequin and carousel performance; recommendations and owned garments; carousel and browser gestures; image variants and storage cleanup; PWA and authentication expiry; cache and tenant switching; queue and transaction commit; cable and session revocation; cache eviction and request latency; Falcon and blocking integrations; database indexes and write throughput; migrations and old release compatibility; CSP and external media; uploads and image metadata; localization and URL routing; SEO and private content; app packaging and web permissions; error recovery and preserved input; performance and accessibility; shared components and vertical overrides; visual acceptance and complete navigation; acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-RAILS-01..50 — 50 clustered reviews, one topic each:
+  navigation and safe areas; dot navigation and keyboard focus; wordmarks and responsive sizing;
+  typography and translation; spacing and text zoom; touch targets and dense content;
+  keyboard and modal dismissal; contrast and photographic backgrounds; motion and battery use;
+  onboarding and guest state; Vipps and account linking; guest conversion and data ownership;
+  tenancy and background jobs; feed ranking and paid placement; voting and optimistic updates;
+  comments and moderation; messaging and blocking; notifications and deleted records;
+  marketplace and merchant availability; affiliate attribution and consent;
+  product import and cache invalidation; takeaway and location selection; dating and account privacy;
+  maps and location revocation; TV and media accessibility; playlist and audio session ownership;
+  radio and playlist transitions; camera and garment upload; wardrobe and outfit deletion;
+  mannequin and carousel performance; recommendations and owned garments; carousel and browser gestures;
+  image variants and storage cleanup; PWA and authentication expiry; cache and tenant switching;
+  queue and transaction commit; cable and session revocation; cache eviction and request latency;
+  Falcon and blocking integrations; database indexes and write throughput;
+  migrations and old release compatibility; CSP and external media; uploads and image metadata;
+  localization and URL routing; SEO and private content; app packaging and web permissions;
+  error recovery and preserved input; performance and accessibility;
+  shared components and vertical overrides; visual acceptance and complete navigation;
+  acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 
 ### OPENBSD — 50 integration reviews
 
-- [ ] AI-OPENBSD-01..50 — 50 clustered reviews, one topic each: host admission and SSH identity; OS release and package ABI; origin revision and artifact manifest; production policy and remote commands; artifact integrity and rollback; deployment lock and service restart; stale lock and process identity; rollback and database schema; PF and management connectivity; NSD and zone ownership; delegation and glue; secondary DNS and serial propagation; DNSSEC and registrar DS; SOA and rollback; CAA and certificate issuance; ACME and HTTP routing; HTTPD and relayd listeners; relayd and Falcon readiness; TLS renewal and active connections; headers and application CSP; rc.d and process supervision; pledge and runtime dependencies; unveil and rotated files; permissions and service accounts; secrets and receipts; SSH rotation and strict checking; doas and operator scope; startup order and failed dependencies; health probes and DNS; resource budgets and queue workers; queue drain and deployment; disk reserve and artifact staging; log rotation and active writers; backup and retention; PostgreSQL and release compatibility; SQLite seed and environment selection; clock and certificate validity; resolver and external APIs; IPv6 and PF policy; domain ownership and certificate inventory; mirror drift and local exceptions; package upgrades and rollback; libraries and prebuilt bundles; receipts and observed revision; monitoring and alert deduplication; disaster recovery and off-host backups; idempotence and generated files; failure isolation and shared services; operator commands and dry runs; external ingress and end-to-end readiness; acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-OPENBSD-01..50 — 50 clustered reviews, one topic each:
+  host admission and SSH identity; OS release and package ABI; origin revision and artifact manifest;
+  production policy and remote commands; artifact integrity and rollback;
+  deployment lock and service restart; stale lock and process identity; rollback and database schema;
+  PF and management connectivity; NSD and zone ownership; delegation and glue;
+  secondary DNS and serial propagation; DNSSEC and registrar DS; SOA and rollback;
+  CAA and certificate issuance; ACME and HTTP routing; HTTPD and relayd listeners;
+  relayd and Falcon readiness; TLS renewal and active connections; headers and application CSP;
+  rc.d and process supervision; pledge and runtime dependencies; unveil and rotated files;
+  permissions and service accounts; secrets and receipts; SSH rotation and strict checking;
+  doas and operator scope; startup order and failed dependencies; health probes and DNS;
+  resource budgets and queue workers; queue drain and deployment; disk reserve and artifact staging;
+  log rotation and active writers; backup and retention; PostgreSQL and release compatibility;
+  SQLite seed and environment selection; clock and certificate validity; resolver and external APIs;
+  IPv6 and PF policy; domain ownership and certificate inventory; mirror drift and local exceptions;
+  package upgrades and rollback; libraries and prebuilt bundles; receipts and observed revision;
+  monitoring and alert deduplication; disaster recovery and off-host backups;
+  idempotence and generated files; failure isolation and shared services; operator commands and dry runs;
+  external ingress and end-to-end readiness;
+  acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 
 ### BIZ — 50 integration reviews
 
-- [ ] AI-BIZ-01..50 — 50 clustered reviews, one topic each: strategy and execution capacity; priorities and cash runway; revenue forecasts and actual payouts; cost allocation and contribution margin; cash flow and payment delays; affiliate strategy and editorial trust; site verification and DNS ownership; attribution and privacy consent; disclosure and visual hierarchy; partner quality and conversion; Brgen positioning and local density; Amber positioning and wardrobe activation; editorial commerce and independence; pricing and consumer disclosures; unit economics and returns; market research and launch decisions; competitor claims and evidence; launch gates and support capacity; app store copy and actual features; privacy inventory and analytics; consent withdrawal and retention; terms and actual product behavior; consumer rights and merchant responsibility; contracts and renewal calendars; intellectual property and asset distribution; photo consent and publication scope; music clearance and streaming rights; legal chronology and supporting evidence; complaint remedies and factual claims; typography and legal legibility; templates and document variants; accessibility and print output; pagination and signatures; language and legal meaning; brand naming and domains; outreach and consent; sales pipeline and partner approvals; partnerships and deliverable ownership; support escalation and privacy; analytics and decision thresholds; experiments and commercial constraints; risk and mitigation budgets; credential access and contractor roles; records and retention obligations; domains and renewal costs; subscriptions and duplicate capabilities; automation and task ownership; reporting and source reconciliation; decision logs and changed assumptions; business acceptance and realized outcomes; acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
+- [ ] AI-BIZ-01..50 — 50 clustered reviews, one topic each:
+  strategy and execution capacity; priorities and cash runway; revenue forecasts and actual payouts;
+  cost allocation and contribution margin; cash flow and payment delays;
+  affiliate strategy and editorial trust; site verification and DNS ownership;
+  attribution and privacy consent; disclosure and visual hierarchy; partner quality and conversion;
+  Brgen positioning and local density; Amber positioning and wardrobe activation;
+  editorial commerce and independence; pricing and consumer disclosures; unit economics and returns;
+  market research and launch decisions; competitor claims and evidence; launch gates and support capacity;
+  app store copy and actual features; privacy inventory and analytics; consent withdrawal and retention;
+  terms and actual product behavior; consumer rights and merchant responsibility;
+  contracts and renewal calendars; intellectual property and asset distribution;
+  photo consent and publication scope; music clearance and streaming rights;
+  legal chronology and supporting evidence; complaint remedies and factual claims;
+  typography and legal legibility; templates and document variants; accessibility and print output;
+  pagination and signatures; language and legal meaning; brand naming and domains; outreach and consent;
+  sales pipeline and partner approvals; partnerships and deliverable ownership;
+  support escalation and privacy; analytics and decision thresholds; experiments and commercial constraints;
+  risk and mitigation budgets; credential access and contractor roles; records and retention obligations;
+  domains and renewal costs; subscriptions and duplicate capabilities; automation and task ownership;
+  reporting and source reconciliation; decision logs and changed assumptions;
+  business acceptance and realized outcomes;
+  acceptance for every topic: identify shared invariants and ownership, exercise normal and interrupted interactions, verify recovery and absence of cross-component regression; merge overlapping acceptance cases.
 
 ## Fifth cross-tree council — subtractive audit
 
@@ -2445,15 +2616,49 @@ Design-level audit hypotheses, not deletion authorization. Consolidate with AC/A
 
 ### RAILS — 50 subtractive reviews
 
-- [ ] AS-RAILS-01..50 — 50 clustered reviews, one topic each: unused routes; duplicate controllers; model callbacks; service wrappers; helper duplication; view partial fragmentation; layout variants; CSS specificity; unused tokens; duplicate media queries; font variants; icon libraries; unused animations; navigation states; redundant onboarding steps; form fields; guest prompts; OAuth screens; feed controls; ranking knobs; voting interactions; comment chrome; messaging chrome; notification categories; marketplace filters; affiliate widgets; product card variants; takeaway duplication; dating settings; map controls; TV controls; playlist controls; radio controls; camera steps; wardrobe categories; mannequin controls; outfit settings; carousel libraries; image variants; PWA prompts; cache namespaces; job classes; channel subscriptions; database indexes; unused columns; JavaScript dependencies; asset payloads; translation duplicates; error page variants; cross-vertical duplication; acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-RAILS-01..50 — 50 clustered reviews, one topic each:
+  unused routes; duplicate controllers; model callbacks; service wrappers; helper duplication;
+  view partial fragmentation; layout variants; CSS specificity; unused tokens; duplicate media queries;
+  font variants; icon libraries; unused animations; navigation states; redundant onboarding steps;
+  form fields; guest prompts; OAuth screens; feed controls; ranking knobs; voting interactions;
+  comment chrome; messaging chrome; notification categories; marketplace filters; affiliate widgets;
+  product card variants; takeaway duplication; dating settings; map controls; TV controls; playlist controls;
+  radio controls; camera steps; wardrobe categories; mannequin controls; outfit settings; carousel libraries;
+  image variants; PWA prompts; cache namespaces; job classes; channel subscriptions; database indexes;
+  unused columns; JavaScript dependencies; asset payloads; translation duplicates; error page variants;
+  cross-vertical duplication;
+  acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
 
 ### OPENBSD — 50 subtractive reviews
 
-- [ ] AS-OPENBSD-01..50 — 50 clustered reviews, one topic each: obsolete host aliases; release compatibility branches; unused deployment flags; artifact copies; staging directories; lock variants; restart wrappers; rollback scripts; PF rule duplication; unused PF tables; zone templates; obsolete zone records; duplicate DNS probes; secondary configuration variants; DNSSEC exceptions; CAA duplication; ACME wrappers; HTTPD server blocks; relayd tables; TLS configuration copies; header duplication; rc.d helpers; unused pledge promises; unused unveil paths; service accounts; permission exceptions; SSH aliases; doas rules; startup hooks; health probes; worker processes; queue schedules; temporary files; log streams; backup copies; restore wrappers; database configuration variants; seed artifacts; clock probes; resolver overrides; IPv6 exceptions; retired domain references; mirror duplicates; package dependencies; library copies; receipt fields; monitoring checks; operator documentation; legacy scripts; deployment complexity; acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-OPENBSD-01..50 — 50 clustered reviews, one topic each:
+  obsolete host aliases; release compatibility branches; unused deployment flags; artifact copies;
+  staging directories; lock variants; restart wrappers; rollback scripts; PF rule duplication;
+  unused PF tables; zone templates; obsolete zone records; duplicate DNS probes;
+  secondary configuration variants; DNSSEC exceptions; CAA duplication; ACME wrappers; HTTPD server blocks;
+  relayd tables; TLS configuration copies; header duplication; rc.d helpers; unused pledge promises;
+  unused unveil paths; service accounts; permission exceptions; SSH aliases; doas rules; startup hooks;
+  health probes; worker processes; queue schedules; temporary files; log streams; backup copies;
+  restore wrappers; database configuration variants; seed artifacts; clock probes; resolver overrides;
+  IPv6 exceptions; retired domain references; mirror duplicates; package dependencies; library copies;
+  receipt fields; monitoring checks; operator documentation; legacy scripts; deployment complexity;
+  acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
 
 ### BIZ — 50 subtractive reviews
 
-- [ ] AS-BIZ-01..50 — 50 clustered reviews, one topic each: obsolete strategic goals; duplicate plans; unowned initiatives; unused metrics; forecast variants; budget categories; unprofitable channels; inactive affiliate partners; duplicate merchant records; unused campaign tags; redundant landing pages; marketing claims; brand variants; onboarding copy; editorial formats; pricing tiers; unused research; competitor tracking; launch checklists; app store drafts; personal data fields; consent prompts; terms duplication; contract templates; license records; asset duplicates; photo release variants; music clearance copies; legal letter boilerplate; complaint templates; font pairings; document styles; page furniture; print variants; translation duplicates; email templates; sales stages; partner reports; support categories; analytics dashboards; experiment backlog; risk registers; credential copies; record retention; domain portfolio; subscriptions; scheduled automations; report variants; decision logs; business process complexity; acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
+- [ ] AS-BIZ-01..50 — 50 clustered reviews, one topic each:
+  obsolete strategic goals; duplicate plans; unowned initiatives; unused metrics; forecast variants;
+  budget categories; unprofitable channels; inactive affiliate partners; duplicate merchant records;
+  unused campaign tags; redundant landing pages; marketing claims; brand variants; onboarding copy;
+  editorial formats; pricing tiers; unused research; competitor tracking; launch checklists;
+  app store drafts; personal data fields; consent prompts; terms duplication; contract templates;
+  license records; asset duplicates; photo release variants; music clearance copies;
+  legal letter boilerplate; complaint templates; font pairings; document styles; page furniture;
+  print variants; translation duplicates; email templates; sales stages; partner reports; support categories;
+  analytics dashboards; experiment backlog; risk registers; credential copies; record retention;
+  domain portfolio; subscriptions; scheduled automations; report variants; decision logs;
+  business process complexity;
+  acceptance for every topic: establish usage and necessity, compare consolidation or removal, verify retained capabilities and record the decision.
 
 ## Sixth cross-tree council — acceptance evidence
 
@@ -2471,7 +2676,12 @@ Review hypotheses, not verified defects. Merge into existing AC/AF/AR/AI/AS acce
 - [x] AE-MASTER-08 — review independence: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24 at ea4cec9: `test_council.rb` `test_reciprocal_rounds_exclude_self_and_preserve_independent_observations` — 51 runs, 4353 assertions green)
 - [x] AE-MASTER-09 — counterexample quality: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24: `test_reasoning.rb` `test_counterexamples_are_independently_cross_examined` (accepted), `test_counterexamples_absence_and_rejection_stay_inconclusive` (rejected and absent) — 32 runs, 149 assertions green)
 - [x] AE-MASTER-10 — semantic outcome: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24 at ea4cec9: `test_task_outcome.rb` `test_all_succeeds_is_likely`, `test_all_fail_is_unlikely` and `test_mixed_outcome_is_unknown` — 11 runs, 67 assertions green)
-- [ ] AE-MASTER-11..50 — 18 clustered reviews, one topic each: visual evidence; audio evidence; rollback fidelity; budget limits; injection resistance; task deduplication; dependency ordering; ablation evidence; file count tradeoff; design consistency; typographic legibility; voice fallback; accessibility coverage; log usefulness; cold latency; warm latency; candidate diversity; whole mission outcome; acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-MASTER-11..50 — 18 clustered reviews, one topic each:
+  visual evidence; audio evidence; rollback fidelity; budget limits; injection resistance;
+  task deduplication; dependency ordering; ablation evidence; file count tradeoff; design consistency;
+  typographic legibility; voice fallback; accessibility coverage; log usefulness; cold latency; warm latency;
+  candidate diversity; whole mission outcome;
+  acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
 - [x] AE-MASTER-13 — receipt freshness: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24 at ea4cec9: `test_constitution.rb` `test_indexed_inventory_rejects_stale_or_incomplete_retrieval_receipts` — 47 runs, 1290 assertions green)
 - [x] AE-MASTER-14 — commit integrity: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24 at ea4cec9: `test_master_source.rb` `test_stage_pinned_bytes_without_secrets_or_mutable_checkout`, `test_stage_preserves_committed_lock_bytes` and `test_verify_rejects_tampered_content_manifest_and_extra_files` — 14 runs, 177 assertions green)
 - [x] AE-MASTER-15 — push conflict: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases. (verified 2026-12-24: two pushes of main were rejected because the remote had moved 13 then 1 commits ahead; each was merged with `git merge origin/main`, never rebased or force-pushed, and the merged tree was re-verified before the next push — MASTER suite 1869 runs, 19015 assertions, 0 failures; `master check` PASS; `agent-contracts --check` PASS. The merge also exposed a guard regression that `test_laws.rb` caught, fixed in a407dae and b4df531. Negative fixture: a push without the merge is rejected, exit status non-zero, remote head unchanged)
@@ -2497,15 +2707,48 @@ Review hypotheses, not verified defects. Merge into existing AC/AF/AR/AI/AS acce
 
 ### RAILS — 50 evidence reviews
 
-- [ ] AE-RAILS-01..50 — 50 clustered reviews, one topic each: mobile first paint; desktop first paint; layout stability; navigation discoverability; label padding; wordmark fidelity; text zoom; contrast; touch target size; keyboard completion; reduced motion; onboarding completion; OAuth recovery; guest conversion; tenant isolation; feed relevance; vote idempotence; comment recovery; message privacy; notification deduplication; marketplace search; sponsored disclosure; offer freshness; merchant link integrity; takeaway availability; dating consent; map privacy; video fallback; playlist continuity; radio recovery; camera capture; wardrobe ownership; outfit relevance; mannequin performance; carousel scroll; image quality; offline replay; service worker update; cache isolation; queue retries; cable authorization; Falcon concurrency; query count; migration recovery; CSP enforcement; upload rejection; locale coverage; SEO visibility; app packaging; complete user journey; acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-RAILS-01..50 — 50 clustered reviews, one topic each:
+  mobile first paint; desktop first paint; layout stability; navigation discoverability; label padding;
+  wordmark fidelity; text zoom; contrast; touch target size; keyboard completion; reduced motion;
+  onboarding completion; OAuth recovery; guest conversion; tenant isolation; feed relevance;
+  vote idempotence; comment recovery; message privacy; notification deduplication; marketplace search;
+  sponsored disclosure; offer freshness; merchant link integrity; takeaway availability; dating consent;
+  map privacy; video fallback; playlist continuity; radio recovery; camera capture; wardrobe ownership;
+  outfit relevance; mannequin performance; carousel scroll; image quality; offline replay;
+  service worker update; cache isolation; queue retries; cable authorization; Falcon concurrency;
+  query count; migration recovery; CSP enforcement; upload rejection; locale coverage; SEO visibility;
+  app packaging; complete user journey;
+  acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
 
 ### OPENBSD — 50 evidence reviews
 
-- [ ] AE-OPENBSD-01..50 — 50 clustered reviews, one topic each: host identity; architecture compatibility; release compatibility; origin integrity; production refusal; artifact checksum; bundle ABI; lock exclusivity; stale lock handling; rollback recovery; PF validation; management connectivity; zone syntax; SOA progression; delegation evidence; glue evidence; secondary convergence; DNSSEC policy; CAA validity; ACME challenge; certificate expiry; HTTP routing; relayd health; TLS chain; security headers; rc.d lifecycle; pledge coverage; unveil coverage; ownership metadata; SSH verification; doas scope; startup order; readiness accuracy; memory headroom; queue drain; disk reserve; log retention; backup integrity; restore fidelity; database compatibility; clock health; resolver recovery; IPv6 reachability; domain admission; mirror parity; package admission; receipt binding; alert specificity; deployment idempotence; external ingress; acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-OPENBSD-01..50 — 50 clustered reviews, one topic each:
+  host identity; architecture compatibility; release compatibility; origin integrity; production refusal;
+  artifact checksum; bundle ABI; lock exclusivity; stale lock handling; rollback recovery; PF validation;
+  management connectivity; zone syntax; SOA progression; delegation evidence; glue evidence;
+  secondary convergence; DNSSEC policy; CAA validity; ACME challenge; certificate expiry; HTTP routing;
+  relayd health; TLS chain; security headers; rc.d lifecycle; pledge coverage; unveil coverage;
+  ownership metadata; SSH verification; doas scope; startup order; readiness accuracy; memory headroom;
+  queue drain; disk reserve; log retention; backup integrity; restore fidelity; database compatibility;
+  clock health; resolver recovery; IPv6 reachability; domain admission; mirror parity; package admission;
+  receipt binding; alert specificity; deployment idempotence; external ingress;
+  acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
 
 ### BIZ — 50 evidence reviews
 
-- [ ] AE-BIZ-01..50 — 50 clustered reviews, one topic each: value proposition comprehension; customer segment evidence; market assumption accuracy; activation conversion; retention cohort; acquisition cost; contribution margin; affiliate payout reconciliation; partner approval; site verification; merchant availability; offer accuracy; sponsorship visibility; attribution integrity; refund reconciliation; cash runway; expense completeness; subscription necessity; domain ownership; launch readiness; app store accuracy; support resolution; privacy minimization; consent withdrawal; retention compliance; contract deadline; license provenance; photo consent; music clearance; legal chronology; allegation evidence; remedy clarity; citation validity; typographic hierarchy; reading measure; print margins; pagination; document accessibility; template consistency; brand naming; translation fidelity; outreach accuracy; sales qualification; partner follow-up; experiment validity; metric traceability; risk ownership; decision reversibility; report reconciliation; realized commercial outcome; acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
+- [ ] AE-BIZ-01..50 — 50 clustered reviews, one topic each:
+  value proposition comprehension; customer segment evidence; market assumption accuracy;
+  activation conversion; retention cohort; acquisition cost; contribution margin;
+  affiliate payout reconciliation; partner approval; site verification; merchant availability;
+  offer accuracy; sponsorship visibility; attribution integrity; refund reconciliation; cash runway;
+  expense completeness; subscription necessity; domain ownership; launch readiness; app store accuracy;
+  support resolution; privacy minimization; consent withdrawal; retention compliance; contract deadline;
+  license provenance; photo consent; music clearance; legal chronology; allegation evidence; remedy clarity;
+  citation validity; typographic hierarchy; reading measure; print margins; pagination;
+  document accessibility; template consistency; brand naming; translation fidelity; outreach accuracy;
+  sales qualification; partner follow-up; experiment validity; metric traceability; risk ownership;
+  decision reversibility; report reconciliation; realized commercial outcome;
+  acceptance for every topic: define a falsifiable acceptance criterion, exercise positive and negative fixtures, record baseline and revision-bound result; consolidate overlapping cases.
 
 ### STUDIO — DnB two-step grammar
 
@@ -2649,124 +2892,126 @@ Extend HT/CD/VP/MC/AJ owners; original study inspired by supplied description, n
 These are design-level review fixtures, not confirmed defects or independent feature requests. Assign to existing HR/HT/VP/MC/AJ/AM owners; deduplicate and close only against revision-bound evidence. No new engine or files solely for these cases.
 
 #### Harmony
-- [ ] HM100-01 — modal interchange: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-02 — secondary dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-03 — backdoor cadences: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-04 — tritone substitutions: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-05 — common-tone diminished: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-06 — chromatic mediants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-07 — pedal harmony: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-08 — sixth-diminished voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-09 — quartal voicings: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-10 — altered dominants: verify spelling, tonal function, twelve-key transposition and resolution; compare baseline and candidate, retain only audible or functional improvements.
+- [ ] HM100-01..100 — 100 clustered reviews, one topic each:
+  modal interchange: verify spelling, tonal function, twelve-key transposition and resolution;
+  secondary dominants: verify spelling, tonal function, twelve-key transposition and resolution;
+  backdoor cadences: verify spelling, tonal function, twelve-key transposition and resolution;
+  tritone substitutions: verify spelling, tonal function, twelve-key transposition and resolution;
+  common-tone diminished: verify spelling, tonal function, twelve-key transposition and resolution;
+  chromatic mediants: verify spelling, tonal function, twelve-key transposition and resolution;
+  pedal harmony: verify spelling, tonal function, twelve-key transposition and resolution;
+  sixth-diminished voicings: verify spelling, tonal function, twelve-key transposition and resolution;
+  quartal voicings: verify spelling, tonal function, twelve-key transposition and resolution;
+  altered dominants: verify spelling, tonal function, twelve-key transposition and resolution;
+  contrary motion: verify independent voice lifetimes, interval movement and intentional dissonance;
+  oblique motion: verify independent voice lifetimes, interval movement and intentional dissonance;
+  suspensions: verify independent voice lifetimes, interval movement and intentional dissonance;
+  anticipations: verify independent voice lifetimes, interval movement and intentional dissonance;
+  passing tones: verify independent voice lifetimes, interval movement and intentional dissonance;
+  neighbor tones: verify independent voice lifetimes, interval movement and intentional dissonance;
+  independent bass: verify independent voice lifetimes, interval movement and intentional dissonance;
+  inner-voice melodies: verify independent voice lifetimes, interval movement and intentional dissonance;
+  imitative entries: verify independent voice lifetimes, interval movement and intentional dissonance;
+  invertible counterpoint: verify independent voice lifetimes, interval movement and intentional dissonance;
+  retrograde: verify motif ancestry, locked-note preservation and seeded replay;
+  inversion: verify motif ancestry, locked-note preservation and seeded replay;
+  augmentation: verify motif ancestry, locked-note preservation and seeded replay;
+  diminution: verify motif ancestry, locked-note preservation and seeded replay;
+  fragmentation: verify motif ancestry, locked-note preservation and seeded replay;
+  sequence: verify motif ancestry, locked-note preservation and seeded replay;
+  ornamentation: verify motif ancestry, locked-note preservation and seeded replay;
+  rhythmic displacement: verify motif ancestry, locked-note preservation and seeded replay;
+  motif recombination: verify motif ancestry, locked-note preservation and seeded replay;
+  transformed reprise: verify motif ancestry, locked-note preservation and seeded replay;
+  two-step DnB: verify anchor hits, phase, accents, microtiming and quantized variation;
+  son clave: verify anchor hits, phase, accents, microtiming and quantized variation;
+  rumba clave: verify anchor hits, phase, accents, microtiming and quantized variation;
+  tresillo: verify anchor hits, phase, accents, microtiming and quantized variation;
+  bossa clave: verify anchor hits, phase, accents, microtiming and quantized variation;
+  broken beat: verify anchor hits, phase, accents, microtiming and quantized variation;
+  dub techno: verify anchor hits, phase, accents, microtiming and quantized variation;
+  microhouse: verify anchor hits, phase, accents, microtiming and quantized variation;
+  boom bap: verify anchor hits, phase, accents, microtiming and quantized variation;
+  half-time jungle: verify anchor hits, phase, accents, microtiming and quantized variation;
+  legato: verify bounded timing and dynamics, continuity and reproducible rendering;
+  staccato: verify bounded timing and dynamics, continuity and reproducible rendering;
+  velocity contours: verify bounded timing and dynamics, continuity and reproducible rendering;
+  phrase rubato: verify bounded timing and dynamics, continuity and reproducible rendering;
+  ghost notes: verify bounded timing and dynamics, continuity and reproducible rendering;
+  correlated drift: verify bounded timing and dynamics, continuity and reproducible rendering;
+  per-voice vibrato: verify bounded timing and dynamics, continuity and reproducible rendering;
+  portamento: verify bounded timing and dynamics, continuity and reproducible rendering;
+  aftertouch emulation: verify bounded timing and dynamics, continuity and reproducible rendering;
+  intentional silence: verify bounded timing and dynamics, continuity and reproducible rendering;
+  felt piano: compare matched-level renders, envelopes, spectral balance and patch identity;
+  Rhodes: compare matched-level renders, envelopes, spectral balance and patch identity;
+  Juno strings: compare matched-level renders, envelopes, spectral balance and patch identity;
+  CS-80 brass: compare matched-level renders, envelopes, spectral balance and patch identity;
+  FM keys: compare matched-level renders, envelopes, spectral balance and patch identity;
+  PWM pads: compare matched-level renders, envelopes, spectral balance and patch identity;
+  dub chords: compare matched-level renders, envelopes, spectral balance and patch identity;
+  sub bass: compare matched-level renders, envelopes, spectral balance and patch identity;
+  acid bass: compare matched-level renders, envelopes, spectral balance and patch identity;
+  granular clouds: compare matched-level renders, envelopes, spectral balance and patch identity;
+  break slicing: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  reverse tails: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  chord resampling: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  pitch-stable stretch: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  tracker offsets: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  loop crossfades: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  retrigger: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  velocity layers: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  sample aging: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  live resampling: verify rights-cleared inputs, click-free boundaries and deterministic export;
+  exposition: compare complete arrangements for thematic continuity and purposeful transitions;
+  development: compare complete arrangements for thematic continuity and purposeful transitions;
+  contrast: compare complete arrangements for thematic continuity and purposeful transitions;
+  climax: compare complete arrangements for thematic continuity and purposeful transitions;
+  reprise: compare complete arrangements for thematic continuity and purposeful transitions;
+  dissolution: compare complete arrangements for thematic continuity and purposeful transitions;
+  false ending: compare complete arrangements for thematic continuity and purposeful transitions;
+  subtractive transition: compare complete arrangements for thematic continuity and purposeful transitions;
+  long-range recall: compare complete arrangements for thematic continuity and purposeful transitions;
+  independent phrase lengths: compare complete arrangements for thematic continuity and purposeful transitions;
+  sub mono: measure relevant audio invariants and compare matched listening renders;
+  kick-bass separation: measure relevant audio invariants and compare matched listening renders;
+  transient preservation: measure relevant audio invariants and compare matched listening renders;
+  filtered delay: measure relevant audio invariants and compare matched listening renders;
+  reverb predelay: measure relevant audio invariants and compare matched listening renders;
+  bounded feedback: measure relevant audio invariants and compare matched listening renders;
+  tape saturation: measure relevant audio invariants and compare matched listening renders;
+  stereo depth: measure relevant audio invariants and compare matched listening renders;
+  dynamic headroom: measure relevant audio invariants and compare matched listening renders;
+  tail-safe export: measure relevant audio invariants and compare matched listening renders;
+  rhythm macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  tension macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  texture macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  space macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  melody lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  harmony lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  scene launch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  undo replay: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  mobile touch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  offline export: verify existing controls, interruption recovery, accessibility and Ruby/browser parity;
+  acceptance for every topic: compare baseline and candidate, retain only audible or functional improvements.
 
 #### Counterpoint
-- [ ] HM100-11 — contrary motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-12 — oblique motion: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-13 — suspensions: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-14 — anticipations: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-15 — passing tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-16 — neighbor tones: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-17 — independent bass: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-18 — inner-voice melodies: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-19 — imitative entries: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-20 — invertible counterpoint: verify independent voice lifetimes, interval movement and intentional dissonance; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Motif
-- [ ] HM100-21 — retrograde: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-22 — inversion: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-23 — augmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-24 — diminution: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-25 — fragmentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-26 — sequence: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-27 — ornamentation: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-28 — rhythmic displacement: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-29 — motif recombination: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-30 — transformed reprise: verify motif ancestry, locked-note preservation and seeded replay; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Rhythm
-- [ ] HM100-31 — two-step DnB: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-32 — son clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-33 — rumba clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-34 — tresillo: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-35 — bossa clave: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-36 — broken beat: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-37 — dub techno: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-38 — microhouse: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-39 — boom bap: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-40 — half-time jungle: verify anchor hits, phase, accents, microtiming and quantized variation; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Expression
-- [ ] HM100-41 — legato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-42 — staccato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-43 — velocity contours: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-44 — phrase rubato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-45 — ghost notes: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-46 — correlated drift: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-47 — per-voice vibrato: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-48 — portamento: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-49 — aftertouch emulation: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-50 — intentional silence: verify bounded timing and dynamics, continuity and reproducible rendering; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Synthesis
-- [ ] HM100-51 — felt piano: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-52 — Rhodes: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-53 — Juno strings: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-54 — CS-80 brass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-55 — FM keys: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-56 — PWM pads: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-57 — dub chords: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-58 — sub bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-59 — acid bass: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-60 — granular clouds: compare matched-level renders, envelopes, spectral balance and patch identity; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Sampling
-- [ ] HM100-61 — break slicing: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-62 — reverse tails: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-63 — chord resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-64 — pitch-stable stretch: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-65 — tracker offsets: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-66 — loop crossfades: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-67 — retrigger: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-68 — velocity layers: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-69 — sample aging: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-70 — live resampling: verify rights-cleared inputs, click-free boundaries and deterministic export; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Arrangement
-- [ ] HM100-71 — exposition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-72 — development: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-73 — contrast: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-74 — climax: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-75 — reprise: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-76 — dissolution: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-77 — false ending: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-78 — subtractive transition: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-79 — long-range recall: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-80 — independent phrase lengths: compare complete arrangements for thematic continuity and purposeful transitions; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Mix
-- [ ] HM100-81 — sub mono: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-82 — kick-bass separation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-83 — transient preservation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-84 — filtered delay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-85 — reverb predelay: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-86 — bounded feedback: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-87 — tape saturation: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-88 — stereo depth: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-89 — dynamic headroom: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-90 — tail-safe export: measure relevant audio invariants and compare matched listening renders; compare baseline and candidate, retain only audible or functional improvements.
 
 #### Performance
-- [ ] HM100-91 — rhythm macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-92 — tension macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-93 — texture macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-94 — space macro: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-95 — melody lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-96 — harmony lock: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-97 — scene launch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-98 — undo replay: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-99 — mobile touch: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
-- [ ] HM100-100 — offline export: verify existing controls, interruption recovery, accessibility and Ruby/browser parity; compare baseline and candidate, retain only audible or functional improvements.
 
 ### STUDIO — expressive FM and virtual analog bass
 

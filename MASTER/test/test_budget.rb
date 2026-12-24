@@ -25,6 +25,10 @@ class TestBudget < Minitest::Test
     native = %w[.claude .editorconfig .gitattributes .githooks .github .gitignore
                 AGENTS.md ARCHITECTURE.md CLAUDE.md GEMINI.md GLM.md MAP.md QWEN.md README.md
                 TODO.md]
+    # TODO.archive.md holds the finished sections of TODO.md. It is the one
+    # ledger's history, written only by `master todo --archive`, and it takes
+    # no new work: ROOT-TODO-01 still has one queue.
+    native << "TODO.archive.md" 
     assert_equal projects, roots & projects
     assert_empty roots - projects - native, "unexpected repository root entries"
   end

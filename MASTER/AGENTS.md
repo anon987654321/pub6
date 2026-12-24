@@ -563,9 +563,13 @@ blocks a merge, three rows are below the minimum of four, and a family whose
 tail differs is left alone. The writer refuses and restores the file unless the
 open count falls by exactly the merged rows and the audit still passes.
 
-First run, 2026-12-24: 19 families, 835 open rows to 19, open count 1640 to 824.
-All 835 topics and all five acceptance sentences survived, checked by script
-before the commit.
+First run, 2026-12-24: 19 families, 835 open rows to 19. A second pass widened
+the family pattern to a code prefix, so `HM100-63` joins `AC-MASTER-01`, and the
+whole ledger then gave 20 families, 935 open rows to 20, open count 1640 to 725.
+All 935 topics and all six acceptance sentences survived, checked by script.
+
+A merged row wraps its topic list one group per line and keeps the acceptance
+sentence whole on its own line, so a reader meets the criterion once.
 
 `master todo --archive` handles finished sections. A section owns every line up
 to the next heading of its level or higher. The outermost section with no open
@@ -581,5 +585,5 @@ the row set before the move equals the row set across both files. Two mutations
 were run: dropping the `open.zero?` guard fails two tests, and dropping the
 archive-growth guard fails the refusal test.
 
-First run, 2026-12-24: 29 sections, 371 done rows, `TODO.md` 3666 lines to 2806.
-1,628 rows before, 1,628 rows after, compared line by line.
+First run, 2026-12-24: 29 sections, 371 of 803 done rows. The 803 done rows split
+into 432 live and 371 archived, compared line by line.
