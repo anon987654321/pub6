@@ -167,4 +167,13 @@ class TestMissionChain < Minitest::Test
       assert_includes out.string, "transition_missing baseline→verification; PASS claim unsupported"
     end
   end
+
+  def test_a_link_is_ordered_only_when_both_ends_were_visited_in_order
+    visited = %w[admit link repair pass finish]
+
+    assert Master::MissionChain.before?(visited, "admit", "repair"), "an earlier link precedes a later one"
+    refute Master::MissionChain.before?(visited, "repair", "admit"), "a later link does not precede an earlier one"
+    refute Master::MissionChain.before?(visited, "admit", "publish"), "an unvisited link has no order"
+    refute Master::MissionChain.before?(visited, "admit", "admit"), "a link does not precede itself"
+  end
 end
