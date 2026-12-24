@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 class DemoWardrobeFallbackTest < ActionDispatch::IntegrationTest
   test "a stale demo item link falls back to the wardrobe index with the state named" do

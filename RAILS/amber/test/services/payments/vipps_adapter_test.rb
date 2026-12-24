@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 module Payments
   # The Vipps rail, with the network stubbed at the client door: the charge

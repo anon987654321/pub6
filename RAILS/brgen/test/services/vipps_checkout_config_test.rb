@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # The money path's worst failure was not "unconfigured" — it was
 # MISconfigured: a production box missing one variable once took a customer

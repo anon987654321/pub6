@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # The maps page embedded its points once and never asked again, however far the
 # reader panned; and the canvas's circles were the only way to reach a point.

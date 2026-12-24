@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 module Payments
   # The poller is the truth: a webhook may wake it early, and it asks the API

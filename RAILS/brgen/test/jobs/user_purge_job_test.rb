@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 require_relative "../source_reader"
 
 # The users row is anonymised rather than destroyed, so nothing in the graph

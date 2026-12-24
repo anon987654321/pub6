@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # Request-level coverage for bsdports watch/unwatch, explore, and comments.
 class PortMutationsTest < ActionDispatch::IntegrationTest

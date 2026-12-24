@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # What a room's bots answer, and what they are shown before answering.
 class ChannelBotTest < ActiveSupport::TestCase

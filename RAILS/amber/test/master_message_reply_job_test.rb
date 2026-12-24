@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 class MasterMessageReplyJobTest < ActiveSupport::TestCase
   FakeMessenger = Struct.new(:reply_text) do

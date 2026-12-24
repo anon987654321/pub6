@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # Every port view forked a pkg_info process; one answer now serves a package's
 # views for a few minutes.

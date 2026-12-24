@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # amber had AffiliateLink — a URL an owner pastes onto one wardrobe item — and
 # no network inventory, so there was nothing to place between posts. These pin

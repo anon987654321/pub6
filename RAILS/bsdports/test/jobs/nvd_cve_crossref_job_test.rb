@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # A crossref runs only at its reserved slot and inside the shared NVD rate
 # limit; otherwise it re-enqueues itself for the time it was told to wait.
