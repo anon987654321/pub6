@@ -3,7 +3,7 @@
     and the delivery fee stands where a price would, as Wolt and Foodora lead
     with it, the minimum order under it. open_status (:open, :closed, or nil
     when no hours are recorded) is read once for the page; nil claims nothing. %>
-<article class="deal_card restaurant" role="listitem">
+<article class="deal_card restaurant">
   <%= link_to restaurant_path(restaurant), class: "deal_card_hit" do %>
     <div class="deal_card_img">
       <% if restaurant.cover.attached? %>

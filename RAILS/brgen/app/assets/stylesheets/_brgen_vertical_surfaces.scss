@@ -57,7 +57,7 @@ body.vertical_marketplace .store_hero h1 {
   margin: 0;
   max-width: 46ch;
   color: var(--store-ink-soft);
-  font-size: 16px;
+  font-size: 0.8889rem;
   line-height: var(--leading-normal);
 }
 
@@ -85,7 +85,7 @@ body.vertical_marketplace .listing_status__notice {
   }
 
   :is(body.vertical_marketplace, body.vertical_takeaway) .page_header h1 {
-    font-size: 28px;
+    font-size: 1.5556rem;
   }
 }
 
@@ -233,7 +233,7 @@ body.vertical_marketplace .listing_status__notice {
   border-radius: var(--radius-pill);
   background: var(--store-page);
   color: var(--store-ink);
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: var(--weight-bold);
 }
 

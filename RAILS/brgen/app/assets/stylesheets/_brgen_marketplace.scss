@@ -43,7 +43,7 @@
   min-height: var(--tap-min);
   padding-inline: var(--space-2);
   color: var(--store-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -68,7 +68,7 @@
   min-width: var(--tap-min);
   justify-content: center;
   color: inherit;
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: var(--weight-bold);
   text-decoration: none;
   white-space: nowrap;
@@ -101,7 +101,7 @@
 }
 
 #navBar .nav_cart__active {
-  color: var(--store-green);
+  color: var(--bol-blue-text, var(--store-green));
 }
 
 #bottomHalf {
@@ -139,7 +139,7 @@
   border-radius: 4px 0 0 4px;
   background: var(--store-page);
   color: var(--store-ink);
-  font-size: 16px;
+  font-size: 0.8889rem;
 }
 
 #navBar .nav_search_input::placeholder {
@@ -203,7 +203,7 @@ body.vertical_marketplace .search {
     border: 2px solid var(--store-well);
     border-block-end: 0;
     border-radius: 12px 12px 0 0;
-    font-size: 16px;
+    font-size: 0.8889rem;
   }
 
   #navBar .section__active,
@@ -231,7 +231,7 @@ body.vertical_marketplace .search {
   #navBar .nav_deliver {
     padding-inline-end: var(--space-6);
     color: var(--store-ink);
-    font-size: 16px;
+    font-size: 0.8889rem;
   }
 
 }
@@ -615,7 +615,7 @@ a.deal_card,
   margin: 0;
   overflow: hidden;
   color: var(--store-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   -webkit-line-clamp: 2;
@@ -666,7 +666,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
 
 .store_stars [role="img"]::before {
   content: "★★★★★";
-  font-size: 16px;
+  font-size: 0.8889rem;
   letter-spacing: var(--tracking-wide);
   background: linear-gradient(90deg, var(--store-star) var(--rating), var(--store-hairline) var(--rating));
   -webkit-background-clip: text;
@@ -776,7 +776,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--store-ink);
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: var(--weight-bold);
 }
 
@@ -789,7 +789,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   border-radius: var(--radius-small);
   background: var(--store-page);
   color: var(--store-ink);
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
@@ -822,14 +822,14 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   align-items: center;
   min-height: var(--tap-min);
   color: var(--store-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   text-decoration: underline;
 }
 
 @media (min-width: 768px) {
   .deal_cats .deal_cat {
     flex-basis: 110px;
-    font-size: 16px;
+    font-size: 0.8889rem;
   }
 
   .store_shortcut_well {
@@ -883,7 +883,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   border-radius: var(--radius-pill);
   background: var(--store-page, var(--surface));
   color: var(--store-ink, var(--text));
-  font-size: 14px;
+  font-size: 0.7778rem;
   white-space: nowrap;
   transition: border-color var(--transition-fast) var(--ease-out);
 }
@@ -926,7 +926,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
 .store_results_count {
   margin: 0;
   color: var(--store-ink-soft);
-  font-size: 16px;
+  font-size: 0.8889rem;
 }
 
 .store_results_head .store_pills {
@@ -935,13 +935,13 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
 
 .store_filters h2 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: var(--weight-bold);
 }
 
 @media (min-width: 768px) {
   .store_results_head h1 {
-    font-size: 28px;
+    font-size: 1.5556rem;
   }
 }
 
@@ -967,7 +967,7 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
     border: 0;
     background: none;
     color: var(--store-ink);
-    font-size: 16px;
+    font-size: 0.8889rem;
     white-space: normal;
   }
 

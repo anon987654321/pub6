@@ -6,7 +6,7 @@
 <%# One column: the reader's conversations, then the open rooms by name. It was
     two columns, and the rooms' was seven single letters. %>
 <div class="messenger_side">
-  <section class="messenger_inbox" aria-label="<%= t("messages.title") %>">
+  <section class="messenger_inbox" aria-label="<%= t("messages.inbox_link") %>">
     <% if Current.user&.persisted? %>
       <div class="messenger_inbox_head">
         <%= link_to new_conversation_path, class: "button button_primary messenger_inbox_new",

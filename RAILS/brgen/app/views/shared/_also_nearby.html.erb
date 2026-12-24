@@ -1,6 +1,7 @@
 <% if items.present? %>
-  <aside class="also_nearby">
-    <%= tag.h2 title %>
+  <% heading_id = "also-nearby-#{title.to_s.parameterize}" %>
+  <aside class="also_nearby" aria-labelledby="<%= heading_id %>">
+    <%= tag.h2 title, id: heading_id %>
     <ul>
       <% items.each do |item| %>
         <% href = record_public_href(item) %>

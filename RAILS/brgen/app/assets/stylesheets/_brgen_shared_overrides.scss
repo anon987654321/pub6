@@ -539,7 +539,7 @@ body.vertical_marketplace .bol_market_hero_copy > p {
   max-width: 52ch;
   margin: 0;
   color: var(--bol-muted);
-  font-size: 16px;
+  font-size: 0.8889rem;
   line-height: var(--leading-normal);
 }
 
@@ -606,7 +606,7 @@ body.vertical_marketplace .bol_primary {
   border-radius: 4px;
   background: var(--bol-blue);
   color: var(--bol-white);
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
@@ -701,7 +701,7 @@ body.vertical_marketplace .listing_filter_controls .deal_cat {
   border-radius: 0;
   background: transparent;
   color: var(--bol-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   text-decoration: none;
 }
 
@@ -721,7 +721,7 @@ body.vertical_marketplace .listing_filter_controls input {
   padding: 0 12px;
   color: var(--bol-ink);
   /* 16px: below it iOS Safari zooms the page on focus. */
-  font-size: 16px;
+  font-size: 0.8889rem;
 }
 
 body.vertical_marketplace .bol_results_column {
@@ -811,7 +811,7 @@ body.vertical_marketplace .deal_card_body {
 body.vertical_marketplace .deal_price {
   order: -1;
   color: var(--bol-price);
-  font-size: 24px;
+  font-size: 1.3333rem;
   line-height: var(--leading-none);
   font-weight: 800;
 }
@@ -843,7 +843,7 @@ body.vertical_marketplace .store_badge {
   border-radius: 2px;
   background: var(--bol-blue-soft);
   color: var(--bol-blue-text);
-  font-size: 12px;
+  font-size: 0.6667rem;
 }
 
 body.vertical_marketplace .store_terms {
@@ -1018,7 +1018,7 @@ body.vertical_marketplace .deal_grid.top_offers_rail {
     border-radius: 4px;
     color: var(--bol-ink);
     background: var(--store-page);
-    font-size: 14px;
+    font-size: 0.7778rem;
     font-weight: var(--weight-bold);
   }
 
@@ -1103,12 +1103,12 @@ body.vertical_marketplace .deal_grid.top_offers_rail {
 
   body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_price {
     color: var(--bol-price);
-    font-size: 28px;
+    font-size: 1.5556rem;
     order: 5;
   }
 
   body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_title {
-    font-size: 16px;
+    font-size: 0.8889rem;
     line-height: var(--leading-snug);
   }
 
@@ -1212,7 +1212,7 @@ body.vertical_marketplace .storefront_bol_deliver {
   gap: 8px;
   min-height: var(--tap-min);
   color: var(--bol-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1275,7 +1275,7 @@ body.vertical_marketplace .storefront_bol_account .nav_block {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   color: var(--bol-white);
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1360,7 +1360,7 @@ body.vertical_marketplace .storefront_bol_categories > summary::-webkit-details-
 body.vertical_marketplace .storefront_bol_categories > summary::after {
   content: "⌄";
   margin-inline-start: var(--space-2);
-  font-size: 12px;
+  font-size: 0.6667rem;
 }
 
 body.vertical_marketplace .storefront_bol_categories[open] > summary {
@@ -1398,7 +1398,7 @@ body.vertical_marketplace .storefront_bol_mega section {
 body.vertical_marketplace .storefront_bol_mega h3 {
   margin: 0 0 3px;
   color: var(--bol-ink);
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: 800;
 }
 
@@ -1467,7 +1467,7 @@ body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_action
   body.vertical_marketplace .storefront_bol_mainnav > .section,
   body.vertical_marketplace .storefront_bol_categories > summary {
     padding-inline: 16px;
-    font-size: 14px;
+    font-size: 0.7778rem;
   }
 
   body.vertical_marketplace .storefront_bol_mega {
@@ -1499,7 +1499,7 @@ body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_action
 
   body.vertical_marketplace #marketplace-listings-grid.deal_grid .deal_card_offer {
     min-height: var(--tap-min);
-    font-size: 14px;
+    font-size: 0.7778rem;
     font-weight: 600;
   }
 }
@@ -1578,7 +1578,7 @@ body.vertical_marketplace .listing_step_link span {
   place-items: center;
   border-radius: 50%;
   background: unset;
-  font-size: 12px;
+  font-size: 0.6667rem;
   font-weight: var(--weight-bold);
 }
 
@@ -1598,7 +1598,7 @@ body.vertical_marketplace .listing_step legend {
   margin: 0 0 16px;
   padding: 0;
   color: var(--bol-ink);
-  font-size: 20px;
+  font-size: 1.1111rem;
   font-weight: var(--weight-bold);
 }
 
@@ -1626,7 +1626,7 @@ body.vertical_marketplace .listing_photo_camera {
 
 body.vertical_marketplace .listing_photo_camera small {
   color: var(--bol-muted);
-  font-size: 12px;
+  font-size: 0.6667rem;
   font-weight: 400;
 }
 
@@ -1665,7 +1665,7 @@ body.vertical_marketplace .listing_photo_guidance_dismiss {
   border: 0;
   background: transparent;
   color: var(--bol-muted);
-  font-size: 20px;
+  font-size: 1.1111rem;
   cursor: pointer;
 }
 
@@ -1708,7 +1708,7 @@ body.vertical_marketplace .media_thumb_cover {
   padding: 3px 4px;
   background: var(--bol-blue);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.6667rem;
   font-weight: var(--weight-bold);
 }
 
@@ -1779,14 +1779,14 @@ body.vertical_marketplace .listing_review_cover {
   place-items: center;
   background: unset;
   color: var(--bol-muted);
-  font-size: 28px;
+  font-size: 1.5556rem;
   font-weight: var(--weight-bold);
 }
 
 body.vertical_marketplace .listing_review_title {
   margin: 0;
   color: var(--bol-ink);
-  font-size: 18px;
+  font-size: 1rem;
   font-weight: var(--weight-bold);
 }
 
@@ -1850,7 +1850,7 @@ body.vertical_marketplace .listing_source_badge__shop {
     z-index: 2;
     overflow-x: auto;
     display: flex;
-    background: var(--nav-badge-ink);
+    background: var(--bg);
   }
 
   body.vertical_marketplace .listing_step_link {
@@ -2254,12 +2254,12 @@ body.vertical_marketplace {
   --bol-mint: #e9f8f0;
   --bol-peach: #fff2e8;
   --bol-ink: #20242a;
-  --bol-muted: #667085;
+  --bol-muted: #5c667a;
   --bol-rule: #dfe5ec;
   --bol-price: #c82435;
   --store-page: #ffffff;
   --store-ink: #20242a;
-  --store-ink-soft: #667085;
+  --store-ink-soft: #5c667a;
   --store-rule: #ccd4de;
   --store-hairline: #dfe5ec;
   --store-well: #f4f7fb;
@@ -2324,6 +2324,7 @@ body.vertical_marketplace #navBar .nav_search_submit {
   width: 52px;
   border-radius: 0 999px 999px 0;
   background: var(--bol-blue);
+  color: var(--bol-white);
 }
 
 body.vertical_marketplace #navBar .nav_search_submit:hover {
@@ -2368,7 +2369,7 @@ body.vertical_marketplace .store_promo_art_cta {
   border-radius: 30px;
   background: var(--bol-blue);
   color: #000;
-  font-size: 14px;
+  font-size: 0.7778rem;
   font-weight: var(--weight-bold);
 }
 

@@ -40,6 +40,7 @@
   // Real 2014 mobile.css body base ("font: 18px sans-serif") -- this app's
   // own deliberate size, distinct from the 16px shared default.
   --font-size: var(--text-large);
+  --line-height: calc(20rem / 18); // the same 20px on brgen's 18px root
   --upvote: var(--accent);
   --downvote: oklch(58% 0.15 30);
   --z-canvas: 0;

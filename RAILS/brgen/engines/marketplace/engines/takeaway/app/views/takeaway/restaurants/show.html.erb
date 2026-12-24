@@ -97,7 +97,7 @@
 </div>
 
 <% if @restaurant.description.present? %>
-  <section class="store_pdp_description" aria-label="<%= t("takeaway.restaurant_info") %>">
+  <section class="store_pdp_description" aria-label="<%= @restaurant.name %>">
     <%= tag.p @restaurant.description %>
   </section>
 <% end %>

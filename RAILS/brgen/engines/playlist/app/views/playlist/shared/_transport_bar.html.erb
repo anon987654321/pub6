@@ -25,7 +25,7 @@
     bar that has slid off-screen cannot be hovered. 6000ms on arrival so the
     controls can be found before they leave; 3000 once the reader has touched
     them. prefers-reduced-motion keeps it put. %>
-<nav class="playlist_transport_bar"
+<div class="playlist_transport_bar"
      role="group"
      data-controller="nav-autohide"
      data-nav-autohide-hidden-class="playlist_transport_bar__hidden"
@@ -82,4 +82,4 @@
              aria-label="<%= t("playlist.volume") %>">
     </label>
   <% end %>
-</nav>
+</div>
