@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "minitest/mock"
 
 # `Location` is the mirror choosing our next request, and URI.join followed it
 # to any host and scheme. A mirror that is hostile, hijacked or misconfigured

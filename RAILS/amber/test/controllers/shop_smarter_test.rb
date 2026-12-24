@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "minitest/mock"
 
 class ShopSmarterTest < ActionDispatch::IntegrationTest
   def sign_in_as(email)

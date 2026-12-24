@@ -6,6 +6,7 @@ require_relative "../../__shared/test/coverage"
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "minitest/mock"
 
 # Host admission refuses a recognized domain without its city row, so every
 # request-scoped test needs the catalogue in the test database. Sync once at

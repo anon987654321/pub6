@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "minitest/mock"
 
 # /health is what relayd and the deploy read, so a false "unavailable" takes an
 # app out of rotation over a database that was fine.
