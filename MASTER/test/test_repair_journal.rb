@@ -181,6 +181,30 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_unfinished_names_an_interrupted_checkpoint_and_no_finished_one
+    base = File.join(@tmp, "state")
+    assert_nil Master::RepairJournal.unfinished(base: base), "no checkpoint, nothing unfinished"
+
+    interrupt_before_receipt(apply: false)
+    state = Master::RepairJournal.unfinished(base: base)
+    assert_equal "interrupted", state.fetch("phase")
+    assert_equal ["a.rb"], state.fetch("files")
+    assert_equal "interrupted", Master::RepairJournal.current(base: base).fetch("phase")
+
+    finished = File.join(@tmp, "finished")
+    Dir.mkdir(finished)
+    git_repo(finished)
+    File.write(File.join(finished, "a.rb"), "x = 1\n")
+    commit_all(finished)
+    other = File.join(@tmp, "finished-state")
+    Master::RepairJournal.new(root: finished, base: other).run(["a.rb"]) do |mission, _ledger|
+      mission.admit(["a.rb"], [])
+      done
+    end
+    assert_equal "finished", Master::RepairJournal.current(base: other).fetch("phase")
+    assert_nil Master::RepairJournal.unfinished(base: other), "a finished mission is not unfinished"
+  end
+
   def test_status_reads_the_current_checkpoint_and_never_a_pid
     session = journal
     session.run(["a.rb"]) do |mission, _ledger|

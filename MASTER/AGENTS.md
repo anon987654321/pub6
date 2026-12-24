@@ -524,3 +524,66 @@ declared; a host below it reports `INCONCLUSIVE ... provision Ruby 3.4 (runner
 The Rails app suites are a separate matter. They need `simplecov` and a database, and this sandbox has neither, so no brgen, amber or bsdports view test runs here. Do not claim one; the failure reads as `cannot load such file -- simplecov`.
 
 The layout harness (`tools/rails/layout_harness.rb`) answers layout questions without either. It compiles one app's stylesheet with `sass-embedded` and measures column counts in headless Chromium, one profile per width. A probe whose count never changes is refused: a fixture missing its `display:grid` ancestor would otherwise confirm any conversion by standing still.
+
+## Writing a law: locals, statements, and mutation checks
+
+Three habits that cost real defects in December 2026.
+
+A `Law.define` block runs in the module's scope, so a name assigned inside one
+block assigns the module-level local. A tenant-law block that wrote
+`literal = literal_text_lines(text)` overwrote the ERB copy regexp the
+Norwegian copy law uses, and that law then raised `RegexpError` on the first
+template with `<% %>`. Give each block local a name no other block uses.
+
+A law that reads a line sees a query cut in half. `Item.where(x)` followed by
+`  .in_current_city` read as unscoped, and a JavaScript heredoc line read as
+Ruby. Read a statement (`Master.line_statements`) and skip lines whose Ripper
+tokens are all string text (`Master.literal_text_lines`).
+
+A new test proves nothing until it fails. Break the code it covers and watch
+the test fail: narrow the sink guard, return `nil` from
+`RepairJournal.unfinished`, drop the replay GET admission check. Record the
+run counts in the commit message.
+
+## Flattening the backlog without losing a criterion
+
+`TODO.md` carries review campaigns as template families: one row per topic and
+the same acceptance sentence after each. `master todo --duplicates` reports
+near-duplicate pairs and never merges them, because two rows that read alike can
+still hold different criteria.
+
+`master todo --flatten` handles the other case. It groups open rows that share a
+section, an id prefix and an identical tail of at least 80 characters, then
+prints one merged row per family. `--write` applies it. The merged row keeps
+every topic and quotes the shared acceptance once, so the ledger holds the same
+criteria in fewer rows.
+
+Guards, each covered by a test: an inline gate blocks a merge, a wrapped row
+blocks a merge, three rows are below the minimum of four, and a family whose
+tail differs is left alone. The writer refuses and restores the file unless the
+open count falls by exactly the merged rows and the audit still passes.
+
+First run, 2026-12-24: 19 families, 835 open rows to 19. A second pass widened
+the family pattern to a code prefix, so `HM100-63` joins `AC-MASTER-01`, and the
+whole ledger then gave 20 families, 935 open rows to 20, open count 1640 to 725.
+All 935 topics and all six acceptance sentences survived, checked by script.
+
+A merged row wraps its topic list one group per line and keeps the acceptance
+sentence whole on its own line, so a reader meets the criterion once.
+
+`master todo --archive` handles finished sections. A section owns every line up
+to the next heading of its level or higher. The outermost section with no open
+row goes to the root `TODO.archive.md` whole, children included. When a section
+still holds an open row, its finished children are considered one by one, so a
+closed round can leave a campaign that still has work. The block is copied
+unchanged; the command refuses and restores both files unless the open count
+holds, the done count falls by exactly what moved, the archive grows by the same
+rows, and the audit still passes.
+
+Tests cover the plan, the write, the nested round, the refusal, and a check that
+the row set before the move equals the row set across both files. Two mutations
+were run: dropping the `open.zero?` guard fails two tests, and dropping the
+archive-growth guard fails the refusal test.
+
+First run, 2026-12-24: 29 sections, 371 of 803 done rows. The 803 done rows split
+into 432 live and 371 archived, compared line by line.

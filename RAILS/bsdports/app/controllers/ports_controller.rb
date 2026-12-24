@@ -48,6 +48,13 @@ class PortsController < ApplicationController
   end
 
   def show
+    # The twin exists for every port, so the HTML page names it before anything
+    # else runs. An agent that sent Accept: text/markdown gets the twin itself.
+    response.headers["Link"] = Shared::AgentSurface.alternate_link_header(
+      port_markdown_url(@port), type: Shared::AgentSurface::MARKDOWN_TYPE
+    )
+    return markdown if wants_markdown?
+
     @watching = authenticated? && @port.watches.exists?(user: Current.user)
     @port.record_activity!("PortViewed", source_vertical: "bsdports") unless passive_request?
     return unless stale?(etag: [ @port.cache_key_with_version, @watching, *Port.related_freshness(@port.id) ])
@@ -58,6 +65,12 @@ class PortsController < ApplicationController
     load_reverse_deps
     @comments = comment_thread
     @advisories = advisories_worst_first
+    # The FAQ answers the two questions the page already answers; bounded like
+    # the reverse-dependency list so a popular port does not inline hundreds.
+    @port_faq = @port.faq_schema(
+      dependents: @rdeps.map(&:name),
+      advisories: @advisories.limit(RDEPS_SHOWN).pluck(:identifier)
+    )
     @maintainer = @port.maintainer || Maintainer.find_by(name: @port[:maintainer])
     @dependency_tree, @dependency_tree_truncated = dependency_tree
     @dependency_graph = Dependency.graph_for(@port)
@@ -257,6 +270,14 @@ class PortsController < ApplicationController
 
   def set_port
     scope = Port.includes(:category, :platform, :maintainer)
-    @port = scope.from_param(params[:id])
+    # The .md twin route keeps the suffix in :id so it never matches resources#show.
+    @port = scope.from_param(params[:id].to_s.delete_suffix(".md"))
+  end
+
+  # Only an explicit request for markdown. A browser that lists text/html, even
+  # at a lower q, still gets the page.
+  def wants_markdown?
+    accept = request.headers["Accept"].to_s
+    accept.include?("text/markdown") && !accept.include?("text/html")
   end
 end

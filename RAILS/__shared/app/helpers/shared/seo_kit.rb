@@ -121,14 +121,50 @@ module Shared
     def json_ld_script(data)
       return "" if data.blank?
 
+      # A document that parses but loses a required field is invisible in the
+      # page. Warn here; the tests assert with Shared::JsonLd directly.
+      if defined?(Rails) && Rails.logger
+        problems = Shared::JsonLd.errors(data)
+        Rails.logger.warn("[seo] incomplete JSON-LD: #{problems.join('; ')}") if problems.any?
+      end
+
       # JSON is not HTML-safe: a value containing </script> can terminate this element.
       # Escape HTML-significant characters after serialization, then mark only that
       # escaped JSON as safe so Rails does not turn the JSON into HTML entities.
       tag.script(raw(ERB::Util.json_escape(data.to_json)), type: "application/ld+json", data: { turbo_permanent: true })
     end
 
+    # One script for several documents. A consumer reads @graph in one block
+    # instead of merging separate scripts from the same page.
+    def json_ld_graph_script(*documents)
+      json_ld_script(Shared::JsonLd.graph(*documents))
+    end
+
     def robots_meta(index: true, follow: true)
       tag.meta(name: "robots", content: "#{index ? "index" : "noindex"}, #{follow ? "follow" : "nofollow"}")
+    end
+
+    # <link rel="alternate" hreflang> pairs for a page that exists in more than
+    # one locale. urls is { "nb" => "https://brgen.no/", "en" => "..." }; an
+    # x-default points at the first unless one is given. Absolute URLs only: a
+    # relative hreflang resolves against the page and names the wrong resource.
+    def hreflang_links(urls, x_default: nil)
+      urls = urls.compact
+      return "".html_safe if urls.empty?
+
+      links = urls.map { |locale, href| tag.link(rel: "alternate", hreflang: locale, href: href) }
+      default = x_default || urls.values.first
+      links << tag.link(rel: "alternate", hreflang: "x-default", href: default) if default.present?
+      safe_join(links, "\n")
+    end
+
+    # The same page in each supported locale, as an { locale => url } map for
+    # hreflang_links. LocalizedRequest reads ?locale= and remembers the choice,
+    # so the param is the locale switch every app already honours.
+    def locale_alternates(url, locales: %w[nb en])
+      base = url.to_s
+      separator = base.include?("?") ? "&" : "?"
+      locales.index_with { |locale| "#{base}#{separator}locale=#{locale}" }
     end
   end
 end

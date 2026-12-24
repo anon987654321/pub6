@@ -74,6 +74,15 @@ class TestLaws < Minitest::Test
     File.readlines(bad).each { |line| refute_empty law.check("command.rb", line), line }
   end
 
+  def test_every_listed_shell_sink_survives_the_candidate_guard
+    law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
+
+    Master::SHELL_SINKS.each do |sink|
+      source = %(#{sink}("ls \#{dir}")\n)
+      refute_empty law.check("command.rb", source), "#{sink} must reach the token walk"
+    end
+  end
+
   def test_unsafe_call_reads_eval_only_as_a_bare_call
     law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
 
@@ -82,6 +91,46 @@ class TestLaws < Minitest::Test
     assert_empty law.check("a.rb", %(handlers[:eval] = :eval\n)), "a symbol is not a call"
     assert_empty law.check("a.rb", %(document.eval("1 + 1")\n)), "a receiver method is not Kernel#eval"
     assert_empty law.check("a.rb", %(document&.eval("1 + 1")\n)), "a safe-navigation receiver method is not Kernel#eval"
+  end
+
+  def test_a_query_bound_to_one_person_is_not_a_tenant_wide_read
+    law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
+
+    assert_empty law.check("RAILS/app/jobs/purge.rb", "Item.where(user_id: user.id).each { |item| item.destroy }\n"),
+                 "an erasure job keys on the user's own id"
+    assert_empty law.check("RAILS/app/jobs/inbox.rb", "Message.where(sender_id: user.id).find_each { |m| m.touch }\n"),
+                 "a sender-keyed read crosses no tenant"
+    assert_empty law.check("RAILS/app/jobs/billing.rb", "BillingSubscription.where(account_id: account.id).find_each { }\n"),
+                 "an account key bounds the read"
+    assert_empty law.check("RAILS/app/models/charge.rb", "Charge.where(user: Current.user).each { |c| c.touch }\n"),
+                 "a user association bounds the read"
+    refute_empty law.check("RAILS/app/models/report.rb", "Item.where(category_id: 3).each { |item| item.touch }\n"),
+                 "a category key does not bound the read to one person"
+  end
+
+  def test_tenant_scoping_reads_the_whole_chain_and_skips_literal_text
+    law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
+
+    assert_empty law.check("RAILS/app/controllers/items_controller.rb",
+                           "Item.where(published: true)\n  .in_current_city.each { |item| item.touch }\n"),
+                 "a scope on the next line binds the query"
+    assert_empty law.check("RAILS/app/controllers/sessions_controller.rb",
+                           "User.where(deleted_at: nil)\n    .find_by(email_verification_token: token)\n"),
+                 "a chained find_by resolves to one row"
+    assert_empty law.check("RAILS/app/controllers/pwa_controller.rb",
+                           "JS = <<~JS\n  Promise.all([a])\nJS\n"),
+                 "a JavaScript heredoc is not Ruby"
+    refute_empty law.check("RAILS/app/models/item.rb", "Item.where(published: true).each { |item| item.touch }\n")
+  end
+
+  def test_erb_copy_survives_interpolation_and_keeps_the_copy
+    law = Master::Law::REGISTRY.fetch("norwegian_em_dash")
+    path = "RAILS/amber/app/views/items/_row.html.erb"
+
+    assert_empty law.check(path, "<%= tag.li do %>Hei<%= end %>\n"),
+                 "an interpolated template is code plus copy"
+    refute_empty law.check(path, "<p>Hei — der</p>\n"), "an em dash in copy still fires"
+    assert_empty law.check(path, "<%# Hei — kommentar %>\n"), "a comment is not copy"
   end
 
   def test_tenant_scoping_governs_rails_code_and_leaves_master_tooling_alone

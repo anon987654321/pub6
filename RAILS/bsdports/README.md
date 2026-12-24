@@ -50,9 +50,24 @@ down underneath. After any deploy, prove that `127.0.0.1:47312` answers `/up` an
 ## Agent surface
 
 `/llms.txt` indexes the public tree for answer engines. Each port page has a
-plain-text twin at `/ports/:id/markdown`; it names the HTML page in a
-`Link: rel="alternate"` header and answers "what depends on this port" and "is
-there an advisory" in one quotable sentence each. The shared README explains
+plain-text twin at `/ports/:id/markdown`, and at `/ports/:id.md`, the suffix the
+llms.txt convention names. The twin answers "what depends on this port" and "is
+there an advisory" in one quotable sentence each. The HTML page names the twin
+in a `Link: rel="alternate"` header, and answers a request that sends
+`Accept: text/markdown` with the twin. The HTML page stays canonical.
+
+The port page emits one JSON-LD `@graph` holding the SoftwareApplication and an
+FAQPage for those two questions.
+
+`indexnow:submit` tells Bing, Yandex and the rest which ports changed:
+
+```zsh
+INDEXNOW_KEY=... bin/rails indexnow:submit
+INDEXNOW_HOST=bsdports.org INDEXNOW_HOURS=6 INDEXNOW_KEY=... bin/rails indexnow:submit
+```
+
+The key is served at `/INDEXNOW_KEY.txt`. Google ignores IndexNow; its sitemap
+goes to Search Console. The shared README explains `Shared::IndexNow` and
 `Shared::AgentSurface`.
 
 ## Try it

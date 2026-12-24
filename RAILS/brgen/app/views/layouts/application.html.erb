@@ -36,6 +36,9 @@
   <title><%= document_title(city_name) %></title>
   <meta name="description" content="<%= page_description %>">
   <link rel="canonical" href="<%= seo_canonical_url %>">
+  <%# The city feed exists in the domain language and in English; name both so a
+      crawler serves the right one per query. x-default is the canonical. %>
+  <%= hreflang_links(locale_alternates(seo_canonical_url), x_default: seo_canonical_url) %>
   <%= render "shared/social_card_meta", site_name: city_name, page_title: page_title,
                                         page_description: page_description %>
   <%= tag.link rel: "icon", href: tenant_icon_path, type: "image/svg+xml", sizes: "any" %>

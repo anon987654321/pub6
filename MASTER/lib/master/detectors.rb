@@ -56,9 +56,14 @@ module Master
     tokens[before][1] == :on_const && tokens[before][2] == "Kernel"
   end
 
+  # Shell sinks the unsafe call law inspects. The candidate guard and the
+  # token walk read one list, so a new sink cannot reach one and miss the other.
+  SHELL_SINKS = %w[system exec spawn capture2 capture2e capture3 popen2 popen2e popen3 popen].freeze
+  SHELL_SINK_GUARD = /\b(?:#{SHELL_SINKS.join("|")})\b/
+
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
     next [] unless text.valid_encoding?
-    next [] unless text.match?(/\beval\b|\b(system|exec|spawn|capture2|capture2e|capture3|popen2|popen2e|popen3|popen)\b|`|%x/)
+    next [] unless text.match?(/\beval\b|#{SHELL_SINK_GUARD}|`|%x/)
 
     # Token-based: strings, comments and regexes are never code. Catches
     # eval(...), system/exec/spawn with an interpolated string argument,
@@ -85,7 +90,7 @@ module Master
         if prev.nil? || !(receiver || symbol) || kernel_receiver?(tokens, prev)
           findings << [line, "eval or a shell command built from interpolated input"]
         end
-      elsif kind == :on_ident && %w[system exec spawn capture2 capture2e capture3 popen2 popen2e popen3 popen].include?(word)
+      elsif kind == :on_ident && SHELL_SINKS.include?(word)
         # Shell sinks: Kernel system/exec/spawn, Open3 capture/popen, IO.popen.
         # Flag only when the first string argument is double-quoted with
         # interpolation. Multi-arg literal form stays clean.
@@ -336,11 +341,12 @@ module Master
   # copy: the text a reader sees and the string literals ERB prints. Comments
   # and code are blanked, keeping line numbers.
   norwegian_template = %r{(\A|/)RAILS/(?!master/)[^/]+/}
-  literal = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
+  # Named apart from the secret-literal test above; the two never share a value.
+  erb_literal = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
   erb_copy = lambda do |text|
     blank = ->(span) { span.gsub(/[^\n]/, " ") }
     text.gsub(/<%#.*?%>|<!--.*?-->|<(script|style)\b[^>]*>.*?<\/\1\s*>/mi) { blank.(Regexp.last_match[0]) }
-        .gsub(/<%.*?%>/m) { |tag| tag.gsub(/#{literal}|[^\n]/) { |piece| piece.size > 1 ? piece : " " } }
+        .gsub(/<%.*?%>/m) { |tag| tag.gsub(/#{erb_literal}|[^\n]/) { |piece| piece.size > 1 ? piece : " " } }
   end
 
   # The brgen seed and prose corpus is Norwegian copy as well: the demo data,
@@ -441,6 +447,40 @@ module Master
     end
   end
 
+  # A Ruby chain may continue on the next line, and a scope written there
+  # binds the whole query. The tenant law reads the statement, not the line.
+  def self.line_statements(text)
+    statements = []
+    start = nil
+    buffer = +""
+    text.each_line.with_index(1) do |line, n|
+      stripped = line.lstrip
+      continues = start && (stripped.start_with?(".", "&.") || buffer.rstrip.end_with?(".", ","))
+      if continues
+        buffer << " " << stripped.strip
+      else
+        statements << [start, buffer] if start
+        start, buffer = n, line.dup
+      end
+    end
+    statements << [start, buffer] if start
+    statements
+  end
+
+  # Lines that hold only literal text. A JavaScript heredoc can contain
+  # Promise.all(...) that Ruby never runs.
+  def self.literal_text_lines(text)
+    kinds = Hash.new { |hash, key| hash[key] = [] }
+    Ripper.lex(text).each { |(pos, kind, _, _)| kinds[pos.first] << kind unless kind == :on_sp }
+    kinds.select do |_, seen|
+      seen.all? { |kind| %i[on_tstring_content on_tstring_beg on_tstring_end on_heredoc_beg
+                            on_heredoc_end on_embdoc on_embdoc_beg on_embdoc_end
+                            on_ignored_sp].include?(kind) }
+    end.keys
+  rescue ArgumentError
+    []
+  end
+
   # Rails multi-tenant surfaces: prefer a named city scope (in_current_city) or
   # an explicit city_id / Current.city constraint when enumerating records that
   # look tenant-owned. acts_as_tenant default_scope is real but invisible at the
@@ -462,22 +502,29 @@ module Master
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
 
     # Explicit scoping tokens that satisfy the law for this line.
-    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
+    # A record bound to one owner is not a tenant-wide read: erasure, billing
+    # and inbox jobs key on the person and must cross every city.
+    scoped = Regexp.union(/in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b|\bfind_by\b/,
+                          /\b(?:user|sender|recipient|owner|account)_id\s*:/,
+                          /\buser:\s*/)
 
+    message = "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"
+    literal_lines = literal_text_lines(text)
     findings = []
-    text.each_line.with_index(1) do |line, n|
-      next if line.lstrip.start_with?("#")
-      next if scoped.match?(line)
+    line_statements(text).each do |first_line, statement|
+      next if literal_lines.include?(first_line)
+      next if statement.lstrip.start_with?("#")
+      next if scoped.match?(statement)
 
       # Constant.relation enumeration without a visible city constraint.
-      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.(all|find_each|find_in_batches|in_batches)\b/)
-        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+      if statement.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.(all|find_each|find_in_batches|in_batches)\b/)
+        findings << [first_line, message]
         next
       end
 
       # Model.where(...) that neither binds city_id nor chains a city scope.
-      if line.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.where\s*\(/) && !line.match?(/city_id|city:\s/)
-        findings << [n, "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"]
+      if statement.match?(/\b[A-Z][\w:]*(?:::[A-Z][\w:]*)*\.where\s*\(/) && !statement.match?(/city_id|city:\s/)
+        findings << [first_line, message]
       end
     end
     findings
