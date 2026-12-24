@@ -22,3 +22,6 @@ class Export
     Post.where(city_id: city.id)
   end
 end
+
+# Owner-scoped job: city is not the axis
+BillingSubscription.where(user_id: user.id).find_each { }

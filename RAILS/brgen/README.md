@@ -198,3 +198,6 @@ One verified revision, serialized deployment, durable receipts and rollback. Nev
 
 Each city host serves `/llms.txt`, naming that city feed and search. See
 `RAILS/__shared/README.md`.
+
+The city layout emits `rel="alternate"` hreflang pairs for `nb`, `en` and
+`x-default`, and the sitemap root repeats them as `<xhtml:link>`.

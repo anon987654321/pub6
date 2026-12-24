@@ -33,6 +33,15 @@ Rails.application.routes.draw do
   resources :maintainers, only: %i[index show]
   resources :watches, only: :index
 
+  # A port's markdown twin at the .md suffix the llms.txt convention names. The
+  # id keeps the .md so this route stays distinct from resources#show; set_port
+  # strips it before the lookup.
+  get "ports/:id" => "ports#markdown", as: :port_markdown_md, constraints: { id: %r{[^/]+\.md} }
+
+  # Plain-text twin of a port page for answer engines (Shared::AgentSurface).
+  # The HTML page stays canonical; the twin names it in a Link header.
+  get "ports/:id/markdown" => "ports#markdown", as: :port_markdown
+
   resources :ports, only: %i[index show] do
     member do
       get :explore
@@ -44,12 +53,13 @@ Rails.application.routes.draw do
     resources :comments, only: %i[create destroy]
   end
 
-  # Plain-text twin of a port page for answer engines (Shared::AgentSurface).
-  # The HTML page stays canonical; the twin names it in a Link header.
-  get "ports/:id/markdown" => "ports#markdown", as: :port_markdown
-
   # Plain-text index of the public surface for answer engines (https://llmstxt.org/).
   get "llms.txt" => "llms#show", as: :llms
+
+  # IndexNow proves host ownership by serving its key at the root. The
+  # constraint keeps this from swallowing llms.txt or robots.txt.
+  get "/:key.txt" => "index_now_keys#show", as: :index_now_key,
+                   constraints: { key: %r{[A-Za-z0-9-]{8,128}} }
 
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

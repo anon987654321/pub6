@@ -502,10 +502,11 @@ module Master
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
 
     # Explicit scoping tokens that satisfy the law for this line.
-    # A record already bound to one person is not a tenant-wide read: erasure
-    # and inbox jobs key on the user's own id and must cross every city.
+    # A record bound to one owner is not a tenant-wide read: erasure, billing
+    # and inbox jobs key on the person and must cross every city.
     scoped = Regexp.union(/in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b|\bfind_by\b/,
-                          /\b(?:user|sender|recipient|owner)_id\s*:/)
+                          /\b(?:user|sender|recipient|owner|account)_id\s*:/,
+                          /\buser:\s*/)
 
     message = "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"
     literal_lines = literal_text_lines(text)

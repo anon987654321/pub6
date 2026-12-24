@@ -308,3 +308,14 @@ page, and `alternate_link_header` for the `Link: rel="alternate"` that names the
 HTML page. Every app serves `/llms.txt`; bsdports also serves a markdown twin at
 `/ports/:id/markdown`. A paragraph stands alone because an answer engine quotes
 one in isolation.
+
+`Shared::JsonLd` checks the shape of every structured-data document and merges
+several into one `@graph`. `json_ld_script` logs an incomplete document instead
+of dropping it silently; the tests assert with `validate!`.
+
+`hreflang_links` and `locale_alternates` emit the `rel="alternate"` pairs for a
+page that exists in both languages.
+
+`Shared::IndexNow` builds and posts the IndexNow payload. `Shared::SeoAudit`
+checks robots.txt, sitemap.xml, llms.txt and the head of one host; the
+`seo-audit` workflow runs it weekly when the repository sets `SEO_AUDIT_URL`.

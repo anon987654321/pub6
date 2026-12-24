@@ -100,6 +100,10 @@ class TestLaws < Minitest::Test
                  "an erasure job keys on the user's own id"
     assert_empty law.check("RAILS/app/jobs/inbox.rb", "Message.where(sender_id: user.id).find_each { |m| m.touch }\n"),
                  "a sender-keyed read crosses no tenant"
+    assert_empty law.check("RAILS/app/jobs/billing.rb", "BillingSubscription.where(account_id: account.id).find_each { }\n"),
+                 "an account key bounds the read"
+    assert_empty law.check("RAILS/app/models/charge.rb", "Charge.where(user: Current.user).each { |c| c.touch }\n"),
+                 "a user association bounds the read"
     refute_empty law.check("RAILS/app/models/report.rb", "Item.where(category_id: 3).each { |item| item.touch }\n"),
                  "a category key does not bound the read to one person"
   end
