@@ -93,6 +93,17 @@ class TestLaws < Minitest::Test
     assert_empty law.check("a.rb", %(document&.eval("1 + 1")\n)), "a safe-navigation receiver method is not Kernel#eval"
   end
 
+  def test_a_query_bound_to_one_person_is_not_a_tenant_wide_read
+    law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
+
+    assert_empty law.check("RAILS/app/jobs/purge.rb", "Item.where(user_id: user.id).each { |item| item.destroy }\n"),
+                 "an erasure job keys on the user's own id"
+    assert_empty law.check("RAILS/app/jobs/inbox.rb", "Message.where(sender_id: user.id).find_each { |m| m.touch }\n"),
+                 "a sender-keyed read crosses no tenant"
+    refute_empty law.check("RAILS/app/models/report.rb", "Item.where(category_id: 3).each { |item| item.touch }\n"),
+                 "a category key does not bound the read to one person"
+  end
+
   def test_tenant_scoping_governs_rails_code_and_leaves_master_tooling_alone
     law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
     query = "Leads.where(status: params[:status]).each { |lead| lead.touch }\n"

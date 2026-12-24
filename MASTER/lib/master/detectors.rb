@@ -467,7 +467,10 @@ module Master
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
 
     # Explicit scoping tokens that satisfy the law for this line.
-    scoped = /in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/
+    # A record already bound to one person is not a tenant-wide read: erasure
+    # and inbox jobs key on the user's own id and must cross every city.
+    scoped = Regexp.union(/in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/,
+                          /\b(?:user|sender|recipient|owner)_id\s*:/)
 
     findings = []
     text.each_line.with_index(1) do |line, n|
