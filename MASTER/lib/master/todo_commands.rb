@@ -13,7 +13,8 @@ module Master
   # the root, so a tree that grows its own ledger again is counted — and any
   # ungated row in it fails the repository total.
   module TodoCommands
-    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--sections|--duplicates [THRESHOLD]|--close|--all]"
+    TODO_USAGE = "usage: master todo [--ready|--audit|--json|--gate NAME|--sections|--duplicates [THRESHOLD]|" \
+                 "--flatten [--write]|--close|--all]"
 
     def todo(args)
       return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
@@ -28,6 +29,7 @@ module Master
       when "--gate" then todo_gate(ledger, args.fetch(1, nil))
       when "--sections" then todo_sections(ledger)
       when "--duplicates" then todo_duplicates(ledger, args.fetch(1, nil))
+      when "--flatten" then todo_flatten(ledger, args.drop(1))
       when "--close" then todo_close(ledger)
       when "--all" then todo_repository
       else Result.new(status: "REFUSED", reason: TODO_USAGE, reply: TODO_USAGE)
@@ -141,6 +143,58 @@ module Master
       reason = "#{pairs.size} near-duplicate pair(s) at >= #{threshold}; reported, not merged#{bound}"
       Log.out("todo", reason, io: @io)
       Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    # A review campaign writes one row per topic and repeats the acceptance
+    # sentence after each. This merges such a family into one row that keeps
+    # every topic and quotes the acceptance once, so the ledger holds the same
+    # criteria in fewer rows. It refuses and restores the file unless the row
+    # count falls by exactly the number of merged rows and the audit still
+    # passes.
+    def todo_flatten(ledger, rest)
+      unknown = rest - ["--write"]
+      raise ArgumentError, "usage: master todo --flatten [--write]" unless unknown.empty?
+
+      groups = ledger.flatten_candidates
+      groups.each do |candidate|
+        Log.out("todo", "#{candidate.family} at line #{candidate.rows.first.line}: " \
+                        "#{candidate.size} rows -> 1, #{candidate.topics.size} topics kept", io: @io)
+      end
+      return flatten_plan(groups) unless rest.include?("--write")
+
+      flatten_write(ledger, groups)
+    end
+
+    def flatten_plan(groups)
+      reason = "#{groups.size} template families hold #{groups.sum(&:size)} open rows; " \
+               "merging saves #{groups.sum(&:saved)} rows; nothing written"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    def flatten_write(ledger, groups)
+      before = ledger.open_rows.size
+      expected = before - groups.sum(&:saved)
+      original = File.read(ledger.todo_path)
+      File.write(ledger.todo_path, ledger.flattened_text(groups))
+      after = Todo.new(todo_path: ledger.todo_path, gates_path: gates_path(ledger.todo_path))
+      problems = after.audit
+      return flatten_refused(ledger, original, problems, after.open_rows.size, expected) unless problems.empty? && after.open_rows.size == expected
+
+      reason = "merged #{groups.sum(&:size)} rows into #{groups.size} families; " \
+               "#{before} open rows became #{after.open_rows.size}"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "PASS", reason: reason, reply: reason)
+    end
+
+    # A merge that does not keep the count it promised has lost or duplicated a
+    # row, so the ledger goes back to what it was.
+    def flatten_refused(ledger, original, problems, rows, expected)
+      File.write(ledger.todo_path, original)
+      reason = "flatten refused: #{problems.size} audit problems, #{rows} open rows " \
+               "where #{expected} were expected; file restored"
+      Log.out("todo", reason, io: @io)
+      Result.new(status: "REFUSED", reason: reason, reply: reason)
     end
 
     # The backlog is one root ledger. When no open row remains it names no

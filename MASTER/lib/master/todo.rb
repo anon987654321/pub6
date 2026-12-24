@@ -24,6 +24,15 @@ module Master
     # everything. Word-level Jaccard ignores order, which is what near-duplicate
     # rows written in different review sessions look like.
     MIN_TOKENS = 4
+    # A review campaign writes one row per topic and repeats the same
+    # acceptance sentence after each. Those rows are a template family, not
+    # distinct work: the topic differs, the rest is boilerplate.
+    FAMILY = /\A(?<family>[A-Z]{2,4}-[A-Z]+)-(?<number>\d{1,3})\b/
+    SHARED_ACCEPTANCE = 80
+    FAMILY_MINIMUM = 4
+    # The shared tail must start at a separator, not inside a word, or the
+    # merge would cut a topic in half.
+    ACCEPTANCE_START = /\A[:;,.(\s]/
     STOPWORDS = %w[
       the a an and or of to in on for with by from that this is are be as at it
       its into not no all every each when then than only also
@@ -34,7 +43,22 @@ module Master
       def done? = state == "x"
     end
 
-    attr_reader :rows, :vocabulary
+    # One merged row standing for a template family. Every member keeps its
+    # topic; the acceptance sentence is quoted once because it was identical
+    # in every member.
+    Group = Struct.new(:family, :section, :rows, :topics, :acceptance, keyword_init: true) do
+      def size = rows.size
+      def saved = size - 1
+
+      def merged_row
+        first = rows.first.title.match(FAMILY)[:number]
+        last = rows.last.title.match(FAMILY)[:number]
+        "- [ ] #{family}-#{first}..#{last} — #{size} clustered reviews, one topic each: " \
+          "#{topics.join('; ')}; acceptance for every topic: #{acceptance}"
+      end
+    end
+
+    attr_reader :rows, :vocabulary, :todo_path
 
     def initialize(todo_path:, gates_path:)
       @todo_path = todo_path
@@ -99,6 +123,37 @@ module Master
       limit ? sorted.first(limit) : sorted
     end
 
+    # Template families this ledger could merge, read-only. A family is open
+    # rows in one section whose ids share a prefix and whose text shares a long
+    # identical tail. The merge keeps every topic and quotes the acceptance
+    # once, so no criterion leaves the ledger. `master todo --flatten --write`
+    # applies it; `flattened_text` is the only writer.
+    def flatten_candidates
+      wrapped = wrapped_lines
+      families = open_rows.filter_map do |row|
+        match = row.title.match(FAMILY)
+        [row, match[:family]] if match && row.declared.nil? && !wrapped.include?(row.line)
+      end
+
+      families.group_by { |row, family| [row.section, family] }
+              .filter_map { |(section, family), pairs| group(section, family, pairs.map(&:first)) }
+              .sort_by { |candidate| -candidate.saved }
+    end
+
+    # The whole ledger with each family replaced by its merged row at the first
+    # member's position. Every other line, including done rows and prose, is
+    # copied through unchanged.
+    def flattened_text(groups)
+      members = groups.flat_map { |candidate| candidate.rows.map(&:line) }.to_set
+      openings = groups.to_h { |candidate| [candidate.rows.first.line, candidate] }
+      lines = File.readlines(todo_path, chomp: false)
+      lines.each_with_index.flat_map do |line, index|
+        number = index + 1
+        merged = openings[number] ? ["#{openings[number].merged_row}\n"] : []
+        members.include?(number) ? merged : merged + [line]
+      end.join
+    end
+
     def audit
       problems = []
       rows.each do |row|
@@ -119,6 +174,41 @@ module Master
     CONTINUATION = /\A\s{2,}\S/
 
     private
+
+    # A row that owns indented lines cannot be merged: the merged line would
+    # leave its continuation behind.
+    def wrapped_lines
+      lines = File.readlines(todo_path, chomp: true)
+      lines.each_with_index.filter_map { |line, index| index + 1 if lines[index + 1]&.match?(CONTINUATION) }.to_set
+    end
+
+    def group(section, family, members)
+      rows = members.sort_by(&:line)
+      return nil if rows.size < FAMILY_MINIMUM
+
+      parts = rows.map { |row| row.title.split(" — ", 2)[1] }
+      return nil if parts.any?(&:nil?)
+
+      suffix = common_suffix(parts)
+      return nil if suffix.length < SHARED_ACCEPTANCE || !suffix.match?(ACCEPTANCE_START)
+
+      topics = parts.map { |part| part[0, part.length - suffix.length].sub(/[:\s]+\z/, "").strip }
+      return nil if topics.any?(&:empty?) || topics.uniq.size != topics.size
+
+      Group.new(family: family, section: section, rows: rows, topics: topics,
+                acceptance: suffix.sub(/\A[^[:alnum:]]+/, "").strip)
+    end
+
+    def common_suffix(parts)
+      shortest = parts.min_by(&:length)
+      suffix = +""
+      shortest.reverse.each_char.with_index do |character, index|
+        break unless parts.all? { |part| part.reverse[index] == character }
+
+        suffix << character
+      end
+      suffix.reverse
+    end
 
     def title_tokens(title)
       title.downcase

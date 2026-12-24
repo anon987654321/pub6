@@ -544,3 +544,25 @@ A new test proves nothing until it fails. Break the code it covers and watch
 the test fail: narrow the sink guard, return `nil` from
 `RepairJournal.unfinished`, drop the replay GET admission check. Record the
 run counts in the commit message.
+
+## Flattening the backlog without losing a criterion
+
+`TODO.md` carries review campaigns as template families: one row per topic and
+the same acceptance sentence after each. `master todo --duplicates` reports
+near-duplicate pairs and never merges them, because two rows that read alike can
+still hold different criteria.
+
+`master todo --flatten` handles the other case. It groups open rows that share a
+section, an id prefix and an identical tail of at least 80 characters, then
+prints one merged row per family. `--write` applies it. The merged row keeps
+every topic and quotes the shared acceptance once, so the ledger holds the same
+criteria in fewer rows.
+
+Guards, each covered by a test: an inline gate blocks a merge, a wrapped row
+blocks a merge, three rows are below the minimum of four, and a family whose
+tail differs is left alone. The writer refuses and restores the file unless the
+open count falls by exactly the merged rows and the audit still passes.
+
+First run, 2026-12-24: 19 families, 835 open rows to 19, open count 1640 to 824.
+All 835 topics and all five acceptance sentences survived, checked by script
+before the commit.

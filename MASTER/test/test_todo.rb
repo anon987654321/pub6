@@ -323,4 +323,119 @@ class TestTodo < Minitest::Test
     assert_equal 0, status
     assert_includes err, "reported, not merged"
   end
+  # A review campaign writes one row per topic and repeats the acceptance
+  # sentence. The merge keeps every topic and quotes the acceptance once.
+  FAMILY_ACCEPTANCE = "define a falsifiable acceptance criterion, exercise positive and negative " \
+                      "fixtures, record baseline and revision-bound result; consolidate overlapping cases."
+  # GATES names an override for a row these fixtures do not have, so the
+  # flatten fixtures carry their own map.
+  FLATTEN_GATES = <<~YAML
+    vocabulary:
+      none: actionable here
+      device: needs a device
+    sections:
+      Work: none
+  YAML
+
+  def family_ledger(topics, acceptance: FAMILY_ACCEPTANCE, family: "AE-BIZ", prefix: "## Work")
+    rows = topics.each_with_index.map { |topic, index| "- [ ] #{family}-#{format('%02d', index + 1)} — #{topic}: #{acceptance}" }
+    "# Ledger\n\n#{prefix}\n\n#{rows.join("\n")}\n"
+  end
+
+  def test_flatten_merges_a_template_family_and_keeps_every_topic
+    topics = %w[comprehension pricing activation retention]
+    body = family_ledger(topics)
+    current = ledger(todo: body, gates: FLATTEN_GATES)
+    groups = current.flatten_candidates
+
+    assert_equal 1, groups.size
+    assert_equal 4, groups.first.size
+    merged = current.flattened_text(groups)
+
+    topics.each { |topic| assert_includes merged, topic, "topic #{topic} survives the merge" }
+    assert_includes merged, "acceptance for every topic: #{FAMILY_ACCEPTANCE}"
+    assert_equal 1, merged.scan(/^- \[ \]/).size, "four rows become one"
+
+    File.write(@todo, merged)
+    after = Master::Todo.new(todo_path: @todo, gates_path: @gates)
+    assert_empty after.audit
+    assert_equal 1, after.open_rows.size
+    assert_equal "none", after.open_rows.first.gate, "the merged row keeps the section gate"
+  end
+
+  def test_flatten_leaves_rows_whose_acceptance_differs
+    body = <<~MD
+      # Ledger
+
+      ## Work
+
+      - [ ] AE-BIZ-01 — comprehension: measure recall with five operators.
+      - [ ] AE-BIZ-02 — pricing: measure margin with five operators.
+      - [ ] AE-BIZ-03 — activation: measure signup with five operators.
+      - [ ] AE-BIZ-04 — retention: measure return with five operators.
+    MD
+
+    assert_empty ledger(todo: body).flatten_candidates, "a differing tail is not a template"
+  end
+
+  def test_flatten_refuses_a_family_that_declares_its_own_gate
+    body = family_ledger(%w[a b c d]).sub("- [ ] AE-BIZ-02 — b: #{FAMILY_ACCEPTANCE}", "- [ ] AE-BIZ-02 — b: #{FAMILY_ACCEPTANCE} — device")
+
+    assert_empty ledger(todo: body).flatten_candidates, "an inline gate outranks the section and blocks the merge"
+  end
+
+  def test_flatten_refuses_a_family_below_its_minimum_and_a_wrapped_member
+    assert_empty ledger(todo: family_ledger(%w[a b c])).flatten_candidates, "three rows are not a campaign"
+
+    wrapped = family_ledger(%w[a b c d]).sub("- [ ] AE-BIZ-02 — b: #{FAMILY_ACCEPTANCE}", "- [ ] AE-BIZ-02 — b: #{FAMILY_ACCEPTANCE}\n  continued here")
+    assert_empty ledger(todo: wrapped).flatten_candidates, "a wrapped member would leave its second line behind"
+  end
+
+  def test_the_command_reports_a_flatten_plan_and_writes_only_when_asked
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), FLATTEN_GATES)
+    path = File.join(@dir, "TODO.md")
+    body = family_ledger(%w[comprehension pricing activation retention])
+    File.write(path, body)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --flatten]) }
+    assert_equal 0, status
+    assert_includes err, "merging saves 3 rows; nothing written"
+    assert_equal body, File.read(path), "a plan writes nothing"
+
+    io.truncate(0)
+    io.rewind
+    _, err = capture_io { status = cli.dispatch(%w[todo --flatten --write]) }
+    assert_equal 0, status
+    assert_includes err, "4 open rows became 1"
+    assert_equal 1, File.read(path).scan(/^- \[ \]/).size
+  end
+
+  def test_flatten_restores_the_ledger_when_the_row_count_does_not_fall
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    path = File.join(@dir, "TODO.md")
+    body = family_ledger(%w[comprehension pricing activation retention])
+    File.write(path, body)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    # A group whose member lines do not hold the rows cannot remove them, so the
+    # count does not fall and the command must put the file back.
+    phantom = Master::Todo::Group.new(family: "AE-BIZ", section: "Work",
+                                      rows: Array.new(4) { |index| Master::Todo::Row.new(id: "x", title: "AE-BIZ-0#{index + 1} — t: #{FAMILY_ACCEPTANCE}", state: " ", line: index + 1) },
+                                      topics: %w[a b c d], acceptance: FAMILY_ACCEPTANCE)
+    original = Master::Todo.instance_method(:flatten_candidates)
+    Master::Todo.define_method(:flatten_candidates) { [phantom] }
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --flatten --write]) }
+    assert_equal 3, status
+    assert_includes err, "flatten refused"
+    assert_equal body, File.read(path), "a refused flatten restores the ledger"
+  ensure
+    Master::Todo.define_method(:flatten_candidates, original) if original
+  end
 end
