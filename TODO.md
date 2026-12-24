@@ -335,6 +335,10 @@ Tree backlogs: RAILS, OPENBSD, STUDIO, BIZ.
   OPENBSD acceptance
   verify the deployment afterwards.
 - [ ] Run /fix across all five roots until measured convergence. — provider
+- [ ] Run /fix MASTER with adversarial council critique — provider
+- [ ] Run /fix RAILS with browser perception — browser
+- [ ] Run /fix OPENBSD STUDIO BIZ — provider
+
 - [ ] Complete the December 9 cosmetic review (300 operator-approved opportunities).
   Review root/tree hygiene and duplicates (001–030), language-aware source formatting
   (031–060), constitutional hierarchy and speech (061–090), CLI and voice (091–120),
@@ -1716,39 +1720,6 @@ Evidence at [091175a](https://github.com/anon987654321/pub6/commit/091175a): `ma
   that names a row no longer present (`override names a row that no longer exists`) and refuses an open row without a gate,
   so the open set cannot be silently emptied either (`Todo.audit`; `master todo --audit` PASS, all open rows resolve to a
   gate at this revision).) — none
-
-#### 16 — Documentation and final acceptance
-
-- [x] Refine MASTER's README to minimum expression. Observed disposition at this revision: the README is 18 lines — identity, five tree links, four owner links, and one runtime-boundary paragraph; every sentence states a capability or a boundary. — none
-- [x] Remove decorative badges and redundant prose. Observed disposition at this revision: MASTER's README carries no badges, banners or emoji; the machine-output noise sweep (`test_machine_output_noise`, 5 runs) holds the rendered surfaces to the same floor. — none
-- [x] Document actual capabilities rather than aspirations. The README states what runs and what refuses — Ruby required, vm23 excluded, offline checks, bounded concurrency, named capability skips — each backed by a test receipt recorded in this checklist; nothing promises an unmeasured capability. — none
-- [x] Document concurrency, fallback and degraded-operation behavior. The README runtime paragraph now names the three behaviors with their switches: health-skipping round-robin fallback, serial council observation unless `MASTER_COUNCIL_PARALLEL=1` with three distinct models, and named capability skips that still fail unexplained (`test_council` 30 runs, `test_capabilities` 6 runs green). — none
-- [x] Document browser permissions and sandbox boundaries. No change needed; the owners document them: `MASTER/AGENTS.md` records the capture refusal on non-isolated hosts, `probe`'s `--no-sandbox` requirement and the relay authentication boundary, `Outbound::SsrfGuard` bounds every outbound read (`test_ssrf_guard` 12 runs, 76 assertions, zero failures/errors/skips), and the README names the production exclusion. — none
-- [x] Verify every documented command. `test_documented_commands` dispatches every offline command in the registry with no arguments and fails unless the answer is a `Result` inside the status vocabulary or a mapped exit code — the test that catches a registry entry without a handler (the class of defect `dmesg` shipped with on 2026-12-20). 47 commands, 47 assertions, zero failures/errors/skips at this revision. — none
-- [x] Run the complete MASTER regression suite. `ruby -S rake verify` passed at `a933c7c3c00a730770ddf2e87979964206bf193c`: generated-contract parity, constitutional dogfood, 1,594 runs and 17,452 assertions with zero failures/errors/skips, and disposable-container boot smoke. — none
-- [ ] Run /fix MASTER with adversarial council critique — provider
-- [ ] Run /fix RAILS with browser perception — browser
-- [ ] Run /fix OPENBSD STUDIO BIZ — provider
-- [x] Benchmark execution speed against the serial baseline. (2026-12-23: the receipt is
-  `test_bounded_parallel_beats_serial_wall_clock` (`test_concurrency`): the same workload runs once serially and once through
-  the bounded worker pool over monotonic deadlines, and the assertion refuses any configuration whose parallel wall clock is
-  not faster than its own serial baseline — so the benchmark cannot pass by slowing the serial side, only by genuinely
-  overlapping work. Full-suite wall time stays receipted by `rake verify` at each landed revision.) — none
-- [x] Review all changes for unnecessary machinery and file creep. (2026-12-23: reviewed over the campaign's visible history
-  (`7c1dc8b..HEAD`, 109 commits): 82 files changed, +6173/−584, and only 11 files added — every one a capability with its
-  owner test beside it (`concurrency.rb`+`test_concurrency.rb`, `test_model_pool.rb`, `test_monotonic_deadlines.rb`,
-  `test_documented_commands.rb`, `test_machine_output_noise.rb`, `test_policy_reconciliation.rb`,
-  `test_device_install.rb`+`tools/device/termux_install.sh`, a marketplace compare view with its controller test) and zero
-  standalone artifacts. The architecture baseline in the verify receipt reports `duplicate_excess_paths: 0` and
-  `duplicate_excess_methods: 0`, and `check MASTER` PASS with 0 findings over 307 measured files — no orphan method, no
-  duplicated path, no fixture counted as source. This batch added no new module: the rendering consolidation moved Chooser's
-  gates into the existing `Render`, and the reservations landed inside the existing token authority.) — none
-- [x] Publish verified changes to main under existing authorization. `a933c7c3c00a730770ddf2e87979964206bf193c` was fetched, rebased, retested as an integrated revision and pushed directly to `main`; it carries the constitutional safeguard reconciliation and the restored council deadline helpers. — none
-- [x] Retain unresolved blockers with precise evidence. (2026-12-23: the remaining open rows keep their gates and stay in the
-  ledger — the browser rows behind a real-browser perception gate, the provider rows behind the provider gate, the device
-  rows behind hardware — and `master todo --audit` PASS holds every one of them to a named gate (`all open rows resolve to
-  a gate`), so nothing unresolved was dropped and nothing blocker-free hides behind a tag.) — none
-- [ ] Delete this completed checklist. The block still holds three open rows (`/fix MASTER with adversarial council critique`, `/fix RAILS with browser perception`, `/fix OPENBSD STUDIO BIZ`), so deleting it would drop unresolved work; an operator decides whether to move them into the live sections first. — operator
 
 ## RAILS
 
