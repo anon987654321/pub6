@@ -77,6 +77,8 @@ module Deploy
         timed_stage("certificates") { issue_certificates! } if @name == "certificates"
         selected, completed = timed_stage("cutover") { cutover_apps!(selected) }
         timed_stage("mirror") { release_mirror! } if %w[all openbsd acme dns dns-topology].include?(@name)
+        # After the mirror, so a new schedule never starts an old script.
+        timed_stage("cron") { release_cron! } if @name == "all"
         completed = timed_stage("master") { launch_master_if_reviewed!(selected, completed) }
         timed_stage("apps") { release_remaining_apps!(selected, completed, settled) }
         timed_stage("acceptance") { complete_fleet_release!(completed) }

@@ -981,8 +981,11 @@ configuration drift outside the admitted web lane stop the sequence before
 installation. The detached worker restarts changed web services serially;
 the workstation requires HTTP redirects or HTTPS health on every deployed
 application's canonical domain before acknowledging. Rollback restores files
-and restarts affected services. Host-only state and
-live cron remain untouched. Recovery backups remain in the reported directory.
+and restarts affected services. Host-only state remains
+untouched. Redeploy all then merges `OPENBSD/data/root.crontab` into root's
+crontab: a line changes only when Git history holds exactly the line on the
+host. Other lines stay, and hand-edited, repeated or missing jobs are reported
+as `cron0: HELD`. Recovery backups remain in the reported directory.
 A detached root worker holds the apply lock through activation and awaits an
 independent strict-host-key SSH confirmation after the workstation checks
 the mirror. No acknowledgement within 150 seconds selects rollback. The worker

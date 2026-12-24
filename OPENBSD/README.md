@@ -37,8 +37,10 @@ DNS state.
 
 Install through verified, serialized release with rollback. Never blind-copy
 the mirror or overwrite host-only signed zones, private keys, `/etc/*.env`
-or the live root crontab. Merge cron changes; tracked files do not prove
-installed parity.
+or the live root crontab. `redeploy all` updates a cron line only when Git
+history holds exactly the line on the host. It reports hand-edited, repeated
+and missing jobs as `cron0: HELD` for the operator; `redeploy readiness` shows
+the same without writing.
 
 ## TradeDoubler ownership
 
@@ -73,7 +75,8 @@ establish advertiser approval.
 - `mirror/var/nsd/` — nsd.conf and zone sources (`*.zone`); signed files
   and DNSSEC keys stay on the host
 - `mirror/usr/local/` — scripts installed on the box (cron, daily, helpers)
-- `data/root.crontab` — source of truth for root cron (merge, do not blind-copy)
+- `data/root.crontab` — source of truth for our root cron jobs; `redeploy all`
+  merges changed lines and leaves the system's own jobs alone
 
 The app rc.d scripts (`brgen`, `amber`, `bsdports`) retain identical
 `# port holders: begin` … `end` blocks to avoid a new host dependency.

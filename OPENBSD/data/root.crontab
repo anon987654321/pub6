@@ -1,5 +1,5 @@
-# Mirror of vm23 root crontab, installed by OPERATOR.sh.
-# Merge idempotently on deploy. Copy hand-edits on vm23 back here.
+# Our jobs in vm23's root crontab, merged line by line by `redeploy all`.
+# Copy hand-edits on vm23 back here; a line Git has never held is not replaced.
 # nsd-resign runs from etc/daily.local, not here.
 
 # Cron must find the installed Ruby and zsh interpreters.

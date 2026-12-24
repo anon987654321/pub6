@@ -100,6 +100,7 @@ module Deploy
       verify_readiness_certificates!(issues)
       refuse_readiness!(issues)
       verify_relayd_readiness!(inventory, entries, actual, changed)
+      report_cron(live_crontab) if @name == "readiness"
       assert_revision!
       updates = changed.keys.select { |path| dns_source?(path) }.sort
       log "readiness0: #{@degraded_dns_domains ? 'INCONCLUSIVE; origin release admitted' : 'PASS'}; #{updates.size} existing zone updates; #{changed.size - updates.size} other mirror changes"
