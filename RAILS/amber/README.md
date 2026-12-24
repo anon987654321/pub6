@@ -633,3 +633,8 @@ subject matter, imagery or copy was imported.
 - Repo claims come from live files in this checkout.
 - The plates themselves are original generated artwork (seeded, reproducible
   via `node generate.mjs`); no external imagery was embedded.
+
+## Agent surface
+
+`/llms.txt` indexes the public pages for answer engines. Private wardrobes are
+not named. See `RAILS/__shared/README.md`.

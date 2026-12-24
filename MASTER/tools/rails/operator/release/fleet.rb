@@ -66,7 +66,7 @@ module Deploy
       with_local_lease("fleet-release.lock") do
         timed_stage("identity") { prepare_fleet_release! }
         settled = timed_stage("comparison") { settled_apps(selected) }
-        verify_stage!(selected - settled)
+        prove_before_spending!(selected - settled)
         timed_stage("preparation") { manual_fleet_preparation! }
         dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
         selected = select_cutover_apps(inventory, selected)
@@ -241,8 +241,56 @@ module Deploy
       @origin_ip ? { origin_ip: @origin_ip } : {}
     end
 
+    # The cheap host answer first, then the suites that take minutes.
+    def prove_before_spending!(apps)
+      timed_stage("host") { preflight_host_gems!(apps) }
+      verify_stage!(apps)
+    end
+
     def verify_stage!(apps)
       timed_stage("verification") { verify_apps!(apps) } unless apps.empty?
+    end
+
+    # Every gem an application resolves that vm23 does not carry, in one answer
+    # and before the suites run. The staged bundle check finds them one release
+    # at a time, each after a full verification. vm23 neither resolves nor
+    # compiles for a release, so the gap is closed from verified .gem files.
+    def preflight_host_gems!(apps)
+      return if apps.empty?
+
+      gaps = apps.flat_map { |app| host_gem_gaps(app) }
+      return log("host0: every production gem is installed on vm23") if gaps.empty?
+
+      raise Failure, "vm23 lacks #{gaps.size} installed gem#{'s' unless gaps.size == 1}:\n  #{gaps.join("\n  ")}"
+    end
+
+    def host_gem_gaps(app)
+      installed = installed_host_gems(app)
+      production_gems(app).reject { |gem| installed.any? { |have| have == gem || have.start_with?("#{gem}-") } }
+                          .map { |gem| "#{app.name}: #{gem}" }
+    end
+
+    # The registry gems the application loads in production, as name-version.
+    # Git and path gems live in the tree and are not installed from a gem file;
+    # bundler knows which is which, so ask it instead of reading its listing.
+    PRODUCTION_REGISTRY_GEMS = <<~'RUBY_SOURCE'.freeze
+      Bundler.definition.requested_specs.to_a
+             .select { |spec| spec.source.is_a?(Bundler::Source::Rubygems) }
+             .each { |spec| puts "#{spec.name}-#{spec.version}" }
+    RUBY_SOURCE
+
+    def production_gems(app)
+      out, status = Open3.capture2e({ "BUNDLE_WITHOUT" => "development:test" }, "bundle", "exec", RbConfig.ruby, "-e",
+                                    PRODUCTION_REGISTRY_GEMS, chdir: app.deploy_root)
+      raise Failure, "#{app.name}: bundler could not list its gems: #{out.lines.last(3).join.strip}" unless status.success?
+
+      out.lines.map(&:strip).grep(/\A[A-Za-z0-9_.-]+-\d[\w.]*\z/)
+    end
+
+    def installed_host_gems(app)
+      out = remote("doas /bin/sh -c 'ls /home/#{app.name}/.bundle/gems/ruby/*/specifications " \
+                   "/usr/local/lib/ruby/gems/*/specifications/default 2>/dev/null; true'")
+      out.lines.map(&:strip).select { _1.end_with?(".gemspec") }.map { _1.delete_suffix(".gemspec") }
     end
 
     # What already runs this content needs no suite, build, upload or restart.
@@ -403,13 +451,23 @@ module Deploy
       if upstream != sha
         if (!@lock_handed_off || @mirror_revision_check) && (ENV["MASTER_DEPLOY_REVISION"] == sha || @sha == sha)
           git("merge-base", "--is-ancestor", sha, upstream)
-          error = @lock_handed_off ? MirrorRevisionAdvanced : RevisionAdvanced
-          raise error, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+          # The commit under release is pushed and was verified as itself. A later
+          # push does not change what was tested; release it and let the next run
+          # carry the newer work.
+          note_pinned_revision(sha, upstream)
+          return sha
         end
         raise Failure, "fleet requires clean main at fresh origin/main"
       end
 
       sha
+    end
+
+    def note_pinned_revision(sha, upstream)
+      return if @pinned_noted == upstream
+
+      @pinned_noted = upstream
+      log "redeploy0: origin/main advanced to #{upstream[0, 8]}; releasing the verified #{sha[0, 8]}"
     end
 
     def assert_revision!
@@ -484,8 +542,14 @@ module Deploy
       return unless @sha
 
       listing = git("ls-tree", "-r", @sha)
+      listing = listing.lines.reject { |line| UNREAD_BY_APPLICATIONS.match?(line.split("\t", 2).last.to_s) }.join unless name == "MASTER"
       Digest::SHA256.hexdigest([name, *verification_runtime, listing].join("\n"))
     end
+
+    # Written by the suites or kept as MASTER bookkeeping; no application step
+    # reads them (bin/ci runs the app directory, the shared lints and the app
+    # suites). MASTER keeps them in its own key, whose suites read the ledgers.
+    UNREAD_BY_APPLICATIONS = %r{\A(?:RAILS/test/screenshots/|(?:[A-Za-z]+/)?TODO\.md\n?\z)}
 
     def verification_runtime
       [RUBY_DESCRIPTION, RbConfig.ruby, OpenSSL::VERSION, OpenSSL::OPENSSL_LIBRARY_VERSION]

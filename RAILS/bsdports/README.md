@@ -47,6 +47,14 @@ answering TLS while their ports are closed, so a site that looks alive from outs
 down underneath. After any deploy, prove that `127.0.0.1:47312` answers `/up` and `/health`.
 `/up` proves liveness; `/health` checks Solid Cache, Solid Queue and the database.
 
+## Agent surface
+
+`/llms.txt` indexes the public tree for answer engines. Each port page has a
+plain-text twin at `/ports/:id/markdown`; it names the HTML page in a
+`Link: rel="alternate"` header and answers "what depends on this port" and "is
+there an advisory" in one quotable sentence each. The shared README explains
+`Shared::AgentSurface`.
+
 ## Try it
 
 ```zsh

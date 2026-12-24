@@ -8,8 +8,8 @@ class PortsController < ApplicationController
   # Reverse dependencies listed before "show all"; a popular library has hundreds.
   RDEPS_SHOWN = 20
 
-  allow_unauthenticated_access only: %i[index show explore]
-  before_action :set_port, only: %i[show explore watch unwatch crossref_cves review]
+  allow_unauthenticated_access only: %i[index show explore markdown]
+  before_action :set_port, only: %i[show explore watch unwatch crossref_cves review markdown]
   # watch/unwatch called require_authentication inside the action body,
   # where its redirect does not halt the action — so the next line ran
   # find_or_create_by!(user: Current.user) for an unauthenticated visitor.
@@ -63,6 +63,29 @@ class PortsController < ApplicationController
     @dependency_graph = Dependency.graph_for(@port)
     @explore_summary = Ports::ExploreAssistant.summarize(@port)
     @pkg_info = local_pkg_info
+  end
+
+  # A plain-text twin of the port page for answer engines. The HTML page is the
+  # canonical representation; this one says so in a Link header and carries the
+  # same facts as self-contained sentences, so a model can quote one without the
+  # rest of the page.
+  def markdown
+    body = Shared::AgentSurface.markdown_twin(
+      title: "#{@port.name} — OpenBSD port",
+      paragraphs: [
+        @port.comment.to_s,
+        "#{@port.name} is part of the OpenBSD ports tree. Its pkgpath is #{@port.pkgpath}. " \
+        "This page lists the ports that depend on it and any recorded security advisories."
+      ],
+      sections: [
+        { heading: "What depends on #{@port.name}?",
+          paragraphs: [dependents_sentence] },
+        { heading: "Is there a security advisory for #{@port.name}?",
+          paragraphs: [advisories_sentence] }
+      ]
+    )
+    response.headers["Link"] = Shared::AgentSurface.alternate_link_header(port_url(@port))
+    render plain: body, content_type: Shared::AgentSurface::MARKDOWN_TYPE
   end
 
   def watch
@@ -182,6 +205,22 @@ class PortsController < ApplicationController
   def dependency_tree
     budget = { remaining: Dependency::MAX_GRAPH_NODES, truncated: false }
     [ Dependency.tree_for(@port, budget:), budget[:truncated] ]
+  end
+
+  # Bounded like the page's own reverse-dependency list. The sentence answers
+  # the question the port page already answers, in one quotable line.
+  def dependents_sentence
+    names = @port.reverse_deps.limit(RDEPS_SHOWN).pluck(:name)
+    return "No ports in the indexed tree currently depend on #{@port.name}." if names.empty?
+
+    "Ports depending on #{@port.name}: #{names.join(', ')}."
+  end
+
+  def advisories_sentence
+    identifiers = @port.security_advisories.limit(RDEPS_SHOWN).pluck(:identifier)
+    return "No security advisories are currently recorded for #{@port.name}." if identifiers.empty?
+
+    "Security advisories for #{@port.name}: #{identifiers.join(', ')}."
   end
 
   # The worst first, then the newest within each severity.

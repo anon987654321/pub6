@@ -318,7 +318,8 @@ module Deploy
         if @expected_revision == sha && !@lock_handed_off &&
            git("branch", "--show-current") == "main" && git("status", "--porcelain=v1", "--untracked-files=all").empty?
           git("merge-base", "--is-ancestor", sha, upstream)
-          raise RevisionAdvanced, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+          # Pushed and verified as itself: a later push does not change it.
+          return sha
         end
         raise Failure, "HEAD #{sha} is not origin/main"
       end

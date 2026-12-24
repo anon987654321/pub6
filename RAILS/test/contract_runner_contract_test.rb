@@ -139,6 +139,26 @@ class ContractRunnerContractTest < Minitest::Test
     end
   end
 
+  # A worker reports its slice as JSON. The parent used to drop each red row's
+  # text, so toolchain_gap? could not see the Ruby gate and the file arrived as
+  # an unregistered red asking for a ledger entry the tree must never carry.
+  def test_a_worker_fragment_keeps_the_toolchain_verdict
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "worker.json")
+      expected = %w[test/rails_stack_contract_test.rb]
+      output = "8 runs, 87 assertions, 1 failures, 0 errors, 0 skips\n" \
+               "contract runner Ruby is older than the lint target.\n"
+      rows = [{ file: expected.first, status: "fail", runs: 8, assertions: 87, failures: 1, output: output }]
+      status = Struct.new(:exitstatus)
+      File.write(path, JSON.generate(outcomes: rows))
+
+      outcome = Operator::ContractSuite.worker_outcomes(path, expected: expected, status: status.new(1)).first
+      assert_equal :fail, outcome.status
+      assert Operator::ContractSuite.toolchain_gap?(outcome)
+      assert_empty Operator::RedLedger.violations([outcome])
+    end
+  end
+
   def test_a_valid_nonzero_minitest_run_can_pass
     outcome = build_outcome("2 runs, 3 assertions, 0 failures, 0 errors, 0 skips\n")
 

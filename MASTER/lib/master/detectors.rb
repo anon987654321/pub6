@@ -123,7 +123,9 @@ module Master
   end
 
   Law.define("ruby_sql_string", principle: "UNSAFE_CALLS", files: ["*.rb"]) do |text|
-    pattern = /(?<!I18n)\.(where|order|group|having|joins|select|find_by_sql|pluck|exists\?)\s*\(\s*"[^"]*#\{/
+    # Method list follows common ActiveRecord sinks that accept raw SQL
+    # fragments (Airbnb RiskyActiverecordInvocation / Semgrep family).
+    pattern = /(?<!I18n)\.(where|order|reorder|group|having|joins|select|from|find_by_sql|pluck|exists\?|update_all|delete_all|destroy_all)\s*\(\s*"[^"]*#\{/
     Law.matching(text, pattern, "SQL built by string interpolation; use bound parameters")
   end
 

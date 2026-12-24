@@ -294,3 +294,17 @@ Brgen's vote, comment and repost counters are emitted by their own commits. A po
 Future post capabilities should extend the existing shared card through explicit data/slots and narrowly scoped stream targets. Prefer one event with independently replaceable facts to a full-card redraw; prefer a server-rendered reader-specific control replacement to optimistic state that can lie after a failed request. Keep the feed useful without JavaScript, respect reduced motion, preserve stable IDs, and test both the markup contract and the stream destinations.
 
 The dot navigation owns the flat expanding menu for Amber, Brgen and MASTER. Rails uses the shared partial and Stimulus adapter; MASTER loads the same CSS and JavaScript. The menu shows text links without JavaScript. Each label has 20px padding at both ends.
+
+## Sitemaps and the agent surface
+
+`Shared::SitemapBuilder` renders each app's `sitemap.xml`. An entry may carry
+`alternates` (hreflang pairs) and `images`; the builder declares the `xhtml` and
+`image` namespaces only when an entry uses them, so a plain urlset renders byte
+for byte as before.
+
+`Shared::AgentSurface` builds the plain-text twins answer engines read:
+`llms_txt` for a site index (https://llmstxt.org/), `markdown_twin` for one
+page, and `alternate_link_header` for the `Link: rel="alternate"` that names the
+HTML page. Every app serves `/llms.txt`; bsdports also serves a markdown twin at
+`/ports/:id/markdown`. A paragraph stands alone because an answer engine quotes
+one in isolation.
