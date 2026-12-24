@@ -10,6 +10,7 @@ class AnalyticsReducedMotionTest < ApplicationSystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ],
                        options: { name: :headless_chrome_reduced_motion } do |options|
     options.add_argument("--force-prefers-reduced-motion")
+    SharedChromeOptions.apply(options)
   end
 
   COUNTER = "[data-controller~='animated-number']"

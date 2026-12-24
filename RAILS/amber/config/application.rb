@@ -25,6 +25,10 @@ module App
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.2
 
+    # Falcon serves requests as fibers on one thread. Without this, Current and the
+    # signed-in user in it would be shared between readers.
+    config.active_support.isolation_level = :fiber
+
     config.assets.integrity_hash_algorithm = "sha256"
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
