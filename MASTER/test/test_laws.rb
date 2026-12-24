@@ -104,6 +104,31 @@ class TestLaws < Minitest::Test
                  "a category key does not bound the read to one person"
   end
 
+  def test_tenant_scoping_reads_the_whole_chain_and_skips_literal_text
+    law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
+
+    assert_empty law.check("RAILS/app/controllers/items_controller.rb",
+                           "Item.where(published: true)\n  .in_current_city.each { |item| item.touch }\n"),
+                 "a scope on the next line binds the query"
+    assert_empty law.check("RAILS/app/controllers/sessions_controller.rb",
+                           "User.where(deleted_at: nil)\n    .find_by(email_verification_token: token)\n"),
+                 "a chained find_by resolves to one row"
+    assert_empty law.check("RAILS/app/controllers/pwa_controller.rb",
+                           "JS = <<~JS\n  Promise.all([a])\nJS\n"),
+                 "a JavaScript heredoc is not Ruby"
+    refute_empty law.check("RAILS/app/models/item.rb", "Item.where(published: true).each { |item| item.touch }\n")
+  end
+
+  def test_erb_copy_survives_interpolation_and_keeps_the_copy
+    law = Master::Law::REGISTRY.fetch("norwegian_em_dash")
+    path = "RAILS/amber/app/views/items/_row.html.erb"
+
+    assert_empty law.check(path, "<%= tag.li do %>Hei<%= end %>\n"),
+                 "an interpolated template is code plus copy"
+    refute_empty law.check(path, "<p>Hei — der</p>\n"), "an em dash in copy still fires"
+    assert_empty law.check(path, "<%# Hei — kommentar %>\n"), "a comment is not copy"
+  end
+
   def test_tenant_scoping_governs_rails_code_and_leaves_master_tooling_alone
     law = Master::Law::REGISTRY.fetch("rails_tenant_scoping")
     query = "Leads.where(status: params[:status]).each { |lead| lead.touch }\n"
