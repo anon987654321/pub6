@@ -85,10 +85,10 @@ module Master
         if prev.nil? || !(receiver || symbol) || kernel_receiver?(tokens, prev)
           findings << [line, "eval or a shell command built from interpolated input"]
         end
-      elsif kind == :on_ident && %w[system exec spawn].include?(word)
-        # Look ahead for a double-quoted string argument that contains
-        # interpolation (embexpr). Separate-arg form system("tar", "xf", x)
-        # has no embexpr inside the first string and stays clean.
+      elsif kind == :on_ident && %w[system exec spawn capture2 capture2e capture3 popen2 popen2e popen3 popen].include?(word)
+        # Shell sinks: Kernel system/exec/spawn, Open3 capture/popen, IO.popen.
+        # Flag only when the first string argument is double-quoted with
+        # interpolation. Multi-arg literal form stays clean.
         j = i + 1
         j += 1 while j < tokens.size && tokens[j][1] == :on_sp
         if j < tokens.size && tokens[j][1] == :on_lparen
