@@ -98,6 +98,7 @@ class TestLaws < Minitest::Test
     assert_empty law.check("MASTER/lib/master/cli.rb", enumeration), "MASTER tooling holds no ActiveRecord relation"
     assert_empty law.check("MASTER/lib/master/home.rb", tooling)
     assert_empty law.check("RAILS/test/models/account_test.rb", enumeration), "tests are out of scope"
+    assert_empty law.check("RAILS/brgen/test/models/account_test.rb", enumeration), "a nested app test is out of scope too"
     assert_empty law.check("RAILS/db/schema.rb", enumeration), "schema history is out of scope"
   end
 
