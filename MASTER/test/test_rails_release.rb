@@ -911,6 +911,58 @@ class TestRailsRelease < Minitest::Test
     FileUtils.rm_f(File.join(@root, "verified.json"))
   end
 
+  FakeApp = Struct.new(:name, :deploy_group, :deploy_root)
+
+  def parallel_release(runner)
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner:, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "1" * 40)
+    subject.define_singleton_method(:assert_revision!) {}
+    subject.define_singleton_method(:git) { |*| "100644 blob #{"a" * 40}\tRAILS/city/app.rb\n" }
+    subject
+  end
+
+  def test_applications_verify_together_after_master
+    lock = Mutex.new
+    running = 0
+    peak = 0
+    order = []
+    envs = {}
+    runner = lambda do |*argv, chdir:, env:|
+      name = File.basename(chdir)
+      lock.synchronize { order << name; envs[name] = env; running += 1; peak = [peak, running].max }
+      sleep 0.15
+      lock.synchronize { running -= 1 }
+      ["passed", true]
+    end
+    apps = [FakeApp.new("master", "master", "RAILS/master"), FakeApp.new("brgen", "rails", "RAILS/brgen"),
+            FakeApp.new("amber", "rails", "RAILS/amber"), FakeApp.new("bsdports", "rails", "RAILS/bsdports")]
+    parallel_release(runner).send(:verify_apps!, apps)
+    assert_equal "MASTER", order.first, "MASTER verifies before any application starts"
+    assert_equal 4, peak, "the four applications verify at the same time"
+    assert_equal({}, envs["master"], "the first application keeps the default advisory update")
+    assert_equal({ "BUNDLER_AUDIT_UPDATE" => "0" }, envs["brgen"], "only one application updates the shared advisory database")
+    assert_equal({ "BUNDLER_AUDIT_UPDATE" => "0" }, envs["bsdports"])
+  ensure
+    FileUtils.rm_f(File.join(@root, "verified.json"))
+  end
+
+  def test_one_failing_application_is_named_and_the_others_still_finish
+    ran = Queue.new
+    runner = lambda do |*_argv, chdir:, env:|
+      name = File.basename(chdir)
+      ran << name
+      name == "amber" ? ["boom", false] : ["passed", true]
+    end
+    apps = [FakeApp.new("brgen", "rails", "RAILS/brgen"), FakeApp.new("amber", "rails", "RAILS/amber"),
+            FakeApp.new("bsdports", "rails", "RAILS/bsdports")]
+    error = assert_raises(Deploy::RailsRelease::Failure) { parallel_release(runner).send(:verify_apps!, apps) }
+    assert_includes error.message, "amber verification"
+    refute_includes error.message, "brgen verification"
+    assert_equal %w[amber brgen bsdports], Array.new(ran.size) { ran.pop }.sort, "a failure in one application stopped another"
+  ensure
+    FileUtils.rm_f(File.join(@root, "verified.json"))
+  end
+
   def test_verification_key_binds_loaded_tls_library
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "1" * 40)

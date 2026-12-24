@@ -18,6 +18,10 @@ Rails.application.configure do
 
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # A suite writes about 200 MB of request and SQL lines at debug level and
+  # no test reads them. Warnings and errors stay.
+  config.log_level = :warn
+
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false
 

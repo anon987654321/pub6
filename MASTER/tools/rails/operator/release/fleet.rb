@@ -418,21 +418,58 @@ module Deploy
       checks = []
       checks << ["MASTER", ["-S", "rake", "verify"], "MASTER"] if apps.any? { |app| app.deploy_group == "master" }
       checks.concat(apps.map { |app| [app.name, ["bin/ci"], app.deploy_root] })
-      failures = checks.filter_map do |name, args, path|
-        assert_revision!
+      # MASTER first: its suites read files the application builds rewrite. The
+      # applications then verify together; wall time is the slowest one.
+      master, applications = checks.partition { |name, _, _| name == "MASTER" }
+      failures = master.filter_map { |name, args, path| verify_check(name, args, path) }
+      failures.concat(verify_together(applications))
+      raise Failure, failures.join("\n") unless failures.empty?
+    end
+    
+    def verify_check(name, args, path)
+      assert_revision!
+      key = verification_key(name)
+      if key && (proven = verified_content[key])
+        log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
+        return
+      end
+      log "verify0: #{name}: start"
+      failure = verification_failure(name, args, path)
+      verify_result_revision!(failure)
+      remember_verified!(key) if key && !failure
+      log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
+      failure
+    end
+    
+    # Git, the cache and the log stay on this thread. Threads only run the suites.
+    # One advisory database serves every application, so only the first updates it.
+    def verify_together(checks)
+      assert_revision!
+      pending = checks.filter_map do |name, args, path|
         key = verification_key(name)
         if key && (proven = verified_content[key])
           log "verify0: #{name} #{@sha} PASS (content verified at #{proven[0, 12]})"
           next
         end
         log "verify0: #{name}: start"
-        failure = verification_failure(name, args, path)
+        [name, args, path, key]
+      end
+      runs = pending.each_with_index.map do |(name, args, path, _key), index|
+        env = index.zero? ? {} : { "BUNDLER_AUDIT_UPDATE" => "0" }
+        Thread.new do
+          [verification_failure(name, args, path, env:), nil]
+        rescue StandardError => error
+          [nil, error]
+        end
+      end
+      results = runs.map(&:value)
+      results.filter_map { |_, error| error }.first&.then { |error| raise error }
+      pending.zip(results).filter_map do |(name, _args, _path, key), (failure, _)|
         verify_result_revision!(failure)
         remember_verified!(key) if key && !failure
         log(failure ? "verify0: #{name} FAIL" : "verify0: #{name} #{@sha} PASS")
         failure
       end
-      raise Failure, failures.join("\n") unless failures.empty?
     end
 
     # Shared checks read across applications. Reuse a PASS only for the
@@ -479,9 +516,9 @@ module Deploy
       raise
     end
 
-    def verification_failure(name, args, path)
+    def verification_failure(name, args, path, env: {})
       argv = [RbConfig.ruby, *args]
-      out, ok = @verification_runner.call(*argv, chdir: File.join(@root, path), env: {})
+      out, ok = @verification_runner.call(*argv, chdir: File.join(@root, path), env:)
       "#{name} verification: #{argv.join(' ')} failed:\n#{out}" unless ok
     rescue RevisionAdvanced
       raise
