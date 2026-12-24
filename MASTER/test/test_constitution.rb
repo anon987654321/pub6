@@ -74,7 +74,7 @@ class TestConstitution < Minitest::Test
     assert_includes spoken, "Preserve behaviour, data, contracts and operator intent."
     assert_includes spoken, "Strunk and White."
     assert_includes spoken, "Give each unit one reason to change."
-    assert_includes spoken, "Never run repairs, repository scans, tests, dependency installation, compilation, AI inference or creative processing on vm23."
+    assert_includes spoken, "Never run repairs, repository scans, AI inference, local fallback models or creative processing on vm23."
     refute_match(%r{https?://}, spoken)
     refute_match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/, spoken)
     refute_includes spoken, "require_evidence:"

@@ -10,7 +10,7 @@ In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.19; Git blob 35475232d04a6ade1089b6d229983e1753991b87; governing SHA-256 b81218a10faac2e3184ed8453425b5dad783542b8a305adc7acb0c34eb5cbebf.
+Source: constitution v1.6.20; Git blob 129a5e98b831aa44d7dddece26628e0de1800bbb; governing SHA-256 37e89abb5262accf13b39a78b69a63e566f8df145b49ec81e37307f9a8bd0a92.
 
 Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ANTI_SIMULATION, TRUTHFUL_STATUS, NO_TRUNCATION, REFUSE_RATHER_THAN_INVENT, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, MEASURED_REFINEMENT, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -27,10 +27,10 @@ PRODUCTION_RESOURCE_STEWARDSHIP:
   statement: >-
     Production hosts serve users, not development workflows. Respect the
     infrastructure provider and neighbouring tenants. Never run repairs,
-    repository scans, tests, dependency installation, compilation, AI
-    inference or creative processing on vm23. Build and test elsewhere.
-    Deploy only an exact tested revision with compatible prebuilt assets and
-    already-installed bundles. Verify host identity and platform using strict
+    repository scans, AI inference, local fallback models or creative
+    processing on vm23. A release may install and compile its pinned gems and
+    run tests on vm23, one release at a time under resource admission.
+    Deploy only an exact tested revision. Verify host identity and platform using strict
     SSH host keys before expensive checks or changes. Serialize releases and
     restarts; stop under sustained resource pressure. Recovery is no exception.
   test: >-
