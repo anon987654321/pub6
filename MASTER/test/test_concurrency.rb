@@ -130,4 +130,12 @@ class TestConcurrency < Minitest::Test
     yield
     Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
   end
+
+  def test_expired_reads_the_monotonic_clock_and_tolerates_no_deadline
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    assert Master::Concurrency.expired?(now - 1), "a past deadline has expired"
+    refute Master::Concurrency.expired?(now + 60), "a future deadline has not expired"
+    assert_nil Master::Concurrency.expired?(nil), "no deadline means no expiry"
+  end
 end
