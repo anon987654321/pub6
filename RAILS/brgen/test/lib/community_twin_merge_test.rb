@@ -52,6 +52,19 @@ class CommunityTwinMergeTest < ActiveSupport::TestCase
     assert_not Community.exists?(newer.id)
   end
 
+  test "a twin whose last owner also owns the keeper folds without tripping the owner guard" do
+    canonical = seed_community(slug: "mat", name: "Mat", owner: @admin)
+    twin = seed_community(slug: "food", name: "Food", owner: @admin)
+    CommunityMembership.create!(user: @admin, community: canonical, role: "owner")
+    CommunityMembership.create!(user: @admin, community: twin, role: "owner")
+
+    Brgen::CommunityTwinMerge.run!
+
+    assert_not Community.exists?(twin.id)
+    assert_equal 1, CommunityMembership.where(community_id: canonical.id, user_id: @admin.id).count
+    assert_equal 1, canonical.reload.members_count
+  end
+
   test "a person's community sharing the seeded name is left alone" do
     seeded = seed_community(slug: "mat", name: "Mat", owner: @admin)
     theirs = seed_community(slug: "mat-og-drikke", name: "Mat", owner: @poster)

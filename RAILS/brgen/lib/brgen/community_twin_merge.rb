@@ -55,12 +55,14 @@ module Brgen
         end
       end
 
-      # Move a twin's rows to the keeper, destroying the row the keeper already
-      # holds under the same key so the unique index never trips.
-      def relocate(model, keeper, twin, key)
+      # Move a twin's rows to the keeper, dropping the row the keeper already
+      # holds under the same key so the unique index never trips. The twin is
+      # destroyed afterwards, so a membership leaves with `delete`: the
+      # last-owner rule protects a community that stays, not one being folded.
+      def relocate(model, keeper, twin, key, drop: :destroy!)
         model.where(community_id: twin.id).find_each do |row|
           if model.exists?(community_id: keeper.id, key => row.public_send(key))
-            row.destroy!
+            row.public_send(drop)
           else
             row.update!(community_id: keeper.id)
           end
@@ -77,7 +79,7 @@ module Brgen
 
       def merge_into!(keeper, twin)
         Post.where(community_id: twin.id).update_all(community_id: keeper.id)
-        relocate(CommunityMembership, keeper, twin, :user_id)
+        relocate(CommunityMembership, keeper, twin, :user_id, drop: :delete)
         relocate(CommunityBan, keeper, twin, :user_id)
         relocate(CommunityWikiPage, keeper, twin, :slug)
 
