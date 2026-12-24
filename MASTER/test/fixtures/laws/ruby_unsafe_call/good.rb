@@ -10,3 +10,5 @@ regex_like = /eval\s*\(/
 
 enable_coverage :eval
 sandbox&.eval(source)
+Open3.capture2("ls", dir)
+IO.popen(["cat", path])
