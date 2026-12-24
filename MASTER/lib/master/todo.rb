@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require "yaml"
 
 module Master
@@ -19,6 +20,14 @@ module Master
     SERIAL_ID = /\A(?<id>[A-Z]{2,4}-\d{3})\b/
     FENCE = /\A\s*```/
     MAX_SLUG = 48
+    # A title shorter than this cannot be judged a duplicate: "Fix it." matches
+    # everything. Word-level Jaccard ignores order, which is what near-duplicate
+    # rows written in different review sessions look like.
+    MIN_TOKENS = 4
+    STOPWORDS = %w[
+      the a an and or of to in on for with by from that this is are be as at it
+      its into not no all every each when then than only also
+    ].freeze
 
     Row = Struct.new(:id, :title, :state, :section, :declared, :gate, :origin, :line, keyword_init: true) do
       def open? = state == " "
@@ -53,6 +62,43 @@ module Master
       end
     end
 
+    # Open and done rows per section. Council rounds are sections here, so this
+    # shows how much of the ledger is review method rather than distinct work.
+    def section_counts
+      rows.group_by(&:section).transform_values do |group|
+        { open: group.count(&:open?), done: group.count(&:done?) }
+      end
+    end
+
+    # Near-duplicate open rows, read-only. Two rows match when the Jaccard
+    # similarity of their title words reaches the threshold. This reports
+    # merge candidates; it never merges, because a merge that drops a unique
+    # acceptance criterion loses work the ledger cannot recover.
+    #
+    # Rows shorter than MIN_TOKENS are skipped: "Fix it." matches everything.
+    def duplicates(threshold: 0.85, limit: nil)
+      candidates = open_rows.filter_map do |row|
+        words = title_tokens(row.title)
+        [row, words] if words.size >= MIN_TOKENS
+      end
+
+      pairs = []
+      candidates.each_with_index do |(left, left_words), index|
+        ((index + 1)...candidates.size).each do |other_index|
+          right, right_words = candidates[other_index]
+          # Jaccard is bounded by the size ratio, so a lopsided pair cannot
+          # reach the threshold. Skip it before building any intersection.
+          next if left_words.size < right_words.size * threshold || right_words.size < left_words.size * threshold
+
+          shared = (left_words & right_words).size
+          score = shared.to_f / (left_words.size + right_words.size - shared)
+          pairs << [score, left, right] if score >= threshold
+        end
+      end
+      sorted = pairs.sort_by { |score, left, right| [-score, left.line, right.line] }
+      limit ? sorted.first(limit) : sorted
+    end
+
     def audit
       problems = []
       rows.each do |row|
@@ -73,6 +119,15 @@ module Master
     CONTINUATION = /\A\s{2,}\S/
 
     private
+
+    def title_tokens(title)
+      title.downcase
+           .gsub(/`[^`]*`/, " ")
+           .gsub(/[^\p{Alnum}]+/, " ")
+           .split
+           .reject { |word| STOPWORDS.include?(word) }
+           .to_set
+    end
 
     def parse
       rows = []
