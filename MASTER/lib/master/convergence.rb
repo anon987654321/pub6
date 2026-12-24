@@ -21,9 +21,7 @@ module Master
     Report = Struct.new(:status, :semantic, :severity_before, :severity_after, :resolved,
                         :introduced, :relocated, :bytes_delta, :perceptual_delta,
                         keyword_init: true) do
-      def improved? = status == :improved
       def regressed? = status == :regressed
-      def plateau? = status == :plateau
     end
 
     module_function

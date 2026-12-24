@@ -176,11 +176,5 @@ module Master
 
       Date.iso8601(fired) + cooldown > now
     end
-
-    # Counts records of one kind in a metrics ledger path relative to MASTER.
-    def count_records(source, record_kind)
-      data = YAML.safe_load_file(File.expand_path(source, MASTER_ROOT))
-      data.fetch("records", []).count { |record| record.is_a?(Hash) && record["kind"] == record_kind }
-    end
   end
 end

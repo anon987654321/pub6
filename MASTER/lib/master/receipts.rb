@@ -272,7 +272,6 @@ module Master
     end
 
     def writes = receipts.select(&:write?)
-    def skipped_runs = receipts.select(&:skipped?)
     def written_paths = latest_writes.map(&:target)
     def removed_paths = latest_writes.select { |write| write.tool == "remove" && write.after.nil? }.map(&:target)
 
