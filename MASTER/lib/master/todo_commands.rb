@@ -71,7 +71,7 @@ module Master
       local = path && File.join(File.dirname(path), "data", "todo_gates.yml")
       return local if local && File.exist?(local)
 
-      File.join(@root, "MASTER", "data", "todo_gates.yml")
+      File.join(@root, "MASTER", "data", "todo_gates_root.yml")
     end
 
     # A ledger whose rows resolve to nothing is not triaged yet; say so here

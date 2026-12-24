@@ -81,7 +81,7 @@ class TestTodo < Minitest::Test
   def test_a_ledger_with_an_ungated_row_fails_the_repository_count
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(@todo, "## Work\n\n- [ ] Nobody gated me.\n")
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), "vocabulary:\n  none: here\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), "vocabulary:\n  none: here\n")
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -128,7 +128,7 @@ class TestTodo < Minitest::Test
 
   def test_audit_names_an_unknown_gate_in_the_map
     problems = ledger(gates: GATES.sub("Work: none", "Work: moonlight")).audit
-    assert_includes problems, "unknown gate in data/todo_gates.yml: moonlight"
+    assert_includes problems, "unknown gate in todo_gates.yml: moonlight"
   end
 
   def test_a_wrapped_row_keeps_the_gate_it_names_on_its_last_line
@@ -160,7 +160,7 @@ class TestTodo < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "RAILS"))
     File.write(@todo, TODO)
     File.write(File.join(@dir, "RAILS", "TODO.md"), TODO)
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -169,14 +169,31 @@ class TestTodo < Minitest::Test
 
     assert_equal 0, status
     assert_includes err, "PASS 6 open across 2 TODO files; 2 ready on this host"
+    assert_includes io.string, "RAILS/TODO.md: 3 open, 0 ungated, 1 ready"
     assert_includes io.string, "none: 2 open, 2 done"
     assert_includes io.string, "operator: 2 open, 0 done"
   end
 
+  def test_an_ungated_row_in_a_tree_ledger_fails_the_repository_count
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    FileUtils.mkdir_p(File.join(@dir, "RAILS"))
+    File.write(@todo, TODO)
+    File.write(File.join(@dir, "RAILS", "TODO.md"), "## Unmapped\n\n- [ ] Nobody gated me.\n")
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    io = StringIO.new
+    cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --all]) }
+
+    assert_equal 1, status
+    assert_includes err, "FAIL 4 open across 2 TODO files; 1 ready on this host; 1 ungated"
+    assert_includes io.string, "RAILS/TODO.md: 1 open, 1 ungated, 0 ready"
+  end
+
   def test_the_command_reports_ready_rows_and_passes_the_audit
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "TODO.md"), TODO)
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 

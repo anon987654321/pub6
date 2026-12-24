@@ -8,7 +8,7 @@ module Master
   # host can act on instead of reading the whole file.
   #
   # A row may declare its gate inline ("- [ ] `android_consent_ux` — device");
-  # otherwise the section default in data/todo_gates.yml applies. An explicit
+  # otherwise the section default in data/todo_gates_root.yml applies. An explicit
   # override wins over both. A row that resolves to nothing is an audit
   # finding, so a new section cannot land ungated.
   class Todo
@@ -29,6 +29,7 @@ module Master
 
     def initialize(todo_path:, gates_path:)
       @todo_path = todo_path
+      @gates_path = gates_path
       config = YAML.safe_load_file(gates_path) || {}
       @vocabulary = config.fetch("vocabulary", {})
       @sections = config.fetch("sections", {})
@@ -60,7 +61,7 @@ module Master
       end
       (@overrides.keys - rows.map(&:id)).each { |id| problems << "override names a row that no longer exists: #{id}" }
       (@sections.values + @overrides.values).uniq.reject { |name| vocabulary.key?(name) }.each do |name|
-        problems << "unknown gate in data/todo_gates.yml: #{name}"
+        problems << "unknown gate in #{File.basename(@gates_path)}: #{name}"
       end
       problems
     end
