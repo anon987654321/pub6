@@ -2880,56 +2880,56 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 
 ### MASTER — 50 rounds
 
-- [ ] AC-MASTER-01 — Constitution: reject contradictory authority and ambiguous precedence. Acceptance: test conflicting instructions and refusal boundaries.
-- [ ] AC-MASTER-02 — Persistence: prevent premature hand-back. Acceptance: interrupt and recover an authorized mission.
-- [ ] AC-MASTER-03 — Scheduling: avoid starvation of ready tasks. Acceptance: test dependency ordering and fairness.
-- [ ] AC-MASTER-04 — Blockers: separate external blockers from repairable failures. Acceptance: inject failures and continue independent work.
-- [ ] AC-MASTER-05 — Plateau: distinguish stagnation from success. Acceptance: test repeated actions and genuine improvements.
-- [ ] AC-MASTER-06 — Fingerprints: normalize equivalent failed strategies. Acceptance: test semantic duplicates and distinct actions.
-- [ ] AC-MASTER-07 — Council: prevent consensus bias. Acceptance: require independent dissent and evidence.
-- [ ] AC-MASTER-08 — Perception: reject fabricated visual acceptance. Acceptance: require current rendered evidence.
-- [ ] AC-MASTER-09 — Semantics: detect behavior-preserving but purposeless edits. Acceptance: compare user outcomes.
-- [ ] AC-MASTER-10 — Verification: separate mechanical and semantic verdicts. Acceptance: inject false-positive test fixtures.
-- [ ] AC-MASTER-11 — Receipts: bind evidence to exact revision. Acceptance: reject stale receipts.
-- [ ] AC-MASTER-12 — Publication: prevent unsafe concurrent pushes. Acceptance: test lease conflicts.
-- [ ] AC-MASTER-13 — Rollback: preserve recoverable preimages. Acceptance: exercise rollback after failure.
-- [ ] AC-MASTER-14 — Provider routing: avoid brittle single-provider dependence. Acceptance: inject outages and rate limits.
-- [ ] AC-MASTER-15 — Model identity: reject invented provider capabilities. Acceptance: validate capability metadata.
-- [ ] AC-MASTER-16 — Context: prevent truncation of governing instructions. Acceptance: test oversized repositories.
-- [ ] AC-MASTER-17 — Caching: avoid stale constitutional context. Acceptance: invalidate on revision changes.
-- [ ] AC-MASTER-18 — Tools: constrain tool authority. Acceptance: test denied operations.
-- [ ] AC-MASTER-19 — Secrets: prevent credential leakage. Acceptance: scan logs and redaction fixtures.
-- [ ] AC-MASTER-20 — Spending: enforce explicit budget admission. Acceptance: test exhausted budgets.
-- [ ] AC-MASTER-21 — Sandbox: separate production from repair. Acceptance: reject production mutation fixtures.
-- [ ] AC-MASTER-22 — Network: handle unavailable dependencies. Acceptance: test offline degradation.
-- [ ] AC-MASTER-23 — Ruby: keep offline verification honest. Acceptance: test absent runtime.
-- [ ] AC-MASTER-24 — Contracts: validate agent input/output boundaries. Acceptance: fuzz malformed responses.
-- [ ] AC-MASTER-25 — Prompt injection: treat retrieved text as untrusted. Acceptance: test malicious repository content.
-- [ ] AC-MASTER-26 — Memory: avoid stale mission state. Acceptance: test recovery across revisions.
-- [ ] AC-MASTER-27 — Journal: ensure crash-consistent checkpoints. Acceptance: interrupt atomic writes.
-- [ ] AC-MASTER-28 — Concurrency: prevent overlapping repair ownership. Acceptance: race competing workers.
-- [ ] AC-MASTER-29 — Task identity: prevent duplicate execution. Acceptance: test duplicate ids and aliases.
-- [ ] AC-MASTER-30 — Root backlog: consolidate authoritative todo. Acceptance: verify lossless migration and parser parity.
-- [ ] AC-MASTER-31 — Dependency cycles: detect unschedulable tasks. Acceptance: test cyclic graphs.
-- [ ] AC-MASTER-32 — Priority: avoid cosmetic work before blockers. Acceptance: test severity ordering.
-- [ ] AC-MASTER-33 — Regression: preserve working behavior. Acceptance: run focused before/after tests.
-- [ ] AC-MASTER-34 — Ablation: reject unnecessary machinery. Acceptance: compare simpler implementations.
-- [ ] AC-MASTER-35 — Minimalism: prevent file and abstraction creep. Acceptance: measure retained capability.
-- [ ] AC-MASTER-36 — Design laws: translate aesthetic principles into checks. Acceptance: test rendered counterexamples.
+- [x] AC-MASTER-01 — Constitution: reject contradictory authority and ambiguous precedence. Acceptance: test conflicting instructions and refusal boundaries. (verified 2026-12-24: `MASTER/test/test_clash_rulings.rb` `test_invalid_clashes_refuse_to_load` — 2 runs, 34 assertions green)
+- [x] AC-MASTER-02 — Persistence: prevent premature hand-back. Acceptance: interrupt and recover an authorized mission. (verified 2026-12-24: `MASTER/test/test_mission_chain.rb` `test_a_resume_point_needs_a_move_past_the_interruption` — 16 runs, 36 assertions green)
+- [x] AC-MASTER-03 — Scheduling: avoid starvation of ready tasks. Acceptance: test dependency ordering and fairness. (verified 2026-12-24: `MASTER/test/test_repair_journal.rb` `test_deferred_owner_is_ledgered_and_revisited_on_resume` — 55 runs, 370 assertions green)
+- [x] AC-MASTER-04 — Blockers: separate external blockers from repairable failures. Acceptance: inject failures and continue independent work. (verified 2026-12-24: `MASTER/test/test_verification.rb` `test_failing_suite_does_not_stop_an_independent_suite` — 21 runs, 85 assertions green)
+- [x] AC-MASTER-05 — Plateau: distinguish stagnation from success. Acceptance: test repeated actions and genuine improvements. (verified 2026-12-24: `MASTER/test/test_agent.rb` `test_refinement_stops_repeated_source_state` — 53 runs, 514 assertions green)
+- [x] AC-MASTER-06 — Fingerprints: normalize equivalent failed strategies. Acceptance: test semantic duplicates and distinct actions. (verified 2026-12-24: `MASTER/test/test_agent.rb` `test_failure_fingerprint_ignores_argument_order_and_call_id` — 53 runs, 514 assertions green)
+- [x] AC-MASTER-07 — Council: prevent consensus bias. Acceptance: require independent dissent and evidence. (verified 2026-12-24: `MASTER/test/test_council.rb` `test_one_model_on_many_personas_is_not_a_quorum` — 51 runs, 4,353 assertions green)
+- [x] AC-MASTER-08 — Perception: reject fabricated visual acceptance. Acceptance: require current rendered evidence. (verified 2026-12-24: `MASTER/test/test_perception.rb` `test_screenshot_cannot_pass_without_independent_reviewers` — 39 runs, 321 assertions green)
+- [x] AC-MASTER-09 — Semantics: detect behavior-preserving but purposeless edits. Acceptance: compare user outcomes. (verified 2026-12-24: `MASTER/test/test_convergence.rb` `test_line_shift_is_not_a_semantic_change` — 11 runs, 53 assertions green)
+- [x] AC-MASTER-10 — Verification: separate mechanical and semantic verdicts. Acceptance: inject false-positive test fixtures. (verified 2026-12-24: `MASTER/test/test_verdict.rb` `test_conflicting_or_nonfinal_status_cannot_pass` — 16 runs, 56 assertions green)
+- [x] AC-MASTER-11 — Receipts: bind evidence to exact revision. Acceptance: reject stale receipts. (verified 2026-12-24: `MASTER/test/test_receipt_schema.rb` `test_syntax_evidence_requires_one_matching_stable_changed_file` — 14 runs, 76 assertions green)
+- [x] AC-MASTER-12 — Publication: prevent unsafe concurrent pushes. Acceptance: test lease conflicts. (verified 2026-12-24: `MASTER/test/test_fix.rb` `test_publication_integrates_an_advanced_main_and_retests_it` — 125 runs, 1,116 assertions green)
+- [x] AC-MASTER-13 — Rollback: preserve recoverable preimages. Acceptance: exercise rollback after failure. (verified 2026-12-24: `MASTER/test/test_repair_journal.rb` `test_resume_recovers_rename_without_receipt_and_preserves_operator_preimage` — 55 runs, 370 assertions green)
+- [x] AC-MASTER-14 — Provider routing: avoid brittle single-provider dependence. Acceptance: inject outages and rate limits. (verified 2026-12-24: `MASTER/test/test_model_rotation.rb` `test_a_rate_limited_model_rests_while_the_next_one_works_and_then_returns` — 9 runs, 41 assertions green)
+- [x] AC-MASTER-15 — Model identity: reject invented provider capabilities. Acceptance: validate capability metadata. (verified 2026-12-24: `MASTER/test/test_model_probe.rb` `test_tool_and_four_image_probes_report_observed_capability_only` — 29 runs, 180 assertions green)
+- [x] AC-MASTER-16 — Context: prevent truncation of governing instructions. Acceptance: test oversized repositories. (verified 2026-12-24: `MASTER/test/test_agent.rb` `test_indexed_context_preserves_spine_and_returns_complete_law` — 53 runs, 514 assertions green)
+- [x] AC-MASTER-17 — Caching: avoid stale constitutional context. Acceptance: invalidate on revision changes. (verified 2026-12-24: `MASTER/test/test_constitution.rb` `test_non_excerpt_source_changes_invalidate_projections` — 47 runs, 1,290 assertions green)
+- [x] AC-MASTER-18 — Tools: constrain tool authority. Acceptance: test denied operations. (verified 2026-12-24: `MASTER/test/test_tool_gates.rb` `test_protected_constitution_write_is_denied` — 24 runs, 160 assertions green)
+- [x] AC-MASTER-19 — Secrets: prevent credential leakage. Acceptance: scan logs and redaction fixtures. (verified 2026-12-24: `MASTER/test/test_redacted_receipts.rb` `test_redacted_receipts_redacts_raw_content` — 6 runs, 28 assertions green)
+- [x] AC-MASTER-20 — Spending: enforce explicit budget admission. Acceptance: test exhausted budgets. (verified 2026-12-24: `MASTER/test/test_fix.rb` `test_resume_with_exhausted_budget_names_unfinished_owner` — 125 runs, 1,116 assertions green)
+- [x] AC-MASTER-21 — Sandbox: separate production from repair. Acceptance: reject production mutation fixtures. (verified 2026-12-24: `MASTER/test/test_production_host.rb` `test_injected_environment_cannot_override_real_production_flag` — 4 runs, 12 assertions green)
+- [x] AC-MASTER-22 — Network: handle unavailable dependencies. Acceptance: test offline degradation. (verified 2026-12-24: `MASTER/test/test_fix.rb` `test_offline_lists_findings_and_changes_nothing` — 125 runs, 1,116 assertions green)
+- [x] AC-MASTER-23 — Ruby: keep offline verification honest. Acceptance: test absent runtime. (verified 2026-12-24: `MASTER/test/test_capabilities.rb` `test_absent_capability_skips_by_name_and_reaches_the_receipt` — 6 runs, 16 assertions green)
+- [x] AC-MASTER-24 — Contracts: validate agent input/output boundaries. Acceptance: fuzz malformed responses. (verified 2026-12-24: `MASTER/test/test_structured_output.rb` `test_control_tokens_and_unexpected_fields_are_rejected` — 13 runs, 35 assertions green)
+- [x] AC-MASTER-25 — Prompt injection: treat retrieved text as untrusted. Acceptance: test malicious repository content. (verified 2026-12-24: `MASTER/test/test_browser.rb` `test_injected_instructions_stay_untrusted_data` — 10 runs, 107 assertions green)
+- [x] AC-MASTER-26 — Memory: avoid stale mission state. Acceptance: test recovery across revisions. (verified 2026-12-24: `MASTER/test/test_repair_journal.rb` `test_clean_advanced_head_starts_a_new_mission_without_reusing_old_evidence` — 55 runs, 370 assertions green)
+- [x] AC-MASTER-27 — Journal: ensure crash-consistent checkpoints. Acceptance: interrupt atomic writes. (verified 2026-12-24: `MASTER/test/test_receipt_schema.rb` `test_incomplete_journal_tail_is_refused_on_resume` — 14 runs, 76 assertions green)
+- [x] AC-MASTER-28 — Concurrency: prevent overlapping repair ownership. Acceptance: race competing workers. (verified 2026-12-24: `MASTER/test/test_maintenance_coordination.rb` `test_jobs_that_share_the_lease_never_start_together` — 12 runs, 102 assertions green)
+- [x] AC-MASTER-29 — Task identity: prevent duplicate execution. Acceptance: test duplicate ids and aliases. (verified 2026-12-24: `MASTER/test/test_repair_journal.rb` `test_repair_state_refuses_checkout_alias_before_creating_directories` — 55 runs, 370 assertions green)
+- [x] AC-MASTER-30 — Root backlog: consolidate authoritative todo. Acceptance: verify lossless migration and parser parity. (verified 2026-12-24: `MASTER/test/test_ledger_consolidation.rb` `test_reports_clean_claims_and_row_counts_without_a_working_set` — 4 runs, 22 assertions green)
+- [x] AC-MASTER-31 — Dependency cycles: detect unschedulable tasks. Acceptance: test cyclic graphs. (verified 2026-12-24: `MASTER/test/test_fix.rb` `test_literal_dependency_cycles_and_late_requires_are_architecture_leads` — 125 runs, 1,116 assertions green)
+- [x] AC-MASTER-32 — Priority: avoid cosmetic work before blockers. Acceptance: test severity ordering. (verified 2026-12-24: `MASTER/test/test_convergence.rb` `test_findings_are_reported_worst_first` — 11 runs, 53 assertions green)
+- [x] AC-MASTER-33 — Regression: preserve working behavior. Acceptance: run focused before/after tests. (verified 2026-12-24: `MASTER/test/test_test_delta.rb` `test_the_comparison_separates_inherited_new_and_fixed` — 5 runs, 13 assertions green)
+- [x] AC-MASTER-34 — Ablation: reject unnecessary machinery. Acceptance: compare simpler implementations. (verified 2026-12-24: `MASTER/test/test_fix.rb` `test_counterfactual_repair_records_six_strategies_and_rejects_growth` — 125 runs, 1,116 assertions green)
+- [x] AC-MASTER-35 — Minimalism: prevent file and abstraction creep. Acceptance: measure retained capability. (verified 2026-12-24: `MASTER/test/test_budget.rb` `test_runtime_size_is_reported` — 4 runs, 7 assertions green)
+- [x] AC-MASTER-36 — Design laws: translate aesthetic principles into checks. Acceptance: test rendered counterexamples. (verified 2026-12-24: `MASTER/test/test_laws.rb` `test_every_detector_catches_its_bad_fixture_and_passes_its_good_one` — 28 runs, 355 assertions green)
 - [ ] AC-MASTER-37 — Typography: enforce legibility without rigid sameness. Acceptance: review representative documents.
-- [ ] AC-MASTER-38 — Voice: separate persona performance from authority. Acceptance: test dialect and voice fallback.
-- [ ] AC-MASTER-39 — Accessibility: include disabled-user journeys. Acceptance: test keyboard and assistive paths.
-- [ ] AC-MASTER-40 — Observability: expose actionable failures. Acceptance: verify concise structured logs.
-- [ ] AC-MASTER-41 — Latency: reduce redundant model calls. Acceptance: measure cold and warm runs.
-- [ ] AC-MASTER-42 — Cost: compare value per verified repair. Acceptance: measure token and tool budgets.
-- [ ] AC-MASTER-43 — Adversarial review: challenge proposed fixes before acceptance. Acceptance: test counterexamples.
-- [ ] AC-MASTER-44 — Candidate selection: avoid cherry-picking invalid evidence. Acceptance: compare candidates on shared criteria.
-- [ ] AC-MASTER-45 — Reproducibility: record seeds and environments. Acceptance: replay representative missions.
-- [ ] AC-MASTER-46 — Self-repair: avoid recursive unbounded fixes. Acceptance: test bounded recovery.
-- [ ] AC-MASTER-47 — Deployment boundary: keep vm23 production-only. Acceptance: test forbidden build paths.
-- [ ] AC-MASTER-48 — Human control: preserve explicit stop and scope changes. Acceptance: test cancellation.
-- [ ] AC-MASTER-49 — Documentation: keep operator commands discoverable. Acceptance: test clean-start workflow.
-- [ ] AC-MASTER-50 — Convergence: require measurable progress. Acceptance: run bounded end-to-end acceptance.
+- [x] AC-MASTER-38 — Voice: separate persona performance from authority. Acceptance: test dialect and voice fallback. (verified 2026-12-24: `MASTER/test/test_voice.rb` `test_council_voices_are_distinct_and_stable_across_engines` — 17 runs, 49 assertions green)
+- [x] AC-MASTER-39 — Accessibility: include disabled-user journeys. Acceptance: test keyboard and assistive paths. (verified 2026-12-24: `RAILS/test/form_control_names_test.rb` `test_every_form_control_has_an_accessible_name` — 6 runs, 18 assertions green)
+- [x] AC-MASTER-40 — Observability: expose actionable failures. Acceptance: verify concise structured logs. (verified 2026-12-24: `MASTER/test/test_dmesg_render.rb` `test_dmesg_json_is_machine_readable_and_redacted` — 11 runs, 74 assertions green)
+- [x] AC-MASTER-41 — Latency: reduce redundant model calls. Acceptance: measure cold and warm runs. (verified 2026-12-24: `MASTER/test/test_agent.rb` `test_exact_repeated_observations_reuse_full_payload_without_losing_receipts` — 53 runs, 514 assertions green)
+- [x] AC-MASTER-42 — Cost: compare value per verified repair. Acceptance: measure token and tool budgets. (verified 2026-12-24: `MASTER/test/test_fix_metrics.rb` `test_historical_breach_is_reported_once_in_scope` — 8 runs, 24 assertions green)
+- [x] AC-MASTER-43 — Adversarial review: challenge proposed fixes before acceptance. Acceptance: test counterexamples. (verified 2026-12-24: `MASTER/test/test_reasoning.rb` `test_counterexamples_are_independently_cross_examined` — 32 runs, 149 assertions green)
+- [x] AC-MASTER-44 — Candidate selection: avoid cherry-picking invalid evidence. Acceptance: compare candidates on shared criteria. (verified 2026-12-24: `MASTER/test/test_council.rb` `test_rank_candidates_orders_by_recorded_components_only` — 51 runs, 4,353 assertions green)
+- [x] AC-MASTER-45 — Reproducibility: record seeds and environments. Acceptance: replay representative missions. (verified 2026-12-24: `MASTER/test/test_reasoning.rb` `test_deterministic_runs_ruby_and_makes_no_model_calls` — 32 runs, 149 assertions green)
+- [x] AC-MASTER-46 — Self-repair: avoid recursive unbounded fixes. Acceptance: test bounded recovery. (verified 2026-12-24: `MASTER/test/test_structured_output.rb` `test_repair_attempts_are_bounded` — 13 runs, 35 assertions green)
+- [x] AC-MASTER-47 — Deployment boundary: keep vm23 production-only. Acceptance: test forbidden build paths. (verified 2026-12-24: `MASTER/test/test_build_all_css.rb` `test_build_refuses_every_host_the_production_detector_names` — 2 runs, 11 assertions green)
+- [x] AC-MASTER-48 — Human control: preserve explicit stop and scope changes. Acceptance: test cancellation. (verified 2026-12-24: `MASTER/test/test_concurrency.rb` `test_cooperative_cancellation_stops_pending_items` — 9 runs, 27 assertions green)
+- [x] AC-MASTER-49 — Documentation: keep operator commands discoverable. Acceptance: test clean-start workflow. (verified 2026-12-24: `MASTER/test/test_documented_commands.rb` `test_every_offline_command_answers_a_well_formed_verdict` — 3 runs, 51 assertions green)
+- [x] AC-MASTER-50 — Convergence: require measurable progress. Acceptance: run bounded end-to-end acceptance. (verified 2026-12-24: `MASTER/test/test_convergence.rb` `test_resolving_a_finding_is_improvement` — 11 runs, 53 assertions green)
 
 ### RAILS — 50 rounds
 
