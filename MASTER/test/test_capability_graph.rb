@@ -28,6 +28,18 @@ class TestCapabilityGraph < Minitest::Test
     end
   end
 
+  def test_every_capability_is_declared_once_and_the_groups_cover_the_graph
+    graph = Master::CapabilityGraph
+    groups = %i[read_capabilities write_capabilities inspect_capabilities external_capabilities
+                off_host_capabilities native_capabilities shared_capabilities]
+    declared = groups.flat_map { |group| graph.public_send(group).keys }
+    duplicates = declared.tally.select { |_name, count| count > 1 }.keys
+
+    assert_empty duplicates, "merge would hide a capability declared twice"
+    assert_equal declared.sort, graph.capabilities.keys.sort, "the graph is the union of its groups"
+    assert graph.capabilities.frozen?, "the merged graph cannot be edited in place"
+  end
+
   def test_owned_by_returns_matching_capabilities
     fix_caps = Master::CapabilityGraph.owned_by("Master::Fix")
     assert fix_caps.size.positive?
