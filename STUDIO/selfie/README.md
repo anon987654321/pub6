@@ -476,6 +476,14 @@ the operator accepted for Ragnhild on 2026-12-24.
 3. `frames` takes every half second from each clip. The operator picks; the
    ArcFace score falls on turned heads, so it screens and never decides.
 
+`stills NAME 1..8 --brief shoots|warp|best` draws the authored sittings from
+`config/guides.yml` instead of the craft directions: `shoots` is fifty portrait
+sittings that flatter on purpose, `warp` is twenty-four press sittings that do
+not (their lead names no skin clause), `best` is the short list. Every still is
+a fresh render with its own prompt. Nothing is upscaled, regraded or taken from
+another frame unless the operator asks for it; any grade is one light pass
+through `STUDIO/postpro/postpro.rb`.
+
 Renders run in waves of six. Dozens at once time out the local ffmpeg and
 ffprobe. References are face-only crops; the full sources, and any frame showing
 anything but her face and clothed shoulders, never leave the machine. Consent is

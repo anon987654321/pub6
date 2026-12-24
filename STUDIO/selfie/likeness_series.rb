@@ -6,7 +6,7 @@
 # clips, with single frames taken from the clips. Raw captures are kept; no
 # heavy grade is applied. Consent is checked before anything is sent out.
 #
-#   ruby STUDIO/selfie/likeness_series.rb stills NAME [FIRST..LAST]
+#   ruby STUDIO/selfie/likeness_series.rb stills NAME [FIRST..LAST] [--brief shoots|warp|best]
 #   ruby STUDIO/selfie/likeness_series.rb clips  NAME 3_1 6_2 ...
 #   ruby STUDIO/selfie/likeness_series.rb frames NAME
 
@@ -31,6 +31,15 @@ module Studio
       LEAD = "Photograph of the woman in the reference photographs: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Slender build, natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
+      # The authored sitting archive (config/guides.yml, historical_sittings): fifty
+      # portrait sittings that flatter on purpose (shoots), twenty-four press
+      # sittings that do not (warp), and the short list (best). Each is a fresh
+      # render; nothing is derived from another frame.
+      BRIEFS = %w[shoots warp best].freeze
+      # The press brief obscures and darkens on purpose, so its lead keeps the face
+      # and names no skin clause that would fight the sitting.
+      LEAD_IDENTITY = "Photograph of the woman in the reference photographs: her exact face structure, eyes, " \
+                      "nose, mouth and hair preserved. "
       MOTION = "She settles, breathes, and a small natural smile arrives; a slow blink and a slight turn of " \
                "the head. Handheld, subtle, daylight unchanged."
 
@@ -42,11 +51,24 @@ module Studio
         lead + sitting_scene.to_s
       end
 
-      def sittings(range, subject:)
+      def sittings(range, subject:, brief: nil)
+        return archive_sittings(range, brief) if brief
+
         range.map do |number|
           direction = DIRECTIONS[(number - 1) % DIRECTIONS.size]
           recipe = Selfie.recipe(number, subject: subject, direction: direction)
           { "number" => number, "direction" => direction, "prompt" => prompt(recipe.fetch("scene")) }
+        end
+      end
+
+      def archive_sittings(range, brief)
+        raise ArgumentError, "brief must be one of #{BRIEFS.join(", ")}" unless BRIEFS.include?(brief)
+
+        lead = brief == "warp" ? LEAD_IDENTITY : LEAD
+        range.map do |number|
+          recipe = Selfie.historical_recipe(number, direction: brief)
+          { "number" => number, "direction" => brief, "title" => recipe.fetch("historical_title"),
+            "prompt" => prompt(recipe.fetch("scene"), lead: lead) }
         end
       end
 
@@ -98,8 +120,10 @@ if $PROGRAM_NAME == __FILE__
 
   case verb
   when "stills"
+    flag = rest.index("--brief")
+    brief = flag && rest.slice!(flag, 2).last
     first, last = (rest.first || "1..16").split("..").map(&:to_i)
-    Studio::Lora::LikenessSeries.sittings(first..last, subject: name).each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
+    Studio::Lora::LikenessSeries.sittings(first..last, subject: name, brief: brief).each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
       wave.map do |sitting|
         Thread.new do
           bytes = call.call(Studio::Lora::LikenessSeries::STILL_MODEL,
