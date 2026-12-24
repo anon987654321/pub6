@@ -62,6 +62,22 @@ class TestTodo < Minitest::Test
     assert_match(/^master0: PASS /, output)
   end
 
+  def test_a_gate_on_a_continuation_line_binds_the_whole_row
+    wrapped = <<~MD
+      # Ledger
+
+      ## Work
+
+      - [ ] A row that wraps onto a second line
+        and names its environment there. — device
+    MD
+
+    rows = ledger(todo: wrapped).rows
+    assert_equal 1, rows.size
+    assert_equal "device", rows.first.gate, "the gate on the continuation line governs the row"
+    assert_includes rows.first.title, "names its environment there."
+  end
+
   def test_rows_carry_a_stable_id_and_skip_fenced_examples
     rows = ledger.rows
     assert_equal %w[keep-the-detectors-green named_row MN-001 narrow_row], rows.map(&:id)
