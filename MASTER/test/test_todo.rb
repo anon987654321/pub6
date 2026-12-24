@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
 require_relative "helper"
 
 # TODO.md at the repository root is a ledger: every open row resolves to the
@@ -50,6 +52,14 @@ class TestTodo < Minitest::Test
     File.write(@todo, todo)
     File.write(@gates, gates)
     Master::Todo.new(todo_path: @todo, gates_path: @gates)
+  end
+
+  def test_the_command_reads_the_utf8_ledger_without_a_locale
+    root = File.expand_path("../..", __dir__)
+    output, status = Open3.capture2e({ "LC_ALL" => "C", "RUBYOPT" => nil }, RbConfig.ruby,
+                                     File.join(root, "MASTER", "bin", "master"), "todo", chdir: root)
+    assert status.success?, output
+    assert_match(/^master0: PASS /, output)
   end
 
   def test_rows_carry_a_stable_id_and_skip_fenced_examples

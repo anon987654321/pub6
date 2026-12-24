@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# A host without a locale would read UTF-8 source and ledgers as US-ASCII.
+Encoding.default_external = Encoding::UTF_8
+
 module Master
   ROOT = File.expand_path("..", __dir__)
   EXIT_CODES = { "PASS" => 0, "FAIL" => 1, "INCONCLUSIVE" => 2, "REFUSED" => 3 }.freeze
