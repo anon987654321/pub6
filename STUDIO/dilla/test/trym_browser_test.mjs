@@ -142,6 +142,33 @@ return {restored:Tone.getContext()===ctx,seconds:buf.get().duration,metrics:rend
 assert(result.restored&&result.metrics.peakDb>-90&&result.metrics.invalid===0&&result.metrics.clipped===0,"rendered PCM and live context restoration");
 console.log(JSON.stringify({render:result}));
 }
+if(name==="http"&&width===1280&&process.env.TRYM_SIDECAR_TEST){
+const sidecar=JSON.parse(await readFile(join(root,"dilla.session.json"),"utf8"));
+const reference=JSON.parse(await readFile(join(root,"dilla.quality.json"),"utf8"));
+await client.eval("document.querySelector('#track-preset').value="+JSON.stringify(sidecar.preset));
+await click("#track-load",touch);
+await client.eval("restoreSession({pat:"+JSON.stringify(sidecar.pat)+",aud:"+JSON.stringify(sidecar.aud_overrides)+",mix:"+JSON.stringify(sidecar.mix)+",seed:"+sidecar.seed+",song:"+sidecar.song+",steps:"+sidecar.steps+"})");
+const applied=await client.eval("({pat:pat_,aud:aud_,mix:mix_,seed:sessionSeed,song:st_.song,steps:st_.stepCount})");
+for(const [key,value] of Object.entries(sidecar.aud_overrides))assert.equal(applied.aud[key],value,"sidecar audio override "+key);
+assert.deepEqual(applied.mix,sidecar.mix);assert.deepEqual(applied.pat,sidecar.pat);
+const result=await client.eval(`(async()=>{
+const take=session(),sec=60/take.aud.bpm/4,lead=.05,bars=${sidecar.bars},len=bars*4*(60/take.aud.bpm),tail=Math.max(4,trymAudioProfile.tone.pads.release+1);
+take.drums[take.pat.d]=deepClone(DRUM_PATTERNS[take.pat.d]);
+const buf=await renderNativeOffline(async()=>{
+const graph=createAudioGraph(take.aud,take.mix,take.fxSeed,{offline:true,duration:len+lead,patches:take.pat});await graph.ready;
+for(let i=0;i<bars*16;i++)playStep(i%take.steps,lead+i*sec,graph.instruments,{session:take,tick:i,stepCount:take.steps,muteMap:take.mute,sampleGraph:graph,applyProb:true,applyRatchet:true,applyTranspose:true,addSwing:true,sixteenth:sec});
+},len+lead+tail,2,44100);
+const buffer=buf.get(),left=buffer.getChannelData(0),right=buffer.getChannelData(1);let last=0;
+for(let i=0;i<buffer.length;i++)if(Math.abs(left[i])>.0001||Math.abs(right[i])>.0001)last=i;
+return {seconds:Math.min(buffer.duration,last/buffer.sampleRate+.5),metrics:renderMetrics(buffer)};
+})()`,240000);
+const tolerances={seconds:.08,peakDb:1.5,rmsDb:1.5,stereoCorrelation:.12};
+assert(Math.abs(result.seconds-reference.duration_s)<=tolerances.seconds,"sidecar duration: "+result.seconds);
+assert(Math.abs(result.metrics.peakDb-reference.peak_dbfs)<=tolerances.peakDb,"sidecar peak: "+result.metrics.peakDb);
+assert(Math.abs(result.metrics.rmsDb-reference.rms_dbfs)<=tolerances.rmsDb,"sidecar RMS: "+result.metrics.rmsDb);
+assert(Math.abs(result.metrics.stereoCorrelation-reference.stereo_correlation)<=tolerances.stereoCorrelation,"sidecar stereo correlation");
+console.log(JSON.stringify({sidecar:"PASS",preset:sidecar.preset,result,reference,tolerances}));
+}
 if(name==="http"&&width===1280&&process.env.TRYM_TRACK_TEST){
 const ids=await client.eval("TRACK_SCORES.map(p=>p.id)");
 for(const id of ids){

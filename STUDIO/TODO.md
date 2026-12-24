@@ -74,10 +74,13 @@ open.
   compiler test proves the eight-bar breakdown's lane membership, harmonic
   vamp and silence, then the sixteen-bar second drop's kick, bass and keys.
   `songFrame` now excludes every drum lane and bass in every breakdown form.
-- [ ] AE-05 — Make the browser demo reproducible from its sidecar: load the
+- [x] AE-05 — Make the browser demo reproducible from its sidecar: load the
   preset, apply `aud_overrides` and `mix`, render, and compare duration, peak,
-  RMS and stereo correlation within a stated tolerance. A byte match is not
-  required because browser DSP may differ.
+  RMS and stereo correlation within a stated tolerance. `TRYM_SIDECAR_TEST=1`
+  loads The Late Bus and renders all 48 bars in Chromium. Result/reference:
+  136.899/136.820 s, -3.943/-4.110 dBFS peak, -17.982/-18.090 dBFS RMS and
+  0.5919/0.5970 correlation; tolerances were 0.08 s, 1.5 dB and 0.12.
+  No byte identity or listening verdict is claimed.
 
 ## Chromatic Drift and STUDIO craft — 2026-12-21
 
