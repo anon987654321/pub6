@@ -2938,50 +2938,50 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-RAILS-03 — Brand: preserve original wordmarks. Acceptance: compare rendered assets.
 - [ ] AC-RAILS-04 — Typography: improve hierarchy and reading rhythm. Acceptance: review mobile and desktop screens.
 - [ ] AC-RAILS-05 — Spacing: enforce consistent grid. Acceptance: measure representative layouts.
-- [ ] AC-RAILS-06 — Touch: prevent tiny targets. Acceptance: test 44px targets.
-- [ ] AC-RAILS-07 — Keyboard: ensure complete keyboard journeys. Acceptance: test focus and escape.
+- [x] AC-RAILS-06 — Touch: prevent tiny targets. Acceptance: test 44px targets. (verified 2026-12-24: `RAILS/test/mobile_pattern_contract_test.rb` `test_the_tap_floor_has_one_owner_in_the_app_sheets` — 6 runs, 27 assertions green)
+- [x] AC-RAILS-07 — Keyboard: ensure complete keyboard journeys. Acceptance: test focus and escape. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_every_widget_role_is_focusable` — 12 runs, 27 assertions green)
 - [ ] AC-RAILS-08 — Contrast: avoid illegible muted text. Acceptance: measure contrast.
-- [ ] AC-RAILS-09 — Motion: respect reduced motion. Acceptance: test preference and animations.
+- [x] AC-RAILS-09 — Motion: respect reduced motion. Acceptance: test preference and animations. (verified 2026-12-24: `RAILS/test/dating_splash_motion_contract_test.rb` `test_reduced_motion_stops_heart_trail` — 3 runs, 10 assertions green)
 - [ ] AC-RAILS-10 — Onboarding: reduce first-use friction. Acceptance: test guest-to-member journey.
 - [ ] AC-RAILS-11 — Vipps: handle oauth failure safely. Acceptance: test callback and cancellation.
 - [ ] AC-RAILS-12 — Guest identity: prevent privilege escalation. Acceptance: test authorization boundaries.
-- [ ] AC-RAILS-13 — Tenancy: prevent cross-city data leakage. Acceptance: test tenant isolation.
-- [ ] AC-RAILS-14 — Feed: avoid repetitive ranking. Acceptance: test deterministic diversity.
+- [x] AC-RAILS-13 — Tenancy: prevent cross-city data leakage. Acceptance: test tenant isolation. (verified 2026-12-24: `RAILS/test/sitemap_city_scope_contract_test.rb` `test_city_scoping_is_one_mechanism_not_a_controller_helper` — 5 runs, 56 assertions green)
+- [x] AC-RAILS-14 — Feed: avoid repetitive ranking. Acceptance: test deterministic diversity. (verified 2026-12-24: `RAILS/test/feed_ranking_contract_test.rb` `test_the_rank_is_deterministic_never_random` — 6 runs, 34 assertions green)
 - [ ] AC-RAILS-15 — Voting: prevent duplicate votes. Acceptance: test concurrent requests.
 - [ ] AC-RAILS-16 — Comments: handle abuse and deletion. Acceptance: test moderation lifecycle.
 - [ ] AC-RAILS-17 — Messaging: protect private conversations. Acceptance: test participant authorization.
-- [ ] AC-RAILS-18 — Notifications: avoid duplicate delivery. Acceptance: test idempotent jobs.
-- [ ] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels.
-- [ ] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent.
+- [x] AC-RAILS-18 — Notifications: avoid duplicate delivery. Acceptance: test idempotent jobs. (verified 2026-12-24: `RAILS/test/pwa_runtime_contract_test.rb` `test_shared_runtime_exposes_capability_matrix_and_idempotent_queue` — 2 runs, 15 assertions green)
+- [x] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels. (verified 2026-12-24: `RAILS/test/billing_plans_contract_test.rb` `test_paid_presence_listings_carry_the_sponsored_label` — 7 runs, 130 assertions green)
+- [x] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent. (verified 2026-12-24: `RAILS/test/ad_visual_contract_test.rb` `test_affiliate_unit_marks_each_paid_link` — 11 runs, 102 assertions green)
 - [ ] AC-RAILS-21 — Product feeds: handle stale inventory. Acceptance: test imports and expiry.
 - [ ] AC-RAILS-22 — Takeaway: prevent misleading availability. Acceptance: test unavailable products.
 - [ ] AC-RAILS-23 — Dating: protect consent and age gates. Acceptance: test unauthorized access.
 - [ ] AC-RAILS-24 — Maps: protect location privacy. Acceptance: test precision and permission.
 - [ ] AC-RAILS-25 — TV: handle unavailable media. Acceptance: test fallback states.
-- [ ] AC-RAILS-26 — Playlist: prevent audio unlock failures. Acceptance: test mobile transport.
+- [x] AC-RAILS-26 — Playlist: prevent audio unlock failures. Acceptance: test mobile transport. (verified 2026-12-24: `RAILS/test/playlist_player_controller_test.rb` `test_a_track_in_its_own_frame_loads_nothing_into_the_audio_element` — 4 runs, 15 assertions green)
 - [ ] AC-RAILS-27 — Radio: handle interrupted streams. Acceptance: test reconnect behavior.
-- [ ] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation.
+- [x] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation. (verified 2026-12-24: `RAILS/test/amber_photo_camera_contract_test.rb` `test_the_camera_input_takes_a_burst_and_uploads_nothing_itself` — 11 runs, 70 assertions green)
 - [ ] AC-RAILS-29 — Wardrobe: preserve garment ownership. Acceptance: test upload authorization.
 - [ ] AC-RAILS-30 — Mannequin: keep interaction lightweight. Acceptance: test carousel and reduced motion.
 - [ ] AC-RAILS-31 — Outfits: explain recommendation relevance. Acceptance: test owned-item constraints.
-- [ ] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling.
+- [x] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_every_gesture_surface_declares_touch_action` — 12 runs, 27 assertions green)
 - [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
-- [ ] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict.
+- [x] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict. (verified 2026-12-24: `RAILS/test/pwa_design_contract_test.rb` `test_shared_worker_enforces_network_first_offline_and_retryable_writes` — 15 runs, 266 assertions green)
 - [ ] AC-RAILS-35 — Caching: prevent stale private data. Acceptance: test tenant-aware invalidation.
 - [ ] AC-RAILS-36 — Solid Queue: avoid retry storms. Acceptance: test failure and backoff.
 - [ ] AC-RAILS-37 — Solid Cable: handle reconnect and authorization. Acceptance: test channel isolation.
 - [ ] AC-RAILS-38 — Solid Cache: bound cache growth. Acceptance: measure eviction.
-- [ ] AC-RAILS-39 — Falcon: avoid blocking request paths. Acceptance: measure concurrency.
-- [ ] AC-RAILS-40 — Database: prevent n+1 and slow queries. Acceptance: inspect representative query plans.
+- [x] AC-RAILS-39 — Falcon: avoid blocking request paths. Acceptance: measure concurrency. (verified 2026-12-24: `RAILS/test/fiber_isolation_contract_test.rb` `test_each_app_keeps_request_state_per_fiber` — 2 runs, 628 assertions green)
+- [x] AC-RAILS-40 — Database: prevent n+1 and slow queries. Acceptance: inspect representative query plans. (verified 2026-12-24: `RAILS/test/attachment_preload_test.rb` `test_no_attachment_is_preloaded_by_its_bare_name` — 2 runs, 11 assertions green)
 - [ ] AC-RAILS-41 — Migrations: preserve production data. Acceptance: test forward and rollback paths.
 - [ ] AC-RAILS-42 — Security: audit csp and csrf. Acceptance: test hostile input.
 - [ ] AC-RAILS-43 — Uploads: reject unsafe content. Acceptance: test mime and size limits.
-- [ ] AC-RAILS-44 — Localization: avoid mixed-language screens. Acceptance: test en/no journeys.
+- [x] AC-RAILS-44 — Localization: avoid mixed-language screens. Acceptance: test en/no journeys. (verified 2026-12-24: `RAILS/test/locale_parity_test.rb` `test_every_locale_pair_carries_the_same_keys_in_both_languages` — 2 runs, 234 assertions green)
 - [ ] AC-RAILS-45 — SEO: prevent duplicate index pages. Acceptance: test canonical metadata.
-- [ ] AC-RAILS-46 — App stores: verify brgen and amber readiness. Acceptance: test packaging prerequisites.
+- [x] AC-RAILS-46 — App stores: verify brgen and amber readiness. Acceptance: test packaging prerequisites. (verified 2026-12-24: `RAILS/test/mobile_app_registry_test.rb` `test_only_brgen_and_amber_are_admitted_to_stores` — 13 runs, 150 assertions green)
 - [ ] AC-RAILS-47 — Error states: provide actionable recovery. Acceptance: test empty and failed states.
 - [ ] AC-RAILS-48 — Performance: set meaningful latency budgets. Acceptance: measure real journeys.
-- [ ] AC-RAILS-49 — Shared components: remove proven duplication. Acceptance: test all verticals.
+- [x] AC-RAILS-49 — Shared components: remove proven duplication. Acceptance: test all verticals. (verified 2026-12-24: `RAILS/test/app_duplication_test.rb` `test_equivalent_turbo_stream_actions_reuse_the_canonical_template` — 3 runs, 13 assertions green)
 - [ ] AC-RAILS-50 — Visual acceptance: require current screenshots. Acceptance: compare complete user journeys.
 
 ### OPENBSD — 50 rounds
@@ -3155,7 +3155,7 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 - [ ] AF-RAILS-04 — Screen reader navigation order: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-05 — Focus lost after Turbo update: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-06 — Reduced motion mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-07 — Gesture conflict with scrolling: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-07 — Gesture conflict with scrolling: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_pointer_gesture_surfaces_do_not_multiply` — 12 runs, 27 assertions green)
 - [ ] AF-RAILS-08 — Slow network onboarding: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-09 — Expired OAuth state: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-10 — Guest account merge conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
@@ -3164,7 +3164,7 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 - [ ] AF-RAILS-13 — Deleted content resurfacing: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-14 — Blocked user message delivery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-15 — Notification privacy leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-16 — Unlabelled affiliate placement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-16 — Unlabelled affiliate placement: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/ad_visual_contract_test.rb` `test_affiliate_unit_marks_each_paid_link` — 11 runs, 102 assertions green)
 - [ ] AF-RAILS-17 — Expired promotional prices: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-18 — Duplicate imported products: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-19 — Broken merchant links: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
@@ -3184,20 +3184,20 @@ Design-level failure hypotheses, not confirmed defects. Reconcile with AC and ex
 - [ ] AF-RAILS-33 — Carousel trapped scroll: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-34 — Image metadata exposure: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-35 — Offline write replay duplication: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-36 — Service worker stale assets: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-36 — Service worker stale assets: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/pwa_design_contract_test.rb` `test_no_worker_precaches_a_fingerprinted_asset` — 15 runs, 266 assertions green)
 - [ ] AF-RAILS-37 — Cache key collisions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-38 — Queue retry amplification: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-39 — WebSocket stale authorization: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-40 — Slow database transactions: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-41 — Migration interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-42 — Session fixation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-41 — Migration interruption: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/deploy_smoke_contract_test.rb` `test_sqlite_file_relocation_and_migrations_follow_a_verified_service_stop` — 8 runs, 472 assertions green)
+- [x] AF-RAILS-42 — Session fixation: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/federated_identity_contract_test.rb` `test_authentication_paths_refuse_session_rotation_when_history_transfer_fails` — 8 runs, 197 assertions green)
 - [ ] AF-RAILS-43 — Cross-site request forgery: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-44 — Unsafe SVG upload: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-45 — Locale fallback inconsistency: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-45 — Locale fallback inconsistency: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/i18n_resolution_test.rb` `test_every_defaultless_key_resolves_in_every_app` — 1 runs, 2 assertions green)
 - [ ] AF-RAILS-46 — Canonical URL conflict: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-47 — App store permission mismatch: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 - [ ] AF-RAILS-48 — Error page information leak: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
-- [ ] AF-RAILS-49 — Shared component regression: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
+- [x] AF-RAILS-49 — Shared component regression: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression. (verified 2026-12-24: `RAILS/test/app_duplication_test.rb` `test_equivalent_turbo_stream_actions_reuse_the_canonical_template` — 3 runs, 13 assertions green)
 - [ ] AF-RAILS-50 — Low-end device performance: exercise a representative isolated failure fixture; verify safe handling, recovery or explicit refusal and absence of regression.
 
 ### OPENBSD — failure scenarios

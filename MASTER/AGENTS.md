@@ -468,7 +468,10 @@ in six cases and fails one more on an expected `ArgumentError`; without `ferrum`
 `test_probe.rb` cannot resolve a host. The apt `zsh` also clears the gap the
 pinned lane cannot, because a packaged shell needs no ncurses build. The pinned
 build stays the reproducible lane; this list is the shortest path to a green
-suite on a disposable host.
+suite on a disposable host. The apt gems belong to the apt Ruby, so a
+user-space 3.4.13 needs its own: without `gem install nokogiri`,
+`test_refinements.rb` reports `nokogiri unavailable` and fails 10 of 22
+runs, measured 2026-12-24.
 
 The apt Ruby is enough for `rake test` but not for the contracts: `RAILS/.rubocop.yml`
 targets Ruby 3.4 and `rails_stack_contract_test.rb` refuses a runner older than
