@@ -143,12 +143,22 @@ module Studio
 
       def finish(review, assets, status)
         review = { "status" => "INCONCLUSIVE", "reason" => "review process failed" } unless review.is_a?(Hash)
-        state = if review["status"] == "REVIEWED" || review["editorial_status"]
+        selection = review["selected"]
+        shortlist = review["shortlist"]
+        recommended = status&.success? &&
+                      review["editorial_status"] == "RECOMMENDED" &&
+                      selection.is_a?(Hash) &&
+                      shortlist.is_a?(Array) &&
+                      selection["selected"].is_a?(String) &&
+                      shortlist.include?(selection["selected"]) &&
+                      selection["reason"].is_a?(String) &&
+                      !selection["reason"].strip.empty?
+        state = if recommended
                   "REVIEWED"
-                elsif review["status"].to_s.strip.empty?
-                  "INCONCLUSIVE"
+                elsif !status&.success?
+                  "REVIEW_BLOCKED"
                 else
-                  review["status"]
+                  "INCONCLUSIVE"
                 end
         receipt = receipt(state, assets, review, status)
         write_receipt(receipt)
