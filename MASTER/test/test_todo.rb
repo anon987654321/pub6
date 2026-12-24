@@ -471,4 +471,128 @@ class TestTodo < Minitest::Test
   ensure
     Master::Todo.define_method(:flatten_candidates, original) if original
   end
+  ARCHIVE_TODO = <<~MD
+    # Ledger
+
+    ## Work
+
+    - [ ] Keep the detectors green.
+    - [x] Finish the parity check.
+
+    ## Finished campaign
+
+    ### Round one
+
+    - [x] Round one closed.
+    - [x] Round one evidence recorded.
+
+    ## Live campaign
+
+    ### Round two
+
+    - [ ] Round two still waits.
+    - [x] Round two first step.
+  MD
+
+  # The archive fixtures use a default gate so a new section needs no entry.
+  ARCHIVE_GATES = <<~YAML
+    vocabulary:
+      none: actionable here
+    default: none
+  YAML
+
+  def archive_cli
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), ARCHIVE_GATES)
+    File.write(File.join(@dir, "TODO.md"), ARCHIVE_TODO)
+    @cli_io = StringIO.new
+    Master::CLI.new(io: @cli_io, provider: nil, voice: nil, root: @dir, env: {})
+  end
+
+  def test_archive_plan_names_only_sections_without_open_rows
+    cli = archive_cli
+    _, err = capture_io { cli.dispatch(%w[todo --archive]) }
+
+    assert_includes @cli_io.string, "Finished campaign: 2 done rows"
+    refute_includes @cli_io.string, "Live campaign", "a section with an open row stays"
+    assert_includes err, "archiving moves 2 done rows; nothing written"
+    assert_equal ARCHIVE_TODO, File.read(File.join(@dir, "TODO.md"))
+    refute File.exist?(File.join(@dir, "TODO.archive.md"))
+  end
+
+  def test_archive_write_moves_the_section_and_keeps_the_live_rows
+    cli = archive_cli
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --archive --write]) }
+
+    assert_equal 0, status
+    assert_includes err, "archived 2 done rows in 1 sections"
+    live = File.read(File.join(@dir, "TODO.md"))
+    archived = File.read(File.join(@dir, "TODO.archive.md"))
+    assert_includes archived, "## Finished campaign"
+    assert_includes archived, "Round one evidence recorded."
+    refute_includes live, "Finished campaign"
+    assert_includes live, "## Live campaign", "a live section stays with its open row"
+    assert_includes live, "Round two first step.", "a done row beside an open row stays"
+    assert_equal 2, archived.scan(/^- \[x\]/).size
+  end
+
+  def test_archive_and_flatten_leave_the_same_topic_set
+    cli = archive_cli
+    before = File.read(File.join(@dir, "TODO.md")).scan(/^- \[( |x)\] (.+)$/).map(&:last).sort
+    capture_io { cli.dispatch(%w[todo --archive --write]) }
+    after = [File.read(File.join(@dir, "TODO.md")), File.read(File.join(@dir, "TODO.archive.md"))]
+           .flat_map { |text| text.scan(/^- \[( |x)\] (.+)$/).map(&:last) }.sort
+
+    assert_equal before, after, "archive moves rows, it does not edit them"
+  end
+
+  def test_archive_refuses_when_the_archive_does_not_gain_the_rows
+    cli = archive_cli
+    path = File.join(@dir, "TODO.archive.md")
+    original = Master::TodoCommands.instance_method(:archive_appended)
+    Master::TodoCommands.define_method(:archive_appended) { |text, _blocks, _moved| "#{text}\nno rows here\n" }
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --archive --write]) }
+
+    assert_equal 3, status
+    assert_includes err, "archive refused"
+    assert_equal ARCHIVE_TODO, File.read(File.join(@dir, "TODO.md"))
+    refute File.exist?(path), "a refused archive leaves no file behind"
+  ensure
+    Master::TodoCommands.define_method(:archive_appended, original) if original
+  end
+  def test_archive_takes_a_finished_round_out_of_a_live_campaign
+    body = <<~MD
+      # Ledger
+
+      ## Live campaign
+
+      - [ ] Campaign still waits.
+
+      ### Finished round
+
+      - [x] Round one closed.
+
+      ### Live round
+
+      - [ ] Round two still waits.
+    MD
+    FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
+    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), ARCHIVE_GATES)
+    File.write(File.join(@dir, "TODO.md"), body)
+    cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: @dir, env: {})
+
+    status = nil
+    _, err = capture_io { status = cli.dispatch(%w[todo --archive --write]) }
+
+    assert_equal 0, status
+    assert_includes err, "archived 1 done rows"
+    live = File.read(File.join(@dir, "TODO.md"))
+    archived = File.read(File.join(@dir, "TODO.archive.md"))
+    assert_includes archived, "### Finished round"
+    refute_includes live, "### Finished round"
+    assert_includes live, "## Live campaign"
+    assert_includes live, "### Live round"
+  end
 end

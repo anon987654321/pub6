@@ -566,3 +566,20 @@ open count falls by exactly the merged rows and the audit still passes.
 First run, 2026-12-24: 19 families, 835 open rows to 19, open count 1640 to 824.
 All 835 topics and all five acceptance sentences survived, checked by script
 before the commit.
+
+`master todo --archive` handles finished sections. A section owns every line up
+to the next heading of its level or higher. The outermost section with no open
+row goes to the root `TODO.archive.md` whole, children included. When a section
+still holds an open row, its finished children are considered one by one, so a
+closed round can leave a campaign that still has work. The block is copied
+unchanged; the command refuses and restores both files unless the open count
+holds, the done count falls by exactly what moved, the archive grows by the same
+rows, and the audit still passes.
+
+Tests cover the plan, the write, the nested round, the refusal, and a check that
+the row set before the move equals the row set across both files. Two mutations
+were run: dropping the `open.zero?` guard fails two tests, and dropping the
+archive-growth guard fails the refusal test.
+
+First run, 2026-12-24: 29 sections, 371 done rows, `TODO.md` 3666 lines to 2806.
+1,628 rows before, 1,628 rows after, compared line by line.
