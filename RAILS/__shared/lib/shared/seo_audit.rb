@@ -2,11 +2,11 @@
 
 require "json"
 require "net/http"
-require "rexml/document"
+require "nokogiri"
 require "uri"
 
 module Shared
-  # A small, dependency-free check of the files and tags a crawler reads first:
+  # A small check of the files and tags a crawler reads first:
   # robots.txt, sitemap.xml, llms.txt and the page head. It answers "did the
   # deploy keep the surface intact", not "how do I rank".
   #
@@ -68,13 +68,13 @@ module Shared
     end
 
     def sitemap_findings(body)
-      document = REXML::Document.new(body)
-      locs = REXML::XPath.match(document, "//*[local-name()='loc']")
+      document = Nokogiri::XML(body, &:strict)
+      locs = document.xpath("//*[local-name()='loc']")
       [
         Finding.new(name: "sitemap.xml parses", ok: true, detail: "well-formed"),
         Finding.new(name: "sitemap.xml has urls", ok: locs.any?, detail: "#{locs.size} <loc> entries"),
       ]
-    rescue REXML::ParseException => e
+    rescue Nokogiri::XML::SyntaxError => e
       [Finding.new(name: "sitemap.xml parses", ok: false, detail: e.message.lines.first.to_s.strip)]
     end
 
