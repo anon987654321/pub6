@@ -946,17 +946,17 @@ case line
       end
     end
 
-# The CLI dispatcher runs the command, so the web terminal prints what
-# bin/master prints.
-def browser_operator_command(line)
-  words = line.delete_prefix("/").split
-  return local_cli_only if words.intersect?(BROWSER_OPERATOR_REFUSED_FLAGS)
+    # The CLI dispatcher runs the command, so the web terminal prints what
+    # bin/master prints.
+    def browser_operator_command(line)
+      words = line.delete_prefix("/").split
+      return local_cli_only if words.intersect?(BROWSER_OPERATOR_REFUSED_FLAGS)
 
-  code = dispatch(words)
-  Result.new(status: code.to_i.zero? ? "PASS" : "INCONCLUSIVE", reason: "#{words.first} (operator, read-only)", reply: "")
-end
+      code = dispatch(words)
+      Result.new(status: code.to_i.zero? ? "PASS" : "INCONCLUSIVE", reason: "#{words.first} (operator, read-only)", reply: "")
+    end
 
-def local_cli_only
+    def local_cli_only
       Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
     end
 
