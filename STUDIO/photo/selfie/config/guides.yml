@@ -13,6 +13,44 @@
 # direction and expression right at generation; leave the optical signature to
 # postpro, which is the tool built for exactly that failure.
 
+# Photography is the organisation of light, space, time and human presence.
+# Technical correctness serves artistic intent, never the reverse.
+version: 2
+
+principles:
+  - artistic_intent_precedes_technique
+  - presence_precedes_perfection
+  - identity_precedes_beautification
+  - composition_precedes_decoration
+  - light_precedes_colour
+  - observation_precedes_assumption
+  - evidence_precedes_claims
+  - restraint_precedes_effects
+  - variation_precedes_repetition
+  - consent_precedes_generation
+
+philosophy:
+  purpose: >-
+    Create photographs worth looking at, rather than images that merely
+    demonstrate technical competence.
+  photographer: >-
+    Observe the subject. Understand the environment. Anticipate the
+    moment. Choose what belongs inside the frame and what does not.
+  authenticity: >-
+    Preserve individual character, physical credibility and emotional
+    specificity. Do not confuse authenticity with deliberate ugliness,
+    artificial degradation or simulated imperfections.
+  beauty: >-
+    Beauty emerges from relationships between light, form, colour,
+    gesture and expression. It cannot be reduced to smooth skin,
+    symmetry or conventional attractiveness.
+  originality: >-
+    Seek unfamiliar combinations of familiar photographic elements.
+    Novelty alone does not establish artistic merit.
+  restraint: >-
+    Remove anything that weakens the photograph. Introduce an effect
+    only when it serves a perceptible artistic purpose.
+
 # Which layer a failure lives in, and whether the grade can fix it.
 layers:
   geometry:
@@ -23,35 +61,286 @@ layers:
       flattering because filling the frame with a head puts the camera 2-3 m
       back, where the nose is not meaningfully nearer the sensor than the ears.
       A selfie is an arm's length, roughly 40-70 cm, which is the distortion
-      range, and no grade removes a projection.
+      range, and no grade removes a projection. Perspective depends on camera
+      position and subject distance; focal length determines framing from
+      that position.
     portrait_distance_m: [2, 3]
     selfie_distance_cm: [40, 70]
     opportunity: >-
-      A generated image has no camera in it, so it can keep a selfie's framing
-      and held gaze at a portrait's distance. Ask for the distance, not the lens.
+      A generated image has no camera in it, so it can keep a selfie's
+      intimacy and held gaze at a portrait's distance. Ask for the distance,
+      not the lens.
+    axes:
+      - camera_distance
+      - camera_height
+      - camera_angle
+      - focal_length
+      - subject_orientation
+      - framing
+      - perspective
+    exceptions:
+      - deliberate_wide_angle_distortion
+      - environmental_portraiture
+      - expressive_foreshortening
+    verification:
+      - facial_proportions
+      - spatial_relationships
+      - framing_consistency
+    repair: regenerate
   light:
     decided_at: generation
     grade_can_fix: partial
-    rule: A grade can deepen or lift what the light did; it cannot put a shadow on the other side of a nose.
-    patterns: [butterfly, loop, rembrandt, split]
-    side: { short: slims, broad: widens, even: neutral }
-    catchlights: needed   # a frame without one reads dead
+    rule: >-
+      Light describes form. Exposure describes quantity. Colour describes
+      spectral relationships. Treat these independently. A grade can deepen
+      or lift what the light did; it cannot put a shadow on the other side
+      of a nose.
+    patterns: [butterfly, loop, rembrandt, split, silhouette, ambient, cross_light, backlight]
+    side:
+      short: emphasises_depth
+      broad: emphasises_surface
+      even: reduces_directional_modelling
+    verification:
+      - shadow_direction
+      - source_consistency
+      - catchlight_geometry
+      - highlight_behaviour
+      - plausible_falloff
+    repair: regenerate_or_relight
   expression:
     decided_at: generation
     grade_can_fix: false
     rule: >-
-      People detect a manufactured expression reliably; shoot just after a
-      laugh as the face settles. A LoRA trained on held smiles generates held
-      smiles, so this is a dataset selection rule as much as a prompt one.
+      Expression belongs to the subject, not the photographer. Prefer
+      specific emotional moments over generic instructions to appear
+      attractive, happy or confident. People detect a manufactured
+      expression reliably; shoot just after a laugh as the face settles.
+    dataset_rule: >-
+      A LoRA trained on held smiles generates held smiles, so this is a
+      dataset selection rule as much as a prompt one.
+    moments:
+      - before_laughter
+      - after_laughter
+      - interrupted_thought
+      - quiet_attention
+      - momentary_uncertainty
+      - recognition
+      - restrained_amusement
+      - spontaneous_delight
+      - contemplative_silence
+      - unguarded_rest
+    verification:
+      - gaze_coherence
+      - facial_muscle_consistency
+      - emotional_specificity
+      - natural_asymmetry
+      - relationship_to_environment
+    repair: regenerate
   optical_signature:
-    decided_at: postpro
+    decided_at: [generation, postpro]
     grade_can_fix: partial
     rule: >-
-      Generated faces can lack convincing microtexture and show uniform
-      speculars. Film-like grain, halation and an H&D curve change the optical
-      signature; they cannot recover real pores, facial anatomy or missing
-      scene information. Compare the ungraded original with the finished grade.
+      Optical character should emerge from a coherent photographic process
+      rather than a collection of unrelated effects. Generated faces can lack
+      convincing microtexture and show uniform speculars. Film-like grain,
+      halation and an H&D curve change the optical signature; they cannot
+      recover real pores, facial anatomy or missing scene information.
+      Compare the ungraded original with the finished grade.
     ai_tells: [clean_skin, uniform_speculars, perfect_eye_reflections]
+    axes:
+      - highlight_rolloff
+      - shadow_density
+      - microcontrast
+      - grain_structure
+      - halation
+      - spectral_response
+      - focus_transition
+      - field_curvature
+      - edge_rendering
+    constraints:
+      - preserve_identity
+      - preserve_existing_texture
+      - avoid_repeated_resampling
+      - apply_final_grain_after_upscaling
+      - never_claim_recovery_of_missing_information
+
+composition:
+  principles:
+    visual_hierarchy: >-
+      Establish a clear relationship between primary, secondary and
+      incidental elements.
+    negative_space: >-
+      Empty space carries visual and psychological weight. Do not fill it
+      merely because it is available.
+    figure_ground: >-
+      Separate the subject through meaningful differences in tone, colour,
+      texture, focus or illumination.
+    balance: >-
+      Balance visual weight rather than geometric area. Deliberate
+      imbalance may create tension.
+    counterpoint: >-
+      Introduce an element that complicates or contradicts the dominant
+      visual relationship.
+    edge_tension: >-
+      Inspect the entire perimeter. Every intersection with the frame
+      should be intentional or visually harmless.
+    cropping: >-
+      Crop according to gesture, expression and visual rhythm. Anatomical
+      cropping conventions are heuristics, not laws.
+    depth: >-
+      Organise foreground, subject and background into a coherent spatial
+      relationship.
+    rhythm: >-
+      Repetition establishes order. Variation creates interest.
+      Interruption creates emphasis.
+  avoid:
+    - accidental_tangencies
+    - competing_focal_points
+    - meaningless_background_detail
+    - arbitrary_symmetry
+    - habitual_centring
+    - formulaic_rule_of_thirds
+    - excessive_background_blur
+    - decorative_visual_noise
+  verification:
+    - thumbnail_readability
+    - tonal_hierarchy
+    - silhouette_readability
+    - edge_inspection
+    - subject_environment_relationship
+    - intentional_use_of_space
+
+portraiture:
+  avedon:
+    reference: Richard Avedon
+    principles:
+      - psychological_presence
+      - direct_encounter
+      - subject_dignity
+      - expressive_gesture
+      - unguarded_expression
+      - individual_character
+      - background_restraint
+      - emotional_ambiguity
+    direction: >-
+      Photograph a person rather than an idealised category of person.
+      Allow contradiction, vulnerability, confidence and uncertainty to
+      coexist.
+    background: >-
+      Remove environmental information when it competes with psychological
+      presence. Retain it when it reveals character.
+    gaze: >-
+      Direct eye contact creates an encounter between subject and viewer.
+      Averted gaze changes that relationship rather than weakening it.
+    hands: >-
+      Treat hands as expressive instruments. Their tension, placement and
+      movement can reveal as much as the face.
+    retouching: >-
+      Preserve age, character, asymmetry and individual features. Do not
+      substitute conventional beauty for personality.
+    critique:
+      - does_the_subject_feel_present
+      - does_the_expression_feel_specific
+      - does_the_gesture_reveal_character
+      - does_the_frame_respect_the_subject
+      - would_the_portrait_survive_without_its_grade
+  documentary:
+    principles:
+      - observational_distance
+      - environmental_context
+      - incidental_detail
+      - motivated_light
+      - spontaneous_gesture
+      - temporal_specificity
+  editorial:
+    principles:
+      - coherent_art_direction
+      - visual_counterpoint
+      - deliberate_styling
+      - expressive_silhouette
+      - narrative_suggestion
+      - recognisable_visual_language
+  experimental:
+    principles:
+      - controlled_disruption
+      - unfamiliar_perspective
+      - material_transformation
+      - optical_abstraction
+      - purposeful_obstruction
+      - unexpected_juxtaposition
+
+lighting:
+  source_types:
+    - north_window
+    - direct_sun
+    - overcast_sky
+    - reflected_daylight
+    - tungsten_practical
+    - fluorescent_tube
+    - sodium_vapour
+    - bare_flash
+    - bounced_flash
+    - softbox
+    - beauty_dish
+    - candlelight
+    - screen_light
+  source_properties:
+    - direction
+    - angular_size
+    - distance
+    - intensity
+    - colour_temperature
+    - spectral_character
+    - diffusion
+    - falloff
+  modifiers:
+    - reflector
+    - diffusion
+    - negative_fill
+    - flag
+    - grid
+    - bounce
+    - gel
+  catchlights:
+    required: false
+    consistency_required: true
+    shapes:
+      round: circular_source
+      rectangular: window_or_softbox
+      point: small_direct_source
+      irregular: environmental_reflection
+    rule: >-
+      Catchlights should agree with the visible or implied lighting. Their
+      absence is acceptable when the lighting motivates it.
+  contrast:
+    ratios:
+      gentle: "2:1"
+      moderate: "4:1"
+      dramatic: "8:1"
+    rule: >-
+      Ratios describe intended illumination relationships. They are not
+      guarantees of model behaviour.
+  mixed_temperature:
+    examples:
+      - tungsten_key_daylight_fill
+      - blue_hour_warm_practical
+      - fluorescent_interior_daylight_window
+      - sodium_streetlight_cool_sky
+    rule: >-
+      Preserve motivated colour differences between sources. Do not
+      neutralise every surface independently.
+  negative_fill:
+    purpose: increase_directional_modelling
+    rule: >-
+      Removing reflected light can describe form more effectively than
+      introducing another source.
+  verification:
+    - coherent_shadow_geometry
+    - motivated_highlights
+    - consistent_reflections
+    - plausible_source_size
+    - appropriate_contrast
+    - intentional_colour_temperature
 
 # Photographic directions use the existing shot compiler and local laboratory.
 # Source mappings live in MASTER/constitution.yml; these are shot-level decisions.
