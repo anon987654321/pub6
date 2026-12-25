@@ -177,20 +177,23 @@ class TestMissionChain < Minitest::Test
     refute Master::MissionChain.before?(visited, "admit", "admit"), "a link does not precede itself"
   end
 
-  # One lifecycle walked end to end with a fault at each stage: the process
-  # dies mid-repair, the resumed verification fails, and a follow-up mission
-  # converges to a proven PASS. The journal must keep every phase, name the
-  # resume point and never support an unsupported claim.
-  def test_faults_across_the_lifecycle_leave_a_recoverable_then_complete_chain
-    Dir.mktmpdir do |dir|
-      root = File.join(dir, "checkout")
-      Dir.mkdir(root)
-      git_repo(root)
-      path = File.join(root, "a.rb")
-      File.write(path, "x = 1\n")
-      commit_all(root)
-      base = File.join(dir, "state")
+  # One lifecycle walked end to end with a fault at each stage, one test per
+  # stage: the process dies mid-repair, the resumed verification fails, and a
+  # follow-up mission converges to a proven PASS.
+  def checkout(dir)
+    root = File.join(dir, "checkout")
+    Dir.mkdir(root)
+    git_repo(root)
+    path = File.join(root, "a.rb")
+    File.write(path, "x = 1\n")
+    commit_all(root)
+    [root, path]
+  end
 
+  def test_an_interrupted_mid_repair_mission_records_its_gap
+    Dir.mktmpdir do |dir|
+      root, path = checkout(dir)
+      base = File.join(dir, "state")
       assert_raises(Interrupt) do
         Master::RepairJournal.new(root: root, base: base).run(["a.rb"]) do |mission, _ledger|
           mission.admit(["a.rb"], [])
@@ -205,7 +208,20 @@ class TestMissionChain < Minitest::Test
       assert_equal "interrupted", crashed.fetch("phase")
       assert_equal "repair", crashed.fetch("interrupted_phase")
       assert_equal ["baseline→verification"], Master::MissionChain.missing(crashed)
+    end
+  end
 
+  def test_a_failed_verification_finishes_inconclusive_and_claims_nothing
+    Dir.mktmpdir do |dir|
+      root, path = checkout(dir)
+      base = File.join(dir, "state")
+      assert_raises(Interrupt) do
+        Master::RepairJournal.new(root: root, base: base).run(["a.rb"]) do |mission, _ledger|
+          mission.admit(["a.rb"], [])
+          mission.prepare("edit", "a.rb", "x = 1\n", "x = 2\n", File.stat(path).mode & 0o777)
+          raise Interrupt
+        end
+      end
       capture_io do
         Master::RepairJournal.new(root: root, base: base).run([], resume_only: true) do |mission, _ledger|
           mission.checkpoint("verification")
@@ -216,10 +232,15 @@ class TestMissionChain < Minitest::Test
       assert_equal "finished", stopped.fetch("phase")
       assert_equal "INCONCLUSIVE", stopped.fetch("status")
       assert_nil Master::MissionChain.unsupported_claim(stopped)
-      assert_equal({ from: "repair", action: "operator_interrupt" }, Master::MissionChain.resume_point(stopped))
+      assert_equal({ from: "admitted", action: "operator_interrupt" }, Master::MissionChain.resume_point(stopped))
+    end
+  end
 
+  def test_a_follow_up_mission_completes_the_chain_to_a_proven_pass
+    Dir.mktmpdir do |dir|
+      root, path = checkout(dir)
       File.write(path, "x = 3\n")
-      final_base = File.join(dir, "state2")
+      final_base = File.join(dir, "state")
       capture_io do
         Master::RepairJournal.new(root: root, base: final_base).run(["a.rb"]) do |mission, ledger|
           mission.admit(["a.rb"], [])
