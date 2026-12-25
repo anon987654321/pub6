@@ -3,7 +3,7 @@
 require "rbconfig"
 require_relative "concurrency"
 require_relative "production_host"
-require_relative "test_delta"
+require_relative "convergence"
 
 module Master
   # Run the existing product-owned checks; do not substitute MASTER's tests
