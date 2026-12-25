@@ -103,6 +103,14 @@ class TestRefinementDiscovery < Minitest::Test
     DIMENSIONS.each { |dimension| assert_includes Master::Fix::EXHAUSTIVE, dimension }
     assert_includes Master::Fix::EXHAUSTIVE, "source location"
     assert_includes Master::Fix::EXHAUSTIVE, "acceptance criterion"
+    # The operator's brief of 2026-12-25: judge goals and features, measured, not
+    # chunks of files; an ultra-minimal, ultra-perfectionist interface bar.
+    goals = Master::Fix::EXHAUSTIVE[/Goals and features come first.*?FOR EVERY FILE/m]
+    refute_nil goals
+    ["name the goals", "measurement, not by file", "evidence gap, never a pass", "aggressive and brutal",
+     "ultra-minimal, ultra-perfectionist", "within ten percent", "minimum target size"].each do |phrase|
+      assert_includes goals, phrase
+    end
     assert_includes Master::Fix::EXHAUSTIVE, "measured plateau"
   end
 

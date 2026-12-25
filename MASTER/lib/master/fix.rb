@@ -59,6 +59,18 @@ module Master
       measured plateau. Do not grow the inventory: record a duplicate against its existing
       owner and close it with evidence. An unmeasurable aesthetic claim is an evidence gap.
 
+      Goals and features come first. Before walking files, name the goals the admitted tree states
+      for itself (the operator guide, the readme, apps.yml) and its vital features. Judge each goal by
+      measurement, not by file: time to first byte, bytes on the wire, cache lifetime, target
+      size, type scale and line length, journey completion, money and data integrity. Be
+      aggressive and brutal: a goal with no measurement is an evidence gap, never a pass. A file
+      finding is evidence for or against a goal; record the goal each admitted refinement
+      serves, and prefer one repair that serves a goal to many that tidy a file. Hold every
+      interface to an ultra-minimal, ultra-perfectionist bar: each element, size, weight, colour
+      and word must earn its place. Two sizes within ten percent of each other, a fallback face
+      where a sister product sets the shared one, and a control under the minimum target size
+      are defects, not taste.
+
       FOR EVERY FILE IN SCOPE (listed below):
       - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
         TYPE_SYSTEM_FIT and EDITORIAL_GRID as composition requirements, not just lint rules.
