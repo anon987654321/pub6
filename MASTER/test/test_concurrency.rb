@@ -101,7 +101,7 @@ class TestConcurrency < Minitest::Test
     declared = {
       "master/concurrency.rb" => "the bounded owner: one worker per item slice",
       "master/browser.rb" => "one server lifecycle thread per replay session",
-      "master/voice_speech.rb" => "batches of EDGE_PARALLEL joined before the next slice",
+      "master/voice.rb" => "batches of EDGE_PARALLEL joined before the next slice",
     }
     found = thread_sites
     unexpected = found.keys - declared.keys

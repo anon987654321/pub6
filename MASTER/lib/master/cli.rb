@@ -1645,7 +1645,7 @@ case line
         return Result.new(status: "REFUSED", reason: "usage: master voice render PATH [cli|web]", reply: "")
       end
 
-      require_relative "voice_sound"
+      require_relative "voice"
       path = File.expand_path(args[1])
       bytes = Voice::BootSound.render_file(path, surface: args.fetch(2, "cli").to_sym, env: @env)
       Result.new(status: "PASS", reason: "rendered #{bytes} WAV bytes at #{path}; audible quality unverified", reply: "")
@@ -1658,7 +1658,7 @@ case line
         return Result.new(status: "REFUSED", reason: "usage: master voice speech PATH [en|nb]", reply: "")
       end
 
-      require_relative "voice_speech"
+      require_relative "voice"
       text = @input.read(Voice::MAX_SPEECH_BYTES + 1).to_s.dup.force_encoding(Encoding::UTF_8)
       return Result.new(status: "REFUSED", reason: "speech input must be UTF-8 text", reply: "") unless text.valid_encoding?
 
@@ -1673,7 +1673,7 @@ case line
         return Result.new(status: "REFUSED", reason: "usage: master voice say [en|nb] -- TEXT", reply: "")
       end
 
-      require_relative "voice_speech"
+      require_relative "voice"
       Voice::Speech.play(args.drop(2).join(" "), language: args.first, env: @env)
       Result.new(status: "PASS", reason: "reply played; audible quality unverified", reply: "")
     end
@@ -1683,7 +1683,7 @@ case line
       return Log.out("voice", "REFUSED: interactive terminal required", io: @io) unless @input.tty?
 
       @voice&.stop
-      require_relative "voice_sound"
+      require_relative "voice"
       played = Voice::BootSound.play(env: @env)
       Log.out("voice", played ? "Lysbue player completed; audible quality unverified" : "INCONCLUSIVE: local chime disabled or player unavailable", io: @io)
     rescue SystemCallError, IOError => e
@@ -1697,7 +1697,7 @@ case line
       return Result.new(status: "REFUSED", reason: "browser voice presets are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master voice browser CHARACTER", reply: "") unless args.one?
 
-      require_relative "voice_shaping"
+      require_relative "voice"
       preset = Voice.browser_voice(args.first)
       return Result.new(status: "REFUSED", reason: "no browser voice preset for #{args.first}", reply: "") unless preset
 
@@ -1711,7 +1711,7 @@ case line
       return Result.new(status: "REFUSED", reason: "voice presets are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master voice-preset TEMPERATURE", reply: "") unless args.one?
 
-      require_relative "voice_shaping"
+      require_relative "voice"
       preset = Voice.voice_preset(args.first)
       Result.new(status: "PASS", reason: "#{args.first}: rate=#{preset['rate']} pitch=#{preset['pitch']}", reply: "")
     end
@@ -1723,7 +1723,7 @@ case line
     def voice_tone(args)
       return Result.new(status: "REFUSED", reason: "voice tones are prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
 
-      require_relative "voice_shaping"
+      require_relative "voice"
       name = args.first || @env["MASTER_VOICE_TONE"] || "default"
       chain = Voice.voice_tone(name)
       return Result.new(status: "REFUSED", reason: "no voice tone for #{name}", reply: "") unless chain

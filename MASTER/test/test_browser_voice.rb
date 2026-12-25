@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/voice_shaping"
+require_relative "../lib/master/voice"
 
 class TestBrowserVoice < Minitest::Test
   def test_browser_voice_returns_preset_for_known_character

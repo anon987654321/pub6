@@ -4,7 +4,7 @@ require "rbconfig"
 
 require_relative "log"
 require_relative "voice"
-require_relative "voice_speech"
+require_relative "voice"
 
 module Master
   # A conversational companion: intellectual, well-educated, social and

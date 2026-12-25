@@ -9,7 +9,7 @@ require "stringio"
 require "net/http"
 require "timeout"
 require "uri"
-require_relative "voice_shaping"
+require_relative "voice"
 
 module Master
   # One read-only surface. The public adapter is open to every visitor and

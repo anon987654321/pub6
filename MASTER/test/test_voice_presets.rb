@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/voice_shaping"
+require_relative "../lib/master/voice"
 
 class TestVoicePresets < Minitest::Test
   def test_voice_preset_returns_neutral_by_default

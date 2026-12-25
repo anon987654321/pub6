@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/voice_sound"
+require_relative "../lib/master/voice"
 
 class TestVoiceSound < Minitest::Test
   Sound = Master::Voice::BootSound
