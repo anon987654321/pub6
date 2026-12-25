@@ -13,7 +13,7 @@ class CommunityTwinMergeTest < ActiveSupport::TestCase
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @admin = User.create!(email_address: "admin@#{@city.domain}", password: "password123",
-                          username: "admin_#{@city.slug}", city: @city)
+                          username: "admin_#{@city.slug}", city: @city, seed_origin: "test_seed")
     @poster = User.create!(email_address: "poster-#{SecureRandom.hex(3)}@brgen.no",
                            password: "password123", username: "poster_#{SecureRandom.hex(3)}", city: @city)
   end
@@ -75,6 +75,18 @@ class CommunityTwinMergeTest < ActiveSupport::TestCase
     assert Community.exists?(theirs.id)
   end
 
+  test "a member who picks an admin-looking name is not seed provenance" do
+    seed_community(slug: "mat", name: "Mat", owner: @admin)
+    impostor = User.create!(email_address: "admin@impostor.example", password: "password123",
+                            username: "admin_impostor", city: @city)
+    theirs = seed_community(slug: "food", name: "Food", owner: impostor)
+
+    Brgen::CommunityTwinMerge.run!
+
+    assert Community.exists?(theirs.id),
+      "an admin-shaped name without a seed stamp is a member's community, not a seed row"
+  end
+
   test "a twin adopted by a member is not merged; provenance is the seed account" do
     seed_community(slug: "mat", name: "Mat", owner: @admin)
     adopted = seed_community(slug: "food", name: "Food", owner: @poster)
@@ -91,7 +103,7 @@ class CommunityTwinMergeTest < ActiveSupport::TestCase
     post_id = nil
     ActsAsTenant.with_tenant(other) do
       other_admin = User.create!(email_address: "admin@#{other.domain}", password: "password123",
-                                 username: "admin_#{other.slug}", city: other)
+                                 username: "admin_#{other.slug}", city: other, seed_origin: "test_seed")
       canonical = seed_community(slug: "mat", name: "Mat", owner: other_admin, city: other)
       twin = seed_community(slug: "food", name: "Food", owner: other_admin, city: other)
       twin_id = twin.id

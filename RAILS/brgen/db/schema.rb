@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_25_120100) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -2169,6 +2169,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_25_120000) do
     t.boolean "two_factor_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.string "username"
+    t.string "seed_origin"
     t.index ["city_id"], name: "index_users_on_city_id"
     t.index ["deletion_scheduled_at"], name: "index_users_on_deletion_scheduled_at"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true

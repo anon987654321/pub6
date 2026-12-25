@@ -15,12 +15,14 @@ class SyntheticContentTest < ActiveSupport::TestCase
   teardown { ActsAsTenant.current_tenant = nil }
 
   test "only a seeder's own accounts match" do
-    matches = ->(email, username) { Brgen::SyntheticContent.account?(email:, username:) }
+    matches = ->(email, username, origin = nil) { Brgen::SyntheticContent.account?(seed_origin: origin, email:, username:) }
 
     assert matches.("emilie_floyen@brgen.no", "emilie_floyen")
     assert matches.("seed12@huels.com", "ola_hansen_12")
     assert matches.("seed_oslo_3@oshlo.no", "ida_berg_4_oslo")
     assert matches.("reddit-seed@brgen.no", "community")
+    # The stamp settles a row whatever name and address it carries.
+    assert matches.("kari@brgen.no", "kari_med_bil", "city_seed")
     refute matches.("seed12@gmail.com", "plantelskeren")
     refute matches.("seedling@example.no", "seedling")
     refute matches.("emilie@example.no", "emilie_floyen")
@@ -44,6 +46,19 @@ class SyntheticContentTest < ActiveSupport::TestCase
     assert @invented.reload.deletion_pending?
     refute @resident.reload.deletion_pending?
     assert_equal({ accounts: 0, posts: 0, comments: 0, votes: 0 }, Brgen::SyntheticContent.new.counts)
+  end
+
+  test "a stamped account is synthetic whatever its name" do
+    newcomer = person("kari_ny@example.no", "kari_ny_i_byen")
+    newcomer.update_column(:seed_origin, "city_seed")
+    theirs = post(newcomer, "Jeg flyttet nettopp til Bergen")
+
+    found = Brgen::SyntheticContent.new.remove!
+
+    # The invented resident from setup is counted beside the stamped one.
+    assert_equal 2, found[:accounts]
+    assert theirs.reload.removed_at
+    refute @resident.reload.deletion_pending?
   end
 
   test "a visitor without an account sees residents' posts" do

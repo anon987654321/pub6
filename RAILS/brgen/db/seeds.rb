@@ -28,6 +28,7 @@ unless Rails.env.development? || Rails.env.test?
     puts "Production seed: creating/verifying operator account."
     User.find_or_create_by!(email_address: "admin@brgen.no") do |u|
       u.username = "admin"
+      u.seed_origin = "operator"
       u.password = u.password_confirmation =
         ENV["ADMIN_SEED_PASSWORD"].to_s.tap do |password|
           raise "set ADMIN_SEED_PASSWORD" if password.empty? || password == "password123"
@@ -64,6 +65,7 @@ end
 # Core: Users, Communities, Posts
 admin = User.find_or_create_by!(email_address: 'admin@brgen.no') do |u|
   u.username = 'admin'
+  u.seed_origin = 'bergen_seed'
   u.password = u.password_confirmation = Brgen::DemoMode.account_password
 end
 
@@ -85,6 +87,7 @@ users = Brgen::CityContent.with_faker_locale('NO') do
       password: (password = Brgen::DemoMode.account_password),
       password_confirmation: password,
       username: "#{name_slug}_#{i}",
+      seed_origin: "bergen_seed",
       latitude: 60.39 + rand(-0.1..0.1),
       longitude: 5.33 + rand(-0.1..0.1)
     )

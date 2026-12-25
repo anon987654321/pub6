@@ -49,6 +49,9 @@ module Brgen
         # Adopt an unassigned admin into the city that owns its domain, but
         # never reassign one that already belongs to a different city.
         existing.update!(city: @city) if existing.city_id.nil?
+        # A row that predates the stamp gets its provenance here; a stamped
+        # one keeps whichever seeder wrote it.
+        existing.update_columns(seed_origin: "city_seed") if existing.seed_origin.nil?
         return existing
       end
 
@@ -58,6 +61,7 @@ module Brgen
         password: (password = DemoMode.account_password),
         password_confirmation: password,
         city: @city,
+        seed_origin: "city_seed",
         latitude: @city.latitude,
         longitude: @city.longitude
       )
@@ -100,6 +104,7 @@ module Brgen
           # city slug) guarantees within-city uniqueness while the username still
           # ends in _<city.slug> for the global-uniqueness namespacing.
           user.username = "#{name_slug}_#{index + 1}_#{@city.slug}"
+          user.seed_origin = "city_seed"
           user.password = user.password_confirmation = DemoMode.account_password
           user.city = @city
           user.latitude = @city.latitude.to_f + rand(-0.05..0.05)

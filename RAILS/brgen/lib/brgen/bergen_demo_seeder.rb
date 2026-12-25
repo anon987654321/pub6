@@ -69,6 +69,7 @@ module Brgen
             username: "admin_#{@city.slug}",
             password: (password = DemoMode.account_password),
             password_confirmation: password,
+            seed_origin: "bergen_demo",
             city: @city
           )
       end
@@ -89,6 +90,7 @@ module Brgen
           email_address: "#{username}@#{@city.domain}"
         ) do |user|
           user.username = username
+          user.seed_origin = "bergen_demo"
           user.password = user.password_confirmation = DemoMode.account_password
           user.city = @city
           user.latitude = @city.latitude.to_f + rand(-0.04..0.04)

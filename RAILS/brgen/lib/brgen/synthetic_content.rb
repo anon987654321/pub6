@@ -4,9 +4,11 @@ module Brgen
   # The invented residents and posts the seeders once wrote into a public
   # database, and their removal. New ones are refused by DemoMode.
   #
-  # A row matches only when a seeder must have written it: an account with a
-  # seeder's own address and username, or a post whose words are the seed text
-  # verbatim. A real person's post that mentions the same thing never matches.
+  # A row matches when the seeder stamped it (seed_origin, written at creation
+  # and never settable through registration) or, for rows the pre-stamp
+  # seeders wrote, when a seeder's own address and username match or a post's
+  # words are the seed text verbatim. A real person's post that mentions the
+  # same thing never matches.
   #
   # Accounts go the way a member's own deletion goes: hidden everywhere at once,
   # restorable for 30 days, then erased by UserPurgeJob. Posts and comments are
@@ -18,7 +20,9 @@ module Brgen
     LATIN = /\b(?:dolor|ipsum|voluptat|eveniet|iusto|aliquid|tenetur|suscipit|eligendi|consequatur|repellendus|necessitatibus|quisquam)/i
     LATIN_WORDS = 2
 
-    def self.account?(email:, username:)
+    def self.account?(seed_origin: nil, email:, username:)
+      return true if seed_origin.present?
+
       email = email.to_s.downcase
       return demo_addresses.include?(email) if demo_handles.include?(username.to_s)
       return true if email.match?(CITY_EMAIL) || email.match?(SCRAPED_EMAIL)
@@ -73,11 +77,13 @@ module Brgen
     private
 
     # A guest row is minted per visitor and carries no address, so it is never
-    # loaded; the rest is read in plain columns.
+    # loaded; the rest is read in plain columns. Stamped accounts surface in
+    # the candidate set whatever their address, and account? settles them.
     def account_ids
-      @account_ids ||= User.where(deletion_scheduled_at: nil).where("email_address LIKE 'seed%' OR email_address LIKE 'reddit-seed@%' OR username IN (?)", self.class.demo_handles.to_a)
-                           .pluck(:id, :email_address, :username)
-                           .filter_map { |id, email, username| id if self.class.account?(email:, username:) }
+      @account_ids ||= User.where(deletion_scheduled_at: nil)
+                           .where("seed_origin IS NOT NULL OR email_address LIKE 'seed%' OR email_address LIKE 'reddit-seed@%' OR username IN (?)", self.class.demo_handles.to_a)
+                           .pluck(:id, :email_address, :username, :seed_origin)
+                           .filter_map { |id, email, username, origin| id if self.class.account?(seed_origin: origin, email:, username:) }
     end
 
     def posts

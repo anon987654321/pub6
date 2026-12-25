@@ -18,9 +18,11 @@ module Brgen
   #   provenance. A person creating a community named "Mat" next to the
   #   seeded one made real content, not a twin, and is left alone.
   #
-  # Seed provenance means the owning account is the operator seed (email
-  # admin@<domain>, username "admin" or "admin_<slug>"), which is how every
-  # seeder in this tree attributes its records.
+  # Seed provenance means the owning account carries seed_origin — the stamp
+  # the seeders write when they create the account, backfilled once for the
+  # rows the pre-stamp seeders left. A name like "admin" or an admin@ address
+  # is a name, not evidence: before the stamp, a member who picked such a
+  # name could make their own community mergeable by a seeder run.
   module CommunityTwinMerge
     ALIASES = { "food" => "mat", "music" => "musikk" }.freeze
 
@@ -70,11 +72,7 @@ module Brgen
       end
 
       def seed_provenance?(community)
-        user = community.user
-        return false unless user
-
-        user.email_address.start_with?("admin@") ||
-          user.username == "admin" || user.username.start_with?("admin_")
+        community.user&.seed_origin.present?
       end
 
       def merge_into!(keeper, twin)

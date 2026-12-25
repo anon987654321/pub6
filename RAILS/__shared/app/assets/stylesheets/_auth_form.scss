@@ -85,6 +85,23 @@ body.auth_surface {
   gap: 0.5rem;
 }
 
+/* The consent checkbox is a control, not decoration: the native 13px box
+   misses the hit floor and reads as fine print. 1.5rem is the 24px floor
+   the repairs hold (the cookie purpose box matches it). */
+.auth_form input[type="checkbox"],
+.auth_form input[type="radio"] {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex: 0 0 auto;
+}
+
+/* The legal links beside the checkbox sit in prose inside the label; the
+   same transparent padding carries their hit past the floor. */
+.auth_form .field a[href] {
+  padding-block: 0.3em;
+  margin-block: -0.3em;
+}
+
 .auth_form input[type="email"],
 .auth_form input[type="password"],
 .auth_form input[type="text"],

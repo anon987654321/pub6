@@ -39,6 +39,17 @@ input, button, textarea, select {
   font: inherit;
 }
 
+/* An inline link inside prose is still a control. The transparent padding
+   carries the hit past the 24px floor the repairs use (--tap-min's 44px
+   belongs to controls with chrome), and the negative margin pays the line
+   box back, so the text, the underline and the flow never move. Anchors
+   that become controls — buttons, tabs, menu items — size themselves in
+   their own components, which load after this rule. */
+p a[href], small a[href], h1 a[href], h2 a[href], h3 a[href], h4 a[href] {
+  padding-block: 0.3em;
+  margin-block: -0.3em;
+}
+
 textarea {
   max-inline-size: 100%;
 }

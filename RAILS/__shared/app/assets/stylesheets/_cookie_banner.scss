@@ -125,8 +125,10 @@
 }
 
 .cookie_purpose input {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  /* The 24px floor, same as the auth form's consent box: a native 13px
+     checkbox misses it and a thumb misses both. */
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   margin: var(--space-1);
 }
 
