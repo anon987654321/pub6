@@ -567,7 +567,7 @@ module Master
         return Result.new(status: "REFUSED", reason: "usage: master render --toolkit", reply: "")
       end
 
-      require_relative "fix_targets"
+      require_relative "fix"
       Log.out("render", Render.toolkit, io: @io)
       Result.new(status: "PASS", reason: "toolkit manifest", reply: "")
     rescue ArgumentError, Psych::Exception => e

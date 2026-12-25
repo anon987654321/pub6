@@ -17,7 +17,7 @@ require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "mission"
 require_relative "inspection_commands"
-require_relative "fix_targets"
+require_relative "fix"
 require_relative "model_router"
 
 module Master
