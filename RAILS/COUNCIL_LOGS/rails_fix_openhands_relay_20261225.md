@@ -56,3 +56,31 @@ The remaining 122 tenant findings sit in Brgen (108) and the shared engine it
 loads (14), both city-partitioned, so they are plausible defects rather than
 detector noise. Settling them needs the
 Brgen app suite and a database, which this host lacks. No job source changed.
+
+## Resumed full pass on the current tip
+
+After the detector fix I started `bin/master fix RAILS` on `a9a1459` with the
+relay. The tree is 3982 files and 131 findings, still 615 repair chunks. I
+serviced the first ten chunks before pausing:
+
+- amber controllers: 4 findings, all deliberate (GET read-marking and a
+  prefetch-guarded click counter) plus one static /llms.txt hash.
+- brgen marketplace controllers: 5 findings, owner-bound lookups by slug,
+  restaurant_id and id, already tenanted by acts_as_tenant.
+- brgen app controllers and User: 3 findings, bound to follower, followed,
+  blocked_id or Community.all, which acts_as_tenant scopes.
+- shared prune jobs: 3 findings, fleet-wide maintenance.
+- shared concerns: 2 findings, an in-memory before_create and a global handle
+  lookup.
+- shared reports: 9 findings, fleet-wide growth metrics.
+- postpro and search: 3 findings, a record-bound attachment read and
+  acts_as_tenant search scopes.
+
+That is 33 findings across ten chunks. Every one was a deliberate design or a
+detector false positive; none could be changed safely without the app suites and
+a database. All ten returned INCONCLUSIVE with that evidence, and no file
+changed.
+
+The run is paused in phase repair at chunk 11. The journal is under
+`~/.local/state/master/pub6-526b0702/repair/`. Running `bin/master fix RAILS`
+with the relay resumes it and skips the finished chunks. 605 chunks remain.
