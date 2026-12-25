@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/computer_use"
+require_relative "../lib/master/perception"
 
 # A detached node error; the adapter matches the class name substring, so a
 # local double with this shape exercises the same translation as ferrum's.
