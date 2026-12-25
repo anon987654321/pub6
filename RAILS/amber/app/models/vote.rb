@@ -4,7 +4,12 @@ class Vote < ApplicationRecord
   belongs_to :user
   belongs_to :votable, polymorphic: true
 
-  validates :value, inclusion: { in: [ -1, 1 ] }
+  VALUES = [ -1, 1 ].freeze
+
+  # The one list: the validation and the controller's early refusal read it.
+  def self.values_allowed = VALUES
+
+  validates :value, inclusion: { in: VALUES }
   validates :user_id, uniqueness: { scope: [ :votable_type, :votable_id ] }
 
   after_save :apply_score_delta

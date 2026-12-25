@@ -9,6 +9,7 @@ class VotesController < ApplicationController
 
     vote = @post.votes.find_or_initialize_by(user: Current.user)
     value = params.dig(:vote, :value).to_i
+    return head :unprocessable_entity unless Vote.values_allowed.include?(value)
 
     if vote.persisted? && vote.value == value
       vote.destroy
