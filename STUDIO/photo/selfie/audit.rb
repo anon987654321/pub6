@@ -20,6 +20,21 @@ module Studio
           /\b(blue|brown|green|grey|gray|hazel)\s+eyes\b|\b(pale|fair|olive|dark)\s+skin\b|\b(blonde|brunette|red|grey|gray)\s+hair\b|\bjawline\b|\bface\s+shape\b/i
       }.freeze
 
+      # SC-17: photographic direction vocabulary. A caption that names one of
+      # these words covers that axis. Identity never appears here: the
+      # subject's name or trigger in a caption is leakage, because identity
+      # belongs to the trigger token, not to the training captions.
+      DIRECTION_AXES = {
+        "pose" => /\b(seated|sitting|standing|leaning|reclining|arms crossed|hand on hip|over (?:her|his|their) shoulder|crouching|walking)\b/i,
+        "expression" => /\b(smil(?:e|ing)|grin(?:ning)?|laugh(?:ing)?|serious|pensive|surprised|unguarded|amused|half-smile)\b/i,
+        "distance" => /\b(close-?up|portrait|chest-up|head-and-shoulders|waist-?up|full body|wide environmental)\b/i,
+        "optics" => /\b(\d{2,3}\s?mm|wide angle|telephoto|macro|bokeh|f\/\d(?:\.\d)?)\b/i,
+        "lighting" => /\b(window light|golden hour|backlit|backlight|rim light|softbox|neon|overcast|tungsten|dappled|studio (?:light|strobe)|flash)\b/i,
+        "environment" => /\b(beach|forest|street|studio|kitchen|caf[eé]|mountain|fjord|market|canopy|ferry|rooftop|garden)\b/i,
+        "composition" => /\b(rule of thirds|centered|symmetr(?:y|ic)|negative space|foreground (?:blur|element)|low angle|high angle|off-center|clipped by the frame)\b/i
+      }.freeze
+      REPETITION_FLOOR = 3
+
       module_function
 
       def audit(subject:, directory: nil)
@@ -37,6 +52,7 @@ module Studio
                                      .map { |row| [File.basename(row["path"]), row["identity_similarity"].round(3)] },
           "coverage" => coverage(rows),
           "caption_flags" => caption_flags(root),
+          "direction_coverage" => direction_coverage(root, subject: subject),
           "images" => rows.map { |row| row.merge("path" => File.basename(row["path"])) }
         }
       end
@@ -162,6 +178,39 @@ module Studio
 
           { "caption" => File.basename(path), "flags" => flags }
         end
+      end
+
+      # SC-17: does each caption describe the photographic direction (pose,
+      # expression, distance, optics, lighting, environment, composition)
+      # while leaving identity to the trigger? Repetitive composition groups
+      # captions that would teach the model one pose; leakage names the
+      # subject inside a caption. The floor is a parameter so a small
+      # authorized fixture can exercise the same rule as a full dataset.
+      def direction_coverage(root, subject:, repetition_floor: REPETITION_FLOOR)
+        captions = Dir.glob(File.join(root, "*.txt")).sort
+        covered = DIRECTION_AXES.keys.to_h { |axis| [axis, []] }
+        leakage = []
+        values = Hash.new { |hash, axis| hash[axis] = Hash.new(0) }
+        trigger = subject.to_s
+        forms = [trigger, trigger.tr("_", " ")].uniq.reject(&:empty?)
+        captions.each do |path|
+          text = File.read(path)
+          name = File.basename(path)
+          leakage << name if forms.any? { |form| text.match?(/\b#{Regexp.escape(form)}\b/i) }
+          DIRECTION_AXES.each do |axis, pattern|
+            hit = text.to_s.scan(pattern).flatten.map(&:to_s).map(&:downcase).uniq
+            hit.each { |word| values[axis][word] += 1 }
+            covered[axis] << name unless hit.empty?
+          end
+        end
+        repetitive = values.flat_map do |axis, counts|
+          counts.select { |_, count| count >= repetition_floor }
+                .map { |word, count| { "axis" => axis, "value" => word, "captions" => count } }
+        end
+        { "captions" => captions.length,
+          "axis_coverage" => covered.transform_values(&:length),
+          "repetitive_composition" => repetitive,
+          "caption_leakage" => leakage }
       end
     end
   end
