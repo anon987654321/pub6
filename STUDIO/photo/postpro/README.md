@@ -38,10 +38,8 @@ direction catalogue and its readiness state; a catalogue entry is not a promise 
 corresponding effect is implemented or enabled on this machine.
 
 `postpro.rb` boots, runs early modes and loads `lib/` in `POSTPRO_LIB` order:
-grade, presets, film tables and CLI, one subject per file. Video is split across
-`motion.rb` (the grade contract and CLI) and `motion_process.rb` (bounded frame IO and child
-processes), so neither file becomes another entrypoint monolith. `--vocab-check` reads
-`postpro.rb`, `legacy_effects.rb`, `dilla_analog.rb`, `uncanny.rb`, `motion.rb`, `motion_process.rb` and every `lib/` file as one source.
+grade, presets, film tables and CLI, one subject per file. Video grading, CLI, bounded frame IO and child processes live in `motion.rb`. `--vocab-check` reads
+`postpro.rb`, `legacy_effects.rb`, `dilla_analog.rb`, `uncanny.rb`, `motion.rb` and every `lib/` file as one source.
 `legacy_effects.rb` holds creative effects recovered from the older `pub/postpro` line, and
 `Legacy Postpro restore section` records which of them already had current equivalents. The file `dilla_analog.rb` translates mechanisms
 from dilla's analog chains into still images, so that temporal wow and flutter become spatial
