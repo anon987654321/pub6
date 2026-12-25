@@ -11,6 +11,8 @@ class LinktreePagesController < ApplicationController
 
     @page = page
     @links = page.linktree_links.visible
+    return if passive_request?
+
     LinktreeEvent.create!(
       linktree_page: page, event_type: "page_view",
       visitor_hash: LinktreeEvent.visitor_hash(request), referrer: request.referer.to_s[0, 500],

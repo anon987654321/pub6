@@ -23,7 +23,9 @@ class MessagesController < ApplicationController
     # GET, so opening a large inbox turned a read into an unbounded write burst.
     # update_all skips callbacks and updated_at by design — read_at is the fact
     # being recorded, and nothing keys a cache on a message's updated_at.
-    Current.user.received_messages.unread.update_all(read_at: Time.current)
+    #
+    # A hover prefetch opens the inbox for nobody, so it marks nothing read.
+    Current.user.received_messages.unread.update_all(read_at: Time.current) unless passive_request?
   end
 
   def widget

@@ -10,10 +10,13 @@ class LinktreeLinksController < ApplicationController
     destination = link.destination_path
     return redirect_to link.linktree_page, alert: t("flash.linktree_link_unavailable") if destination.blank?
 
-    LinktreeEvent.create!(
-      linktree_page: link.linktree_page, linktree_link: link, event_type: "link_click",
-      visitor_hash: LinktreeEvent.visitor_hash(request),
-    )
+    # A prefetch or a crawler follows the link without clicking it.
+    unless passive_request?
+      LinktreeEvent.create!(
+        linktree_page: link.linktree_page, linktree_link: link, event_type: "link_click",
+        visitor_hash: LinktreeEvent.visitor_hash(request),
+      )
+    end
     redirect_to destination, allow_other_host: link.external?
   end
 end
