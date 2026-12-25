@@ -343,7 +343,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     def resume(paths) = fix(paths, resume_only: true)
 
     def council_report(args)
-      require_relative "council_report"
+      require_relative "council"
       CouncilReport.new(base: state_dir, root: @root, session: @ledger, env: @env, io: @io).run(args)
     end
 

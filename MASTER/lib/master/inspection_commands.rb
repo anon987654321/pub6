@@ -652,7 +652,7 @@ module Master
       return Result.new(status: "REFUSED", reason: "council inspection is local and off production", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master council-admit RECEIPT_ID [CANDIDATE_ID ...]", reply: "") unless args.any?
 
-      require_relative "council_report"
+      require_relative "council"
       report = CouncilReport.new(base: state_dir, root: @root, session: @ledger, env: @env, io: @io)
 
       receipt = report.send(:find_receipt, args.first)

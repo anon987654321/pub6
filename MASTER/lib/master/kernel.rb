@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "production_host"
-require_relative "council_report"
+require_relative "council"
 
 module Master
   # One kernel owns admission, execution and judgment for a repair mission.

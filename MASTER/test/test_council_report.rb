@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/council_report"
+require_relative "../lib/master/council"
 
 class TestCouncilReport < Minitest::Test
   def setup
