@@ -1168,3 +1168,13 @@ root ledger has since absorbed those ledgers, so 460 of the 708 rows are live in
 - [ ] Publish verified changes to main under existing authorization. `a933c7c3c00a730770ddf2e87979964206bf193c` was fetched, rebased, retested as an integrated revision and pushed directly to `main`; it carries the constitutional safeguard reconciliation and the restored council deadline helpers. — none
 - [ ] Retain unresolved blockers with precise evidence. (2026-12-23: the remaining open rows keep their gates and stay in the
 - [ ] Delete this completed checklist. The block still holds three open rows (`/fix MASTER with adversarial council critique`, `/fix RAILS with browser perception`, `/fix OPENBSD STUDIO BIZ`), so deleting it would drop unresolved work; an operator decides whether to move them into the live sections first. — operator (2026-12-24: the operator's standing instruction landed the decision this row reserved — the three open rows keep their named gates in `Execution order`, this block's completed rows retire to `MASTER/TODO.archive.md`, and no bytes are deleted; `master todo --audit` PASS with every open row resolving to a gate at this revision)
+
+## Archived from TODO.md, 2026-12-25
+
+1 sections that hold no open row, 2 done rows. Lines copied unchanged.
+
+
+## MASTER
+
+- [x] TODO-FLATTEN-01 — Flatten template review families in this ledger. `master todo --flatten` groups open rows that share a section, an id prefix and an identical acceptance tail, then merges them into one row that keeps every topic and quotes the acceptance once. Verified 2026-12-24: 20 families, 935 rows to 20, open count 1640 to 725; every topic and every acceptance sentence survives, checked by script; audit PASS; suite green.
+- [x] TODO-ARCHIVE-01 — Move finished sections to the root `TODO.archive.md`. `master todo --archive` takes the outermost section with no open row, children included, and copies it unchanged. Verified 2026-12-24: 29 sections, 371 of 803 done rows moved; 803 done rows before equal 432 live plus 371 archived, compared line by line; audit PASS; two mutations fail the archive tests.

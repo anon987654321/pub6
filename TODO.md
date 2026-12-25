@@ -18,11 +18,6 @@ Two helpers keep this file short, and neither loses a row. `master todo --flatte
 
 ## MASTER
 
-- [x] TODO-FLATTEN-01 — Flatten template review families in this ledger. `master todo --flatten` groups open rows that share a section, an id prefix and an identical acceptance tail, then merges them into one row that keeps every topic and quotes the acceptance once. Verified 2026-12-24: 20 families, 935 rows to 20, open count 1640 to 725; every topic and every acceptance sentence survives, checked by script; audit PASS; suite green.
-- [x] TODO-ARCHIVE-01 — Move finished sections to the root `TODO.archive.md`. `master todo --archive` takes the outermost section with no open row, children included, and copies it unchanged. Verified 2026-12-24: 29 sections, 371 of 803 done rows moved; 803 done rows before equal 432 live plus 371 archived, compared line by line; audit PASS; two mutations fail the archive tests.
-
-## MASTER
-
 - [ ] Secure credentials and establish supported checkout/runtime.
 - [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof. Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify. Compare actual renderings and audio, test controlled regressions and retain rejected alternatives.
 - [ ] Consolidate normative authority; derive law indexes, agent contracts and spoken views from it without losing laws or stable IDs.
@@ -3062,7 +3057,6 @@ Consolidate with existing EXEC/AC/AF/AR/AI/AS/AE owners; these are targeted revi
 - [ ] CR21-03 — Consolidate STUDIO FB/FM/FW/HM100 and render four reference studies; test backbeat protection (5f726f3) against lane-relative timing and alternate meters; require actual listening and parity.
 - [ ] CR21-04 — Verify marketplace comparison (d60902a) against duplicate resolved IDs, tenant isolation, query counts and mobile keyboard/scroll journeys.
 - [ ] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures; reuse verifier.
-
 
 ## MASTER
 
