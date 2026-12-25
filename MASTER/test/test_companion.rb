@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/companion"
+require_relative "../lib/master/cli"
 
 # The companion is a conversational surface. It never invents a memory it did
 # not keep, and it never speaks through a voice it was not given.
