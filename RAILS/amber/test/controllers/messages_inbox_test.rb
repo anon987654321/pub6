@@ -17,6 +17,25 @@ class MessagesInboxTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @alice.email_address, password: "password123" }
   end
 
+test "someone with no connections sees why they cannot write, and no field to write in" do
+  loner = user("loner")
+  delete session_path
+  post session_path, params: { email_address: loner.email_address, password: "password123" }
+
+  get messages_path
+  assert_response :success
+  assert_select "section.form_wrap textarea", 0
+  assert_select "section.form_wrap input[type=submit]", 0
+  assert_select "section.form_wrap", text: /#{Regexp.escape(I18n.t("messages.no_recipients"))}/
+  assert_select "section.form_wrap a[href=?]", connections_path
+end
+
+test "someone with a connection still gets the field, the counter and Send" do
+  get messages_path
+  assert_select "section.form_wrap textarea", 1
+  assert_select "section.form_wrap input[type=submit]:not([disabled])", 1
+end
+
   test "inbox rows are items of an ordered list" do
     Message.create!(sender: @bob, recipient: @alice, body: "Hei")
 

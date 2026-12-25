@@ -314,3 +314,5 @@ For this critique include a proposals array. Return exactly three materially dis
 - Constitution adherence: the changes proposed above subtract or reuse existing tokens; none adds a colour or a font. Nothing here edits the constitution.
 
 Disposition: findings 1 and 2 are being fixed now with a stylesheet contract test and a re-capture; 3 to 5 await the operator's decision on 4.
+
+Disposition update, 2026-12-25: finding 4 fixed and live (a camera on the closed composer row; guests go to sign-in). Finding 3 fixed: with no connections, `/messages` says why and links to connections, and offers no field, counter or disabled Send. Finding 5 left open on purpose: the banner is the shared one, its three equal actions are pinned by `cookie_consent_contract_test`, and the safe trims save about 24 px.
