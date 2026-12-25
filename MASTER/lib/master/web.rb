@@ -222,7 +222,7 @@ module Master
       "#{blocks.join("\n")}\n#{report_tokens_css}"
     end
 
-    def self.report_tokens_css(path = File.join(ROOT, "data", "tokens.yml"))
+    def self.report_tokens_css(path = File.join(ROOT, "data", "design.yml"))
       tokens = YAML.safe_load_file(path, aliases: true).fetch("tokens")
       surface = tokens.fetch("report_surface")
       palette = surface.fetch("palette")

@@ -11,7 +11,7 @@ class TestMasterSource < Minitest::Test
     require_relative "../lib/master/web"
     root = File.expand_path("../..", __dir__)
     read = %i[TOKENS FACE PARTICLES SPEECH VOICE_DSP DOT_SCRIPT DOT_STYLE].map { |name| Master::Web.const_get(name) }
-    read << File.join(root, "MASTER", "data", "tokens.yml")
+    read << File.join(root, "MASTER", "data", "design.yml")
     read.each do |path|
       relative = path.delete_prefix("#{root}/")
       assert_includes Deploy::MasterSource::REQUIRED, relative, "#{relative} is read at boot but not staged"

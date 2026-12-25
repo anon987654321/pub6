@@ -13,7 +13,7 @@ module Master
   # Candidate qualification is a model judgment, not execution evidence.
   module Council
     DECISIONS = ReceiptSchema::DATA.fetch("ballot").fetch("vote_values").freeze
-    EVIDENCE_CLASSES = YAML.safe_load_file(File.expand_path("../../data/review_evidence_classes.yml", __dir__)).fetch("classes").freeze
+    EVIDENCE_CLASSES = YAML.safe_load_file(File.expand_path("../../data/evidence.yml", __dir__)).fetch("review_evidence_classes").fetch("classes").freeze
     # One owner for the acceptance check vocabulary: the structured-output
     # contract validates it, the prompts name it, and tests pin the equality.
     ACCEPTANCE_CHECKS = StructuredOutput::SCHEMA.fetch("contracts").fetch("acceptance_criteria")
@@ -25,8 +25,8 @@ module Master
       "Name the concrete failure if an addition disappears. Reject unjustified complexity and " \
       "over-deletion of behavior, accessibility or evidence; mark unresolved evidence inconclusive.".freeze
 
-    ROSTER = YAML.safe_load_file(File.expand_path("../../data/council_personas.yml", __dir__)).freeze
-    DEFAULT_PERSONAS = YAML.safe_load_file(File.expand_path("../../data/council_default_personas.yml", __dir__)).freeze
+    ROSTER = YAML.safe_load_file(File.expand_path("../../data/council.yml", __dir__)).freeze
+    DEFAULT_PERSONAS = ROSTER.fetch("default_personas").freeze
     REGISTERED_PERSONAS = ROSTER.fetch("personas").to_h { |entry| [entry.fetch("name"), entry] }.freeze
     REGISTERED_VOICES = ROSTER.fetch("voice_profiles").freeze
     unless REGISTERED_PERSONAS.size == ROSTER.fetch("personas").size && REGISTERED_PERSONAS.keys.sort == REGISTERED_VOICES.keys.sort

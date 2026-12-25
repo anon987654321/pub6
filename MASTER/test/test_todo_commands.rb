@@ -31,7 +31,7 @@ class TestTodoCommands < Minitest::Test
     @root = Dir.mktmpdir("master-todo-commands-")
     @io = StringIO.new
     FileUtils.mkdir_p(File.join(@root, "MASTER", "data"))
-    File.write(File.join(@root, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@root, "MASTER", "data", "backlog.yml"), GATES)
     write_ledger(LEDGER)
   end
 

@@ -8,7 +8,7 @@ require_relative "../lib/master/log"
 
 module DesignTokens
   ROOT = File.expand_path("../..", __dir__)
-  SOURCE = File.join(ROOT, "MASTER", "data", "tokens.yml")
+  SOURCE = File.join(ROOT, "MASTER", "data", "design.yml")
   ARTIFACT = File.join(ROOT, "RAILS", "__shared", "design_tokens.yml")
   DIALECT_PATH = File.join(ROOT, "RAILS", "__shared", "app", "assets", "stylesheets", "_dialect_tokens.scss")
 
@@ -91,7 +91,7 @@ module DesignTokens
     return false if actual == canonical
 
     body = YAML.dump(canonical).sub(/\A---\n/, "")
-    File.write(path, "# GENERATED from MASTER/data/tokens.yml. Do not edit by hand.\n#{body}")
+    File.write(path, "# GENERATED from MASTER/data/design.yml. Do not edit by hand.\n#{body}")
     true
   end
 
@@ -164,7 +164,7 @@ module DesignTokens
           body = body.sub(pattern) { "#{m[1]}#{expected}#{m[3]}" }
           findings << "#{relative}: synced --#{css_var} -> #{expected}"
         else
-          findings << "#{relative}: --#{css_var} is #{m[2].strip}, MASTER/data/tokens.yml says #{expected}"
+          findings << "#{relative}: --#{css_var} is #{m[2].strip}, MASTER/data/design.yml says #{expected}"
         end
       end
       File.write(path, body) if sync && body != original
@@ -219,7 +219,7 @@ if $PROGRAM_NAME == __FILE__
     else abort "design_tokens: unknown command #{ARGV.first.inspect}"
     end
   unless ARGV.first == "--type-spec"
-    summary = changes.empty? ? "already in sync with MASTER/data/tokens.yml" : changes.join(", ")
+    summary = changes.empty? ? "already in sync with MASTER/data/design.yml" : changes.join(", ")
     Master::Log.out("design", summary)
   end
 end

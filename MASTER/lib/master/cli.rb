@@ -183,7 +183,7 @@ module Master
   # host can act on instead of reading the whole file.
   #
   # A row may declare its gate inline ("- [ ] `android_consent_ux` — device");
-  # otherwise the section default in data/todo_gates_root.yml applies. An explicit
+  # otherwise the section default in data/backlog.yml applies. An explicit
   # override wins over both. A row that resolves to nothing is an audit
   # finding, so a new section cannot land ungated.
   class Todo
@@ -540,7 +540,7 @@ module Master
   #
   # The backlog is the single root TODO.md; ROOT-TODO-01 consolidated the five
   # tree ledgers into it, and their gates folded into
-  # MASTER/data/todo_gates_root.yml. `--all` still counts every TODO.md under
+  # MASTER/data/backlog.yml. `--all` still counts every TODO.md under
   # the root, so a tree that grows its own ledger again is counted — and any
   # ungated row in it fails the repository total.
   module TodoCommands
@@ -602,13 +602,13 @@ module Master
     # written its own map falls back to the MASTER vocabulary.
     def gates_path(path = nil)
       if path == File.join(@root, "TODO.md")
-        root_map = File.join(@root, "MASTER", "data", "todo_gates_root.yml")
+        root_map = File.join(@root, "MASTER", "data", "backlog.yml")
         return root_map if File.exist?(root_map)
       end
       local = path && File.join(File.dirname(path), "data", "todo_gates.yml")
       return local if local && File.exist?(local)
 
-      File.join(@root, "MASTER", "data", "todo_gates_root.yml")
+      File.join(@root, "MASTER", "data", "backlog.yml")
     end
 
     # A ledger whose rows resolve to nothing is not triaged yet; say so here

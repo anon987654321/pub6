@@ -1732,8 +1732,8 @@ module Master
     POOL_START_WAIT = 30
     REPLICATE_MODEL = "meta/meta-llama-3-8b-instruct"
     # The recorded free-compute landscape: allowances, sources and which
-    # lanes are wired. See data/free_compute_lanes.yml.
-    FREE_LANES = YAML.safe_load_file(File.expand_path("../../data/free_compute_lanes.yml", __dir__)).freeze
+    # lanes are wired. See data/execution.yml (free_lanes section).
+    FREE_LANES = YAML.safe_load_file(File.expand_path("../../data/execution.yml", __dir__)).fetch("free_lanes").freeze
     AUTH = {
       "claude" => ["claude", %w[auth status], %w[auth login]],
       "chatgpt" => ["codex", %w[login status], %w[login]],

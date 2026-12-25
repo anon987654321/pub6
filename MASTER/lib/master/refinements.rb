@@ -1905,7 +1905,7 @@ module Master
   module StructuredOutput
     Invalid = Class.new(StandardError)
     DuplicateKey = Class.new(Invalid)
-    SCHEMA = YAML.safe_load_file(File.expand_path("../../data/structured_output.yml", __dir__)).freeze
+    SCHEMA = YAML.safe_load_file(File.expand_path("../../data/execution.yml", __dir__)).fetch("structured_output").freeze
     CONTROL_TOKEN = /\x00|<\|[^>]*\|>|\[INST\]|\[\/INST\]|<<SYS>>/i.freeze
 
     class StrictHash

@@ -107,7 +107,7 @@ class TestTodo < Minitest::Test
   def test_a_ledger_with_an_ungated_row_fails_the_repository_count
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(@todo, "## Work\n\n- [ ] Nobody gated me.\n")
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), "vocabulary:\n  none: here\n")
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), "vocabulary:\n  none: here\n")
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -120,7 +120,7 @@ class TestTodo < Minitest::Test
 
   def test_the_command_reads_the_gates_beside_the_ledger
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), "vocabulary:\n  operator: decide\ndefault: operator\n")
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
     File.write(File.join(@dir, "MASTER", "TODO.md"), "## Work\n\n- [ ] Keep the detectors green.\n")
     File.write(File.join(@dir, "MASTER", "data", "todo_gates.yml"), GATES)
@@ -186,7 +186,7 @@ class TestTodo < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "RAILS"))
     File.write(@todo, TODO)
     File.write(File.join(@dir, "RAILS", "TODO.md"), TODO)
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -205,7 +205,7 @@ class TestTodo < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "RAILS"))
     File.write(@todo, TODO)
     File.write(File.join(@dir, "RAILS", "TODO.md"), "## Unmapped\n\n- [ ] Nobody gated me.\n")
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -316,7 +316,7 @@ class TestTodo < Minitest::Test
 
   def test_close_removes_the_ledger_only_when_every_row_is_done
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), GATES)
     path = File.join(@dir, "TODO.md")
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
@@ -339,7 +339,7 @@ class TestTodo < Minitest::Test
 
   def test_the_command_reports_sections_and_duplicates_without_merging
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), GATES)
     io = StringIO.new
     cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: @dir, env: {})
 
@@ -377,7 +377,7 @@ class TestTodo < Minitest::Test
 
   def ledger_cli(body)
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), FLATTEN_GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), FLATTEN_GATES)
     File.write(File.join(@dir, "TODO.md"), body)
     Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: @dir, env: {})
   end
@@ -433,7 +433,7 @@ class TestTodo < Minitest::Test
 
   def test_the_command_reports_a_flatten_plan_and_writes_only_when_asked
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), FLATTEN_GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), FLATTEN_GATES)
     path = File.join(@dir, "TODO.md")
     body = family_ledger(%w[comprehension pricing activation retention])
     File.write(path, body)
@@ -456,7 +456,7 @@ class TestTodo < Minitest::Test
 
   def test_flatten_restores_the_ledger_when_the_row_count_does_not_fall
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), GATES)
     path = File.join(@dir, "TODO.md")
     body = family_ledger(%w[comprehension pricing activation retention])
     File.write(path, body)
@@ -510,7 +510,7 @@ class TestTodo < Minitest::Test
 
   def archive_cli
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), ARCHIVE_GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), ARCHIVE_GATES)
     File.write(File.join(@dir, "TODO.md"), ARCHIVE_TODO)
     @cli_io = StringIO.new
     Master::CLI.new(io: @cli_io, provider: nil, voice: nil, root: @dir, env: {})
@@ -586,7 +586,7 @@ class TestTodo < Minitest::Test
       - [ ] Round two still waits.
     MD
     FileUtils.mkdir_p(File.join(@dir, "MASTER", "data"))
-    File.write(File.join(@dir, "MASTER", "data", "todo_gates_root.yml"), ARCHIVE_GATES)
+    File.write(File.join(@dir, "MASTER", "data", "backlog.yml"), ARCHIVE_GATES)
     File.write(File.join(@dir, "TODO.md"), body)
     cli = Master::CLI.new(io: StringIO.new, provider: nil, voice: nil, root: @dir, env: {})
 

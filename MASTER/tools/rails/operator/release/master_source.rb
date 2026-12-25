@@ -12,15 +12,9 @@ module Deploy
   class MasterSource
     REQUIRED = %w[
       MASTER/lib/master.rb MASTER/lib/master/web.rb
-      MASTER/constitution.yml MASTER/data/law_evidence.yml
-      MASTER/data/receipt_schema.yml MASTER/data/review_evidence_classes.yml
-      MASTER/data/structured_output.yml
-      MASTER/data/council_personas.yml
-      MASTER/data/council_default_personas.yml
-      MASTER/data/tokens.yml
-      MASTER/data/fix_metrics.yml MASTER/data/free_compute_lanes.yml
-      MASTER/data/standing_intents.yml MASTER/data/todo_gates_root.yml
-      MASTER/data/voice_sound.yml MASTER/data/features.yml
+      MASTER/constitution.yml MASTER/data/evidence.yml
+      MASTER/data/execution.yml MASTER/data/council.yml
+      MASTER/data/design.yml MASTER/data/backlog.yml
       RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
       RAILS/master/Gemfile RAILS/master/Gemfile.lock RAILS/master/Rakefile RAILS/master/bin/rails
       RAILS/master/config/boot.rb RAILS/master/config/application.rb

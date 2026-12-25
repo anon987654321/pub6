@@ -10,7 +10,7 @@ module Operator
   # Validates every spacing-tagged value in MASTER's tokens and every --space
   # custom property a stylesheet defines, in shared, each app and each engine
   # (a token defined beside the view it serves is still a token), against MASTER's own
-  # tokens.yml tokens.scale.space_px allowlist. Reads that
+  # design.yml tokens.scale.space_px allowlist. Reads that
   # allowlist from MASTER directly rather than duplicating it, so the two
   # can never drift apart through a second machine-readable authority
   # (the --color-warning bug found 2026-07-21).
@@ -43,7 +43,7 @@ module Operator
       if rules.empty?
         Master::Log.out(
           "rhythm",
-          "cannot load MASTER/data/tokens.yml - constitutional measurement unavailable",
+          "cannot load MASTER/data/design.yml - constitutional measurement unavailable",
           io: $stderr,
         )
         return nil
@@ -53,7 +53,7 @@ module Operator
       unless allowed.is_a?(Array) && !allowed.empty?
         Master::Log.out(
           "rhythm",
-          "MASTER/data/tokens.yml has no tokens.scale.space_px - constitutional measurement unavailable",
+          "MASTER/data/design.yml has no tokens.scale.space_px - constitutional measurement unavailable",
           io: $stderr,
         )
         return false
@@ -96,7 +96,7 @@ module Operator
           next unless value.is_a?(String) && value =~ /\A([\d.]+)(rem|px)\z/
 
           px = to_px(Regexp.last_match(1), Regexp.last_match(2))
-          violations << Violation.new("MASTER/data/tokens.yml:tokens.#{dialect}", key, px) unless allowed.include?(px)
+          violations << Violation.new("MASTER/data/design.yml:tokens.#{dialect}", key, px) unless allowed.include?(px)
         end
       end
       violations

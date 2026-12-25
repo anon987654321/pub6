@@ -177,12 +177,12 @@ module Master
       end
     end
 
-    # Browser voice character presets loaded from data/voice_sound.yml.
+    # Browser voice character presets loaded from data/operator.yml.
     # Returns the preset hash for a character name, or nil when absent.
     def self.browser_voice(character)
-      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      path = File.expand_path("../../data/operator.yml", __dir__)
       data = YAML.safe_load_file(path)
-      presets = data.fetch("boot_sound", {}).fetch("browser_voices", {})
+      presets = data.fetch("voice_sound").fetch("boot_sound", {}).fetch("browser_voices", {})
       presets[character.to_s]
     end
 
@@ -201,20 +201,20 @@ module Master
     # units (rate %, pitch Hz, ffmpeg chains); the face keeps multipliers
     # and oscillators. One declared character, two expressible lanes.
     def self.browser_payload
-      data = YAML.safe_load_file(File.expand_path("../../data/voice_sound.yml", __dir__))
-      sound = data.fetch("boot_sound")
+      data = YAML.safe_load_file(File.expand_path("../../data/operator.yml", __dir__))
+      sound = data.fetch("voice_sound").fetch("boot_sound")
       characters = sound.fetch("browser_voices", {}).transform_values do |preset|
         preset.fetch("utterance").slice("rate", "pitch")
       end
       { "characters" => characters, "room" => sound.fetch("face_room") }
     end
 
-    # Default voice temperature presets loaded from data/voice_sound.yml.
+    # Default voice temperature presets loaded from data/operator.yml.
     # Returns the preset hash for a temperature name, or "neutral" when absent.
     def self.voice_preset(temperature)
-      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      path = File.expand_path("../../data/operator.yml", __dir__)
       data = YAML.safe_load_file(path)
-      presets = data.fetch("boot_sound", {}).fetch("voice_presets", {})
+      presets = data.fetch("voice_sound").fetch("boot_sound", {}).fetch("voice_presets", {})
       presets[temperature.to_s] || presets["neutral"]
     end
 
@@ -226,13 +226,13 @@ module Master
       Shaping::Line.new(line.text, rate, pitch)
     end
 
-    # Voice tone filter chains loaded from data/voice_sound.yml. The default
+    # Voice tone filter chains loaded from data/operator.yml. The default
     # ships the doubler and the room; a named tone replaces the pair. Returns
     # the chain for a name, or the default when absent.
     def self.voice_tone(name = nil)
-      path = File.expand_path("../../data/voice_sound.yml", __dir__)
+      path = File.expand_path("../../data/operator.yml", __dir__)
       data = YAML.safe_load_file(path)
-      tones = data.fetch("boot_sound", {}).fetch("voice_tones", {})
+      tones = data.fetch("voice_sound").fetch("boot_sound", {}).fetch("voice_tones", {})
       tones[name.to_s] || tones["default"]
     end
 
@@ -918,11 +918,11 @@ module Master
     module BootSound
       RATE = Dsp::RATE
       TAU = Dsp::TAU
-      SCORE = File.expand_path("../../data/voice_sound.yml", __dir__)
+      SCORE = File.expand_path("../../data/operator.yml", __dir__)
 
       module_function
 
-      def config = YAML.safe_load_file(SCORE).fetch("boot_sound")
+      def config = YAML.safe_load_file(SCORE).fetch("voice_sound").fetch("boot_sound")
 
       def surface_settings(settings, surface) = settings.fetch("surfaces").fetch(surface.to_s)
 

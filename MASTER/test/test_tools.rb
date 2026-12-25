@@ -106,7 +106,7 @@ class TestTools < Minitest::Test
   end
 
   def test_evidence_guide_is_protected
-    %w[MASTER/data/law_evidence.yml data/law_evidence.yml].each do |path|
+    %w[MASTER/data/evidence.yml data/evidence.yml].each do |path|
       assert_match(/explicit operator request/, @tools.call("write", "path" => path, "content" => "{}"))
       refute File.exist?(File.join(@dir, path))
     end

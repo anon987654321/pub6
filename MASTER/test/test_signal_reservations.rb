@@ -3,7 +3,7 @@
 require_relative "helper"
 require "yaml"
 
-# Saffron and red are reserved hues (data/tokens.yml signal_reservations):
+# Saffron and red are reserved hues (data/design.yml signal_reservations):
 # saffron only for active operational signals, red only for failures and the
 # live microphone. The floor reads the token authority itself, because a hue
 # that quietly picks up a third meaning is how the reservation dies.
@@ -49,7 +49,7 @@ class TestSignalReservations < Minitest::Test
   private
 
   def load_tokens
-    YAML.safe_load_file(File.expand_path("../data/tokens.yml", __dir__), aliases: true).fetch("tokens")
+    YAML.safe_load_file(File.expand_path("../data/design.yml", __dir__), aliases: true).fetch("tokens")
   end
 
   def rule_text

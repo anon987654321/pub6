@@ -1,0 +1,226 @@
+# Execution admission: the /fix feature map, the free compute lanes and the
+# structured output contracts the repair agent must speak. One owner per
+# CONSOL-03; fix.rb, provider.rb and refinements.rb read sections here.
+features:
+  schema: 1
+  features:
+    - id: master_authority
+      priority: 0
+      goal: One constitution and its checks bind every tree; no second copy of a rule exists.
+      acceptance: "ruby MASTER/bin/master check MASTER reports 0 findings and the constitution tests pass."
+      paths:
+        - MASTER/constitution.yml
+        - MASTER/data/**/*
+        - MASTER/contracts/**/*
+        - MASTER/checks/**/*
+        - MASTER/*.md
+
+    - id: studio_likeness
+      priority: 1
+      goal: A consented subject photographed in a named production assembly looks like herself, warm and absorbed, never posed or processed into a mask.
+      acceptance: "Series prompts carry the guides' structure; scored frames keep ArcFace likeness against the references; no private file becomes trackable (ruby STUDIO/photo/selfie/test/likeness_series_test.rb and the doctor's privacy guards)."
+      paths:
+        - STUDIO/photo/selfie/**/*
+        - STUDIO/photo/constitution.yml
+        - STUDIO/constitution.yml
+
+    - id: studio_beat
+      priority: 2
+      goal: The page opens on a slow, lush piece and offers a few strong presets whose drums, chords and mix are measured, not guessed.
+      acceptance: "ruby STUDIO/dilla/test/trym_defaults_test.rb passes; node test/trym_events_test.mjs and trym_browser_test.mjs pass."
+      paths:
+        - STUDIO/dilla/**/*
+
+    - id: studio_film_grade
+      priority: 3
+      goal: A still or clip leaves with an honest analog grade that lightens, never replaces, the subject.
+      acceptance: "The twelve test files under STUDIO/photo/postpro/test pass; the portrait preset keeps held grain and the cut keeps the clip's length and size."
+      paths:
+        - STUDIO/photo/postpro/**/*
+
+    - id: studio_replicate
+      priority: 4
+      goal: One owner calls Replicate, keeps the key out of the repository, spends only what was approved and writes finished work where STUDIO says.
+      acceptance: "STUDIO/repligen tests pass (api_test's stdout-capture failure is the known exception); the token is read only from the user's config and never printed or committed."
+      paths:
+        - STUDIO/repligen/**/*
+
+    - id: amber
+      priority: 5
+      goal: A person photographs a garment, builds outfits from their wardrobe and shares looks; the mobile chrome is one camera button.
+      acceptance: "Amber's controller tests pass; the camera leads a member to Add item and a guest to sign in; a phone-width render shows the button and no dot navigation."
+      paths:
+        - RAILS/amber/**/*
+
+    - id: brgen
+      priority: 6
+      goal: A neighbourhood reads and posts to one feed; the shared shell carries dot navigation.
+      acceptance: "RAILS/brgen tests pass; the feed and composer render at phone and desktop width."
+      paths:
+        - RAILS/brgen/**/*
+
+    - id: bsdports
+      priority: 7
+      goal: A person finds an OpenBSD port from one search field on the front page and the list.
+      acceptance: "RAILS/bsdports tests pass; search from the front page and the list returns the same results."
+      paths:
+        - RAILS/bsdports/**/*
+
+    - id: rails_shared
+      priority: 8
+      goal: Stable behaviour is shared across the apps; visual skins are not.
+      acceptance: "RAILS/__shared service and helper tests pass, and an app's own test fails when the shared contract changes under it."
+      paths:
+        - RAILS/__shared/**/*
+        - RAILS/plugins/**/*
+        - RAILS/master/**/*
+
+    - id: rails_delivery
+      priority: 9
+      goal: An app builds, deploys to its host and answers a runtime check, with the production host never repaired by hand.
+      acceptance: "RAILS deploy scripts pass shell and Ruby checks; RAILS/test contract tests pass; nothing mutates vm23 from /fix."
+      paths:
+        - RAILS/test/**/*
+        - RAILS/*.sh
+        - RAILS/bin/**/*
+        - RAILS/*.yml
+        - RAILS/*.json
+        - RAILS/env.sample
+        - RAILS/*.md
+        - RAILS/PLAYBOOKS/**/*
+        - RAILS/COUNCIL_LOGS/**/*
+
+    - id: master_repair
+      priority: 10
+      goal: /fix repairs a tree to a measured plateau, publishes to main only, and never reports a result it cannot show.
+      acceptance: "ruby -Itest MASTER/test/test_fix.rb and the council tests pass; a run ends with receipts, not claims."
+      paths:
+        - MASTER/**/*
+
+    - id: openbsd
+      priority: 11
+      goal: Native OpenBSD configuration and zone data stay readable, validated off the host and unchanged on it.
+      acceptance: "Off-host validators accept the files; no routine research touches vm23."
+      paths:
+        - OPENBSD/**/*
+
+    - id: biz_documents
+      priority: 12
+      goal: A formal document says its message first, in plain language, in the template it must follow.
+      acceptance: "BIZ/verify.rb passes; the rendered page reads at actual size without ornament."
+      paths:
+        - BIZ/**/*
+
+    - id: repository_notes
+      priority: 13
+      goal: The operator's maps and logs describe what exists.
+      acceptance: "Every path a note names exists."
+      paths:
+        - AGENTS.md
+        - MAP.md
+        - TODO.md
+        - TODO.archive.md
+
+free_lanes:
+  recorded: "2026-12-23"
+  lanes:
+    - name: groq
+      kind: keyed
+      key: GROQ_API_KEY
+      model: llama-3.1-8b-instant
+      base: https://api.groq.com/openai/v1
+      allowance: "14,400 requests/day on the most permissive free model; free Whisper STT at 2,000 requests/day"
+      source: https://console.groq.com/docs/rate-limits
+    - name: openrouter
+      kind: keyed
+      key: OPENROUTER_API_KEY
+      model: openrouter/free
+      base: https://openrouter.ai/api/v1
+      allowance: ":free models 20 requests/min and 50/day; at least $10 of credits raises the free cap to 1,000/day"
+      source: https://openrouter.ai/pricing
+    - name: ovh
+      kind: keyless
+      base: https://oai.endpoints.ke.ai.ovh.net/v1
+      allowance: "anonymous 2 requests/min per IP per model; an access key raises it to 400 requests/min"
+      source: https://github.com/ovh/docs/blob/develop/pages/public_cloud/ai_machine_learning/endpoints_guide_01_getting_started/guide.de-de.md
+      note: "not wired: keyless admission is the freellmpool gateway; a direct OVH lane waits for a verified keyless route"
+    - name: github_models
+      kind: retired
+      allowance: "closed to new customers 2026-06-16; retirement announced 2026-07-01 for 2026-07-30"
+      source: https://userjot.com/blog/changelog-examples
+      note: "secondary source quoting GitHub's announcement; no route builder exists, recorded so the lane is not assumed available"
+
+structured_output:
+  schema: 1
+  contracts:
+    ballot:
+      type: object
+      required: [decision, reason]
+      optional: [proposals, evidence_class, evidence_class_status, evidence, critique_proposals, proposal_gap, challenges, acceptance, claims]
+      fields:
+        decision: { kind: enum, values: [KEEP, REJECT, INCONCLUSIVE] }
+        reason: { kind: nonempty_string }
+        challenges: { kind: string_list, min: 1 }
+        proposals: { kind: proposal_set }
+        evidence_class: { kind: nonempty_string }
+        evidence_class_status: { kind: nonempty_string }
+        evidence: { kind: any }
+        critique_proposals: { kind: proposal_set }
+        proposal_gap: { kind: nonempty_string }
+        acceptance: { kind: contract_ref, contract: acceptance_criteria }
+        claims: { kind: claim_list }
+    acceptance_criteria:
+      type: object
+      required: [criterion, check]
+      optional: []
+      fields:
+        criterion: { kind: nonempty_string }
+        check: { kind: enum, values: [test_run, law_check, visual_compare, operator_signoff] }
+    claim_list:
+      type: claim_list
+    claim:
+      type: object
+      required: [statement, kind]
+      optional: []
+      fields:
+        statement: { kind: nonempty_string }
+        kind: { kind: enum, values: [observation, inference, recommendation] }
+    ballot_map:
+      type: map
+      each_contract: ballot
+    proposal_set:
+      type: proposal_set
+    critique_map:
+      type: map
+      each_field: nonempty_string
+    critique_exchange:
+      type: map
+      each_contract: critique_entry
+    critique_entry:
+      type: object
+      required: [critique, proposals]
+      optional: []
+      fields:
+        critique: { kind: nonempty_string }
+        proposals: { kind: proposal_set }
+    synthesis:
+      type: object
+      required: [parents, proposal]
+      optional: [evidence, acceptance]
+      fields:
+        parents: { kind: string_list, min: 2 }
+        proposal: { kind: nonempty_string }
+        evidence: { kind: string_list }
+        acceptance: { kind: contract_ref, contract: acceptance_criteria }
+    persona_reply:
+      type: object
+      required: [observation]
+      optional: [proposals, claims]
+      fields:
+        observation: { kind: nonempty_string }
+        proposals: { kind: proposal_set }
+        claims: { kind: claim_list }
+    law_citation:
+      type: law_citation
+    evidence_ref:
+      type: evidence_ref

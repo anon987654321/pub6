@@ -2,7 +2,7 @@
 
 See [constitution.yml](constitution.yml) for governing rules.
 
-[Receipt shapes](data/receipt_schema.yml) and [review evidence classes](data/review_evidence_classes.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
+[Receipt shapes and review evidence classes](data/evidence.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
 
 Model requests use a total elapsed deadline (`MASTER_MODEL_TIMEOUT`, seconds;
 default 900, or the attended relay's configured wait plus one second).
@@ -583,7 +583,7 @@ writes and evidence gates. A changed finish returns to ordinary repair and
 verification; an unchanged, verified finish may close. No extra command.
 
 Consequential /fix reviews convene six relevant personas from
-`data/council_personas.yml`, with individual observations followed by peer
+`data/council.yml` (personas), with individual observations followed by peer
 replies. Each advisory stage allows at most twelve calls and 120 seconds.
 The complete registry remains available to explicitly scoped callers.
 The admitted model seats are reused serially; persona diversity is not
@@ -647,7 +647,7 @@ A new `/fix` never waits on an old one: unfinished trees run first, then the nam
 
 ### Personas and roster
 
-Personas load from `data/council_personas.yml` (registered) and `data/council_default_personas.yml` (researched sources, each with an `https` `source` and a `prompt` charge). A load-time assertion enforces persona/voice registry mismatch. The working `BENCH` is 13 seats (Strunk, White, Bringhurst, Albers, Tufte, Norman, Krug, WCAG, Shannon, Meadows, J Dilla Theorist, Flying Lotus Production Lens, Madlib Production Lens); `MASTER_COUNCIL_BENCH=all` seats every researched source. `repair_personas(task)` composes 3 core seats (Architect, Security, Skeptic) plus domain specialists by path pattern (RAILS app → Fashion Editor/User Advocate/Sound Engineer/Urban Planner/Data Steward/Cinematographer/Web Designer; STUDIO audio → production lenses; STUDIO visual → Photographer/Colourist/Whole-Picture Art Director; OPENBSD → Reliability/Performance/Maintainer; BIZ → Product Strategist/Data Steward/Ethics & Policy; MASTER/constitution → Maintainer/Reliability/Ruthless Editor/Pragmatist/Theo de Raadt/Investigative Journalist) plus bench, deduplicated.
+Personas load from `data/council.yml` (registered `personas` and researched `default_personas`, each with an `https` `source` and a `prompt` charge). A load-time assertion enforces persona/voice registry mismatch. The working `BENCH` is 13 seats (Strunk, White, Bringhurst, Albers, Tufte, Norman, Krug, WCAG, Shannon, Meadows, J Dilla Theorist, Flying Lotus Production Lens, Madlib Production Lens); `MASTER_COUNCIL_BENCH=all` seats every researched source. `repair_personas(task)` composes 3 core seats (Architect, Security, Skeptic) plus domain specialists by path pattern (RAILS app → Fashion Editor/User Advocate/Sound Engineer/Urban Planner/Data Steward/Cinematographer/Web Designer; STUDIO audio → production lenses; STUDIO visual → Photographer/Colourist/Whole-Picture Art Director; OPENBSD → Reliability/Performance/Maintainer; BIZ → Product Strategist/Data Steward/Ethics & Policy; MASTER/constitution → Maintainer/Reliability/Ruthless Editor/Pragmatist/Theo de Raadt/Investigative Journalist) plus bench, deduplicated.
 
 ### Roster review (advisory)
 
@@ -694,7 +694,7 @@ speech shaping or Edge TTS.
 
 ### Chime and local rendering
 
-The historical Lysbue score and Ruby DSP are retained in `data/voice_sound.yml`
+The historical Lysbue score and Ruby DSP are retained in `data/operator.yml` (voice_sound section)
 and `lib/master/voice_sound.rb`. The terminal remains silent at startup.
 Use `/chime` for deliberate local playback through afplay or ffplay, or
 `bin/master voice render /path/to/new.wav cli` to render without playback.
@@ -834,7 +834,7 @@ One Rails app, one at a time, from clean `main` at a freshly fetched
 `origin/main`. Off-host: export the commit, build Sass and assets, refuse a
 manifest without `application.css`, then boot the build in production and
 require 200 from `/up`, `/` and the stylesheet. On vm23 only after the host
-answers the hostname and platform in `MASTER/data/operator.yml` under strict
+answers the hostname and platform in `MASTER/data/operator.yml` (meta section) under strict
 host-key checking: take the shared apply lock, wait (up to 15 minutes) until
 the 1-, 5- and 15-minute loads are all under 1.0 (one vCPU) and swap is not
 growing, refuse a release that needs an uninstalled gem, an unapproved migration

@@ -389,7 +389,7 @@ module Master
     def evidence_guide
       return @evidence_guide if @evidence_guide
 
-      rows = YAML.safe_load_file(File.join(ROOT, "data", "law_evidence.yml"))
+      rows = YAML.safe_load_file(File.join(ROOT, "data", "evidence.yml")).fetch("law_evidence")
       unless rows.is_a?(Hash) && (rows.keys - law_ids).empty? && (law_ids - rows.keys).empty?
         raise ArgumentError, "law evidence guide does not match current IDs"
       end

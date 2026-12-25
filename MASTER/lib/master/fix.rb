@@ -124,7 +124,7 @@ module Master
   end
 
   # StandingIntents reads and validates obligations from
-  # data/standing_intents.yml and computes their live state from trigger,
+  # data/operator.yml (standing_intents section) and computes their live state from trigger,
   # expiry and cooldown. An intent carries an expiry and cooldown so an
   # obligation cannot live only as prose that no lane can read
   # (llm_technique_advisory_glm_20261219.md, candidate 1). The loader
@@ -132,7 +132,8 @@ module Master
   # intent moves its state here and names the receipt that acted.
   module StandingIntents
     MASTER_ROOT = File.expand_path("../..", __dir__).freeze
-    LEDGER_PATH = File.join(MASTER_ROOT, "data/standing_intents.yml").freeze
+    LEDGER_PATH = File.join(MASTER_ROOT, "data/operator.yml").freeze
+    SECTION = "standing_intents"
 
     Error = Class.new(StandardError)
 
@@ -144,7 +145,7 @@ module Master
 
     def load(path = LEDGER_PATH)
       data = YAML.safe_load_file(File.expand_path(path))
-      validate_document!(data)
+      validate_document!(data.key?(SECTION) ? data.fetch(SECTION) : data)
     end
 
     def validate_document!(data)
@@ -297,14 +298,15 @@ module Master
     end
   end
 
-  # Goals and features from data/features.yml. /fix orders its chunks by feature
+  # Goals and features from data/execution.yml (features section). /fix orders its chunks by feature
   # priority and hands the council each touched feature's goal and acceptance
   # check, so a critique judges whether the feature still works, not whether five
   # files look tidy. A path belongs to the first feature whose glob matches it.
   # This module reads and never edits.
   module Features
     MASTER_ROOT = File.expand_path("../..", __dir__).freeze
-    DATA_PATH = File.join(MASTER_ROOT, "data/features.yml").freeze
+    DATA_PATH = File.join(MASTER_ROOT, "data/execution.yml").freeze
+    SECTION = "features"
     UNMAPPED_RANK = 99
     BRIEF_FEATURES = 6
     FIELD_LIMIT = 600
@@ -316,7 +318,7 @@ module Master
 
     def load(path = DATA_PATH)
       data = YAML.safe_load_file(File.expand_path(path))
-      validate!(data)
+      validate!(data.key?(SECTION) ? data.fetch(SECTION) : data)
     end
 
     def validate!(data)
@@ -389,7 +391,7 @@ module Master
       lines = hit.first(BRIEF_FEATURES).map do |feature|
         "- #{feature.id} (#{tally(paths, features).fetch(feature.id)} changed): goal: #{feature.goal} acceptance: #{feature.acceptance}"
       end
-      more = hit.size > BRIEF_FEATURES ? "\n- #{hit.size - BRIEF_FEATURES} further features touched; see data/features.yml" : ""
+      more = hit.size > BRIEF_FEATURES ? "\n- #{hit.size - BRIEF_FEATURES} further features touched; see data/execution.yml" : ""
       "Feature goals this diff touches. Judge each feature against its goal and acceptance check, not against file tidiness, " \
         "and say in your reason whether each goal still holds:\n#{lines.join("\n")}#{more}"
     end
@@ -586,7 +588,7 @@ module Master
       - Every pass with writes closes with automated semantic, perceptual and council critique of the
         pass diff, not only the final verdict; recorded objections return as review data for the next pass.
         The council critiques by feature: the goal and acceptance check of each feature the diff touches
-        (data/features.yml) are its standard, not the file slice the repair read.
+        (data/execution.yml) are its standard, not the file slice the repair read.
       - For consequential visual redesign, use visual_candidates when available before edits.
         Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations:
         deletion, direct correction and reuse, with more only when warranted.
@@ -2384,14 +2386,15 @@ module Master
   end
 
   # FixMetrics reads and reports /fix pipeline measurements from
-  # data/fix_metrics.yml. Each record names the ledger or receipt that
+  # data/evidence.yml (fix_metrics section). Each record names the ledger or receipt that
   # establishes it; only runtime observations establish an evidence class
-  # (data/review_evidence_classes.yml). Baselines may fall and never rise
+  # (data/evidence.yml, review_evidence_classes section). Baselines may fall and never rise
   # (lib/operator/baseline_ratchet.rb). The prose companion is
   # COUNCIL_LOGS/fix_ledger.md. This module never edits.
   module FixMetrics
     MASTER_ROOT = File.expand_path("../..", __dir__).freeze
-    LEDGER_PATH = File.join(MASTER_ROOT, "data/fix_metrics.yml").freeze
+    LEDGER_PATH = File.join(MASTER_ROOT, "data/evidence.yml").freeze
+    SECTION = "fix_metrics"
 
     Error = Class.new(StandardError)
 
@@ -2403,7 +2406,7 @@ module Master
 
     def load(path = LEDGER_PATH)
       data = YAML.safe_load_file(File.expand_path(path))
-      validate_document!(data)
+      validate_document!(data.key?(SECTION) ? data.fetch(SECTION) : data)
     end
 
     def validate_document!(data)
@@ -2744,7 +2747,7 @@ module Master
       entries = roots.filter_map { |root| root == "STUDIO" ? studio_entries(files) : PRODUCT[root] }.flatten(1)
       # Product-owned runtime adapters also participate in MASTER's integration suite.
       entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("MASTER/tools/rails/operator/") || %w[BIZ/verify.rb MASTER/tools/openbsd/static_dns.rb].include?(path) }
-      if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
+      if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/design.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
       apps = roots.include?("RAILS") ? rails_apps(files) : []
@@ -3152,7 +3155,7 @@ module Master
   # Deterministic plain-text views of the canonical design surface. Rendering
   # a report never depends on a browser, a screenshot or a second palette.
   module Render
-    TOKENS = File.expand_path("../../data/tokens.yml", __dir__)
+    TOKENS = File.expand_path("../../data/design.yml", __dir__)
 
     module_function
 
@@ -3169,7 +3172,7 @@ module Master
     # The one hue policy for terminal rendering: colour needs a TTY, a
     # working TERM and no NO_COLOR objection. Chooser consumes this; no
     # painted surface re-derives the gates. The reserved hues live in
-    # data/tokens.yml signal_reservations, never at a call site.
+    # data/design.yml signal_reservations, never at a call site.
     def paint(text, code, output: $stdout, env: ENV)
       tty = output.respond_to?(:tty?) && output.tty?
       plain = !tty || env["TERM"].to_s.empty? || env["TERM"] == "dumb" || env.key?("NO_COLOR")

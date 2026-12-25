@@ -27,12 +27,8 @@ module Master
     DEFAULT_PROTECT = (%w[
       constitution.yml
       MASTER/constitution.yml
-      MASTER/data/law_evidence.yml
-      data/law_evidence.yml
-      MASTER/data/receipt_schema.yml
-      data/receipt_schema.yml
-      MASTER/data/review_evidence_classes.yml
-      data/review_evidence_classes.yml
+      MASTER/data/evidence.yml
+      data/evidence.yml
     ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{

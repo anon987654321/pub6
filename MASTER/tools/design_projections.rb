@@ -23,7 +23,7 @@ module DesignTokens
     [
       "# Typography specification",
       "",
-      "Generated from `MASTER/data/tokens.yml` by `ruby MASTER/tools/design_tokens.rb --type-spec`. Do not edit generated output.",
+      "Generated from `MASTER/data/design.yml` by `ruby MASTER/tools/design_tokens.rb --type-spec`. Do not edit generated output.",
       "",
       "## Shared chrome roles",
       "",

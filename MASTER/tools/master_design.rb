@@ -3,8 +3,8 @@
 require "yaml"
 
 module Operator
-  # MASTER/data/tokens.yml, as the block map that checks and lints read. One
-  # reader, so a shape change in tokens.yml is one edit.
+  # MASTER/data/design.yml, as the block map that checks and lints read. One
+  # reader, so a shape change in design.yml is one edit.
   #
   # It lives here rather than under checks/ because shared/ is what each app
   # vendors onto the VPS: rhythm_lint runs there, checks do not.
@@ -14,7 +14,7 @@ module Operator
     # Read the owning checkout first. A deployed copy may explicitly name
     # its pub6 Rails tree, but must not borrow tokens from a pub5 checkout.
     def tokens_path
-      source = File.expand_path("../data/tokens.yml", __dir__)
+      source = File.expand_path("../data/design.yml", __dir__)
       return source if File.file?(File.expand_path("../constitution.yml", __dir__)) || File.readable?(source)
 
       configured = ENV["PUB6_RAILS_ROOT"].to_s.strip
@@ -24,7 +24,7 @@ module Operator
       master = File.expand_path("../MASTER", configured)
       return unless File.file?(File.join(master, "constitution.yml"))
 
-      File.join(master, "data", "tokens.yml")
+      File.join(master, "data", "design.yml")
     end
 
     def document(path = tokens_path)

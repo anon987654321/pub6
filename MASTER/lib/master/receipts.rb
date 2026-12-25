@@ -8,7 +8,7 @@ require "yaml"
 
 module Master
   module ReceiptSchema
-    DATA = YAML.safe_load_file(File.expand_path("../../data/receipt_schema.yml", __dir__))
+    DATA = YAML.safe_load_file(File.expand_path("../../data/evidence.yml", __dir__)).fetch("receipt_schema")
     STATUSES = DATA.fetch("status_values").freeze
 
     module_function
@@ -400,7 +400,7 @@ module Master
   # identities and counts, never prompt text, credentials or provider bodies.
   # Unavailable metadata stays nil; a measured zero stays zero.
   module Provenance
-    SCHEMA = YAML.safe_load_file(File.expand_path("../../data/receipt_schema.yml", __dir__)).fetch("provenance").freeze
+    SCHEMA = YAML.safe_load_file(File.expand_path("../../data/evidence.yml", __dir__)).fetch("receipt_schema").fetch("provenance").freeze
     ROLES = SCHEMA.fetch("roles").freeze
     STATUSES = SCHEMA.fetch("statuses").freeze
     ROUTES = SCHEMA.fetch("routes").freeze

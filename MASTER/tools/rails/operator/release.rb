@@ -293,7 +293,7 @@ module Deploy
     # The MASTER files a Rails process loads: its contracts, the tools they
     # name, and everything those require. Read from source, never listed twice.
     MASTER_RUNTIME_ENTRIES = %w[MASTER/tools/master_design.rb MASTER/lib/master/execution.rb].freeze
-    MASTER_RUNTIME_DATA = %w[MASTER/data/tokens.yml].freeze
+    MASTER_RUNTIME_DATA = %w[MASTER/data/design.yml].freeze
 
     def master_runtime_sources
       pending = Dir[File.join(@root, "MASTER/contracts/**/*.rb")] + MASTER_RUNTIME_ENTRIES.map { |path| File.join(@root, path) }

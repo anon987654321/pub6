@@ -10,7 +10,7 @@ module Operator
   # definition of that token anywhere in the token sources. Collects the
   # "known good" set for each token name from three places, since this
   # codebase spreads real definitions across all of them:
-  #   1. MASTER/data/tokens.yml dialect blocks (x_search_bg: "#...", etc.)
+  #   1. MASTER/data/design.yml dialect blocks (x_search_bg: "#...", etc.)
   #   2. _dialect_tokens.scss mixin parameter defaults ($accent: #... -> --accent)
   #   3. literal `--token: #hex;` CSS declarations anywhere
   # --accent / --accent-hover are exempt: by design they legitimately
