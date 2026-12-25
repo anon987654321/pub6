@@ -71,11 +71,6 @@ checkout. A bare repository name must match the checkout's GitHub origin.
 /work selects a local workspace. /ask sends one public message without
 tools or project context.
 
-/dilla renders four bars through STUDIO and repeats the WAV locally through
-afplay or ffplay. It does not generate new bars during playback. Press Ctrl-C
-to stop and discard the temporary WAV. No model, download or player
-installation is required by the command.
-
 ## Agent integration
 
 Native agent entry files (including `QWEN.md`) are generated excerpts of the
