@@ -438,10 +438,6 @@ module Studio
       atomic_write(REPORT_PATH, JSON.pretty_generate(report) + "\n")
     end
 
-    def inside_subject?(path)
-      File.expand_path(path).start_with?("#{SUBJECT_ROOT}#{File::SEPARATOR}")
-    end
-
     # Recovery is intentionally a separate terminal action. It must never fall
     # through into dataset construction, even when a complete local dataset
     # already exists.

@@ -596,10 +596,6 @@ module Studio
         :unreadable
       end
 
-      def positive_integer?(value)
-        value.is_a?(Integer) && value.positive?
-      end
-
       def inside?(path, root)
         expanded = File.expand_path(path)
         base = File.expand_path(root)
