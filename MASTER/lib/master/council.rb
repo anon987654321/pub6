@@ -8,7 +8,6 @@ require "yaml"
 require_relative "execution"
 require_relative "receipts"
 require_relative "execution"
-require_relative "repair_journal"
 
 module Master
   # Candidate qualification is a model judgment, not execution evidence.
