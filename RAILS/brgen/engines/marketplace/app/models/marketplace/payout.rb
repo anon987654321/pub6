@@ -39,7 +39,7 @@ class Marketplace::Payout < ApplicationRecord
   # Fail-closed. A missing Connect account or Stripe key leaves the row pending;
   # it is never marked sent on a local write alone.
   def release!
-    raise ArgumentError, "payout is not pending" unless pending?
+    raise Marketplace::PayoutNotPendingError, "payout is not pending" unless pending?
     raise Marketplace::PayoutHeldError, "payout is held until the return window closes" unless releasable?
 
     transfer_id = Marketplace::Payments::StripeTransfer.submit!(payout: self)

@@ -53,11 +53,15 @@ class Communities::ModeratorsController < ApplicationController
   def destroy
     membership = @community.community_memberships.includes(:user).find(params[:id])
     if membership.update(role: "member")
-      Shared::Audit.record!(
-        action: "community.moderator.removed", actor: Current.user,
-        target: membership, context: @community,
-        metadata: { subject: membership.user.display_name, subject_id: membership.user_id }
-      )
+      # Removing someone who already is a plain member changed nothing, so it
+      # leaves no trace: an audit row is a record of a change.
+      if membership.saved_change_to_role?
+        Shared::Audit.record!(
+          action: "community.moderator.removed", actor: Current.user,
+          target: membership, context: @community,
+          metadata: { subject: membership.user.display_name, subject_id: membership.user_id }
+        )
+      end
       redirect_back fallback_location: community_moderators_path(@community),
                     notice: t("flash.community.moderator_removed")
     else

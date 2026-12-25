@@ -89,6 +89,16 @@ class ModerationAuditTest < ActionDispatch::IntegrationTest
     assert_equal @member.id, removed.metadata["subject_id"]
   end
 
+  test "removing someone who is not a moderator writes no audit row" do
+    sign_in_as(@owner)
+    membership = @community.community_memberships.find_by(user_id: @member.id)
+    assert_equal "member", membership.role
+
+    assert_no_difference -> { Shared::AuditEvent.where(action: "community.moderator.removed").count } do
+      delete community_moderator_path(@community, membership)
+    end
+  end
+
   # A refused action is not an action. Auditing attempts is a different and much
   # noisier instrument, and the ordinary-member path already redirects away.
   test "a refused ban writes nothing" do

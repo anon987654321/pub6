@@ -21,10 +21,11 @@ class Marketplace::PayoutTest < ActiveSupport::TestCase
     assert_match(/held until the return window/, error.message)
   end
 
-  test "a sent payout is not pending and stays a bare ArgumentError" do
+  test "a sent payout raises the typed not-pending error, not the held one" do
     payout = Marketplace::Payout.new(status: "sent", amount_cents: 499_00, currency: "NOK")
 
-    error = assert_raises(ArgumentError) { payout.release! }
+    error = assert_raises(Marketplace::PayoutNotPendingError) { payout.release! }
+    assert_kind_of ArgumentError, error
     assert_equal "payout is not pending", error.message
     refute error.is_a?(Marketplace::PayoutHeldError)
   end

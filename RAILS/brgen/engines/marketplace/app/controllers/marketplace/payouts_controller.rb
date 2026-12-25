@@ -14,7 +14,7 @@ module Marketplace
       redirect_to shop_path(@store.slug), alert: t("marketplace.payout_not_configured")
     rescue Marketplace::PayoutHeldError
       redirect_to shop_path(@store.slug), alert: t("marketplace.payout_held")
-    rescue ArgumentError
+    rescue Marketplace::PayoutNotPendingError
       redirect_to shop_path(@store.slug), alert: t("marketplace.payout_not_pending")
     # A timeout may have paid; the payout's idempotency key makes a retry safe.
     rescue *CheckoutsController::PAYMENT_ERRORS => error
