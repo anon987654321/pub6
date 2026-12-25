@@ -3,7 +3,7 @@
 require "open3"
 require "pathname"
 require "set"
-require_relative "copyable"
+require_relative "log"
 
 module Master
   # Two shell chores this tree forbids doing with grep and friends, done in

@@ -3,7 +3,7 @@
 require "json"
 require "open3"
 require "shellwords"
-require_relative "copyable"
+require_relative "log"
 require_relative "repair"
 require_relative "refinements"
 

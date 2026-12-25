@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
-require_relative "copyable"
+require_relative "log"
 
 module Master
   class Law
