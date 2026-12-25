@@ -13,7 +13,7 @@ class MasterPathIdiomsTest < Minitest::Test
   # Dev tooling and CI run from the checkout, where the relative walk is correct.
   EXEMPT = %w[
     __shared/lib/shared/contracts.rb
-    __shared/lib/shared/mobile_ios_project.rb
+    __shared/lib/shared/mobile_app_registry.rb
     __shared/config/ci.rb
   ].freeze
 

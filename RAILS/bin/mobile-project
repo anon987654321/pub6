@@ -4,7 +4,7 @@
 require "fileutils"
 require "json"
 require "yaml"
-require_relative "../__shared/lib/shared/mobile_ios_project"
+require_relative "../__shared/lib/shared/mobile_app_registry"
 
 registry = Shared::MobileAppRegistry
 case ARGV
