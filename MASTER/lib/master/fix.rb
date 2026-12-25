@@ -1165,6 +1165,7 @@ module Master
       Array(observation[:method_clones]).each do |group|
         group.each { |path, *| priorities[path] = 1 }
       end
+      Array(observation[:unreferenced_methods]).each { |path, *| priorities[path] = [priorities[path], 1].compact.min }
       Array(observation[:dependency_cycles]).flatten.each { |path| priorities[path] = 0 }
       Array(observation[:missing_local_dependencies]).each { |path, *| priorities[path] = 0 }
       priorities
@@ -1418,6 +1419,8 @@ module Master
         Array(observation[:dense_directories]).select { |entry| chunk.any? { |path| path.start_with?("#{entry.split(' (').first}/") } }
       groups["Matching nontrivial Ruby method shapes (not equivalence)"] =
         Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } }
+      groups["Methods named nowhere else in the admitted files (search the whole repository, then delete with proof; never keep for later)"] =
+        Array(observation[:unreferenced_methods]).select { |path, *| chunk.include?(path) }
       groups["Late top-level requires (not violations)"] =
         Array(observation[:late_requires]).select { |path, *| chunk.include?(path) }
 

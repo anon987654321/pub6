@@ -108,6 +108,7 @@ module Master
       @binaries = {}
       @detector_laws = {}
       @structure = {}
+      @words = {}
       @allowances = allowances || self.class.allowances(root)
       @declared = {}
       # Host tools the scan does not own: named so "0 findings" is never silent
@@ -141,14 +142,21 @@ module Master
         unless observation && observation.first == identity
           applicable = laws.select { |law| law.applies?(path, text) }
           observation = [identity, applicable.map(&:principle).uniq.sort,
-                         applicable.flat_map { |law| law.check(path, text) }, self.class.ruby_structure(path, text)]
+                         applicable.flat_map { |law| law.check(path, text) }, self.class.ruby_structure(path, text),
+                         self.class.word_counts(text)]
           cache[path] = observation if cache
         end
         @detector_laws[path] = observation[1].dup
         @findings.concat(observation[2].map(&:dup))
-        @structure[path] = [identity[1], observation[3]]
+        remember(path, identity[1], observation, text)
       end
       self
+    end
+
+    # What the architecture measure reads back, keyed to the bytes it saw.
+    def remember(path, digest, observation, text)
+      @structure[path] = [digest, observation[3]]
+      @words[path] = [digest, observation[4] || self.class.word_counts(text)]
     end
 
     # Reobserve file identity even when reusing an existing detector result.
@@ -172,8 +180,12 @@ module Master
         observed = @structure[path]
         [path, observed.last] if observed && observed.first == digest && observed.last
       end.to_h
+      words = identities.to_h.filter_map do |path, digest|
+        observed = @words[path]
+        [path, observed.last] if observed && observed.first == digest
+      end.to_h
       { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes,
-        architecture: self.class.architecture(identities).merge(self.class.dependency_structure(structure, identities)) }
+        architecture: self.class.architecture(identities).merge(self.class.dependency_structure(structure, identities, words)) }
     end
 
     # A directory this crowded is a lead for absorption: files join their
@@ -216,7 +228,7 @@ module Master
       return unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
 
       syntax = Ripper.sexp(text)
-      return { parsed: false, requires: [], late: [], methods: [] } unless syntax
+      return { parsed: false, requires: [], late: [], methods: [], defs: [] } unless syntax
 
       declarations = false
       requires = []
@@ -229,7 +241,7 @@ module Master
         requires << dependency if dependency.first == "require_relative"
         late << dependency if declarations
       end
-      { parsed: true, requires: requires, late: late, methods: method_shapes(syntax) }
+      { parsed: true, requires: requires, late: late, methods: method_shapes(syntax), defs: method_defs(syntax) }
     end
 
     def self.literal_require(node)
@@ -279,6 +291,52 @@ module Master
       methods.sort
     end
 
+# Every named method definition, however small: [name, line].
+def self.method_defs(syntax)
+  defs = []
+  pending = [syntax]
+  until pending.empty?
+    node = pending.pop
+    next unless node.is_a?(Array)
+
+    pending.concat(node.select { |child| child.is_a?(Array) })
+    next unless %i[def defs].include?(node.first)
+
+    name = node[-3]
+    defs << [name[1], name[2][0]] if name.is_a?(Array) && name[1].is_a?(String)
+  end
+  defs.sort_by(&:last)
+end
+
+# Identifier occurrences in a file: code, strings, symbols and comments alike.
+# A name that appears anywhere is mentioned; only a name that appears nowhere
+# beyond its own definitions is a lead.
+def self.word_counts(text)
+  text.scan(/[A-Za-z_][A-Za-z0-9_]*[?!]?/).tally
+end
+
+# Named in no admitted file but where it is defined. Leads, not verdicts:
+# a caller outside the admitted files, a framework hook or dynamic dispatch
+# by a computed name can still reach one. Tests, framework entry points,
+# operators and setters are not candidates.
+UNREFERENCED_EXEMPT_PATH = %r{(?:\A|/)(?:test|spec|db|config)/|_test\.rb\z|/app/(?:controllers|jobs|mailers|helpers|channels)/|(?:\A|/)Rakefile\z|\.rake\z}
+UNREFERENCED_EXEMPT_NAME = /\Atest_|\A(?:initialize|method_missing|respond_to_missing\?|call|each|to_s|to_str|to_h|to_a|to_proc|inspect|hash|eql\?|coerce|setup|teardown|perform|up|down|change)\z/
+def self.unreferenced_methods(structure, words)
+  defined = Hash.new(0)
+  structure.each_value { |observed| Array(observed[:defs]).each { |name, _| defined[name] += 1 } }
+  mentioned = Hash.new(0)
+  words.each_value { |counts| counts.each { |name, count| mentioned[name] += count } }
+  structure.flat_map do |path, observed|
+    next [] if path.match?(UNREFERENCED_EXEMPT_PATH)
+
+    Array(observed[:defs]).filter_map do |name, line|
+      next unless name.match?(/\A[a-z_][A-Za-z0-9_]*[?!]?\z/) && !name.match?(UNREFERENCED_EXEMPT_NAME)
+
+      [path, line, name] if mentioned[name] <= defined[name]
+    end
+  end.sort
+end
+
     def self.normalize_syntax(node, &token)
       return node unless node.is_a?(Array)
       if node.first.is_a?(Symbol) && node.first.to_s.start_with?("@")
@@ -297,14 +355,15 @@ module Master
       shapes.values.select { |group| group.size > 1 }.map(&:sort).sort
     end
 
-    def self.dependency_structure(structure, identities)
+    def self.dependency_structure(structure, identities, words = {})
       inventory = identities.to_h
       missing = []
       edges = dependency_edges(structure, inventory, missing)
       graph = structure.keys.to_h { |path| [path, []] }
       edges.each { |from, to| (graph[from] ||= []) << to; graph[to] ||= [] }
       { local_dependencies: edges, dependency_cycles: dependency_cycles(graph), late_requires: late_requires(structure),
-        method_clones: method_clones(structure), missing_local_dependencies: missing.uniq.sort,
+        method_clones: method_clones(structure), unreferenced_methods: unreferenced_methods(structure, words),
+        missing_local_dependencies: missing.uniq.sort,
         unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
     end
 
@@ -489,7 +548,8 @@ module Master
       leaf_files = files.reject { |p| duplicate_paths.include?(p) }.select { |p| required_by[p].empty? }
       clones = Array(arch[:method_clones])
       clone_entries = clones.flat_map { |group| clone_names(group) }
-      { deletion: candidates(duplicate_paths + leaf_files),
+      dead = Array(arch[:unreferenced_methods]).map { |path, line, name| "#{path}:#{line} #{name}" }
+      { deletion: candidates(duplicate_paths + leaf_files + dead),
         absorption: candidates(arch.fetch(:single_child_directories) + Array(arch[:dense_directories])),
         derivation: candidates(local_deps.select { |_, target| inventory.key?(target) }.map { |from, to| "#{from} -> #{to}" }),
         inversion: candidates(clone_entries),

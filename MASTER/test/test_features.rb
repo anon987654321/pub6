@@ -14,7 +14,8 @@ class TestFeatures < Minitest::Test
 
   def test_every_tracked_tree_path_is_claimed_by_a_feature
     root = File.expand_path("../..", __dir__)
-    tracked = `git -C #{root} ls-files MASTER RAILS STUDIO OPENBSD BIZ AGENTS.md MAP.md TODO.md TODO.archive.md`.split("\n")
+    paths = %w[MASTER RAILS STUDIO OPENBSD BIZ AGENTS.md MAP.md TODO.md TODO.archive.md]
+    tracked = IO.popen(["git", "-C", root, "ls-files", *paths], err: File::NULL, &:read).to_s.split("\n")
     skip "no git listing" if tracked.empty?
     orphans = tracked.reject { |path| Master::Features.owner(path, features) }
     assert_empty orphans.first(5), "paths no feature owns (#{orphans.size})"
