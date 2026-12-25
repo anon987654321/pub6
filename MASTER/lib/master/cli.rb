@@ -1459,7 +1459,6 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def scheduled_release_result
-      require_relative "release_schedule"
       path = Deploy::ReleaseSchedule.new(root: @root, state_dir: state_dir, env: @env, io: @io).install
       Result.new(status: "PASS", reason: "hourly launch agent installed: #{path}; release not yet verified", reply: "")
     end
@@ -1497,7 +1496,6 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def plan_release_result(args)
-      require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
       Result.new(status: "INCONCLUSIVE", reason: "local release plan only; use deploy rails --release or deploy APP --release", reply: "")
     end
