@@ -10,7 +10,13 @@ module Marketplace
     queue_as :bulk
 
     def perform
-      Marketplace::Order.strict_loading(false).receipt_overdue.find_each(&:mark_delivered!)
+      # One order that raises must not strand the orders after it: find_each stops
+      # at the first exception, and the next run meets the same order first.
+      Marketplace::Order.strict_loading(false).receipt_overdue.find_each do |order|
+        order.mark_delivered!
+      rescue StandardError => e
+        Ground::Swallow.log(e, context: "ConfirmReceiptJob##{order.id}") if defined?(Ground::Swallow)
+      end
     end
   end
 end

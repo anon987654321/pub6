@@ -8,7 +8,12 @@ module Marketplace
     limits_concurrency to: 1, key: "marketplace-refund-returns", duration: 15.minutes, on_conflict: :discard
 
     def perform
-      Marketplace::Return.refund_owed.strict_loading(false).find_each(&:retry_refund!)
+      # One refund that raises must not strand the refunds after it.
+      Marketplace::Return.refund_owed.strict_loading(false).find_each do |return_row|
+        return_row.retry_refund!
+      rescue StandardError => e
+        Ground::Swallow.log(e, context: "RefundReturnsJob##{return_row.id}") if defined?(Ground::Swallow)
+      end
     end
   end
 end
