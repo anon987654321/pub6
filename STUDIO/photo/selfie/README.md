@@ -567,17 +567,17 @@ containing the `MERETHE` trigger.
 
 From the repository root:
 
-\`\`\`sh
+```sh
 ruby STUDIO/photo/selfie/lora/merethe/prepare.rb --recover
-\`\`\`
+```
 
 This downloads the 15 historical originals from commit
-\`8e1955ae130592ab7c20ee266c024f061431c67e\` into the ignored local \`sources/\`
+`8e1955ae130592ab7c20ee266c024f061431c67e` into the ignored local `sources/`
 folder and verifies every file against its original Git blob SHA-1. Originals
 are not modified.
 
-The first face-led curation contains only \`10.jpg\` through \`13.jpg\`. The other
-archived frames remain available in \`sources/\` but are not placed in the general
+The first face-led curation contains only `10.jpg` through `13.jpg`. The other
+archived frames remain available in `sources/` but are not placed in the general
 identity dataset by default: some are low-resolution, overlaid with text or
 stickers, lack a visible face, or use intimate/cropped framing. In particular,
 this avoids teaching a general-purpose identity model from intimate images.
@@ -588,21 +588,21 @@ additional photos (12–18 total) is the preferred range. Put them in the local,
 ignored folder `merethe/sources/additional/`. Prefer ordinary,
 non-intimate photos with her face clearly visible, varied expressions, angles,
 clothing and everyday settings. Avoid filters, stickers, text overlays, heavy
-retouching and repeated near-duplicates. Each image needs a same-basename \`.txt\`
-caption in that folder, and the caption must include the trigger word \`MERETHE\`.
+retouching and repeated near-duplicates. Each image needs a same-basename `.txt`
+caption in that folder, and the caption must include the trigger word `MERETHE`.
 
 Example pair:
 
-\`\`\`text
+```text
 sources/additional/photo-01.jpg
 sources/additional/photo-01.txt
-\`\`\`
+```
 
 After adding and reviewing the images, run:
 
-\`\`\`sh
+```sh
 ruby STUDIO/photo/selfie/lora/merethe/prepare.rb
-\`\`\`
+```
 
 The preflight refuses fewer than 12 or more than 18 images, missing captions,
 invalid caption triggers and missing/corrupt archived sources. It builds a
@@ -610,7 +610,7 @@ private ZIP only after these checks pass. Each previous prepared dataset and
 training ZIP is retained under the ignored .cache/prepared-archive-* folder
 before a new pair is published; an interrupted publication leaves its staging
 files in place and reports their recovery path. The report is written to the ignored
-\`.cache/prepare_report.json\`. The target is 12–18 images, in line with the
+`.cache/prepare_report.json`. The target is 12–18 images, in line with the
 trainer's dataset guidance.
 
 ## Model selection and training readiness
@@ -709,14 +709,14 @@ those release checks pass. Nothing from this campaign belongs in Git.
 Once the LoRA renders a selfie series, cut it into the piece the subject
 watches:
 
-\`\`\`sh
-ruby STUDIO/dilla/dilla.rb industrial-techno --bars 8 --out dilla.wav
+```sh
+# Record the beat in STUDIO/dilla/dilla.html (WAV button) and save it as dilla.wav.
 ruby STUDIO/repligen/promo.rb --subject merethe --audio dilla.wav --out merethe-promo.mp4
-\`\`\`
+```
 
-\`promo.rb\` pushes each still, crossfades them, lays the \`dilla_heavy\` film
+`promo.rb` pushes each still, crossfades them, lays the `dilla_heavy` film
 look over the whole piece and sets the dilla render underneath; it writes
-\`merethe-promo.mp4\` and a \`.promo.json\` sidecar. This is the assembly step
+`merethe-promo.mp4` and a `.promo.json` sidecar. This is the assembly step
 after generation and training, not a substitute for either.
 
 ## Subject environment
@@ -724,5 +724,5 @@ after generation and training, not a substitute for either.
 Copy `config/subject.env.example` to the ignored local
 `merethe/subject.env` when private subject configuration is
 needed. Keep the descriptor and model settings outside Git. A private training
-manifest may live under \`weights/merethe/replicate_training.json\`.
+manifest may live under `weights/merethe/replicate_training.json`.
 Do not put API tokens in this file.

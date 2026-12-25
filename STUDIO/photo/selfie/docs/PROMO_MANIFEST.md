@@ -1,6 +1,6 @@
 # PROMO manifest — `STUDIO/photo/selfie/PROMO_*.mp4`
 
-Untracked from git in Wave 1 of the 2026-12-18 sweep (proposal removed; [sweep critique](../../../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md) keeps its record): three rendered promos (19-20 MB each), regenerable from the tracked SELFIE stills and apparatus. One poster frame per promo is tracked here in their place.
+Untracked from git in Wave 1 of the 2026-12-18 sweep (proposal removed; [sweep critique](../../../../MASTER/COUNCIL_LOGS/sweep_critique_02203f7.md) keeps its record): three rendered promos (19-20 MB each), regenerable from the tracked SELFIE stills and apparatus. One poster frame per promo is tracked here in their place.
 
 Recorded 2026-12-18 at head `38fb48bf`. Total: 57,389,467 bytes.
 
