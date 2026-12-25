@@ -114,7 +114,7 @@ end
 
 # Loaded here, above its first caller: a require below a top-level use is not
 # yet applied when that line runs.
-require_relative "lib/argv_flag"
+require_relative "lib/vocab_check"
 
 # A lone --preset falls through to the interactive chooser and can look like a
 # hung non-interactive job. Named one-shot grades are only valid with input and
