@@ -103,6 +103,23 @@ class LikenessSeriesTest < Minitest::Test
     refute_equal Series.assembly_prompt("fashion_cafe", take: 1), Series.assembly_prompt("fashion_cafe", take: 2)
   end
 
+  def test_no_prompt_names_a_film_stock_that_flux_would_print_on_a_prop
+    stocks = /\b(?:Kodak|Portra|Ektar|Gold 200|Tri-X|Cinestill|Ilford)\b/i
+    Series.assemblies.each do |name|
+      assert_nil Series.assembly_prompt(name)[stocks], "#{name} names a film stock"
+    end
+  end
+
+  def test_a_third_of_the_series_uses_closed_mouth_moments
+    expression = Studio::Lora::Guides.layers.fetch("expression")
+    closed = expression.fetch("closed_mouth_moments")
+    assert_empty closed - expression.fetch("warm_moments"), "closed-mouth moments are warm moments"
+    moments = Series.assemblies.flat_map { |n| [1, 2].map { |take| Series.moment(n, take) } }
+    words = closed.map { |m| m.tr("_", " ") }
+    quiet = moments.count { |m| words.include?(m) }
+    assert_operator quiet * 3, :>=, moments.size, "#{quiet} of #{moments.size} moments keep the mouth closed"
+  end
+
   def test_flux_is_the_default_still_model
     assert_equal "flux", Series::DEFAULT_STILL
     assert_equal "black-forest-labs/flux-3.1-image", Series.still_request("p", %w[a]).first

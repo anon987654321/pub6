@@ -129,6 +129,8 @@ layers:
       - spontaneous_delight
       - contemplative_silence
       - unguarded_rest
+      - closed_lip_smile
+      - soft_knowing_look
     # The moments that keep a warm direction warm; the likeness series draws on these.
     warm_moments:
       - before_laughter
@@ -137,6 +139,14 @@ layers:
       - restrained_amusement
       - spontaneous_delight
       - quiet_attention
+      - closed_lip_smile
+      - soft_knowing_look
+    # The warm moments with the mouth closed. A series of open laughs reads as one held smile.
+    closed_mouth_moments:
+      - restrained_amusement
+      - quiet_attention
+      - closed_lip_smile
+      - soft_knowing_look
     verification:
       - gaze_coherence
       - facial_muscle_consistency
@@ -500,7 +510,7 @@ assemblies:
     direction: the photographer asks her to walk toward him and not to look at the camera until she wants to, and she glances up smiling
     wardrobe: a camel wool coat over a fine knit, a silk scarf loose at the neck
     hair_makeup: hair natural in the wind, makeup barely there so the skin reads as skin
-    camera: shot on Kodak Portra 400, an 85mm lens at f/2, the background falling away
+    camera: shot on warm fine-grain portrait colour-negative film, an 85mm lens at f/2, the background falling away
     set: an empty stone terrace at the end of the day, a low wall, the city soft behind her
     light: low sun from behind and to the side, an assistant's white reflector lifting her face
   fashion_flash:
@@ -524,7 +534,7 @@ assemblies:
     direction: she tucks a stem of lavender behind her ear and bursts out laughing at a joke from off camera
     wardrobe: a pale blue cotton shirt dress, belted, bare forearms
     hair_makeup: hair loose in the warm air, sun-warmed skin, a trace of rose on the cheeks
-    camera: shot on Kodak Portra 160, a 75mm lens at f/2.8, golden hour
+    camera: shot on soft pastel fine-grain colour-negative film, a 75mm lens at f/2.8, golden hour
     set: an overgrown garden path in late summer, lavender and long grass catching the light
     light: low gold sun behind her left shoulder, the open shade of the path filling her face softly
   fashion_cafe:
@@ -532,7 +542,7 @@ assemblies:
     direction: she stirs her coffee, catches the photographer's eye and grins
     wardrobe: a sand trench coat over a navy striped top, a thin leather watch
     hair_makeup: hair tucked behind one ear, natural brows, a clean fresh face
-    camera: shot on Kodak Gold 200, a 50mm lens at f/2
+    camera: shot on warm golden lightly saturated colour-negative film, a 50mm lens at f/2
     set: a corner table on a morning café terrace, a small round marble top, cups and a folded paper
     light: bright overcast morning light, a white wall opposite bouncing it back so her face is even
   label_portrait:
@@ -572,7 +582,7 @@ assemblies:
     direction: she flips a record out of the crate, reads the sleeve and laughs at the cover
     wardrobe: a mustard cardigan over a black tee, a long scarf
     hair_makeup: natural hair, light makeup, bright eyes
-    camera: shot on Kodak Gold 200, a 35mm lens at f/2.8
+    camera: shot on warm golden lightly saturated colour-negative film, a 35mm lens at f/2.8
     set: a narrow record-shop aisle with crates of sleeves and a hand-painted sign
     light: mixed shop light, warm bulbs above and cool daylight from the door, her face turned toward the daylight
   label_rooftop:
@@ -580,7 +590,7 @@ assemblies:
     direction: the photographer asks her to look over the edge of the roof for the sound of the street, and she turns back grinning
     wardrobe: an olive utility jacket over a cream knit, simple earrings
     hair_makeup: hair blown a little by the evening breeze, fresh skin, a natural lip
-    camera: shot on Kodak Ektar 100, a 40mm lens at f/4, blue hour
+    camera: shot on vivid fine-grained colour-negative film, a 40mm lens at f/4, blue hour
     set: a city rooftop at blue hour with string lights and a low parapet
     light: the last blue sky from behind, the string lights warm on her face, a small reflector held low
 
@@ -590,7 +600,7 @@ assemblies:
 flux_prompting:
   structure: subject, then action, then style, then context (setting, light, time, mood). Flux 2 pays more attention to what comes first, so the action leads and the secondary detail trails (BFL FLUX.2 guide)
   references: point at reference images by position and say the same words every time (the woman shown in images 1 to 5); say how each is used, and name what must stay unchanged (BFL FLUX 3 multi-reference page)
-  camera: name a body, lens and stock (shot on a Fujifilm X-T5, 35mm f/1.4; shot on Kodak Portra 400) in place of professional photo, which the guide found less authentic
+  camera: name a body and lens, and describe the film by its look (shot on a Fujifilm X-T5, 35mm f/1.4; shot on warm fine-grain colour-negative film) in place of professional photo, which the guide found less authentic. Never name a film stock or a maker of film, because Flux prints a named stock as lettering on a prop (a record sleeve once read "Kodak GOLD 200").
   length: thirty to eighty words is usually ideal for BFL; a long assembled shoot runs past that on purpose and is watched for drift
   positive_only: Flux 2 has no negative prompts, so "no blur" becomes "sharp focus throughout" and "no equipment" becomes "only her and the set are in the frame"
   json: structured JSON prompts are understood as well as prose (scene, subjects, style, lighting, camera); prose is used here
