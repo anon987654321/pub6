@@ -86,11 +86,21 @@ class LikenessSeriesTest < Minitest::Test
       direction = Studio::Lora::Guides.assemblies.fetch(name).fetch("direction")
       assert_operator prompt.index(direction[1..]), :<, prompt.index("Set:"), "#{name}: the action leads, the context trails"
       refute_match(/professional photo|professionally produced/i, prompt, name)
-      assert_includes prompt, "warm genuine happy expression"
+      assert_includes prompt, "Her expression:"
+      assert_includes prompt, "gaze held on the lens"
     end
     houses = Series.assemblies.map { Studio::Lora::Guides.assemblies.dig(_1, "house") }.tally
     assert_equal({ "fashion editorial" => 6, "record label" => 6 }, houses)
     assert_raises(ArgumentError) { Series.assembly_prompt("nope") }
+  end
+
+  def test_the_expression_is_a_named_moment_that_varies_by_take
+    moments = Studio::Lora::Guides.layers.fetch("expression").fetch("warm_moments").map { _1.tr("_", " ") }
+    prompts = Series.assemblies.flat_map { |n| [1, 2].map { |take| Series.assembly_prompt(n, take: take) } }
+    used = prompts.map { |p| moments.find { |m| p.include?("Her expression: #{m},") } }
+    refute_includes used, nil
+    assert_operator used.uniq.size, :>=, 5, "the series draws on many moments, not one held smile"
+    refute_equal Series.assembly_prompt("fashion_cafe", take: 1), Series.assembly_prompt("fashion_cafe", take: 2)
   end
 
   def test_flux_is_the_default_still_model

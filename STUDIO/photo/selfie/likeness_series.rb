@@ -38,13 +38,13 @@ module Studio
       WAVE = 6
       DIRECTIONS = %w[presence gesture counterpoint editorial natural cinematic snapshot varied].freeze
       REFERENCES = %w[01 15 02 33 14].freeze
-      SET = " Real light with open fill so there is no shadow under the eyes, catchlights in both eyes, her face sharp, " \
-            "a warm genuine happy expression, she is absorbed in what is happening and not posing, natural anatomy " \
-            "and relaxed posture, fine film grain."
+SET = " Real light with open fill so there is no shadow under the eyes, catchlights in both eyes that agree with the light, " \
+      "her face sharp, photographed from two to three metres with her gaze held on the lens, absorbed in what is " \
+      "happening and not posing, natural asymmetry and relaxed posture, fine film grain."
       LEAD = "Photograph of the woman shown in images 1 to 5: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Softly curvy, fuller figure with natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
-      # The authored sitting archive (config/guides.yml, historical_sittings): fifty
+      # The authored sitting archive (STUDIO/photo/constitution.yml, historical_sittings): fifty
       # portrait sittings that flatter on purpose (shoots), twenty-four press
       # sittings that do not (warp), and the short list (best). Each is a fresh
       # render; nothing is derived from another frame.
@@ -64,18 +64,25 @@ module Studio
         [spec[:model], { "prompt" => prompt, spec[:images] => images }.merge(spec[:extra])]
       end
 
+      # The expression is a named warm moment from constitution.yml (layers.expression.warm_moments), chosen
+      # by shoot and take so the series does not repeat one held smile.
+      def moment(name, take)
+        moments = Guides.layers.fetch("expression").fetch("warm_moments")
+        moments[(assemblies.index(name).to_i * 2 + take.to_i) % moments.size].tr("_", " ")
+      end
+
       # One assembled shoot becomes one prompt, in the order Flux reads best (BFL's
       # FLUX.2 guide: subject, action, style, context, and what comes first weighs
       # most): the identity lead, the action, the look (house, wardrobe, hair and
       # makeup, camera), the context (set, light), then the expression the series
       # always asks for. Positive wording only: Flux has no negative prompts.
-      def assembly_prompt(name, lead: LEAD, set: SET)
+      def assembly_prompt(name, lead: LEAD, set: SET, take: 1)
         a = Guides.assemblies.fetch(name) { raise ArgumentError, "unknown assembly #{name.inspect}" }
         up = ->(text) { text.sub(/\A./, &:upcase) } # not String#capitalize, which would lowercase Hasselblad
         shoot = "#{up.(a.fetch("direction"))}. #{up.(a.fetch("house"))} shoot: #{a.fetch("wardrobe")}; " \
                 "#{a.fetch("hair_makeup")}. #{up.(a.fetch("camera"))}. Set: #{a.fetch("set")}. " \
                 "Light: #{a.fetch("light")}. The frame holds only her and the set; the gear and the crew stand outside it."
-        lead + shoot + set
+        lead + shoot + " Her expression: #{moment(name, take)}, warm, specific and not posed." + set
       end
 
       def assemblies = Guides.assemblies.keys
@@ -196,7 +203,7 @@ if $PROGRAM_NAME == __FILE__
     assembly = flag && rest.slice!(flag, 2).last
     shoots = if assembly
                names = assembly == "all" ? Studio::Lora::LikenessSeries.assemblies : [assembly]
-               names.flat_map { |n| [1, 2].map { |take| { "number" => "#{n}_t#{take}", "direction" => n, "prompt" => Studio::Lora::LikenessSeries.assembly_prompt(n) } } }
+               names.flat_map { |n| [1, 2].map { |take| { "number" => "#{n}_t#{take}", "direction" => n, "prompt" => Studio::Lora::LikenessSeries.assembly_prompt(n, take: take) } } }
              else
                Studio::Lora::LikenessSeries.sittings(first..last, subject: name, brief: brief)
              end

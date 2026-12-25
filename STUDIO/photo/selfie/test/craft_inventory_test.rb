@@ -37,7 +37,7 @@ class CraftInventoryTest < Minitest::Test
     guides = Studio::Lora::Guides.load
     %w[layers editorial historical_sittings assemblies calibration flux_prompting
        cinematic_craft scenario_composer].each do |key|
-      assert guides.key?(key), "guides.yml lost the #{key} section"
+      assert guides.key?(key), "constitution.yml lost the #{key} section"
     end
     assert_equal %w[presence gesture intimacy counterpoint],
                  guides.fetch("editorial").fetch("directions"),

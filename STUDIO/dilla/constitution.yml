@@ -1,0 +1,140 @@
+# STUDIO/dilla/constitution.yml
+#
+# The beat engine's laws as data: what a take must be, which layer a fault lives
+# in, and what proves a claim about it. It owns principles and verdicts only.
+# The numbers live where the engines read them (data/grooves.json,
+# data/dilla.json, data/music_theory.json, data/recovered_music.json) and are
+# named here, never copied. Sources: README.md "What the histories taught",
+# "Engine facts" and "Honest gaps". MASTER/constitution.yml stays the one
+# normative owner; this file is craft knowledge for sound and music.
+version: 1
+
+principles:
+  - feel_precedes_precision
+  - harmony_is_never_invented
+  - evidence_precedes_claims
+  - measurement_precedes_taste
+  - restraint_precedes_effects
+  - tiers_protect_the_canon
+  - variation_precedes_repetition
+  - rights_precede_samples
+
+philosophy:
+  purpose: >-
+    Make beats worth listening to twice, rather than takes that merely
+    demonstrate that the engine ran.
+  feel: >-
+    The human feel is the point. Drums sit behind the grid, the snare early,
+    the hats near the grid, the kick slightly late. A pocket is a relationship
+    between lanes, not a random timing error; more random error is not more
+    groove.
+  harmony: >-
+    Chord material comes from tried artist material, the favourite artists and
+    the artists they sampled. Engine studies and originals are exercises, useful
+    for motion and sound, never presented as an artist's harmony.
+  honesty: >-
+    Every claim carries a published source. A claim that cannot be verified is
+    labelled and kept visible, never silently dropped and never silently kept.
+  restraint: >-
+    Fewer notes, shorter gates, less rumble, less delay and reverb. An effect
+    enters only when the ear can name what it adds.
+  originality: >-
+    Original presets expand a four-bar score into a full arrangement with its
+    own melodic identity. Generate varies the composition and never switches
+    genre. Preset names may nod to an artist; the loops are genre studies, not
+    claimed transcriptions.
+
+# Which layer a fault lives in, and whether the mix can fix it.
+layers:
+  time:
+    decided_at: sequencing
+    mix_can_fix: false
+    rule: >-
+      Placement per lane decides feel. A full-mix beat tracker cannot measure
+      each lane; judge the lane, and report measured placement beside the
+      engine's nominal swing, because the measurement is the evidence.
+    owner: data/grooves.json
+    axes:
+      - nudge_per_lane
+      - swing_per_lane
+      - quantize_strength
+      - ghost_notes
+    verification:
+      - measured_placement_against_nominal
+      - kick_snare_anchors_kept
+      - lane_timing_preserved
+    repair: resequence
+  harmony:
+    decided_at: composition
+    mix_can_fix: false
+    rule: >-
+      The chord is the claim. Use sample-verified rows and published charts as
+      performance material, and label every grid assumption in the row. Spell
+      the closing dominant so the parser can read it.
+    owner: data/recovered_music.json
+    tiers: [artist_verified, chart_reference, engine_study, engine, recovered]
+    verification:
+      - source_refs_present
+      - tier_visible_to_the_caller
+      - still_unverified_labelled
+    repair: replace_or_relabel
+  timbre:
+    decided_at: voicing
+    mix_can_fix: partial
+    rule: >-
+      Choose sounds for complementary timbre, so each lane owns its band. A
+      translation to another engine, the browser synth for one, is stated as a
+      translation and not as reproduction.
+    owner: data/dilla.json
+    verification:
+      - lanes_occupy_distinct_bands
+      - engine_parity_stated_not_assumed
+    repair: revoice
+  space:
+    decided_at: [mix, master]
+    mix_can_fix: true
+    rule: >-
+      The mix is judged by measured energy shares and not by ear alone. Bass
+      supports; melody is a heard layer; the kick and the harmony do not
+      compete. Sample peaks are not true peaks, and levels from a transcoded
+      source are relative evidence only.
+    verification:
+      - energy_shares_measured
+      - peaks_on_both_channels
+      - levels_compared_only_when_comparable
+    repair: remix
+  form:
+    decided_at: composition
+    mix_can_fix: false
+    rule: >-
+      An arrangement has an arc. The optional eight-stage form shapes
+      foreground, percussion density and articulation over the whole duration
+      and keeps the kick and snare anchors.
+    verification:
+      - arc_present
+      - anchors_kept
+    repair: recompose
+
+evidence:
+  rights: >-
+    A render that contains no source audio says so (sample rights status not
+    used). The identity claim is then measured groove, harmony and timbre, not
+    sample identity.
+  gaps: >-
+    A measurement that is broken or incomparable is omitted and named as a gap,
+    not reported with a wrong unit and not hidden.
+  receipts: >-
+    Each take keeps its WAV, quality and session sidecars. A rejected master
+    stays on record so the same mistake is not repeated; iterate and keep.
+
+review:
+  operator_decision: >-
+    Approval is the operator's, recorded against the WAV hash after listening.
+    An automated render may not approve itself. The technical audit stays
+    separate from the decision.
+  questions:
+    - does_the_pocket_sit_behind_the_grid
+    - is_every_chord_sourced_or_labelled
+    - does_each_lane_own_its_band
+    - would_the_take_survive_without_its_master_chain
+    - is_anything_here_decoration

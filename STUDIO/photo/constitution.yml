@@ -1,4 +1,4 @@
-# STUDIO/photo/selfie/config/guides.yml
+# STUDIO/photo/constitution.yml
 #
 # The recovered pub4 photography notes as runtime data, so the knowledge a
 # renderer or judge needs is loadable rather than prose in a markdown file.
@@ -129,6 +129,14 @@ layers:
       - spontaneous_delight
       - contemplative_silence
       - unguarded_rest
+    # The moments that keep a warm direction warm; the likeness series draws on these.
+    warm_moments:
+      - before_laughter
+      - after_laughter
+      - recognition
+      - restrained_amusement
+      - spontaneous_delight
+      - quiet_attention
     verification:
       - gaze_coherence
       - facial_muscle_consistency

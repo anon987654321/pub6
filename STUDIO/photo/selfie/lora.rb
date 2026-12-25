@@ -777,7 +777,7 @@ module Studio
         stock = Studio::Lora::Craft::STOCK.fetch(stocks.fetch(index))
         # Medium first, as Black Forest Labs' prompting guide asks: the stock and
         # what it does to the frame open the caption, then the subject and the
-        # setting. See guides.yml#prompting.flux_2.
+        # setting. See constitution.yml#prompting.flux_2.
         "#{stock}. #{body}"
       end
 
@@ -1177,12 +1177,12 @@ module Studio
       end
     end
 
-    # The recovered photography notes as runtime data (selfie/config/guides.yml): which
+    # The recovered photography notes as runtime data (STUDIO/photo/constitution.yml): which
     # layer of a portrait a failure lives in and whether a grade can reach it,
     # the per-model prompting rules, the checks a render has to pass, and how the
     # measurable ones were calibrated.
     module Guides
-      PATH = File.join(__dir__, "config", "guides.yml")
+      PATH = File.expand_path("../constitution.yml", __dir__)
 
       def self.load
         @load ||= YAML.safe_load_file(PATH)
