@@ -1,10 +1,6 @@
 <% content_for :title, t("pages.watched") %>
 <%= tag.h1 t("pages.watched") %>
-<ul id="watched-ports" role="list" class="port_list" aria-label="<%= t("pages.watched") %>">
-  <% @ports.each do |port| %>
-    <%= render "ports/row", port: %>
-  <% end %>
-</ul>
+<%= port_list id: "watched-ports", label: t("pages.watched"), ports: @ports %>
 <% if @ports.empty? %>
   <%= render "shared/empty_state", title: t("empty.no_watched"), body: t("empty.no_watched_body"),
                                    action: { label: t("ports.browse_all"), path: ports_path } %>

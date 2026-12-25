@@ -1,6 +1,4 @@
-<% if live_search_query.present? %>
- <p><%= t("search.results_for", count: @pagy.count, query: live_search_query) %></p>
-<% end %>
+<%= search_results_count_line %>
 
 <%= turbo_frame_tag "bsdports-maintainers-results", target: "_top" do %>
 <ul id="maintainers" role="list" aria-label="<%= t("ports.maintainers_results_label") %>">

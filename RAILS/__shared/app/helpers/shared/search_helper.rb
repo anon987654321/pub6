@@ -55,5 +55,18 @@ module Shared
       end
       slot + frame
     end
+
+    # The "N results for q" line every live-search results list opens with.
+    # Three bsdports partials wrote the same paragraph, and the key it
+    # names, search.results_for, sat in no locale file anywhere in the
+    # tree, so every search that matched printed a missing-translation
+    # notice. One owner here; the key stays app-owned, because only the
+    # app's own vocabulary knows how it counts results — bsdports defines
+    # it, an app that adopts this helper adds its own.
+    def search_results_count_line
+      return unless live_search_query.present?
+
+      tag.p t("search.results_for", count: @pagy.count, query: live_search_query)
+    end
   end
 end

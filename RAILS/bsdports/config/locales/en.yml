@@ -179,6 +179,14 @@ en:
       no_advisories: "No recent security advisories in local DB."
       advisories: "Security notes: %{list}."
       reverse_deps: "Other ports depending on this: %{names}."
+  search:
+    # The count line Shared::SearchHelper#search_results_count_line renders
+    # under every live-search results list. The views named this key for
+    # years while no locale file in the tree defined it, and every search
+    # that matched printed a missing-translation notice.
+    results_for:
+      one: "%{count} result for “%{query}”"
+      other: "%{count} results for “%{query}”"
   empty:
     no_ports: "No ports found"
     no_catalog: "No ports imported"

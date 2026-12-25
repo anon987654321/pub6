@@ -9,12 +9,8 @@
 </header>
 <%# A re-import can leave a maintainer with no ports; say so instead of an empty list. %>
 <%= tag.p t("maintainers.no_ports"), class: "data_state" if @pagy.count.zero? %>
-<ul id="maintainer-ports" role="list" class="port_list"
-    aria-label="<%= t("maintainers.ports_label", name: @maintainer.name) %>">
-  <% @ports.each do |port| %>
-    <%= render "ports/row", port: %>
-  <% end %>
-</ul>
+<%= port_list id: "maintainer-ports", label: t("maintainers.ports_label", name: @maintainer.name),
+              ports: @ports %>
 <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "maintainer-ports",
                                                 sentinel_id: "maintainer-ports-sentinel" %>
 <noscript><%= render "shared/pager", pagy: @pagy %></noscript>

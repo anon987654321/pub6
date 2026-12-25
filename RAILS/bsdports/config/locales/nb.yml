@@ -179,6 +179,14 @@ nb:
       no_advisories: "Ingen nylige sikkerhetsvarsler i den lokale databasen."
       advisories: "Sikkerhetsnotater: %{list}."
       reverse_deps: "Andre porter som avhenger av denne: %{names}."
+  search:
+    # Linjen Shared::SearchHelper#search_results_count_line skriver under
+    # hvert live-søks resultatliste. Visningene har brukt nøkkelen i årevis
+    # uten at noe sted i treet definerte den, og hvert søk med treff skrev
+    # ut en «oversettelse mangler»-melding.
+    results_for:
+      one: "%{count} treff for «%{query}»"
+      other: "%{count} treff for «%{query}»"
   empty:
     no_ports: "Ingen porter funnet"
     no_catalog: "Ingen porter importert"

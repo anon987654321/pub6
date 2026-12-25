@@ -3,21 +3,24 @@
 module Shared
   module StimulusFormHelper
     # @stimulus-components/character-counter — countdown mode with maxlength.
-    def character_counter_field(form, method, max:, **options)
-      tag.div(
-        data: {
-          controller: "character-counter",
-          character_counter_countdown_value: true,
-        },
-      ) do
+    # label renders a visually hidden label inside the field and class_name
+    # names the wrapper, for forms that lay the counter out with the rest of
+    # their fields; without them the bare field stays bare, as its first
+    # callers use it.
+    def character_counter_field(form, method, max:, label: nil, class_name: nil, **options)
+      tag.div(class: class_name, data: {
+        controller: "character-counter",
+        character_counter_countdown_value: true,
+      }) do
         field_options = options.deep_dup
         field_options[:maxlength] = max
         field_options[:data] = (field_options[:data] || {}).merge(character_counter_target: "input")
 
         safe_join([
+          (form.label(method, label, class: "visually_hidden") if label),
           form.text_area(method, **field_options),
           tag.span(class: "char_counter", data: { character_counter_target: "counter" }, aria: { live: "polite" }),
-        ])
+        ].compact)
       end
     end
 

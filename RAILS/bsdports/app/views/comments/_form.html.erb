@@ -24,11 +24,8 @@
     <% end %>
   </fieldset>
   <p class="form_help" data-comment-kind-target="hint" aria-live="polite"><%= t("comments.kind_hints.note") %></p>
-  <div class="field" data-controller="character-counter" data-character-counter-countdown-value="true">
-    <%= f.label :content, t("ports.write_comment"), class: "visually_hidden" %>
-    <%= f.text_area :content, rows: 3, maxlength: 5000, placeholder: t("comments.placeholder"),
-                                data: { character_counter_target: "input" } %>
-    <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
-  </div>
+  <%= character_counter_field f, :content, max: 5000, rows: 3,
+                                    label: t("ports.write_comment"), class_name: "field",
+                                    placeholder: t("comments.placeholder") %>
   <%= tag.p f.submit(t("comments.submit")) %>
 <% end %>

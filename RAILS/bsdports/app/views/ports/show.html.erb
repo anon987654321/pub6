@@ -68,8 +68,8 @@
       <%= tag.dt t("ports.homepage") %>
       <%= tag.dd homepage_link(@port.homepage) %>
     <% end %>
-    <% update_age = @port.last_updated && (Date.current - @port.last_updated).to_i %>
-    <% stale = update_age.present? && update_age > 365 %>
+    <% update_age = port_update_age(@port) %>
+    <% stale = port_stale?(update_age) %>
     <%= tag.dt t("ports.updated") %><dd><%= tag.span "#{@port.last_updated&.strftime("%Y-%m-%d") || t("ports.unknown")}#{" #{t("ports.stale", count: update_age)}" if stale}",
                                                   class: class_names("data_state", "data_state__stale": stale) %></dd>
   </dl>
@@ -157,7 +157,7 @@
     <%= button_to t("ports.run_master_review"), review_port_path(@port), method: :post %>
     <%= tag.p id: "port-review-result", role: "status", class: "data_state" %>
   <% else %>
-    <%= tag.p link_to(t("ports.sign_in_to_review"), new_session_path) %>
+    <%= guest_sign_in_prompt t("ports.sign_in_to_review") %>
   <% end %>
 
   <section id="comments" aria-labelledby="comments-heading">
@@ -167,7 +167,7 @@
     <% if authenticated? %>
       <%= render "comments/form", port: @port %>
     <% else %>
-      <%= tag.p link_to(t("ports.comments_sign_in"), new_session_path) %>
+      <%= guest_sign_in_prompt t("ports.comments_sign_in") %>
     <% end %>
   </section>
 

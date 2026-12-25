@@ -1,9 +1,5 @@
 <%= turbo_frame_tag "ports", target: "_top" do %>
-<ul id="port-list" role="list" aria-label="<%= t("ports.list_label") %>" class="port_list">
-  <% @ports.each do |port| %>
-    <%= render "ports/row", port: %>
-  <% end %>
-</ul>
+<%= port_list id: "port-list", label: t("ports.list_label"), ports: @ports %>
 <% if @ports.empty? %>
   <% unimported = @catalog_empty && params[:q].blank? && params[:category_id].blank? %>
   <%= render "shared/empty_state",
@@ -11,18 +7,9 @@
         body: unimported ? t("ports.empty_unimported") : t("ports.empty_body"),
         action: { label: t("ports.browse_all"), path: ports_path } %>
   <% if unimported %>
-    <p>
-      <% if @last_import %>
-        <%# The same words as the header line above the list: a relative age and
-            the translated status, not a clock time and the raw status. %>
-        <%= t("ports.last_import",
-              status: t("ports.import_status.#{@last_import.status}", default: @last_import.status),
-              count: @last_import.ports_count.to_i,
-              when: time_ago_in_words(@last_import.started_at)) %>
-      <% else %>
-        <%= t("ports.never_imported") %>
-      <% end %>
-    </p>
+    <%# The same words as the header line above the list: a relative age and
+        the translated status, not a clock time and the raw status. %>
+    <p><%= last_import_status %></p>
   <% end %>
 <% end %>
 <%= render "shared/infinite_scroll_sentinel", pagy: @pagy, list: "port-list",

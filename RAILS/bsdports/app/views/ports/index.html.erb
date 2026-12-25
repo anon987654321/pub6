@@ -22,13 +22,8 @@
   <p class="ports_landing_status">
     <% if @catalog_empty %>
       <%= t("ports.empty_unimported") %>
-    <% elsif @last_import %>
-      <%= t("ports.last_import",
-            status: t("ports.import_status.#{@last_import.status}", default: @last_import.status),
-            count: @last_import.ports_count.to_i,
-            when: time_ago_in_words(@last_import.started_at)) %>
     <% else %>
-      <%= t("ports.never_imported") %>
+      <%= last_import_status %>
     <% end %>
   </p>
 </section>
@@ -45,16 +40,7 @@
       below an infinite scroll where nobody reached it. %>
   <% unless @catalog_empty %>
     <%# A ports tree with no date is a ports tree nobody can trust. %>
-    <p>
-      <% if @last_import %>
-        <%= t("ports.last_import",
-              status: t("ports.import_status.#{@last_import.status}", default: @last_import.status),
-              count: @last_import.ports_count.to_i,
-              when: time_ago_in_words(@last_import.started_at)) %>
-      <% else %>
-        <%= t("ports.never_imported") %>
-      <% end %>
-    </p>
+    <p><%= last_import_status %></p>
     <% if @last_import&.package_index_only? %>
       <p class="ports_data_note"><%= t("ports.package_index_only") %></p>
     <% end %>
