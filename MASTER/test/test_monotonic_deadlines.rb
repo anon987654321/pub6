@@ -34,7 +34,7 @@ class TestMonotonicDeadlines < Minitest::Test
   end
 
   def test_a_stored_timestamp_may_still_be_compared_with_the_wall_clock
-    probe = File.read(File.join(Master::ROOT, "lib", "master", "model_probe.rb"))
+    probe = File.read(File.join(Master::ROOT, "lib", "master", "provider.rb"))
 
     assert_includes probe, "Time.now.utc - Time.parse",
                     "an admission cache outlives the process, so its age needs the wall clock"

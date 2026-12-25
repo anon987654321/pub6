@@ -581,7 +581,7 @@ module Master
     end
 
     def self.admit_free_candidate(candidates, ledger, env:, io:, probe: nil)
-      require_relative "model_probe"
+      require_relative "provider"
       probe ||= ModelProbe.new(env: env, io: io)
       pool = ModelPool.new(candidates, env: env, io: io)
       skipped = {}
@@ -683,7 +683,7 @@ module Master
     def self.mission_rotation(lead, ledger, env:, io:, runtime:, admitted:)
       return unless lead.is_a?(Provider)
 
-      require_relative "model_probe"
+      require_relative "provider"
       probe = ModelProbe.new(env: env, io: io)
       free = env["MASTER_FIX_FREE_ONLY"] == "1"
       ModelRotation.new(lead, admitted: admitted, io: io, ledger: ledger,
@@ -729,7 +729,7 @@ module Master
         return
       end
 
-      require_relative "model_probe"
+      require_relative "provider"
       ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead) || nil
     end
 

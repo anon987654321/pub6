@@ -726,7 +726,7 @@ module Master
       if spec.to_s.strip.empty?
         return nil unless discover
 
-        require_relative "model_probe"
+        require_relative "provider"
         probe_env = env.to_h.merge("MASTER_MODEL_TIMEOUT" => [Provider.model_timeout(env), 60].min.to_s)
         observed = ModelProbe.new(env: probe_env, io: council_io || $stdout).select_vision(ledger)
         return Provider.from_env(env.to_h.merge("MASTER_MODEL" => observed.label), local_only: true) if observed

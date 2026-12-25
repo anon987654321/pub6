@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "provider"
-require_relative "model_probe"
+require_relative "provider"
 require_relative "log"
 
 module Master

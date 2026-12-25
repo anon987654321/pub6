@@ -757,11 +757,11 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
 
     def prepare_models(args)
       if args.first == "adherence"
-        require_relative "model_probe"
+        require_relative "provider"
         return ModelProbe.new(env: @env, io: @io).adherence(args.drop(1))
       end
       if args.first == "benchmark"
-        require_relative "model_probe"
+        require_relative "provider"
         return ModelProbe.new(env: @env, io: @io).benchmark(args.drop(1), ledger: @ledger)
       end
 
@@ -773,7 +773,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
 
       return with_local_models(auto: args.include?("--auto")) if args.first == "prepare"
 
-      require_relative "model_probe"
+      require_relative "provider"
       with_local_models(auto: args.include?("--auto")) { ModelProbe.new(env: @env, io: @io).run }
     end
 

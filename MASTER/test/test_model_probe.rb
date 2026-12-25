@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/model_probe"
+require_relative "../lib/master/provider"
 
 class TestModelProbe < Minitest::Test
   class Fixture

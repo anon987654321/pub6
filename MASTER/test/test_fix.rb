@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/local_runtime"
-require_relative "../lib/master/model_probe"
+require_relative "../lib/master/provider"
 
 class TestFix < Minitest::Test
   def test_a_passed_over_model_is_named_on_the_admitted_seat
