@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/capability_graph"
+require_relative "../lib/master/inspection_commands"
 
 class TestCapabilityGraph < Minitest::Test
   def test_capabilities_returns_all_known_capabilities

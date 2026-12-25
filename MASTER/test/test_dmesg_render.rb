@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/receipts"
-require_relative "../lib/master/dmesg"
+require_relative "../lib/master/inspection_commands"
 
 class TestDmesgRender < Minitest::Test
   def setup

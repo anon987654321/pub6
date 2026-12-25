@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
+require "time"
+
 require "json"
 require "open3"
 require "shellwords"
 require_relative "log"
 require_relative "repair"
 require_relative "refinements"
+require_relative "receipts"
 
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
@@ -550,7 +553,6 @@ module Master
     def dmesg(args)
       return Result.new(status: "REFUSED", reason: "receipts are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      require_relative "dmesg"
       report = Dmesg.new(base: state_dir, io: @io, input: @input, env: @env).run(args)
       warnings = report.fetch(:warnings)
       if warnings.any?
@@ -704,7 +706,6 @@ module Master
     def capability_graph(_args)
       return Result.new(status: "REFUSED", reason: "capability graph is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      require_relative "capability_graph"
       Master::CapabilityGraph.capabilities.each do |name, meta|
         @io.puts("#{name}: owner=#{meta[:owner]} boundary=#{meta[:boundary]} production=#{meta[:production]}")
       end
@@ -759,6 +760,369 @@ module Master
       errors.each { |path| Log.out("law", "stale or missing agent contract: #{path}", io: @io) }
       Log.out("law", "constitution #{constitution.version} sha #{constitution.digest}: #{errors.empty? ? 'PASS' : 'FAIL'}", io: @io)
       errors.empty? ? 0 : 1
+    end
+  end
+
+  # `master dmesg` reads the receipt journal as plain events. It owns no
+  # second log: every line comes from an existing receipt, and nothing is
+  # written back.
+  class Dmesg
+    Error = Class.new(StandardError)
+    USAGE = "usage: master dmesg [--follow] [--failed] [--mission ID] [--json] [--last N]"
+    JOURNAL = "receipts.jsonl"
+    MISSION_ID = /\A[0-9a-f]{32}\z/
+    STATUSES = %w[PASS FAIL INCONCLUSIVE REFUSED].freeze
+
+    Event = Struct.new(:source, :at, :id, :status, :target, :action, :exit, :verification, :verified,
+                       keyword_init: true)
+
+    def initialize(base:, io:, input: $stdin, env: ENV, clock: -> { Time.now.utc }, sleeper: ->(seconds) { sleep seconds })
+      @base = base
+      @io = io
+      @input = input
+      @env = env
+      @clock = clock
+      @sleeper = sleeper
+    end
+
+    def run(args, stop: nil)
+      options = parse(args)
+      events, warnings = read_events(options.fetch(:dir))
+      events = events.select { |event| event.status != "PASS" } if options.fetch(:failed)
+      events = events.last(options.fetch(:last)) if options.fetch(:last)
+      emit(events, json: options.fetch(:json))
+      follow(options, stop: stop) if options.fetch(:follow)
+      { count: events.size, warnings: warnings }
+    end
+
+    private
+
+    def parse(args)
+      options = { dir: @base, follow: false, failed: false, json: false, last: nil }
+      until args.empty?
+        argument = args.shift
+        case argument
+        when "--follow" then options[:follow] = true
+        when "--failed" then options[:failed] = true
+        when "--json" then options[:json] = true
+        when "--mission" then options[:dir] = mission_dir(args.shift)
+        when "--last" then options[:last] = count(args.shift)
+        else raise Error, USAGE
+        end
+      end
+      options
+    end
+
+    def mission_dir(id)
+      raise Error, USAGE unless id&.match?(MISSION_ID)
+
+      dir = File.join(@base, "repair", id)
+      raise Error, "mission not found: #{id}" unless File.directory?(dir) && !File.symlink?(dir)
+
+      dir
+    end
+
+    def count(value)
+      raise Error, USAGE unless value&.match?(/\A[1-9][0-9]*\z/)
+
+      value.to_i
+    end
+
+    def read_events(dir)
+      warnings = []
+      events = journal_paths(dir).flat_map do |path|
+        receipts, notes = read_journal(path)
+        warnings.concat(notes)
+        receipts.map { |receipt| event(receipt) }
+      end
+      [events, warnings]
+    end
+
+    # Newest rotation first, then the live journal. A crash may leave one
+    # incomplete tail; stop there and name it rather than dropping the rest.
+    def journal_paths(dir)
+      current = File.join(dir, JOURNAL)
+      rotated = Dir.glob("#{current}.*").select { |path| path.match?(/\A#{Regexp.escape(current)}\.[0-9]+\z/) }
+      rotated.sort_by { |path| -path[/\.([0-9]+)\z/, 1].to_i } + [current]
+    end
+
+    def read_journal(path)
+      return [[], []] unless File.exist?(path) || File.symlink?(path)
+
+      receipts = []
+      notes = []
+      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        validate_private(file, path)
+        file.flock(File::LOCK_SH)
+        file.each_line.with_index(1) do |line, number|
+          unless line.end_with?("\n")
+            notes << "interrupted receipt tail in #{File.basename(path)} at line #{number}"
+            break
+          end
+          begin
+            fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
+            receipts << Receipt.new(**fields)
+          rescue JSON::ParserError, ArgumentError
+            notes << "unreadable receipt in #{File.basename(path)} at line #{number}"
+            break
+          end
+        end
+      end
+      [receipts, notes]
+    rescue SystemCallError => error
+      [[], ["unreadable receipt journal #{File.basename(path)}: #{error.class}"]]
+    end
+
+    def validate_private(file, path)
+      stat = file.stat
+      return if stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+
+      raise Error, "receipt journal must be a private regular file: #{File.basename(path)}"
+    end
+
+    def event(receipt)
+      Event.new(source: source(receipt), at: utc_at(receipt.at), id: identifier(receipt.id),
+                status: status(receipt), target: target(receipt.target), action: action(receipt),
+                exit: receipt.exit, verification: clean(receipt.verification, nil), verified: verification(receipt))
+    end
+
+    def source(receipt)
+      value = receipt.tool.to_s.downcase
+      value.match?(/\A[a-z][a-z0-9_]*\z/) ? value : "receipt"
+    end
+
+    def identifier(value)
+      value.to_s.match?(/\Ar[1-9][0-9]*\z/) ? value.to_s : "receipt"
+    end
+
+    def utc_at(value)
+      Time.iso8601(value.to_s).utc.iso8601
+    rescue ArgumentError
+      clean(value, "-")
+    end
+
+    def status(receipt)
+      declared = receipt.respond_to?(:status) ? receipt.status : nil
+      return declared if STATUSES.include?(declared)
+
+      observed = output_status(receipt.output)
+      return observed if observed
+
+      receipt.ok ? "PASS" : "FAIL"
+    end
+
+    def output_status(output)
+      return unless output.is_a?(String) && output.lstrip.start_with?("{")
+
+      parsed = JSON.parse(output)
+      parsed["status"] if parsed.is_a?(Hash) && STATUSES.include?(parsed["status"])
+    rescue JSON::ParserError
+      nil
+    end
+
+    def action(receipt)
+      case receipt.tool.to_s
+      when "read", "list", "search" then "observed"
+      when "write", "edit", "remove" then "changed"
+      when "run" then "ran"
+      when "mission_result" then "result"
+      else "recorded"
+      end
+    end
+
+    def verification(receipt)
+      return if receipt.verification.nil?
+
+      receipt.ok ? "yes" : "no"
+    end
+
+    def target(value)
+      text = clean(value, "-")
+      text.match?(/(?:token|secret|password|passwd|api[_-]?key|credential)/i) ? "[redacted]" : text
+    end
+
+    def clean(value, fallback)
+      return fallback if value.nil? || value.to_s.empty?
+
+      value.to_s.gsub(/\e\[[0-9;?]*[ -\/]*[@-~]/, "").gsub(/[\x00-\x1f\x7f]/) do |character|
+        case character
+        when "\n" then "\\n"
+        when "\r" then "\\r"
+        when "\t" then "\\t"
+        else format("\\x%02X", character.ord)
+        end
+      end
+    end
+
+    def emit(events, json:)
+      events.each do |event|
+        @io.puts(json ? JSON.generate(event.to_h) : line(event))
+        @io.flush
+      end
+    end
+
+    def line(event)
+      parts = [event.at, event.id, event.status, "target=#{event.target}", "action=#{event.action}"]
+      parts << "exit=#{clean(event.exit, '-')}" unless event.exit.nil?
+      parts << "verification=#{event.verification}" if event.verification
+      parts << "verified=#{event.verified}" if event.verified
+      "#{event.source}: #{parts.join(' ')}"
+    end
+
+    def follow(options, stop:)
+      path = File.join(options.fetch(:dir), JOURNAL)
+      offset = File.size?(path).to_i
+      loop do
+        break if stop&.call
+
+        @sleeper.call(1)
+        offset = follow_once(path, offset, options)
+      end
+    rescue Interrupt
+      nil
+    end
+
+    def follow_once(path, offset, options)
+      return offset unless File.exist?(path)
+
+      size = File.size(path)
+      return 0 if size < offset
+
+      return offset if size == offset
+
+      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        validate_private(file, path)
+        file.flock(File::LOCK_SH)
+        file.seek(offset)
+        data = file.read.to_s
+        complete = data.rindex("\n") ? data.rindex("\n") + 1 : 0
+        events = complete_receipts(data[0, complete]).map { |receipt| event(receipt) }
+        events = events.select { |event| event.status != "PASS" } if options.fetch(:failed)
+        emit(events, json: options.fetch(:json))
+        offset + complete
+      end
+    rescue SystemCallError => error
+      raise Error, "unreadable receipt journal: #{error.class}"
+    end
+
+    def complete_receipts(data)
+      data.lines.filter_map do |line|
+        next unless line.end_with?("\n")
+
+        Receipt.new(**ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true)))
+      rescue JSON::ParserError, ArgumentError
+        nil
+      end
+    end
+  end
+
+  # Capability ownership graph: maps each runtime capability to its
+  # authoritative owner module, the execution boundary (local/shared/native),
+  # and any production restriction. Read-only introspection; never grants
+  # or revokes anything.
+  module CapabilityGraph
+    module_function
+
+    # Every capability the runtime exposes, with its owner and boundary.
+    def capabilities
+      read_capabilities.merge(write_capabilities).merge(inspect_capabilities)
+        .merge(external_capabilities).merge(off_host_capabilities)
+        .merge(native_capabilities).merge(shared_capabilities).freeze
+    end
+
+    def read_capabilities
+      {
+        "read" => { owner: "Master::RepoTools", boundary: :local, production: :refused },
+        "grep" => { owner: "Master::RepoTools", boundary: :local, production: :refused },
+        "affected" => { owner: "Master::RepoTools", boundary: :local, production: :refused },
+        "law" => { owner: "Master::Constitution", boundary: :local, production: :refused },
+        "check" => { owner: "Master::Scan", boundary: :local, production: :refused },
+        "receipts" => { owner: "Master::Ledger", boundary: :local, production: :refused },
+        "event-replay" => { owner: "Master::Ledger", boundary: :local, production: :refused },
+        "task-outcome" => { owner: "Master::TaskOutcome", boundary: :local, production: :refused },
+        "council-admit" => { owner: "Master::Council", boundary: :local, production: :refused },
+      }.freeze
+    end
+
+    def write_capabilities
+      {
+        "edit" => { owner: "Master::Fix", boundary: :local, production: :refused },
+        "remove" => { owner: "Master::Fix", boundary: :local, production: :refused },
+        "run" => { owner: "Master::CLI#shell_escape", boundary: :local, production: :refused },
+        "fix" => { owner: "Master::Fix", boundary: :local, production: :refused },
+        "sandbox" => { owner: "Master::CLI#sandbox", boundary: :local, production: :refused },
+      }.freeze
+    end
+
+    def inspect_capabilities
+      {
+        "probe" => { owner: "Master::Probe", boundary: :local, production: :refused },
+        "capture" => { owner: "Master::Capture", boundary: :local, production: :refused },
+        "voice" => { owner: "Master::Voice", boundary: :local, production: :restricted },
+        "browser" => { owner: "Master::Browser", boundary: :shared, production: :refused },
+      }.freeze
+    end
+
+    def external_capabilities
+      {
+        "ext-tracked" => { owner: "Master::ExternalRoot", boundary: :external, production: :refused },
+        "ext-read" => { owner: "Master::ExternalRoot", boundary: :external, production: :refused },
+        "ext-grep" => { owner: "Master::ExternalRoot", boundary: :external, production: :refused },
+        "ext-changed" => { owner: "Master::ExternalRoot", boundary: :external, production: :refused },
+      }.freeze
+    end
+
+    def off_host_capabilities
+      {
+        "deploy" => { owner: "Master::CLI#deploy", boundary: :off_host, production: :restricted },
+        "dnssec" => { owner: "Master::CLI#dnssec", boundary: :off_host, production: :restricted },
+      }.freeze
+    end
+
+    def native_capabilities
+      {
+        "ask" => { owner: "Master::PublicCompute", boundary: :native, production: :restricted },
+        "work" => { owner: "Master::CLI#workspace_request", boundary: :native, production: :restricted },
+        "auth" => { owner: "Master::PublicCompute", boundary: :native, production: :restricted },
+      }.freeze
+    end
+
+    def shared_capabilities
+      {
+        "council" => { owner: "Master::Council", boundary: :shared, production: :refused },
+        "status" => { owner: "Master::CLI#terminal_status", boundary: :shared, production: :restricted },
+        "help" => { owner: "Master::CLI#show_prompt", boundary: :shared, production: :restricted },
+      }.freeze
+    end
+
+    # Capabilities owned by a given module.
+    def owned_by(module_name)
+      capabilities.select { |_, meta| meta[:owner].to_s.include?(module_name) }
+    end
+
+    # Capabilities at a given boundary.
+    def at_boundary(boundary)
+      capabilities.select { |_, meta| meta[:boundary] == boundary }
+    end
+
+    # Is a capability refused on production hosts?
+    def refused_on_production?(capability)
+      meta = capabilities[capability.to_s]
+      return false unless meta
+      meta[:production] == :refused
+    end
+
+    # One-line dmesg summary of the graph.
+    def summary
+      caps = capabilities
+      local = caps.count { |_, m| m[:boundary] == :local }
+      shared = caps.count { |_, m| m[:boundary] == :shared }
+      native = caps.count { |_, m| m[:boundary] == :native }
+      external = caps.count { |_, m| m[:boundary] == :external }
+      off_host = caps.count { |_, m| m[:boundary] == :off_host }
+      refused = caps.count { |_, m| m[:production] == :refused }
+      restricted = caps.count { |_, m| m[:production] == :restricted }
+      "capability0: #{caps.size} capabilities; local:#{local} shared:#{shared} native:#{native} external:#{external} off_host:#{off_host}; refused_on_production:#{refused} restricted_on_production:#{restricted}"
     end
   end
 end
