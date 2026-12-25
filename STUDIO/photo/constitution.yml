@@ -600,7 +600,7 @@ assemblies:
 flux_prompting:
   structure: subject, then action, then style, then context (setting, light, time, mood). Flux 2 pays more attention to what comes first, so the action leads and the secondary detail trails (BFL FLUX.2 guide)
   references: point at reference images by position and say the same words every time (the woman shown in images 1 to 5); say how each is used, and name what must stay unchanged (BFL FLUX 3 multi-reference page)
-  camera: name a body and lens, and describe the film by its look (shot on a Fujifilm X-T5, 35mm f/1.4; shot on warm fine-grain colour-negative film) in place of professional photo, which the guide found less authentic. Never name a film stock or a maker of film, because Flux prints a named stock as lettering on a prop (a record sleeve once read "Kodak GOLD 200").
+  camera: name a body and lens, and describe the film by its look (shot on a Fujifilm X-T5, 35mm f/1.4; shot on warm fine-grain colour-negative film) in place of professional photo, which the guide found less authentic. Never name a film stock or a film brand, because Flux prints a named stock as lettering on a prop (a record sleeve once read "Kodak GOLD 200").
   length: thirty to eighty words is usually ideal for BFL; a long assembled shoot runs past that on purpose and is watched for drift
   positive_only: Flux 2 has no negative prompts, so "no blur" becomes "sharp focus throughout" and "no equipment" becomes "only her and the set are in the frame"
   json: structured JSON prompts are understood as well as prose (scene, subjects, style, lighting, camera); prose is used here
@@ -1735,7 +1735,9 @@ evidence:
   lettering: >-
     A generated frame is checked for text the prompt did not ask for. A film
     brand or gibberish sign on a prop fails the frame, and the cause is fixed in
-    the prompt rule, not retouched.
+    the prompt rule, not retouched. Open gap: generated street scenes still
+    carry unreadable shop and neon lettering that no prompt rule prevents, so
+    those frames are judged for it at review.
 
 # Who decides.
 review:
