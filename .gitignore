@@ -265,6 +265,11 @@ MASTER/tools/dilla/samples/dug/**/*.wav
 # Training caches, extracted frames, staging copies, and reproducible bundles.
 # <subject>/.cache/ is every lane's scratch: dataset zips, downloaded trainer
 # tars, staged Kaggle payloads.
+# Finished renders of a subject stay local.
+STUDIO/photo/ragnhild/
+STUDIO/photo/johann/
+STUDIO/photo/wenche/
+STUDIO/photo/merethe/
 STUDIO/photo/selfie/**/.cache/
 STUDIO/photo/selfie/**/_frames/
 STUDIO/photo/selfie/**/_latent_cache/

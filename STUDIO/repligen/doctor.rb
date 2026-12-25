@@ -47,6 +47,8 @@ module Studio
     PRIVATE_SUBJECT_MEDIA_PATH = %r{\ASTUDIO/photo/selfie/lora/[^/]+/[^/]+\.(?:jpg|jpeg|png|webp|gif|mp4|mov|webm|wav|mp3|zip|safetensors|ckpt|pt|pth)\z}i
     PRIVATE_RENDER_PATH = %r{\ASTUDIO/photo/selfie/[^/]+_(?:selfie|film)_}
     PRIVATE_POSTPRO_SOURCE = %r{\ASTUDIO/photo/postpro/IMG_}
+    # Finished renders of a consenting subject, kept local beside the tools.
+    PRIVATE_FINALS_PATH = %r{\ASTUDIO/photo/(?:ragnhild|johann|wenche|merethe)/}
     # Recovered subject material awaiting installation is private too; its own
     # .gitignore keeps it local, and this check catches a forced add.
     PRIVATE_STAGING_PATH = %r{\ASTUDIO/__TMP_SOURCE/}
@@ -70,6 +72,10 @@ module Studio
       :(glob)STUDIO/photo/selfie/*_selfie_*
       :(glob)STUDIO/photo/selfie/*_film_*
       :(glob)STUDIO/photo/postpro/IMG_*
+      :(glob)STUDIO/photo/ragnhild/**
+      :(glob)STUDIO/photo/johann/**
+      :(glob)STUDIO/photo/wenche/**
+      :(glob)STUDIO/photo/merethe/**
       :(glob)STUDIO/repligen/lora/**/sources/**
       :(glob)STUDIO/repligen/lora/**/dataset/**
       :(glob)STUDIO/repligen/lora/**/weights/**
@@ -296,6 +302,7 @@ module Studio
         path.match?(PRIVATE_SUBJECT_MEDIA_PATH) ||
         path.match?(PRIVATE_RENDER_PATH) ||
         path.match?(PRIVATE_POSTPRO_SOURCE) ||
+        path.match?(PRIVATE_FINALS_PATH) ||
         path.match?(PRIVATE_STAGING_PATH) ||
         path.match?(PRIVATE_LEGACY_SUBJECT_PATH)
     end

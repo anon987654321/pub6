@@ -218,6 +218,18 @@ class TestStudioDoctor < Minitest::Test
     assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/photo/selfie/**/*.jpg"
   end
 
+  # Finished renders sit in a per-subject folder beside the tools. A forced add
+  # must count as private, and the tools folders must not.
+  def test_finished_renders_of_a_subject_count_as_private
+    doctor = Studio::Doctor.new
+
+    assert doctor.send(:private_path?, "STUDIO/photo/ragnhild/ragnhild_cafe.jpg")
+    assert doctor.send(:private_path?, "STUDIO/photo/wenche/film.mp4")
+    refute doctor.send(:private_path?, "STUDIO/photo/postpro/postpro.rb")
+    refute doctor.send(:private_path?, "STUDIO/photo/selfie/likeness_series.rb")
+    assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/photo/ragnhild/**"
+  end
+
   # The staging tree is the one place recovered subject material waits before
   # installation. Its own .gitignore keeps it out of the index; a forced add
   # must still be counted here, and in the history scan.
