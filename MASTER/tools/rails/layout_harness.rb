@@ -100,11 +100,6 @@ module LayoutHarness
     HTML
   end
 
-  # Headless Chromium will not open a window narrower than 500 pixels, so a
-  # request for 375 came back 500 wide and every phone row was a desktop row
-  # wearing a phone's label. The window opens at twice the width and the scale
-  # factor halves it; measure() then checks the viewport it got.
-
   def measure(css, probe, width, dir)
     File.write(File.join(dir, "probe.html"), fixture(css, probe))
     page = File.join(dir, "frame-#{width}.html")
