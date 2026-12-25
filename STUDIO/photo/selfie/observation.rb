@@ -146,30 +146,42 @@ module Studio
       def unfilter_row!(line, filter, previous, channels)
         case filter
         when 0 then line
-        when 1
-          line.each_index { |i| line[i] = (line[i] + (i >= channels ? line[i - channels] : 0)) & 0xFF }
-        when 2
-          line.each_index { |i| line[i] = (line[i] + previous[i]) & 0xFF }
-        when 3
-          line.each_index do |i|
-            left = i >= channels ? line[i - channels] : 0
-            line[i] = (line[i] + ((left + previous[i]) / 2)) & 0xFF
-          end
-        when 4
-          line.each_index do |i|
-            a = i >= channels ? line[i - channels] : 0
-            b = previous[i]
-            c = i >= channels ? previous[i - channels] : 0
-            p = a + b - c
-            pa = (p - a).abs
-            pb = (p - b).abs
-            pc = (p - c).abs
-            predictor = pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)
-            line[i] = (line[i] + predictor) & 0xFF
-          end
-        else
-          raise ArgumentError, "unknown PNG filter #{filter}"
+        when 1 then recon_sub!(line, channels)
+        when 2 then line.each_index { |i| line[i] = (line[i] + previous[i]) & 0xFF }
+        when 3 then recon_average!(line, previous, channels)
+        when 4 then recon_paeth!(line, previous, channels)
+        else raise ArgumentError, "unknown PNG filter #{filter}"
         end
+      end
+
+      def recon_sub!(line, channels)
+        line.each_index do |i|
+          line[i] = (line[i] + (i >= channels ? line[i - channels] : 0)) & 0xFF
+        end
+      end
+
+      def recon_average!(line, previous, channels)
+        line.each_index do |i|
+          left = i >= channels ? line[i - channels] : 0
+          line[i] = (line[i] + ((left + previous[i]) / 2)) & 0xFF
+        end
+      end
+
+      def recon_paeth!(line, previous, channels)
+        line.each_index do |i|
+          a = i >= channels ? line[i - channels] : 0
+          b = previous[i]
+          c = i >= channels ? previous[i - channels] : 0
+          line[i] = (line[i] + paeth_predictor(a, b, c)) & 0xFF
+        end
+      end
+
+      def paeth_predictor(a, b, c)
+        p = a + b - c
+        pa = (p - a).abs
+        pb = (p - b).abs
+        pc = (p - c).abs
+        pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)
       end
 
       # Bounded: average the grid down to at most MAX_EDGE on the long side
