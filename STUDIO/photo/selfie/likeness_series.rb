@@ -42,7 +42,7 @@ module Studio
             "a warm genuine happy expression, she is absorbed in what is happening and not posing, natural anatomy " \
             "and relaxed posture, fine film grain."
       LEAD = "Photograph of the woman shown in images 1 to 5: her exact face structure, eyes, nose, " \
-             "mouth and hair preserved. Slender build, natural proportions. Clear, even, rested skin with only " \
+             "mouth and hair preserved. Softly curvy, fuller figure with natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
       # The authored sitting archive (config/guides.yml, historical_sittings): fifty
       # portrait sittings that flatter on purpose (shoots), twenty-four press
