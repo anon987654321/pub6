@@ -81,3 +81,15 @@ module SessionCookieSignIn
     cookies[:session_id] = verifier.generate(session.id.to_s)
   end
 end
+
+# Two brgen model tests need a user in the test city. The city is a test setup
+# detail, so the builder lives here rather than in either file.
+module CityUserBuilder
+  def user(prefix)
+    User.strict_loading(false).create!(
+      email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
+      password: "password123",
+      city: @city,
+    )
+  end
+end

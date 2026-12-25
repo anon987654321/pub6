@@ -15,6 +15,8 @@ require "shared/destroy_cascade_examples"
 # test_every_cascading_association_opts_out_of_strict_loading covers the rest
 # by reflection.
 class DestroyCascadeTest < ActiveSupport::TestCase
+  include CityUserBuilder
+
   # The static half: no reflection anywhere may cascade *and* strict-load.
   include Shared::DestroyCascadeExamples
 
@@ -24,14 +26,6 @@ class DestroyCascadeTest < ActiveSupport::TestCase
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
-
-  def user(prefix)
-    User.strict_loading(false).create!(
-      email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123",
-      city: @city,
-    )
-  end
 
   test "destroying a community found by id takes its posts with it" do
     ActsAsTenant.with_tenant(@city) do

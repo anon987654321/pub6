@@ -1,17 +1,12 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../../../__shared/test/guest_users"
 
 # Guest pruning is a lifecycle contract: the job removes only eligible guest
 # rows, the schedule invokes it, and the supporting index matches its query.
 class PruneGuestUsersJobTest < ActiveSupport::TestCase
-  def build_guest(created_at:)
-    user = User.new(email_address: "guest_#{SecureRandom.hex(6)}@guest.local", guest: true)
-    user.password_digest = BCrypt::Password.create("x", cost: BCrypt::Engine::MIN_COST)
-    user.save!
-    user.update_column(:created_at, created_at)
-    user
-  end
+  include GuestUsers
 
   test "destroys stale sessionless guests and keeps everything else" do
     stale = build_guest(created_at: 30.days.ago)

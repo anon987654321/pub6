@@ -12,20 +12,14 @@ require "test_helper"
 # Same shape as Marketplace::Order#mark_paid! and Dating::Match#other_user.
 # Neither review model had a test; the contract suite only greps their source.
 class RatingRefreshTest < ActiveSupport::TestCase
+  include CityUserBuilder
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
-
-  def user(prefix)
-    User.strict_loading(false).create!(
-      email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123",
-      city: @city,
-    )
-  end
 
   test "destroying a marketplace review found by id refreshes the listing rating" do
     ActsAsTenant.with_tenant(@city) do
