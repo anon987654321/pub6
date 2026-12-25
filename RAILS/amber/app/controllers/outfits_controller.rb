@@ -50,7 +50,7 @@ class OutfitsController < ApplicationController
 
     outfit = Current.user.outfits.build(
       name: params[:name].presence || default_look_name(items),
-      season: season_from_month,
+      season: Item.current_season,
       occasion: params[:occasion].presence
     )
     # Position head-to-toe so the saved outfit reads in the same order as the
@@ -71,7 +71,7 @@ class OutfitsController < ApplicationController
     weather = params[:weather].presence || weather_prompt(Weather.today)
     outfit = OutfitGeneration.new(Current.user).generate!(
       weather: weather,
-      season: params[:season].presence || season_from_month,
+      season: params[:season].presence || Item.current_season,
       occasion: params[:occasion]
     )
     outfit ? redirect_to(outfit, notice: t("flash.outfit_generated")) : redirect_to(outfits_path, alert: t("flash.add_items_before_generating"))
@@ -188,15 +188,5 @@ class OutfitsController < ApplicationController
 
     parts = [ Weather.label(weather), weather[:temp] ? "#{weather[:temp].round}°C" : nil ].compact
     parts.join(", ").presence
-  end
-
-  def season_from_month
-    m = Time.current.month
-    case m
-    when 3..5 then "Spring"
-    when 6..8 then "Summer"
-    when 9..11 then "Autumn"
-    else "Winter"
-    end
   end
 end

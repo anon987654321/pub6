@@ -192,15 +192,18 @@ class Item < ApplicationRecord
   def released? = %w[released donated sold recycled].include?(lifecycle_state)
   def sentimental? = lifecycle_state == "sentimental_archive"
 
-  def current_season
-    m = Time.current.month
-    case m
+  # One owner: the controller that suggests a season and the model that compares
+  # against it must agree.
+  def self.current_season
+    case Time.current.month
     when 3..5 then "Spring"
     when 6..8 then "Summer"
     when 9..11 then "Autumn"
     else "Winter"
     end
   end
+
+  def current_season = self.class.current_season
 
   # Each answers whether it moved the garment, so the flash can count them.
   def archive_out_of_season!
