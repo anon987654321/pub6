@@ -25,6 +25,31 @@ module Studio
       # recorded render rows; candidates are optional alternative shot plans
       # to rank against the evidence.
       def propose(subject:, direction: "varied", preferences:, renders:, candidates: [], budget_remaining: nil)
+        prefs, rows, faults = ledger_evidence(preferences, renders, subject, direction)
+        return stopped("no reviewed candidates for this subject and brief", faults: faults) if rows.empty?
+
+        evidence = axis_evidence(rows)
+        changes = smallest_changes(rows, evidence)
+        return stopped("budget_exhausted", faults: faults, evidence: evidence) if budget_remaining == 0
+        if changes.empty?
+          return stopped("plateau: the evidence names no new axis change", faults: faults, evidence: evidence)
+        end
+
+        {
+          "subject" => subject, "direction" => direction,
+          "faults" => faults, "evidence" => evidence,
+          "selected_candidate" => select_candidate(candidates, evidence),
+          "changes" => changes,
+          "proposal" => proposal_shot(rows, changes),
+          "review" => "AWAITING_OPERATOR",
+          "stop" => nil,
+        }
+      end
+
+      # Scope the render rows to this subject and brief, carry the explicit
+      # decisions onto the fault rows, and join decisions to renders for the
+      # axis evidence.
+      def ledger_evidence(preferences, renders, subject, direction)
         scoped = renders.select do |row|
           row["subject"] == subject &&
             (row.dig("recipe", "direction").nil? || row.dig("recipe", "direction") == direction)
@@ -35,29 +60,7 @@ module Studio
           decision = decisions[[row["series_id"], row["index"]]]
           decision ? row.merge("decision" => decision) : row
         end
-        faults = attribute_faults(fault_rows)
-        rows = joined(prefs, scoped, subject, direction)
-        if rows.empty?
-          return stopped("no reviewed candidates for this subject and brief", faults: faults)
-        end
-
-        evidence = axis_evidence(rows)
-        selected = select_candidate(candidates, evidence)
-        changes = smallest_changes(rows, evidence)
-        return stopped("budget_exhausted", faults: faults, evidence: evidence) if budget_remaining == 0
-        if changes.empty?
-          return stopped("plateau: the evidence names no new axis change", faults: faults, evidence: evidence)
-        end
-
-        {
-          "subject" => subject, "direction" => direction,
-          "faults" => faults, "evidence" => evidence,
-          "selected_candidate" => selected,
-          "changes" => changes,
-          "proposal" => proposal_shot(rows, changes),
-          "review" => "AWAITING_OPERATOR",
-          "stop" => nil,
-        }
+        [prefs, joined(prefs, scoped, subject, direction), attribute_faults(fault_rows)]
       end
 
       # Only explicit decisions teach the direction. Unreviewed renders are
