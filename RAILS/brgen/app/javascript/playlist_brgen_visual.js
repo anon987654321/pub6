@@ -80,21 +80,37 @@ export class VisualEngine {
     this.walls = new Float32Array(SLICES * (RING + 1))
     this.marks = throatMarks(window.innerWidth < 768 ? MARKS_SMALL : MARKS)
     this.painted = new Float32Array(this.marks.count * 4)
+    // pose() flips this whenever the painted buffer changes; a still engine
+    // paints the flipped frame once and then rests in render().
+    this.dirty = false
 
     const opts = { alpha: false, antialias: false, depth: false }
     this.gl = canvas.getContext("webgl", opts)
     if (this.gl) {
+      this._onContextLost = () => this.#abandonGL()
+      canvas.addEventListener("webglcontextlost", this._onContextLost)
       try {
         this.#initGL()
       } catch (err) {
         console.warn("playlist_brgen_visual: WebGL init failed, falling back to 2D", err)
-        // Canvas context types are exclusive, even after shader compilation fails.
-        this.canvas = canvas.cloneNode(false)
-        canvas.replaceWith(this.canvas)
-        this.gl = null
+        this.#abandonGL()
       }
     }
     if (!this.gl) this.ctx = this.canvas.getContext("2d")
+    this.resize()
+  }
+
+  // A failed compile and a mid-session context loss land in the same place:
+  // GL contexts are exclusive per element, so the 2D fallback needs a fresh
+  // canvas. Swap in a clone and let the dirty flag repaint it through ctx.
+  #abandonGL() {
+    if (!this.gl) return
+    const lost = this.canvas
+    lost.removeEventListener("webglcontextlost", this._onContextLost)
+    this.canvas = lost.cloneNode(false)
+    lost.replaceWith(this.canvas)
+    this.gl = null
+    this.ctx = this.canvas.getContext("2d")
     this.resize()
   }
 
@@ -264,10 +280,16 @@ export class VisualEngine {
       painted[n++] = size
       painted[n++] = light
     }
+    this.dirty = true
   }
 
   render() {
     const { gl, ctx, painted } = this
+    // A still engine owns one true frame — reduced motion before the first
+    // play, or a paused picture. Repainting it sixty times a second spends
+    // battery redrawing the same dots, so paint the dirty pose and rest.
+    if (!this.dirty && this.still) return
+    this.dirty = false
     if (gl) {
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform2f(this.size, this.w, this.h)
@@ -304,6 +326,7 @@ export class VisualEngine {
   }
 
   destroy() {
+    if (this._onContextLost && this.canvas) this.canvas.removeEventListener("webglcontextlost", this._onContextLost)
     if (!this.gl) return
     this.gl.deleteBuffer(this.buffer)
     this.gl.deleteProgram(this.prog)
