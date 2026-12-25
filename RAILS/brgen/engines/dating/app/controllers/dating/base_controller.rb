@@ -52,7 +52,8 @@ class Dating::BaseController < ApplicationController
   # the same way; only the page that renders photos needs the eager load, and
   # only the answer without a profile needs to say why.
   def require_dating_profile!(eager: nil)
-    scope = eager ? Dating::Profile.includes(*eager) : Dating::Profile.all
+    scope = Dating::Profile.in_current_city
+    scope = scope.includes(*eager) if eager
     @profile = scope.find_by(user_id: Current.user.id)
     return @profile if @profile
 
