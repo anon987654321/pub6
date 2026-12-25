@@ -4,8 +4,14 @@ class MessagesController < ApplicationController
   before_action :require_verified_email, only: %i[create stylist]
   before_action :require_user_session
   before_action :require_real_user, only: :stylist
-  rate_limit to: 5, within: 5.minutes, only: :stylist,
+  rate_limit to: 5, within: 5.minutes, only: :stylist, name: :stylist,
     by: -> { Current.user&.id || request.remote_ip }
+  # Every message is a write others see, and one to the invited master bot is an
+  # outside-model call; neither was bounded. Named: two limits in one controller
+  # share a counter unless they are (RAILS/test/rate_limit_naming_test.rb).
+  rate_limit to: 30, within: 5.minutes, only: :create, name: :send_message,
+    by: -> { Current.user&.id || request.remote_ip },
+    with: -> { redirect_to messages_path, alert: t("shared.flash.rate_limited") }
 
   # One row per person, latest message first, until a row is opened: then the
   # messages with that person alone (?with=id), the composer addressed to them.
