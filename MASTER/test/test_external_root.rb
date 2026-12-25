@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/external_root"
+require_relative "../lib/master/inspection_commands"
 require_relative "../lib/master/repo_tools"
 
 class TestExternalRoot < Minitest::Test

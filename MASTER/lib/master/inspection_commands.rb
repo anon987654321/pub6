@@ -9,6 +9,7 @@ require_relative "log"
 require_relative "repair"
 require_relative "refinements"
 require_relative "receipts"
+require_relative "repo_tools"
 
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
@@ -306,7 +307,6 @@ module Master
       return Result.new(status: "REFUSED", reason: "external root observation is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master ext-tracked ROOT [PATH ...]", reply: "") unless args.any?
 
-      require_relative "external_root"
       root = args.shift
       paths = RepoTools.pathspecs(root, args)
       files = ExternalRoot.tracked(root, paths)
@@ -322,7 +322,6 @@ module Master
       return Result.new(status: "REFUSED", reason: "external root reads are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master ext-read ROOT PATH", reply: "") unless args.size == 2
 
-      require_relative "external_root"
       root, path = args
       text = ExternalRoot.read_file(root, path)
       @io.write(text)
@@ -337,7 +336,6 @@ module Master
       return Result.new(status: "REFUSED", reason: "external root searches are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master ext-grep ROOT REGEX [PATH ...]", reply: "") unless args.size >= 2
 
-      require_relative "external_root"
       root = args.shift
       pattern = args.shift
       paths = RepoTools.pathspecs(root, args)
@@ -355,7 +353,6 @@ module Master
       return Result.new(status: "REFUSED", reason: "external root change inventory is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       return Result.new(status: "REFUSED", reason: "usage: master ext-changed ROOT", reply: "") unless args.one?
 
-      require_relative "external_root"
       changes = ExternalRoot.changed(args.first)
       changes.each { |path| @io.puts path }
       Result.new(status: "PASS", reply: "", reason: "#{changes.size} changed files observed read-only")
@@ -1124,5 +1121,65 @@ module Master
       restricted = caps.count { |_, m| m[:production] == :restricted }
       "capability0: #{caps.size} capabilities; local:#{local} shared:#{shared} native:#{native} external:#{external} off_host:#{off_host}; refused_on_production:#{refused} restricted_on_production:#{restricted}"
     end
+  end
+
+  # Read-only observation of an authorised external Git root. No local effect
+  # may cross into it: only read-only git commands run, and nothing is ever
+  # written to the external root. Roots are authorised through
+  # MASTER_EXTERNAL_ROOTS (comma-separated absolute paths).
+  module ExternalRoot
+    # Authorized external roots from the environment.
+    def self.authorized_roots(env: ENV)
+      raw = env["MASTER_EXTERNAL_ROOTS"].to_s
+      raw.split(",").map(&:strip).reject(&:empty?).filter_map do |path|
+        File.realpath(path)
+      rescue Errno::ENOENT
+        nil # a stale entry authorizes nothing; it must not revoke the valid roots beside it
+      end
+    end
+
+    # Is root authorized for read-only external observation?
+    def self.authorized?(root, env: ENV)
+      authorized_roots(env: env).include?(File.realpath(root))
+    rescue Errno::ENOENT
+      false
+    end
+
+    # List tracked text files in an authorized external root.
+    def self.tracked(root, paths = [], env: ENV)
+      ensure_authorized!(root, env: env)
+      RepoTools.tracked(root, paths)
+    end
+
+    # Read one tracked file from an authorized external root.
+    def self.read_file(root, path, env: ENV)
+      ensure_authorized!(root, env: env)
+      RepoTools.read_file(root, path)
+    end
+
+    # Grep tracked files in an authorized external root.
+    def self.grep(root, pattern, paths = [], limit: 200, env: ENV)
+      ensure_authorized!(root, env: env)
+      RepoTools.grep(root, pattern, paths, limit: limit)
+    end
+
+    # Changed files in an authorized external root.
+    def self.changed(root, env: ENV)
+      ensure_authorized!(root, env: env)
+      RepoTools.changed(root)
+    end
+
+    # Authorize and validate the root; raise if it is not an authorized git root.
+    def self.ensure_authorized!(root, env: ENV)
+      real = File.realpath(root)
+      unless authorized?(real, env: env)
+        raise ArgumentError, "external git root not authorized: #{real}"
+      end
+      unless File.directory?(File.join(real, ".git"))
+        raise ArgumentError, "not a git repository: #{real}"
+      end
+    end
+
+    private_class_method :ensure_authorized!
   end
 end
