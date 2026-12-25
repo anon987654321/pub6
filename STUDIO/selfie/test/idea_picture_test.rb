@@ -153,7 +153,7 @@ class TestIdeaPictureOutput < Minitest::Test
   def postpro_writing_beside(dir)
     status = successful_status
     lambda do |env, *args, timeout:|
-      script = File.join(Studio::Visual::IdeaPicture::ROOT, "postpro", "postpro.rb")
+      script = File.join(Studio::Visual::IdeaPicture::ROOT, "photo", "postpro", "postpro.rb")
       assert_equal [600, script], [timeout, args.fetch(1)]
 
       refute env.key?("POSTPRO_OUTPUT_DIR"), "the grade lands beside the still, unredirected"

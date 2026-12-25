@@ -12,7 +12,7 @@ require_relative "../repligen/subprocess"
 require_relative "judge"
 
 begin
-  require_relative "../postpro/depth"
+  require_relative "../photo/postpro/depth"
 rescue LoadError => e
   warn "apparatus: depth binding unavailable (#{e.message}); the warp falls back to postpro's own cues"
 end

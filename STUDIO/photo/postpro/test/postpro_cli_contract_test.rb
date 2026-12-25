@@ -1,18 +1,18 @@
 # frozen_string_literal: true
 
-require_relative "../../repligen/test/minitest_helper"
+require_relative "../../../repligen/test/minitest_helper"
 require_relative "../constitution"
 
 class TestPostproCliContract < Minitest::Test
-  ROOT = File.expand_path("../..", __dir__)
+  ROOT = File.expand_path("../../..", __dir__)
 
   def source(path)
     File.read(File.join(ROOT, path))
   end
 
   def test_unported_style_registry_has_no_conditional_loader_or_dead_resolver
-    entry = source("postpro/postpro.rb")
-    launch = source("postpro/lib/launch.rb")
+    entry = source("photo/postpro/postpro.rb")
+    launch = source("photo/postpro/lib/launch.rb")
 
     refute_includes entry, "../style_registry"
     refute_includes launch, "Studio::StyleRegistry.resolve"
@@ -22,8 +22,8 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_unported_source_map_has_no_conditional_loader_or_dead_renderer
-    entry = source("postpro/postpro.rb")
-    vocab = source("postpro/lib/vocab_check.rb")
+    entry = source("photo/postpro/postpro.rb")
+    vocab = source("photo/postpro/lib/vocab_check.rb")
 
     refute_includes entry, "../source_map"
     refute_includes vocab, "Studio::SourceMap.render"
@@ -32,7 +32,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_help_does_not_claim_unavailable_features_work
-    usage = source("postpro/postpro.rb")
+    usage = source("photo/postpro/postpro.rb")
 
     assert_includes usage, "--style-contract NAME: unavailable:"
     assert_includes usage, "--map: unavailable:"
@@ -43,8 +43,8 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_random_renders_never_retire_previous_takes
-    constitution = source("postpro/constitution.rb")
-    cli = source("postpro/lib/cli.rb")
+    constitution = source("photo/postpro/constitution.rb")
+    cli = source("photo/postpro/lib/cli.rb")
 
     refute_includes constitution, "retire_previous_renders!"
     refute_includes constitution, "FileUtils.rm_f"
@@ -78,14 +78,14 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_random_chain_sidecars_include_the_content_bound_take_identity
-    sidecars = source("postpro/lib/sidecars.rb")
+    sidecars = source("photo/postpro/lib/sidecars.rb")
 
     assert_includes sidecars, "Postpro::Constitution.take_identity("
     assert_includes sidecars, "data[:take_id] ="
   end
 
   def test_explicit_postpro_destinations_refuse_to_replace_existing_takes
-    cli = source("postpro/lib/cli.rb")
+    cli = source("photo/postpro/lib/cli.rb")
 
     assert_includes cli, "verify_unused_output!(output_path)"
     assert_includes cli, "verify_unused_output!(comparison_path)"
@@ -93,13 +93,13 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_explicit_lut_export_refuses_to_replace_an_existing_file
-    vocab = source("postpro/lib/vocab_check.rb")
+    vocab = source("photo/postpro/lib/vocab_check.rb")
 
     assert_includes vocab, "verify_unused_output!(out)"
   end
 
   def test_fit_grain_refuses_a_scan_it_cannot_read_instead_of_exiting_zero
-    entry = File.join(ROOT, "postpro/postpro.rb")
+    entry = File.join(ROOT, "photo/postpro/postpro.rb")
     Dir.mktmpdir("postpro-fit-grain-") do |dir|
       missing = File.join(dir, "absent.jpg")
       out = IO.popen([RbConfig.ruby, entry, "--fit-grain", missing], err: [:child, :out], &:read)
@@ -111,7 +111,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_count_beside_input_and_output_is_refused_rather_than_dropped
-    entry = File.join(ROOT, "postpro/postpro.rb")
+    entry = File.join(ROOT, "photo/postpro/postpro.rb")
     input = File.join(ROOT, "selfie/SELFIE_wenche_1.jpg")
     Dir.mktmpdir("postpro-count-") do |dir|
       out_path = File.join(dir, "take.jpg")
@@ -125,7 +125,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_vocab_check_reads_the_effect_arms_and_reports_no_problems
-    entry = File.join(ROOT, "postpro/postpro.rb")
+    entry = File.join(ROOT, "photo/postpro/postpro.rb")
     out = IO.popen([RbConfig.ruby, entry, "--vocab-check"], err: [:child, :out], &:read)
 
     assert $?.success?, out

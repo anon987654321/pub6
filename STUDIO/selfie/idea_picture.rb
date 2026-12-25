@@ -979,7 +979,7 @@ module Studio
       end
 
       def grade_named(path, preset, seed: nil)
-        script = File.join(ROOT, "postpro", "postpro.rb")
+        script = File.join(ROOT, "photo", "postpro", "postpro.rb")
         extension = File.extname(path)
         stem = File.basename(path, extension)
         output = File.join(File.dirname(path), "postpro_#{stem}_#{preset}_v1#{extension}")
@@ -998,7 +998,7 @@ module Studio
       end
 
       def run_postpro(path, seed: nil)
-        script = File.join(ROOT, "postpro", "postpro.rb")
+        script = File.join(ROOT, "photo", "postpro", "postpro.rb")
         # --heavy alone let every still draw one whisper-quiet chain: the first
         # selfie series came back looking ungraded. Heavy mode anchors each
         # take in a named look and deals the lane subtle to bleeding edge, so

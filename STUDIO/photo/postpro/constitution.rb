@@ -5,14 +5,14 @@ require "yaml"
 require "fileutils"
 require "digest"
 require "json"
-require_relative "../repligen/output_paths"
+require_relative "../../repligen/output_paths"
 
 module Postpro
   module Constitution
     # Renders of a photograph sit beside it (output_dir_for). This dated directory
     # is only for output with no source photograph, such as an exported LUT.
     OUTPUT_DIR = Studio::OutputPaths.render_directory.freeze
-    LAW_PATH = File.expand_path("../../MASTER/constitution.yml", __dir__).freeze
+    LAW_PATH = File.expand_path("../../../MASTER/constitution.yml", __dir__).freeze
     REQUIRED_LAWS = %w[
       PRESERVE_FIRST DRY OPERATOR_RENDERED AVEDON PHOTOGRAPHIC_RESTRAINT
       EDITORIAL_SELECTION

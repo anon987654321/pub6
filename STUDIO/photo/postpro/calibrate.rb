@@ -10,7 +10,7 @@
 # of graded masters, and it reports, frame pair by frame pair, whether the
 # grade sits inside the reference envelope or has drifted from it:
 #
-#   ruby STUDIO/postpro/calibrate.rb --reference PRIVATE_SCANS --graded PRIVATE_GRADES --json
+#   ruby STUDIO/photo/postpro/calibrate.rb --reference PRIVATE_SCANS --graded PRIVATE_GRADES --json
 #
 # Pairing is by identical basename, so name each grade after its reference.
 # The readings reuse Postpro::Uncanny (texture, specular spread, clipping,
@@ -154,7 +154,7 @@ module Postpro
     def run_cli(argv)
       options = { reference: nil, graded: nil, json: false }
       OptionParser.new do |parser|
-        parser.banner = "Usage: ruby STUDIO/postpro/calibrate.rb --reference DIR --graded DIR [--json]"
+        parser.banner = "Usage: ruby STUDIO/photo/postpro/calibrate.rb --reference DIR --graded DIR [--json]"
         parser.on("--reference DIR", "Private directory of real film reference scans (0700)") { |value| options[:reference] = value }
         parser.on("--graded DIR", "Private directory of graded masters, named after their references (0700)") { |value| options[:graded] = value }
         parser.on("--json", "Print the full machine-readable receipt") { options[:json] = true }

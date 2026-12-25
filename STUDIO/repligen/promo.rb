@@ -91,7 +91,7 @@ module Studio
     # Preserve the public constant for existing callers, but derive it from
     # the canonical YAML once. The constant is an alias, never a second table.
     LOOKS = parse_video_presets(
-      File.read(File.join(__dir__, "..", "postpro", "video.yml"), encoding: "UTF-8")
+      File.read(File.join(__dir__, "..", "photo", "postpro", "video.yml"), encoding: "UTF-8")
     )
 
     # Looks whose grade is Postpro's per-frame chain, not a filter string. The
@@ -128,7 +128,7 @@ module Studio
     MAX_POSTPRO_FRAMES = Integer(ENV.fetch("STUDIO_PROMO_POSTPRO_MAX_FRAMES", "240"))
 
     POSTPRO_LOOKS = parse_postpro_presets(
-      File.read(File.join(__dir__, "..", "postpro", "video.yml"), encoding: "UTF-8")
+      File.read(File.join(__dir__, "..", "photo", "postpro", "video.yml"), encoding: "UTF-8")
     )
 
     def postpro_for(name)
@@ -374,7 +374,7 @@ module Studio
     # catalogue's look filters are empty for such a preset, so the print look is
     # applied exactly once, here.
     def grade_cut(source, out, preset:)
-      script = File.expand_path("../postpro/postpro.rb", __dir__)
+      script = File.expand_path("../photo/postpro/postpro.rb", __dir__)
       raise "postpro is missing: #{script}" unless File.file?(script)
 
       frames = video_frames(source)

@@ -159,7 +159,7 @@ module Studio
         path, member = value.split("#", 2)
         return false unless path && !path.empty? && member&.match?(/\A[a-z_]\w*[!?]?\z/i)
 
-        root = File.realpath(File.expand_path("../..", __dir__))
+        root = File.realpath(File.expand_path("../../..", __dir__))
         target = File.realpath(File.expand_path(path, root))
         return false unless target.start_with?("#{root}#{File::SEPARATOR}")
         return false unless File.file?(target)

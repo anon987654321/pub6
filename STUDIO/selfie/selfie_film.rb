@@ -236,7 +236,7 @@ module Studio
           "stills" => still_records,
           "soundtrack" => { "file" => File.basename(audio), "sha256" => Digest::SHA256.file(audio).hexdigest,
                             "renderer" => "STUDIO/dilla/dilla.rb", "seed" => DILLA_SEED },
-          "postpro" => { "entrypoint" => "STUDIO/postpro/postpro.rb", "preset" => POSTPRO_PRESET,
+          "postpro" => { "entrypoint" => "STUDIO/photo/postpro/postpro.rb", "preset" => POSTPRO_PRESET,
                          "grade_sidecar" => File.basename("#{graded}.json") },
           "video" => video.merge("file" => File.basename(final), "sha256" => Digest::SHA256.file(final).hexdigest),
           "privacy" => { "directory_mode" => "0700", "file_mode" => "0600",
@@ -271,7 +271,7 @@ module Studio
       end
 
       def grade_film!(input, output, subject:, image_count:)
-        script = File.join(@studio_root, "postpro", "postpro.rb")
+        script = File.join(@studio_root, "photo", "postpro", "postpro.rb")
         seed = Digest::SHA256.hexdigest("postpro-selfie-film:#{subject}:#{DILLA_SEED}")[0, 8].to_i(16)
         frames = (self.class.expected_duration(image_count) * FPS).ceil
         pixels = WIDTH * HEIGHT * frames + 1_000_000

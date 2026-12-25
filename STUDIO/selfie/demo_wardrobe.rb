@@ -21,7 +21,7 @@ module Studio
   # One picture per garment, described in demo_wardrobe.yml.
   class DemoWardrobe
     ROOT = File.expand_path("../..", __dir__)
-    POSTPRO = File.join(ROOT, "STUDIO/postpro/postpro.rb")
+    POSTPRO = File.join(ROOT, "STUDIO/photo/postpro/postpro.rb")
     RAW = File.expand_path("~/.local/share/studio/demo_wardrobe")
     # The seams and weave survive it; grain heavier than this reads as dirt on
     # a white page.

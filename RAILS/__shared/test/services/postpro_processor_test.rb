@@ -12,7 +12,7 @@ class PostproProcessorTest < Minitest::Test
       script = Shared::PostproProcessor.script
       assert script, "postpro script not found"
       # The media tools live under STUDIO after the four-tree reset.
-      assert_includes script.to_s, "/STUDIO/postpro/postpro.rb"
+      assert_includes script.to_s, "/STUDIO/photo/postpro/postpro.rb"
       assert File.file?(script), "expected postpro at #{script}"
     end
   end

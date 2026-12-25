@@ -115,8 +115,8 @@ task :check do
     selfie/quality.rb selfie/review.rb selfie/review_gate.rb
     repligen/client.rb selfie/consent.rb selfie/validate.rb selfie/migrate_local.rb selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
     dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
-    dilla/analog_core.rb postpro/postpro.rb postpro/uncanny.rb postpro/motion.rb postpro/motion_process.rb
-    postpro/lib/effects_print.rb postpro/lib/sidecars.rb selfie/lora/merethe/prepare.rb
+    dilla/analog_core.rb photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb photo/postpro/motion_process.rb
+    photo/postpro/lib/effects_print.rb photo/postpro/lib/sidecars.rb selfie/lora/merethe/prepare.rb
   ].each do |entry|
     path = File.join(STUDIO_ROOT, entry)
     raise "#{entry} is missing" unless File.file?(path)
@@ -145,7 +145,7 @@ task :test do
   require_relative "subprocess"
   require_relative "test_runner"
 
-  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,postpro,selfie}", "test", "*_test.rb")].sort
+  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,photo/postpro,selfie}", "test", "*_test.rb")].sort
   abort "no studio tests found" if tests.empty?
 
   timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))
@@ -196,7 +196,7 @@ namespace :test do
     require_relative "subprocess"
     require_relative "test_runner"
 
-    path = File.join(STUDIO_ROOT, "postpro", "test", "postpro_motion_test.rb")
+    path = File.join(STUDIO_ROOT, "photo", "postpro", "test", "postpro_motion_test.rb")
     abort "Postpro motion tests are missing: #{path}" unless File.file?(path)
 
     timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))

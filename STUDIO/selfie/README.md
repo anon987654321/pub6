@@ -91,9 +91,9 @@ and developed images; inspect finalists at full size. See
 > `STUDIO/selfie/config/guides.yml` cites it as its source. The body below is verbatim
 > as recovered. Where the body names pub4-era state, the pub5 mapping is:
 > the four layers are runtime data in `STUDIO/selfie/config/guides.yml` (`layers:`),
-> the house grade default lives in `../postpro/postpro.rb` and
-> `../postpro/lib/presets.rb`, and §4's uncanny metrics are measured by
-> `../postpro/uncanny.rb` with its ratchet. MASTER's rules in this
+> the house grade default lives in `../photo/postpro/postpro.rb` and
+> `../photo/postpro/lib/presets.rb`, and §4's uncanny metrics are measured by
+> `../photo/postpro/uncanny.rb` with its ratchet. MASTER's rules in this
 > repository now live in `MASTER/constitution.yml`; the refit
 > section below keeps pub5's wording. The repligen chain engine did not migrate; the
 > generation lane is `./` with `../repligen/client.rb`.
@@ -482,7 +482,7 @@ sittings that flatter on purpose, `warp` is twenty-four press sittings that do
 not (their lead names no skin clause), `best` is the short list. Every still is
 a fresh render with its own prompt. Nothing is upscaled, regraded or taken from
 another frame unless the operator asks for it; any grade is one light pass
-through `STUDIO/postpro/postpro.rb`.
+through `STUDIO/photo/postpro/postpro.rb`.
 
 Renders run in waves of six. Dozens at once time out the local ffmpeg and
 ffprobe. References are face-only crops; the full sources, and any frame showing

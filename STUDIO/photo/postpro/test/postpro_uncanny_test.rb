@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../repligen/test/minitest_helper"
+require_relative "../../../repligen/test/minitest_helper"
 begin
   require_relative "../uncanny"
   POSTPRO_VIPS_OK = true

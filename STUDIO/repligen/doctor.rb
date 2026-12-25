@@ -14,7 +14,7 @@ require_relative "client"
 
 module Studio
   class Doctor
-    ROOT_OWNERS = %w[dilla selfie postpro repligen].freeze
+    ROOT_OWNERS = %w[dilla selfie photo repligen].freeze
     ROOT_FILES = %w[README.md].freeze
 
     STUDIO_ROOT = File.expand_path("..", __dir__).freeze
@@ -24,7 +24,7 @@ module Studio
       repligen/api.rb repligen/interactive.rb repligen/output_paths.rb repligen/particle_logo.rb repligen/promo.rb
       repligen/subprocess.rb repligen/test_runner.rb repligen/agent-guidance/claude/settings.json
       dilla/README.md dilla/dilla.rb dilla/lib/reference_analyzer.rb
-      postpro/README.md postpro/postpro.rb postpro/video.yml
+      photo/postpro/README.md photo/postpro/postpro.rb photo/postpro/video.yml
       selfie/consent.rb selfie/config/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
       selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb
       selfie/selfies_gallery.rb selfie/selfie.rb repligen/client.rb repligen/models.yml
@@ -46,7 +46,7 @@ module Studio
     }x.freeze
     PRIVATE_SUBJECT_MEDIA_PATH = %r{\ASTUDIO/selfie/lora/[^/]+/[^/]+\.(?:jpg|jpeg|png|webp|gif|mp4|mov|webm|wav|mp3|zip|safetensors|ckpt|pt|pth)\z}i
     PRIVATE_RENDER_PATH = %r{\ASTUDIO/selfie/[^/]+_(?:selfie|film)_}
-    PRIVATE_POSTPRO_SOURCE = %r{\ASTUDIO/postpro/IMG_}
+    PRIVATE_POSTPRO_SOURCE = %r{\ASTUDIO/photo/postpro/IMG_}
     # Recovered subject material awaiting installation is private too; its own
     # .gitignore keeps it local, and this check catches a forced add.
     PRIVATE_STAGING_PATH = %r{\ASTUDIO/__TMP_SOURCE/}
@@ -69,7 +69,7 @@ module Studio
       :(glob)STUDIO/selfie/lora/*/ledger.jsonl
       :(glob)STUDIO/selfie/*_selfie_*
       :(glob)STUDIO/selfie/*_film_*
-      :(glob)STUDIO/postpro/IMG_*
+      :(glob)STUDIO/photo/postpro/IMG_*
       :(glob)STUDIO/repligen/lora/**/sources/**
       :(glob)STUDIO/repligen/lora/**/dataset/**
       :(glob)STUDIO/repligen/lora/**/weights/**

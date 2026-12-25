@@ -227,7 +227,7 @@ if $PROGRAM_NAME == __FILE__
     abort "video needs TAKE:SECONDS clips" if shots.size < 2
     work = File.join(series, "video")
     FileUtils.mkdir_p(work, mode: 0o700)
-    postpro = File.expand_path("../postpro/postpro.rb", __dir__)
+    postpro = File.expand_path("../photo/postpro/postpro.rb", __dir__)
     shots.each do |take, seconds|
       sized = File.join(work, "in_#{take}.mp4")
       graded = File.join(work, "g_#{take}.mp4")

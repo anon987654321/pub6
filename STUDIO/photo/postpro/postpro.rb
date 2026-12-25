@@ -47,7 +47,7 @@ POSTPRO_LIB = %w[
 # Everything --vocab-check reads as this tool's source.
 POSTPRO_SOURCE_FILES = [
   POSTPRO_ENTRY,
-  File.expand_path("../dilla/lib/analog_synth.rb", POSTPRO_DIR),
+  File.expand_path("../../dilla/lib/analog_synth.rb", POSTPRO_DIR),
   File.join(POSTPRO_DIR, "legacy_effects.rb"),
   File.join(POSTPRO_DIR, "dilla_analog.rb"),
   *(%w[early_modes] + POSTPRO_LIB).map { |name| File.join(POSTPRO_DIR, "lib", "#{name}.rb") },
@@ -209,7 +209,7 @@ end
 # --from-replicate branch and the closing hand-off tip were both unreachable.
 # replicate is a sibling of this file, and that relationship does not depend on
 # where the shell was when it started.
-REPLICATE_PATH = File.expand_path("../repligen/replicate.rb", __dir__)
+REPLICATE_PATH = File.expand_path("../../repligen/replicate.rb", __dir__)
 REPLICATE_PRESENT = File.exist?(REPLICATE_PATH)
 CAMERA_PROFILES = BOOTSTRAP[:camera_profiles]
 CONFIG = BOOTSTRAP[:config]
@@ -258,7 +258,7 @@ end
 if __FILE__ == $0
   status = begin
     if ARGV.first == "api"
-      require_relative "../repligen/api"
+      require_relative "../../repligen/api"
       postpro_api
     elsif ARGV.include?("--video")
       require_relative "motion"

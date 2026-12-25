@@ -6,7 +6,7 @@ begin
 rescue LoadError
   POSTPRO_VIPS_OK = false
 end
-require_relative "../../repligen/test/minitest_helper"
+require_relative "../../../repligen/test/minitest_helper"
 require_relative "../lib/quality_analyzer"
 require_relative "../lib/spectral"
 require_relative "../lib/effects_finish"

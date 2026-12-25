@@ -319,7 +319,7 @@ module Studio
       private_class_method :frame_path
 
       def develop_frame_via_postpro(source, output, preset, seed)
-        script = File.expand_path("../postpro/postpro.rb", __dir__)
+        script = File.expand_path("../photo/postpro/postpro.rb", __dir__)
         _, stderr, status = Studio::Subprocess.capture3(
           { "POSTPRO_SEED" => seed.to_s }, RbConfig.ruby, script,
           "--input", source, "--output", output, "--preset", preset, timeout: 600

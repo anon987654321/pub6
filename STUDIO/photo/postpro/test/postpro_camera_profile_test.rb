@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require_relative "../../repligen/test/minitest_helper"
+require_relative "../../../repligen/test/minitest_helper"
 
 Object.const_set(:CAMERA_PROFILES, {
   "canon" => {

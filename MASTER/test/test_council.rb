@@ -197,7 +197,7 @@ class TestCouncil < Minitest::Test
   end
 
   def test_each_automatic_roster_names_registered_personas
-    ["STUDIO/dilla/dilla.html", "STUDIO/dilla audio", "STUDIO/postpro",
+    ["STUDIO/dilla/dilla.html", "STUDIO/dilla audio", "STUDIO/photo/postpro",
      "RAILS/brgen", "OPENBSD/pf.conf", "BIZ/fetat", "general repair"].each do |task|
       names = Master::Council.repair_personas(task)
       assert_empty names - Master::Council::PERSONAS.keys, task

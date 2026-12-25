@@ -51,7 +51,7 @@ alternative for computer-generated images: a picture-formation transform rather
 than a stock emulation, and the current state of the art for CG.
 
 **Correction, 2026-11-25.** An earlier draft of this note said the repo ran
-halation after the print. That is wrong for Postpro. `STUDIO/postpro/lib/effects_finish.rb`
+halation after the print. That is wrong for Postpro. `STUDIO/photo/postpro/lib/effects_finish.rb`
 places `halation` before `film_curve` in the `house` chain, and
 `effects_print.rb` applies measured density curves through `HD.channel_curve`
 for 2383 and 2393. The critique applies to the model-side chain instead:
@@ -68,7 +68,7 @@ channel wide, screen it back. That is three `vips` operations and no model.
 `postpro.rb --export-lut house` bakes the whole `house` chain into a 17³
 `.cube`: 4913 lattice points, 130 KB, written to `STUDIO/selfie/house.cube`. The
 video path reads it through ffmpeg `lut3d`, so a cut carries the same print
-look as the stills it was filmed from. `STUDIO/postpro/video.yml` gains the
+look as the stills it was filmed from. `STUDIO/photo/postpro/video.yml` gains the
 `dilla_print` look, which names the LUT under a new `lut:` key; `promo.rb`
 resolves that path against the repository root, because a relative path in a
 filter string breaks whenever the cut is run from another directory.
@@ -81,7 +81,7 @@ rename it. The code and its test use `file=`.
 [Video-Depth-Anything](https://github.com/DepthAnything/Video-Depth-Anything)
 (ByteDance, CVPR 2025 highlight) exists because per-frame depth flickers: each
 frame is estimated in ignorance of its neighbours, so a static wall crawls.
-`STUDIO/postpro/depth.rb` runs Depth Anything V2 small ONNX frame by frame, so
+`STUDIO/photo/postpro/depth.rb` runs Depth Anything V2 small ONNX frame by frame, so
 anything we feed a video model will inherit that crawl.
 
 Two routes. Cheap: smooth the depth sequence locally with an exponential moving

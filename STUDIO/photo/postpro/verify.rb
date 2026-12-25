@@ -9,7 +9,7 @@
 # recorded grade in a scratch directory and compares the result to the
 # recorded output hash:
 #
-#   ruby STUDIO/postpro/verify.rb path/to/postpro_frame_v1.json --json
+#   ruby STUDIO/photo/postpro/verify.rb path/to/postpro_frame_v1.json --json
 #
 # Verdicts: VERIFIED (byte-identical replay), MISMATCH (same code, different
 # bytes - the grade is not deterministic and the receipt's promise fails),
@@ -24,13 +24,13 @@ require "json"
 require "optparse"
 require "rbconfig"
 require "tmpdir"
-require_relative "../repligen/subprocess"
+require_relative "../../repligen/subprocess"
 
 module Postpro
   module Verify
     DIR = File.expand_path(__dir__).freeze
     ENTRY = File.join(DIR, "postpro.rb").freeze
-    ANALOG_CORE = File.expand_path("../dilla/lib/analog_synth.rb", DIR).freeze
+    ANALOG_CORE = File.expand_path("../../dilla/lib/analog_synth.rb", DIR).freeze
     REPLAY_TIMEOUT = 600
 
     class Error < StandardError; end
@@ -134,7 +134,7 @@ module Postpro
     def run_cli(argv)
       options = { sidecar: nil, json: false }
       OptionParser.new do |parser|
-        parser.banner = "Usage: ruby STUDIO/postpro/verify.rb SIDECAR [--json]"
+        parser.banner = "Usage: ruby STUDIO/photo/postpro/verify.rb SIDECAR [--json]"
         parser.on("--json", "Print the full machine-readable receipt") { options[:json] = true }
         parser.on("-h", "--help", "Show this help") { puts parser; return 0 }
       end.parse!(argv)

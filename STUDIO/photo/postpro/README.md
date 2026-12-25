@@ -22,7 +22,7 @@ point only observes; `rake postpro:bootstrap` installs dependencies.
 result.** A filter is a lookup table with an opinion. This is an emulsion: crystals with a
 size and a statistics, a base that reflects light back into the layer it came through, a
 curve that spends contrast instead of adding it, and a print stock after that. It is the house grade for stills and bounded, constant-rate MP4 clips. Its entry point is
-`STUDIO/postpro/postpro.rb`; the video path uses the same grade in-process under explicit frame,
+`STUDIO/photo/postpro/postpro.rb`; the video path uses the same grade in-process under explicit frame,
 pixel, temporary-storage and runtime budgets. Variable-frame-rate and display-rotated inputs are
 refused rather than silently retimed; odd dimensions are rejected rather than cropped or resized.
 See [the video archaeology record](#postpro-archaeological-recovery-record).
@@ -226,7 +226,7 @@ keeps the proxies, and the test suites set it.
 A short, constant-rate clip can use the house grade without launching a new Ruby process for
 every frame:
 
-\`ruby STUDIO/postpro/postpro.rb --video input.mp4 --output graded.mp4 --preset portrait\`
+\`ruby STUDIO/photo/postpro/postpro.rb --video input.mp4 --output graded.mp4 --preset portrait\`
 
 The output contract is MP4. The reader probes the streams, preserves rational frame rates, and
 refuses ambiguous/variable-rate inputs because silently normalising their timestamps would
@@ -373,23 +373,23 @@ fetcher that restricts hosts, validates redirects and bounds size.
 Run these from the repository root.
 
 ```sh
-ruby STUDIO/postpro/postpro.rb photo.jpg
-ruby STUDIO/postpro/postpro.rb one.jpg two.jpg ~/Pictures/trip
-ruby STUDIO/postpro/postpro.rb --input in.jpg --output out.jpg --preset portrait
-ruby STUDIO/postpro/postpro.rb --random --rough
-ruby STUDIO/postpro/postpro.rb --vocab-check
-ruby STUDIO/postpro/postpro.rb --measure photo.jpg
-ruby STUDIO/postpro/postpro.rb --rescue photo.jpg
-ruby STUDIO/postpro/postpro.rb --set ~/Pictures/trip
-ruby STUDIO/postpro/postpro.rb --list-presets
-ruby STUDIO/postpro/postpro.rb --describe-preset noir
-ruby STUDIO/postpro/postpro.rb --export-lut cinematic --output cinematic.cube
-ruby STUDIO/postpro/postpro.rb --capabilities
+ruby STUDIO/photo/postpro/postpro.rb photo.jpg
+ruby STUDIO/photo/postpro/postpro.rb one.jpg two.jpg ~/Pictures/trip
+ruby STUDIO/photo/postpro/postpro.rb --input in.jpg --output out.jpg --preset portrait
+ruby STUDIO/photo/postpro/postpro.rb --random --rough
+ruby STUDIO/photo/postpro/postpro.rb --vocab-check
+ruby STUDIO/photo/postpro/postpro.rb --measure photo.jpg
+ruby STUDIO/photo/postpro/postpro.rb --rescue photo.jpg
+ruby STUDIO/photo/postpro/postpro.rb --set ~/Pictures/trip
+ruby STUDIO/photo/postpro/postpro.rb --list-presets
+ruby STUDIO/photo/postpro/postpro.rb --describe-preset noir
+ruby STUDIO/photo/postpro/postpro.rb --export-lut cinematic --output cinematic.cube
+ruby STUDIO/photo/postpro/postpro.rb --capabilities
 
 # the depth model, once, into the gitignored models/depth/
-mkdir -p STUDIO/postpro/models/depth
+mkdir -p STUDIO/photo/postpro/models/depth
 for f in model_fp16.onnx model_fp16.onnx_data; do
-  curl -fL -o STUDIO/postpro/models/depth/$f \
+  curl -fL -o STUDIO/photo/postpro/models/depth/$f \
     https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/main/onnx/$f
 done
 ```
@@ -452,7 +452,7 @@ The documented core had Portra, Vision3, Velvia and Tri-X; camera-profile correc
 
 ### `pub4`: measured house grade and restoration
 
-The present implementation lives under `STUDIO/postpro/`, with `lib/` holding the effect dispatch, presets, stocks, grain, random chains, recipe handling, pipeline, sidecars, audits and CLI. `motion.rb` owns the video grading contract and CLI, while `motion_process.rb` owns bounded frame IO, timestamp checks and subprocess lifecycles.
+The present implementation lives under `STUDIO/photo/postpro/`, with `lib/` holding the effect dispatch, presets, stocks, grain, random chains, recipe handling, pipeline, sidecars, audits and CLI. `motion.rb` owns the video grading contract and CLI, while `motion_process.rb` owns bounded frame IO, timestamp checks and subprocess lifecycles.
 
 The 2019 archive `pub/postpro/cameras_lightroom_vsco.tgz` contains 1,250 Ruby-converted profile records. The [earlier audit](https://github.com/anon987654321/pub4/commit/d3b5107911818b7c51e06e540b68a73d56f36784) found empty `ToneCurve`, `LookTable` and `HueSatDeltas` fields in those conversions; that finding does not describe the binary DCP originals.
 
@@ -529,7 +529,7 @@ obscure:
 | Recursive input patterns and multi-variation batches | Present-day batch/prompted entry points are the supported interface; output names, sidecars and family contact sheets are more explicit. |
 | Retry/error recovery, logs and statistics | Current per-variation failures and structured startup/output diagnostics avoid hiding a partial batch failure. Do not revive automatic dependency installation as part of retries. |
 | Camera profiles and stock-specific grain | Evolved to camera-profile data, measured stock tables, calibrated grain and `--fit-grain`; use those as the authority. |
-| Repligen handoff and post-generation film look | Current Replicate calls grade by default (portrait by default); `--no-postpro` is the intentional escape hatch. See `../repligen/replicate.rb` and `../repligen/models.yml`. |
+| Repligen handoff and post-generation film look | Current Replicate calls grade by default (portrait by default); `--no-postpro` is the intentional escape hatch. See `../../repligen/replicate.rb` and `../../repligen/models.yml`. |
 | Video/frame-sequence grading | Recovered as `motion.rb` / `motion_process.rb` and `--video`: one Ruby process, ffmpeg raw-frame streaming, in-process Postpro, atomic final MP4, deterministic moving/held grain, and frame/pixel/time/temp-byte budgets. Constant-rate MP4 only; variable-rate inputs and mismatched frame counts are refused. The old per-frame subprocess path remains retired. |
 | The old `apply_effects` / `apply_effects_from_recipe` internals | Not restored: the shared recipe and grade dispatchers replace them. Keeping both would create two sources of truth. |
 
@@ -557,16 +557,16 @@ group-level disposition, so the recovered document stays legible from this tree:
 
 | § | Group | Disposition in pub5 |
 | --- | --- | --- |
-| A | Chain engine (1–24) | The repligen chain engine did not migrate; the generation lane is `../selfie/` with `../repligen/`. Items 7 and 11 — per-shot provenance sidecars and the contact-sheet fan-out — are built (`lib/sidecars.rb`, `lib/contact_sheet.rb`, `lib/random_takes.rb`, `--heavy --random`). |
+| A | Chain engine (1–24) | The repligen chain engine did not migrate; the generation lane is `../../selfie/` with `../../repligen/`. Items 7 and 11 — per-shot provenance sidecars and the contact-sheet fan-out — are built (`lib/sidecars.rb`, `lib/contact_sheet.rb`, `lib/random_takes.rb`, `--heavy --random`). |
 | B | Chain vocabulary (25–46) | Not migrated as chains. Individual capabilities exist where a single tool needs them (`depth.rb`, `lib/relight.rb`). |
-| C | Geometry inversion (47–58) | Built as runtime data: `../selfie/config/guides.yml` `layers.geometry` (`portrait_distance_m`, `selfie_distance_cm`, the ask-for-distance rule). |
+| C | Geometry inversion (47–58) | Built as runtime data: `../../selfie/config/guides.yml` `layers.geometry` (`portrait_distance_m`, `selfie_distance_cm`, the ask-for-distance rule). |
 | D | Light (59–71) | `layers.light` carries the four patterns, short/broad and the catchlight rule; `lib/relight.rb` covers the one generative stage. |
-| E | Expression (72–81) | `layers.expression` carries the selection rule; dataset curation follows it in `../selfie/`. |
-| F | Defeating the uncanny (82–98) | Built: `uncanny.rb` measures texture, tonal range, clipping and specular spread; `../selfie/judge.rb` calibrates thresholds against private references and ratchets them (items 96–98). |
+| E | Expression (72–81) | `layers.expression` carries the selection rule; dataset curation follows it in `../../selfie/`. |
+| F | Defeating the uncanny (82–98) | Built: `uncanny.rb` measures texture, tonal range, clipping and specular spread; `../../selfie/judge.rb` calibrates thresholds against private references and ratchets them (items 96–98). |
 | G | House look (99–116) | Portrait grade is the default with `--no-postpro` as the escape hatch; house preset in `lib/presets.rb`; sidecars publish the grade parameters (114). Contact-sheet mode is `lib/contact_sheet.rb` (110). LUT export (115) and golden-image perceptual fixtures (111–112) remain open in the existing `media_effects` convergence row (`MASTER/convergence.yml`). |
 | H | Video (117–128) | Built as the in-process `motion.rb` / `motion_process.rb` path documented below. |
 | I | Rescue (129–140) | `rescue.rb`; the honest verdict rules travel with it. |
-| J | LoRA (141–155) | Consent gates, hash manifests and held-out evaluation are executable (`../selfie/validate.rb`, `../selfie/judge.rb`); checkpoint scoring uses the judge metrics (151). |
+| J | LoRA (141–155) | Consent gates, hash manifests and held-out evaluation are executable (`../../selfie/validate.rb`, `../../selfie/judge.rb`); checkpoint scoring uses the judge metrics (151). |
 | K | Knowing (156–168) | Partial: the selfies manifest and contact sheets are the gallery (156); the judge is the measurable proxy. Revisit tracking, cost-per-keeper and the monthly catalogue re-survey are not built. |
 
 ## Verification boundary
@@ -581,7 +581,7 @@ For the repository-by-repository lineage and the disposition of other historical
 The archived `anon987654321/pub/postpro` v13.3.14 line exposed 29 user-facing creative
 effects.
 
-Five of those already had current equivalents in STUDIO/postpro:
+Five of those already had current equivalents in STUDIO/photo/postpro:
 
 - `light_leaks`
 - `lens_distortion`
@@ -590,7 +590,7 @@ Five of those already had current equivalents in STUDIO/postpro:
 - `chromatic_aberration`
 
 The remaining 24 archive names have been restored through
-`STUDIO/postpro/legacy_effects.rb` and wired into the current dispatcher and recipe
+`STUDIO/photo/postpro/legacy_effects.rb` and wired into the current dispatcher and recipe
 vocabulary:
 
 - `film_grain`

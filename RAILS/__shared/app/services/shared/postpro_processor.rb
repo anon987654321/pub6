@@ -6,7 +6,7 @@ require "rbconfig"
 require "fileutils"
 
 module Shared
-  # Runs STUDIO/postpro/postpro.rb on Active Storage blobs (seeds, jobs, newsletters).
+  # Runs STUDIO/photo/postpro/postpro.rb on Active Storage blobs (seeds, jobs, newsletters).
   module PostproProcessor
     VALID_PRESETS = %w[portrait landscape street blockbuster cinematic magic_hour indie polaroid].freeze
 

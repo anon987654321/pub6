@@ -12,8 +12,8 @@ require_relative "idea_picture"
 require_relative "consent"
 require_relative "validate"
 require_relative "quality"
-require_relative "../postpro/uncanny"
-require_relative "../postpro/lib/quality_analyzer"
+require_relative "../photo/postpro/uncanny"
+require_relative "../photo/postpro/lib/quality_analyzer"
 
 module Studio
   module Lora
