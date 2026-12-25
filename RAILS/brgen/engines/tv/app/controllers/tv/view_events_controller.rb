@@ -24,8 +24,11 @@ class Tv::ViewEventsController < Tv::BaseController
     video = scope.find_by(slug: params[:video_id]) || scope.find_by(id: params[:video_id])
     return head :not_found unless video
 
-    event = video.view_events.create!(user: Current.user)
-    video.count_view!
+    event = video.recent_view_event_by(Current.user)
+    unless event
+      event = video.view_events.create!(user: Current.user)
+      video.count_view!
+    end
     render json: { id: event.id, url: video_view_event_path(video, event) }
   end
 

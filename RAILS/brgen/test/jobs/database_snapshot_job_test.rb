@@ -19,6 +19,36 @@ class Shared::DatabaseSnapshotJobTest < ActiveSupport::TestCase
       ENV.delete("PUB4_BACKUP_DIR")
     end
   end
+  test "the snapshot and its directory are private to the app user" do
+    Dir.mktmpdir do |dir|
+      ENV["PUB4_BACKUP_DIR"] = dir
+      old = File.join(dir, "production-20200101-000000.sqlite3.gz")
+      File.write(old, "x")
+      File.chmod(0o644, old)
+
+      result = Shared::DatabaseSnapshotJob.new.perform
+
+      assert_equal 0o700, File.stat(dir).mode & 0o777
+      assert_equal 0o600, File.stat(result).mode & 0o777
+      assert_equal 0o600, File.stat(old).mode & 0o777, "older snapshots are tightened too"
+    ensure
+      ENV.delete("PUB4_BACKUP_DIR")
+    end
+  end
+
+  test "a failed gzip leaves no uncompressed copy behind" do
+    Dir.mktmpdir do |dir|
+      ENV["PUB4_BACKUP_DIR"] = dir
+      job = Shared::DatabaseSnapshotJob.new
+      job.define_singleton_method(:system) { |*| false }
+
+      assert_raises(RuntimeError) { job.perform }
+
+      assert_empty Dir.glob(File.join(dir, "production-*.sqlite3"))
+    ensure
+      ENV.delete("PUB4_BACKUP_DIR")
+    end
+  end
   test "fails when gzip cannot produce the snapshot" do
     Dir.mktmpdir do |dir|
       ENV["PUB4_BACKUP_DIR"] = dir

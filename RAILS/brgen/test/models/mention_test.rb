@@ -28,6 +28,23 @@ class MentionTest < ActiveSupport::TestCase
     Post.create!(user: @author, title: title, content: content)
   end
 
+  test "a mention never reaches someone who blocked the author, and a block stays silent" do
+    Block.create!(blocker: @named, blocked: @author)
+
+    assert_no_difference -> { Mention.count } do
+      assert_no_difference -> { @named.notifications.count } do
+        post_with(content: "Hei @mn_named, du blokkerte meg")
+      end
+    end
+  end
+
+  test "a mention does not reach someone the author blocked either" do
+    Block.create!(blocker: @author, blocked: @named)
+
+    assert_no_difference -> { @named.notifications.count } do
+      post_with(content: "Hei @mn_named")
+    end
+  end
   test "an at-name in the body writes a mention and notifies that user" do
     post = nil
     assert_difference -> { Mention.count }, 1 do

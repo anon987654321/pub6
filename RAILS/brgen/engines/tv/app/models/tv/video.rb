@@ -85,6 +85,15 @@ class Tv::Video < ApplicationRecord
     Tv::Channel.update_counters(tv_channel_id, total_views: 1)
   end
 
+  # One view per signed-in viewer per hour. The page and the vertical feed both
+  # ask this before they count, so a script that posts the feed endpoint over and
+  # over cannot raise a video's views or its channel's total.
+  VIEW_WINDOW = 1.hour
+
+  def recent_view_event_by(user)
+    view_events.where(user: user, created_at: VIEW_WINDOW.ago..).order(:id).last
+  end
+
   # Off the preloaded comments: an ordered query would load each comment's
   # user lazily, which strict loading refuses.
   def comments_oldest_first = comments.sort_by(&:created_at)

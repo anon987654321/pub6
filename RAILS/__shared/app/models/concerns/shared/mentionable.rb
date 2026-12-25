@@ -46,8 +46,13 @@ module Shared
     def resolve_mentioned_users(handles)
       return [] if handles.empty?
 
-      User.where("LOWER(username) IN (?)", handles.map(&:downcase))
-          .reject { |u| u.id == user_id }
+      mentioned = User.where("LOWER(username) IN (?)", handles.map(&:downcase))
+      # A block hides the author from the person who blocked them, and it is silent
+      # by design. A mention would break both: it would notify the blocker. Where the
+      # app has blocks, a mention never reaches a blocker or someone the author blocked.
+      author = User.find_by(id: user_id) if defined?(::Block)
+      mentioned = mentioned.where.not(id: ::Block.counterparts_for(author)) if author
+      mentioned.reject { |u| u.id == user_id }
     end
 
     def notify_new_mentions(users)

@@ -38,6 +38,22 @@ class TvVideoPlayerTest < ActionDispatch::IntegrationTest
     assert_equal 0, @video.reload.views_count.to_i
   end
 
+  test "the feed counts one view per viewer per hour, however often it posts" do
+    viewer = User.strict_loading(false).create!(email_address: "tvp_v_#{SecureRandom.hex(3)}@brgen.no",
+                                                password: "password123", username: "tvp_v_#{SecureRandom.hex(3)}",
+                                                guest: false)
+    sign_in_as(viewer)
+
+    3.times { post tv.video_view_events_path(@video), as: :json }
+
+    assert_response :success
+    assert_equal 1, @video.reload.views_count.to_i
+    assert_equal 1, @video.view_events.where(user: viewer).count
+    travel 61.minutes do
+      post tv.video_view_events_path(@video), as: :json
+      assert_equal 2, @video.reload.views_count.to_i
+    end
+  end
   test "a video without a thumbnail has no poster" do
     get tv.video_path(@video)
 

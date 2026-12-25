@@ -19,7 +19,6 @@ class Tv::VideosController < Tv::BaseController
   # One view row per viewer per video per hour: a refresh reopens the row the
   # player is already reporting against instead of adding an empty one, and it
   # does not count as another view. The ivar hands the player that row.
-  VIEW_WINDOW = 1.hour
 
   def show
     return if redirect_id_to_slug(@video)
@@ -76,7 +75,7 @@ class Tv::VideosController < Tv::BaseController
     @sounds = Tv::Sound.popular.limit(20) if @duet_of.nil?
   end
 
-  def recent_view_event = @video.view_events.where(user: Current.user, created_at: VIEW_WINDOW.ago..).order(:id).last
+  def recent_view_event = @video.recent_view_event_by(Current.user)
   def own_channel = Current.user.tv_channels.find_by!(slug: params[:channel_slug])
   # ApplicationRecord sets strict_loading_by_default, and the show view reads
   # channel, comments and notes off the record -- unpreloaded that raises
