@@ -11,7 +11,7 @@ require_relative "../lib/quality_analyzer"
 require_relative "../lib/spectral"
 require_relative "../lib/effects"
 require_relative "../lib/hd"
-require_relative "../lib/tonemap"
+require_relative "../lib/grade_step"
 require_relative "../lib/contact_sheet"
 require_relative "../depth" if POSTPRO_VIPS_OK
 

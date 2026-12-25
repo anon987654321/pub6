@@ -12,7 +12,7 @@ class TestPostproCliContract < Minitest::Test
 
   def test_unported_style_registry_has_no_conditional_loader_or_dead_resolver
     entry = source("photo/postpro/postpro.rb")
-    launch = source("photo/postpro/lib/launch.rb")
+    launch = source("photo/postpro/lib/cli.rb")
 
     refute_includes entry, "../style_registry"
     refute_includes launch, "Studio::StyleRegistry.resolve"

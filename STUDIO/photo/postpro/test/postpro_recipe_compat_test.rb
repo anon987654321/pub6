@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../../repligen/test/minitest_helper"
-require_relative "../lib/recipe"
+require_relative "../lib/presets"
 
 class TestPostproRecipeCompat < Minitest::Test
   LEGACY_SAMPLE = {

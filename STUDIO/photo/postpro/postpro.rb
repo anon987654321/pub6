@@ -38,10 +38,10 @@ POSTPRO_DIR = __dir__
 POSTPRO_LIB = %w[
   stocks presets hd spectral grain
   relight effects take_check
-  tonemap grade_step random_chain recipe
+  grade_step random_chain
   pipeline sidecars audits vocab_check
   quality_analyzer
-  cli contact_sheet launch
+  cli contact_sheet
 ].freeze
 
 # Everything --vocab-check reads as this tool's source.
