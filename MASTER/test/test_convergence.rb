@@ -108,7 +108,8 @@ class TestRefinementDiscovery < Minitest::Test
     goals = Master::Fix::EXHAUSTIVE[/Goals and features come first.*?FOR EVERY FILE/m]
     refute_nil goals
     ["name the goals", "measurement, not by file", "evidence gap, never a pass", "aggressive and brutal",
-     "ultra-minimal, ultra-perfectionist", "within ten percent", "minimum target size"].each do |phrase|
+     "ultra-minimal, ultra-perfectionist", "within ten percent", "minimum target size",
+     "prove each claim with a computed", "reduced-motion", "44 pixels"].each do |phrase|
       assert_includes goals, phrase
     end
     assert_includes Master::Fix::EXHAUSTIVE, "measured plateau"

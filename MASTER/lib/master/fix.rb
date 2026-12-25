@@ -70,6 +70,13 @@ module Master
       and word must earn its place. Two sizes within ten percent of each other, a fallback face
       where a sister product sets the shared one, and a control under the minimum target size
       are defects, not taste.
+      For stylesheets, refine at the smallest scale and prove each claim with a computed
+      value: spacing drawn from one scale, one radius and one border weight per role, a
+      shadow only where depth carries meaning, optical alignment of icons and text, a line
+      height and measure that suit the size, contrast ratios against the real background,
+      a visible focus state, motion that yields to reduced-motion, and a tap target of at
+      least 44 pixels. A value used once is a candidate for the scale; a value that differs
+      from its sibling by a pixel or two is a defect.
 
       FOR EVERY FILE IN SCOPE (listed below):
       - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
