@@ -455,7 +455,7 @@ module Master
     buffer = +""
     text.each_line.with_index(1) do |line, n|
       stripped = line.lstrip
-      continues = start && (stripped.start_with?(".", "&.") || buffer.rstrip.end_with?(".", ","))
+      continues = start && (stripped.start_with?(".", "&.") || buffer.rstrip.end_with?(".", ",", "("))
       if continues
         buffer << " " << stripped.strip
       else
