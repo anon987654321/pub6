@@ -244,10 +244,10 @@ module Studio
         }
       end
 
-      # The beat is recorded from STUDIO/dilla/dilla.html by the operator and passed
+      # The beat is exported from STUDIO/dilla/dilla.html by the operator and passed
       # in as a WAV; no Ruby engine renders it.
       def prepare_soundtrack!(source, audio)
-        raise Error, "pass --soundtrack FILE, a WAV recorded from STUDIO/dilla/dilla.html" if source.to_s.empty?
+        raise Error, "pass --soundtrack FILE, a WAV exported from STUDIO/dilla/dilla.html" if source.to_s.empty?
 
         path = File.expand_path(source)
         raise Error, "soundtrack is missing or empty: #{path}" unless File.file?(path) && File.size(path).positive?
@@ -399,7 +399,7 @@ if $PROGRAM_NAME == __FILE__
     parser.on("--all", "render the configured batch after subject consent checks (default)") { options[:subjects] = Studio::Lora::SelfieFilm::SUBJECTS }
     parser.on("--subject NAME", "render one named subject") { |value| options[:subjects] = [value] }
     parser.on("--count N", Integer, "number of stills per subject (1..12; default 10)") { |value| options[:count] = value }
-    parser.on("--soundtrack FILE", "WAV recorded from STUDIO/dilla/dilla.html (required)") { |value| options[:soundtrack] = value }
+    parser.on("--soundtrack FILE", "WAV exported from STUDIO/dilla/dilla.html (required)") { |value| options[:soundtrack] = value }
     parser.on("--engine MODEL", "optional configured Replicate still engine") { |value| options[:engine] = value }
     parser.on("--inference-profile PROFILE", "pinned LoRA inference profile (identity, balanced, detail, draft)") { |value| options[:inference_profile] = value }
     parser.on("-h", "--help", "show this help") { puts parser; exit 0 }
