@@ -292,3 +292,25 @@ For this critique include a proposals array. Return exactly three materially dis
 {"observation":"Area: security, on the architecture finding. Agree on the blast radius, but a digest pinned in apps.yml adds a second source of truth to maintain; the checkout discovery already fails loudly with a named LoadError when MASTER is missing. I would gate drift at deploy time (release script diffs the contract dir) instead of paying a boot-time comparison on every app start.","proposals":["Deploy-time gate: the fleet release step records a contracts dir digest and refuses to publish when it moved without a release note; tradeoff: nothing catches local dev drift; verify: release dry-run against a mutated contract fixture.","Boot-time digest: store the digest at engine build, compare at boot, fail with the drift named; tradeoff: paid on every boot and restart; verify: boot smoke with corrupted fixture.","Delete the walk-up discovery: contracts load only from PUB6_ROOT configured in the deploy env; tradeoff: breaks the beside-MASTER dev layout; verify: boot with PUB6_ROOT set and unset."]}
 ```
 
+
+# Render-led advisory review, 2026-12-25
+
+- Kind: single-model advisory critique by the attended session (one model, distinct_models 1); no independent deliberation. The operator asked for a critique of the final UI, UX and adherence to the constitution.
+- Why a second entry: the 2026-12-17 review above read code areas and observed no render ("never claim renders you did not observe"). It could not see form styling, the placeholder size or where the photo controls sit. This entry works from renders.
+- Evidence: `master capture RAILS/amber --limit 10` at 390 px, dark theme, signed out, kept in `RAILS/test/screenshots/screenshot_amber_amber_nu*.png` (front page, `/session/new`, `/posts`, `/messages`). Release `009b215b`.
+- Rubric, fixed for every form: field fill and edge, corner radius, input and placeholder size, placeholder contrast, tap size, label and counter wording, guest against member, reachability of the camera and photo picker.
+
+## Findings (area; problem; concrete change)
+
+1. **Forms, field fill (User Advocate).** On `/session/new` and `/messages` the fields are near-black on a black page; the edge is barely visible, and the sign-in fields carry no placeholder. Change: a light grey fill and a slight radius (`--radius-small`) on `.form`, `.field`, `.input` and the compose box, so a field reads as a field in both themes.
+2. **Forms, letter size (User Advocate, Accessibility).** Input text and placeholders render small (about 14 px) beside 24 px headings. Below 16 px iOS also zooms the page on focus. Change: input text and placeholder at 1.125 × `--text-base` (18 px).
+3. **Messages, a form that cannot be used (UX).** The page says "Accept a connection before you can message anyone" yet shows a live textarea and a disabled "Send". The "2,000" counter has no label. Change: hide the composer until the person has a connection, or move the sentence above it and label the counter.
+4. **Composer, the photo path (UX, Domain).** `/posts` shows a collapsed row, "What are you wearing today?". Photos and the camera sit inside it, for members only; a guest has no photo path and the empty-state copy invites guests to post. Change: put a camera control on the closed row (guests tap to sign in), per the operator's option 3. Decision recorded as pending.
+5. **Cookie notice (UX).** On every captured page the notice covers about 150 px of the 844 px viewport, and "Reject / Choose / Accept" read as plain text, not buttons. Change: a compact bar and button shape. Whether it hides a submit button on a short form is INCONCLUSIVE.
+
+## Evidence gaps
+
+- INCONCLUSIVE: light theme (the operator's likely view), desktop width, signed-in views, the registration and password-reset forms (the crawl stopped at the limit before them), measured placeholder contrast and measured tap sizes. No claim above relies on them.
+- Constitution adherence: the changes proposed above subtract or reuse existing tokens; none adds a colour or a font. Nothing here edits the constitution.
+
+Disposition: findings 1 and 2 are being fixed now with a stylesheet contract test and a re-capture; 3 to 5 await the operator's decision on 4.

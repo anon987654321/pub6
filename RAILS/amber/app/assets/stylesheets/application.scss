@@ -716,7 +716,7 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: var(--text-base);
+    font-size: calc(var(--text-base) * 1.125);
     line-height: var(--leading-normal);
     padding: var(--space-1) 0;
     resize: none;
@@ -1318,7 +1318,7 @@
   .form select,
   .form textarea {
     border: 1px solid var(--color-extra-light-grey);
-    border-radius: var(--radius-extra-small);
+    border-radius: var(--radius-small);
     padding: var(--space-3);
     font: inherit;
   }
@@ -1678,9 +1678,11 @@
 
   .input {
     border: 1px solid var(--border);
-    border-radius: var(--radius-extra-small);
+    border-radius: var(--radius-small);
+    background-color: color-mix(in srgb, var(--text) 10%, var(--bg));
     padding: var(--space-2) var(--space-3);
     font: inherit;
+    font-size: calc(var(--text-base) * 1.125);
   }
 
   .input__wide {
@@ -2700,8 +2702,11 @@
   // fields a fill and never a border, and fills them with --surface, which in
   // amber is the page's own white: the sign-in email and password, the post
   // body and the outfit and item selects had no visible edge until focused.
-  // The fill is a 6% tint of the ink (--surface-elevated is #fcf8fd here, 1.05:1
-  // on white). The feed compose box sits outside .field and keeps its white
+  // The fill is a 10% tint of the ink: light grey on the light theme, dark grey on
+  // the dark one (--surface-elevated is #fcf8fd here, 1.05:1 on white, and the old
+  // 6% tint left a field near-black on black). Corners are slightly rounded and the
+  // letters 18px: iOS zooms the page on focus below 16px, and a placeholder is read
+  // at the size it is set. The feed compose box sits outside .field and keeps its white
   // field inside its card.
   main#main-content form .field :is(
     input:not(
@@ -2710,7 +2715,16 @@
     ),
     select, textarea
   ) {
-    background-color: color-mix(in srgb, var(--text) 6%, var(--bg));
+    background-color: color-mix(in srgb, var(--text) 10%, var(--bg));
+    border-radius: var(--radius-small);
+    font-size: calc(var(--text-base) * 1.125);
+  }
+
+  main#main-content :is(input, textarea)::placeholder,
+  .input::placeholder {
+    color: color-mix(in srgb, var(--text) 60%, var(--bg));
+    font-size: inherit;
+    opacity: 1;
   }
 
   // "Email me a sign-in link" is the secondary path: amber's .button_link text, not
