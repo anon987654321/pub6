@@ -39,7 +39,7 @@ POSTPRO_LIB = %w[
   presets spectral grain
   effects
   grade_step random_chain
-  pipeline sidecars audits vocab_check
+  pipeline sidecars vocab_check
   quality_analyzer
   cli
 ].freeze
