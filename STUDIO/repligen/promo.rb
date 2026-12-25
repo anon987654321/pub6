@@ -291,7 +291,7 @@ module Studio
     end
 
     def stills_for_subject(subject, root: nil)
-      base = File.expand_path(root || File.join(__dir__, "..", "selfie", "lora"))
+      base = File.expand_path(root || File.join(__dir__, "..", "photo", "selfie", "lora"))
       directory = File.join(base, subject.to_s)
       raise ArgumentError, "no subject directory for #{subject.inspect}" unless File.directory?(directory)
 
@@ -301,7 +301,7 @@ module Studio
     end
 
     def clips_for_subject(subject, root: nil)
-      base = File.expand_path(root || File.join(__dir__, "..", "selfie", "lora"))
+      base = File.expand_path(root || File.join(__dir__, "..", "photo", "selfie", "lora"))
       directory = File.join(base, subject.to_s)
       raise ArgumentError, "no subject directory for #{subject.inspect}" unless File.directory?(directory)
 
@@ -479,7 +479,7 @@ module Studio
           opts.banner = "usage: ruby STUDIO/repligen/promo.rb --still FILE... --audio TRACK --out FILE.mp4"
           opts.on("--still FILE", "a still to include (repeatable)") { |value| options[:stills] << value }
           opts.on("--clip FILE", "a clip to include (repeatable)") { |value| options[:clips] << value }
-          opts.on("--subject NAME", "take the subject's clips, or failing those their stills, under STUDIO/selfie") { |value| options[:subject] = value }
+          opts.on("--subject NAME", "take the subject's clips, or failing those their stills, under STUDIO/photo/selfie") { |value| options[:subject] = value }
           opts.on("--audio FILE", "soundtrack (dilla.wav and friends)") { |value| options[:audio] = value }
           opts.on("--out FILE", "write the MP4 here") { |value| options[:out] = value }
           opts.on("--look NAME", "film look from video.yml (default dilla_heavy)") { |value| options[:look] = value }

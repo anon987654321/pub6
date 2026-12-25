@@ -12,7 +12,7 @@
 #   reference  the model takes the subject's own photographs as input and keeps
 #              the face from them — no training run, and the strongest likeness
 #              route Replicate offers now.
-#   lora       the model runs a trained LoRA (what STUDIO/selfie trains).
+#   lora       the model runs a trained LoRA (what STUDIO/photo/selfie trains).
 #   text       the prompt alone; a likeness has to be described, so it drifts.
 #
 # Studio::Replicate::Models.load reads this; `--engine` on photograph.rb selects

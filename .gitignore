@@ -260,56 +260,56 @@ MASTER/tools/dilla/samples/dug/**/*.wav
 *ikke-dele*
 *ikke_dele*
 
-# STUDIO/selfie
+# STUDIO/photo/selfie
 
 # Training caches, extracted frames, staging copies, and reproducible bundles.
 # <subject>/.cache/ is every lane's scratch: dataset zips, downloaded trainer
 # tars, staged Kaggle payloads.
-STUDIO/selfie/**/.cache/
-STUDIO/selfie/**/_frames/
-STUDIO/selfie/**/_latent_cache/
-STUDIO/selfie/**/.aitk_size.json
-STUDIO/selfie/**/raw/
-STUDIO/selfie/**/*.zip
-STUDIO/selfie/**/*.tar
-STUDIO/selfie/**/*.pid
+STUDIO/photo/selfie/**/.cache/
+STUDIO/photo/selfie/**/_frames/
+STUDIO/photo/selfie/**/_latent_cache/
+STUDIO/photo/selfie/**/.aitk_size.json
+STUDIO/photo/selfie/**/raw/
+STUDIO/photo/selfie/**/*.zip
+STUDIO/photo/selfie/**/*.tar
+STUDIO/photo/selfie/**/*.pid
 
 # ai-toolkit run artifacts: it writes samples and a copy of the config it was
 # handed into the training folder on every run.
-STUDIO/selfie/lora/*/train_run.log
-STUDIO/selfie/lora/*/weights/*/samples/
-STUDIO/selfie/lora/*/weights/*/config.yaml
+STUDIO/photo/selfie/lora/*/train_run.log
+STUDIO/photo/selfie/lora/*/weights/*/samples/
+STUDIO/photo/selfie/lora/*/weights/*/config.yaml
 
 # Generated subject renders: the raw selfie still, its animation, and the
 # scored cut. A render is replaceable output, not operator-added source, so it
 # stays out of git the way the postpro grade beside it (postpro_*.jpg) already
 # does. The operator publishes a series deliberately; nothing here is tracked
 # by default, which is why these names are specific and never a bare *.
-STUDIO/selfie/*_selfie_*.jpg
-STUDIO/selfie/*_selfie_*.jpeg
-STUDIO/selfie/*_selfie_*.png
-STUDIO/selfie/*_selfie_*.webp
-STUDIO/selfie/*_selfie_*.jpg.json
-STUDIO/selfie/*_selfie_*.jpeg.json
-STUDIO/selfie/*_selfie_*.png.json
-STUDIO/selfie/*_selfie_*.webp.json
-STUDIO/selfie/*_film_*.mp4
-STUDIO/selfie/*_film_*.webm
-STUDIO/selfie/*_film_*.mov
+STUDIO/photo/selfie/*_selfie_*.jpg
+STUDIO/photo/selfie/*_selfie_*.jpeg
+STUDIO/photo/selfie/*_selfie_*.png
+STUDIO/photo/selfie/*_selfie_*.webp
+STUDIO/photo/selfie/*_selfie_*.jpg.json
+STUDIO/photo/selfie/*_selfie_*.jpeg.json
+STUDIO/photo/selfie/*_selfie_*.png.json
+STUDIO/photo/selfie/*_selfie_*.webp.json
+STUDIO/photo/selfie/*_film_*.mp4
+STUDIO/photo/selfie/*_film_*.webm
+STUDIO/photo/selfie/*_film_*.mov
 
 # The selfies gallery manifest is generated from those renders by
 # selfie/selfies_gallery.rb. The page names it; the render step writes it;
 # a fresh checkout shows the page's empty state instead of a stale list.
-STUDIO/selfie/selfies/manifest.js
-STUDIO/selfie/receipts/review-*.json
+STUDIO/photo/selfie/selfies/manifest.js
+STUDIO/photo/selfie/receipts/review-*.json
 
 # The dilla bed the gallery plays, rendered with:
-#   ruby STUDIO/dilla/dilla.rb --progression 20 --bars 8 --out STUDIO/selfie/selfies/dilla.mp3
+#   ruby STUDIO/dilla/dilla.rb --progression 20 --bars 8 --out STUDIO/photo/selfie/selfies/dilla.mp3
 # Generated audio is not tracked here (see STUDIO/dilla/.gitignore), so the bed
 # is rebuilt rather than committed. The name is specific, never a bare *.mp3.
-STUDIO/selfie/selfies/dilla.mp3
+STUDIO/photo/selfie/selfies/dilla.mp3
 
-# Legacy MASTER/tools/lora data: the tool now lives at STUDIO/selfie.
+# Legacy MASTER/tools/lora data: the tool now lives at STUDIO/photo/selfie.
 
 # Recovered subject material waiting in the staging tree is private too:
 # identifiable photographs, consent records and weights, plus the notes that
@@ -317,65 +317,65 @@ STUDIO/selfie/selfies/dilla.mp3
 # carries the rule.
 STUDIO/__TMP_SOURCE/
 
-# STUDIO/selfie subject data
+# STUDIO/photo/selfie subject data
 #
 # Raw subject data is local by default: source photographs, reference images,
 # descriptors, consent and evidence must not be added by reflex. Sources are
 # low-quality generation inputs, kept only until the curated set is made and
 # then discarded. These rules protect future files; they do NOT untrack the
 # copies already in Git history.
-STUDIO/selfie/lora/*/sources/
-STUDIO/selfie/lora/*/references/
-STUDIO/selfie/lora/*/subject.env
-STUDIO/selfie/lora/*/consent.yml
-STUDIO/selfie/lora/*/evidence/
-STUDIO/selfie/lora/*/weights/
-STUDIO/selfie/lora/*/out/
-STUDIO/selfie/lora/*/retouched/
-STUDIO/selfie/lora/*/dataset_*/
-STUDIO/selfie/lora/*/dataset/
-STUDIO/selfie/lora/*/ledger.jsonl
+STUDIO/photo/selfie/lora/*/sources/
+STUDIO/photo/selfie/lora/*/references/
+STUDIO/photo/selfie/lora/*/subject.env
+STUDIO/photo/selfie/lora/*/consent.yml
+STUDIO/photo/selfie/lora/*/evidence/
+STUDIO/photo/selfie/lora/*/weights/
+STUDIO/photo/selfie/lora/*/out/
+STUDIO/photo/selfie/lora/*/retouched/
+STUDIO/photo/selfie/lora/*/dataset_*/
+STUDIO/photo/selfie/lora/*/dataset/
+STUDIO/photo/selfie/lora/*/ledger.jsonl
 
 # A subject's loose media is private too; do not require it to be nested in
 # sources/ before the ignore rule applies.
-STUDIO/selfie/lora/*/*.jpg
-STUDIO/selfie/lora/*/*.jpeg
-STUDIO/selfie/lora/*/*.png
-STUDIO/selfie/lora/*/*.webp
-STUDIO/selfie/lora/*/*.jpg.json
-STUDIO/selfie/lora/*/*.jpeg.json
-STUDIO/selfie/lora/*/*.png.json
-STUDIO/selfie/lora/*/*.webp.json
+STUDIO/photo/selfie/lora/*/*.jpg
+STUDIO/photo/selfie/lora/*/*.jpeg
+STUDIO/photo/selfie/lora/*/*.png
+STUDIO/photo/selfie/lora/*/*.webp
+STUDIO/photo/selfie/lora/*/*.jpg.json
+STUDIO/photo/selfie/lora/*/*.jpeg.json
+STUDIO/photo/selfie/lora/*/*.png.json
+STUDIO/photo/selfie/lora/*/*.webp.json
 # photograph render_shot writes raw stills beside the subject folders.
-STUDIO/selfie/lora/*_selfie_*.png
-STUDIO/selfie/lora/*_selfie_*.png.json
-STUDIO/selfie/lora/*_selfie_*.jpg
-STUDIO/selfie/lora/*_selfie_*.jpg.json
-STUDIO/selfie/lora/*_selfie_*.jpeg
-STUDIO/selfie/lora/*_selfie_*.jpeg.json
-STUDIO/selfie/lora/*_selfie_*.webp
-STUDIO/selfie/lora/*_selfie_*.webp.json
-STUDIO/selfie/lora/*_film_*.mp4
-STUDIO/selfie/lora/*_film_*.mp4.json
-STUDIO/selfie/lora/*_film_*.webm
-STUDIO/selfie/lora/*_film_*.webm.json
-STUDIO/selfie/lora/*_film_*.mov
-STUDIO/selfie/lora/*_film_*.mov.json
-STUDIO/selfie/lora/*/*.gif
-STUDIO/selfie/lora/*/*.mp4
-STUDIO/selfie/lora/*/*.mov
-STUDIO/selfie/lora/*/*.webm
-STUDIO/selfie/lora/*/*.wav
-STUDIO/selfie/lora/*/*.mp3
-STUDIO/selfie/lora/*/*.zip
-STUDIO/selfie/lora/*/*.safetensors
-STUDIO/selfie/lora/*/*.ckpt
-STUDIO/selfie/lora/*/*.pt
+STUDIO/photo/selfie/lora/*_selfie_*.png
+STUDIO/photo/selfie/lora/*_selfie_*.png.json
+STUDIO/photo/selfie/lora/*_selfie_*.jpg
+STUDIO/photo/selfie/lora/*_selfie_*.jpg.json
+STUDIO/photo/selfie/lora/*_selfie_*.jpeg
+STUDIO/photo/selfie/lora/*_selfie_*.jpeg.json
+STUDIO/photo/selfie/lora/*_selfie_*.webp
+STUDIO/photo/selfie/lora/*_selfie_*.webp.json
+STUDIO/photo/selfie/lora/*_film_*.mp4
+STUDIO/photo/selfie/lora/*_film_*.mp4.json
+STUDIO/photo/selfie/lora/*_film_*.webm
+STUDIO/photo/selfie/lora/*_film_*.webm.json
+STUDIO/photo/selfie/lora/*_film_*.mov
+STUDIO/photo/selfie/lora/*_film_*.mov.json
+STUDIO/photo/selfie/lora/*/*.gif
+STUDIO/photo/selfie/lora/*/*.mp4
+STUDIO/photo/selfie/lora/*/*.mov
+STUDIO/photo/selfie/lora/*/*.webm
+STUDIO/photo/selfie/lora/*/*.wav
+STUDIO/photo/selfie/lora/*/*.mp3
+STUDIO/photo/selfie/lora/*/*.zip
+STUDIO/photo/selfie/lora/*/*.safetensors
+STUDIO/photo/selfie/lora/*/*.ckpt
+STUDIO/photo/selfie/lora/*/*.pt
 
-STUDIO/selfie/lora/*/*.pth
+STUDIO/photo/selfie/lora/*/*.pth
 
 # Subject datasets, source captures, retouched media, outputs and weights live
-# under STUDIO/selfie/lora/<subject>/. The operator decides what to publish; the build
+# under STUDIO/photo/selfie/lora/<subject>/. The operator decides what to publish; the build
 # artefacts above (caches, zips, run logs) stay ignored.
 
 # Postpro's fetched model weights and the depth maps cached under them are
@@ -408,7 +408,7 @@ postpro_*.tiff.json
 *_BACKUP.LOG
 *_BACKUP.INDEX
 
-# STUDIO/selfie subject media
+# STUDIO/photo/selfie subject media
 # Subject media (stills, clips, ledgers) is tracked when the operator adds it.
 
 STUDIO/repligen/lora/**/sources/
@@ -431,24 +431,24 @@ STUDIO/**/dilla-renders*/
 /DEPLOY/dilla/*.wav
 /DEPLOY/dilla/*.mp3
 /DEPLOY/rails/*/vendor/bundle/
-STUDIO/selfie/postpro_*.png
-STUDIO/selfie/postpro_*.png.json
-STUDIO/selfie/*_promo.mp4
-STUDIO/selfie/*_promo.promo.json
-STUDIO/selfie/*_promo_clips.json
-STUDIO/selfie/*_film_*.mp4.json
-STUDIO/selfie/*_slit_scan.mp4
-STUDIO/selfie/*_motion_draw.mp4
-STUDIO/selfie/*_envelope_cut.mp4
-STUDIO/selfie/*_slit_scan.mp4.json
-STUDIO/selfie/*_motion_draw.mp4.json
-STUDIO/selfie/*_envelope_cut.mp4.json
-STUDIO/selfie/*_dual_slit.mp4
-STUDIO/selfie/*_dual_slit.mp4.json
-STUDIO/selfie/*_depth_warp.mp4
-STUDIO/selfie/*_depth_warp.mp4.json
-STUDIO/selfie/*_chronophoto.png
-STUDIO/selfie/*_chronophoto.png.json
+STUDIO/photo/selfie/postpro_*.png
+STUDIO/photo/selfie/postpro_*.png.json
+STUDIO/photo/selfie/*_promo.mp4
+STUDIO/photo/selfie/*_promo.promo.json
+STUDIO/photo/selfie/*_promo_clips.json
+STUDIO/photo/selfie/*_film_*.mp4.json
+STUDIO/photo/selfie/*_slit_scan.mp4
+STUDIO/photo/selfie/*_motion_draw.mp4
+STUDIO/photo/selfie/*_envelope_cut.mp4
+STUDIO/photo/selfie/*_slit_scan.mp4.json
+STUDIO/photo/selfie/*_motion_draw.mp4.json
+STUDIO/photo/selfie/*_envelope_cut.mp4.json
+STUDIO/photo/selfie/*_dual_slit.mp4
+STUDIO/photo/selfie/*_dual_slit.mp4.json
+STUDIO/photo/selfie/*_depth_warp.mp4
+STUDIO/photo/selfie/*_depth_warp.mp4.json
+STUDIO/photo/selfie/*_chronophoto.png
+STUDIO/photo/selfie/*_chronophoto.png.json
 
 # Published by the operator on 2026-11-25: the developed stills for johann,
 # merethe and ragnhild, their promo cuts, the apparatus pieces and the film
@@ -456,51 +456,51 @@ STUDIO/selfie/*_chronophoto.png.json
 # without a Replicate key. The rules above stay in force: the next render is
 # ignored until the operator publishes it the same way, and the film takes
 # themselves stay out because each person re-films from their own still.
-!STUDIO/selfie/postpro_postpro_*.png
-!STUDIO/selfie/postpro_postpro_*.png.json
-!STUDIO/selfie/*_promo.mp4
-!STUDIO/selfie/*_promo.promo.json
-!STUDIO/selfie/*_film_*.mp4.json
-!STUDIO/selfie/*_slit_scan.mp4
-!STUDIO/selfie/*_slit_scan.mp4.json
-!STUDIO/selfie/*_motion_draw.mp4
-!STUDIO/selfie/*_motion_draw.mp4.json
-!STUDIO/selfie/*_envelope_cut.mp4
-!STUDIO/selfie/*_envelope_cut.mp4.json
-!STUDIO/selfie/*_dual_slit.mp4
-!STUDIO/selfie/*_dual_slit.mp4.json
-!STUDIO/selfie/*_depth_warp.mp4
-!STUDIO/selfie/*_depth_warp.mp4.json
-!STUDIO/selfie/*_chronophoto.png
-!STUDIO/selfie/*_chronophoto.png.json
+!STUDIO/photo/selfie/postpro_postpro_*.png
+!STUDIO/photo/selfie/postpro_postpro_*.png.json
+!STUDIO/photo/selfie/*_promo.mp4
+!STUDIO/photo/selfie/*_promo.promo.json
+!STUDIO/photo/selfie/*_film_*.mp4.json
+!STUDIO/photo/selfie/*_slit_scan.mp4
+!STUDIO/photo/selfie/*_slit_scan.mp4.json
+!STUDIO/photo/selfie/*_motion_draw.mp4
+!STUDIO/photo/selfie/*_motion_draw.mp4.json
+!STUDIO/photo/selfie/*_envelope_cut.mp4
+!STUDIO/photo/selfie/*_envelope_cut.mp4.json
+!STUDIO/photo/selfie/*_dual_slit.mp4
+!STUDIO/photo/selfie/*_dual_slit.mp4.json
+!STUDIO/photo/selfie/*_depth_warp.mp4
+!STUDIO/photo/selfie/*_depth_warp.mp4.json
+!STUDIO/photo/selfie/*_chronophoto.png
+!STUDIO/photo/selfie/*_chronophoto.png.json
 
 # Generated Avedon stills and promo cuts: replaceable output, not source.
 # The raw still, its capture receipt, the assembled promo and its plan stay out
 # of git; the graded still (postpro_*.png) is already covered above.
-STUDIO/selfie/avedon_*.png
-STUDIO/selfie/avedon_*.png.json
-STUDIO/selfie/avedon_*.jpeg
-STUDIO/selfie/avedon_*.jpeg.json
-STUDIO/selfie/*-promo.mp4
-STUDIO/selfie/*-promo.promo.json
-STUDIO/selfie/postpro_*.json
+STUDIO/photo/selfie/avedon_*.png
+STUDIO/photo/selfie/avedon_*.png.json
+STUDIO/photo/selfie/avedon_*.jpeg
+STUDIO/photo/selfie/avedon_*.jpeg.json
+STUDIO/photo/selfie/*-promo.mp4
+STUDIO/photo/selfie/*-promo.promo.json
+STUDIO/photo/selfie/postpro_*.json
 # Private model-weight transfer archives, not repository assets.
-STUDIO/selfie/*.tar
+STUDIO/photo/selfie/*.tar
 
 # Named delivery files belong in the private output directory, not Git.
-STUDIO/selfie/SELFIE_*.jpg
-STUDIO/selfie/SELFIE_*.jpeg
-STUDIO/selfie/SELFIE_*.png
-STUDIO/selfie/SELFIE_*.webp
-STUDIO/selfie/PROMO_*.mp4
-STUDIO/selfie/PROMO_*.mov
-STUDIO/selfie/PROMO_*.webm
-STUDIO/selfie/PROMO_*.promo.json
+STUDIO/photo/selfie/SELFIE_*.jpg
+STUDIO/photo/selfie/SELFIE_*.jpeg
+STUDIO/photo/selfie/SELFIE_*.png
+STUDIO/photo/selfie/SELFIE_*.webp
+STUDIO/photo/selfie/PROMO_*.mp4
+STUDIO/photo/selfie/PROMO_*.mov
+STUDIO/photo/selfie/PROMO_*.webm
+STUDIO/photo/selfie/PROMO_*.promo.json
 
 # Private evaluation and provider training receipts must never enter Git.
-STUDIO/selfie/lora/*/evaluation/
-STUDIO/selfie/lora/*/replicate_training.json
-STUDIO/selfie/lora/*/consent.*.yml
+STUDIO/photo/selfie/lora/*/evaluation/
+STUDIO/photo/selfie/lora/*/replicate_training.json
+STUDIO/photo/selfie/lora/*/consent.*.yml
 
 # BIZ: built PDFs. Every committed PDF here was a build artifact of a committed
 # HTML sibling (SWEEP.md Wave 1); print the source on demand. BIZ/PDF_MANIFEST.md

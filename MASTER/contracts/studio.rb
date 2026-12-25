@@ -24,7 +24,7 @@ module Contracts
     end
 
     def dilla_script = first_file("dilla/dilla.rb")
-    def photograph_script = first_file("selfie/photograph.rb")
+    def photograph_script = first_file("photo/selfie/photograph.rb")
     def postpro_script = first_file("photo/postpro/postpro.rb")
     def replicate_script = first_file("repligen/client.rb")
 

@@ -51,12 +51,12 @@ frame, and crossfaded like a still, so a 12-second clip and a 4.5-second
 portrait mix without arithmetic drift.
 
 `segments_for_subject` chooses the material without being asked. If the subject
-has clips under `STUDIO/selfie/<subject>/<subject>_film_*.mp4`, the cut uses
+has clips under `STUDIO/photo/selfie/<subject>/<subject>_film_*.mp4`, the cut uses
 them. Otherwise it uses the developed stills. `--subject merethe` needs no new
 argument.
 
 One command runs the whole piece for a subject, with house defaults:
-`ruby STUDIO/selfie/promo_piece.rb johann`. It reuses the developed still if
+`ruby STUDIO/photo/selfie/promo_piece.rb johann`. It reuses the developed still if
 there is one, films four ten-second clips, and cuts them with `dilla.wav`.
 
 Clips cut together because each one starts where the last ended:

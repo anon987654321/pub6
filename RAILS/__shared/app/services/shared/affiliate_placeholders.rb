@@ -6,7 +6,7 @@ module Shared
   # payable inventory.
   #
   # The images are STUDIO's cut-out product renders from
-  # STUDIO/selfie/demo_wardrobe.rb, copied into the shared asset path so both
+  # STUDIO/photo/selfie/demo_wardrobe.rb, copied into the shared asset path so both
   # brgen and amber can render them without a live feed.
   module AffiliatePlaceholders
     SOURCE = "tradedoubler"

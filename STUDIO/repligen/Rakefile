@@ -11,7 +11,7 @@ RUBY = RbConfig.ruby
 
 desc "Restore owner-only permissions on private LoRA subject trees"
 task :secure do
-  require_relative "../selfie/migrate_local"
+  require_relative "../photo/selfie/migrate_local"
   names = Studio::Lora::LocalMigration.restore_private_modes!
   puts "secure0: #{names.size} private subject tree(s) set owner-only"
 end
@@ -20,12 +20,12 @@ desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
   repo_root = File.expand_path("..", STUDIO_ROOT)
   if File.exist?(File.join(repo_root, ".git"))
-    tracked, error, status = Open3.capture3("git", "-C", repo_root, "ls-files", "-z", "--", "STUDIO/selfie/lora")
+    tracked, error, status = Open3.capture3("git", "-C", repo_root, "ls-files", "-z", "--", "STUDIO/photo/selfie/lora")
     raise "cannot inspect private-data tracking: #{error}" unless status.success?
     private_paths = tracked.split("\0").select do |path|
-      path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/(?:sources|references|dataset|evaluation|weights|evidence|\.cache|out)/}) ||
-        path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/(?:subject\.env|consent\.yml|ledger\.jsonl|replicate_training\.json)\z}) ||
-        path.match?(%r{\ASTUDIO/selfie/lora/[^/]+/.*\.(?:jpe?g|png|webp|mp4|mov)\z}i)
+      path.match?(%r{\ASTUDIO/photo/selfie/lora/[^/]+/(?:sources|references|dataset|evaluation|weights|evidence|\.cache|out)/}) ||
+        path.match?(%r{\ASTUDIO/photo/selfie/lora/[^/]+/(?:subject\.env|consent\.yml|ledger\.jsonl|replicate_training\.json)\z}) ||
+        path.match?(%r{\ASTUDIO/photo/selfie/lora/[^/]+/.*\.(?:jpe?g|png|webp|mp4|mov)\z}i)
     end
     raise "private subject data is tracked (#{private_paths.length} files)" unless private_paths.empty?
   end
@@ -35,8 +35,8 @@ task :check do
 
   require_relative "output_paths"
   require_relative "subprocess"
-  require_relative "../selfie/validate"
-  require_relative "../selfie/quality"
+  require_relative "../photo/selfie/validate"
+  require_relative "../photo/selfie/quality"
   quality_report = Studio::Lora::Quality.audit_configuration
   unless quality_report.fetch("state") == "PASS"
     raise "LoRA photographic quality contract failed: #{quality_report.fetch("checks").reject { |item| item.fetch("state") == "PASS" }.map { |item| item.fetch("id") }.join(", ")}"
@@ -73,7 +73,7 @@ task :check do
   raise "TRYM3000 runs its engine before Tone.js" unless engine_at && tone_at < engine_at
   raise "TRYM3000 has no keyboard focus indicator" unless trym_html.include?(":focus-visible")
 
-  selfies_files = %w[selfie/selfies/selfies.html selfie/selfies/selfies.css selfie/selfies/selfies.js].map { |name| File.join(STUDIO_ROOT, name) }
+  selfies_files = %w[photo/selfie/selfies/selfies.html photo/selfie/selfies/selfies.css photo/selfie/selfies/selfies.js].map { |name| File.join(STUDIO_ROOT, name) }
   missing_selfies = selfies_files.reject { |path| File.file?(path) }
   raise "Selfies assets missing: #{missing_selfies.map { |path| File.basename(path) }.join(', ')}" unless missing_selfies.empty?
   selfies_html = File.read(selfies_files.fetch(0))
@@ -82,7 +82,7 @@ task :check do
   raise "Selfies references a missing local application script" unless selfies_html.include?('src="selfies.js"')
   raise "Selfies references a missing generated manifest" unless selfies_html.include?('src="manifest.js"')
   raise "Selfies has no keyboard focus indicator" unless File.read(selfies_files.fetch(1)).include?(":focus-visible")
-  raise "Selfies carousel library is not vendored" unless File.file?(File.join(STUDIO_ROOT, "selfie", "vendor", "swiper", "swiper-bundle.min.js"))
+  raise "Selfies carousel library is not vendored" unless File.file?(File.join(STUDIO_ROOT, "photo", "selfie", "vendor", "swiper", "swiper-bundle.min.js"))
   raise "Selfies application script sets innerHTML" if File.read(selfies_files.fetch(2)).match?(/\.innerHTML\b/)
 
   dilla = File.join(STUDIO_ROOT, "dilla", "dilla.rb")
@@ -111,12 +111,12 @@ task :check do
   end
 
   %w[
-    repligen/bin/studio repligen/doctor.rb selfie/lora.rb selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb selfie/selfie_film.rb selfie/selfies_gallery.rb
-    selfie/quality.rb selfie/review.rb selfie/review_gate.rb
-    repligen/client.rb selfie/consent.rb selfie/validate.rb selfie/migrate_local.rb selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
+    repligen/bin/studio repligen/doctor.rb photo/selfie/lora.rb photo/selfie/photograph.rb photo/selfie/idea_picture.rb photo/selfie/selfie_series.rb photo/selfie/selfie_film.rb photo/selfie/selfies_gallery.rb
+    photo/selfie/quality.rb photo/selfie/review.rb photo/selfie/review_gate.rb
+    repligen/client.rb photo/selfie/consent.rb photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
     dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
     dilla/analog_core.rb photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb photo/postpro/motion_process.rb
-    photo/postpro/lib/effects_print.rb photo/postpro/lib/sidecars.rb selfie/lora/merethe/prepare.rb
+    photo/postpro/lib/effects_print.rb photo/postpro/lib/sidecars.rb photo/selfie/lora/merethe/prepare.rb
   ].each do |entry|
     path = File.join(STUDIO_ROOT, entry)
     raise "#{entry} is missing" unless File.file?(path)
@@ -124,7 +124,7 @@ task :check do
     out, status = Open3.capture2e(Studio::Subprocess.environment, RUBY, "-c", path)
     raise "#{entry} does not parse:\n#{out}" unless status.success?
   end
-  film_cli = File.join(STUDIO_ROOT, "selfie", "selfie_film.rb")
+  film_cli = File.join(STUDIO_ROOT, "photo", "selfie", "selfie_film.rb")
   film_help, film_status = Open3.capture2e(Studio::Subprocess.environment, RUBY, film_cli, "--help", chdir: STUDIO_ROOT)
   raise "selfie film CLI help failed:\n#{film_help}" unless film_status.success?
   raise "selfie film CLI does not document private local output" unless film_help.include?("selfie_film.rb")
@@ -134,7 +134,7 @@ end
 
 desc "Run the configured editorial council over final selfies and promos"
 task :review do
-  require_relative "../selfie/review_gate"
+  require_relative "../photo/selfie/review_gate"
   result = Studio::Visual::ReviewGate.new.run
   puts JSON.pretty_generate(result)
   abort "review0: #{result.fetch('status')} — #{result.fetch('reason')}" if result.fetch("status") == "REVIEW_BLOCKED"
@@ -145,7 +145,7 @@ task :test do
   require_relative "subprocess"
   require_relative "test_runner"
 
-  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,photo/postpro,selfie}", "test", "*_test.rb")].sort
+  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,photo/postpro,photo/selfie}", "test", "*_test.rb")].sort
   abort "no studio tests found" if tests.empty?
 
   timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))

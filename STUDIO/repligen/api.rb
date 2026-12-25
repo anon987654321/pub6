@@ -12,7 +12,7 @@ module Studio
   # never has to parse a human's progress lines.
   #
   #   ruby STUDIO/dilla/dilla.rb api '{"action":"list"}'
-  #   ruby STUDIO/selfie/lora.rb  api '{"action":"validate","subject":"ragnhild"}'
+  #   ruby STUDIO/photo/selfie/lora.rb  api '{"action":"validate","subject":"ragnhild"}'
   #
   # The request is a JSON object whose "action" names a handler the tool
   # registers; the remaining keys are that handler's arguments. The response is

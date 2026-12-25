@@ -124,7 +124,7 @@ class TestPromo < Minitest::Test
         output: out
       )
       assert_equal 0, status
-      # plan reads the real STUDIO/selfie tree, so just prove the shape is sound.
+      # plan reads the real STUDIO/photo/selfie tree, so just prove the shape is sound.
       result = JSON.parse(out.string).fetch("result")
       assert_equal "dilla_heavy", result["look"]
       assert_includes result["looks"], "dmt_bled"

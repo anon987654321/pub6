@@ -112,7 +112,7 @@ class TestPostproCliContract < Minitest::Test
 
   def test_count_beside_input_and_output_is_refused_rather_than_dropped
     entry = File.join(ROOT, "photo/postpro/postpro.rb")
-    input = File.join(ROOT, "selfie/SELFIE_wenche_1.jpg")
+    input = File.join(ROOT, "photo/selfie/SELFIE_wenche_1.jpg")
     Dir.mktmpdir("postpro-count-") do |dir|
       out_path = File.join(dir, "take.jpg")
       out = IO.popen([RbConfig.ruby, entry, "--random", "--count", "3", "--preset", "house",

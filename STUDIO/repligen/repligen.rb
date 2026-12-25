@@ -29,7 +29,7 @@ options = {
 OptionParser.new do |parser|
   parser.banner = "Usage: ruby STUDIO/repligen/repligen.rb [--plan] --chain NAME --subject NAME --source PATH [--reference PATH] [--until STEP] [--out DIR] [--budget USD] [--force]"
   parser.on("--chain NAME", "chain name from chains.yml (default spectacle)") { |value| options[:chain] = value }
-  parser.on("--subject NAME", "subject directory under STUDIO/selfie (default johann)") { |value| options[:subject] = value }
+  parser.on("--subject NAME", "subject directory under STUDIO/photo/selfie (default johann)") { |value| options[:subject] = value }
   parser.on("--source PATH", "starting frame") { |value| options[:source] = value }
   parser.on("--reference PATH", "reference photograph for the identity gate") { |value| options[:reference] = value }
   parser.on("--until STEP", "run steps up to and including this id") { |value| options[:until_step] = value }

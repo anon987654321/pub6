@@ -49,7 +49,7 @@ module Studio
         # Generic rendering remains available verbatim. Photographic requests
         # share the same craft compiler as the subject-aware LoRA entrypoint.
         if request["photographic"] == true
-          require_relative "../selfie/lora"
+          require_relative "../photo/selfie/lora"
           prompt = Studio::Lora::Craft.photographic(prompt)
         end
         engine = request["engine"] || MODELS.default_engine

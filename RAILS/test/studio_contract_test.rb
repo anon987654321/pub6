@@ -11,8 +11,8 @@ class StudioContractTest < Minitest::Test
     Dir.mktmpdir do |root|
       # The entrypoint lives at selfie/photograph.rb since 90b7ed8e moved the
       # photograph tools into selfie/; the fake STUDIO root mirrors that layout.
-      FileUtils.mkdir_p(File.join(root, "selfie"))
-      File.write(File.join(root, "selfie", "photograph.rb"), <<~RUBY)
+      FileUtils.mkdir_p(File.join(root, "photo", "selfie"))
+      File.write(File.join(root, "photo", "selfie", "photograph.rb"), <<~RUBY)
         # frozen_string_literal: true
         require "json"
         abort "prompt interpreted as flags" unless ARGV.last == "test" && ARGV[-2] == "--"
@@ -29,8 +29,8 @@ class StudioContractTest < Minitest::Test
 
   def test_library_warnings_do_not_discard_a_finished_photograph
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "selfie"))
-      File.write(File.join(root, "selfie", "photograph.rb"), <<~RUBY)
+      FileUtils.mkdir_p(File.join(root, "photo", "selfie"))
+      File.write(File.join(root, "photo", "selfie", "photograph.rb"), <<~RUBY)
         require "json"
         warn "VIPS-WARNING **: unable to load vips-heif"
         $stdout.sync = true
@@ -48,8 +48,8 @@ class StudioContractTest < Minitest::Test
 
   def test_photograph_api_reports_a_crash_that_prints_no_json
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "selfie"))
-      File.write(File.join(root, "selfie", "photograph.rb"), "abort 'renderer exploded'\n")
+      FileUtils.mkdir_p(File.join(root, "photo", "selfie"))
+      File.write(File.join(root, "photo", "selfie", "photograph.rb"), "abort 'renderer exploded'\n")
       original = ENV["STUDIO_ROOT"]
       ENV["STUDIO_ROOT"] = root
       error = assert_raises(RuntimeError) { Contracts::Studio.photograph_plan(shot: {}) }

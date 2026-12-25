@@ -6,7 +6,7 @@ require "tmpdir"
 require "vips"
 require_relative "minitest_helper"
 require_relative "../chain"
-require_relative "../../selfie/idea_picture"
+require_relative "../../photo/selfie/idea_picture"
 
 
 # A provider stand-in that records what each step asked for and hands back a

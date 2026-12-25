@@ -358,8 +358,8 @@ attaches the same files. The front page reads them straight from the app, so it 
 a seed or a demo account.
 
 They are rendered with google/nano-banana-3 on Replicate and graded by postpro.
-STUDIO/selfie/config/demo_wardrobe.yml holds the prompts and the model, and
-`ruby STUDIO/selfie/demo_wardrobe.rb --render` makes only what is missing, inside the budget
+STUDIO/photo/selfie/config/demo_wardrobe.yml holds the prompts and the model, and
+`ruby STUDIO/photo/selfie/demo_wardrobe.rb --render` makes only what is missing, inside the budget
 written there. To replace a garment, delete its raw frame under
 ~/.local/share/studio/demo_wardrobe and render again.
 

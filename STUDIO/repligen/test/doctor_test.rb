@@ -168,7 +168,7 @@ class TestStudioDoctor < Minitest::Test
   end
 
   def test_private_index_and_history_findings_hide_subject_names_and_paths
-    history = "STUDIO/selfie/lora/merethe/sources/01.jpg\nSTUDIO/selfie/lora/ragnhild/subject.env\n"
+    history = "STUDIO/photo/selfie/lora/merethe/sources/01.jpg\nSTUDIO/photo/selfie/lora/ragnhild/subject.env\n"
     checks = run_private_media_check_with_stubbed_git(history)
 
     index_check = checks.find { |check| check.fetch("id") == "private_subject_index" }
@@ -198,7 +198,7 @@ class TestStudioDoctor < Minitest::Test
         ["false", "", status]
       else
         assert_includes arguments, "--all"
-        assert_includes arguments, ":(glob)STUDIO/selfie/lora/*/sources/**"
+        assert_includes arguments, ":(glob)STUDIO/photo/selfie/lora/*/sources/**"
         assert_equal 45, timeout
         [history, "", status]
       end
@@ -211,11 +211,11 @@ class TestStudioDoctor < Minitest::Test
   def test_loose_subject_photographs_are_private_even_outside_sources
     doctor = Studio::Doctor.new
 
-    assert doctor.send(:private_path?, "STUDIO/selfie/lora/johann/portrait.jpg")
-    assert doctor.send(:private_path?, "STUDIO/selfie/lora/ragnhild/contact-sheet.png")
-    assert doctor.send(:private_path?, "STUDIO/selfie/lora/merethe/model.safetensors")
-    refute doctor.send(:private_path?, "STUDIO/selfie/lora/ragnhild/train.yaml")
-    assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/selfie/**/*.jpg"
+    assert doctor.send(:private_path?, "STUDIO/photo/selfie/lora/johann/portrait.jpg")
+    assert doctor.send(:private_path?, "STUDIO/photo/selfie/lora/ragnhild/contact-sheet.png")
+    assert doctor.send(:private_path?, "STUDIO/photo/selfie/lora/merethe/model.safetensors")
+    refute doctor.send(:private_path?, "STUDIO/photo/selfie/lora/ragnhild/train.yaml")
+    assert_includes Studio::Doctor::PRIVATE_PATHSPECS, ":(glob)STUDIO/photo/selfie/**/*.jpg"
   end
 
   # The staging tree is the one place recovered subject material waits before

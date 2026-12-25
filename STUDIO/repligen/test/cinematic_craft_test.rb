@@ -2,7 +2,7 @@
 
 require "minitest/autorun"
 require "tmpdir"
-require_relative "../../selfie/lora"
+require_relative "../../photo/selfie/lora"
 require_relative "../motion"
 
 class TestCinematicCraft < Minitest::Test

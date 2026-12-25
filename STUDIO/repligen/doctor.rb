@@ -9,12 +9,12 @@ require "optparse"
 require "rubygems/version"
 require_relative "output_paths"
 require_relative "subprocess"
-require_relative "../selfie/validate"
+require_relative "../photo/selfie/validate"
 require_relative "client"
 
 module Studio
   class Doctor
-    ROOT_OWNERS = %w[dilla selfie photo repligen].freeze
+    ROOT_OWNERS = %w[dilla photo repligen].freeze
     ROOT_FILES = %w[README.md].freeze
 
     STUDIO_ROOT = File.expand_path("..", __dir__).freeze
@@ -25,50 +25,50 @@ module Studio
       repligen/subprocess.rb repligen/test_runner.rb repligen/agent-guidance/claude/settings.json
       dilla/README.md dilla/dilla.rb dilla/lib/reference_analyzer.rb
       photo/postpro/README.md photo/postpro/postpro.rb photo/postpro/video.yml
-      selfie/consent.rb selfie/config/consent.example.yml selfie/validate.rb selfie/migrate_local.rb selfie/lora.rb
-      selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb
-      selfie/selfies_gallery.rb selfie/selfie.rb repligen/client.rb repligen/models.yml
+      photo/selfie/consent.rb photo/selfie/config/consent.example.yml photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/lora.rb
+      photo/selfie/photograph.rb photo/selfie/idea_picture.rb photo/selfie/selfie_series.rb
+      photo/selfie/selfies_gallery.rb photo/selfie/selfie.rb repligen/client.rb repligen/models.yml
       dilla/lib/analog_synth.rb dilla/dilla.html
-      selfie/selfies/selfies.html selfie/selfies/selfies.css selfie/selfies/selfies.js
-      selfie/vendor/swiper/swiper-bundle.min.js selfie/vendor/swiper/swiper-bundle.min.css
+      photo/selfie/selfies/selfies.html photo/selfie/selfies/selfies.css photo/selfie/selfies/selfies.js
+      photo/selfie/vendor/swiper/swiper-bundle.min.js photo/selfie/vendor/swiper/swiper-bundle.min.css
       dilla/vendor/tone/Tone.min.js
     ].freeze
 
     OPTIONAL_EXECUTABLES = %w[ffmpeg ffprobe node zip yt-dlp fluidsynth].freeze
 
     PRIVATE_SUBJECT_PATH = %r{
-      \ASTUDIO/selfie/lora/[^/]+/
+      \ASTUDIO/photo/selfie/lora/[^/]+/
       (?:
         (?:sources|references|evidence|weights|out|retouched|dataset(?:_[^/]*)?)(?:/|\z)
         |
         (?:consent\.yml|subject\.env|ledger\.jsonl)\z
       )
     }x.freeze
-    PRIVATE_SUBJECT_MEDIA_PATH = %r{\ASTUDIO/selfie/lora/[^/]+/[^/]+\.(?:jpg|jpeg|png|webp|gif|mp4|mov|webm|wav|mp3|zip|safetensors|ckpt|pt|pth)\z}i
-    PRIVATE_RENDER_PATH = %r{\ASTUDIO/selfie/[^/]+_(?:selfie|film)_}
+    PRIVATE_SUBJECT_MEDIA_PATH = %r{\ASTUDIO/photo/selfie/lora/[^/]+/[^/]+\.(?:jpg|jpeg|png|webp|gif|mp4|mov|webm|wav|mp3|zip|safetensors|ckpt|pt|pth)\z}i
+    PRIVATE_RENDER_PATH = %r{\ASTUDIO/photo/selfie/[^/]+_(?:selfie|film)_}
     PRIVATE_POSTPRO_SOURCE = %r{\ASTUDIO/photo/postpro/IMG_}
     # Recovered subject material awaiting installation is private too; its own
     # .gitignore keeps it local, and this check catches a forced add.
     PRIVATE_STAGING_PATH = %r{\ASTUDIO/__TMP_SOURCE/}
     PRIVATE_LEGACY_SUBJECT_PATH = %r{\ASTUDIO/repligen/lora/.*/(?:sources|dataset|weights|out)(?:/|\z)}
     PRIVATE_MEDIA_EXTENSIONS = %w[jpg jpeg png webp gif mp4 mov webm wav mp3 zip safetensors ckpt pt pth].freeze
-    PRIVATE_MEDIA_PATHSPECS = PRIVATE_MEDIA_EXTENSIONS.map { |extension| ":(glob)STUDIO/selfie/**/*.#{extension}" }.freeze
+    PRIVATE_MEDIA_PATHSPECS = PRIVATE_MEDIA_EXTENSIONS.map { |extension| ":(glob)STUDIO/photo/selfie/**/*.#{extension}" }.freeze
 
     PRIVATE_PATHSPECS = %w[
       :(glob)STUDIO/__TMP_SOURCE/**
-      :(glob)STUDIO/selfie/lora/*/sources/**
-      :(glob)STUDIO/selfie/lora/*/references/**
-      :(glob)STUDIO/selfie/lora/*/evidence/**
-      :(glob)STUDIO/selfie/lora/*/weights/**
-      :(glob)STUDIO/selfie/lora/*/out/**
-      :(glob)STUDIO/selfie/lora/*/retouched/**
-      :(glob)STUDIO/selfie/lora/*/dataset/**
-      :(glob)STUDIO/selfie/lora/*/dataset_*/**
-      :(glob)STUDIO/selfie/lora/*/consent.yml
-      :(glob)STUDIO/selfie/lora/*/subject.env
-      :(glob)STUDIO/selfie/lora/*/ledger.jsonl
-      :(glob)STUDIO/selfie/*_selfie_*
-      :(glob)STUDIO/selfie/*_film_*
+      :(glob)STUDIO/photo/selfie/lora/*/sources/**
+      :(glob)STUDIO/photo/selfie/lora/*/references/**
+      :(glob)STUDIO/photo/selfie/lora/*/evidence/**
+      :(glob)STUDIO/photo/selfie/lora/*/weights/**
+      :(glob)STUDIO/photo/selfie/lora/*/out/**
+      :(glob)STUDIO/photo/selfie/lora/*/retouched/**
+      :(glob)STUDIO/photo/selfie/lora/*/dataset/**
+      :(glob)STUDIO/photo/selfie/lora/*/dataset_*/**
+      :(glob)STUDIO/photo/selfie/lora/*/consent.yml
+      :(glob)STUDIO/photo/selfie/lora/*/subject.env
+      :(glob)STUDIO/photo/selfie/lora/*/ledger.jsonl
+      :(glob)STUDIO/photo/selfie/*_selfie_*
+      :(glob)STUDIO/photo/selfie/*_film_*
       :(glob)STUDIO/photo/postpro/IMG_*
       :(glob)STUDIO/repligen/lora/**/sources/**
       :(glob)STUDIO/repligen/lora/**/dataset/**
@@ -206,7 +206,7 @@ module Studio
     end
 
     def lora_profile_checks(checks)
-      profile_report = Lora::Validator.new(root: File.join(@root, "selfie", "lora")).validate_all
+      profile_report = Lora::Validator.new(root: File.join(@root, "photo", "selfie", "lora")).validate_all
       invalid = profile_report.fetch("subjects").count { |subject| subject.fetch("state") != "PASS" }
       not_training_ready = profile_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }
       state = invalid.zero? ? "PASS" : "FAIL"

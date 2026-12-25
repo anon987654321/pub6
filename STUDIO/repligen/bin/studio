@@ -9,7 +9,7 @@
 #   STUDIO/repligen/bin/studio ableton inventory DIRECTORY [--export-all]
 #   STUDIO/repligen/bin/studio ableton export SET.als [--json PATH] [--ruby PATH]
 #   STUDIO/repligen/bin/studio ableton midi SET.als [--out PATH] [--wav PATH --soundfont FILE]
-#   STUDIO/repligen/bin/studio selfie [...]      # the subject selfie entrypoint: STUDIO/selfie/selfie.rb
+#   STUDIO/repligen/bin/studio selfie [...]      # the subject selfie entrypoint: STUDIO/photo/selfie/selfie.rb
 #   STUDIO/repligen/bin/studio photograph [...] # subject-aware still and film generation
 #   STUDIO/repligen/bin/studio gallery [...]    # rebuild the static selfie gallery manifest
 #   STUDIO/repligen/bin/studio doctor [--json]  # inspect local readiness without provider calls
@@ -29,11 +29,11 @@ RUBY = RbConfig.ruby
 TOOLS = {
   "dilla" => File.join(STUDIO_ROOT, "dilla", "dilla.rb"),
   "postpro" => File.join(STUDIO_ROOT, "photo", "postpro", "postpro.rb"),
-  "selfie" => File.join(STUDIO_ROOT, "selfie", "selfie.rb"),
-  "lora" => File.join(STUDIO_ROOT, "selfie", "lora.rb"),
-  "photograph" => File.join(STUDIO_ROOT, "selfie", "photograph.rb"),
-  "gallery" => File.join(STUDIO_ROOT, "selfie", "selfies_gallery.rb"),
-  "review" => File.join(STUDIO_ROOT, "selfie", "review_assets.rb"),
+  "selfie" => File.join(STUDIO_ROOT, "photo", "selfie", "selfie.rb"),
+  "lora" => File.join(STUDIO_ROOT, "photo", "selfie", "lora.rb"),
+  "photograph" => File.join(STUDIO_ROOT, "photo", "selfie", "photograph.rb"),
+  "gallery" => File.join(STUDIO_ROOT, "photo", "selfie", "selfies_gallery.rb"),
+  "review" => File.join(STUDIO_ROOT, "photo", "selfie", "review_assets.rb"),
   "doctor" => File.join(STUDIO_ROOT, "repligen", "doctor.rb"),
   "logo" => File.join(STUDIO_ROOT, "repligen", "particle_logo.rb"),
   "promo" => File.join(STUDIO_ROOT, "repligen", "promo.rb"),
@@ -51,7 +51,7 @@ def usage
   warn "       STUDIO/repligen/bin/studio --list"
   warn "  dilla     the beat engine — see STUDIO/dilla/README.md"
   warn "  postpro   the film grade — see STUDIO/photo/postpro/README.md"
-  warn "  selfie    the subject-aware selfie entrypoint — see STUDIO/selfie/README.md"
+  warn "  selfie    the subject-aware selfie entrypoint — see STUDIO/photo/selfie/README.md"
   warn "  lora      subject-aware likeness tools, private recovery and read-only audit"
   warn "  photograph generate subject-aware stills and films"
   warn "  gallery   rebuild the publication-gated selfie gallery manifest"

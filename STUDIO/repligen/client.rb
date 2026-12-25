@@ -10,7 +10,7 @@ require "timeout"
 require "uri"
 require "ipaddr"
 require "socket"
-require_relative "../selfie/consent"
+require_relative "../photo/selfie/consent"
 require_relative "models"
 
 module Studio
@@ -65,7 +65,7 @@ module Studio
           raise ArgumentError, "subject must be a simple directory name" unless
             name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/)
 
-          subject_directory = File.join(File.expand_path("../selfie/lora", __dir__), name)
+          subject_directory = File.join(File.expand_path("../photo/selfie/lora", __dir__), name)
           Studio::Lora::Consent.require!(subject: name, subject_directory:, action:)
         end
 
@@ -255,7 +255,7 @@ module Studio
           subject_name = subject.to_s
           raise ArgumentError, "subject must be a simple directory name" unless
             subject_name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/)
-          subject_directory = File.join(File.expand_path("../selfie/lora", __dir__), subject_name)
+          subject_directory = File.join(File.expand_path("../photo/selfie/lora", __dir__), subject_name)
           Studio::Lora::Consent.require!(subject: subject_name, subject_directory:, action: :training)
           [subject_name, subject_directory]
         end
@@ -480,7 +480,7 @@ module Studio
 
       CONFIG_PATH = File.expand_path("~/.config/repligen/config.json").freeze
       BASE = "https://api.replicate.com/v1"
-      TRAINING_STANDARDS_PATH = File.expand_path("../selfie/config/training_standards.yml", __dir__).freeze
+      TRAINING_STANDARDS_PATH = File.expand_path("../photo/selfie/config/training_standards.yml", __dir__).freeze
       TRAINING_STANDARDS = YAML.safe_load_file(
         TRAINING_STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false
       ).freeze
