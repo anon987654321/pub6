@@ -2,7 +2,7 @@
 
 require "rbconfig"
 require_relative "../lib/master/production_host"
-require_relative "../lib/master/process_runner"
+require_relative "../lib/master/execution"
 require_relative "support/check_result"
 
 module Deploy

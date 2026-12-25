@@ -99,7 +99,7 @@ class TestConcurrency < Minitest::Test
   # or joins this table with its cap.
   def test_every_raw_thread_lives_in_a_declared_bounded_site
     declared = {
-      "master/concurrency.rb" => "the bounded owner: one worker per item slice",
+      "master/execution.rb" => "the bounded owner: one worker per item slice",
       "master/browser.rb" => "one server lifecycle thread per replay session",
       "master/voice.rb" => "batches of EDGE_PARALLEL joined before the next slice",
     }

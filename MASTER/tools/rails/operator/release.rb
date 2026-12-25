@@ -15,7 +15,7 @@ require "tmpdir"
 require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/production_host"
-require_relative "../../../lib/master/process_runner"
+require_relative "../../../lib/master/execution"
 require_relative "../../openbsd/static_dns"
 
 module Deploy

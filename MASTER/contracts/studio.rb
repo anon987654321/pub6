@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require_relative "../lib/master/process_runner"
+require_relative "../lib/master/execution"
 require "rbconfig"
 require "time"
 

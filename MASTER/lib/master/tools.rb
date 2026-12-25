@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "process_runner"
-require_relative "sandbox"
+require_relative "execution"
+require_relative "execution"
 require_relative "production_host"
 require_relative "../outbound/ssrf_guard"
 require "digest"

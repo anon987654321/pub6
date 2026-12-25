@@ -6,7 +6,7 @@ require "tmpdir"
 require "uri"
 require "fileutils"
 require "strscan"
-require_relative "concurrency"
+require_relative "execution"
 require_relative "browser"
 
 module Master

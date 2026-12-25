@@ -18,7 +18,7 @@
 require "cgi"
 require "json"
 require "tmpdir"
-require_relative "../../lib/master/process_runner"
+require_relative "../../lib/master/execution"
 require_relative "../../lib/master/production_host"
 
 module LayoutHarness

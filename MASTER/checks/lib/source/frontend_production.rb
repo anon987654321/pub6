@@ -3,7 +3,7 @@
 require "rbconfig"
 require "yaml"
 require_relative "../../support/check_result"
-require_relative "../../../lib/master/process_runner"
+require_relative "../../../lib/master/execution"
 require_relative "../../../lib/master/production_host"
 
 module Deploy

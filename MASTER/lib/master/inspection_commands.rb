@@ -437,7 +437,7 @@ module Master
         return 1
       end
 
-      require_relative "sandbox"
+      require_relative "execution"
       report = Sandbox.inspect_host(images: args.include?("--images"))
       @ledger.record(tool: "sandbox_probe", target: "sandbox", ok: report.fetch(:status) == "PASS", output: JSON.generate(report))
       if args.include?("--json")

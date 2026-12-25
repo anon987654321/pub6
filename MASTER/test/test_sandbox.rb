@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/sandbox"
+require_relative "../lib/master/execution"
 
 class TestSandbox < Minitest::Test
   def test_conforming_linux_and_openbsd

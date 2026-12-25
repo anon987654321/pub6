@@ -21,7 +21,7 @@ require "tmpdir"
 require "yaml"
 require_relative "log"
 require_relative "production_host"
-require_relative "process_runner"
+require_relative "execution"
 
 module Master
 

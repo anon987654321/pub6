@@ -1078,7 +1078,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
 
     def doctor_report
       require "socket"
-      require_relative "sandbox"
+      require_relative "execution"
       require_relative "constitution"
 
       report = Sandbox.inspect_host(images: false)

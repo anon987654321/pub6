@@ -4,7 +4,7 @@ require "tmpdir"
 require "json"
 require "digest"
 require "yaml"
-require_relative "process_runner"
+require_relative "execution"
 require_relative "production_host"
 
 module Master

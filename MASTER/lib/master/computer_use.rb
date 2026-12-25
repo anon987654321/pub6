@@ -8,8 +8,8 @@ require "tmpdir"
 require "uri"
 require_relative "receipts"
 require_relative "production_host"
-require_relative "process_runner"
-require_relative "sandbox"
+require_relative "execution"
+require_relative "execution"
 
 module Master
   # The interaction frontier: named Chromium sessions over the DevTools
