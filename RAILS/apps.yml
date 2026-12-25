@@ -501,7 +501,7 @@ apps:
         - { name: "Category (name, platform)",                              status: done, notes: "categories.platform_id scoped slug" }
         - { name: "Port (name, summary, url, description, category, platform)", status: done, notes: "ports.platform_id + pkgpath unique per platform; comment field is OpenBSD COMMENT" }
         - { name: Dependency model,                                         status: done }
-        - { name: SecurityAdvisory model,                                   status: done }
+        - { name: SecurityAdvisory model,                                   status: done, notes: "advisory rows come from the NVD CVE API 2.0 (services.nvd.nist.gov, query 'openbsd <port>'), linked to ports through security_advisory_ports; CVSS read newest metric first (v3.1, v4.0, v3.0, v2). Refresh: per-port NvdCveCrossrefJob with shared-slot pacing, plus SecurityAdvisoryRefreshJob nightly at 4am in bounded batches of 50 (cursor in Rails.cache, concurrency-limited to one run per hour)." }
         - { name: Maintainer model,                                         status: done }
         - { name: live search on name/summary/description (Hotwire),       status: done, notes: "ports_fts + Shared::LiveSearchable#apply_live_search in PortsController#index" }
         - { name: OpenBSD ports tree import (Makefile walk + HTTPS fallback), status: done, notes: "MakefileParser + Importer + PortsImportJob; unresolved deps logged to ImportRun. Three sources, best metadata first: local /usr/ports tree, then ports.tar.gz over HTTPS (full metadata, gated on 2 GB free via BSDPORTS_PORTS_TARBALL=1), then the mirror's published package index (names+versions only, 13k rows)." }
