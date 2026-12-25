@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../../repligen/test/minitest_helper"
-require_relative "../observation"
+require_relative "../review_gate"
 require_relative "png_fixture"
 require "fileutils"
 require "tmpdir"
