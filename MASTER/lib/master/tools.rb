@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "execution"
-require_relative "execution"
-require_relative "execution"
 require_relative "../outbound/ssrf_guard"
 require "digest"
 require "json"

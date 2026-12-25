@@ -7,7 +7,7 @@ require "timeout"
 require "yaml"
 require_relative "execution"
 require_relative "receipts"
-require_relative "execution"
+require_relative "refinements"
 
 module Master
   # Candidate qualification is a model judgment, not execution evidence.

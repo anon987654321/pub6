@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/onion"
+require_relative "../tools/rails/operator/capture"
 
 # An onion skin needs at least two layers. The guard runs before vips loads,
 # so a thin request fails on its own terms instead of on a missing library.

@@ -9,6 +9,7 @@ require "json"
 require "digest"
 require_relative "execution"
 require_relative "council"
+require_relative "tools"
 require_relative "perception"
 
 module Master
