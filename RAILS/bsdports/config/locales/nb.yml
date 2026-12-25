@@ -146,6 +146,7 @@ nb:
     empty_unimported: "Katalogen er tom fordi OpenBSD-indeksen ikke er importert på denne serveren ennå. Det er ikke et søk uten treff."
     last_import: "Siste import: %{status}, %{count} porter, %{when}"
     package_index_only: "Denne oppdateringen brukte binærpakkeindeksen, som bare viser navn og versjoner. Beskrivelser og avhengighetsdata kan mangle eller være videreført fra en tidligere full import av portstreet."
+    port_package_index_only: "Denne siden ble matet av binærpakkeindeksen (%{seen}), som bare viser navn og versjoner. En full import av portstreet har ikke nådd denne porten ennå, så beskrivelsen og avhengighetsdataene mangler."
     unavailable_count: >-
       %{count} historiske pakkeposter mangler i den siste komplette pakkeindeksen;
       de kan fortsatt åpnes med direkte lenke.

@@ -11,10 +11,21 @@
    ) %>
 <article aria-label="<%= t("ports.details_label") %>">
   <header aria-label="<%= t("ports.header_label") %>">
-    <% unless @port.available? %>
+    <% if !@port.available? %>
       <p class="ports_data_note" role="status">
         <%= t(
           "ports.package_unavailable",
+          seen: @port.package_index_seen_at&.strftime("%Y-%m-%d") || t("ports.unknown")
+        ) %>
+      </p>
+    <% elsif @port.description.blank? %>
+      <%# Council 2026-12-25 (de Raadt seat): the page must say what fed it.
+          A port with no description came from the mirror's package index,
+          which carries names and versions only - say so instead of letting
+          the blank look like the whole truth. %>
+      <p class="ports_data_note" role="status">
+        <%= t(
+          "ports.port_package_index_only",
           seen: @port.package_index_seen_at&.strftime("%Y-%m-%d") || t("ports.unknown")
         ) %>
       </p>

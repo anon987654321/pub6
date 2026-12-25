@@ -17,7 +17,7 @@
                         label: t("ports.search_label"),
                         frame_id: "bsdports-ports" %>
   <p class="ports_landing_links">
-    <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
+    <%= link_to t("ports.rss_link"), ports_path(format: :rss), class: "rss_link" %>
   </p>
   <p class="ports_landing_status">
     <% if @catalog_empty %>
@@ -38,7 +38,7 @@
   <p class="ports_purpose"><%= t("ports.purpose") %></p>
   <p><%= t("ports.search_hint") %></p>
   <nav aria-label="<%= t("nav.ports") %>">
-    <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
+    <%= link_to t("ports.rss_link"), ports_path(format: :rss), class: "rss_link" %>
   </nav>
   <%# The import date and the sort order belong above the list they describe.
       live_search_index renders the result list itself, so anything after it sat

@@ -146,6 +146,7 @@ en:
     empty_unimported: "The catalogue is empty because the OpenBSD index has not been imported on this server yet. This is not a failed search."
     last_import: "Last import: %{status}, %{count} ports, %{when}"
     package_index_only: "This refresh used the binary package index, which lists names and versions only. Descriptions and dependency data may be missing or carried forward from an earlier full ports-tree import."
+    port_package_index_only: "This page was fed by the binary package index (%{seen}), which lists names and versions only. A full ports-tree import has not reached this port yet, so its description and dependency information are absent."
     unavailable_count: >-
       %{count} historical package records are absent from the latest complete
       package index; they remain available by direct link.
