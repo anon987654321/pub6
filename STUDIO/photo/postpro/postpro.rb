@@ -36,12 +36,12 @@ POSTPRO_DIR = __dir__
 # Loaded in this order after the boot sections below: constants read the
 # tables loaded before them.
 POSTPRO_LIB = %w[
-  stocks presets spectral grain
-  relight effects
+  presets spectral grain
+  effects
   grade_step random_chain
   pipeline sidecars audits vocab_check
   quality_analyzer
-  cli contact_sheet
+  cli
 ].freeze
 
 # Everything --vocab-check reads as this tool's source.
