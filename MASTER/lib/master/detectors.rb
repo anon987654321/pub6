@@ -499,6 +499,10 @@ module Master
     rel = path.to_s.sub(%r{\A\./}, "").sub(%r{\A(?:MASTER|RAILS)/}, "").sub(%r{\A.*?/(?:MASTER|RAILS)/}, "")
     next [] if rel.match?(%r{(?:\A|/)(?:test|spec)/}) && !rel.include?("fixtures/laws/")
     next [] if rel.match?(%r{db/(migrate|schema)})
+    # City tenancy (CityScoped / acts_as_tenant :city) lives in Brgen and the
+    # shared engine it loads. Amber wardrobe and BSDPorts package index are
+    # not city-partitioned; flagging their global enumerations is noise.
+    next [] if rel.match?(%r{\A(?:amber|bsdports)/})
     next [] unless text.match?(/\.(all|find_each|find_in_batches|in_batches)\b|\bwhere\s*\(/)
 
     # Explicit scoping tokens that satisfy the law for this line.

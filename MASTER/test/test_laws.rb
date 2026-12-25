@@ -149,6 +149,9 @@ class TestLaws < Minitest::Test
     assert_empty law.check("RAILS/test/models/account_test.rb", enumeration), "tests are out of scope"
     assert_empty law.check("RAILS/brgen/test/models/account_test.rb", enumeration), "a nested app test is out of scope too"
     assert_empty law.check("RAILS/db/schema.rb", enumeration), "schema history is out of scope"
+    assert_empty law.check("RAILS/bsdports/app/models/port.rb", enumeration), "BSDPorts is not city-tenanted"
+    assert_empty law.check("RAILS/amber/app/jobs/user_purge_job.rb", enumeration), "Amber wardrobe is not city-tenanted"
+    assert_equal [1], law.check("RAILS/brgen/app/models/lead.rb", enumeration).map(&:line), "Brgen remains governed"
   end
 
   def test_html_structure_reads_markup_around_erb_tags
