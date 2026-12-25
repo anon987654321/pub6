@@ -478,7 +478,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def research(paths)
-      require_relative "research"
+      require_relative "tools"
       discovery = Research.discovery?(paths) && !ProductionHost.detected?(env: @env)
       research = Research.new(env: @env, io: @io, ledger: @ledger, history_dir: File.join(state_dir, "research"), root: @root)
       return research.run(paths) unless discovery
@@ -1446,7 +1446,7 @@ case line
       end
       return [] unless before.match?(%r{\A/read +\z}) && !production?
 
-      require_relative "repo_tools"
+      require_relative "inspection_commands"
       RepoTools.tracked(@root).select do |path|
         path.valid_encoding? && path.start_with?(word) && !path.match?(/[[:cntrl:]]/)
       end

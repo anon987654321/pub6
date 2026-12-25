@@ -2,7 +2,6 @@
 
 require_relative "helper"
 require_relative "../lib/master/inspection_commands"
-require_relative "../lib/master/repo_tools"
 
 class TestExternalRoot < Minitest::Test
   def setup

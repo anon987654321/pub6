@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/repo_tools"
+require_relative "../lib/master/inspection_commands"
 
 class TestRepoTools < Minitest::Test
   def setup

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/research"
+require_relative "../lib/master/tools"
 
 class TestResearch < Minitest::Test
   include TestHelpers
