@@ -123,6 +123,17 @@
     text-decoration: none;
   }
 
+  /* This block sits one cascade layer after the shared sheet, so the plain
+     anchor rule above beats the shared .button.button_primary ink for every
+     anchor-styled CTA: the empty-state action and the sign-in submit measured
+     2.2:1 — violet #5623ee on the dark #202124 fill. The variant contract's
+     own escape hatch ("an app that must re-skin a variant writes the same
+     compound later") takes the button's ink token: #ffffff on #202124 is
+     15.5:1, and the accent stays on every other link. */
+  a.button.button_primary {
+    color: var(--accent-ink);
+  }
+
   a:hover {
     text-decoration: underline;
   }
