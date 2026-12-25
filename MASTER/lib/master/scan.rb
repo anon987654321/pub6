@@ -6,7 +6,7 @@ require "ripper"
 require "pathname"
 require "tsort"
 require "set"
-require_relative "capabilities"
+require_relative "tools"
 
 module Master
   # Runs every applicable detector over a set of files. Nothing leaves the

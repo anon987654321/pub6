@@ -5,7 +5,7 @@ require_relative "helper"
 # A deadline measured on the wall clock breaks when the clock steps. Elapsed
 # time inside one process is the monotonic clock's job.
 class TestMonotonicDeadlines < Minitest::Test
-  OWNERS = %w[browser.rb council.rb local_runtime.rb model_pool.rb process_runner.rb
+  OWNERS = %w[browser.rb council.rb local_runtime.rb model_router.rb process_runner.rb
               provider.rb].freeze
   WALL_CLOCK_DEADLINE = /Time\.now(?:\.utc)?\s*\+\s*[\d.]+/
 

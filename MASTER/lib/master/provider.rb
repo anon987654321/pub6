@@ -12,7 +12,7 @@ require "timeout"
 require "fileutils"
 require "tempfile"
 require "socket"
-require_relative "provenance"
+require_relative "receipts"
 require_relative "retry_policy"
 
 module Master
