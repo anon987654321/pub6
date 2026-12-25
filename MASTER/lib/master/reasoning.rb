@@ -3,7 +3,7 @@
 require "digest"
 require "json"
 require "fileutils"
-require_relative "scan"
+require_relative "refinements"
 
 module Master
   # Inference-time reasoning strategies: the cognitive-architecture checklist

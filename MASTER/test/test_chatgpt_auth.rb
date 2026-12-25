@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../lib/master/chatgpt_auth"
+require_relative "../lib/master/agent"
 
 class TestChatGPTAuth < Minitest::Test
   Auth = Master::ChatGPTAuth
