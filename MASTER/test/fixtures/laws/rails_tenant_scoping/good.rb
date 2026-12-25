@@ -32,6 +32,10 @@ class Export
     OutboundClick.where(created_at: since..).count
     Post.where(id: [ 1, 2 ])
     find_by_slug_or_id(Community.all, params[:community_id])
+    Partner::Membership.where(status: "pending").find(params[:id])
+    FediFollow.where(fedi_actor: @actor).destroy_all
+    EmailSubscription.where(email: email)
+    City.where(domain: domain).order(:id)
   end
 end
 

@@ -5,6 +5,7 @@ class VisitsController < ApplicationController
   def show
     @page = Page.find(params[:id])
     LinktreeEvent.create!(linktree_page: @page)
+    @video.view_events.create!(user: Current.user)
   end
 
   # A navigation GET may stamp a read receipt on unread messages.

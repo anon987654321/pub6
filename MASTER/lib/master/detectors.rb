@@ -520,7 +520,10 @@ module Master
                           /\b\w+_at\s*:\s*[@$A-Za-z_.]/,
                           /\b(?:user|sender|recipient|owner|account)_id\s*:/,
                           /\b(?:user|owner|sender|recipient|follower|followed|blocker|blocked|actor|target)\s*:\s*[@$A-Za-z_]/,
-                          /\b(?:count|sum|exists\?|pluck|pick|first|take|last|size|minimum|maximum|average|distinct)\b/)
+                          /\b(?:count|sum|exists\?|pluck|pick|first|take|last|size|minimum|maximum|average|distinct)\b/,
+                          /\bfind\b/,
+                          /\b\w+\s*:\s*@\w+/,
+                          /\b(?:email|domain)\s*:/)
 
     message = "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"
     literal_lines = literal_text_lines(text)
@@ -560,7 +563,7 @@ module Master
     # record that the page was reached, not state the page reads back. The event
     # class ends in Event; the receipt clears read_at. An unguarded
     # Tracking.create! or increment! still fires.
-    blessed = /\b\w*Event\.create!?(?:\(|\b)|\bupdate_all\([^)]*\bread_at\b/
+    blessed = /\b(?:\w*Event|\w+_events?)\.create!?(?:\(|\b)|\bupdate_all\([^)]*\bread_at\b/
 
     findings = []
     lines = text.each_line.to_a
