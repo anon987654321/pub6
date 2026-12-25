@@ -31,7 +31,7 @@
 - **`SyntheticContent` and `CommunityTwinMerge`** match by name or address; provenance by `admin@` is spoofable. A seed-marker column would fix it.
 - **Play counts** can be inflated by new guest sessions; no rate limit on listens.
 - **Link preview job** is enqueued inside the message transaction; use `enqueue_after_transaction_commit`.
-- **Money columns** are 4-byte (cap about NOK 21 million); bigint lifts it. Tip has no ceiling; mixed-currency baskets are unchecked.
+- **Money columns** are 4-byte (cap about NOK 21 million); bigint lifts it. Held: a rebuild of 25 columns on live SQLite for no real gain.
 - **Failed refunds** are logged and not recorded on the return, so an operator cannot list a stuck refund.
 - Smaller: `activity_event.rb:112` swallows errors; `postpro_job` calls `public_send(attachment_name)`; crosspost answers differ for existing and missing private communities (product decision).
 
@@ -44,3 +44,11 @@
 ## Coverage
 
 Chunks marked "scanned" were read by tool with a risk lens, not line by line: eight of eleven dating controllers, fourteen of sixteen marketplace controllers, five of six ranking services, seven of nine takeaway controllers, and `messages_controller.rb`, `group_members_controller.rb` and `invites_controller.rb` in messenger. Do not count those as full reads.
+
+## Follow-up, same day
+
+Landed in `425959ef` and `3169c661`, released with brgen at `3169c661` (one migration applied): the dating demo bypass refused in production; link previews enqueued after commit; `PostproJob` reads only declared attachments; listens rate-limited by address; the activity feed logs skipped subject types; a Stripe payout retry finds its existing transfer by group and payout id; failed return refunds counted on the return and named in the daily digest; a takeaway tip capped at NOK 5,000.
+
+Correction: mixed-currency baskets were never unchecked. `checkouts_controller.rb:126` already refuses them. A model-level check was added as a second line of defence.
+
+Still open: `SyntheticContent` and `CommunityTwinMerge` provenance (needs a seed marker stamped by every seeder, plus a backfill); the bigint money columns; the amber type scale, which needs a render review.
