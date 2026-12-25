@@ -6,7 +6,6 @@ require "digest"
 require "json"
 require "optparse"
 require "time"
-require "vips"
 require "yaml"
 require_relative "consent"
 require_relative "validate"
@@ -213,7 +212,10 @@ module Studio
       # 9x8 greyscale thumbnails reduced to a 64-bit difference hash. Two
       # photographs of the same subject in different clothes and light still
       # differ in most bits; two crops of one frame barely differ at all.
+      # libvips is bound when a perceptual hash actually needs it, so the
+      # quality gate loads vips-free wherever the checks alone run.
       def dhash(path)
+        require "vips"
         image = Vips::Image.new_from_file(path, access: :random).colourspace("b-w")
         image = image.resize(9.0 / image.width, vscale: 8.0 / image.height)
         pixels = image.to_a.flatten

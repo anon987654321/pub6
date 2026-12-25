@@ -114,8 +114,7 @@ task :check do
     repligen/bin/studio repligen/doctor.rb photo/selfie/lora.rb photo/selfie/photograph.rb photo/selfie/idea_picture.rb photo/selfie/selfie_series.rb photo/selfie/selfie_film.rb photo/selfie/selfies_gallery.rb
     photo/selfie/quality.rb photo/selfie/review.rb photo/selfie/review_gate.rb
     repligen/client.rb photo/selfie/consent.rb photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
-    dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
-    dilla/analog_core.rb photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb photo/postpro/motion_process.rb
+    dilla/lib/als.rb photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb photo/postpro/motion_process.rb
     photo/postpro/lib/effects_print.rb photo/postpro/lib/sidecars.rb photo/selfie/lora/merethe/prepare.rb
   ].each do |entry|
     path = File.join(STUDIO_ROOT, entry)

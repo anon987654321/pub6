@@ -23,7 +23,7 @@ module Studio
       repligen/README.md repligen/Rakefile repligen/bin/studio repligen/doctor.rb
       repligen/api.rb repligen/interactive.rb repligen/output_paths.rb repligen/particle_logo.rb repligen/promo.rb
       repligen/subprocess.rb repligen/test_runner.rb repligen/agent-guidance/claude/settings.json
-      dilla/README.md dilla/dilla.rb dilla/lib/reference_analyzer.rb
+      dilla/README.md dilla/dilla.rb
       photo/postpro/README.md photo/postpro/postpro.rb photo/postpro/video.yml
       photo/selfie/consent.rb photo/selfie/config/consent.example.yml photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/lora.rb
       photo/selfie/photograph.rb photo/selfie/idea_picture.rb photo/selfie/selfie_series.rb
