@@ -124,7 +124,7 @@ Paid operations and external rights decisions retain their existing gates.
 4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
 5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' MASTER/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the MASTER section and its evidence.
 
 <!-- /agent-execution-index -->
 
@@ -1066,7 +1066,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
 5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' RAILS/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the RAILS section and its evidence.
 
 <!-- /agent-execution-index -->
 
@@ -1178,7 +1178,7 @@ These require the named environment, evidence or operator decision; do not manuf
 - [x] `brgen_first_screen_in_chrome` — Rendered in Chrome for Testing 159.0.8154.107 at main `fbc0180`, Falcon loopback with `Host: brgen.no`: HTTP 200, 388 KB HTML, `title` Bergen, `main#main-content`, the seeded Norwegian feed and consent cues captured at 1366×900 and 390×844 ([desktop](RAILS/test/screenshots/screenshot_brgen_first_screen_desktop.png), [mobile](RAILS/test/screenshots/screenshot_brgen_first_screen_mobile.png)).
 - [x] `tenant_isolation_live` — Rendered in Chrome for Testing 159.0.8154.107 at main `fbc0180`, one Falcon process, two apex hosts: brgen.no (title Bergen, Norwegian feed) and lsangeles.com (title Los Angeles, English feed, [capture](RAILS/test/screenshots/screenshot_brgen_tenant_isolation_losangeles.png)). No cross-tenant feed content; no live deployment claim.
 - [x] `messenger_journey_in_a_browser` — Rendered in Chrome for Testing 159.0.8154.112 at main `5ad1510`, Falcon loopback port 38182 with `Host: messenger.brgen.no` (Chrome `host-resolver-rules: MAP messenger.brgen.no 127.0.0.1`): password login as the seeded `admin@brgen.no` landed on the messenger root (`Meldinger – Bergen`), the people picker's live search opened a direct thread (`POST user_conversations` → `/conversations/29`), the composer sent a marker message whose `create.turbo_stream` appended it inside `.conversation_log` and replaced `#new_message` with an empty composer, and the thread re-rendered at 390×844 without sideways scroll ([login](RAILS/test/screenshots/screenshot_brgen_messenger_journey_login.png), [thread](RAILS/test/screenshots/screenshot_brgen_messenger_journey_inbox.png), [before send](RAILS/test/screenshots/screenshot_brgen_messenger_journey_conversation.png), [sent, desktop](RAILS/test/screenshots/screenshot_brgen_messenger_journey_message_sent.png), [sent, mobile](RAILS/test/screenshots/screenshot_brgen_messenger_journey_message_sent_mobile.png)). Named deviation: the composer fill sets the textarea value and fires the real `input` event (its Stimulus controllers re-render the box under synthesized keystrokes); the send itself is the real form submit through Turbo, and `InboxBroadcastJob` fanned the message out to the thread's participants.
-- [ ] `payments_in_provider_staging` — provider
+- [ ] `payments_in_provider_staging` — provider. D1/D2 off-host regression at `9b28afbd`, 2026-12-26: build the test stylesheet with `RAILS_ENV=test bundle exec rails dartsass:build`, then run `bundle exec rails test test/isolation test/services/commerce_ledger_test.rb test/services/stripe_payments_test.rb test/controllers/webhooks/stripe_controller_test.rb test/controllers/webhooks/vipps_controller_test.rb test/controllers/takeaway_vipps_payment_test.rb test/services/vipps_refund_test.rb`. 63 runs, 174 assertions, zero failures, errors or skips. Concurrent browser acceptance and provider staging remain INCONCLUSIVE.
 - [ ] `pwa_on_real_devices` — device
 - [ ] `city_registry_matches_dns_and_tls` — registrar
 - [x] `journeys_in_all_three_apps` — Logged-in journeys driven in Chrome for Testing 159.0.8154.112 at main `923904d`, one Falcon loopback per app with Chrome `host-resolver-rules` host maps. brgen: the messenger journey receipted at `messenger_journey_in_a_browser` above. amber (port 61352, `Host: amber.nu`): editorial creator `ingrid.solberg@amber.local` password login, then a real wardrobe write — title+category item created through the form and rendered at `/items/2243` ([login](RAILS/test/screenshots/screenshot_amber_journey_login.png), [saved](RAILS/test/screenshots/screenshot_amber_journey_item_saved.png)). bsdports (port 47312, `Host: bsdports.org`): `portuser0@ports.example` password login, opened a seeded port, watched it through the real `button_to` form, the watch row rendered on `/watches` (`Porter du følger`) and the toggle flipped to `Slutt å følge` ([login](RAILS/test/screenshots/screenshot_bsdports_journey_login.png), [port](RAILS/test/screenshots/screenshot_bsdports_journey_port.png), [watches](RAILS/test/screenshots/screenshot_bsdports_journey_watches.png), [mobile](RAILS/test/screenshots/screenshot_bsdports_journey_port_mobile.png)); the port page also re-rendered at 390×844 without sideways scroll. Named deviations: form fills set values and fire the real `input` event (Stimulus re-renders under synthesized keystrokes), watch submit via the form's real submit event, and the bsdports login submitted natively (`data-turbo="false"`, the app's no-JS path) because its Turbo stream redirect does not land in headless-shell; amber's first dashboard hit stalls on the Weather service's offline timeouts and renders through its nil fallback.
@@ -1462,7 +1462,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
 5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' OPENBSD/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the OPENBSD section and its evidence.
 
 <!-- /agent-execution-index -->
 
@@ -1473,6 +1473,7 @@ Weekly health source now checks the live city network and application inventory 
 Current source review: `0b6f6157` on `main`, 2026-12-18. Offline on hosted Linux (dash 0.5.x, bash 5.2, Ruby 3.4.13): `check OPENBSD` PASS, 0 findings across 72 measured files. First Linux parse receipt for the mirror: every `/bin/sh`-shebang script passes `sh -n` under dash (stricter than OpenBSD pdksh for POSIX form); every `/bin/ksh`-shebang script passes a bash `posix`+`extglob` approximate parse; no ksh-family shell exists on this host, so the authoritative `ksh -n` receipt remains the Darwin one at `8a14f414`. Historical baseline and receipts below retain their original scope. No native runtime or live acceptance is established by this source review.
 
 1. PRs [#81](https://github.com/anon987654321/pub6/pull/81) and [#82](https://github.com/anon987654321/pub6/pull/82) are merged. Uptime inventory, relayd failure propagation and bounded exact-revision off-host verification have source repairs. `b628eb0` also recognizes installed relayd match routes. Prove native parsers, guarded configuration admission, ownership, signed-zone preservation, serial locks, failure rollback and safe interrupted-release recovery.
+   D3 off-host regression at `70efa94a`, 2026-12-26: from `MASTER`, `ruby test/test_rails_release.rb` passed 144 runs and 979 assertions, and `ruby test/test_dnssec_contract.rb -n '/cutover/'` passed five runs and 126 assertions. Both suites had zero failures, errors or skips. `master check OPENBSD` passed with zero findings and a ksh capability skip. Native OpenBSD and installed-host acceptance remain INCONCLUSIVE.
 2. Recheck the fourteen active Slave-DNS domains against [RAILS/apps.yml](RAILS/apps.yml): primary and secondary SOA/NS, transfer parity, delegation, DS/DNSKEY chains and TLS. Temporary unsigned admission is not a DNSSEC PASS. Registrar/secondary failures require external confirmation; do not mutate dormant domains or rotate keys as a permission fix.
 3. Verify pf, httpd, ACME, relayd, NSD, SMTPD and unprivileged rc.d routing together; inspect WebSocket forwarding, liveness/readiness, runtime bundle and asset identity, and rollback of the exact revision. Preserve host-only secrets and live crontab state.
 4. Reconcile legacy environment keys and helper paths, including the old Rails-root references; migrate consumers together with off-host tests and a compatible installed-host cutover. Check watchdog, resource guard, alert relay and crontab integration.
@@ -1687,7 +1688,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
 5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' STUDIO/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the STUDIO section and its evidence.
 
 <!-- /agent-execution-index -->
 
@@ -2006,7 +2007,7 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 4. Close only verified rows; preserve unresolved evidence and existing gates. If blocked, record the exact missing prerequisite and immediately select another ready row. Do not stop after a fixed number of tasks.
 5. Reconcile upstream changes before publishing under existing authority. Never force-push, overwrite another agent's work or weaken a gate to obtain PASS.
 
-For context economy, find unchecked rows with `git grep -n -F -- '- [ ]' BIZ/TODO.md` from the repository root. Read only the relevant section and its evidence first. Do not copy the backlog into a second queue.
+Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the BIZ section and its evidence.
 
 <!-- /agent-execution-index -->
 
