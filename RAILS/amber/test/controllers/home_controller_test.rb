@@ -12,6 +12,14 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "head meta[name='turbo-refresh-scroll'][content='preserve']", 1
   end
 
+  # The welcome popup was dropped from amber: it covered the first screen of the
+  # shop window. Brgen keeps it; amber must not render it again.
+  def test_the_home_page_opens_with_no_welcome_popup
+    get root_url
+    assert_response :success
+    assert_select ".welcome_onboarding", 0
+  end
+
   def test_legal_pages_are_public
     %w[/privacy /terms /cookies /safety /rules].each do |path|
       get path

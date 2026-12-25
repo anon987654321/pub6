@@ -54,7 +54,6 @@ class HomeLookTrackTest < ApplicationSystemTestCase
   # garments had no pictures.
   test "the mannequin wears each outfit in turn where it stands" do
     visit root_path
-    find("button.welcome_onboarding_close").click if has_css?("button.welcome_onboarding_close", visible: true, wait: 1)
     stage = find(".amber_mannequin_stage").native.rect
 
     worn = 4.times.map do
@@ -95,7 +94,6 @@ class HomeLookTrackTest < ApplicationSystemTestCase
 
   test "vertical wheel gestures over the home carousels scroll the document both ways" do
     visit root_path
-    find("button.welcome_onboarding_close").click if has_css?("button.welcome_onboarding_close", visible: true, wait: 1)
     unfold_looks
 
     [ ".amber_mannequin_carousel", "#amber-look-track-0" ].each do |selector|

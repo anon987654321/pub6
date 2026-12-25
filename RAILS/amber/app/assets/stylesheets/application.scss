@@ -363,7 +363,7 @@
 
   .amber_magic_layer {
     position: absolute;
-    z-index: 0;
+    z-index: 2;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
@@ -385,20 +385,30 @@
       background: currentColor;
       mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2045%209%27%20shape-rendering=%27crispEdges%27%3E%3Cpath%20d=%27M4%204h1v1h-1zM13%203h1v1h-1zM13%204h1v1h-1zM13%205h1v1h-1zM12%204h1v1h-1zM14%204h1v1h-1zM22%200h1v1h-1zM22%201h1v1h-1zM22%202h1v1h-1zM22%203h1v1h-1zM22%204h1v1h-1zM22%205h1v1h-1zM22%206h1v1h-1zM22%207h1v1h-1zM22%208h1v1h-1zM18%204h1v1h-1zM19%204h1v1h-1zM20%204h1v1h-1zM21%204h1v1h-1zM23%204h1v1h-1zM24%204h1v1h-1zM25%204h1v1h-1zM26%204h1v1h-1zM21%203h1v1h-1zM23%203h1v1h-1zM21%205h1v1h-1zM23%205h1v1h-1zM31%200h1v1h-1zM31%201h1v1h-1zM31%207h1v1h-1zM31%208h1v1h-1zM27%204h1v1h-1zM28%204h1v1h-1zM34%204h1v1h-1zM35%204h1v1h-1zM29%202h1v1h-1zM33%202h1v1h-1zM29%206h1v1h-1zM33%206h1v1h-1z%27/%3E%3C/svg%3E") 0 0 / calc(45 * var(--px)) calc(9 * var(--px)) no-repeat;
       animation: amber-sparkle 2.8s steps(5) infinite;
+      filter: saturate(1.8);
     }
 
-  .amber_sparkle:nth-child(1) { --px: 4px; inset-block-start: 12%; inset-inline-start: 9%; color: var(--amber-logo-peach); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(2) { --px: 3px; inset-block-start: 30%; inset-inline-start: 20%; color: var(--amber-logo-sky); animation-delay: -0.7s; }
-  .amber_sparkle:nth-child(3) { --px: 2px; inset-block-start: 9%; inset-inline-start: 33%; color: var(--amber-logo-mint); animation-delay: -1.4s; }
-  .amber_sparkle:nth-child(4) { --px: 3px; inset-block-start: 62%; inset-inline-start: 6%; color: var(--amber-logo-mint); animation-delay: -2.1s; }
-  .amber_sparkle:nth-child(5) { --px: 2px; inset-block-start: 74%; inset-inline-start: 17%; color: var(--amber-logo-lilac); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(6) { --px: 3px; inset-block-start: 84%; inset-inline-start: 30%; color: var(--amber-logo-peach); animation-delay: -0.7s; }
-  .amber_sparkle:nth-child(7) { --px: 2px; inset-block-start: 80%; inset-inline-start: 47%; color: var(--amber-logo-sky); animation-delay: -1.4s; }
-  .amber_sparkle:nth-child(8) { --px: 2px; inset-block-start: 10%; inset-inline-start: 58%; color: var(--amber-logo-lilac); animation-delay: -2.1s; }
-  .amber_sparkle:nth-child(9) { --px: 3px; inset-block-start: 14%; inset-inline-start: 72%; color: var(--amber-logo-mint); animation-delay: -0.0s; }
-  .amber_sparkle:nth-child(10) { --px: 4px; inset-block-start: 34%; inset-inline-start: 83%; color: var(--amber-logo-sky); animation-delay: -0.7s; }
-  .amber_sparkle:nth-child(11) { --px: 3px; inset-block-start: 58%; inset-inline-start: 92%; color: var(--amber-logo-lilac); animation-delay: -1.4s; }
-  .amber_sparkle:nth-child(12) { --px: 2px; inset-block-start: 76%; inset-inline-start: 85%; color: var(--amber-logo-peach); animation-delay: -2.1s; }
+  /* The sparkles gather over the word, where the eye already is, and ride above
+     the ink; the layer takes no pointer and sits outside the SVG. */
+  .amber_sparkle:nth-child(1) { --px: 4px; inset-block-start: 38%; inset-inline-start: 31%; color: var(--amber-logo-peach); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(2) { --px: 3px; inset-block-start: 12%; inset-inline-start: 36%; color: var(--amber-logo-sky); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(3) { --px: 3px; inset-block-start: 62%; inset-inline-start: 41%; color: var(--amber-logo-mint); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(4) { --px: 4px; inset-block-start: 18%; inset-inline-start: 46%; color: var(--amber-logo-lilac); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(5) { --px: 3px; inset-block-start: 55%; inset-inline-start: 50%; color: var(--amber-logo-peach); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(6) { --px: 3px; inset-block-start: 10%; inset-inline-start: 54%; color: var(--amber-logo-mint); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(7) { --px: 4px; inset-block-start: 46%; inset-inline-start: 58%; color: var(--amber-logo-sky); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(8) { --px: 3px; inset-block-start: 20%; inset-inline-start: 62%; color: var(--amber-logo-peach); animation-delay: -2.1s; }
+  .amber_sparkle:nth-child(9) { --px: 3px; inset-block-start: 58%; inset-inline-start: 66%; color: var(--amber-logo-lilac); animation-delay: -0.0s; }
+  .amber_sparkle:nth-child(10) { --px: 4px; inset-block-start: 12%; inset-inline-start: 73%; color: var(--amber-logo-mint); animation-delay: -0.7s; }
+  .amber_sparkle:nth-child(11) { --px: 3px; inset-block-start: 44%; inset-inline-start: 25%; color: var(--amber-logo-sky); animation-delay: -1.4s; }
+  .amber_sparkle:nth-child(12) { --px: 3px; inset-block-start: 40%; inset-inline-start: 76%; color: var(--amber-logo-lilac); animation-delay: -2.1s; }
+
+  /* The word is a third the width on a phone; the stars shrink with it. */
+  @media (max-width: 600px) {
+    .amber_sparkle {
+      scale: 0.6;
+    }
+  }
 
   .amber_magic_shooting_star {
     position: absolute;

@@ -181,10 +181,6 @@
 </div>
 </div>
 
-<% if home %>
-  <%= render "shared/welcome_onboarding", surface: "amber",
-        city: (defined?(Current) && Current.respond_to?(:city_record) && Current.city_record&.name) || "Bergen" %>
-<% end %>
 <%= render "shared/cookie_banner" %>
 <%# Shared::Affiliate attribution. Renders nothing without TRADEDOUBLER_WEBSITE_ID; amber
     showed affiliate links for months with no website id anywhere in its process,
