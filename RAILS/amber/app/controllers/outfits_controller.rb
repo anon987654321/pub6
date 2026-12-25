@@ -60,7 +60,7 @@ class OutfitsController < ApplicationController
          .each_with_index { |item, index| outfit.outfit_items.build(item: item, position: index) }
 
     if outfit.save
-      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: outfit, source_vertical: "amber")
       redirect_to outfit, notice: t("flash.look_saved")
     else
       redirect_to dressing_room_outfits_path, alert: outfit.errors.full_messages.to_sentence
@@ -89,7 +89,7 @@ class OutfitsController < ApplicationController
   def create
     @outfit = Current.user.outfits.build(outfit_params)
     if @outfit.save
-      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: @outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: @outfit, source_vertical: "amber")
       redirect_to(@outfit, notice: t("flash.outfit_created"))
     else
       render(:new, status: :unprocessable_entity)
@@ -103,7 +103,7 @@ class OutfitsController < ApplicationController
   def update
     return render(:edit, status: :unprocessable_entity) unless @outfit.update(outfit_params)
 
-    Shared::DomainEvent.record!(actor: Current.user, action: "outfit.updated", subject: @outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+    Shared::DomainEvent.record!(actor: Current.user, action: "outfit.updated", subject: @outfit, source_vertical: "amber")
     redirect_to(@outfit, notice: t("flash.updated"))
   end
 
@@ -146,8 +146,10 @@ class OutfitsController < ApplicationController
 
   def reorder
     positions = params.require(:positions)
-    positions.each_with_index do |item_id, index|
-      @outfit.outfit_items.where(item_id: item_id).update_all(position: index)
+    ActiveRecord::Base.transaction do
+      positions.each_with_index do |item_id, index|
+        @outfit.outfit_items.where(item_id: item_id).update_all(position: index)
+      end
     end
     @outfit.record_activity!("AmberOutfitReordered", source_vertical: "amber")
     head :ok
@@ -189,4 +191,5 @@ class OutfitsController < ApplicationController
     parts = [ Weather.label(weather), weather[:temp] ? "#{weather[:temp].round}°C" : nil ].compact
     parts.join(", ").presence
   end
+
 end

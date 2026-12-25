@@ -56,9 +56,16 @@
     --luxury-space-medium: 1.5rem;
     --luxury-space-large: 2rem;
     --luxury-space-extra-large: 3rem;
-    --luxury-font-display: clamp(1.953rem, 1.5rem + 2vw, 2.441rem);
+    // Goal-and-feature council, 2026-12-25 (Zapf/Gerstner seats): the display
+    // size was a clamp, so the same role measured 32 px on one viewport and
+    // 35.2 px on another - a 10% gap that reads as an error, not a scale step.
+    // Pinned to the 1.25 ladder's own step (1.563rem title -> 1.953rem display).
+    --luxury-font-display: 1.953rem;
     --luxury-font-title: 1.563rem;
-    --luxury-font-meta: 0.875rem;
+    // Council 2026-12-25 (User Advocate/Hochuli seats): 14 px was doing body
+    // work - 106 measured elements. The floor is the inputs' 16 px. Meta text
+    // is still set apart by ink and weight, not by size.
+    --luxury-font-meta: 1rem;
     --luxury-letter-tight: -0.01em;
     --luxury-line-relaxed: 1.6;
   }
@@ -122,6 +129,10 @@
     // shared/_tokens.scss through stack's @forward "tokens". One declaration is
     // what keeps each colour the same value everywhere.
     --font-size-base: var(--font-size);
+    // Council 2026-12-25 (User Advocate seat): amber only. The shared token
+    // keeps 0.875rem for brgen and bsdports; amber's 14 px floor rises to the
+    // 16 px the inputs already use. Extra-small keeps its 12 px label role.
+    --text-small: 1rem;
     --color-badge: var(--accent);
     --tint-success: color-mix(in srgb, var(--color-success) 20%, var(--surface-elevated));
     /* Amber luxury refinements (UI_REFINEMENTS §D) */
@@ -2882,7 +2893,7 @@
   .amber_look:nth-child(even){grid-template-columns:1fr}
   .amber_look:nth-child(even) .amber_look_title{order:2}
   .amber_look:nth-child(even) .amber_look_stage{order:1}
-  .amber_look_title{max-inline-size:none;margin:0;font-size:clamp(2rem,5vw,4.5rem);line-height:var(--leading-none);letter-spacing:var(--tracking-tight)}
+  .amber_look_title{max-inline-size:none;margin:0;/* council 2026-12-25: hero floor on the display step, no 32/35.2 pair */font-size:clamp(1.953rem,5vw,4.5rem);line-height:var(--leading-none);letter-spacing:var(--tracking-tight)}
   .amber_look_stage{min-width:0}
   .amber_messenger_composer{padding:var(--space-3);border-top:1px solid var(--border)}
   .amber_messenger_composer form{display:grid;gap:var(--space-2)}
