@@ -51,9 +51,9 @@ alternative for computer-generated images: a picture-formation transform rather
 than a stock emulation, and the current state of the art for CG.
 
 **Correction, 2026-11-25.** An earlier draft of this note said the repo ran
-halation after the print. That is wrong for Postpro. `STUDIO/photo/postpro/lib/effects_finish.rb`
+halation after the print. That is wrong for Postpro. `STUDIO/photo/postpro/lib/effects.rb`
 places `halation` before `film_curve` in the `house` chain, and
-`effects_print.rb` applies measured density curves through `HD.channel_curve`
+`effects.rb` applies measured density curves through `HD.channel_curve`
 for 2383 and 2393. The critique applies to the model-side chain instead:
 `levelsio/analog-film` is a black box, and the `house_v1` curves in
 `selfie_series.rb` are hand-tuned. Postpro's effect order is already right.

@@ -9,7 +9,7 @@ end
 require_relative "../../../repligen/test/minitest_helper"
 require_relative "../lib/quality_analyzer"
 require_relative "../lib/spectral"
-require_relative "../lib/effects_finish"
+require_relative "../lib/effects"
 require_relative "../lib/hd"
 require_relative "../lib/tonemap"
 require_relative "../lib/contact_sheet"

@@ -39,7 +39,7 @@ end
 
 require_relative "../lib/pipeline"
 require_relative "../lib/presets"
-require_relative "../lib/effects_finish"
+require_relative "../lib/effects"
 
 class TestEditorialDevelopment < Minitest::Test
   def test_empty_recipe_returns_the_same_decoded_image_without_grading

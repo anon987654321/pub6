@@ -37,8 +37,8 @@ POSTPRO_DIR = __dir__
 # tables loaded before them.
 POSTPRO_LIB = %w[
   stocks presets hd spectral grain
-  relight effects_optical effects_process effects_video effects_print take_check
-  effects_finish tonemap grade_step random_chain random_takes recipe
+  relight effects take_check
+  tonemap grade_step random_chain random_takes recipe
   pipeline sidecars fit_grain introspection audits vocab_check
   quality_analyzer correction_proposer
   cli contact_sheet launch
