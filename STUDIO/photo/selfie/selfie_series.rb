@@ -209,6 +209,14 @@ module Studio
           "rejected_presets" => latest.select { |row| row["decision"] == "reject" }.map { |row| row["preset"] }.compact.tally }
       end
 
+      # The raw evidence SC-16's adaptive direction reads: the explicit
+      # preference events plus this subject's recorded render rows. Read
+      # only; nothing here renders or spends.
+      def adaptive_evidence
+        { "preferences" => private_rows(preference_path),
+          "renders" => private_rows(@ledger_path).select { |row| %w[render render_attempt].include?(row["kind"]) } }
+      end
+
       private
 
       # Review is separately authorized; generation inputs are not independent

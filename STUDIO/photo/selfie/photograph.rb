@@ -22,6 +22,7 @@ def photograph_actions
       Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).preferences
     end,
     "review_candidate" => ->(request) { review_candidate(request) },
+    "adaptive_direction" => ->(request) { adaptive_direction(request) },
     "render" => ->(request) { render_picture(request) },
     "series" => ->(request) { render_series(request) },
     "animate" => ->(request) { animate_still(request) },
@@ -64,6 +65,19 @@ def review_candidate(request)
   Studio::Visual::SelfieSeries.new(subject: request.fetch("subject")).review_candidate(
     series_id: request.fetch("series_id"), index: request.fetch("index"),
     sha256: request.fetch("sha256"), decision: request.fetch("decision")
+  )
+end
+
+# SC-16: propose the next sitting from explicit decisions only. The ledger
+# evidence is read here; the proposal itself never renders. budget_remaining
+# comes from the caller's prediction budget, never from a new dispatch.
+def adaptive_direction(request)
+  subject = request.fetch("subject")
+  evidence = Studio::Visual::SelfieSeries.new(subject: subject).adaptive_evidence
+  Studio::Lora::AdaptiveDirection.propose(
+    subject: subject, direction: request.fetch("direction", "varied"),
+    preferences: evidence.fetch("preferences"), renders: evidence.fetch("renders"),
+    candidates: Array(request["candidates"]), budget_remaining: request["budget_remaining"]
   )
 end
 
