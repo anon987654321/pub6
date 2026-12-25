@@ -85,16 +85,12 @@ task :check do
   raise "Selfies carousel library is not vendored" unless File.file?(File.join(STUDIO_ROOT, "photo", "selfie", "vendor", "swiper", "swiper-bundle.min.js"))
   raise "Selfies application script sets innerHTML" if File.read(selfies_files.fetch(2)).match?(/\.innerHTML\b/)
 
-  dilla = File.join(STUDIO_ROOT, "dilla", "dilla.rb")
-  raise "dilla/dilla.rb is missing" unless File.file?(dilla)
-
-  out, status = Open3.capture2e(Studio::Subprocess.environment, RUBY, dilla, "--list", chdir: STUDIO_ROOT)
-  raise "dilla --list failed:\n#{out}" unless status.success?
+  page = File.join(STUDIO_ROOT, "dilla", "dilla.html")
+  raise "dilla/dilla.html is missing" unless File.file?(page)
 
   studio_cli = File.join(STUDIO_ROOT, "repligen", "bin", "studio")
   cli_out, cli_status = Open3.capture2e(Studio::Subprocess.environment, RUBY, studio_cli, "--list", chdir: STUDIO_ROOT)
   raise "studio --list failed:\n#{cli_out}" unless cli_status.success?
-  raise "studio --list does not expose Ableton recovery" unless cli_out.include?("ableton")
   raise "studio --list does not expose LoRA validation" unless cli_out.include?("selfie/lora.rb")
   raise "studio --list does not expose photograph generation" unless cli_out.include?("photograph")
   raise "studio --list does not expose the selfie gallery" unless cli_out.include?("gallery")
@@ -105,16 +101,11 @@ task :check do
   python_sources = Dir.glob(File.join(STUDIO_ROOT, "**", "*.py"))
   raise "Python source files remain in STUDIO: #{python_sources.map { |path| path.delete_prefix("#{STUDIO_ROOT}/") }.join(", ")}" unless python_sources.empty?
 
-  reference_source = File.read(dilla)
-  if reference_source.include?('which("python3")') || reference_source.include?("find_demucs") || reference_source.include?("separate_stems")
-    raise "Dilla reference pipeline retains a Python/Demucs runtime call"
-  end
-
   %w[
     repligen/bin/studio repligen/doctor.rb photo/selfie/lora.rb photo/selfie/photograph.rb photo/selfie/idea_picture.rb photo/selfie/selfie_series.rb photo/selfie/selfie_film.rb photo/selfie/selfies_gallery.rb
     photo/selfie/quality.rb photo/selfie/review.rb photo/selfie/review_gate.rb
     repligen/client.rb photo/selfie/consent.rb photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
-    dilla/lib/als.rb photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb
+    photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb
     photo/postpro/lib/effects.rb photo/postpro/lib/sidecars.rb photo/selfie/lora/merethe/prepare.rb
   ].each do |entry|
     path = File.join(STUDIO_ROOT, entry)

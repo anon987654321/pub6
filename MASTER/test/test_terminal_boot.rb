@@ -171,7 +171,7 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "MASTER_AUTO_INSTALL_MODELS=1"
   end
 
-  def test_github_and_dilla_use_native_dispatch_before_model_routing
+  def test_github_uses_native_dispatch_before_model_routing
     cli = Master::CLI.new(root: @root, env: {}, io: @output, voice: nil)
     calls = []
     cli.define_singleton_method(:dispatch) { |args| calls << args; 0 }
@@ -180,12 +180,10 @@ class TestTerminalBoot < Minitest::Test
     cli.send(:repl_turn, "read pub6 on GitHub")
     cli.send(:repl_turn, "Could you browse other/repo on GitHub?")
     cli.send(:repl_turn, "read unknown on GitHub")
-    cli.send(:repl_turn, "can you play a live STUDIO/dilla/dilla.rb beat on repeat locally on my mac soundcard?")
-    cli.send(:repl_turn, "/dilla")
     assert_equal [
       %w[browse https://github.com/fixture-owner/pub6 --select main],
       %w[browse https://github.com/other/repo --select main],
-      %w[browse], %w[dilla], %w[dilla]
+      %w[browse]
     ], calls
   end
 
@@ -198,51 +196,6 @@ class TestTerminalBoot < Minitest::Test
     ].each do |request|
       assert_nil cli.send(:native_request, request)
       assert cli.send(:private_request?, request)
-    end
-  end
-
-  def test_dilla_refuses_on_production_and_in_piped_input
-    [[{"MASTER_PRODUCTION" => "1"}, "off-host"], [{}, "interactive"]].each do |env, reason|
-      cli = Master::CLI.new(root: @root, env: env, input: StringIO.new, io: @output, provider: nil, voice: nil)
-      outcome = cli.send(:dilla, [])
-      assert_equal "REFUSED", outcome.status
-      assert_includes outcome.reason, reason
-    end
-  end
-
-  def test_dilla_renders_once_repeats_and_cleans_up_after_interrupt
-    require_relative "../lib/master/dilla_loop"
-    player = File.join(@tmp, "afplay")
-    File.write(player, "", mode: "w", perm: 0o700)
-    ledger = Master::Ledger.new
-    calls = []
-    runner = dilla_runner(calls)
-    dilla = Master::DillaLoop.new(env: {"PATH" => @tmp}, io: @output, ledger:, runner:)
-    outcome = dilla.run
-    assert_equal "PASS", outcome.status
-    assert_includes outcome.reason, "audible playback unverified"
-    render, first, second = calls
-    assert_equal Master::DillaLoop::ENGINE, render[1]
-    assert_equal ["--sample-loop", ""], render[render.index("--sample-loop"), 2]
-    assert_equal [player, render.last], first
-    assert_equal first, second
-    refute File.exist?(render.last)
-    assert_equal %w[render stop], ledger.receipts.map(&:target)
-    assert_equal "render evidence", ledger.receipts.first.output
-  end
-
-  def dilla_runner(calls)
-    Object.new.tap do |runner|
-      runner.define_singleton_method(:capture) do |args, **|
-        calls << args
-        case calls.size
-        when 1
-          File.binwrite(args.last, "RIFF\0\0\0\0WAVE" + "\0" * 52)
-          ["render evidence", 0]
-        when 2 then ["", 0]
-        else raise Interrupt
-        end
-      end
     end
   end
 

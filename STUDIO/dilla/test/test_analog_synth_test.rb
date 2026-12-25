@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../../repligen/test/minitest_helper"
-require_relative "../dilla"
+require_relative "../../repligen/subprocess"
+require_relative "../lib/analog_synth"
 require "ostruct"
 
 class TestAnalogSynth < Minitest::Test
@@ -116,7 +117,7 @@ class TestAnalogSynth < Minitest::Test
   def decode_wav_stereo(path)
     raw, _err, status = Studio::Subprocess.capture3(
       "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", path,
-      "-f", "f32le", "-ac", "2", "-ar", Dilla::SAMPLE_RATE.to_s, "-",
+      "-f", "f32le", "-ac", "2", "-ar", Dilla::AnalogSynth::RATE.to_s, "-",
       timeout: 300
     )
     return [[], []] unless status.success? && !raw.nil? && !raw.empty?

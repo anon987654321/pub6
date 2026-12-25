@@ -2,10 +2,8 @@
 # Audio is reproducible from a seed and the repo is not where takes belong;
 # provenance, quality and session sidecars ARE the record worth keeping.
 #
-# dilla.wav (browser demo) and dilla_reference.wav (Ruby canon take) are the
-# exceptions, on the operator's instruction: each may be committed beside its
-# sidecars so a checkout can audition both engines without rendering first.
-# Build the Ruby take with the command in README.md; re-render with --overwrite.
+# dilla.wav is the browser demo, committed beside its sidecars so a checkout can
+# audition the page without recording first.
 out/
 samples/
 crate/
@@ -15,11 +13,6 @@ analysis/
 *.wav
 *.mp3
 !dilla.wav
-!dilla_reference.wav
-# fixtures/royal_garden_seed11.wav is an input asset, not a take: the j_dilla
-# profile's chopped-record layer samples it, and a fresh checkout cannot
-# reproduce that layer without it. Engine-authored (see fixtures/README.md).
-!fixtures/royal_garden_seed11.wav
 *.pre.raw
 demo*
 !demo_manifest.tsv

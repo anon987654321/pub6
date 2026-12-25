@@ -31,7 +31,7 @@ features:
   - id: studio_beat
     priority: 2
     goal: The page opens on a slow, lush piece and offers a few strong presets whose drums, chords and mix are measured, not guessed.
-    acceptance: "ruby STUDIO/dilla/test/trym_defaults_test.rb, test_dilla_groove_test.rb and voice_leading_test.rb pass; node test/trym_events_test.mjs and trym_browser_test.mjs pass."
+    acceptance: "ruby STUDIO/dilla/test/trym_defaults_test.rb passes; node test/trym_events_test.mjs and trym_browser_test.mjs pass."
     paths:
       - STUDIO/dilla/**/*
 

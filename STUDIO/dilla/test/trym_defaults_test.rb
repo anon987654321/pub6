@@ -61,19 +61,6 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.preset===OPENING_TRACK.browser.d);'
   end
 
-  def test_club_default_is_a_full_arrangement
-    # The two club presets that sat outside the 126-130 BPM industrial window left the menu;
-    # their drum grids stay as lane patterns, and the four-on-the-floor test below still holds them.
-    assert_includes js, 'const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];'
-    kick = boot_drum("club-hypnotic").fetch("k")
-    assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
-    assert_includes js, "pocket:0,bpm:138,swing:0,drive:38"
-    assert_includes js, 'drumMachine:"club909"'
-    sections = js[/const CLUB_SECTIONS=\[(.*?)\n\];/m, 1]
-    assert_equal 128, sections.scan(/bars:(\d+)/).flatten.sum(&:to_i)
-    assert_includes js, "songBars(take.pat)"
-  end
-
   def test_club_synthesis_uses_one_kick_and_shared_native_rumble
     assert_includes js, 'if(club&&pat.drumMachine==="club909")'
     assert_includes js, 'function createClubRumble'
@@ -81,17 +68,6 @@ class TestTrymDefaults < Minitest::Test
     assert_includes js, 'opts.sampleGraph?.rumble?.hit(event.time,settings)'
     assert_includes js, 'liveGraph?.updateClub?.(aud_,pat_)'
     %w[kick-tune kick-decay rumble club-cutoff resonance].each { |id| assert_includes html, "id=\"#{id}\"" }
-  end
-
-  def test_industrial_techno_remains_a_first_class_style
-    assert_includes js, 'const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];'
-    assert_includes js, '{n:"Concrete Soul",g:"Soul"'
-    %w[hate-pummel hate-grind].each do |pattern|
-      kick = boot_drum(pattern).fetch("k")
-      [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
-    end
-    assert_includes js, "...clubPrint(style.d),swing:0,pocket:0"
-    assert_includes js, "const swing=(lane,i)=>club?0:"
   end
 
   def test_local_profile_and_clock_do_not_require_a_worker_or_fetch
@@ -156,51 +132,7 @@ class TestTrymDefaults < Minitest::Test
     refute_match(/\bSTYLES\b|applyMood|id="(?:styles|moods|style-select)"/, js)
   end
 
-  def test_held_tune_notes_sit_with_their_chords
-    keys = { "C" => 0, "D" => 2, "E" => 4, "F" => 5, "G" => 7, "A" => 9, "B" => 11 }
-    pitch = ->(name) { (keys.fetch(name[0]) + { "#" => 1, "b" => -1 }.fetch(name[1], 0)) % 12 }
-    mirror.fetch("pieces").each do |piece|
-      chords = piece.fetch("segments").flat_map do |segment|
-        [[segment.fetch("bass"), *segment.fetch("keys")].map(&pitch)] * segment.fetch("steps")
-      end
-      assert_operator piece.fetch("tune").map(&:first).max, :<, chords.size, piece.fetch("id")
-      piece.fetch("tune").select { |_, _, length| length >= 4 }.each do |step, note, _|
-        chord = chords.fetch(step)
-        assert chord.include?(pitch[note]) || !chord.include?((pitch[note] - 1) % 12), "#{piece.fetch('id')}: #{note} at #{step} rubs"
-      end
-    end
-  end
-
-  # Both engines play the scores owned by dilla.rb. The page carries a copy because it must
-  # work as one file; a stale copy means someone edited one engine and not the other.
-  def test_both_engines_play_the_same_pieces
-    load File.join(ROOT, "dilla", "dilla.rb") unless defined?(Dilla)
-    assert_equal js, Dilla.mirrored_page(js), "run: ruby dilla.rb mirror"
-    presets = js[/const HIPHOP_PRESETS=\[(.*?)\n\]/m, 1].scan(/\{n:'([^']+)'.*?,d:'([^']+)',b:'([^']+)'/)
-    assert_equal presets.sort, mirror.fetch("pieces").map { |piece| piece.values_at("title", "browser_drums", "harmony") }.sort
-    assert_equal 11, %w[piece techno].sum { |source| Dilla.progressions.count { |row| row["source"] == source } }
-  end
-
-  def mirror = (load File.join(ROOT, "dilla", "dilla.rb") unless defined?(Dilla); Dilla.mirror_data)
-
-  def test_drums_and_grooves_match_dilla
-    mirror.fetch("pieces").map { |piece| piece.values_at("browser_drums", "drums", "groove") }.each do |id, drums, groove|
-      kick = Array.new(16, 0)
-      dilla_data.dig("drum_patterns", drums, "kick").each { |step, level| kick[step] = level }
-      assert_equal kick, boot_drum(id).fetch("k"), id
-      profile = dilla_data.dig("groove_profiles", groove)
-      late = js[/const DILLA_GROOVES=\{.*?'#{id}':\{k:.*?,s:\[(-?\d+)/m, 1].to_i
-      assert_equal profile.dig("nudge", "snare") + profile.fetch("drag_ms"), late, id
-    end
-  end
-
   # Moog bass under every hip-hop piece, and only voices the two producers are known to have owned.
-  def test_hiphop_pieces_play_the_producers_synths
-    mirror.fetch("pieces").flat_map { |piece| piece.fetch("voices").values }.uniq.each do |id|
-      assert mirror.fetch("voices").key?(id) || js.match?(/["{,]#{id}"?:\{/), id
-    end
-    assert_includes js, 'instruments.bass.setPatch(clubMode?"club_bass":"voyager_bass")'
-  end
 
   # Hip-hop pieces once inherited whatever techno had left behind, and the tape,
   # console and phase stages were switched off for the written tracks.
@@ -470,7 +402,6 @@ class TestTrymDefaults < Minitest::Test
     refute_includes js, "await trymAudioProfileReady"
   end
 
-
   def test_sub_bass_is_note_gated_not_a_permanent_oscillator
     builder = js[/function createToneInstruments\(patches=\{\}\)\{(.*?)\n\}/m, 1] or raise "no Tone.js instrument builder"
     trigger = js[/function triggerNotes\(.*?(?=\nfunction scheduleLoop)/m] or raise "no triggerNotes"
@@ -633,8 +564,6 @@ class TestTrymDefaults < Minitest::Test
   # The F-minor Dub row is the engine-original boot anchor; other tests read
   # their tables directly. Key defaults to bluehour's four-on-the-floor grid.
   def boot_drum(key = "bluehour")
-    grid = mirror.fetch("techno").find { |piece| piece.dig("browser", "d") == key }
-    return %w[k s c h o].to_h { |lane| [lane, Array.new(16, 0).tap { |row| Array(grid.dig("drums", lane)).each { |step, level| row[step] = level } }] } if grid
 
     block = js[/const DRUM_PATTERNS=\{(.*?)\n\};/m, 1] or raise "no DRUM_PATTERNS table"
     row = block[/'#{Regexp.escape(key)}':tpP\(\{(.*?)\}\)/m, 1] or raise "no drum pattern #{key}"
@@ -705,32 +634,5 @@ class TestTrymPlaybackRecovery < Minitest::Test
     assert_includes css, ':focus-visible'
     assert_match(/@media\(max-width:700px\)/, css)
     assert_includes css, 'grid-template-columns:repeat(2,minmax(0,1fr))'
-  end
-end
-
-class TestSharedDillaCuts < Minitest::Test
-  def setup
-    require_relative "../dilla"
-  end
-
-  def test_pressure_print_and_slum_village_share_the_source
-    pressure = Dilla.progression_by_ref("pressure-print")
-    assert_equal [128, 64], pressure.values_at("bpm", "bars")
-    assert_equal 1, pressure.fetch("keys").first.first
-    assert_equal 2, pressure.fetch("bass").first.first
-    glow = Dilla.progression_by_ref("archive-slum_village")
-    assert_equal [98, 48], glow.values_at("bpm", "bars")
-    assert_equal %w[G3 B3 D4 F#4 B4], glow.fetch("segments").first.fetch("keys")
-    assert_equal [[0, 0.9], [6, 0.7], [12, 0.85]], glow.fetch("drum_grid").fetch("kick")
-  end
-
-  def test_first_four_slum_village_bars_have_no_pad_or_bass
-    opts = Dilla.parse_cli(%w[--progression archive-slum_village --bars 4 --seed 42])
-    rng = Dilla::Rng.new(42)
-    plan, performer, groove, _kit, _voice, rig, drums = Dilla.resolve_cast(opts, showcase: nil, rng:)
-    events = Dilla.sequence_events(opts, plan, groove, drums, rig, performer, rng)
-    assert_empty events.fetch(:bass)
-    assert events.fetch(:chord).any?
-    refute events.fetch(:chord).any? { |event| event.meta["voice"] }
   end
 end

@@ -4,11 +4,7 @@
 # studio — the one CLI in front of STUDIO's render tools (the pub5 port's
 # Phase 4 seam: "dilla and postpro behind one CLI").
 #
-#   STUDIO/repligen/bin/studio dilla [...]     # the beat engine: STUDIO/dilla/dilla.rb
 #   STUDIO/repligen/bin/studio postpro [...]   # the film grade: STUDIO/photo/postpro/postpro.rb
-#   STUDIO/repligen/bin/studio ableton inventory DIRECTORY [--export-all]
-#   STUDIO/repligen/bin/studio ableton export SET.als [--json PATH] [--ruby PATH]
-#   STUDIO/repligen/bin/studio ableton midi SET.als [--out PATH] [--wav PATH --soundfont FILE]
 #   STUDIO/repligen/bin/studio selfie [...]      # the subject selfie entrypoint: STUDIO/photo/selfie/selfie.rb
 #   STUDIO/repligen/bin/studio photograph [...] # subject-aware still and film generation
 #   STUDIO/repligen/bin/studio gallery [...]    # rebuild the static selfie gallery manifest
@@ -27,7 +23,6 @@ STUDIO_ROOT = File.expand_path("../..", __dir__)
 RUBY = RbConfig.ruby
 
 TOOLS = {
-  "dilla" => File.join(STUDIO_ROOT, "dilla", "dilla.rb"),
   "postpro" => File.join(STUDIO_ROOT, "photo", "postpro", "postpro.rb"),
   "selfie" => File.join(STUDIO_ROOT, "photo", "selfie", "selfie.rb"),
   "lora" => File.join(STUDIO_ROOT, "photo", "selfie", "lora.rb"),
@@ -39,17 +34,9 @@ TOOLS = {
   "promo" => File.join(STUDIO_ROOT, "repligen", "promo.rb"),
 }.freeze
 
-ABLETON_TOOLS = {
-  "inventory" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
-  "export" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
-  "midi" => File.join(STUDIO_ROOT, "dilla", "lib", "als.rb"),
-}.freeze
-
 def usage
-  warn "usage: STUDIO/repligen/bin/studio <dilla|postpro|selfie|lora|photograph|gallery|review|doctor|promo|logo> [args...]"
-  warn "       STUDIO/repligen/bin/studio ableton <inventory|export|midi> [args...]"
+  warn "usage: STUDIO/repligen/bin/studio <postpro|selfie|lora|photograph|gallery|review|doctor|promo|logo> [args...]"
   warn "       STUDIO/repligen/bin/studio --list"
-  warn "  dilla     the beat engine — see STUDIO/dilla/README.md"
   warn "  postpro   the film grade — see STUDIO/photo/postpro/README.md"
   warn "  selfie    the subject-aware selfie entrypoint — see STUDIO/photo/selfie/README.md"
   warn "  lora      subject-aware likeness tools, private recovery and read-only audit"
@@ -59,7 +46,6 @@ def usage
   warn "  doctor    inspect local readiness; read-only, no provider calls"
   warn "  promo     cut stills into one vertical clip with a soundtrack"
   warn "  logo      render the deterministic plur1bus particle mark"
-  warn "  ableton   Live Set inventory, composition export and MIDI recovery"
 end
 
 if ARGV.empty? || ARGV == ["-h"] || ARGV == ["--help"]
@@ -69,24 +55,25 @@ end
 
 if ARGV == ["--list"]
   TOOLS.each { |name, path| puts format("%-8s %s", name, path) }
-  puts format("%-8s %s", "ableton", "dilla/lib/als*.rb")
   exit 0
 end
 
 tool = ARGV.shift
-if tool == "ableton"
-  operation = ARGV.shift
-  path = ABLETON_TOOLS[operation]
-  unless path
-    warn "studio: unknown Ableton operation: #{operation}"
-    usage
+# The path authority MASTER's contract asks over this executable boundary:
+#   studio output-path dilla-render-directory [ISO8601] | reference-root
+if tool == "output-path"
+  require "time"
+  require_relative "../output_paths"
+  kind = ARGV.shift
+  at = ARGV.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/) ? Time.iso8601(ARGV.shift) : nil
+  case kind
+  when "dilla-render-directory" then puts Studio::OutputPaths.dilla_render_directory(at: at)
+  when "reference-root" then puts Studio::OutputPaths.reference_root
+  else
+    warn "studio: output-path names dilla-render-directory or reference-root"
     exit 64
   end
-  unless File.file?(path)
-    warn "studio: Ableton recovery entrypoint is missing: #{path}"
-    exit 66
-  end
-  exec(Studio::Subprocess.environment, RUBY, path, operation, *ARGV)
+  exit 0
 end
 path = TOOLS[tool]
 unless path

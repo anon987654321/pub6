@@ -11,7 +11,6 @@ module Studio
   # subprocess boundary MASTER already uses, so MASTER never meets a prompt and
   # never has to parse a human's progress lines.
   #
-  #   ruby STUDIO/dilla/dilla.rb api '{"action":"list"}'
   #   ruby STUDIO/photo/selfie/lora.rb  api '{"action":"validate","subject":"ragnhild"}'
   #
   # The request is a JSON object whose "action" names a handler the tool

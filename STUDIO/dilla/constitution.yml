@@ -2,9 +2,9 @@
 #
 # The beat engine's laws as data: what a take must be, which layer a fault lives
 # in, and what proves a claim about it. It owns principles and verdicts only.
-# The numbers live where the engines read them (data/music.yml,
-# data/dilla.json, data/music_theory.json, data/recovered_music.json) and are
-# named here, never copied. Sources: README.md "What the histories taught",
+# dilla.html is the one engine. Its tables and the data files it loads
+# (data/dilla.json, data/music_theory.json, data/recovered_music.json) hold the
+# numbers; they are named here, never copied. Sources: README.md "What the histories taught",
 # "Engine facts" and "Honest gaps". MASTER/constitution.yml stays the one
 # normative owner; this file is craft knowledge for sound and music.
 version: 1
@@ -51,7 +51,7 @@ layers:
       Placement per lane decides feel. A full-mix beat tracker cannot measure
       each lane; judge the lane, and report measured placement beside the
       engine's nominal swing, because the measurement is the evidence.
-    owner: data/music.yml
+    owner: dilla.html
     axes:
       - nudge_per_lane
       - swing_per_lane
@@ -137,24 +137,19 @@ review:
     - would_the_take_survive_without_its_master_chain
     - is_anything_here_decoration
 
-# A genre is a set of engine choices the generator keeps. Generate varies the
-# composition inside the genre and never switches it. Names refer to entries the
-# engine lists with `ruby dilla.rb --list`.
+# A genre is a set of the page's own choices that Generate keeps. Generate varies
+# the composition inside the genre and never switches it. The ids below are the
+# page's; a test finds each one in dilla.html.
 genres:
   techno:
-    grid: straight
-    groove: club_straight
-    drums: techno_hard
-    kit: kit_break
-    rig: club
-    bpm: [128, 150]
+    pieces: [pressure-print, submarine-divorce, crying-photocopier, angry-toaster, dentist-at-4-am]
+    bpm: [124, 154]
     rule: >-
       The kick lands on every quarter, on the grid. The hats answer off the
-      beat. Swing and a 6/8 reading are not techno; the feel comes from the
-      layers above the kick, not from loose timing.
+      beat. Swing is not techno; the feel comes from the layers above the
+      kick, not from loose timing.
   industrial_techno:
-    mode: industrial-techno
-    bpm: [128, 150]
+    voices: [club-concrete, club-acid, hate-grind]
     rule: >-
       Metal, relay and noise hits ride cycles of odd length over the straight
       kick, so the pattern shifts against the bar and returns.
@@ -167,5 +162,4 @@ effects:
   rule: >-
     An effect is named, set to a stated amount, and measured before and after.
     A layer that only adds noise is removed.
-  racks: ruby dilla.rb fx IN.wav OUT.wav --rack NAME
-  sonitex: [subtle, boom_bap, aggressive_lofi, phone_wear]
+  controls: [club-cutoff, club-preset]

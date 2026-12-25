@@ -134,7 +134,7 @@ module Master
       "voice-preset" => :voice_preset,
       "voice-tone" => :voice_tone,
       "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
-      "snapshot" => :snapshot, "dilla" => :dilla, "todo" => :todo
+      "snapshot" => :snapshot, "todo" => :todo
     }.freeze
 
     DIRECT_COMMANDS = {
@@ -210,7 +210,6 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
       "browsers" => ["", "list discovered browsers"],
       "mobile" => ["[--install-widget | --remove-widget]", "inspect or configure the Android foreground shortcut"],
       "snapshot" => ["OUTPUT.tgz [TREE]", "verify and export committed source off-host"],
-      "dilla" => ["", "render a short local beat and repeat it until Ctrl-C"],
       "todo" => ["[--ready|--audit|--json|--gate NAME|--all]", "list TODO rows by the environment each waits for; no model, no changes"],
       "status" => ["", "show constitution, model, voice and detector state"],
       "help" => ["", "operator releases, certificates, models and host tools"],
@@ -233,8 +232,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
         "voice speech PATH [en|nb] render spoken stdin through the historical house DSP",
         "voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does",
         :'voice-browser', :'voice-preset', :'voice-tone',
-        "/chime play the original Lysbue sound locally",
-        :dilla
+        "/chime play the original Lysbue sound locally"
       ]],
       ["research and browser:", [
         :research,
@@ -1168,7 +1166,6 @@ case line
       :continue
     end
 
-    DILLA_REQUEST = %r{\A(?:please |(?:can|could|would) you )?play (?:a )?(?:live )?(?:(?:STUDIO/dilla/)?dilla(?:\.rb)?) beat(?: (?:on repeat|locally|on my mac(?: soundcard)?))*[?.]?\z}i
     GITHUB_READ = %r{\A(?:please |(?:can|could|would) you )?(?:read|open|browse) ([a-z\d_.-]+(?:/[a-z\d_.-]+)?) on github[?.]?\z}i
     GITHUB_ORIGIN = %r{\A(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([a-z\d-]+/[a-z\d_.-]+?)(?:\.git)?\z}i
     GITHUB_REPO = %r{\A[a-z\d-]+/(?!\.{1,2}\z)[a-z\d_.-]+\z}i
@@ -1176,8 +1173,6 @@ case line
     # Admit only exact read/play requests. Do not interpret compound requests
     # or pass their text to a public model.
     def native_request(line)
-      return ["dilla"] if DILLA_REQUEST.match?(line)
-
       match = GITHUB_READ.match(line)
       return unless match
 
@@ -1254,19 +1249,6 @@ case line
       @io.puts(body) unless body.empty?
       Log.out("shell", "exit #{status}", io: @io) unless status.zero?
       status
-    end
-
-    def dilla(args)
-      return Result.new(status: "REFUSED", reason: "Dilla is off-host only", reply: "") if production?
-      unless args.empty? && @input.tty?
-        return Result.new(status: "REFUSED", reason: "use /dilla in an interactive terminal", reply: "")
-      end
-
-      require_relative "dilla_loop"
-      @voice&.stop
-      DillaLoop.new(env: @env, io: @io, ledger: Ledger.new(dir: state_dir)).run
-    rescue SystemCallError, IOError, ArgumentError => e
-      Result.new(status: "INCONCLUSIVE", reason: plain_terminal(e.message), reply: "")
     end
 
     def converse(line)

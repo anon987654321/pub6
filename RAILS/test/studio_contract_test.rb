@@ -75,7 +75,7 @@ class StudioContractTest < Minitest::Test
 
   def test_canonical_media_entrypoints_are_addressable
     assert Contracts::Studio.photograph_script
-    assert Contracts::Studio.dilla_script
+    assert Contracts::Studio.studio_cli
     assert Contracts::Studio.postpro_script
     assert Contracts::Studio.replicate_script
   end

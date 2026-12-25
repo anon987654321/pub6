@@ -7,13 +7,13 @@ require "fileutils"
 require "shared/subprocess"
 
 module Shared
-  # Runs STUDIO/dilla/dilla.rb and attaches audio to a record.
+  # Once ran STUDIO/dilla/dilla.rb to attach audio to a record. That engine was
+  # retired on 2026-12-25 (dilla.html is the only one), so no script exists and
+  # DillaRenderJob marks each sketch failed with a visible reason.
   module DillaProcessor
     module_function
 
-    def script
-      ::Contracts::Studio.dilla_script
-    end
+    def script = nil
 
     def available?
       path = script

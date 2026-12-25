@@ -23,7 +23,7 @@ module Contracts
       File.expand_path("../../STUDIO", __dir__)
     end
 
-    def dilla_script = first_file("dilla/dilla.rb")
+    def studio_cli = first_file("repligen/bin/studio")
     def photograph_script = first_file("photo/selfie/photograph.rb")
     def postpro_script = first_file("photo/postpro/postpro.rb")
     def replicate_script = first_file("repligen/client.rb")
@@ -39,7 +39,7 @@ module Contracts
       command = OUTPUT_PATH_COMMANDS.fetch(kind.to_sym) do
         raise ArgumentError, "unknown STUDIO output path kind: #{kind.inspect}"
       end
-      script = dilla_script or raise "STUDIO Dilla entrypoint is unavailable"
+      script = studio_cli or raise "STUDIO command line is unavailable"
 
       argv = [RbConfig.ruby, script, "output-path", command]
       argv << at.utc.iso8601 if kind.to_sym == :dilla_render_directory

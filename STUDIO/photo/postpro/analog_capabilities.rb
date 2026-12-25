@@ -68,30 +68,10 @@ module Studio
       # This is an inventory of directions, not proof that each direction is
       # implemented. Promotion out of :unverified requires a concrete code path
       # and a regression test; otherwise readiness would be a guess.
-      # First three promotions (2026-11-07): the Dilla Sonitex wear pass proved
-      # itself in test_dilla_wear_test.rb. Fourth promotion the same day:
-      # mpc_twelve_bit through DrumKit#crush! — the sample-flip path crushes at
-      # a fixed 12 bits (dilla.rb sample-flip) and every kit voice rides its
-      # own "crush" bit depth. Fifth promotion, the sidechain: the duck is
-      # deliberately imperfect — a real kick envelope on a 10 ms staircase, a
-      # 260 ms capped linear release, and max-overlap that can never stack two
-      # kicks into a deeper-than-amount dip. Sixth promotion, the delivery
-      # loudness: the steer is a ceiling not a floor — the K-weighted gated
-      # estimate trims a hot render back to the genre's reference and leaves a
-      # quiet render untouched, promoted after the trim left the render body
-      # to become a nameable method. Seventh promotion, the pocket:
-      # Groove#nudge leans kick late, snare early, hats under over string
-      # lanes, the profile owns the override and the performer's bias scales
-      # it, and Groove#swing_delay_s was repaired to honor its own comment —
-      # swing percent is the off-16th's position within the eighth, so the
-      # slide spans (50..66) to land 54 in the pocket and 66 exactly on the
-      # triplet instead of a third of the way there. Eighth promotion
-      # (2026-12-24): cassette_wow_random_walk. The refusal recorded here on
-      # 2026-11-07 rested on the wow being a 0.55/5.7 Hz sine pair.
-      # Sonitex#wow_flutter! now moves sample position through seeded bounded
-      # StochasticWalk pairs in drift_channel!, and the wear battery drives
-      # that path with wow at 0.8, so the refusal no longer described the
-      # code. Refused promotions: as
+      # Eight dilla directions were promoted while dilla.rb ran them. That engine
+      # was retired on 2026-12-25 and its code and tests went with it, so they
+      # are inventory again until the browser engine proves them.
+      # Refused promotions: as
       # before, plus
       # bandwidth_shaped_hiss (NOISE is a white stream; nothing
       # shapes its bandwidth except the preset's own lowpass pass, which is
@@ -99,46 +79,6 @@ module Studio
       # dynamic_bass_saturation (the tanh saturator is not bass-specific;
       # that mapping would be the random-walk mistake in mirror image).
       IMPLEMENTATION_STATUS = {
-        %i[dilla vinyl_crackle_density].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#crackle!",
-          regression_test: "STUDIO/dilla/test/test_dilla_wear_test.rb#test_vinyl_crackle_density_is_seeded_and_amount_scales",
-        }.freeze,
-        %i[dilla tape_transient_softening].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#one_pass!",
-          regression_test: "STUDIO/dilla/test/test_dilla_wear_test.rb#test_tape_transient_softening_rounds_the_peaks_instead_of_pinning",
-        }.freeze,
-        %i[dilla sp1200_bandwidth].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#one_pass!",
-          regression_test: "STUDIO/dilla/test/test_dilla_wear_test.rb#test_the_wear_pass_band_limits_before_it_colours",
-        }.freeze,
-        %i[dilla mpc_twelve_bit].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#crush!",
-          regression_test: "STUDIO/dilla/test/test_dilla_crush_test.rb#test_mpc_twelve_bit_quantizes_to_a_step_grid",
-        }.freeze,
-        %i[dilla imperfect_sidechain].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#sidechain_curve!",
-          regression_test: "STUDIO/dilla/test/test_dilla_sidechain_test.rb#test_the_duck_is_a_ten_millisecond_staircase_on_the_kick_envelope",
-        }.freeze,
-        %i[dilla delivery_lufs].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#steer_to_reference!",
-          regression_test: "STUDIO/dilla/test/test_dilla_loudness_test.rb#test_steer_to_reference_pulls_a_hot_render_and_leaves_a_quiet_one",
-        }.freeze,
-        %i[dilla hit_microtiming].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#nudge",
-          regression_test: "STUDIO/dilla/test/test_dilla_groove_test.rb#test_the_pocket_nudges_kick_late_and_snare_early",
-        }.freeze,
-        %i[dilla cassette_wow_random_walk].freeze => {
-          status: :verified,
-          implementation: "STUDIO/dilla/dilla.rb#drift_channel!",
-          regression_test: "STUDIO/dilla/test/test_dilla_wear_test.rb#test_wow_flutter_is_seeded_and_keeps_the_first_sample",
-        }.freeze,
       }.freeze
       STATUSES = %i[verified unavailable unverified].freeze
 

@@ -1,5 +1,11 @@
 # dilla — the STUDIO beat engine
 
+> **Engine.** `dilla.html` is the only music engine. The Ruby engine (`dilla.rb` and its
+> libraries) was removed on 2026-12-25 because it made worse music than the page. Sections
+> below that name `dilla.rb` or its flags describe the retired engine and stay as history
+> until they are rewritten. `lib/analog_synth.rb` remains because `photo/postpro` shares it.
+
+
 A beat is more than notes on a grid.
 
 Explore rhythm, harmony and the character of old recording equipment.

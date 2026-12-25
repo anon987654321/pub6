@@ -44,7 +44,7 @@ module Studio
         end
       end
 
-      def run_all(subjects: SUBJECTS, count: DEFAULT_COUNT, engine: nil, inference_profile: nil)
+      def run_all(subjects: SUBJECTS, count: DEFAULT_COUNT, engine: nil, inference_profile: nil, soundtrack: nil)
         profile = resolve_inference_profile(engine:, inference_profile:)
         names = validate_subjects(subjects)
         total = validate_count(count)
@@ -53,7 +53,7 @@ module Studio
         return { "state" => "BLOCKED", "subjects" => checks, "reason" => "no subject passed consent and source-rights preflight" } if ready.empty?
 
         session = prepare_session!
-        soundtrack_report = safe_render_soundtrack!(session, checks)
+        soundtrack_report = safe_prepare_soundtrack!(session, checks, soundtrack)
         return soundtrack_report if soundtrack_report.is_a?(Hash)
 
         audio = soundtrack_report
@@ -150,9 +150,9 @@ module Studio
         session
       end
 
-      def safe_render_soundtrack!(session, checks)
+      def safe_prepare_soundtrack!(session, checks, source)
         audio = File.join(session, "dilla.wav")
-        render_dilla!(audio)
+        prepare_soundtrack!(source, audio)
         audio
       rescue StandardError => error
         { "state" => "DELIVERY_FAILED", "session" => session, "subjects" => checks,
@@ -235,7 +235,7 @@ module Studio
           "inference_profile" => inference_profile,
           "stills" => still_records,
           "soundtrack" => { "file" => File.basename(audio), "sha256" => Digest::SHA256.file(audio).hexdigest,
-                            "renderer" => "STUDIO/dilla/dilla.rb", "seed" => DILLA_SEED },
+                            "renderer" => "STUDIO/dilla/dilla.html" },
           "postpro" => { "entrypoint" => "STUDIO/photo/postpro/postpro.rb", "preset" => POSTPRO_PRESET,
                          "grade_sidecar" => File.basename("#{graded}.json") },
           "video" => video.merge("file" => File.basename(final), "sha256" => Digest::SHA256.file(final).hexdigest),
@@ -244,17 +244,16 @@ module Studio
         }
       end
 
-      def render_dilla!(audio)
-        dilla = File.join(@studio_root, "dilla", "dilla.rb")
-        raise Error, "Dilla engine is missing: #{dilla}" unless File.file?(dilla)
-        run!({}, RbConfig.ruby, dilla, "--showcase", "--no-video", "--out", audio,
-             "--seed", DILLA_SEED.to_s, timeout: 900)
-        raise Error, "Dilla did not produce a non-empty WAV" unless File.file?(audio) && File.size(audio).positive?
+      # The beat is recorded from STUDIO/dilla/dilla.html by the operator and passed
+      # in as a WAV; no Ruby engine renders it.
+      def prepare_soundtrack!(source, audio)
+        raise Error, "pass --soundtrack FILE, a WAV recorded from STUDIO/dilla/dilla.html" if source.to_s.empty?
 
+        path = File.expand_path(source)
+        raise Error, "soundtrack is missing or empty: #{path}" unless File.file?(path) && File.size(path).positive?
+
+        FileUtils.cp(path, audio)
         File.chmod(0o600, audio)
-        Dir.glob(File.join(File.dirname(audio), "dilla.*")).each do |path|
-          File.chmod(0o600, path) if File.file?(path) && !File.symlink?(path)
-        end
       end
 
       def make_montage!(stills, output)
@@ -400,6 +399,7 @@ if $PROGRAM_NAME == __FILE__
     parser.on("--all", "render the configured batch after subject consent checks (default)") { options[:subjects] = Studio::Lora::SelfieFilm::SUBJECTS }
     parser.on("--subject NAME", "render one named subject") { |value| options[:subjects] = [value] }
     parser.on("--count N", Integer, "number of stills per subject (1..12; default 10)") { |value| options[:count] = value }
+    parser.on("--soundtrack FILE", "WAV recorded from STUDIO/dilla/dilla.html (required)") { |value| options[:soundtrack] = value }
     parser.on("--engine MODEL", "optional configured Replicate still engine") { |value| options[:engine] = value }
     parser.on("--inference-profile PROFILE", "pinned LoRA inference profile (identity, balanced, detail, draft)") { |value| options[:inference_profile] = value }
     parser.on("-h", "--help", "show this help") { puts parser; exit 0 }
