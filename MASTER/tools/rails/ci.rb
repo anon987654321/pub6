@@ -4,7 +4,7 @@ require "rbconfig"
 require "yaml"
 require_relative "../../lib/master/log"
 require_relative "../../lib/master/execution"
-require_relative "../../lib/master/production_host"
+require_relative "../../lib/master/execution"
 
 module Master
   # Workstation CI: one runner, complete output, no cached acceptance.

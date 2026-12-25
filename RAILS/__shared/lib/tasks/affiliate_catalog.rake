@@ -19,7 +19,7 @@ namespace :affiliate do
     desc "Refresh and export Tradedoubler inventory off the production host"
     task export: :environment do
       abort "Set AFFILIATE_IMPORT_OFF_HOST=1 on the import machine" unless ENV["AFFILIATE_IMPORT_OFF_HOST"] == "1"
-      require File.join(ENV.fetch("PUB6_ROOT", Rails.root.join("../..").to_s), "MASTER/lib/master/production_host")
+      require File.join(ENV.fetch("PUB6_ROOT", Rails.root.join("../..").to_s), "MASTER/lib/master/execution")
       abort "Production host: catalogue export prohibited" if Master::ProductionHost.detected?
       Shared::AffiliateSnapshot.identity
       abort "Configure the publisher PRODUCTS token" unless Shared::Tradedoubler.configured?

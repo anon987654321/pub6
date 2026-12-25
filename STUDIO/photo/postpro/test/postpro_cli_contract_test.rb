@@ -12,7 +12,7 @@ class TestPostproCliContract < Minitest::Test
 
   def test_unported_style_registry_has_no_conditional_loader_or_dead_resolver
     entry = source("photo/postpro/postpro.rb")
-    launch = source("photo/postpro/lib/launch.rb")
+    launch = source("photo/postpro/lib/cli.rb")
 
     refute_includes entry, "../style_registry"
     refute_includes launch, "Studio::StyleRegistry.resolve"
@@ -78,7 +78,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_random_chain_sidecars_include_the_content_bound_take_identity
-    sidecars = source("photo/postpro/lib/sidecars.rb")
+    sidecars = source("photo/postpro/lib/pipeline.rb")
 
     assert_includes sidecars, "Postpro::Constitution.take_identity("
     assert_includes sidecars, "data[:take_id] ="

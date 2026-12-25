@@ -5,7 +5,7 @@ require "json"
 require "open3"
 require "tmpdir"
 require_relative "../../../repligen/test/minitest_helper"
-require_relative "../promo_piece"
+require_relative "../selfie_series"
 
 class TestPromoPiece < Minitest::Test
   include FfmpegAvailable

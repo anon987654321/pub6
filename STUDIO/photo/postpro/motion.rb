@@ -12,7 +12,7 @@ require "time"
 # paths whether this file is loaded by postpro.rb or on its own.
 POSTPRO_ENTRY = File.expand_path("postpro.rb", __dir__) unless defined?(POSTPRO_ENTRY)
 POSTPRO_DIR = __dir__ unless defined?(POSTPRO_DIR)
-require_relative "lib/sidecars"
+require_relative "lib/pipeline"
 
 # Video is the same grade as a still, with one Ruby process for the whole
 # sequence. Frames cross ffmpeg as raw RGB bytes; libvips grades each frame
@@ -345,7 +345,7 @@ module Postpro
         source: { basename: File.basename(input), sha256: Digest::SHA256.file(input).hexdigest },
         output: { basename: File.basename(target), sha256: Digest::SHA256.file(temporary_output).hexdigest },
         grade: { preset: preset.to_s, seed:, grain: grain.to_s },
-        grade_version: GRADE_VERSION,
+        grade_version: grade_version,
         video: {
           width: probe.width, height: probe.height, frame_rate: probe.rate,
           frame_count: frames_written, duration_seconds: probe.duration,

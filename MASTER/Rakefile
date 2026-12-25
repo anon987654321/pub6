@@ -2,7 +2,7 @@
 
 require "open3"
 require "rbconfig"
-require_relative "lib/master/production_host"
+require_relative "lib/master/execution"
 abort "master0: production host: tests and scans prohibited" if Master::ProductionHost.detected?
 
 desc "Run the test suite"

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../lib/master/production_host"
+require_relative "../lib/master/execution"
 
 class TestProductionHost < Minitest::Test
   def detected?(hostname: "workstation", env: {}, marker: ->(_) { false })

@@ -7,7 +7,7 @@ require "set"
 require "digest/md5"
 require "json"
 require_relative "../../../lib/master/deploy_inventory"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 
 module Deploy
   class GeneratedAssetCheck

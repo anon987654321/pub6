@@ -36,12 +36,12 @@ POSTPRO_DIR = __dir__
 # Loaded in this order after the boot sections below: constants read the
 # tables loaded before them.
 POSTPRO_LIB = %w[
-  stocks presets hd spectral grain
-  relight effects take_check
-  tonemap grade_step random_chain recipe
-  pipeline sidecars fit_grain introspection audits vocab_check
+  presets spectral
+  effects
+  grade_step random_chain
+  pipeline vocab_check
   quality_analyzer
-  cli contact_sheet launch
+  cli
 ].freeze
 
 # Everything --vocab-check reads as this tool's source.
@@ -114,7 +114,7 @@ end
 
 # Loaded here, above its first caller: a require below a top-level use is not
 # yet applied when that line runs.
-require_relative "lib/argv_flag"
+require_relative "lib/vocab_check"
 
 # A lone --preset falls through to the interactive chooser and can look like a
 # hung non-interactive job. Named one-shot grades are only valid with input and

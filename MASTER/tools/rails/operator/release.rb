@@ -14,7 +14,7 @@ require "time"
 require "tmpdir"
 require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 require_relative "../../../lib/master/execution"
 require_relative "../../openbsd/static_dns"
 
@@ -292,7 +292,7 @@ module Deploy
 
     # The MASTER files a Rails process loads: its contracts, the tools they
     # name, and everything those require. Read from source, never listed twice.
-    MASTER_RUNTIME_ENTRIES = %w[MASTER/tools/master_design.rb MASTER/lib/master/production_host.rb].freeze
+    MASTER_RUNTIME_ENTRIES = %w[MASTER/tools/master_design.rb MASTER/lib/master/execution.rb].freeze
     MASTER_RUNTIME_DATA = %w[MASTER/data/tokens.yml].freeze
 
     def master_runtime_sources

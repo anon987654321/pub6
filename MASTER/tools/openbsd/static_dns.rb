@@ -7,7 +7,7 @@ require "net/http"
 require "open3"
 require "base64"
 require "digest"
-require_relative "../../lib/master/production_host"
+require_relative "../../lib/master/execution"
 
 # Inspect the native files, never generate or change them.
 # This checks relationships in our literal source format, not DNS grammar.

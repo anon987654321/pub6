@@ -15,7 +15,7 @@
 
 require "open3"
 require "fileutils"
-require_relative "../lib/master/production_host"
+require_relative "../lib/master/execution"
 
 module Master
   module SuiteRun

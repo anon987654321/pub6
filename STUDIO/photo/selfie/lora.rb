@@ -39,7 +39,7 @@ module Studio
         require_relative "../../repligen/api"
         return Studio::Api.respond(api_actions, argv:) if Studio::Api.requested?(argv)
 
-        require_relative "../../repligen/interactive"
+        require_relative "../../repligen/api"
         wizard = Studio::Interactive.new
         return run_flags(argv) unless argv.empty? && wizard.tty?
 

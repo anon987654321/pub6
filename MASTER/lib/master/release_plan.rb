@@ -4,7 +4,7 @@ require "open3"
 require "yaml"
 require_relative "deploy_inventory"
 require_relative "../../tools/rails/operator/release/master_source"
-require_relative "production_host"
+require_relative "execution"
 
 module Deploy
   # Local admission only. Never contacts or changes the production host.

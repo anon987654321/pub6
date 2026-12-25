@@ -7,7 +7,7 @@ require "timeout"
 require "yaml"
 require_relative "execution"
 require_relative "receipts"
-require_relative "production_host"
+require_relative "execution"
 require_relative "repair_journal"
 
 module Master

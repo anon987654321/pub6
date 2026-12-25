@@ -5,7 +5,7 @@ require "fileutils"
 require "json"
 require "open3"
 require "tmpdir"
-require_relative "../../../../lib/master/production_host"
+require_relative "../../../../lib/master/execution"
 
 module Deploy
   # Prepare native MASTER source, never install dependencies or activate it.

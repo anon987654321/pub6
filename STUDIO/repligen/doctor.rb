@@ -21,7 +21,7 @@ module Studio
 
     REQUIRED_FILES = %w[
       repligen/README.md repligen/Rakefile repligen/bin/studio repligen/doctor.rb
-      repligen/api.rb repligen/interactive.rb repligen/output_paths.rb repligen/particle_logo.rb repligen/promo.rb
+      repligen/api.rb repligen/output_paths.rb repligen/particle_logo.rb repligen/promo.rb
       repligen/subprocess.rb repligen/test_runner.rb repligen/agent-guidance/claude/settings.json
       dilla/README.md dilla/dilla.html
       photo/postpro/README.md photo/postpro/postpro.rb photo/postpro/video.yml

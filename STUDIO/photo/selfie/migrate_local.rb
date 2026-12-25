@@ -4,7 +4,7 @@
 require "digest"
 require "fileutils"
 require "find"
-require_relative "../../../MASTER/lib/master/production_host"
+require_relative "../../../MASTER/lib/master/execution"
 require "json"
 require_relative "../../repligen/subprocess"
 require "optparse"

@@ -3,7 +3,7 @@
 require_relative "../../support/check_result"
 require_relative "../../support/shared_engine"
 require_relative "../../../lib/master/deploy_inventory"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 
 module Deploy
   class SchemaMigrationCheck
