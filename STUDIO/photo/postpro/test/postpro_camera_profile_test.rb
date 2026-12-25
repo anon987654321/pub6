@@ -13,7 +13,7 @@ Object.const_set(:CAMERA_PROFILES, {
   }
 }) unless Object.const_defined?(:CAMERA_PROFILES)
 
-require_relative "../lib/hd"
+require_relative "../lib/spectral"
 
 class TestPostproCameraProfiles < Minitest::Test
   class ExifImage
