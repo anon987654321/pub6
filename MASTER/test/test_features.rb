@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/features"
+require_relative "../lib/master/mission"
 
 class TestFeatures < Minitest::Test
   def features = Master::Features.load

@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require "date"
-require_relative "../lib/master/standing_intents"
+require_relative "../lib/master/mission"
 
 class TestStandingIntents < Minitest::Test
   def test_seed_ledger_loads_and_stays_pending_before_the_trigger
