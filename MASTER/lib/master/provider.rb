@@ -20,7 +20,7 @@ require_relative "receipts"
 require "tmpdir"
 require "yaml"
 require_relative "log"
-require_relative "production_host"
+require_relative "execution"
 require_relative "execution"
 
 module Master

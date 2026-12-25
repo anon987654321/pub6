@@ -3,7 +3,7 @@
 require_relative "../../support/check_result"
 require_relative "../../support/token_echo"
 require_relative "../../../lib/master/deploy_inventory"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 
 module Deploy
   # Source-only ingress contracts. Falcon is rehearsed independently.

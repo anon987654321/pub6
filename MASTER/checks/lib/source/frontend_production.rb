@@ -4,7 +4,7 @@ require "rbconfig"
 require "yaml"
 require_relative "../../support/check_result"
 require_relative "../../../lib/master/execution"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 
 module Deploy
   class FrontendProductionCheck

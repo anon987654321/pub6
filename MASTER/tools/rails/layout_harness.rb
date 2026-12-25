@@ -19,7 +19,7 @@ require "cgi"
 require "json"
 require "tmpdir"
 require_relative "../../lib/master/execution"
-require_relative "../../lib/master/production_host"
+require_relative "../../lib/master/execution"
 
 module LayoutHarness
   ROOT = File.expand_path("../../..", __dir__)

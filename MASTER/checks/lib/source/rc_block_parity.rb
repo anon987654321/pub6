@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
-require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/execution"
 
 module Deploy
   # The web app rc.d scripts each carry the same marked block of port-holder

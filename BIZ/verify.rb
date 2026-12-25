@@ -4,7 +4,6 @@ require "digest"
 require "bigdecimal"
 require "cgi"
 require "json"
-require_relative "../MASTER/lib/master/production_host"
 require_relative "../MASTER/lib/master/execution"
 require_relative "../MASTER/lib/master/log"
 

@@ -5,7 +5,7 @@ require "json"
 require "digest"
 require "yaml"
 require_relative "execution"
-require_relative "production_host"
+require_relative "execution"
 
 module Master
 

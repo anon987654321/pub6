@@ -178,7 +178,7 @@ module Shared
       end
 
       def assert_import_host!
-        require File.join(ENV.fetch("PUB6_ROOT", Rails.root.join("../..").to_s), "MASTER/lib/master/production_host")
+        require File.join(ENV.fetch("PUB6_ROOT", Rails.root.join("../..").to_s), "MASTER/lib/master/execution")
         raise ArgumentError, "production host: Tradedoubler import prohibited" if Master::ProductionHost.detected?
       end
 

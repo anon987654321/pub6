@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "rbconfig"
-require_relative "../lib/master/production_host"
+require_relative "../lib/master/execution"
 require_relative "../lib/master/execution"
 require_relative "support/check_result"
 

@@ -5,7 +5,7 @@ require "digest"
 require "fileutils"
 require "open3"
 require "rbconfig"
-require_relative "production_host"
+require_relative "execution"
 
 module Deploy
   class ReleaseSchedule

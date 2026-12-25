@@ -4,7 +4,7 @@
 require "rbconfig"
 require_relative "../design_tokens"
 require_relative "../../lib/master/execution"
-require_relative "../../lib/master/production_host"
+require_relative "../../lib/master/execution"
 
 module RailsCss
   ROOT = File.join(DesignTokens::ROOT, "RAILS")

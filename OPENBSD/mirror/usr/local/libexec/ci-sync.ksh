@@ -106,7 +106,7 @@ drop_tree "$mirror/MASTER/lib/operator"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/lib/operator | tar xf - -C "$mirror"
 # The Brgen surface inventory is included by the MASTER/tools archive above.
 for rel in MASTER/lib/master/log.rb MASTER/lib/master/process_runner.rb \
-           MASTER/lib/master/production_host.rb; do
+           MASTER/lib/master/execution.rb; do
   git -c safe.directory="$repo" -C "$repo" archive HEAD "$rel" | tar xf - -C "$mirror"
 done
 
