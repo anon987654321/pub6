@@ -26,6 +26,7 @@ features:
     paths:
       - STUDIO/photo/selfie/**/*
       - STUDIO/photo/constitution.yml
+      - STUDIO/constitution.yml
 
   - id: studio_beat
     priority: 2
