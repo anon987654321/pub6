@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/render"
+require_relative "../lib/master/fix_targets"
 
 class TestRender < Minitest::Test
   class FakeTTY

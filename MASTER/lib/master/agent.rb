@@ -4,7 +4,7 @@ require "json"
 require "digest"
 require_relative "concurrency"
 require_relative "council"
-require_relative "visual_candidates"
+require_relative "perception"
 
 module Master
   # The loop: ask the model, perform each proposed tool call, record a
