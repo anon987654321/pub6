@@ -111,8 +111,10 @@ export default class extends Controller {
       this.aim = event.type === "pointerleave" || event.pointerType === "touch" ? 0 :
         Math.max(-.45, Math.min(.45, (event.clientX - box.left) / box.width - .5))
     }
-    this.element.addEventListener("pointermove", this.track)
-    this.element.addEventListener("pointerleave", this.track)
+    // The tracker only reads coordinates and never calls preventDefault, so
+    // both listeners are marked passive and can never block scrolling.
+    this.element.addEventListener("pointermove", this.track, { passive: true })
+    this.element.addEventListener("pointerleave", this.track, { passive: true })
     this.Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (this.hasVoiceTarget) {
       this.voiceTarget.hidden = !this.Recognition?.available || !("processLocally" in this.Recognition.prototype)
