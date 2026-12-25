@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/snapshot"
+require_relative "../lib/master/cli"
 
 class TestSnapshot < Minitest::Test
   def setup
