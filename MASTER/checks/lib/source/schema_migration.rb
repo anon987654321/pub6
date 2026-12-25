@@ -136,9 +136,12 @@ module Deploy
 
     def duplicate_columns_per_table(schema_body, result, app_name)
       # The block closes at an `end` on its own line; "sender_id" also spells one.
-      schema_body.scan(/create_table\s+"(\w+)".*?do\s*\|t\|(.*?)^\s*end\b/m).each do |table, block|
+      # Match string, symbol and single-quoted column names, plus t.column form.
+      schema_body.scan(/create_table\s+(?:"(\w+)"|:(\w+)|'(\w+)').*?do\s*\|t\|(.*?)^\s*end\b/m).each do |table, block|
+        table_name = table
         counts = Hash.new(0)
-        block.scan(/t\.(\w+)\s+"(\w+)"/).each do |_type, column|
+        block.scan(/(?:t\.\w+\s+|t\.column\s+)(?:"(\w+)"|:(\w+)|'(\w+)')/).each do |double, symbol, single|
+          column = double || symbol || single
           counts[column] += 1
         end
         counts.each do |column, count|

@@ -7,8 +7,24 @@ require "time"
 
 module Contracts
   module Studio
-    PHOTOGRAPH_TIMEOUT = Integer(ENV.fetch("STUDIO_PHOTOGRAPH_TIMEOUT", "120"))
-    OUTPUT_PATH_TIMEOUT = Integer(ENV.fetch("STUDIO_OUTPUT_PATH_TIMEOUT", "10"))
+    # Fail-safe timeout parsing: an unset, blank or non-integer value returns
+    # the default; a non-positive value is clamped to it too. Never raises at
+    # load time.
+    def self.bounded_env_timeout(name, default)
+      value = ENV.fetch(name, default.to_s).to_s.strip
+      return default if value.empty?
+
+      parsed = Integer(value, exception: false)
+      return default unless parsed && parsed.positive?
+
+      parsed
+    rescue ArgumentError
+      default
+    end
+    private_class_method :bounded_env_timeout
+
+    PHOTOGRAPH_TIMEOUT = bounded_env_timeout("STUDIO_PHOTOGRAPH_TIMEOUT", 120)
+    OUTPUT_PATH_TIMEOUT = bounded_env_timeout("STUDIO_OUTPUT_PATH_TIMEOUT", 10)
     OUTPUT_PATH_COMMANDS = {
       reference_root: "reference-root",
       dilla_render_directory: "dilla-render-directory",

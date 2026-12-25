@@ -27,8 +27,7 @@ module Deploy
       registry = parse_registry_entries
       routes = parse_registry_subdomains
 
-      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domain_facts").keys
-      check_domains(result, registry.slice(*owned), openbsd)
+      check_domains(result, registry.slice(*owned_domains), openbsd)
       StaticDns.errors.each { |error| result.fail(error) }
       check_route_labels(result, routes)
       Inventory.new(root: ROOT.to_s).mirror_errors.each { |error| result.fail(error) }
@@ -54,8 +53,7 @@ module Deploy
     private
 
     def check_certificate_inventory(result)
-      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domain_facts").keys
-      check_certificate_ownership(result, owned, StaticDns.certificates.keys, StaticDns.zones)
+      check_certificate_ownership(result, owned_domains, StaticDns.certificates.keys, StaticDns.zones)
     end
 
     def check_certificate_ownership(result, owned, configured, zones)
@@ -116,7 +114,7 @@ module Deploy
       routes.fetch(:playlist).each do |label|
         next if %w[radio playlist].include?(label)
 
-        result.fail("routes radio lists unknown label #{label}")
+        result.fail("routes playlist lists unknown label #{label}")
       end
     end
 
@@ -202,6 +200,12 @@ module Deploy
       subs = [marketplace_subdomain, *COMMON_SUBAPPS]
       subs << "ai" if domain == "brgen.no"
       subs.uniq
+    end
+
+    # The owned domain inventory is the single source of truth for which
+    # domains this operator manages. Read it once per check run.
+    def owned_domains
+      YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domain_facts").keys
     end
 
     # A keypair line behind a hash mark is a certificate relayd does not load,
