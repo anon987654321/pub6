@@ -16,6 +16,13 @@ class ReviewGateTest < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
+  # The default master is found from this file, so a wrong relative path would
+  # surface only on a real review, never in a test that supplies its own.
+  def test_the_default_master_entry_point_exists
+    master = Studio::Visual::ReviewGate.new(root: @root).instance_variable_get(:@master)
+    assert File.file?(master), "#{master} is not a file"
+  end
+
   def test_missing_vision_stays_inconclusive_with_local_observations
     gate = Studio::Visual::ReviewGate.new(root: @root, env: {}, capture: ->(*, **) { flunk "must not call a provider" })
     result = gate.run

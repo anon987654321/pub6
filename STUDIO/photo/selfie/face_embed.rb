@@ -47,10 +47,6 @@ module Studio
         { width:, height:, rgb:, faces: detections, embedding: }
       end
 
-      def faces(path)
-        analyse(path)[:faces]
-      end
-
       def embedding(path)
         analyse(path)[:embedding]
       end

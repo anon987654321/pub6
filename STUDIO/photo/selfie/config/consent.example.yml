@@ -1,4 +1,4 @@
-# Copy to STUDIO/photo/selfie/<subject>/consent.yml and keep it private (0600).
+# Copy to STUDIO/photo/selfie/lora/<subject>/consent.yml and keep it private (0600).
 # The subject root, source/reference trees and evidence/ directories are 0700;
 # every photograph, caption, consent record and evidence file is 0600.
 # No symlinks or hard links are accepted. Nothing is granted by default.

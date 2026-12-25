@@ -10,7 +10,7 @@
 # git.
 #
 #   ruby STUDIO/photo/selfie/selfies_gallery.rb
-#   ruby STUDIO/photo/selfie/selfies_gallery.rb --subject ragnhild --soundtrack selfie/selfies/dilla.mp3
+#   ruby STUDIO/photo/selfie/selfies_gallery.rb --subject ragnhild --soundtrack photo/selfie/selfies/dilla.mp3
 #   ruby STUDIO/photo/selfie/selfies_gallery.rb api '{"action":"build"}'
 #
 # It reads only; it never renders, uploads or deletes. Each included subject

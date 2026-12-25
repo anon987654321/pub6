@@ -27,7 +27,7 @@ module Studio
       def initialize(root: File.expand_path(__dir__), master: nil, env: ENV, capture: nil,
                      ffmpeg: "ffmpeg", ffprobe: "ffprobe", timeout: 900)
         @root = File.expand_path(root)
-        @master = master || File.expand_path("../../MASTER/bin/master", __dir__)
+        @master = master || File.expand_path("../../../MASTER/bin/master", __dir__)
         @env = env.to_h
         @capture = capture || lambda do |*command, env:|
           Subprocess.capture3(*command, timeout: timeout, env: env)

@@ -23,7 +23,7 @@ module Studio
       module_function
 
       def audit(subject:, directory: nil)
-        root = directory || File.join(__dir__, subject.to_s, "dataset")
+        root = directory || File.join(__dir__, "lora", subject.to_s, "dataset")
         images = Dir.glob(File.join(root, "*")).select { |path| IMAGE_EXT.include?(File.extname(path).downcase) }.sort
         rows = measure(images)
         {
@@ -45,10 +45,11 @@ module Studio
         rows = images.map do |path|
           width, height, rgb = FaceEmbed.image(path)
           face = FaceEmbed.detect(path, width:, height:).first
+          grays = Array.new(width * height) { |index| gray(rgb, index) }
           {
             "path" => path,
-            "sharpness" => sharpness(rgb, width, height),
-            "dhash" => dhash(rgb, width, height),
+            "sharpness" => sharpness(grays, width, height),
+            "dhash" => dhash(grays, width, height),
             "face_ratio" => face ? FaceEmbed.area(face["bbox"]) / (width * height) : nil,
             "yaw" => face ? yaw_proxy(face["kps"]) : nil,
             "identity_similarity" => nil,
@@ -64,8 +65,7 @@ module Studio
         rows
       end
 
-      def sharpness(rgb, width, height)
-        grays = Array.new(width * height) { |index| gray(rgb, index) }
+      def sharpness(grays, width, height)
         total = 0.0
         total_sq = 0.0
         count = 0
@@ -84,8 +84,7 @@ module Studio
         total_sq / count - mean * mean
       end
 
-      def dhash(rgb, width, height)
-        grays = Array.new(width * height) { |index| gray(rgb, index) }
+      def dhash(grays, width, height)
         small = Array.new(9 * 8)
         8.times do |y|
           9.times do |x|
@@ -172,8 +171,8 @@ if __FILE__ == $PROGRAM_NAME
   options = { subject: nil, directory: nil }
   OptionParser.new do |parser|
     parser.banner = "Usage: ruby STUDIO/photo/selfie/audit.rb --subject NAME [--directory DIR]"
-    parser.on("--subject NAME", "subject directory under STUDIO/photo/selfie") { |value| options[:subject] = value }
-    parser.on("--directory DIR", "dataset directory (default STUDIO/photo/selfie/NAME/dataset)") { |value| options[:directory] = value }
+    parser.on("--subject NAME", "subject directory under STUDIO/photo/selfie/lora") { |value| options[:subject] = value }
+    parser.on("--directory DIR", "dataset directory (default STUDIO/photo/selfie/lora/NAME/dataset)") { |value| options[:directory] = value }
     parser.on("--json", "emit JSON (the only output format)") { nil }
   end.parse!
   raise ArgumentError, "--subject is required" unless options[:subject]

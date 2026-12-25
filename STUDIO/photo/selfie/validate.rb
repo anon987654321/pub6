@@ -14,7 +14,7 @@ module Studio
       STANDARDS_PATH = File.join(ROOT, "config", "training_standards.yml").freeze
       SUBJECTS = File.join(ROOT, "lora").freeze
       TRAINING_STANDARD = YAML.safe_load_file(STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false).freeze
-      SUBJECT_NAME = /\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/.freeze
+      SUBJECT_NAME = Consent::SUBJECT_NAME
       # The declared batch is not consent. All paid paths still require their
       # action-specific private preflight, even for a configured subject.
       BATCH_SUBJECTS = TRAINING_STANDARD.fetch("batch_subjects").map(&:freeze).freeze
@@ -38,7 +38,7 @@ module Studio
       end
 
       ENV_KEYS = %w[SUBJECT MODEL TRIGGER DESCRIPTOR REPLICATE_DESTINATION REPLICATE_MODEL LIKELINESS_REVIEWED_VERSION LIKELINESS_REVIEWED_RECEIPT_SHA256].freeze
-      IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
+      IMAGE_EXTENSIONS = Consent::IMAGE_EXTENSIONS
       MINIMUM_IMAGES = TRAINING_STANDARD.fetch("quality").fetch("min_images")
       MAXIMUM_IMAGES = TRAINING_STANDARD.fetch("quality").fetch("max_images")
       MAX_CAPTION_BYTES = 16_384

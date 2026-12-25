@@ -16,6 +16,14 @@ class TestMeretheLoraPackage < Minitest::Test
     assert_equal File.expand_path("../../selfie/lora/merethe", __dir__), Studio::MeretheLora::SUBJECT_ROOT
   end
 
+  # The former home is STUDIO/repligen/lora/merethe; a path one level short
+  # (STUDIO/photo/repligen) would make the migration a silent no-op.
+  def test_the_legacy_root_is_the_former_repligen_folder
+    studio = File.expand_path("../../..", __dir__)
+    assert_equal File.join(studio, "repligen/lora/merethe"), Studio::MeretheLora::LEGACY_SUBJECT_ROOT
+    assert File.directory?(File.dirname(File.dirname(Studio::MeretheLora::LEGACY_SUBJECT_ROOT))), "STUDIO/repligen must exist"
+  end
+
   def test_legacy_migration_carries_private_consent_evidence_with_its_record
     assert_includes Studio::MeretheLora::LEGACY_DATA_ENTRIES, "consent.yml"
     assert_includes Studio::MeretheLora::LEGACY_DATA_ENTRIES, "evidence"

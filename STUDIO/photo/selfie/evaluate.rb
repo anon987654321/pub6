@@ -21,7 +21,7 @@ module Studio
 
       def evaluate(subject:, generated:, threshold: THRESHOLD, copycat: COPYCAT, blackhole: BLACKHOLE,
                    collapse: COLLAPSE_STD)
-        root = File.join(__dir__, subject.to_s, "dataset")
+        root = File.join(__dir__, "lora", subject.to_s, "dataset")
         dataset = images(root)
         candidates = images(generated)
         raw = measure(dataset, candidates)
@@ -121,7 +121,7 @@ if __FILE__ == $PROGRAM_NAME
   options = { subject: nil, generated: nil, rank: false }
   OptionParser.new do |parser|
     parser.banner = "Usage: ruby STUDIO/photo/selfie/evaluate.rb --subject NAME --generated DIR [--rank]"
-    parser.on("--subject NAME", "subject directory under STUDIO/photo/selfie") { |value| options[:subject] = value }
+    parser.on("--subject NAME", "subject directory under STUDIO/photo/selfie/lora") { |value| options[:subject] = value }
     parser.on("--generated DIR", "generated images, or a directory of checkpoint subdirectories") { |value| options[:generated] = value }
     parser.on("--rank", "evaluate each checkpoint subdirectory and rank them") { options[:rank] = true }
   end.parse!

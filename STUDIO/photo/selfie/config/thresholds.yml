@@ -1,4 +1,4 @@
-# STUDIO/photo/selfie/thresholds.yml
+# STUDIO/photo/selfie/config/thresholds.yml
 #
 # The committed fallback envelope retains the historical seven-frame
 # measurements below. The old specular ceiling was directionally wrong: the

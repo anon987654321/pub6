@@ -1,4 +1,4 @@
-# STUDIO/photo/selfie/guides.yml
+# STUDIO/photo/selfie/config/guides.yml
 #
 # The recovered pub4 photography notes as runtime data, so the knowledge a
 # renderer or judge needs is loadable rather than prose in a markdown file.
