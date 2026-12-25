@@ -79,7 +79,6 @@ nb:
     add_item: "Legg til plagg"
     show_sidebar: "Vis sidemeny"
     show_widgets: "Vis widgets"
-    show_menu: "Vis meny"
     mobile_nav: "Mobilnavigasjon"
     primary_nav: "Hovednavigasjon"
     brand_home: "Amber hjem"

@@ -48,14 +48,20 @@ class CoveragePolicyTest < Minitest::Test
   end
 
   def test_all_rails_apps_pin_the_same_simplecov_major_minor_line
-    APPS.each do |app|
+    versions = APPS.map do |app|
       gemfile = File.read(File.join(ROOT, app, "Gemfile"))
       lockfile = File.read(File.join(ROOT, app, "Gemfile.lock"))
 
       assert_includes gemfile, 'gem "simplecov", "~> 1.2", require: false'
-      assert_includes lockfile, "simplecov (1.2.0)"
       assert_includes lockfile, "simplecov (~> 1.2)"
+      lockfile[/^    simplecov \(([^)]+)\)$/, 1] or
+        flunk("#{app}: Gemfile.lock does not resolve simplecov")
     end
+
+    assert_equal 1, versions.uniq.size,
+                 "apps resolve different simplecov versions: #{versions.inspect}"
+    assert versions.first.start_with?("1."),
+           "simplecov must stay on the 1.x line, got #{versions.first}"
   end
 
   def test_coverage_policy_tracks_runtime_dimensions

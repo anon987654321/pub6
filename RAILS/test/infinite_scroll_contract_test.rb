@@ -32,7 +32,10 @@ class InfiniteScrollContractTest < Minitest::Test
 
   def test_every_sentinel_names_one_list
     wrong = mounts.filter_map do |path, list, _|
-      found = views_beside(path).select { |_, source| source.include?(%(id="#{list}")) }
+      # A list is drawn either by a literal id="X" or by a helper call that
+      # takes id: "X" (bsdports draws every port list through port_list).
+      drawn = [%(id="#{list}"), %(id: "#{list}")]
+      found = views_beside(path).select { |_, source| drawn.any? { |needle| source.include?(needle) } }
       "#{path}: ##{list} is drawn by #{found.keys.inspect}" unless found.size == 1
     end
 
