@@ -1706,3 +1706,46 @@ cinematic_craft:
       scene: A person at the threshold of an old building, a fleeting grin at the camera, one diagonal strip of daylight separating the face from the shaded interior, chest-up framing, camera two metres away, 50mm
       motion: The grin settles; camera holds steady.
       preset: silver_gelatin
+
+# Who owns what. The numbers and code live in these files and are named here, never
+# copied. Paths are relative to STUDIO/photo; a test keeps each one real.
+owners:
+  prompts: selfie/likeness_series.rb
+  likeness_screen: selfie/face_embed.rb
+  consent: selfie/consent.rb
+  spend: selfie/spend.rb
+  audit: selfie/audit.rb
+  editorial_council: selfie/review_gate.rb
+  grade: postpro/lib/presets.rb
+
+# What proves a claim about a photograph.
+evidence:
+  likeness: >-
+    The face-embedding score screens a frame and never decides one. A low score
+    sends the frame to a person; a high score does not approve it. Nobody is
+    identified by face.
+  inspection: >-
+    A contact sheet triages. Every finalist is judged at full size, where focus,
+    texture, expression and lettering show.
+  receipts: >-
+    A series keeps its prompts, takes and spend sidecars. A rejected take stays
+    on record so the same mistake is not repeated.
+  lettering: >-
+    A generated frame is checked for text the prompt did not ask for. A film
+    brand or gibberish sign on a prop fails the frame, and the cause is fixed in
+    the prompt rule, not retouched.
+
+# Who decides.
+review:
+  operator_decision: >-
+    Approval is the operator's, given after looking. A council critique and a
+    score are advice. An automated run may not approve its own frames.
+  consent: >-
+    Each subject has a recorded consent gate. Generated outputs stay local and
+    private until the operator publishes them. Explicit imagery is never made.
+  questions:
+    - does_the_face_look_like_her_at_full_size
+    - does_the_light_agree_with_the_catchlights
+    - is_the_expression_a_moment_and_not_a_pose
+    - is_any_text_in_the_frame_unrequested
+    - is_anything_here_decoration

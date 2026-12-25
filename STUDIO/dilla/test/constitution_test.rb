@@ -30,4 +30,16 @@ class TestDillaConstitution < Minitest::Test
     principles = LAW.fetch("principles")
     assert_equal principles.uniq, principles
   end
+
+  def test_every_genre_choice_names_an_engine_entry
+    source = Dir[File.join(ROOT, "{dilla.rb,lib/*.rb,data/*.json}")].map { |path| File.read(path) }.join
+    LAW.fetch("genres").each_value do |genre|
+      %w[groove drums kit rig].each do |key|
+        next unless genre[key]
+
+        assert_includes source, genre[key], "#{key} #{genre[key]} is not an engine entry"
+      end
+    end
+    LAW.dig("effects", "sonitex").each { |name| assert(source.include?(name), "sonitex #{name} is not an engine entry") }
+  end
 end

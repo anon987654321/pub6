@@ -138,3 +138,36 @@ review:
     - does_each_lane_own_its_band
     - would_the_take_survive_without_its_master_chain
     - is_anything_here_decoration
+
+# A genre is a set of engine choices the generator keeps. Generate varies the
+# composition inside the genre and never switches it. Names refer to entries the
+# engine lists with `ruby dilla.rb --list`.
+genres:
+  techno:
+    grid: straight
+    groove: club_straight
+    drums: techno_hard
+    kit: kit_break
+    rig: club
+    bpm: [128, 150]
+    rule: >-
+      The kick lands on every quarter, on the grid. The hats answer off the
+      beat. Swing and a 6/8 reading are not techno; the feel comes from the
+      layers above the kick, not from loose timing.
+  industrial_techno:
+    mode: industrial-techno
+    bpm: [128, 150]
+    rule: >-
+      Metal, relay and noise hits ride cycles of odd length over the straight
+      kick, so the pattern shifts against the bar and returns.
+
+# Effects enter by name and carry a measured delta. Experimental and military
+# sound design (crushed radio band, ring modulation, bunker echo, siren, static,
+# morse) is allowed in the genres above and nowhere else. Each stays below the
+# kick in level and is judged with the master chain off.
+effects:
+  rule: >-
+    An effect is named, set to a stated amount, and measured before and after.
+    A layer that only adds noise is removed.
+  racks: ruby dilla.rb fx IN.wav OUT.wav --rack NAME
+  sonitex: [subtle, boom_bap, aggressive_lofi, phone_wear]
