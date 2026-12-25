@@ -415,7 +415,7 @@ class TestLaws < Minitest::Test
     assert_equal [2], law.check(seed, "# note — åpent\n\"Byen — her\"\n").map(&:line)
     assert_equal [2], law.check(seed, "s = \"a\n— b\"\n").map(&:line)
     assert_empty law.check("RAILS/brgen/app/models/user.rb", "flash = \"Nå — kjør\"\n")
-    assert_empty law.check("MASTER/lib/master/law.rb", "X = \"MASTER — face\"\n")
+    assert_empty law.check("MASTER/lib/master/constitution.rb", "X = \"MASTER — face\"\n")
     assert_empty law.check("RAILS/brgen/lib/brgen/home_feed.rb", "# kept out — comment\n")
   end
 end

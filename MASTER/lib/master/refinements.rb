@@ -634,7 +634,6 @@ end
   ROOT ||= File.expand_path("../..", __dir__)
 end
 
-require_relative "law"
 require_relative "constitution"
 
 module Master
