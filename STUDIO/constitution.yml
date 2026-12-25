@@ -1,0 +1,49 @@
+# STUDIO/constitution.yml
+#
+# The one law of STUDIO. The domain constitutions extend it and never repeat it:
+#   photo/constitution.yml  light, the face, the frame
+#   dilla/constitution.yml  time, harmony, timbre, space, form
+# MASTER/constitution.yml stays the normative owner; where the two disagree,
+# MASTER wins. This file holds only what photographs and music share.
+version: 1
+
+authority:
+  normative_owner: MASTER/constitution.yml
+  domains:
+    photo: photo/constitution.yml
+    dilla: dilla/constitution.yml
+  rule: >-
+    A domain names the principles that belong to its craft alone. A principle
+    that both crafts hold lives here, once.
+
+principles:
+  - evidence_precedes_claims
+  - restraint_precedes_effects
+  - variation_precedes_repetition
+
+philosophy:
+  evidence: >-
+    A claim about a picture or a take carries its measurement or its source. A
+    score screens; a person approves. Nothing approves itself.
+  restraint: >-
+    An effect enters only when the eye or ear can name what it adds, and a
+    layer that only adds noise is removed.
+  variation: >-
+    Generate varies the work inside the craft it was asked for and never
+    switches it. Repetition is a fault; so is chaos.
+  consent: >-
+    Likeness, voice and samples are used with rights and consent on record.
+    Generated work stays local and private until the operator publishes it.
+
+# How the tree is kept. These bind every domain; the file-size and structure
+# limits belong to MASTER.
+architecture:
+  - one owner for each piece of creative knowledge, named and never copied
+  - one implementation of each shared mechanism (subprocess, paths, receipts)
+  - generated output stays out of the source tree unless a test or a record
+    needs it, and then the file says why
+  - a helper file earns its place by what it owns, not by being small
+  - every meaningful test and useful comment survives a consolidation
+  - a superseded implementation is deleted only after its replacement is shown
+    equivalent by test, by measurement and, for pictures and sound, by looking
+    and listening

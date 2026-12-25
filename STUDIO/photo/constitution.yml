@@ -16,6 +16,7 @@
 # Photography is the organisation of light, space, time and human presence.
 # Technical correctness serves artistic intent, never the reverse.
 version: 2
+extends: ../constitution.yml
 
 principles:
   - artistic_intent_precedes_technique
@@ -24,9 +25,6 @@ principles:
   - composition_precedes_decoration
   - light_precedes_colour
   - observation_precedes_assumption
-  - evidence_precedes_claims
-  - restraint_precedes_effects
-  - variation_precedes_repetition
   - consent_precedes_generation
 
 philosophy:

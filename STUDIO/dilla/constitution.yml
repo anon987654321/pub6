@@ -8,15 +8,13 @@
 # "Engine facts" and "Honest gaps". MASTER/constitution.yml stays the one
 # normative owner; this file is craft knowledge for sound and music.
 version: 1
+extends: ../constitution.yml
 
 principles:
   - feel_precedes_precision
   - harmony_is_never_invented
-  - evidence_precedes_claims
   - measurement_precedes_taste
-  - restraint_precedes_effects
   - tiers_protect_the_canon
-  - variation_precedes_repetition
   - rights_precede_samples
 
 philosophy:
