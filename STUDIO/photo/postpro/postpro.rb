@@ -39,7 +39,7 @@ POSTPRO_LIB = %w[
   stocks presets hd spectral grain
   relight effects take_check
   tonemap grade_step random_chain recipe
-  pipeline sidecars fit_grain introspection audits vocab_check
+  pipeline sidecars audits vocab_check
   quality_analyzer
   cli contact_sheet launch
 ].freeze
