@@ -65,3 +65,19 @@ module ActiveSupport
     end
   end
 end
+
+# Signing in inside an integration test means writing the same signed
+# session_id cookie the app writes. Two integration files had their own copy;
+# if the signing changes, both must change, so one module owns it.
+module SessionCookieSignIn
+  def sign_in_with_session_cookie!(user)
+    session = user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+    secret = Rails.application.key_generator.generate_key("signed cookie")
+    verifier = ActiveSupport::MessageVerifier.new(
+      secret,
+      digest: "SHA1",
+      serializer: ActiveSupport::MessageEncryptor::NullSerializer
+    )
+    cookies[:session_id] = verifier.generate(session.id.to_s)
+  end
+end

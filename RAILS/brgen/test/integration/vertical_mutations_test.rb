@@ -6,6 +6,8 @@ require "test_helper"
 # takeaway, playlist import, cart bulk offer). Complements model unit tests
 # and the static controller_coverage_contract at RAILS/test/.
 class VerticalMutationsTest < ActionDispatch::IntegrationTest
+  include SessionCookieSignIn
+
   setup do
     Brgen::CitySeed.sync! if defined?(Brgen::CitySeed) && City.table_exists?
     @city = City.find_or_initialize_by(domain: "brgen.no")
@@ -30,17 +32,6 @@ class VerticalMutationsTest < ActionDispatch::IntegrationTest
       username: "#{prefix}_#{SecureRandom.hex(3)}",
       city: @city
     )
-  end
-
-  def sign_in_with_session_cookie!(user)
-    session = user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
-    secret = Rails.application.key_generator.generate_key("signed cookie")
-    verifier = ActiveSupport::MessageVerifier.new(
-      secret,
-      digest: "SHA1",
-      serializer: ActiveSupport::MessageEncryptor::NullSerializer
-    )
-    cookies[:session_id] = verifier.generate(session.id.to_s)
   end
 
   test "marketplace offer create and seller accept" do

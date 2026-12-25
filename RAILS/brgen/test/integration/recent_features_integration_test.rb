@@ -3,6 +3,8 @@
 require "test_helper"
 
 class RecentFeaturesIntegrationTest < ActionDispatch::IntegrationTest
+  include SessionCookieSignIn
+
   setup do
     @city = bergen_city
     ActsAsTenant.current_tenant = @city
@@ -26,17 +28,6 @@ class RecentFeaturesIntegrationTest < ActionDispatch::IntegrationTest
   def sign_in_on(host, user)
     host! host
     post session_path, params: { email_address: user.email_address, password: "password123" }
-  end
-
-  def sign_in_with_session_cookie!(user)
-    session = user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
-    secret = Rails.application.key_generator.generate_key("signed cookie")
-    verifier = ActiveSupport::MessageVerifier.new(
-      secret,
-      digest: "SHA1",
-      serializer: ActiveSupport::MessageEncryptor::NullSerializer
-    )
-    cookies[:session_id] = verifier.generate(session.id.to_s)
   end
 
   test "user profile is public and follow requires auth" do
