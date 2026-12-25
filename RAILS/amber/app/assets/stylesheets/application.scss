@@ -3365,5 +3365,32 @@
     hyphens: none;
   }
 
-  @include meta.load-css("dot_navigation");
+  // The mobile chrome: one round camera button where the dot navigation sat.
+  .amber_camera_nav {
+    position: fixed;
+    inset-inline-start: 50%;
+    inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 30;
+  }
+
+  .amber_camera_button {
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.22);
+  }
+
+  .amber_camera_button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+
+  .amber_camera_button[aria-current="page"] {
+    opacity: 0.55;
+  }
 }

@@ -13,13 +13,12 @@ class SidebarNavCurrentTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @user.email_address, password: "password" }
   end
 
-  test "a garment page marks Wardrobe as its section in the sidebar and the tab bar" do
+  test "a garment page marks Wardrobe as its section in the sidebar" do
     item = Item.strict_loading(false).create!(user: @user, title: "Wool coat", category: "outerwear")
 
     get item_path(item)
     assert_response :success
     assert_select ".sidebar a.nav_item[href=?][aria-current=true]", items_path
-    assert_select ".dot_nav a[href=?][aria-current=true]", items_path
     assert_select ".sidebar a.nav_item[href=?][aria-current]", outfits_path, 0
   end
 

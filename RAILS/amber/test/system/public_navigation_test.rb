@@ -23,16 +23,8 @@ class PublicNavigationTest < ApplicationSystemTestCase
     assert_no_selector "meta[name='turbo-cache-control'][content='no-cache']", visible: :all
 
     page.current_window.resize_to(390, 844)
-    assert_selector "nav.dot_nav[data-ready] button[data-dot-trigger]", visible: true
-    assert_selector "nav.dot_nav [data-dot-links][hidden]", visible: :all
-    # The consent notice and the welcome dialog overlay the bottom chrome until
-    # answered, so a guest reaches the trigger the way a person does: by
-    # answering both first.
-    find("#cookie-consent-banner button[data-action='cookie-consent#reject']").click
-    find(".welcome_onboarding .welcome_onboarding_secondary").click
-    find("nav.dot_nav button[data-dot-trigger]").click
-    assert_selector "nav.dot_nav[data-open] a[aria-current='page']", visible: true
-    find("nav.dot_nav[data-open] a[aria-current='page']").send_keys(:escape)
-    assert_selector "nav.dot_nav button[data-dot-trigger]", visible: true
+    # The mobile chrome is one camera button; a guest's leads to sign in.
+    assert_selector "nav#app-tab-bar a.amber_camera_button[href='#{new_session_path}']", visible: true
+    assert_no_selector "nav.dot_nav", visible: :all
   end
 end

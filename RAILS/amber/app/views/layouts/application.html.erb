@@ -164,19 +164,18 @@
   <%= render "shared/nearby_chat_widget", title: t("nav.messages") %>
 
   <%= kept_between_visits "tab-bar" do %>
-    <%= render layout: "shared/dot_navigation", locals: { label: t("nav.mobile_nav"), toggle_label: t("nav.show_menu") } do %>
-      <%= link_to t("nav.home"), root_path, aria: { current: current_page?(root_path) ? "page" : nil } %>
-      <% if authenticated? %>
-        <%= link_to t("nav.wardrobe"), items_path, data: { dot_section: true }, aria: { current: (nav_current(items_path, section: "items") unless current_page?(new_item_path)) } %>
-        <%= link_to t("nav.add_item"), new_item_path, aria: { current: current_page?(new_item_path) ? "page" : nil } %>
-        <%= link_to t("nav.outfits"), outfits_path, data: { dot_section: true, dot_except: "dressing_room" }, aria: { current: nav_current(outfits_path, section: "outfits", except: %w[dressing_room]) } %>
-        <%= link_to t("nav.feed"), feed_posts_path, aria: { current: current_page?(feed_posts_path) ? "page" : nil } %>
-      <% else %>
-        <%= link_to t("nav.feed"), posts_path, aria: { current: current_page?(posts_path) ? "page" : nil } %>
-        <%= link_to t("nav.demo"), demo_wardrobe_path, aria: { current: current_page?(demo_wardrobe_path) ? "page" : nil } %>
-        <%= link_to t("nav.sign_in"), new_session_path, aria: { current: current_page?(new_session_path) ? "page" : nil } %>
+    <%# Amber's mobile chrome is one door, the camera. A member photographs a
+        garment into the wardrobe (the add-item page carries the burst camera);
+        a guest is sent to sign in first. Every other destination lives in the
+        sidebar, and on the home page in the editorial row. brgen keeps the dot
+        navigation; Amber does not. %>
+    <nav id="app-tab-bar" class="amber_camera_nav" aria-label="<%= t("nav.mobile_nav") %>">
+      <% member = authenticated? %>
+      <%= link_to (member ? new_item_path : new_session_path), class: "amber_camera_button",
+                  aria: { label: t(member ? "nav.add_item" : "nav.sign_in"), current: (current_page?(new_item_path) ? "page" : nil) } do %>
+        <%= icon :camera, size: 24 %>
       <% end %>
-    <% end %>
+    </nav>
   <% end %>
 
 </div>

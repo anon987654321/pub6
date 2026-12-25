@@ -15,7 +15,7 @@ class KeptMenuAndStreamsTest < ActionDispatch::IntegrationTest
     get posts_path(locale: :en)
 
     assert_equal 3, [ guest, signed_in, kept_bar ].uniq.size
-    assert_select "##{kept_bar} nav#app-tab-bar a[href=?]", items_path
+    assert_select "##{kept_bar} nav#app-tab-bar a.amber_camera_button[href=?]", new_item_path
   end
 
   test "saving an outfit refreshes its owner's page only" do
