@@ -31,6 +31,13 @@ class TvVideoPlayerTest < ActionDispatch::IntegrationTest
     assert_includes poster, "/representations/", "the poster is the full-size thumbnail, not its poster variant"
   end
 
+  test "a prefetch of the video page counts no view" do
+    get tv.video_path(@video), headers: { "X-Sec-Purpose" => "prefetch" }
+
+    assert_response :success
+    assert_equal 0, @video.reload.views_count.to_i
+  end
+
   test "a video without a thumbnail has no poster" do
     get tv.video_path(@video)
 

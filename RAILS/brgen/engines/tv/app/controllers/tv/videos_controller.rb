@@ -25,7 +25,8 @@ class Tv::VideosController < Tv::BaseController
     return if redirect_id_to_slug(@video)
 
     @view_event = recent_view_event if authenticated?
-    return if @view_event
+    # A prefetch or a crawler watches nothing; it opens no view row and adds no view.
+    return if @view_event || passive_request?
 
     @view_event = @video.view_events.create!(user: Current.user) if authenticated?
     @video.count_view!

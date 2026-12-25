@@ -47,8 +47,12 @@ class Marketplace::ListingsController < Marketplace::BaseController
 
     @buy_box_result = Marketplace::BuyBoxSelector.for(@listing)
     @buy_box_reasons = @buy_box_result&.reasons_for(@listing) if Current.user.present? && Current.user.id == @listing.user_id
-    @listing.increment!(:views_count)
-    @listing.record_event!("click", user: Current.user, metadata: { path: request.path })
+    # A crawler or a hover prefetch is not a visit: it reads the page and leaves
+    # the counter and the click log alone.
+    unless passive_request?
+      @listing.increment!(:views_count)
+      @listing.record_event!("click", user: Current.user, metadata: { path: request.path })
+    end
     if Current.user.present? && Current.user == @listing.user
       owner = @listing.store_id ? Marketplace::Store.strict_loading(false).find_by(id: @listing.store_id) : @listing.user
       @seller_performance = Marketplace::SellerPerformance.new(owner || @listing.user).summary

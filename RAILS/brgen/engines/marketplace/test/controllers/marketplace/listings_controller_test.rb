@@ -149,12 +149,23 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
   test "the product page shows the thing and counts the visit" do
     listing = listing_for(@seller, "Fjellski 180", price_cents: 45_000)
 
-    get marketplace.listing_path(listing)
+    get marketplace.listing_path(listing), headers: { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" }
 
     assert_response :success
     assert_includes response.body, listing.title
     assert_equal 1, listing.reload.views_count
     assert Marketplace::ListingEvent.where(listing_id: listing.id, event_type: "click").exists?
+  end
+
+  test "a prefetch and a crawler read the product page without counting a visit" do
+    listing = listing_for(@seller, "Fjellski 180", price_cents: 45_000)
+
+    get marketplace.listing_path(listing), headers: { "Sec-Purpose" => "prefetch" }
+    get marketplace.listing_path(listing), headers: { "User-Agent" => "Googlebot/2.1 (+http://www.google.com/bot.html)" }
+
+    assert_response :success
+    assert_equal 0, listing.reload.views_count
+    assert_not Marketplace::ListingEvent.where(listing_id: listing.id, event_type: "click").exists?
   end
 
   test "a signed-in buyer sees the offer form on the listing page" do

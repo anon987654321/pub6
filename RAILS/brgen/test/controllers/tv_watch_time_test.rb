@@ -72,7 +72,7 @@ class TvWatchTimeTest < ActionDispatch::IntegrationTest
     host! "tv.brgen.no"
 
     assert_difference -> { Tv::ViewEvent.count }, 1 do
-      get tv.video_path(@video)
+      get tv.video_path(@video), headers: { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" }
     end
     assert_response :success
 

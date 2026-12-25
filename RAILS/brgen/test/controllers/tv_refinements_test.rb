@@ -90,7 +90,7 @@ class TvRefinementsTest < ActionDispatch::IntegrationTest
     host! "tv.brgen.no"
 
     assert_difference -> { @channel.reload.total_views.to_i }, 1 do
-      get tv.video_path(@video)
+      get tv.video_path(@video), headers: { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" }
     end
   end
 
