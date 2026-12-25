@@ -96,6 +96,17 @@ module Studio
         [graph.join(";"), total]
       end
 
+      # A shoot's clip continues what its still shows: the direction is the motion, and
+      # the expression stays as it is. The generic MOTION asks a smile to arrive, which
+      # calms a laugh already on her face (the clips went stern within two seconds).
+      # Takes of a shoot are named for it (fashion_cafe_t2); other takes use MOTION.
+      def motion_for(take)
+        a = Guides.assemblies[take.to_s.sub(/_t\d+\z/, "")]
+        return MOTION unless a
+        "She carries on: #{a.fetch("direction")}. " \
+        "Her expression and her face stay exactly as in the first frame. Handheld, subtle, the light unchanged."
+      end
+
       # The clip input: Kling reads the first frame as start_image.
       def clip_input(first_frame, prompt: MOTION)
         { "start_image" => first_frame, "prompt" => prompt, "duration" => 5 }
@@ -202,7 +213,8 @@ if $PROGRAM_NAME == __FILE__
   when "clips"
     rest.each do |take|
       bytes = call.call(Studio::Lora::LikenessSeries::CLIP_MODEL,
-                        Studio::Lora::LikenessSeries.clip_input(data.call(File.join(series, "#{take}.png"), "image/png")))
+                        Studio::Lora::LikenessSeries.clip_input(data.call(File.join(series, "#{take}.png"), "image/png"),
+                                                                prompt: Studio::Lora::LikenessSeries.motion_for(take)))
       File.binwrite(File.join(series, "#{take}.mp4"), bytes)
       puts "clips0: #{take} written"
     end

@@ -122,4 +122,22 @@ class LikenessSeriesTest < Minitest::Test
     assert_includes Series.assembly_prompt("fashion_studio"), "Shot on a Hasselblad X2D"
     assert_includes Series::LEAD, "images 1 to 5"
   end
+
+  def test_a_shoots_clip_continues_its_direction_and_keeps_the_expression
+    motion = Series.motion_for("fashion_cafe_t2")
+    assert_includes motion, Studio::Lora::Guides.assemblies.fetch("fashion_cafe").fetch("direction")
+    assert_includes motion, "stay exactly as in the first frame"
+    refute_match(/smile arrives/, motion)
+    assert_equal Series::MOTION, Series.motion_for("s1")
+  end
+
+  # A clip animates its direction, and a photographer named there walks into the frame
+  # (the rehearsal clip showed the camera at the edge by the fifth second).
+  def test_no_direction_names_the_photographer_or_the_crew_as_an_actor
+    Series.assemblies.each do |name|
+      direction = Studio::Lora::Guides.assemblies.fetch(name).fetch("direction")
+      refute_match(/\b(art director|assistant|crew)\b/i, direction, name)
+      refute_match(/photographer shoots/i, direction, name)
+    end
+  end
 end
