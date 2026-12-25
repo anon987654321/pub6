@@ -38,9 +38,9 @@ POSTPRO_DIR = __dir__
 POSTPRO_LIB = %w[
   stocks presets hd spectral grain
   relight effects take_check
-  tonemap grade_step random_chain random_takes recipe
+  tonemap grade_step random_chain recipe
   pipeline sidecars fit_grain introspection audits vocab_check
-  quality_analyzer correction_proposer
+  quality_analyzer
   cli contact_sheet launch
 ].freeze
 
