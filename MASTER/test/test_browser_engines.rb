@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/browser_engines"
+require_relative "../lib/master/browser"
 
 class TestBrowserEngines < Minitest::Test
   include TestHelpers

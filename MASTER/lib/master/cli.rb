@@ -494,7 +494,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def browsers(paths)
-      require_relative "browser_engines"
+      require_relative "browser"
       BrowserEngines.new(env: @env, io: @io).run(paths)
     end
 

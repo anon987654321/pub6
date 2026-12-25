@@ -7,7 +7,7 @@ require "uri"
 require "fileutils"
 require "strscan"
 require_relative "concurrency"
-require_relative "browser_engines"
+require_relative "browser"
 
 module Master
 
