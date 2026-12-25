@@ -168,7 +168,10 @@ end
     return responsive_image_tag(garment.photo, alt:, **options) unless garment.photo.is_a?(String)
 
     # reserved: container — the mannequin zone or the look's tile sizes it.
-    image_tag(garment.photo, alt:, class: options[:class], decoding: "async")
+    # Deferred until near the screen: the mannequin stage is hidden and the looks
+    # sit in off-screen slides, and an eager image in either still downloads. A
+    # caller with a picture above the fold passes loading: "eager".
+    image_tag(garment.photo, alt:, class: options[:class], decoding: "async", loading: options.fetch(:loading, "lazy"))
   end
 
   # preset: :thumb | :card | :detail uses named variants when available.
