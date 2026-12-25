@@ -54,6 +54,19 @@ class PostPhotosTest < ActionDispatch::IntegrationTest
     assert_select ".feed_card img", minimum: 1
   end
 
+  def test_the_closed_row_carries_a_camera_for_a_member
+    sign_in_member
+    get root_url
+
+    assert_select "details.amber_compose_disclosure > summary button.amber_compose_camera[data-action~=\"click->feed-compose#openWithCamera\"] svg"
+  end
+
+  def test_the_closed_row_sends_a_guest_to_sign_in_with_its_camera
+    get root_url
+
+    assert_select "details.amber_compose_disclosure > summary a.amber_compose_camera[href=\"#{new_session_path}\"] svg"
+  end
+
   def test_a_guest_post_drops_its_photos
     assert_no_difference -> { ActiveStorage::Attachment.count } do
       post posts_url, params: { post: { body: "<p>Anonym</p>", anonymous: true, photos: [ photo ] } }

@@ -45,6 +45,7 @@ en:
     feed:
       compose_prompt: "What are you wearing today?"
       photo_alt: "Photo attached to this post"
+      photo_sign_in: "Sign in to add a photo"
       post_action: "Post"
       guest_hint: "Posting anonymously, %{remaining} of %{limit} posts left in this browser"
       guest_note: "Posting anonymously"

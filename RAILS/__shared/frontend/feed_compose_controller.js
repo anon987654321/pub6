@@ -92,7 +92,16 @@ export default class extends Controller {
     else if (this.hasInputTarget) this.inputTarget.focus()
   }
 
-  // Legacy inline shape, kept for existing callers.
+  // The camera on the closed row. The form and its camera dialog render only
+  // once the disclosure is open, so open it and then press the camera inside.
+  openWithCamera(event) {
+    event.preventDefault()
+    event.stopPropagation()
+    this.element.open = true
+    this.element.querySelector("[data-action~='click->camera-burst#open']")?.click()
+  }
+
+// Legacy inline shape, kept for existing callers.
   expand() {
     this.collapsed = false
     if (this.hasBoxTarget) this.boxTarget.classList.add(this.expandedClassValue)

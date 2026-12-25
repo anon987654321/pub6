@@ -110,3 +110,28 @@ test("inline disclosure focuses its editor only when opened from the summary", (
   assert.equal(focused, 1)
   delete globalThis.document
 })
+
+// Amber's closed composer row carries a camera. The form, and the dialog it
+// holds, only render once the disclosure is open, so the row's camera opens
+// the disclosure and then presses the camera inside it.
+test("the camera on the closed row opens the composer, then the camera", () => {
+  const controller = new FeedCompose()
+  const pressed = []
+  const camera = { click: () => pressed.push("camera") }
+  const asked = []
+  controller.element = {
+    open: false,
+    querySelector: (selector) => {
+      asked.push(selector)
+      return selector.includes("camera-burst#open") ? camera : null
+    },
+  }
+  const calls = []
+  const event = { preventDefault: () => calls.push("prevent"), stopPropagation: () => calls.push("stop") }
+
+  controller.openWithCamera(event)
+
+  assert.equal(controller.element.open, true)
+  assert.deepEqual(calls, ["prevent", "stop"])
+  assert.deepEqual(pressed, ["camera"])
+})

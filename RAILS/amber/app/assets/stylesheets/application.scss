@@ -679,7 +679,26 @@
     list-style: none;
   }
 
-  .amber_compose_trigger::-webkit-details-marker { display: none; }
+.amber_compose_trigger::-webkit-details-marker { display: none; }
+
+/* The camera sits at the row's far end, a tap target wide, and steps aside
+   once the composer is open and holds its own camera. */
+.amber_compose_camera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: auto;
+  min-inline-size: var(--tap-min);
+  min-block-size: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.amber_compose_camera:focus-visible { outline: var(--focus-ring); }
+.amber_compose_disclosure[open] .amber_compose_camera { display: none; }
   .amber_compose_trigger:focus-visible { outline: var(--focus-ring); }
 
   .amber_compose_box {
