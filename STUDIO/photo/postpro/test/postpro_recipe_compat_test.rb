@@ -39,7 +39,6 @@ end
 
 require_relative "../lib/pipeline"
 require_relative "../lib/presets"
-require_relative "../lib/presets_more"
 require_relative "../lib/effects_finish"
 
 class TestEditorialDevelopment < Minitest::Test
