@@ -3,6 +3,8 @@
 require_relative "helper"
 
 class TestVerification < Minitest::Test
+  include ConcurrencyOverride
+
   include TestHelpers
 
   def test_optional_workflow_delegates_to_canonical_off_host_checks
@@ -476,13 +478,6 @@ class TestVerification < Minitest::Test
     end
   end
 
-  def with_concurrency(limit)
-    old = ENV["MASTER_CONCURRENCY"]
-    ENV["MASTER_CONCURRENCY"] = String(limit)
-    yield
-  ensure
-    old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
-  end
 
   def test_a_repair_inside_one_studio_tree_runs_only_that_trees_tests
     plan = lambda do |files|

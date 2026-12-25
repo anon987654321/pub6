@@ -4,6 +4,8 @@ require_relative "helper"
 require "zlib"
 
 class TestPerception < Minitest::Test
+  include ConcurrencyOverride
+
   include TestHelpers
 
   # A deterministic fixture image, not a browser rendering.
@@ -332,13 +334,6 @@ class TestPerception < Minitest::Test
     assert_equal 0, state[:in_flight]
   end
 
-  def with_concurrency(limit)
-    old = ENV["MASTER_CONCURRENCY"]
-    ENV["MASTER_CONCURRENCY"] = String(limit)
-    yield
-  ensure
-    old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
-  end
 
   def test_screenshot_cannot_pass_without_independent_reviewers
     files = Master::Perception::FACE_FILES

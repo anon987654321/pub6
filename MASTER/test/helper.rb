@@ -20,6 +20,17 @@ class Object
   end
 end
 
+# Sets MASTER_CONCURRENCY for the block and restores the old value after it.
+module ConcurrencyOverride
+  def with_concurrency(limit)
+    old = ENV["MASTER_CONCURRENCY"]
+    ENV["MASTER_CONCURRENCY"] = String(limit)
+    yield
+  ensure
+    old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
+  end
+end
+
 # A provider that replays scripted replies and records what it was sent.
 class ScriptedProvider
   attr_reader :requests
