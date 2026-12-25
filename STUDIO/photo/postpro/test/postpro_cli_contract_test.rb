@@ -78,7 +78,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_random_chain_sidecars_include_the_content_bound_take_identity
-    sidecars = source("photo/postpro/lib/sidecars.rb")
+    sidecars = source("photo/postpro/lib/pipeline.rb")
 
     assert_includes sidecars, "Postpro::Constitution.take_identity("
     assert_includes sidecars, "data[:take_id] ="

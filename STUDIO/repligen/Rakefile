@@ -106,7 +106,7 @@ task :check do
     photo/selfie/quality.rb photo/selfie/review.rb photo/selfie/review_gate.rb
     repligen/client.rb photo/selfie/consent.rb photo/selfie/validate.rb photo/selfie/migrate_local.rb photo/selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
     photo/postpro/postpro.rb photo/postpro/uncanny.rb photo/postpro/motion.rb
-    photo/postpro/lib/effects.rb photo/postpro/lib/sidecars.rb photo/selfie/lora/merethe/prepare.rb
+    photo/postpro/lib/effects.rb photo/postpro/lib/pipeline.rb photo/selfie/lora/merethe/prepare.rb
   ].each do |entry|
     path = File.join(STUDIO_ROOT, entry)
     raise "#{entry} is missing" unless File.file?(path)

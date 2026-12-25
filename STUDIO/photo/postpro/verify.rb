@@ -39,7 +39,7 @@ module Postpro
 
     # The same digest sidecars.rb stamps into every receipt: the bytes of
     # postpro.rb, its lib and the analog core. Recomputed here so verify can
-    # run without loading the grading stack; if this and GRADE_VERSION ever
+    # run without loading the grading stack; if this and grade_version ever
     # disagree, receipts report VERSION_DRIFT - a safe failure that says
     # "cannot confirm", never a false MISMATCH.
     def grade_version

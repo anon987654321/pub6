@@ -15,7 +15,7 @@ end
 # Load the receipt owner without booting the image pipeline or downloading models.
 POSTPRO_ENTRY = Postpro::Verify::ENTRY unless defined?(POSTPRO_ENTRY)
 POSTPRO_DIR = Postpro::Verify::DIR unless defined?(POSTPRO_DIR)
-require_relative "../lib/sidecars"
+require_relative "../lib/pipeline"
 
 class TestPostproVerify < Minitest::Test
   Verify = Postpro::Verify
@@ -31,7 +31,7 @@ class TestPostproVerify < Minitest::Test
       assert_equal 42, record.fetch("seed")
       assert_equal data, record.fetch("postpro")
       assert_equal 0o600, File.stat(path).mode & 0o777
-      assert_equal GRADE_VERSION, Verify.grade_version
+      assert_equal grade_version, Verify.grade_version
     end
   end
 
