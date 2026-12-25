@@ -37,7 +37,9 @@ class Dating::BaseController < ApplicationController
   helper_method :identity_provider_name
 
   def identity_bypassed?
-    identity_provider_name.nil? && ENV["DATING_IDENTITY_BYPASS"].to_s.strip == "demo"
+    # A demo switch, never a production one: an environment variable must not turn
+    # the verified-only gate off for real members.
+    !Rails.env.production? && identity_provider_name.nil? && ENV["DATING_IDENTITY_BYPASS"].to_s.strip == "demo"
   end
 
   def current_dating_profile

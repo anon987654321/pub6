@@ -61,6 +61,18 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the demo bypass never opens the gate in production" do
+    with_vipps(available: false)
+    ENV["DATING_IDENTITY_BYPASS"] = "demo"
+    sign_in_as(@user)
+
+    Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
+      get dating.new_profile_path
+    end
+
+    assert_response :redirect
+  end
+
   test "an unknown bypass value opens nothing" do
     with_vipps(available: false)
     ENV["DATING_IDENTITY_BYPASS"] = "1"

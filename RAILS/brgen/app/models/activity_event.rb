@@ -109,7 +109,9 @@ class ActivityEvent < ApplicationRecord
       preload = %i[channel listing].select { |name| klass.reflect_on_association(name) }
       scope = preload.any? ? klass.includes(*preload) : klass
       scope.where(id: group.map(&:subject_id)).each { |record| out[[ type.to_s, record.id ]] = record }
-    rescue StandardError
+    rescue StandardError => e
+      # One unreadable subject type must not hide the feed, but it must leave a trace.
+      Rails.logger.warn("activity feed: #{type} subjects skipped: #{e.class}")
       next
     end
   end

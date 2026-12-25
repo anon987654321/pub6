@@ -19,6 +19,17 @@ class PostproJobTest < ActiveSupport::TestCase
     end
   end
 
+  test "a name that is not a declared attachment is skipped, never called" do
+    # A real model, a valid preset: only the attachment guard can stop this call.
+    record = User.strict_loading(false).new
+    record.define_singleton_method(:destroy) { raise "must not be called" }
+    refute_nil User.reflect_on_attachment(:avatar) if User.respond_to?(:reflect_on_attachment)
+
+    GlobalID::Locator.stub(:locate, record) do
+      assert_nil PostproJob.perform_now("gid://brgen/User/1", "portrait", "destroy")
+    end
+  end
+
   test "valid presets delegate to shared processor" do
     assert_equal Shared::PostproProcessor::VALID_PRESETS, PostproJob::VALID_PRESETS
   end

@@ -5,6 +5,10 @@
 class LinkPreviewFetchJob < ApplicationJob
   queue_as :bulk
 
+  # The message row and its preview link are written inside one transaction. A job
+  # that runs before the commit finds nothing to fetch for.
+  self.enqueue_after_transaction_commit = :always
+
   # Only the head of the document is needed, and a page that puts its OpenGraph
   # tags after 256 KB is a page we can live without a preview of.
   MAX_HTML = 256_000

@@ -10,6 +10,9 @@ class PostproJob < ApplicationJob
     return unless record
     return unless VALID_PRESETS.include?(preset.to_s)
 
+    # Only a declared attachment may be read by name; the name arrives as a job argument.
+    return mark_photo_status(record, "skipped") unless record.class.reflect_on_attachment(attachment_name.to_sym)
+
     attachment = record.public_send(attachment_name)
     return mark_photo_status(record, "skipped") unless attachment.attached?
     return mark_photo_status(record, "skipped") if Shared::PostproProcessor.skip?
