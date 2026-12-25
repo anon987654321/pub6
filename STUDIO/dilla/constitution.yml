@@ -143,11 +143,17 @@ review:
 genres:
   techno:
     pieces: [pressure-print, submarine-divorce, crying-photocopier, angry-toaster, dentist-at-4-am]
-    bpm: [124, 154]
+    # One grid per subgenre in dilla.html (TECHNO_STYLES), each held to its tempo
+    # window by test/techno_grids_test.rb.
+    styles: [techno-detroit, techno-berlin, techno-rolling, techno-dub, techno-minimal, techno-acid, techno-schranz]
+    bpm: [118, 160]
     rule: >-
-      The kick lands on every quarter, on the grid. The hats answer off the
-      beat. Swing is not techno; the feel comes from the layers above the
-      kick, not from loose timing.
+      The kick lands on every quarter, on the grid; only rolling and schranz
+      add kicks between the beats. The open hat sits on the offbeat and the
+      bass answers it there. The clap or a snare carries beats two and four;
+      dub and minimal trade the clap for rims. Hats play sixteenths and lean
+      on the "a" of each beat. Swing is not techno, except in dub (56%) and
+      minimal (58%), where the shuffle is the groove.
   industrial_techno:
     voices: [club-concrete, club-acid, hate-grind]
     rule: >-

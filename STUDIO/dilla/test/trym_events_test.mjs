@@ -125,7 +125,7 @@ club.rumble.hit(.1,{bpm:138});
 club.instruments.keys.triggerAttackRelease(["F3","C4"],.08,.2,.8,{cutoff:1});
 return {graphs:5,voices:expected.length,connections:edges.length,patches:Object.keys(PATCH_CATALOGUE).length,analog:"constructed and extremes applied",strictToneConnect:true,clubNoteScheduling:true};
 `;
-const graphResult=new Function("assert",graphFixture+graphRanges.map(([a,b])=>extract(a,b)).join("\n")+techno+graphCheck)(assert);
+const graphResult=new Function("assert",graphFixture+graphRanges.map(([a,b])=>extract(a,b)).join("\n")+extract("const TECHNO_STYLES=[","for(const style of TECHNO_STYLES){")+techno+graphCheck)(assert);
 console.log(JSON.stringify(graphResult,null,2));
 
 const harmonySources=[["const DRUM_PATTERNS=","const TECHNO_PRESETS="],["const LANES=","const tpCache="]].map(([a,b])=>extract(a,b));
@@ -182,6 +182,32 @@ take.seq.h[15].hit=0;assert(!render(31).some(e=>e.voice==="hat"),"explicit silen
 return {club:"passed",events:events.length};
 `);
 console.log(JSON.stringify(clubTest(assert),null,2));
+
+const technoStylesTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
+const results={};
+for(const style of TECHNO_STYLES){
+const take=session();take.song=false;take.seed=7;
+take.pat={d:style.id,b:style.id,k:style.keysId||style.id,p:style.id,keysVoice:style.keysId?"club_acid":"club_stab",drumMachine:"club909"};
+take.aud={...take.aud,bpm:style.bpm[0],swing:style.swing,pocket:0};
+for(const lane of LANES)take.seq[lane]=take.seq[lane].map(step=>({...step,r:1,t:0}));
+const sixteenth=60/style.bpm[0]/4,render=tick=>compileStep(tick%16,.05+tick*sixteenth,{session:take,tick,stepCount:16,muteMap:{},applyProb:true,applyRatchet:true,addSwing:true,sixteenth});
+const bar=Array.from({length:64},(_,tick)=>render(tick).map(e=>({...e,tick})));
+const events=bar.flat();
+const kicks=events.filter(e=>e.voice==="kick");
+assert(kicks.length>=16,style.id+" kicks four to the floor over four bars");
+for(const beat of [0,4,8,12])assert(kicks.some(e=>e.tick%16===beat),style.id+" kick on beat "+beat);
+assert(events.some(e=>e.voice==="bass"),style.id+" plays bass");
+assert(events.some(e=>e.voice==="hat"),style.id+" plays hats");
+if(style.grid.o.some(v=>v>.5))assert(events.some(e=>e.voice==="open"&&[2,6,10,14].includes(e.tick%16)),style.id+" open hat on the offbeat");
+const bassSteps=new Set(events.filter(e=>e.voice==="bass").map(e=>e.tick%16));
+if(style.bass.length>=4&&style.id!=="techno-rolling")for(const beat of [0,4,8,12])assert(!bassSteps.has(beat),style.id+" bass leaves beat "+beat+" to the kick");
+const off=events.filter(e=>e.voice==="hat"&&e.tick%2===1);
+if(style.swing===0)for(const e of off)assert(Math.abs(e.time-(.05+e.tick*sixteenth))<1e-6,style.id+" stays on the grid");
+results[style.id]=events.length;
+}
+return results;
+`);
+console.log(JSON.stringify(technoStylesTest(assert)));
 
 const concreteTest=new Function("assert",prefix+sources[0]+techno+sources[1]+state+sources.slice(2).join("\n")+`
 const take=session();take.song=true;take.seed=42;take.pat={d:"club-concrete",b:"concrete-bass",k:"concrete-motif",p:"concrete-air",keysVoice:"concrete_voice",drumMachine:"club909"};take.aud={bpm:138,pocket:30,swing:8,phraseMotion:38,mutation:24};take.lengths={h:15};

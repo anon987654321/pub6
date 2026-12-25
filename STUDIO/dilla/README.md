@@ -54,6 +54,7 @@ four-on-the-floor kick on the grid; the hip-hop styles sit behind it.
 ```
 ruby STUDIO/dilla/test/constitution_test.rb       # law, owners, and that the page has every id it names
 ruby STUDIO/dilla/test/trym_defaults_test.rb      # the page's defaults, tables and drum grids
+ruby STUDIO/dilla/test/techno_grids_test.rb       # the seven techno grids and their tempo windows
 ruby STUDIO/dilla/test/test_analog_synth_test.rb  # the shared analog voice models
 node STUDIO/dilla/test/trym_events_test.mjs       # note events
 node STUDIO/dilla/test/trym_browser_test.mjs      # the page in a browser
@@ -62,6 +63,27 @@ node STUDIO/dilla/test/trym_worker_test.mjs       # the page without a worker
 
 `rake check test` in `STUDIO/repligen` runs the Ruby ones. A repair inside `STUDIO/dilla`
 runs only that tree (`STUDIO_TEST_SCOPE=dilla`).
+
+## Techno
+
+Seven subgenre grids live in `TECHNO_STYLES` in `dilla.html`. Each has its drums, offbeat bass,
+keys and pad, and a tempo window. `test/techno_grids_test.rb` holds every grid to the rules a
+programmer checks by ear, and `trym_events_test.mjs` compiles four bars of each through the
+real step compiler.
+
+| Style | BPM | Swing | Drums |
+| --- | --- | --- | --- |
+| Detroit Machine | 130–136 | 0 | 909 four-on-the-floor, clap on 2 and 4, open hat on the offbeat, rim ghosts |
+| Warehouse Berlin | 132–138 | 0 | Clap layered on a snare, hard open hat, driving sixteenth hats |
+| Rolling Hard | 140–146 | 0 | Every sixteenth hat, kick roll into the bar, bass on every offbeat pair |
+| Dub Chord | 118–124 | 56% | Soft kick, no clap, rims, offbeat chord echo |
+| Minimal Click | 124–128 | 58% | Short kick, 3-3-2 rim clicks, ghost hats |
+| Acid Line | 126–132 | 0 | 909 grid under the 303 line (`club-acid`) |
+| Schranz Hammer | 150–160 | 0 | Kick roll, snare hammer on 2 and 4, eighth hats |
+
+The 909 voices follow the machine: the clap is four noise bursts about ten milliseconds apart
+through a band near 1.2 kHz with a short tail, and the hat is six square oscillators (205.3, 304.4,
+369.6, 522.7, 540 and 800 Hz) over noise. Their level match the old voices to about 1 dB.
 
 ## Soundtrack for a film
 

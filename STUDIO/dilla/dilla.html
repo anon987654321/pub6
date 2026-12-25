@@ -532,7 +532,7 @@ return Object.fromEntries(Object.entries(specs).map(([name,[decay,attack,freq,le
 const clubTails={kick:.44,hat:.09,open:.32,snare:.18,clap:.18};
 const industrial=Object.hasOwn(INDUSTRIAL_VOICES,name);
 const tail=industrial?decay:club&&clubTails[name]?clubTails[name]:Math.max(.018,decay*model.tail),length=industrial?tail:tail*1.5+.012,buffer=ctx.createBuffer(1,Math.ceil(sr*length),sr),pcm=buffer.getChannelData(0);
-let phase=0,previous=0,low=0,band=0,seed=0x69d111a;
+let phase=0,previous=0,low=0,band=0,seed=0x69d111a,clapLow=0,clapBase=0,lastSquares=0;
 const metal=[1,1.483,1.932,2.546,2.63,3.897];
 for(let i=0;i<pcm.length;i++){
 const time=i/sr;
@@ -557,10 +557,18 @@ phase+=2*Math.PI*freq*model.pitch*(1+(t.kick.octaves-1)*Math.exp(-time/Math.max(
 value=Math.tanh((model.family===1?2.5:1.1)*Math.sin(phase))*.85+(model.family===2?noise*.12*Math.exp(-time*80):0);
 }else if(name==="kickSub"||name==="kickBody"||name==="snareRng"){
 phase+=2*Math.PI*freq/sr;value=name==="kickSub"?Math.sin(phase):2/Math.PI*Math.asin(Math.sin(phase));
+}else if(club&&name==="clap"){
+// 909 clap: four noise bursts about ten milliseconds apart through a band near 1.2 kHz, then a short room tail.
+clapLow+=(noise-clapLow)*.3;clapBase+=(noise-clapBase)*.1;
+const clapEnvelope=time<.031?[0,.0105,.0215].reduce((most,offset)=>time>=offset?Math.max(most,Math.exp(-(time-offset)/.004)):most,0):.8*Math.exp(-(time-.031)/.06);
+value=(clapLow-clapBase)*3.7*clapEnvelope;
 }else if(club&&(name==="hat"||name==="open")){
 const partials=[3171,4217,5381,6599,8179,10133];let metalSum=0;
 for(let j=0;j<partials.length;j++){const hz=partials[j];if(hz<sr*.43)metalSum+=Math.sin(2*Math.PI*hz*time+j*.87)/(1+j*.14);}
-band+=(high-band)*Math.min(.78,1-Math.exp(-2*Math.PI*10500/sr));value=.12*metalSum+.36*band;
+// The 909 hat is six square oscillators; their edges are the metallic part, the noise is the air.
+let squares=0;for(const hz of [205.3,304.4,369.6,522.7,540,800])squares+=Math.sign(Math.sin(2*Math.PI*hz*time));
+const edge=squares-lastSquares;lastSquares=squares;
+band+=(high-band)*Math.min(.78,1-Math.exp(-2*Math.PI*10500/sr));value=.084*metalSum+.036*edge+.41*band;
 }else if(club&&name==="snare"){
 value=.45*(noise-low)+.32*Math.sin(2*Math.PI*174*time)*Math.exp(-time/.038)+.19*Math.sin(2*Math.PI*329*time)*Math.exp(-time/.027);
 }else if(name==="hat"||name==="open"){
@@ -1163,8 +1171,48 @@ const LEGACY_PRESETS=[
 // Industrial techno runs 126–130 BPM on a four-on-the-floor kick with offbeat hats and a clap on 2 and 4 (Attack Magazine, measured
 // against each authored track below). Pressure Print (128) and Submarine Divorce (132) sit in that window; the 138–154 BPM tracks left the menu.
 const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];
+// Techno by subgenre. Each grid is sixteen steps: k kick, s rim or ghost, c clap, h closed hat, o open hat.
+// What the tables hold to (test/techno_grids_test.mjs reads them):
+//  - the kick lands on all four beats; only schranz and rolling put a kick between them;
+//  - the open hat sits on the offbeat (steps 2, 6, 10, 14), where the bass answers it;
+//  - the clap or rim carries beats 2 and 4 (steps 4 and 12); dub and minimal drop the clap for rims;
+//  - hats play sixteenths, with the accent on the "a" of each beat (steps 3, 7, 11, 15);
+//  - swing stays at zero except dub (56%) and minimal (58%), where the shuffle is the groove.
+// Windows are from Attack Magazine's genre guides and the records themselves: Detroit 130–136, Berlin 132–138,
+// rolling 140–146, dub 118–124, minimal 124–128, acid 126–132, schranz 150–160.
+const TECHNO_STYLES=[
+{id:"techno-detroit",n:"Detroit Machine",m:["Techno","Detroit"],bpm:[130,136],swing:0,dr:[34,40],
+grid:{k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,0,0,0,.4,0,0,0,0,0,0,0,.32],c:[0,0,0,0,.92,0,0,0,0,0,0,0,.92,0,0,0],h:[0,.24,0,.44,0,.24,0,.44,0,.24,0,.44,0,.24,0,.5],o:[0,0,.7,0,0,0,.7,0,0,0,.7,0,0,0,.7,0]},
+bass:[[2,"F2"],[6,"F2"],[10,"F2"],[14,"Ab2"]],keys:[[3,["F3","Ab3","C4","Eb4"]],[10,["Db3","F3","Ab3","C4"]]],pads:[[0,["F4","C5","Ab4"]]]},
+{id:"techno-berlin",n:"Warehouse Berlin",m:["Techno","Berlin"],bpm:[132,138],swing:0,dr:[42,50],
+grid:{k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,.5,0,0,.3,0,0,0,0,.5,0,0,.3],c:[0,0,0,0,.95,0,0,0,0,0,0,0,.95,0,0,0],h:[0,.3,0,.52,0,.3,0,.52,0,.3,0,.52,0,.3,0,.56],o:[0,0,.8,0,0,0,.8,0,0,0,.8,0,0,0,.8,0]},
+bass:[[2,"F2"],[6,"F2"],[10,"F2"],[14,"F2"]],keys:[[6,["F3","C4"]],[14,["Eb3","Bb3"]]],pads:[[0,["F4","C5"]]]},
+{id:"techno-rolling",n:"Rolling Hard",m:["Techno","Hard"],bpm:[140,146],swing:0,dr:[48,58],
+grid:{k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,.34],s:[0,0,0,0,0,0,0,0,0,0,0,.3,0,0,0,.3],c:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],h:[.6,.34,.6,.34,.6,.34,.6,.34,.6,.34,.6,.34,.6,.34,.6,.34],o:[0,0,0,0,0,0,.55,0,0,0,0,0,0,0,.55,0]},
+bass:[[2,"F2"],[3,"F2"],[6,"F2"],[7,"F2"],[10,"F2"],[11,"F2"],[14,"F2"],[15,"F2"]],keys:[[10,["F3","C4"]]],pads:[[0,["F4","C5"]]]},
+{id:"techno-dub",n:"Dub Chord",m:["Techno","Dub"],bpm:[118,124],swing:37,dr:[18,26],
+grid:{k:[.9,0,0,0,.9,0,0,0,.9,0,0,0,.9,0,0,0],s:[0,0,0,0,0,0,0,.34,0,0,0,0,0,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[0,0,.3,0,0,0,.3,0,0,0,.3,.16,0,0,.3,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,.38,0]},
+bass:[[0,"F2"],[10,"Db2"]],keys:[[3,["F3","Ab3","C4","Eb4"]],[11,["F3","Ab3","C4","Eb4"]]],pads:[[0,["F4","C5","Eb5"]]]},
+{id:"techno-minimal",n:"Minimal Click",m:["Techno","Minimal"],bpm:[124,128],swing:50,dr:[22,30],
+grid:{k:[.9,0,0,0,.9,0,0,0,.9,0,0,0,.9,0,0,0],s:[0,0,0,.5,0,0,.5,0,0,.3,0,.5,0,0,.5,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[.2,0,.2,0,.2,0,.2,.14,.2,0,.2,0,.2,0,.2,.14],o:[0,0,0,0,0,0,0,0,0,0,.3,0,0,0,0,0]},
+bass:[[2,"F2"],[9,"F2"],[14,"Ab2"]],keys:[[5,"F4"],[11,"Ab4"]],pads:[[0,["F4","C5"]]]},
+{id:"techno-acid",n:"Acid Line",m:["Techno","Acid"],bpm:[126,132],swing:0,dr:[40,48],keysId:"club-acid",
+grid:{k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],s:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.34],c:[0,0,0,0,.85,0,0,0,0,0,0,0,.85,0,0,0],h:[0,.2,.5,.2,0,.2,.5,.2,0,.2,.5,.2,0,.2,.5,.3],o:[0,0,.6,0,0,0,.6,0,0,0,.6,0,0,0,.6,0]},
+bass:[[2,"F2"],[6,"F2"],[10,"F2"],[14,"F2"]],pads:[[0,["F4","C5","Eb5"]]]},
+{id:"techno-schranz",n:"Schranz Hammer",m:["Techno","Hard"],bpm:[150,160],swing:0,dr:[58,68],
+grid:{k:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,.7,.46],s:[0,0,0,0,.8,0,0,0,0,0,0,0,.8,0,0,0],c:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],h:[.9,0,.9,0,.9,0,.9,0,.9,0,.9,0,.9,0,.9,0],o:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+bass:[[2,"F2"],[6,"F2"],[10,"F2"],[14,"F2"]],keys:[[0,["F3","Ab3"]]],pads:[[0,["F4","C5"]]]}
+];
+const TECHNO_SWING=Object.fromEntries(TECHNO_STYLES.filter(style=>style.swing).map(style=>[style.id,style.swing]));
+for(const style of TECHNO_STYLES){
+DRUM_PATTERNS[style.id]=style.grid;
+if(style.bass)BASS_PATS[style.id]=presetPattern(style.bass,16,"").join(",");
+if(style.keys)KEYS_PATS[style.id]=presetPattern(style.keys,16,0);
+if(style.pads)PAD_PATS[style.id]=presetPattern(style.pads,16,0);
+}
 const TECHNO_PRESETS=[
-...TRACK_SCORES.filter(p=>TECHNO_KEEP.includes(p.name)).map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],preset:p.id}))
+...TRACK_SCORES.filter(p=>TECHNO_KEEP.includes(p.name)).map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],preset:p.id})),
+...TECHNO_STYLES.map(style=>({n:style.n,m:style.m,d:style.id,b:style.id,k:style.keysId||style.id,p:style.id,bpm:style.bpm,sw:[style.swing,style.swing],dr:style.dr}))
 ];
 const PRESET_GROUPS=["Ethereal","Hard","Soul"];
 // Industrial drums under Dilla’s chords. The industrial grid is four on the floor with offbeat open hats and a clap
@@ -1187,7 +1235,7 @@ const industrialPreset=PRESETS.find(p=>p.n==="Concrete Soul");
 // A first visit opens on a slow, lush piece (82 BPM, Dm9 to G13sus to Cmaj9, an OB-6 pad, the late-snare astral pocket) and not on the club track. The club path is one click away.
 const bootPreset=PRESETS.find(p=>p.n==="Splinter Moon");
 
-const TECHNO_DRUMS=["club-hypnotic","club-concrete","hate-pummel","hate-grind"];
+const TECHNO_DRUMS=["club-hypnotic","club-concrete","hate-pummel","hate-grind",...TECHNO_STYLES.map(style=>style.id)];
 const isTechno=pattern=>TECHNO_DRUMS.includes(pattern)||typeof pattern==="string"&&pattern.startsWith("track:");
 // One desk for everything: every bus goes through a console strip, and the sum is a little out of phase.
 const DESK={console:92,phase:72,sampler:58,motion:60,drumRecording:5,drumSonitex:82,drumVcs:85,tape:78,wobble:40,vinyl:34,crackle:18};
@@ -1224,7 +1272,7 @@ const CLUB_AUDIO={...CLUB_TEXTURE,...LAB,comp:22,width:57,reverb:24,delay:35,fil
 function styleDesk(style){
 if(isTechno(style.d)){
 const keysVoice=["club-acid","acid","dentist"].includes(style.k)?"club_acid":style.k==="concrete-motif"?"concrete_voice":"club_stab";
-return {aud:{...CLUB_AUDIO,...clubPrint(style.d),swing:0,pocket:0,labChaos:0,mutation:0,performanceDensity:50},
+return {aud:{...CLUB_AUDIO,...clubPrint(style.d),swing:TECHNO_SWING[style.d]??0,pocket:0,labChaos:0,mutation:0,performanceDensity:50},
 voices:{keysVoice,padsVoice:"juno_106",drumMachine:"club909"},mix:CLUB_MIX};
 }
 const [keysVoice,padsVoice]=PIECE_VOICES[style.k]||style.voice||["rhodes_mark1","juno_106"];
@@ -2959,7 +3007,7 @@ restoreSession(next);
 for(const [lane,key] of [["drum","d"],["bass","b"],["keys","k"],["pads","p"]])if(!locked(lane))pat_[key]=style[key];
 setStylePocket(style);
 aud_.bpm=style.bpm[0]+randomAt(seed,0,"k",37)*(style.bpm[1]-style.bpm[0]);
-aud_.swing=isTechno(pat_.d)?0:style.sw[0]+randomAt(seed,1,"k",37)*(style.sw[1]-style.sw[0]);
+aud_.swing=isTechno(pat_.d)?(TECHNO_SWING[pat_.d]??0):style.sw[0]+randomAt(seed,1,"k",37)*(style.sw[1]-style.sw[0]);
 aud_.drive=style.dr[0]+randomAt(seed,2,"k",37)*(style.dr[1]-style.dr[0]);
 }
 sessionSeed=seed;

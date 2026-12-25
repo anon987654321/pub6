@@ -33,7 +33,7 @@ class TestDillaConstitution < Minitest::Test
   end
 
   def test_every_genre_and_effect_names_something_the_page_has
-    ids = LAW.fetch("genres").values.flat_map { |genre| Array(genre["pieces"]) + Array(genre["voices"]) }
+    ids = LAW.fetch("genres").values.flat_map { |genre| Array(genre["pieces"]) + Array(genre["styles"]) + Array(genre["voices"]) }
     ids += LAW.dig("effects", "controls")
     ids.each { |id| assert_includes PAGE, id, "#{id} is named and absent from dilla.html" }
   end
