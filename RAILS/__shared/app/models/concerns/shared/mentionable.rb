@@ -11,6 +11,13 @@ module Shared
       Object.const_defined?(:Mention)
     end
 
+    # A post names at most this many people; the rest stay plain text. Every
+    # mention writes a row and a notification inside the save, so an unbounded
+    # list let one post notify as many accounts as it had room to name.
+    MAX_MENTIONS = 20
+
+    def self.cap(handles) = handles.first(MAX_MENTIONS)
+
     included do
       if Shared::Mentionable.backed?
         has_many :mentions, as: :mentionable, dependent: :destroy,
@@ -29,7 +36,7 @@ module Shared
     end
 
     def sync_mentions
-      handles = Mention.extract("#{try(:content)} #{try(:title)}")
+      handles = Shared::Mentionable.cap(Mention.extract("#{try(:content)} #{try(:title)}"))
       users = resolve_mentioned_users(handles)
       previous_ids = mentions.map(&:mentioned_user_id)
       self.mentioned_users = users
