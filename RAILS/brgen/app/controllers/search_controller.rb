@@ -61,14 +61,17 @@ class SearchController < ApplicationController
   # Each vertical's matches, from the same scopes its own index page lists.
   # Events: what has not finished yet. Communities: no private one the reader
   # is outside. Not .popular: its GROUP BY makes a count a hash.
+  # in_current_city is named here even though acts_as_tenant scopes the same
+  # rows by default: the search surface is one of the places a reader has to
+  # be able to see the city boundary.
   def search_results
     {
       people: people_results,
-      posts: apply_live_search(Post.kept.visible_to(Current.user), columns: %w[title content], vertical: "feed"),
-      events: apply_live_search(Event.upcoming, columns: %w[title description venue_name], vertical: "events"),
-      communities: apply_live_search(Community.active.visible_to(Current.user), columns: %w[name description],
+      posts: apply_live_search(Post.kept.in_current_city.visible_to(Current.user), columns: %w[title content], vertical: "feed"),
+      events: apply_live_search(Event.upcoming.in_current_city, columns: %w[title description venue_name], vertical: "events"),
+      communities: apply_live_search(Community.active.in_current_city.visible_to(Current.user), columns: %w[name description],
                                      vertical: "communities"),
-      listings: apply_live_search(Marketplace::Listing.publicly_visible.includes(:category),
+      listings: apply_live_search(Marketplace::Listing.in_current_city.publicly_visible.includes(:category),
                                   columns: %w[title description location], vertical: "marketplace"),
       channels: apply_live_search(Tv::Channel.publicly_visible, columns: %w[name description], vertical: "tv"),
       videos: apply_live_search(Tv::Video.publicly_visible, columns: %w[title description], vertical: "tv"),

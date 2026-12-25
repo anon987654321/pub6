@@ -8,32 +8,38 @@ class LlmsController < ApplicationController
   allow_unauthenticated_access only: :show
 
   def show
+    body = Shared::AgentSurface.llms_txt(
+      title: "Brgen #{Current.city_name}",
+      summary: "The local network for #{Current.city_name}: a city feed, communities, and search " \
+               "over public posts. Accounts and private conversations are not indexed.",
+      sections: llms_sections,
+    )
+    render plain: body, content_type: "text/plain; charset=utf-8"
+  end
+
+  private
+
+  def llms_sections
     base = request.base_url
     city = Current.city_name
 
-    body = Shared::AgentSurface.llms_txt(
-      title: "Brgen #{city}",
-      summary: "The local network for #{city}: a city feed, communities, and search " \
-               "over public posts. Accounts and private conversations are not indexed.",
-      sections: [
-        {
-          heading: "City",
-          links: [
-            { title: "#{city} feed", url: "#{base}/",
-              note: "public posts from the city" },
-            { title: "Search", url: "#{base}/search",
-              note: "search public posts, communities and people" },
-          ],
-        },
-        {
-          heading: "For crawlers",
-          links: [
-            { title: "Sitemap", url: "#{base}/sitemap.xml",
-              note: "the public pages this host lists" },
-          ],
-        },
-      ]
-    )
-    render plain: body, content_type: "text/plain; charset=utf-8"
+    [
+      {
+        heading: "City",
+        links: [
+          { title: "#{city} feed", url: "#{base}/",
+            note: "public posts from the city" },
+          { title: "Search", url: "#{base}/search",
+            note: "search public posts, communities and people" },
+        ],
+      },
+      {
+        heading: "For crawlers",
+        links: [
+          { title: "Sitemap", url: "#{base}/sitemap.xml",
+            note: "the public pages this host lists" },
+        ],
+      },
+    ]
   end
 end

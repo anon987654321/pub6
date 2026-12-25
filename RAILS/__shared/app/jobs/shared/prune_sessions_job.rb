@@ -5,7 +5,9 @@ module Shared
     queue_as :bulk
 
     def perform
-      ::Session.where("created_at < ?", ::Session::MAX_AGE.ago).in_batches.delete_all
+      # Session identity is deliberately city-agnostic (one session follows a
+      # visitor across every city domain), so the prune crosses cities too.
+      ::Session.unscoped.where("created_at < ?", ::Session::MAX_AGE.ago).in_batches.delete_all
     end
   end
 end

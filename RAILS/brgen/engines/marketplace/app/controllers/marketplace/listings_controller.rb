@@ -48,11 +48,9 @@ class Marketplace::ListingsController < Marketplace::BaseController
     @buy_box_result = Marketplace::BuyBoxSelector.for(@listing)
     @buy_box_reasons = @buy_box_result&.reasons_for(@listing) if Current.user.present? && Current.user.id == @listing.user_id
     # A crawler or a hover prefetch is not a visit: it reads the page and leaves
-    # the counter and the click log alone.
-    unless passive_request?
-      @listing.increment!(:views_count)
-      @listing.record_event!("click", user: Current.user, metadata: { path: request.path })
-    end
+    # the counter and the click log alone. The counting itself is a POST-shaped
+    # write, so it leaves the GET boundary and lands after the response.
+    Marketplace::RecordListingViewJob.perform_later(@listing.id, Current.user&.id, request.path) unless passive_request?
     if Current.user.present? && Current.user == @listing.user
       owner = @listing.store_id ? Marketplace::Store.strict_loading(false).find_by(id: @listing.store_id) : @listing.user
       @seller_performance = Marketplace::SellerPerformance.new(owner || @listing.user).summary
@@ -280,7 +278,9 @@ class Marketplace::ListingsController < Marketplace::BaseController
     return [] if live_search_query.present? || params[:category_id].present?
 
     limit = 6
-    offers = Marketplace::Deal.live.featured
+    # Deal is tenanted through its listing; in_current_city names the boundary
+    # the merge would otherwise hide.
+    offers = Marketplace::Deal.live.featured.in_current_city
       .merge(Marketplace::Listing.where(kind: kind))
       .includes(listing: { photos_attachments: :blob })
       .limit(limit)

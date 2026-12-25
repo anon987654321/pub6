@@ -54,7 +54,9 @@ class Partner::Conversion < ApplicationRecord
   # not something that happens because a timestamp passed.
   # An order refunded in the meantime earned nothing.
   def self.approve_ripe!(now: Time.current)
-    refunded = Marketplace::Order.where(payment_status: "refunded").select(:id)
+    # Settlement is deliberately city-agnostic: an affiliate conversion ripens
+    # against whichever city's order took it, so the order read is unscoped.
+    refunded = Marketplace::Order.unscoped.where(payment_status: "refunded").select(:id)
     ripe(now).where(order_id: refunded).find_each { |conversion| conversion.reject!("order refunded") }
     approved = 0
     ripe(now).find_each do |conversion|

@@ -76,11 +76,17 @@ class Message < ApplicationRecord
   # thing it answered is gone.
   belongs_to :story, optional: true
 
-  after_create :attach_link_preview
-  after_create :deliver_receipts
-  after_create :resurface_for_recipients
-  after_create :clear_typing_indicators
-  after_create :schedule_expiration, if: :should_expire?
+  # Every one of these writes and fetches runs after the message row is
+  # durable: receipts, resurfacing and the link preview all assumed the row
+  # existed, and a rollback used to leave a typing indicator cleared or a
+  # receipt inserted for a message that never landed. after_create_commit is
+  # the home RAILS_PERSISTENCE names for them; the bot summons were already
+  # there.
+  after_create_commit :attach_link_preview
+  after_create_commit :deliver_receipts
+  after_create_commit :resurface_for_recipients
+  after_create_commit :clear_typing_indicators
+  after_create_commit :schedule_expiration, if: :should_expire?
   after_create_commit :maybe_summon_bot, if: :bot_worthy?
 
   scope :recent, -> { order(created_at: :desc) }

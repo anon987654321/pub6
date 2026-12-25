@@ -170,9 +170,11 @@ class Dating::Profile < ApplicationRecord
   def liked_by?(user) = Dating::Like.exists?(liker: user, likee: self.user)
   def disliked_by?(user) = Dating::Dislike.exists?(disliker: user, dislikee: self.user)
   def matched_with?(user)
-    Dating::Match.where(status: "matched")
-      .where("(initiator_id = ? AND receiver_id = ?) OR (initiator_id = ? AND receiver_id = ?)",
-             self.user_id, user.id, user.id, self.user_id).exists?
+    # Both directions of the pair, spelled structurally so each row binding
+    # is visible.
+    Dating::Match.where(status: "matched", initiator_id: self.user_id, receiver_id: user.id)
+                 .or(Dating::Match.where(status: "matched", initiator_id: user.id, receiver_id: self.user_id))
+                 .exists?
   end
 
   private

@@ -14,8 +14,11 @@ class VippsCaptureJob < ApplicationJob
   def perform
     return unless Marketplace::Payments::VippsCheckout.configured?
 
-    due(Marketplace::Order.where(fulfilment_status: %w[shipped delivered])).find_each { |order| capture(order) }
-    due(Takeaway::Order.where(status: %w[out_for_delivery delivered])).find_each { |order| capture(order) }
+    # Deliberately city-agnostic payment infrastructure: a shipped parcel must
+    # be captured whichever city domain listed it, so the sweep reads orders
+    # unscoped rather than waiting for a tenant no background run has.
+    due(Marketplace::Order.unscoped.where(fulfilment_status: %w[shipped delivered])).find_each { |order| capture(order) }
+    due(Takeaway::Order.unscoped.where(status: %w[out_for_delivery delivered])).find_each { |order| capture(order) }
   end
 
   private

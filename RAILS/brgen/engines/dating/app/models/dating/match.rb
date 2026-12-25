@@ -62,10 +62,11 @@ class Dating::Match < ApplicationRecord
     return false unless status == "matched"
 
     transaction do
-      Dating::Like.where(
-        "(liker_id = :a AND likee_id = :b) OR (liker_id = :b AND likee_id = :a)",
-        a: initiator_id, b: receiver_id
-      ).delete_all
+      # Both directions of the pair, spelled structurally so each row binding
+      # is visible; the delete removes exactly the two like rows.
+      pair = Dating::Like.where(liker_id: initiator_id, likee_id: receiver_id)
+                         .or(Dating::Like.where(liker_id: receiver_id, likee_id: initiator_id))
+      pair.delete_all
       update!(status: "unmatched")
     end
     true

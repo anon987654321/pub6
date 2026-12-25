@@ -46,7 +46,10 @@ module Shared
     def resolve_mentioned_users(handles)
       return [] if handles.empty?
 
-      mentioned = User.where("LOWER(username) IN (?)", handles.map(&:downcase))
+      # User identity is deliberately global (see User's tenancy note: one
+      # person is not a tenant row), so a mention resolves the handle across
+      # every city rather than the record's city alone.
+      mentioned = User.unscoped.where("LOWER(username) IN (?)", handles.map(&:downcase))
       # A block hides the author from the person who blocked them, and it is silent
       # by design. A mention would break both: it would notify the blocker. Where the
       # app has blocks, a mention never reaches a blocker or someone the author blocked.

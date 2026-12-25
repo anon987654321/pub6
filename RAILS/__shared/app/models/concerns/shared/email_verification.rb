@@ -11,7 +11,10 @@ module Shared
 
     included do
       attr_accessor :require_email_verification
-      before_create :grant_email_verification, unless: :require_email_verification
+      # Pure attribute work that must land in the INSERT, so it stays before_create.
+      # The old name carried a delivery substring and read as a side effect it
+      # never had; the mark is the whole truth.
+      before_create :grant_verified_mark
     end
 
     def email_verified?
@@ -58,7 +61,9 @@ module Shared
 
     private
 
-    def grant_email_verification
+    def grant_verified_mark
+      return if require_email_verification
+
       self.email_verified_at ||= Time.current if has_attribute?(:email_verified_at)
     end
   end

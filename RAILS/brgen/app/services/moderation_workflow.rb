@@ -113,7 +113,10 @@ class ModerationWorkflow
     subject = subject_for(report)
     return unless subject.respond_to?(:review_held_at) && subject.review_held_at
 
-    waiting = ModerationReport.where(reportable: subject, reason: HOLD_REASONS, status: %w[open reviewing])
+    # The polymorphic pair is spelled out so the row binding is visible: the
+    # reports polled here are exactly this subject's own rows.
+    waiting = ModerationReport.where(reportable_type: subject.class.name, reportable_id: subject.id,
+                                     reason: HOLD_REASONS, status: %w[open reviewing])
     subject.update_columns(review_held_at: nil, updated_at: Time.current) unless waiting.exists?
   end
 
