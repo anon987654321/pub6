@@ -371,7 +371,16 @@ module Master
     end
 
     # Discovery reads only model metadata. Cloud aliases can have local names.
+    # The operator forbids local models: with nothing reported as installed, no
+    # probe, fallback, route or council can admit one. MASTER_ALLOW_LOCAL_MODELS=1
+    # opts back in for a session that asks for them by name.
+    def self.local_models_allowed?(env = ENV)
+      env["MASTER_ALLOW_LOCAL_MODELS"].to_s == "1"
+    end
+
     def self.ollama_models
+      return [] unless local_models_allowed?
+
       response = Timeout.timeout(INVENTORY_TIMEOUT) do
         Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) do |http|
           http.get("/api/tags")

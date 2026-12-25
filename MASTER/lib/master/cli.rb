@@ -71,6 +71,20 @@ module Master
         "MASTER_AUTO_INSTALL_MODELS=1 allows local models"
     end
 
+    # The operator's standing choice: a fix or resume that names no model drafts
+    # through the free gateways (oxllm, freellmapi, keyless kilo) and never a
+    # local model. Only the process entry applies it, so the library and the tests
+    # that build a CLI by hand stay offline. A variable already set, including an
+    # explicit 0, keeps its value; so does any run that names a model.
+    def self.default_free_gateways(env)
+      return env unless env["MASTER_MODEL"].to_s.strip.empty?
+
+      { "MASTER_FIX_FREE_ONLY" => "1", "MASTER_ALLOW_EXTERNAL_REPAIR" => "1", "MASTER_FREE_GATEWAYS_ONLY" => "1" }.each do |key, value|
+        env[key] = value if env[key].to_s.empty?
+      end
+      env
+    end
+
     def self.start(argv)
       if argv == ["web"]
         require_relative "web"
@@ -79,6 +93,7 @@ module Master
 
       # The repair journal, not terminal startup, owns model admission.
       if OFFLINE_COMMANDS.include?(argv.first) || %w[fix resume].include?(argv.first)
+        default_free_gateways(ENV) if %w[fix resume].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
