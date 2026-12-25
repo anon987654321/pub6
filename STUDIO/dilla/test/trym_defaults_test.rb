@@ -62,7 +62,9 @@ class TestTrymDefaults < Minitest::Test
   end
 
   def test_club_default_is_a_full_arrangement
-    ["Haunted Fridge", "Dentist at 4 AM"].each { |name| assert_includes style_names, name }
+    # The two club presets that sat outside the 126-130 BPM industrial window left the menu;
+    # their drum grids stay as lane patterns, and the four-on-the-floor test below still holds them.
+    assert_includes js, 'const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];'
     kick = boot_drum("club-hypnotic").fetch("k")
     assert_equal [0, 4, 8, 12], kick.each_index.select { |i| kick[i] > 0 }
     assert_includes js, "pocket:0,bpm:138,swing:0,drive:38"
@@ -82,7 +84,8 @@ class TestTrymDefaults < Minitest::Test
   end
 
   def test_industrial_techno_remains_a_first_class_style
-    assert_includes style_names, "Dentist at 4 AM"
+    assert_includes js, 'const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];'
+    assert_includes js, '{n:"Concrete Soul",g:"Soul"'
     %w[hate-pummel hate-grind].each do |pattern|
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
@@ -141,8 +144,9 @@ class TestTrymDefaults < Minitest::Test
     moon = js[/const HIPHOP_PRESETS=\[(.*?)\n\]/m, 1][/\{n:'Splinter Moon'[^\n]*/]
     bpm = moon[/bpm:\[(\d+),(\d+)\]/, 1].to_i
 
+    assert_includes js, 'const industrialPreset=PRESETS.find(p=>p.n==="Concrete Soul");'
     assert_operator bpm, :<=, 90, "the opening piece is slow"
-    assert_includes js, "$id('club-preset').addEventListener('click',()=>{\n  loadPreset(hauntedFridgePreset);"
+    assert_includes js, "$id('club-preset').addEventListener('click',()=>{\n  loadPreset(industrialPreset);"
   end
 
   def test_there_are_two_kinds_of_preset_and_no_other_list

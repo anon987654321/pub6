@@ -330,24 +330,41 @@ checks remain inconclusive.
 ## The preset menu
 
 The page opens on **Splinter Moon**, a slow, hard piece (82 BPM, Dm9 to G13sus
-to Cmaj9, an OB-6 pad), not on the club track; the club track is one click
-away. Sixteen hip-hop presets sit in four groups, slow to fast inside each,
-then the six techno presets:
+to Cmaj9, an OB-6 pad), not on the club track. The menu is curated, not
+collected: **ten presets** where there were thirty-four hip-hop and six techno.
 
-- **Ethereal** (slow, wide): Evening Canon, Window Light, Choir Loft, Gospel
-  Hour, Afterglow, Feather Voicings.
+- **Ethereal** (slow, wide): Evening Canon, Choir Loft, Afterglow.
 - **Hard** (drums that leave the 2 and 4 backbeat): Splinter Moon, Concrete
   Knock, Off-Grid Rattle.
-- **Studies** (boom-bap progressions kept as studies): Life Study, Butter
-  Study, Glow Study, Donut Study, Organic Roll.
-- **Cosmic**: Coltrane Soup, Cosmic Drift, One Drop Below.
+- **Soul**: Life Study (the "Life" progression over classic boom-bap drums) and
+  Concrete Soul (the industrial grid under the same chords, 128 BPM). The
+  one-click club button loads Concrete Soul.
+- **Techno**: Pressure Print (128 BPM) and Submarine Divorce (132).
 
-Thirty-four presets became sixteen. Presets that shared one harmony family
-and one drum pattern merged, and every progression stays reachable from the
-harmony list. `splinter` is the new drum pattern: a displaced snare on steps
-6 and 14, kicks on 0, 3, 7, 10, 13 and 15, accented hats in a 3-3-3-3-4
-grouping and rolled ghost notes. It lives in `data/dilla.json` and the page,
-and a test holds the kick row of both to one another.
+What decided the cuts, all measured in this repo:
+
+- **Voice leading.** `data/music_theory.json` asks for inner voices within a
+  fourth, no doubled 7th and a playable range. `test/voice_leading_test.rb`
+  holds the five written pieces to it. Butter, Glow and Dreamscape each double a
+  7th; Coltrane Soup moves its voices 6.6 semitones a chord on average; they
+  left the menu. Their progressions stay in the harmony list. Voice-leading
+  distance was the most consistently useful feature in an energy-based model fit
+  to classical, pop and jazz corpora, strongest for jazz (arXiv 1807.00790). The
+  audit pairs voices by position, so rootless and shell voicings read worse
+  than they sound; it ranks, it does not judge.
+- **Industrial grid.** Attack Magazine’s industrial-techno beat is 126–130 BPM
+  with a four-on-the-floor kick, offbeat hats and a clap on 2 and 4; its dark
+  Berlin beat claps only on the second kick of the bar. Pressure Print and
+  Submarine Divorce sit in or beside that window; the 138–154 BPM tracks left
+  the menu. Industrial techno itself grew from Throbbing Gristle and Cabaret
+  Voltaire (mid-1970s), through EBM, to Birmingham in the 1990s (Regis and
+  Surgeon, Downwards). The sources gave no drum programming for Birmingham, so
+  none is claimed.
+
+`splinter` is the new drum pattern: a displaced snare on steps 6 and 14, kicks
+on 0, 3, 7, 10, 13 and 15, accented hats in a 3-3-3-3-4 grouping and rolled
+ghost notes. It lives in `data/dilla.json` and the page, and a test holds the
+kick row of both to one another.
 
 `afta_breath` in `data/grooves.json` is a **[study]** groove: a softer relative
 of `dilla_classic`. Its numbers are authored, not measured, and claim no

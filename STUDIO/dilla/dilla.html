@@ -1140,10 +1140,7 @@ const patchName=id=>id==="original"?"Original TRYM3000":PATCH_CATALOGUE[id]?.nam
 const validPatch=id=>Object.hasOwn(PATCH_CATALOGUE,id)?id:"original";
 // Reassemble playable studies from the older RG-69 palette (pub5 beb2424).
 const ARCHIVE_PRESETS=[
-{n:"Gospel Hour",g:"Ethereal",m:["Gospel","Dusty"],d:"dusty1",b:"archive-gospel",k:"gospel",p:"gospelwash",bpm:[80,80],sw:[31,31],dr:[16,16],voice:["rhodes_dusty","archive_dark_pad"],breaks:true},
-{n:"Window Light",g:"Ethereal",m:["Tender soul","Slow"],d:"ambient-click",b:"ambientbass",k:"tender",p:"tenderwash",bpm:[68,68],sw:[21,21],dr:[8,8],voice:["wurlitzer_200a","archive_dark_pad"]},
-{n:"Off-Grid Rattle",g:"Hard",m:["Broken beat","Off-grid"],d:"archive-broken",b:"brokenbass",k:"neosoul",p:"souldrone",bpm:[85,85],sw:[34,34],dr:[21,21],voice:["rhodes_mark1","archive_dark_pad"],breaks:true},
-{n:"One Drop Below",g:"Cosmic",m:["Dub","One drop"],d:"reg-dub",b:"dubbass",k:"dubchord",p:"dubwash",bpm:[73,73],sw:[17,17],dr:[20,20],voice:["rhodes_dusty","archive_dark_pad"]}
+{n:"Off-Grid Rattle",g:"Hard",m:["Broken beat","Off-grid"],d:"archive-broken",b:"brokenbass",k:"neosoul",p:"souldrone",bpm:[85,85],sw:[34,34],dr:[21,21],voice:["rhodes_mark1","archive_dark_pad"],breaks:true}
 ];
 const archiveStyle=drums=>ARCHIVE_PRESETS.find(style=>style.d===drums);
 
@@ -1153,59 +1150,40 @@ const LEGACY_DRUM_ROWS=RESTORED_SCORE.drums;
 for(const [id,row] of Object.entries(LEGACY_DRUM_ROWS))DRUM_PATTERNS[id]=Object.fromEntries(["k","s","c","h","o"].map(lane=>[lane,presetPattern(row[lane]||[],16,0)]));
 for(const id of ["dilla_shadow_full","flylo_knock"])DILLA_GROOVES[id]=DILLA_GROOVES.knock;
 
-// Sixteen presets in four groups replace the thirty-four that crowded this menu.
-// Near-duplicates (one harmony family over the same drums) merge into one study,
-// and every progression stays reachable from the harmony list. One table names
-// each study.
-const STUDY_BOOK={
-"legacy:dilla_life":["Life Study","Studies"],"legacy:soulquarians_butter":["Butter Study","Studies"],
-"legacy:slum_village":["Glow Study","Studies"],
-"legacy:organic_dilla":["Organic Roll","Studies"],"catalogue:time_donut":["Donut Study","Studies"],
-"legacy:flylo_ethereal":["Feather Voicings","Ethereal"],"legacy:flylo_space":["Cosmic Drift","Cosmic"],
-"catalogue:coltrane_soup":["Coltrane Soup","Cosmic"]
-};
-function legacyPreset(n,d,h,bpm,sw,voice,print,extra={}){
-const [name,g]=STUDY_BOOK[h];
-return {n:name,g,m:[g],d,b:h,k:h,p:h,bpm:[bpm,bpm],sw:[sw,sw],dr:[16,16],voice,print,...extra};
-}
-const legacyVoices={
-dilla:["rhodes_mark1","archive_dark_pad"],flylo:["prophet_5","pearl_chorus"]
-};
-const legacyHarmonyPresets=LEGACY_HARMONIES.filter(row=>STUDY_BOOK["legacy:"+row.id]).map(row=>{
-const lotus=row.id.startsWith("flylo"),air=lotus||["lofi_dream","warm_tape"].includes(row.fx);
-return legacyPreset(row.title,lotus?"flylo_broken":"dilla_classic","legacy:"+row.id,row.bpm,lotus?75:50,[row.voice,air?"pearl_chorus":"archive_dark_pad"],row.fx,{organic:row.organic});
-});
-// pub5 beb2424: use the original profile’s groove, score, keys voice and BPM.
-// Rig controls and drum kit are mapped to the browser desk, not SoX effects.
-const legacyProductionPresets=inRadio?[]:[
-legacyPreset("Flying Lotus","flylo_knock","catalogue:coltrane_soup",96,19,legacyVoices.flylo,"dub_stairs")
-];
-const legacyReferences=inRadio?[]:[
-["time_donut",90]
-].flatMap(([id,bpm])=>{
-const h="catalogue:"+id,row=HARMONIES[h],lotus=id==="never_catch_me_flylo";
-return row?[legacyPreset(row.title,lotus?"flylo_knock":"dilla_shadow_full",h,bpm,lotus?44:36,lotus?legacyVoices.flylo:legacyVoices.dilla,lotus?"dub_stairs":"dilla_night")]:[];
-});
+// Presets are curated, not collected. A harmony earns a place only if its authored
+// voicings keep to the repo's voice-leading rules (test/voice_leading_test.rb: inner
+// voices within a fourth, no doubled 7th, mean movement near two semitones), and a
+// drum grid only if it is deliberate. Studies that double a 7th, or lurch through
+// Coltrane changes at six semitones a chord, left the menu; their progressions stay
+// in the harmony list. "Life" is the one restored study that stays.
+const lifeRow=LEGACY_HARMONIES.find(row=>row.id==="dilla_life");
 const LEGACY_PRESETS=[
-...legacyProductionPresets,...legacyHarmonyPresets,
-...legacyReferences
+{n:"Life Study",g:"Soul",m:["Study"],d:"dilla_classic",b:"legacy:dilla_life",k:"legacy:dilla_life",p:"legacy:dilla_life",bpm:[lifeRow.bpm,lifeRow.bpm],sw:[50,50],dr:[16,16],voice:[lifeRow.voice,["lofi_dream","warm_tape"].includes(lifeRow.fx)?"pearl_chorus":"archive_dark_pad"],print:lifeRow.fx,organic:lifeRow.organic}
 ];
+// Industrial techno runs 126–130 BPM on a four-on-the-floor kick with offbeat hats and a clap on 2 and 4 (Attack Magazine, measured
+// against each authored track below). Pressure Print (128) and Submarine Divorce (132) sit in that window; the 138–154 BPM tracks left the menu.
+const TECHNO_KEEP=["Pressure Print","Submarine Divorce"];
 const TECHNO_PRESETS=[
-{n:'Haunted Fridge',m:['Techno','Hypnotic','Dark'],d:'club-hypnotic',b:'club-pedal',k:'club-stabs',p:'club-air',bpm:[138,138],sw:[8,8],dr:[38,38]},
-{n:'Dentist at 4 AM',m:['Aggressive','Dark'],d:'hate-grind',b:'dentist',k:'dentist',p:'dentist',bpm:[150,165],sw:[0,5],dr:[80,98]},
-...TRACK_SCORES.map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],preset:p.id}))
+...TRACK_SCORES.filter(p=>TECHNO_KEEP.includes(p.name)).map(p=>({n:p.name,m:["Techno",p.tag],d:p.id,b:p.id,k:p.id,p:p.id,bpm:[p.bpm,p.bpm],sw:[p.swing,p.swing],dr:[p.audio.drive,p.audio.drive],preset:p.id}))
 ];
-const PRESET_GROUPS=["Ethereal","Hard","Studies","Cosmic"];
+const PRESET_GROUPS=["Ethereal","Hard","Soul"];
+// Industrial drums under Dilla’s chords. The industrial grid is four on the floor with offbeat open hats and a clap
+// on 2 and 4 (the Attack Magazine “industrial techno” beat, 126–130 BPM, swing 50–60%); the harmony is the “Life”
+// progression on Rhodes. The drums are machine-straight and the chords are not, which is the whole idea.
+const HYBRID_PRESETS=[
+{n:"Concrete Soul",g:"Soul",m:["Industrial","Soul"],d:"club-concrete",b:"legacy:dilla_life",k:"legacy:dilla_life",p:"legacy:dilla_life",bpm:[128,128],sw:[22,22],dr:[40,40],voice:["rhodes_mark1","archive_dark_pad"],print:"dilla_night"}
+];
 const HIPHOP_PRESETS=[
 {n:'Evening Canon',g:'Ethereal',m:['Calm','Spiritual'],d:'evening-canon',b:'evening-canon',k:'evening-canon',p:'evening-canon',bpm:[66,66],sw:[30,30],dr:[12,12]},
 {n:'Splinter Moon',g:'Hard',m:['Hard','Spiritual'],d:'splinter',b:'catalogue:astral_journey',k:'catalogue:astral_journey',p:'catalogue:astral_journey',bpm:[80,84],sw:[29,37],dr:[16,24]},
 {n:'Afterglow',g:'Ethereal',m:['Lush','Groovy','Spiritual'],d:'broken',b:'catalogue:afterglow',k:'catalogue:afterglow',p:'catalogue:afterglow',bpm:[82,86],sw:[30,38],dr:[18,25]},
 {n:'Concrete Knock',g:'Hard',m:['Complex','Mysterious'],d:'knock',b:'drunk-trolley',k:'drunk-trolley',p:'drunk-trolley',bpm:[90,105],sw:[20,35],dr:[25,45]},
 {n:'Choir Loft',g:'Ethereal',m:['Spiritual','Lush'],d:'in-space',b:'choir-moped',k:'choir-moped',p:'choir-moped',bpm:[72,88],sw:[20,35],dr:[18,28]},
-...LEGACY_PRESETS,...ARCHIVE_PRESETS
+...LEGACY_PRESETS,...ARCHIVE_PRESETS,...HYBRID_PRESETS
 ].sort((a,b)=>PRESET_GROUPS.indexOf(a.g)-PRESET_GROUPS.indexOf(b.g)||a.bpm[0]-b.bpm[0]);
 const PRESETS=[...TECHNO_PRESETS,...HIPHOP_PRESETS];
-const hauntedFridgePreset=PRESETS.find(p=>p.n==="Haunted Fridge");
+// The one-click club button loads the industrial and Dilla hybrid, not the old club track.
+const industrialPreset=PRESETS.find(p=>p.n==="Concrete Soul");
 // A first visit opens on a slow, lush piece (82 BPM, Dm9 to G13sus to Cmaj9, an OB-6 pad, the late-snare astral pocket) and not on the club track. The club path is one click away.
 const bootPreset=PRESETS.find(p=>p.n==="Splinter Moon");
 
@@ -4130,7 +4108,7 @@ for(const lane of LANES)st_.muteState[lane]=0;
 syncUIFromState();saveSession();log("all tracks unmuted; default mixer restored","k");
 });
 $id('club-preset').addEventListener('click',()=>{
-  loadPreset(hauntedFridgePreset);
+  loadPreset(industrialPreset);
   showView("studio");
 });
 $id('random').addEventListener('click',randomize);

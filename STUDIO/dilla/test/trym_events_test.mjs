@@ -436,15 +436,11 @@ return "factory song reset and locks: PASS";
 
 const factoryCatalogue=extract("const TECHNO_PRESETS=","const TECHNO_DRUMS=");
 const factoryCatalogueTest=new Function("assert",prefix+sources[0]+factoryCatalogue+techno+sources[1]+state+sources.slice(2).join("\n")+`
-assert.equal(LEGACY_PRESETS.length,8);
+assert.equal(LEGACY_PRESETS.length,1);
 assert.equal(new Set(LEGACY_PRESETS.map(p=>p.n)).size,LEGACY_PRESETS.length,"unique archive labels");
 assert.equal(new Set(LEGACY_PRESETS.map(p=>[p.d,p.b,p.k,p.p].join("|"))).size,LEGACY_PRESETS.length,"selection round trips");
 for(const [name,drums,keys,bpm] of [
-["Coltrane Soup","flylo_knock","catalogue:coltrane_soup",96],
-["Butter Study","dilla_classic","legacy:soulquarians_butter",96],
-["Glow Study","dilla_classic","legacy:slum_village",98],
-["Donut Study","dilla_shadow_full","catalogue:time_donut",90],
-["Cosmic Drift","flylo_broken","legacy:flylo_space",140]
+["Life Study","dilla_classic","legacy:dilla_life",90]
 ]){
 const preset=LEGACY_PRESETS.find(p=>p.n===name);
 assert.deepEqual([preset.d,preset.k,preset.bpm[0]],[drums,keys,bpm]);
@@ -539,7 +535,7 @@ extract("function resetFactorySong(","function prepareFactorySong(")+
 extract("function presetPreviewTake(","async function exportWAV(")+`
 const FACTORY_AUDIO={...CLUB_AUDIO,...SOUL_AUDIO,bpm:128};
 const before=JSON.stringify(session());
-const girl=PRESETS.find(s=>s.n==="Glow Study"),club=PRESETS.find(s=>s.n==="Pressure Print");
+const girl={...PRESETS.find(s=>s.n==="Life Study"),n:"Glow",b:"legacy:slum_village",k:"legacy:slum_village",p:"legacy:slum_village",bpm:[98,98]},club=PRESETS.find(s=>s.n==="Pressure Print");
 const soulTake=presetPreviewTake(girl),clubTake=presetPreviewTake(club);
 assert.equal(soulTake.aud.bpm,98);assert.equal(soulTake.steps,16);
 assert.equal(clubTake.steps,64);assert.equal(clubTake.aud.tape,66);
