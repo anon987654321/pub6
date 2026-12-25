@@ -76,6 +76,9 @@ MEASURED_REFINEMENT:
 DO_THE_WORK_NOW:
   types: [mechanical, semantic]
   criterion: "Compare authorized executable steps with completed receipts and explicit blockers."
+COUNCIL_DISPOSITION:
+  types: [semantic, mechanical]
+  criterion: "Name materially distinct candidates for an actionable finding, cherry-pick one with the reasons the others lose, implement and verify it in the same pass, and show the suite evidence; a finding recorded only as a ledger entry stays open."
 ONE_OWNER:
   types: [mechanical, semantic]
   criterion: "Inventory authoritative sources and path owners; detect duplicated policy and unexpected root entries."
