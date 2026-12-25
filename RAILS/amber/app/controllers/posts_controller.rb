@@ -40,11 +40,11 @@ class PostsController < ApplicationController
       return
     end
 
-@post = Current.user.posts.build(post_params)
-@post.anonymous = true if guest? || ActiveModel::Type::Boolean.new.cast(post_params[:anonymous])
+    @post = Current.user.posts.build(post_params)
+    @post.anonymous = true if guest? || ActiveModel::Type::Boolean.new.cast(post_params[:anonymous])
 
-if @post.save
-  Shared::MediaProcessingJob.perform_later("Post", @post.id, "photos", variants: Post::PHOTO_VARIANTS) if @post.photos.attached?
+    if @post.save
+      Shared::MediaProcessingJob.perform_later("Post", @post.id, "photos", variants: Post::PHOTO_VARIANTS) if @post.photos.attached?
       anon.record_post!
       @post.record_activity!("AmberPostCreated", source_vertical: "amber") unless guest?
       redirect_to(guest? ? root_path : posts_path,

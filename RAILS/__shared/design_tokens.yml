@@ -333,10 +333,10 @@ luxury:
   radius_small: 6px
   radius_medium: 10px
   radius_large: 14px
-  font_size_display: clamp(1.953rem, 1.5rem + 2vw, 2.441rem)
+  font_size_display: 1.953rem
   font_size_title: 1.563rem
   font_size_body: 1rem
-  font_size_meta: 0.875rem
+  font_size_meta: 1rem
   letter_spacing_tight: "-0.01em"
   line_height_tight: '1.25'
   line_height_relaxed: '1.6'

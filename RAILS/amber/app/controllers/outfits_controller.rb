@@ -191,5 +191,4 @@ class OutfitsController < ApplicationController
     parts = [ Weather.label(weather), weather[:temp] ? "#{weather[:temp].round}°C" : nil ].compact
     parts.join(", ").presence
   end
-
 end

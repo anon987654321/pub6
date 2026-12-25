@@ -24,5 +24,4 @@ class Vote < ApplicationRecord
 
     Post.find_by(id: votable_id)&.broadcast_live_counts
   end
-
 end

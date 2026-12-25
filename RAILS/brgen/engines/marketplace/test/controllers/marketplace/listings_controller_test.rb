@@ -149,7 +149,9 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
   test "the product page shows the thing and counts the visit" do
     listing = listing_for(@seller, "Fjellski 180", price_cents: 45_000)
 
-    get marketplace.listing_path(listing), headers: { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" }
+    perform_enqueued_jobs do
+      get marketplace.listing_path(listing), headers: { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" }
+    end
 
     assert_response :success
     assert_includes response.body, listing.title
