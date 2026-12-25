@@ -37,7 +37,7 @@ class EncountersController < ApplicationController
     end
 
     # Re-arm a lapsed wait so a stranger arriving later can still pair.
-    Current.user.encounters.waiting.first_or_create! unless Current.user.encounters.waiting.exists?
+    Current.user.encounters.waiting.first_or_create!
     render :waiting
   end
 

@@ -70,42 +70,42 @@ module ApplicationHelper
     WardrobeAi.studio_photograph_available?
   end
 
-# "Pending media" describes queued work, not immediate completion.
-#
-# vm23 runs Amber's Solid Queue jobs in bounded hourly drains rather than a
-# resident supervisor; see OPENBSD/mirror/etc/crontab.vm23 and
-# OPENBSD/mirror/usr/local/bin/drain-jobs.sh. A heartbeat means a worker is active now.
-# No heartbeat means work awaits a later drain; a failed status query means the
-# state is unknown. Keep those cases distinct in the interface.
-def analysis_status_label(status)
-  key = case status.to_s
-  when "photo_polish_done" then "photo_polish_done"
-  when "photo_polish_failed" then "photo_polish_failed"
-  when "photo_polish_skipped", "no_photos" then status.to_s
-  when "pending"
-    case media_worker_running?
-    when true then "pending"
-    when false then "pending_no_worker"
-    else "pending_unknown"
+  # "Pending media" describes queued work, not immediate completion.
+  #
+  # vm23 runs Amber's Solid Queue jobs in bounded hourly drains rather than a
+  # resident supervisor; see OPENBSD/mirror/etc/crontab.vm23 and
+  # OPENBSD/mirror/usr/local/bin/drain-jobs.sh. A heartbeat means a worker is active now.
+  # No heartbeat means work awaits a later drain; a failed status query means the
+  # state is unknown. Keep those cases distinct in the interface.
+  def analysis_status_label(status)
+    key = case status.to_s
+    when "photo_polish_done" then "photo_polish_done"
+    when "photo_polish_failed" then "photo_polish_failed"
+    when "photo_polish_skipped", "no_photos" then status.to_s
+    when "pending"
+      case media_worker_running?
+      when true then "pending"
+      when false then "pending_no_worker"
+      else "pending_unknown"
+      end
+    when /segmentation|background/ then "legacy"
     end
-  when /segmentation|background/ then "legacy"
+    return t("items.analysis.#{key}") if key
+
+    status.to_s.humanize
   end
-  return t("items.analysis.#{key}") if key
 
-  status.to_s.humanize
-end
+  # One query per request at most. Failure to read the queue is unknown, not
+  # evidence that a worker is either present or absent.
+  def media_worker_running?
+    return @media_worker_running if defined?(@media_worker_running)
 
-# One query per request at most. Failure to read the queue is unknown, not
-# evidence that a worker is either present or absent.
-def media_worker_running?
-  return @media_worker_running if defined?(@media_worker_running)
-
-  @media_worker_running = Rails.cache.fetch("amber:queue:worker_present", expires_in: 1.minute) do
-    SolidQueue::Process.where(last_heartbeat_at: 5.minutes.ago..).exists?
-  rescue StandardError
-    :unknown
+    @media_worker_running = Rails.cache.fetch("amber:queue:worker_present", expires_in: 1.minute) do
+      SolidQueue::Process.where(last_heartbeat_at: 5.minutes.ago..).exists?
+    rescue StandardError
+      :unknown
+    end
   end
-end
 
   # A garment worn at a known price, in kroner and in the reader's language.
   # nil when either is missing, so the caller leaves the figure out rather
@@ -116,11 +116,11 @@ end
     t("items.per_wear", amount: number_to_currency(item.cost_per_wear))
   end
 
-# [label, value] pairs for a declutter decision select; String#humanize
-# only ever produced English.
-def declutter_target_options(targets)
-  targets.map { |target| [ t("declutter.targets.#{target}"), target ] }
-end
+  # [label, value] pairs for a declutter decision select; String#humanize
+  # only ever produced English.
+  def declutter_target_options(targets)
+    targets.map { |target| [ t("declutter.targets.#{target}"), target ] }
+  end
 
   STYLE_PROFILE_ANSWERS = {
     "body_type" => %w[slim athletic curvy plus],

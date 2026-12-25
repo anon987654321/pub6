@@ -25,6 +25,7 @@ class LiveStreamAccess
 
       payload[:stream_id] == live_stream.id && payload[:user_id] == user&.id
     rescue StandardError
+      # A missing, expired or tampered token is a denial, not an error.
       false
     end
 

@@ -63,7 +63,8 @@ class TasteRanker
     end
 
     ((hit ? 0.82 : 0.38) + wear_bonus).clamp(0.0, 1.0)
-  rescue StandardError
+  rescue StandardError => e
+    Rails.logger.warn("taste ranking fell back to neutral: #{e.class}: #{e.message}")
     0.5
   end
 
