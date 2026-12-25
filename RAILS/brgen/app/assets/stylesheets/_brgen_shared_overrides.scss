@@ -522,7 +522,8 @@ body.vertical_marketplace .bol_market_hero_copy {
   align-items: flex-start;
   justify-content: center;
   gap: 16px;
-  padding: 40px;
+  /* 24px inline: the same edge the kind tabs and Kategorier start their text on. */
+  padding: 40px 24px;
 }
 
 body.vertical_marketplace .bol_market_hero_copy h2 {
@@ -1319,7 +1320,7 @@ body.vertical_marketplace .storefront_bol_categories > summary {
   display: inline-flex;
   align-items: center;
   min-height: var(--bol-mainnav-block);
-  padding-inline: 12px;
+  padding-inline: 24px 12px;
   border: 0;
   /* The selected-state bar is a flat border, not an inset shadow: the space
      is reserved on every item so the active state moves no geometry. */

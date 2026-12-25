@@ -704,12 +704,26 @@
   // of its own here, and its four columns ran into each other at 390px.
   .site_legal {
     flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
     gap: var(--space-3) var(--space-6);
-    // The chat tab is fixed over the page's last corner, so the last line ends above it.
-    padding: var(--space-6) var(--space-4) calc(var(--tap-min) + var(--space-6));
+    // The chat tab is fixed over the page's last corner. Its band is two tap
+    // heights tall, so the footer's lines end above it.
+    padding: var(--space-6) var(--space-4) calc(var(--tap-min) * 2 + var(--space-6));
     color: var(--text-secondary);
     font-size: var(--text-small);
+  }
+
+  // Every footer line is the footer's grey: the links, the version line and the
+  // cookie button read as one row, not three colours.
+  .site_legal a,
+  .site_legal .cookie_settings_trigger {
+    color: inherit;
+    font: inherit;
+  }
+
+  .site_legal .site_footer_build {
+    margin: 0;
   }
 
   .site_legal :is(nav, .site_footer_col) {
