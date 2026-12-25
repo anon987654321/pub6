@@ -64,10 +64,6 @@ module Contracts
         { "ok" => false, "error" => e.message, "output" => "" }
       end
 
-      def assist(prompt, domain: "general", session_key: nil)
-        turn("[rails/#{domain}] #{prompt}", session_key:, channel: "rails-#{domain}")
-      end
-
       private
 
       def get(path)
