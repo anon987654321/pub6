@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/public_compute"
+require_relative "../lib/master/provider"
 
 class TestPublicCompute < Minitest::Test
   def test_discovery_only_admits_expected_gateway_aliases

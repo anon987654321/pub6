@@ -18,7 +18,7 @@ require_relative "convergence"
 require_relative "perception"
 require_relative "repair_journal"
 require_relative "repair"
-require_relative "retry_policy"
+require_relative "provider"
 require_relative "convergence"
 require_relative "mission"
 require_relative "refinements"
@@ -26,7 +26,7 @@ require_relative "convergence"
 require_relative "council"
 require_relative "kernel"
 require_relative "model_router"
-require_relative "model_rotation"
+require_relative "provider"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -444,7 +444,7 @@ module Master
     def self.free_repair_candidates(env, io)
       return [] unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_FREE_GATEWAYS_ONLY"] == "1"
 
-      require_relative "public_compute"
+      require_relative "provider"
       routes = PublicCompute.new(env: env.merge("MASTER_PUBLIC_COMPUTE" => "1"), io: io)
                              .discover(gateways_only: true)
       # Kiln: keyless HTTPS free gateway, no pool to start, no key to rotate.

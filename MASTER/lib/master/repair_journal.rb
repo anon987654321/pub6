@@ -8,7 +8,7 @@ require "securerandom"
 require "tempfile"
 require "time"
 require_relative "receipts"
-require_relative "retry_policy"
+require_relative "provider"
 
 module Master
   # Private, per-checkout repair history. Keep interrupted preimages and receipts;

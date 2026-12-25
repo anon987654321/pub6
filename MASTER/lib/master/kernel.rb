@@ -59,7 +59,7 @@ module Master
       def configured_provider(io)
         Provider.from_env(@env)
       rescue Provider::Error => error
-        require_relative "model_rotation"
+        require_relative "provider"
         fallback = ModelRotation.authorized(@env, io: io).first
         raise unless fallback
 

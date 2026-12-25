@@ -65,7 +65,7 @@ module Master
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
     def self.no_route
       require "uri"
-      require_relative "public_compute"
+      require_relative "provider"
       gateways = PublicCompute::GATEWAYS.map { |name, base, *| "#{name} (#{URI(base).host}:#{URI(base).port})" }
       "no free route reachable: start #{gateways.join(' or ')}, set OPENROUTER_API_KEY, or /auth; " \
         "MASTER_AUTO_INSTALL_MODELS=1 allows local models"
@@ -1404,7 +1404,7 @@ case line
     end
 
     def public_compute
-      require_relative "public_compute"
+      require_relative "provider"
       diagnostic = ->(message) { @public_attempts << message } if compact_terminal?
       @public_attempts ||= []
       @public_compute ||= PublicCompute.new(env: @env, io: @io, diagnostic:)

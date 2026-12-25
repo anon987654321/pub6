@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/model_rotation"
+require_relative "../lib/master/provider"
 
 # When a model stops answering, the next authorized one takes the batch and
 # the cause is repaired, rested or named for the operator.
