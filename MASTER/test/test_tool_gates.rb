@@ -157,7 +157,7 @@ class TestToolGates < Minitest::Test
   end
 
   def test_hear_drums_is_local_bounded_and_byte_bound
-    analyzer = File.join(@dir, "STUDIO/dilla/lib/reference_analyzer.rb")
+    analyzer = File.join(@dir, "MASTER/tools/audio/measure_wav.rb")
     FileUtils.mkdir_p(File.dirname(analyzer))
     File.write(analyzer, "# fixture analyzer\n")
     File.binwrite(File.join(@dir, "mix.wav"), "fixture audio")
