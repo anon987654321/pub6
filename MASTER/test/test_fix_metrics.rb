@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/fix_metrics"
+require_relative "../lib/master/fix"
 
 class TestFixMetrics < Minitest::Test
   def test_seed_ledger_loads_and_reports_no_breach
