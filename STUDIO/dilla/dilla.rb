@@ -374,7 +374,7 @@ module Dilla
                   :kit, :voice, :rig, :sonitex, :sonitex_instances, :vcs, :drum_balance,
                   :chord_balance, :bars, :seed, :performer, :style, :piece, :no_stems, :max_duration,
                   :video, :mp3, :midi, :midi_out, :foley, :sample_vol, :sample_weight, :form,
-                  :sample_slices, :sample_loop, :sample_motif, :soundfont, :extra, :output_at, :overwrite
+                  :sample_slices, :sample_loop, :sample_motif, :extra, :output_at, :overwrite
 
     def initialize
       @mode = :render
@@ -706,8 +706,6 @@ module Dilla
     when "--foley" then opts.foley = true
     when "--sample-motif" then opts.sample_motif = true
     when "--no-sample-motif" then opts.sample_motif = false
-    when "--soundfont" then opts.soundfont = true
-    when "--no-soundfont" then opts.soundfont = false
     when "--overwrite" then opts.overwrite = true
     when "--random" then opts.mode = :random
     when "--showcase" then opts.mode = :showcase
