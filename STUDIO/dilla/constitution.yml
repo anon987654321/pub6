@@ -2,7 +2,7 @@
 #
 # The beat engine's laws as data: what a take must be, which layer a fault lives
 # in, and what proves a claim about it. It owns principles and verdicts only.
-# The numbers live where the engines read them (data/grooves.json,
+# The numbers live where the engines read them (data/music.yml,
 # data/dilla.json, data/music_theory.json, data/recovered_music.json) and are
 # named here, never copied. Sources: README.md "What the histories taught",
 # "Engine facts" and "Honest gaps". MASTER/constitution.yml stays the one
@@ -51,7 +51,7 @@ layers:
       Placement per lane decides feel. A full-mix beat tracker cannot measure
       each lane; judge the lane, and report measured placement beside the
       engine's nominal swing, because the measurement is the evidence.
-    owner: data/grooves.json
+    owner: data/music.yml
     axes:
       - nudge_per_lane
       - swing_per_lane

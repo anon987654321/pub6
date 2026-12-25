@@ -1,0 +1,759 @@
+# STUDIO/dilla/data/music.yml
+comment: 'The musical data only dilla.rb reads: groove pockets, the showcase arrangement, melody profiles and the measured evidence for two reference tracks. dilla.json, music_theory.json and recovered_music.json stay JSON because the browser, the release tool and the provenance fingerprints read them.'
+grooves:
+  comment: Shared per-lane groove pockets for engine.rb and app.html. Values are milliseconds unless noted; swing_by_lane is MPC percent (50 straight, 66 triplet).
+  version: 4.7.0
+  profiles:
+    dilla_classic:
+      comment: 'v4.7 Dilla pocket: snare early, hats near the grid, kick slightly late. Independent lane grids; soft quantize keeps the MPC resolution in play.'
+      spread_ms: 7
+      nudge:
+        kick: 12
+        snare: -18
+        hat: -3
+        ghost: 5
+      drag_ms: 4
+      swing_by_lane:
+        kick: 52
+        snare: 53
+        hat: 50.5
+        ghost: 51
+      quantize_strength:
+        kick: 0.2
+        snare: 0.35
+        hat: 0.1
+        ghost: 0.15
+        default: 0.0
+      ghost_notes: true
+      degrade: true
+    laid_back:
+      comment: Kick and snare both behind the beat; hats stay close to the grid.
+      spread_ms: 9
+      nudge:
+        kick: 16
+        snare: 10
+        hat: 2
+        ghost: 8
+      drag_ms: 8
+      swing_by_lane:
+        kick: 53
+        snare: 54
+        hat: 51
+        ghost: 52
+      quantize_strength:
+        kick: 0.15
+        snare: 0.2
+        hat: 0.08
+        ghost: 0.1
+        default: 0.0
+    broken:
+      comment: 'Broken-beat pocket: kick late, snare early, hats under the grid.'
+      spread_ms: 10
+      nudge:
+        kick: 18
+        snare: -12
+        hat: -6
+        ghost: 4
+      drag_ms: 5
+      swing_by_lane:
+        kick: 54
+        snare: 55
+        hat: 52
+        ghost: 53
+      quantize_strength:
+        kick: 0.2
+        snare: 0.25
+        hat: 0.1
+        ghost: 0.12
+        default: 0.0
+      ghost_notes: true
+    knock:
+      comment: 'Flying-Lotus-adjacent knock: snare pushed late, kick forward.'
+      spread_ms: 11
+      nudge:
+        kick: 10
+        snare: 34
+        hat: 6
+        ghost: 6
+      drag_ms: 10
+      swing_by_lane:
+        kick: 51
+        snare: 51
+        hat: 54
+        ghost: 52
+      quantize_strength:
+        kick: 0.1
+        snare: 0.1
+        hat: 0.06
+        ghost: 0.08
+        default: 0.0
+    evening_canon:
+      comment: 'Evening canon: straight hats, early snare, gentle late kick.'
+      spread_ms: 6
+      nudge:
+        kick: 10
+        snare: -8
+        hat: -2
+        ghost: 4
+      drag_ms: 3
+      swing_by_lane:
+        kick: 52
+        snare: 52
+        hat: 50
+        ghost: 51
+      quantize_strength:
+        kick: 0.15
+        snare: 0.2
+        hat: 0.05
+        ghost: 0.1
+        default: 0.0
+    club_straight:
+      comment: 'Club grid: no pocket, no soft quantize. Use when the four-on-the-floor should stay machine-straight.'
+      spread_ms: 2
+      nudge:
+        kick: 0
+        snare: 0
+        hat: 0
+        ghost: 0
+      drag_ms: 0
+      swing_by_lane:
+        kick: 50
+        snare: 50
+        hat: 50
+        ghost: 50
+      quantize_strength:
+        default: 0.0
+    afta_breath:
+      comment: "[study] A softer, slower relative of dilla_classic for atmospheric instrumental hip-hop: less snare lead, more continuous breathing, ghosts kept light, no degrade. The numbers are an authored starting point to listen against, not measurements of any artist, and the profile claims no imitation."
+      spread_ms: 8
+      nudge:
+        kick: 8
+        snare: -10
+        hat: -2
+        ghost: 3
+      drag_ms: 5
+      swing_by_lane:
+        kick: 51.5
+        snare: 52
+        hat: 50.5
+        ghost: 51
+      quantize_strength:
+        kick: 0.18
+        snare: 0.25
+        hat: 0.08
+        ghost: 0.12
+        default: 0.0
+      ghost_notes: true
+      degrade: false
+  aliases:
+    dilla_shadow: dilla_classic
+    in-space: in_space
+    evening-canon: evening_canon
+    club-straight: club_straight
+showcase:
+  comment: 'Re-anchored 2026-11-22 on the measured canon: curated Dilla tracks sit at 85-95 BPM (or half/double mirrors) with drum swing 45.0-52.8% (median ~49.6) and a dusty kick-led stem balance; groove_profile los_angeles (kick/snare 50, hat 53) and 93 BPM encode those measurements. Progressions are recovered rows; the measured record lives in measured_canon and render_evidence/render_vs_canon.json. Intro and outro deliberately remove layers.'
+  id: players_showcase
+  progression: players
+  title: Players Study (measured canon anchor)
+  arrangement:
+  - section: intro
+    bars: 4
+    progression: players
+    drums: dusty_laid_back
+    layers:
+    - drums
+    - vinyl
+    notes: Sparse pickup; no harmony or bass yet.
+  - section: head
+    bars: 8
+    progression: players
+    drums: dilla_shadow_full
+    layers:
+    - drums
+    - chords
+    - bass
+    - vinyl
+    voice: rhodes_mark1
+    morph_to: wurlitzer_200a
+    morph_start: 0.08
+    morph_end: 0.55
+    notes: Rhodes-to-Wurlitzer timbre drift across the main head.
+  - section: lift
+    bars: 8
+    progression: thelonious_eb
+    drums: flylo_knock
+    layers:
+    - drums
+    - chords
+    - bass
+    - melody
+    - foley
+    - vinyl
+    voice: prophet_5
+    morph_to: juno_106
+    morph_start: 0
+    morph_end: 0.85
+    notes: Harmonic expansion, broken-beat percussion, evolving poly-synth and chord-locked FM droplets.
+  - section: outro
+    bars: 4
+    progression: so_far_to_go
+    layers:
+    - chords
+    - melody
+    - vinyl
+    voice: juno_106
+    morph_to: tape_strings
+    morph_start: 0.35
+    morph_end: 0.8
+    notes: Drums and bass disappear; harmony and pad carry the tail.
+  kit: kit_dust
+  voice: rhodes_mark1
+  rig: dilla_night
+  sonitex: subtle
+  sonitex_instances: 1
+  vcs: 0.54
+  bpm: 93
+melody_profiles:
+  profiles:
+    dilla:
+      gate: 0.88
+      density: 0.72
+      variation: 0.22
+      answer_step: 14
+      answer_velocity: 0.42
+      answer_duration: 2
+      cells:
+      - steps:
+        - 0
+        - 3
+        - 6
+        - 10
+        durations:
+        - 2
+        - 2
+        - 3
+        - 3
+        velocities:
+        - 0.62
+        - 0.52
+        - 0.68
+        - 0.48
+      - steps:
+        - 0
+        - 4
+        - 7
+        - 10
+        durations:
+        - 2
+        - 2
+        - 2
+        - 4
+        velocities:
+        - 0.68
+        - 0.52
+        - 0.6
+        - 0.45
+    techno:
+      gate: 0.8
+      density: 0.62
+      variation: 0.18
+      answer_step: 14
+      answer_velocity: 0.38
+      answer_duration: 2
+      cells:
+      - steps:
+        - 0
+        - 3
+        - 6
+        - 11
+        durations:
+        - 2
+        - 2
+        - 2
+        - 3
+        velocities:
+        - 0.7
+        - 0.55
+        - 0.62
+        - 0.45
+      - steps:
+        - 0
+        - 6
+        - 8
+        - 14
+        durations:
+        - 3
+        - 2
+        - 2
+        - 2
+        velocities:
+        - 0.72
+        - 0.58
+        - 0.6
+        - 0.42
+evidence:
+  in_space:
+    slug: in_space
+    artist: J Dilla
+    title: In Space
+    identity:
+      canon_youtube_id: vO2nWXCVt6o
+      canon_slug: in_space
+      match_class: full_fan_upload
+      source_of_identity: data/recovered_music.json#measured_canon.tracks[1] and data/music.yml#evidence.curated_references.tracks[1]
+    tutorial:
+      youtube_id: O3Ha5xkLjbA
+      title: How to make J Dilla - “In Space” in ABLETON [TUTORIAL]
+      author: Alessio Arca
+      url: https://www.youtube.com/watch?v=O3Ha5xkLjbA
+      duration_s: 49
+      note: The linked video is a 49-second Ableton tutorial demonstrating the beat, not the record itself. YouTube media URLs returned HTTP 403 from this host (datacenter IP; PO token and visitor cookies did not clear the CDN block), so the analysis below measures the full recording instead.
+    source:
+      platform: SoundCloud
+      track_id: 142021091
+      uploader: Incognotion
+      duration_s: 202.94
+      sha256: 48f892f7b0be4e1099371c2420532e805f0174445b72bc218c85838ea48c15a6
+      bytes: 35799118
+      note: Full-length fan upload matching the canon identity. Retained locally only; audio is not committed. Rights remain with the rights holders.
+      webpage_url: https://soundcloud.com/manuel-irvin/j-dilla-in-space
+      download_url: https://api.soundcloud.com/tracks/soundcloud%3Atracks%3A142021091
+    analyzer:
+      separation: 'demucs htdemucs (CPU), four stems: drums, bass, other, vocals'
+      measurement: 'librosa 1.0.1: onset and beat tracking, band-limited onsets, CQT chroma, Krumhansl key correlation, template chord matching, pyin f0'
+      ruby_reference: ruby dilla.rb reference /workspace/analysis/in_space.wav --style j_dilla --no-stems
+      date: '2026-11-23'
+    measurements:
+      tempo_bpm: 92.29
+      tempo_ruby_reference_bpm: 92.3
+      tempo_canon_bpm: 91.7
+      swing:
+        canon_position_pct: 52.7
+        canon_off8_residual_ms: 17.7
+        measured_off8_residual_ms: -1.63
+        measured_std_ms: 45.17
+        note: The off-8th residual is noisy on this upload because the 150-1200 Hz band also carries keys; treat swing as the canon value (52.7%) rather than the mix-derived mean.
+      key:
+        mix_krumhansl: C# minor (r=0.560)
+        keys_stem_krumhansl: B major (r=0.868)
+        tonal_center: G# minor (relative major B)
+        canon_mix_key: C major (r=0.51)
+        note: The chord loop G#m9-C#m9 fixes the tonal centre on G# minor. The canon's C major estimate is a single-method full-mix correlation at low confidence (r=0.51) and does not agree with the stem chroma.
+      chord_loop:
+      - chord: G#m9
+        bars: 1
+        bass: G#
+        roman: i9
+      - chord: C#m9
+        bars: 1
+        bass: C#
+        roman: iv9
+      loop_bars: 2
+      chord_evidence: Folded over 77 bars, all eight half-bar slots alternate G#m9 and C#m9; the bass stem's strongest pitch class alternates G# and C# in the same two-bar cycle.
+      bass_roots:
+      - G#
+      - C#
+      chroma_keys_stem:
+        C: 0.408
+        C#: 0.474
+        D: 0.351
+        D#: 0.534
+        E: 0.547
+        F: 0.349
+        F#: 0.5
+        G: 0.407
+        G#: 0.56
+        A: 0.396
+        A#: 0.481
+        B: 0.64
+      chroma_mix:
+        C: 0.479
+        C#: 0.6
+        D: 0.515
+        D#: 0.606
+        E: 0.676
+        F: 0.517
+        F#: 0.545
+        G: 0.59
+        G#: 0.602
+        A: 0.441
+        A#: 0.467
+        B: 0.492
+      band_energy_share_drums_stem:
+        kick_low_30_130: 0.759
+        snare_mid_150_1200: 0.142
+        hat_high_5000_11000: 0.022
+      canon_band_energy_share:
+        kick_low: 0.628
+        snare_mid: 0.099
+        hat_high: 0.021
+      spectral:
+        centroid_hz: 397.4
+        rolloff85_hz: 1945.9
+        flatness: 0.00278
+      melody:
+        voiced_fraction: 0.605
+        midi_median: 63.3
+        midi_p10: 48.0
+        midi_p90: 71.5
+        pitch_classes:
+          E: 0.285
+          B: 0.246
+          D#: 0.172
+          C: 0.136
+          A: 0.065
+          F: 0.039
+          A#: 0.019
+          F#: 0.011
+        note: pyin over the 'other' stem, C3-C6. The contour centres on E and B, chord tones of the G#m9/C#m9 loop. This is a measured contour summary, not a note-for-note lead transcription.
+      drum_evidence:
+        per_lane_consistent_steps:
+          kick:
+          - 5
+          - 1
+          - 9
+          - 11
+          - 13
+          snare:
+          - 7
+          - 4
+          - 0
+          - 6
+          hat:
+          - 0
+          - 4
+          - 7
+          - 13
+        canon_grid16:
+          kick:
+          - 0.26
+          - 0.11
+          - 0.52
+          - 0.33
+          - 0.0
+          - 0.11
+          - 1.0
+          - 0.63
+          - 0.04
+          - 0.04
+          - 0.67
+          - 0.44
+          - 0.04
+          - 0.07
+          - 0.33
+          - 0.52
+          snare:
+          - 0.11
+          - 0.17
+          - 0.83
+          - 0.61
+          - 0.0
+          - 0.17
+          - 0.83
+          - 0.17
+          - 0.0
+          - 0.06
+          - 1.0
+          - 0.67
+          - 0.0
+          - 0.0
+          - 0.61
+          - 0.67
+          hat:
+          - 0.87
+          - 0.93
+          - 1.0
+          - 0.73
+          - 0.87
+          - 0.87
+          - 0.6
+          - 0.6
+          - 0.87
+          - 0.93
+          - 1.0
+          - 0.73
+          - 0.87
+          - 0.93
+          - 0.87
+          - 0.93
+        note: Steps are 16ths from the harmonic bar start (chord changes land on the bar). The sampled break is syncopated and the drum stem carries harmonic bleed, so single-lane grids are approximate and phase-sensitive; the recreation treats these as accents, not a transcription.
+      prior_canon_analysis:
+        source_commit: 7f65674b41b4691f979805669978147981464ede
+        method: 'per stem: band energy shares (kick<130Hz, snare 150-1200Hz bp@400, hats>5kHz), onset flux peak-picking, tempo via onset-envelope autocorrelation 55-200bpm folded to 60-180, 16-slot grid via best-phase quantization (+-45ms), swing from off-8th residuals; mix: chroma (FFT 8192 @22050, 55-2200Hz) + Krumhansl key correlation - identical to the measured_canon pipeline'
+        tempo_confidence: 2.52
+        on_grid_share: 0.67
+        bars_spanned: 39
+        onsets:
+          kick: 209
+          snare: 168
+          hat: 291
+        mix_chroma:
+        - 0.569
+        - 0.492
+        - 0.617
+        - 0.478
+        - 0.964
+        - 1
+        - 0.459
+        - 0.83
+        - 0.717
+        - 0.692
+        - 0.303
+        - 0.335
+        mix_levels:
+          rms_dbfs: -18.39
+          peak_dbfs: 1.8
+          crest_db: 20.18
+        limits:
+        - SoundCloud transcodes can decode above 0 dBFS; levels are relative evidence only
+        - key estimate is single-method (Krumhansl, r=0.51 is weak); chroma peaks E/F/G/A guided the study voicings
+        - swing assumes off-8th placement; the 16-slot grid is best-phase within +-45 ms, so slot placement is the analyzer's phase, not a score
+        - sample identity of the record is unverified; no artist harmony is claimed
+        note: Historical canon analysis retained separately from the newer stem analysis; grid, tempo, swing and band shares are already recorded in the current measurements. Not independent listening acceptance.
+      source_reproduction:
+        analyzer: render_evidence/dilla_stem_analyze.js 1.0 (node)
+        drums_stem:
+          kick_low: 0.627
+          snare_mid: 0.099
+          hat_high: 0.021
+          tempo_bpm: 91.7
+          grid_phase_ms: 10
+        verdict: Reproduces measured_canon.json for vO2nWXCVt6o exactly on this SoundCloud source, so the acquisition matches the canon identity.
+    canon_comparison:
+      tempo_delta_bpm: 0.59
+      kick_share_delta: 0.131
+      snare_share_delta: 0.043
+      hat_share_delta: 0.001
+      agreement: 'Tempo and high-band restraint agree with the canon. Key estimate does not: canon says C major (r=0.51); the stems and the chord loop say G# minor / B major.'
+    limits:
+    - The tutorial video itself could not be downloaded from this host; the full record was analysed instead.
+    - Stem separation and band-limited onset detection are approximate; no isolated lane is claimed as a transcription.
+    - Chord qualities are template-matched. m9 is the best fit; the record may voice the loop as plain minor triads or add extensions the templates do not resolve.
+    - Swing is reported from the canon because the mix-derived off-8th residual is too noisy on this upload.
+    - No listening acceptance is claimed. The rendered WAV still requires human audition.
+    render_check:
+      take: 16 bars, seed 1971, progression in_space, drums in_space, profile dilla_shadow, 44.34 s
+      analyzer: render_evidence/dilla_stem_analyze.js 1.0 (node) on demucs stems
+      drums_stem:
+        kick_low: 0.756
+        snare_mid: 0.076
+        hat_high: 0.014
+        tempo_bpm: 91.6
+      canon_envelope:
+        kick_low:
+        - 0.375
+        - 0.807
+        snare_mid:
+        - 0.055
+        - 0.202
+        hat_high:
+        - 0.002
+        - 0.033
+      verdicts:
+        kick_low: inside
+        snare_mid: inside
+        hat_high: inside
+        tempo: 91.6 folds into the 85-95 window
+        per_bar_chords: G#m9/C#m9 alternation on all 12 measured bars
+      audit: All technical checks PASS; overall INCONCLUSIVE pending manual audition.
+      note: Rendered WAV and MP3 stay local because the source is not rights-cleared; only these measurements are recorded.
+  curated_references:
+    comment: 'The operator''s carefully curated YouTube reference tracks for Dilla''s best work, recovered verbatim from pub/index.html at commit a3185f4 (const YOUTUBE_TRACKS). Operator directive 2026-11-22: these are the canon - download them, split them with demucs, and spectrum-analyze each layer''s harmonic content and drum patterns. Machine record for the operator''s narrowed pick list lives in operator_picks; measured output lands in data/<slug>.json.'
+    curation_source:
+      repository: anon987654321/pub
+      commit: a3185f4
+      commit_subject: 'restore: index.html demo playlist layout (synced from pub4)'
+      path: index.html
+      const: YOUTUBE_TRACKS
+      count: 22
+      recovered: '2026-11-22'
+    tracks:
+    - "n": 1
+      artist: J Dilla
+      title: Microphone Master
+      youtube_id: 9EGHwkDix78
+      url: https://www.youtube.com/watch?v=9EGHwkDix78
+    - "n": 2
+      artist: J Dilla
+      title: In Space
+      youtube_id: vO2nWXCVt6o
+      url: https://www.youtube.com/watch?v=vO2nWXCVt6o
+    - "n": 3
+      artist: J Dilla
+      title: Timeless
+      youtube_id: dbbfo9_7D8g
+      url: https://www.youtube.com/watch?v=dbbfo9_7D8g
+    - "n": 4
+      artist: AFTA-1
+      title: Due Time
+      youtube_id: WC09qDzU9y4
+      url: https://www.youtube.com/watch?v=WC09qDzU9y4
+    - "n": 5
+      artist: Flying Lotus
+      title: Massage Situation
+      youtube_id: 6oUx6wGCekM
+      url: https://www.youtube.com/watch?v=6oUx6wGCekM
+    - "n": 6
+      artist: Madlib
+      title: Eye
+      youtube_id: ScVz2mntmCE
+      url: https://www.youtube.com/watch?v=ScVz2mntmCE
+    - "n": 7
+      artist: Slum Village
+      title: Players
+      youtube_id: KsULjOCYdnY
+      url: https://www.youtube.com/watch?v=KsULjOCYdnY
+    - "n": 8
+      artist: Jay Electronica
+      title: Exhibit A
+      youtube_id: H3UIHZshNQ0
+      url: https://www.youtube.com/watch?v=H3UIHZshNQ0
+    - "n": 9
+      artist: Slum Village
+      title: La La (Instrumental)
+      youtube_id: EYJxxHQ7sX0
+      url: https://www.youtube.com/watch?v=EYJxxHQ7sX0
+    - "n": 10
+      artist: Slum Village
+      title: Get It Together
+      youtube_id: t6T-Q6HMbEo
+      url: https://www.youtube.com/watch?v=t6T-Q6HMbEo
+    - "n": 11
+      artist: Slum Village
+      title: Fantastic
+      youtube_id: a3ISYWWYgz8
+      url: https://www.youtube.com/watch?v=a3ISYWWYgz8
+    - "n": 12
+      artist: Flying Lotus
+      title: me Yesterday//Corded
+      youtube_id: 8DgAhgmpXNA
+      url: https://www.youtube.com/watch?v=8DgAhgmpXNA
+    - "n": 13
+      artist: Flying Lotus
+      title: Camel
+      youtube_id: fU9YRGLPDQ8
+      url: https://www.youtube.com/watch?v=fU9YRGLPDQ8
+    - "n": 14
+      artist: Flying Lotus
+      title: Golden Diva
+      youtube_id: iu4FVvR2QQs
+      url: https://www.youtube.com/watch?v=iu4FVvR2QQs
+    - "n": 15
+      artist: Slum Village
+      title: Worlds Full of Sadness
+      youtube_id: MU3nfxsz2XA
+      url: https://www.youtube.com/watch?v=MU3nfxsz2XA
+    - "n": 16
+      artist: A. Mochi & Takaaki Itoh
+      title: Sarria's Mind
+      youtube_id: gFKArkiz8vU
+      url: https://www.youtube.com/watch?v=gFKArkiz8vU
+    - "n": 17
+      artist: Samiyam
+      title: Rounded
+      youtube_id: oeaY2h_cKsg
+      url: https://www.youtube.com/watch?v=oeaY2h_cKsg
+    - "n": 18
+      artist: Chase Swayze
+      title: Traffic
+      youtube_id: bH-30pDoQdo
+      url: https://www.youtube.com/watch?v=bH-30pDoQdo
+    - "n": 19
+      artist: Chase Swayze
+      title: Underrated
+      youtube_id: 1jjFk2Vp5ok
+      url: https://www.youtube.com/watch?v=1jjFk2Vp5ok
+    - "n": 20
+      artist: Flying Lotus
+      title: BTS Radio 2006
+      youtube_id: 6nWdggkulHk
+      url: https://www.youtube.com/watch?v=6nWdggkulHk
+    - "n": 21
+      artist: kemt
+      title: close to you
+      youtube_id: 8SQZtBRdSbE
+      url: https://www.youtube.com/watch?v=8SQZtBRdSbE
+    - "n": 22
+      artist: J Dilla
+      title: Motor City 17
+      youtube_id: OSg9Fwd8QSs
+      url: https://www.youtube.com/watch?v=OSg9Fwd8QSs
+    probe_2026_11_22:
+      date: '2026-11-22'
+      method: yt-dlp --simulate against each id, morning session
+      dead:
+        KsULjOCYdnY: Players - Video unavailable (dead upload)
+        a3ISYWWYgz8: Fantastic - Video unavailable (dead upload)
+      alive_ip_gated:
+        9EGHwkDix78: Microphone Master - alive; YouTube bot-checks this sandbox IP
+      live_verified:
+        W28aNa8bnRw: Climax (Girl Shit) - live upload found via web search (not on the curation)
+    measurement_contract: 'Ruby mix-only measurement: `ruby dilla.rb reference <rights-cleared URL or local audio> --style j_dilla`; optional acquisition uses yt-dlp and local FFmpeg, while lib/reference_analyzer.rb measures the resulting mix. No Python, Demucs stem separation, or isolated-stem claims.'
+    operator_picks:
+    - slug: players
+      artist: Slum Village
+      title: Players
+      released: Fantastic, Vol. 2 (2000), original pressing track 15
+      curated_youtube_id: KsULjOCYdnY
+      candidate_ids:
+      - KsULjOCYdnY
+      curated_source: pub/index.html at a3185f4, const YOUTUBE_TRACKS n=7
+      status: curated_id_dead_2026_11_22_probe
+      identity_note: Pinned to Fantastic, Vol. 2 via Wikipedia tracklisting; FV1-era version exists but the canonical Clair flip is FV2.
+      samples_documented:
+      - publisher: WhoSampled
+        source_id: sample/2546
+        url: https://www.whosampled.com/sample/2546/Slum-Village-Players-The-Singers-Unlimited-Clair/
+        claim: samples The Singers Unlimited 'Clair' (1973)
+    - slug: climax_girl_shit
+      artist: Slum Village
+      title: Climax (Girl Shit)
+      released: Fantastic, Vol. 2 (2000), track 5; single 'Climax (Girl Shit) / CB4' Aug 22 2000
+      curated_youtube_id:
+      candidate_ids:
+      - W28aNa8bnRw
+      curated_source:
+      status: live_upload_verified_2026_11_22_search
+      identity_note: Not on the Radio Bergen curation; picked by name by the operator. Upload W28aNa8bnRw titled 'Slum Village - Climax (Girl Shit) (2000)' found via web search and used as the source candidate.
+      samples_documented:
+      - publisher: WhoSampled
+        source_id: track page
+        url: https://www.whosampled.com/Slum-Village/Climax-(Girl-Shit)/
+        claim: contains samples of Steve Miller Band 'Space Intro' (1976), Steve Miller Band 'Fly Like an Eagle' (1976), Les McCann 'The Pleading' (1971)
+      - publisher: WhoSampled
+        source_id: sample page
+        url: https://www.whosampled.com/Slum-Village/Climax-(Girl-Shit)/Les-McCann-The-Pleading/
+        claim: sample of Les McCann 'The Pleading'
+    - slug: microphone_master_remix
+      artist: Das EFX
+      title: Microphone Master (Jay Dee Remix)
+      released: 1997 single remix; remixer credit J Dilla
+      curated_youtube_id: 9EGHwkDix78
+      candidate_ids:
+      - 9EGHwkDix78
+      curated_source: pub/index.html at a3185f4, const YOUTUBE_TRACKS n=1
+      status: alive_but_ip_gated_2026_11_22_probe
+      identity_note: The curation attributes it to 'J Dilla'; WhoSampled's page is 'Das EFX's Microphone Master (Remix) remix by J Dilla' (remix/81107). Radio Bergen metadata keeps the artist label 'J Dilla' for the player; the release identity is the Das EFX remix credit.
+      samples_documented:
+      - publisher: WhoSampled
+        source_id: remix/81107
+        url: https://www.whosampled.com/remix/81107/Das-EFX-Microphone-Master-(Remix)-Das-EFX-Microphone-Master/
+        claim: remix by J Dilla; samples Clare Fischer 'You Call It Madness', Art of Noise 'Opus 4', A Tribe Called Quest 'Lyrics to Go'
+    - slug: fantastic
+      artist: Slum Village
+      title: Untitled / Fantastic
+      released: Fantastic, Vol. 2 (2000), original pressing track 10
+      curated_youtube_id: a3ISYWWYgz8
+      candidate_ids:
+      - a3ISYWWYgz8
+      curated_source: pub/index.html at a3185f4, const YOUTUBE_TRACKS n=11
+      status: curated_id_dead_2026_11_22_probe
+      identity_note: Radio Bergen lists the title as 'Fantastic'; the FV2 pressing names the track 'Untitled / Fantastic'. Fills the fourth pick slot in place of the nonexistent 'Life' (see picks_note).
+      samples_documented:
+      - publisher: WhoSampled
+        source_id: sample page
+        url: https://www.whosampled.com/Slum-Village/Fantastic/Herbie-Hancock-Youll-Know-When-You-Get-There/
+        claim: samples Herbie Hancock 'You'll Know When You Get There' (1971); matches the fantastic_herbie_flip citation in recovered_music.json
+    operator_picks_note: Operator named four example tracks. 'life' does not exist as a Slum Village or J Dilla track on Fan-Tas-Tic Vol. 1 or Fantastic, Vol. 2 (both tracklists checked); closest real title is 'My Life' feat. Frank N Dank (2005, post-Dilla). The fourth slot uses the operator's own curated 'Fantastic'. If 'My Life' was intended it can be added as a fifth pick.
+    operator_picks_date: '2026-11-22'
+    pipeline: operator-curated audio URL or local WAV -> optional yt-dlp acquisition -> local FFmpeg decode -> STUDIO/dilla/lib/reference_analyzer.rb mix-only tempo, swing, onset, harmony and spectral profile. Isolated stems are not measured or claimed.

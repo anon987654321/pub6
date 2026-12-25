@@ -32,7 +32,7 @@ class TestDillaConstitution < Minitest::Test
   end
 
   def test_every_genre_choice_names_an_engine_entry
-    source = Dir[File.join(ROOT, "{dilla.rb,lib/*.rb,data/*.json}")].map { |path| File.read(path) }.join
+    source = Dir[File.join(ROOT, "{dilla.rb,lib/*.rb,data/*.{json,yml}}")].map { |path| File.read(path) }.join
     LAW.fetch("genres").each_value do |genre|
       %w[groove drums kit rig].each do |key|
         next unless genre[key]

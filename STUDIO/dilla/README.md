@@ -16,7 +16,7 @@ The Shining) play as first-class progressions beside the engine's own.
 
 ## v4.7 Dilla-time pockets
 
-`data/grooves.json` is the shared per-lane source for both engines. Each
+`data/music.yml` (grooves) is the shared per-lane source for both engines. Each
 pocket carries an independent `nudge`, `swing_by_lane` and
 `quantize_strength`; `dilla_classic` is the reference pocket (snare early,
 hats near the grid, kick slightly late). Ruby applies soft quantize in the
@@ -366,7 +366,7 @@ on 0, 3, 7, 10, 13 and 15, accented hats in a 3-3-3-3-4 grouping and rolled
 ghost notes. It lives in `data/dilla.json` and the page, and a test holds the
 kick row of both to one another.
 
-`afta_breath` in `data/grooves.json` is a **[study]** groove: a softer relative
+`afta_breath` in `data/music.yml` (grooves) is a **[study]** groove: a softer relative
 of `dilla_classic`. Its numbers are authored, not measured, and claim no
 imitation of any artist.
 
@@ -733,7 +733,7 @@ downloaded audio; `dilla_stem_analyze.js` has no dependencies beyond Node.
 
 - Compact per-track summary + players row evidence: `data/recovered_music.json`
   (`measured_canon`, `progressions[].measured_evidence`).
-- Engine anchors derived from these measurements: `data/showcase.json`
+- Engine anchors derived from these measurements: `data/music.yml` (showcase)
   (players_showcase, 93 BPM) and `data/dilla.json`
   (`production_profiles.j_dilla`, groove_profile los_angeles).
 

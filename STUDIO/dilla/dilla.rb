@@ -207,7 +207,7 @@ module Dilla
     @catalogue ||= begin
       data = load_json("dilla.json")
       extra = grooves.fetch("profiles", {})
-      # Existing catalogue pockets win; grooves.json adds the shared v4.7
+      # Existing catalogue pockets win; music.yml adds the shared v4.7
       # pockets without silently rewriting a measured profile.
       data["groove_profiles"] = extra.merge(data.fetch("groove_profiles", {}))
       grooves.fetch("aliases", {}).each do |name, target|
@@ -217,8 +217,16 @@ module Dilla
     end
   end
 
+  # Groove pockets, the showcase, melody profiles and two reference-track
+  # measurements share one file; the three JSON files below stay JSON.
+  def music
+    @music ||= YAML.safe_load_file(File.join(DATA_DIR, "music.yml"), aliases: true)
+  rescue Errno::ENOENT, Psych::Exception => e
+    abort "dilla: cannot read data/music.yml: #{e.message}"
+  end
+
   def grooves
-    @grooves ||= load_json("grooves.json")
+    @grooves ||= music.fetch("grooves")
   end
 
   def theory
@@ -279,11 +287,7 @@ module Dilla
   end
 
   def melody_profiles
-    @melody_profiles ||= begin
-      path = File.join(ENGINE_ROOT, "data", "melody_profiles.yml")
-      data = File.exist?(path) ? YAML.safe_load_file(path, aliases: true) : {}
-      data["profiles"] || {}
-    end
+    @melody_profiles ||= music.fetch("melody_profiles", {}).fetch("profiles", {})
   end
 
   def melody_profile(name = "dilla")
@@ -341,7 +345,7 @@ module Dilla
   end
 
   def showcase_data
-    @showcase_data ||= load_json("showcase.json")
+    @showcase_data ||= music.fetch("showcase")
   end
 
   # Artist-sourced recordings lead the menu. Engine studies, authored theory
@@ -5517,7 +5521,7 @@ module Dilla
     engine_sources = [
       SCRIPT_PATH,
       File.join(ENGINE_ROOT, "lib", "analog_synth.rb"),
-      *Dir[File.join(DATA_DIR, "*.json")].sort
+      *Dir[File.join(DATA_DIR, "*.{json,yml}")].sort
     ].uniq
     {
       "mode" => opts.mode.to_s,
@@ -5650,7 +5654,7 @@ module Dilla
   end
 
   def current_engine_sources
-    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "lib", "analog_synth.rb"), *Dir[File.join(DATA_DIR, "*.json")].sort].uniq
+    paths = [SCRIPT_PATH, File.join(ENGINE_ROOT, "lib", "analog_synth.rb"), *Dir[File.join(DATA_DIR, "*.{json,yml}")].sort].uniq
     paths.to_h { |path| [path.delete_prefix("#{ENGINE_ROOT}/"), Digest::SHA256.file(path).hexdigest] }
   end
 
