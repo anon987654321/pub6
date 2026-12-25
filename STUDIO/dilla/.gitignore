@@ -48,3 +48,4 @@ venv-librosa/
 
 # Generated scratch renders from ad-hoc probes
 dilla_rb.*
+dilla_melody_demo.*
