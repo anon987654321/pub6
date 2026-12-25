@@ -180,3 +180,5 @@ For this critique include a proposals array. Return exactly three materially dis
 INCONCLUSIVE: dark appearance (there is none now), landscape phone, 200% text, measured contrast and tap sizes, the live face (the token is the operator's), speech controls, and the offline page.
 
 Disposition: findings 1 to 4 are open; 5 awaits the operator.
+
+Correction, 2026-12-25 (same session, after reading the CSS and the prompt code): finding 1 is withdrawn. The 390 px render shows the transcript at about 310 px of 844 (the `body.conversing` rule gives it 36% of the screen, and it scrolls), not the 130 px I wrote; the clipped JSON is scrolling, not a lack of room. Finding 4 is not a defect: `browser_lane` names where free text goes, which with no provider is the public free compute, as `bin/master` prints it, so `public %` is correct for an operator with no provider. Findings 2 and 3 describe the face's flat black-and-white dialect (square black-outlined field, text-weight Connect); they stay open as observations for the operator, since restyling them follows the look decision in finding 5.
