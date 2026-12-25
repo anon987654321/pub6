@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Contract tests for the inference-time reasoning strategies
-# (lib/master/reasoning.rb). Every strategy runs against a scripted
+# (lib/master/refinements.rb). Every strategy runs against a scripted
 # provider: no network, no real model, no flake. The suite pins what the
 # checklist's cognitive-architecture section demands of each technique:
 # bounded call budgets, per-step receipts, deterministic Ruby-side
@@ -10,7 +10,7 @@
 
 require "tmpdir"
 require_relative "helper"
-require_relative "../lib/master/reasoning"
+require_relative "../lib/master/refinements"
 
 class ScriptedReasoningProvider
   attr_reader :calls
