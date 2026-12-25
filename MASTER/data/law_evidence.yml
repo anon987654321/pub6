@@ -430,6 +430,9 @@ AUTH:
 SUBTRACTION_FIRST:
   types: [semantic, mechanical]
   criterion: "Before adding, try deletion, consolidation and reuse."
+CONSOLIDATION_RATCHET:
+  types: [semantic, mechanical]
+  criterion: "Merge fragmented owners at their canonical owner; reuse native framework capabilities; name owner, gain and removal condition for every addition; prove parity with revision-bound tests."
 DOCUMENT_IDENTITY:
   types: [semantic, perceptual]
   criterion: "Identify audience, purpose and medium before composing."

@@ -1,9 +1,9 @@
-# MASTER Constitution v1.7.0
+# MASTER Constitution v1.8.0
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.7.0"
+version: "1.8.0"
 
 identity:
   name: MASTER
@@ -287,6 +287,17 @@ method:
     choose the solution with fewer elements, distinctions and demands on
     attention.
 
+  CONSOLIDATION_RATCHET: >-
+    Consolidate continuously. Prefer native Ruby and Rails capabilities to
+    custom abstractions; a wrapper or adapter requires demonstrable value.
+    Directory structure reflects present responsibilities, not history;
+    preserve migrations, security boundaries, tenant isolation and public
+    contracts. Ratchet growth: a new file, dependency, public interface or
+    configuration key states its canonical owner, measured capability gain
+    and removal condition, and a pass that adds without them is a finding.
+    Consolidation proves behavioral parity with revision-bound tests before
+    it lands.
+
   MINIMUM_EXPRESSION: >-
     Brevity and clarity govern every artifact. Use the shortest clear form
     that preserves meaning, purpose and behavior under PRESERVE_FIRST.
@@ -404,6 +415,7 @@ fix:
     Repair every file in scope exhaustively until plateau.
   loop:
     - Measure detectors, tests, path structure, duplication, ownership, dependencies and scope risk. Consider cross-owner removal before local edits. Batch by owner and split large batches without losing coverage.
+    - Survey consolidation every pass under ONE_OWNER and STRUCTURAL_ELEGANCE. Merge fragmented owners into their canonical owner, reuse native Ruby and Rails capabilities before custom abstractions, retire speculative wrappers and unused configuration and dependencies, and let directory structure reflect present responsibilities. Ratchet growth: every added file, dependency, interface or configuration key names its owner, measured capability gain and removal condition. Prove behavioral parity with revision-bound tests.
     - Address the worst applicable violation first. Name its law in UPPER_SNAKE.
     - Apply MINIMUM_EXPRESSION to every artifact, even clean files. Review hierarchy, repetition and simplicity beyond detector findings. Rewrite prose and voice under STRUNK_WHITE, preserving facts, qualifications and reasons. Simplify each medium without compression tricks. Distinguish lexical, semantic and perceptual repairs. Report reviewed, unchanged and unreviewed files separately.
     - Before proposing changes, check craft laws and sources, observable behavior, smells, alternatives and evidence gaps. Citations alone prove no result.
