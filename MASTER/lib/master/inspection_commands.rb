@@ -4,7 +4,7 @@ require "json"
 require "open3"
 require "shellwords"
 require_relative "copyable"
-require_relative "repair_plan"
+require_relative "repair"
 require_relative "refinements"
 
 module Master

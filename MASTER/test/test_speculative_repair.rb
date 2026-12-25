@@ -3,7 +3,7 @@
 require "json"
 require "stringio"
 require_relative "helper"
-require_relative "../lib/master/speculative_repair"
+require_relative "../lib/master/repair"
 
 # A small model drafts and a large model verifies. The verifier accepts only
 # an explicit ACCEPT, so a garbled or empty review can never approve a patch.
