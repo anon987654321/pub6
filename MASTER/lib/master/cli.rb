@@ -146,7 +146,12 @@ module Master
       "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
       "stop" => "/stop (local speech; active turn has a stop control)"
     }.freeze
-    BROWSER_RUNTIME_COMMANDS = (SESSION_COMMANDS.select { |_, boundary| boundary == :shared }.keys + %w[check prompt law]).freeze
+BROWSER_RUNTIME_COMMANDS = (SESSION_COMMANDS.select { |_, boundary| boundary == :shared }.keys + %w[check prompt law]).freeze
+# What the operator, who holds the token, also reads in the browser: the
+# CLI commands that need no model and change nothing. A visitor never gets
+# them, and nobody gets a command that repairs, deploys, captures or follows.
+BROWSER_OPERATOR_COMMANDS = %w[todo council doctor receipts dmesg provenance].freeze
+BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
 
     # One command vocabulary for dispatch, completion, listings and general help.
     COMMAND_REGISTRY = {
@@ -915,9 +920,11 @@ module Master
 
     # A slash command reaches only the surface the browser face already owns.
     def browser_command(line, allow_check, upstream, session, file_tools)
-      return local_cli_only unless BROWSER_RUNTIME_COMMANDS.include?(line.delete_prefix("/").split.first)
+name = line.delete_prefix("/").split.first
+return browser_operator_command(line) if file_tools && BROWSER_OPERATOR_COMMANDS.include?(name)
+return local_cli_only unless BROWSER_RUNTIME_COMMANDS.include?(name)
 
-      case line
+case line
       when "/status"
         browser_status(allow_check:, upstream:, file_tools:)
       when "/check MASTER"
@@ -939,7 +946,17 @@ module Master
       end
     end
 
-    def local_cli_only
+# The CLI dispatcher runs the command, so the web terminal prints what
+# bin/master prints.
+def browser_operator_command(line)
+  words = line.delete_prefix("/").split
+  return local_cli_only if words.intersect?(BROWSER_OPERATOR_REFUSED_FLAGS)
+
+  code = dispatch(words)
+  Result.new(status: code.to_i.zero? ? "PASS" : "INCONCLUSIVE", reason: "#{words.first} (operator, read-only)", reply: "")
+end
+
+def local_cli_only
       Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
     end
 
@@ -966,6 +983,7 @@ module Master
       visible = (BROWSER_RUNTIME_COMMANDS + SESSION_COMMANDS.select { |_, boundary| boundary == :surface }.keys).uniq - %w[check exit]
       commands = visible.map { |name| BROWSER_COMMAND_SYNTAX.fetch(name, "/#{name}") }.join(", ")
       commands += ", /check MASTER" if allow_check
+      commands += ", " + BROWSER_OPERATOR_COMMANDS.map { |name| "/#{name}" }.join(", ") if file_tools
       model = if upstream
                 "ordinary text uses the configured off-host runtime"
               elsif @provider

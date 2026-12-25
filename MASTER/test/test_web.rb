@@ -366,6 +366,26 @@ class TestWeb < Minitest::Test
     refute File.exist?(File.join(@dir, "bad.rb"))
   end
 
+  def test_the_pasted_token_unlocks_the_read_only_commands_and_a_visitor_stays_out
+    @provider = ScriptedProvider.new
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    visitor = { host: "ai.brgen.no", origin: "https://ai.brgen.no", authorization: nil }
+    session = request("POST", "/session", **visitor)
+    auth = visitor.merge(cookie: session.headers.fetch("Set-Cookie").split(";").first)
+
+    assert_equal "REFUSED", JSON.parse(request(text: "/doctor", **auth).body).fetch("status")
+    assert_equal "REFUSED", JSON.parse(request(text: "/todo", **auth).body).fetch("status")
+
+    assert_equal "PASS", JSON.parse(request(text: " #{@token} ", **auth).body).fetch("status")
+    ran = JSON.parse(request(text: "/doctor", **auth).body)
+    refute_equal "REFUSED", ran.fetch("status")
+    refute_empty ran.fetch("output"), "the command printed nothing to the transcript"
+    assert_includes JSON.parse(request(text: "/help", **auth).body).fetch("reply"), "/todo"
+    assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **auth).body).fetch("status")
+    assert_equal "REFUSED", JSON.parse(request(text: "/dmesg --follow", **auth).body).fetch("status")
+  end
+
   def test_public_visitors_connect_without_a_token_and_paste_it_for_file_tools
     @provider = ScriptedProvider.new({ text: "one\n\nstatus: PASS", calls: [] }, { text: "two\n\nstatus: PASS", calls: [] })
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider,
