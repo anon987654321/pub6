@@ -508,9 +508,19 @@ module Master
     # Explicit scoping tokens that satisfy the law for this line.
     # A record bound to one owner is not a tenant-wide read: erasure, billing
     # and inbox jobs key on the person and must cross every city.
-    scoped = Regexp.union(/in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b|\bfind_by\b/,
+    # A row bound by its primary key, its natural key, a foreign key to a
+    # variable, an association to an object, a time window or a scalar read is
+    # not a tenant-wide enumeration. A literal foreign key such as
+    # category_id: 3 still fires: it names a cross-cutting dimension, not one
+    # row.
+    scoped = Regexp.union(/in_current_city|for_city\b|city_id\s*:|city:\s*Current|ActsAsTenant|current_tenant|unscoped\b/,
+                          /\bfind_by\w*/,
+                          /\b(?:id|slug|record|token|handle)\s*:/,
+                          /\b\w+_id\s*:\s*[@$A-Za-z_.]/,
+                          /\b\w+_at\s*:\s*[@$A-Za-z_.]/,
                           /\b(?:user|sender|recipient|owner|account)_id\s*:/,
-                          /\buser:\s*/)
+                          /\b(?:user|owner|sender|recipient|follower|followed|blocker|blocked|actor|target)\s*:\s*[@$A-Za-z_]/,
+                          /\b(?:count|sum|exists\?|pluck|pick|first|take|last|size|minimum|maximum|average|distinct)\b/)
 
     message = "tenanted enumeration without a visible city scope; prefer in_current_city or an explicit city_id constraint"
     literal_lines = literal_text_lines(text)
@@ -546,6 +556,11 @@ module Master
 
     get_actions = %w[index show new edit]
     mutators = /\.(save!?|update!?|destroy!?|delete|create!?|update_attribute|update_columns?|increment!?|decrement!?|touch|delete_all|update_all|insert_all|upsert)\b|\bupdate_attribute\b|\bupdate_columns?\b/
+    # Navigation may append an analytics event or stamp a read receipt. Those
+    # record that the page was reached, not state the page reads back. The event
+    # class ends in Event; the receipt clears read_at. An unguarded
+    # Tracking.create! or increment! still fires.
+    blessed = /\b\w*Event\.create!?(?:\(|\b)|\bupdate_all\([^)]*\bread_at\b/
 
     findings = []
     lines = text.each_line.to_a
@@ -561,7 +576,7 @@ module Master
           body = lines[i]
           # Method ends at next def/class/module at same or lower indent, or "end" at same indent.
           break if body.match?(/\A#{Regexp.escape(indent)}(def|class|module|end)\b/)
-          if !body.lstrip.start_with?("#") && mutators.match?(body)
+          if !body.lstrip.start_with?("#") && mutators.match?(body) && !blessed.match?(body)
             findings << [i + 1, "GET-shaped action ##{action} mutates state; use POST/PATCH/DELETE (RAILS_REQUEST_BOUNDARY)"]
             # One finding per action is enough signal.
             break

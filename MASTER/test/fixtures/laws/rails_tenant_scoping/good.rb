@@ -21,6 +21,18 @@ class Export
   def self.by_city(city)
     Post.where(city_id: city.id)
   end
+
+  # A row bound by a key, a foreign key to a variable, an association, a time
+  # window or a scalar read is not a tenant-wide enumeration.
+  def self.bound_lookups(since, me, record)
+    Store.where(slug: params[:id]).first
+    OpeningHour.where(restaurant_id: @restaurant.id)
+    Block.where(blocked_id: me.id).pluck(:blocker_id)
+    ActiveStorage::Attachment.where(record: record, name: "photos")
+    OutboundClick.where(created_at: since..).count
+    Post.where(id: [ 1, 2 ])
+    find_by_slug_or_id(Community.all, params[:community_id])
+  end
 end
 
 # Owner-scoped job: city is not the axis
