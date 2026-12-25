@@ -93,4 +93,12 @@ class LikenessSeriesTest < Minitest::Test
     assert_equal "flux", Series::DEFAULT_STILL
     assert_equal "black-forest-labs/flux-3.1-image", Series.still_request("p", %w[a]).first
   end
+
+  def test_the_cut_overlaps_each_shot_by_one_cross_fade
+    graph, total = Series.cut_filter([5.0, 5.0, 4.0])
+    assert_in_delta 13.0, total, 0.001
+    assert_includes graph, "[0][1]xfade=transition=fade:duration=0.5:offset=4.5[x0]"
+    assert_includes graph, "[x0][2]xfade=transition=fade:duration=0.5:offset=9.0[x1]"
+    assert_match(/fade=t=out:st=12.2:d=0.8,format=yuv420p\[v\]\z/, graph)
+  end
 end

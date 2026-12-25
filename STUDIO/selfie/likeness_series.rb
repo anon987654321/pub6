@@ -77,6 +77,22 @@ module Studio
 
       def assemblies = Guides.assemblies.keys
 
+      # One cut from several clips: each runs its seconds, with half-second cross-fades,
+      # a fade in and a fade out. Returns the ffmpeg filter graph and the total length.
+      XFADE = 0.5
+
+      def cut_filter(lengths, xfade: XFADE)
+        offset = 0.0
+        chain = "[0]"
+        graph = lengths.each_cons(2).with_index.map do |(length, _), i|
+          offset += length - xfade
+          "#{chain}[#{i + 1}]xfade=transition=fade:duration=#{xfade}:offset=#{offset.round(2)}[x#{i}]".tap { chain = "[x#{i}]" }
+        end
+        total = lengths.sum - xfade * (lengths.size - 1)
+        graph << "#{chain}fade=t=in:st=0:d=0.6,fade=t=out:st=#{(total - 0.8).round(2)}:d=0.8,format=yuv420p[v]"
+        [graph.join(";"), total]
+      end
+
       # The clip input: Kling reads the first frame as start_image.
       def clip_input(first_frame, prompt: MOTION)
         { "start_image" => first_frame, "prompt" => prompt, "duration" => 5 }
@@ -127,7 +143,7 @@ end
 
 if $PROGRAM_NAME == __FILE__
   verb, name, *rest = ARGV
-  abort "usage: likeness_series.rb stills|clips|frames NAME [ARGS]" unless %w[stills clips frames].include?(verb) && name
+  abort "usage: likeness_series.rb stills|clips|frames|video NAME [ARGS]" unless %w[stills clips frames video].include?(verb) && name
 
   root = File.join(__dir__, "lora", name)
   Studio::Lora::Consent.require!(subject: name, subject_directory: root, action: :generation)
@@ -187,6 +203,37 @@ if $PROGRAM_NAME == __FILE__
       File.binwrite(File.join(series, "#{take}.mp4"), bytes)
       puts "clips0: #{take} written"
     end
+  when "video"
+    # video NAME TAKE:SECONDS ... [--beat WAV]: trim and size each clip, grade it lightly with
+    # postpro (portrait preset, held grain), cross-fade the lot and lay the beat under it.
+    flag = rest.index("--beat")
+    beat = flag && rest.slice!(flag, 2).last
+    shots = rest.map { |arg| take, seconds = arg.split(":"); [take, (seconds || 5).to_f] }
+    abort "video needs TAKE:SECONDS clips" if shots.size < 2
+    work = File.join(series, "video")
+    FileUtils.mkdir_p(work, mode: 0o700)
+    postpro = File.expand_path("../postpro/postpro.rb", __dir__)
+    shots.each do |take, seconds|
+      sized = File.join(work, "in_#{take}.mp4")
+      graded = File.join(work, "g_#{take}.mp4")
+      system("ffmpeg", "-y", "-loglevel", "error", "-i", File.join(series, "#{take}.mp4"), "-t", seconds.to_s,
+             "-vf", "scale=768:1024:flags=lanczos,fps=24", "-an", "-c:v", "libx264", "-crf", "14", sized) or abort("prep #{take}")
+      system("ruby", "-W0", postpro, "--video", sized, "--output", graded, "--preset", "portrait", "--grain-hold",
+             in: File::NULL) or abort("grade #{take}")
+      puts "video0: #{take} graded"
+    end
+    graph, total = Studio::Lora::LikenessSeries.cut_filter(shots.map(&:last))
+    cut = File.join(work, "cut.mp4")
+    system("ffmpeg", "-y", "-loglevel", "error", *shots.flat_map { |take, _| ["-i", File.join(work, "g_#{take}.mp4")] },
+           "-filter_complex", graph, "-map", "[v]", "-r", "24", "-c:v", "libx264", "-crf", "16", cut) or abort("cut failed")
+    final = cut
+    if beat
+      final = File.join(work, "cut_beat.mp4")
+      system("ffmpeg", "-y", "-loglevel", "error", "-i", cut, "-i", beat, "-filter_complex",
+             "[1:a]atrim=0:#{total.ceil},afade=t=in:st=0:d=0.8,afade=t=out:st=#{(total - 1.8).round(2)}:d=1.8,volume=0.9[a]",
+             "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", final) or abort("mux failed")
+    end
+    puts "video0: #{final} (#{total.round(1)} s)"
   when "frames"
     Dir.glob(File.join(series, "*.mp4")).sort.each do |clip|
       frames = Studio::Lora::LikenessSeries.clip_frames(clip, File.join(series, "frames"))
