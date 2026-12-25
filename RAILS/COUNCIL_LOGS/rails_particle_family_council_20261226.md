@@ -175,10 +175,11 @@ the family edits: 5/5.
 
 ## Residuals
 
-- Push blocked: no GitHub credentials exist in this environment (the PAT
-  used earlier was never persisted — by design). Commits 56dffc0, 40b4051
-  and 55d1c6c are on local `main` awaiting a push the moment credentials
-  are provided.
+- Push: the PAT used earlier was never persisted (by design), so commits
+  56dffc0, 40b4051 and 55d1c6c sat briefly on local `main`; with fresh
+  credentials supplied they are pushed as `043501a..9a1e6c2`.
 - Canvas touch-reactivity after a GL context-loss swap (see P3).
 - MASTER face remains the untouched reference; any change there is a
   PRESERVE_FIRST event, not a council cleanup.
+- Disposition method codified as `COUNCIL_DISPOSITION` in constitution
+  v1.8.1, so this pass's working rule is law, not habit.

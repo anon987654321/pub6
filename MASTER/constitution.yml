@@ -1,9 +1,9 @@
-# MASTER Constitution v1.8.0
+# MASTER Constitution v1.8.1
 #
 # This file has absolute authority over anon987654321/pub6.
 
 schema: 1
-version: "1.8.0"
+version: "1.8.1"
 
 identity:
   name: MASTER
@@ -409,6 +409,13 @@ method:
   COUNCIL_NO_REPOLL: >-
     A final patch digest already accepted by per-pass critique is not re-reviewed;
     unchanged rejected bytes stop rather than polling for a favorable vote.
+  COUNCIL_DISPOSITION: >-
+    Every council finding ends in a disposition, never a ledger entry. For each
+    actionable finding, write out multiple materially distinct candidate solutions,
+    cherry-pick one with the reasons the alternatives lose, implement it in the
+    same pass, verify it with the relevant suites, and commit and push per surface.
+    A finding recorded only as a todo document is an unresolved finding. Passes
+    recorded as clean are named per seat with the evidence that closed them.
 
 fix:
   meaning: >
