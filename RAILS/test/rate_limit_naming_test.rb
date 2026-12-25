@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "yaml"
 require_relative "engine_roots"
+require_relative "support/controller_files"
 
 # Two rate limits on one controller are one rate limit unless they are named.
 #
@@ -28,15 +29,8 @@ require_relative "engine_roots"
 # repo's own dominant defect class (inert config, a reader that is not there),
 # and it needed no code change to introduce: two correct-looking lines.
 class RateLimitNamingTest < Minitest::Test
-  RAILS_ROOT = File.expand_path("..", __dir__)
+  include ControllerFiles
 
-  def controllers
-    @controllers ||= Dir[
-      File.join(RAILS_ROOT, "{brgen,amber,bsdports}/app/controllers/**/*.rb"),
-      File.join(RAILS_ROOT, "#{EngineRoots::GLOB}/app/controllers/**/*.rb"),
-      File.join(RAILS_ROOT, "__shared/app/controllers/**/*.rb"),
-    ].sort
-  end
 
   # A rate_limit call and its continuation lines, which is where `with:` usually
   # sits in this codebase. A line continues the call only after a trailing comma:

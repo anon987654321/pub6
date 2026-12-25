@@ -1,34 +1,14 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require_relative "support/coverage_paths"
 
 # Same caveat as controller_coverage_contract_test.rb: this asserts that source files
 # contain the classes and methods apps.yml claims, not that anything is tested. The
 # per-app tested/untested count is in coverage_ratchet_test.rb.
 class ModelCoverageContractTest < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
+  include CoveragePaths
 
-  # Vertical engines live under brgen/engines/, except Marketplace's food
-  # engine, which is intentionally nested inside the Marketplace package.
-  ENGINE_ROOTS = {
-    "dating" => "brgen/engines/dating",
-    "marketplace" => "brgen/engines/marketplace",
-    "playlist" => "brgen/engines/playlist",
-    "takeaway" => "brgen/engines/marketplace/engines/takeaway",
-    "tv" => "brgen/engines/tv",
-    "maps" => "brgen/engines/maps",
-  }.freeze
-
-  def app_path(app, relative)
-    direct = File.join(ROOT, app, relative)
-    return direct if File.file?(direct)
-
-    vertical = relative[%r{\A(?:app|test)/(?:models|controllers|views)/([a-z_]+)/}, 1]
-    engine_root = ENGINE_ROOTS[vertical]
-    return direct unless engine_root
-
-    File.join(ROOT, engine_root, relative)
-  end
   def read_app(app, relative)
     return routing_surface(app) if relative == "config/routes.rb"
 
@@ -42,14 +22,6 @@ class ModelCoverageContractTest < Minitest::Test
 
   def assert_app_file(app, relative)
     assert File.file?(app_path(app, relative)), "missing #{app}/#{relative}"
-  end
-
-  def routing_surface(app)
-    files = [File.join(ROOT, app, "config", "routes.rb")] +
-            ENGINE_ROOTS.values.map { |root| File.join(ROOT, root, "config", "routes.rb") }
-    present = files.select { |f| File.file?(f) }
-    assert present.any?, "missing #{app}/config/routes.rb"
-    present.map { |f| File.read(f) }.join("\n")
   end
 
   def test_brgen_dating_match_model_is_wired

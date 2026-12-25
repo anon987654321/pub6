@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require_relative "engine_roots"
+require_relative "support/coverage_paths"
 
 # Static contract: state-mutating vertical controllers exist with the actions
 # apps.yml claims are done. Complements model_coverage_contract_test.rb.
@@ -12,43 +13,14 @@ require_relative "engine_roots"
 # worth having and is all it is. The actual "does this have a test" number lives in
 # coverage_ratchet_test.rb, which records it per app and stops it falling.
 class ControllerCoverageContractTest < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
+  include CoveragePaths
 
-  # Vertical engines live under brgen/engines/, except Marketplace's food
-  # engine, which is intentionally nested inside the Marketplace package.
-  ENGINE_ROOTS = {
-    "dating" => "brgen/engines/dating",
-    "marketplace" => "brgen/engines/marketplace",
-    "playlist" => "brgen/engines/playlist",
-    "takeaway" => "brgen/engines/marketplace/engines/takeaway",
-    "tv" => "brgen/engines/tv",
-    "maps" => "brgen/engines/maps",
-  }.freeze
-
-  def app_path(app, relative)
-    direct = File.join(ROOT, app, relative)
-    return direct if File.file?(direct)
-
-    vertical = relative[%r{\A(?:app|test)/(?:models|controllers|views)/([a-z_]+)/}, 1]
-    engine_root = ENGINE_ROOTS[vertical]
-    return direct unless engine_root
-
-    File.join(ROOT, engine_root, relative)
-  end
   def read_app(app, relative)
     return routing_surface(app) if relative == "config/routes.rb"
 
     path = app_path(app, relative)
     assert File.file?(path), "missing #{path.sub("#{ROOT}/", '')}"
     File.read(path)
-  end
-
-  def routing_surface(app)
-    files = [File.join(ROOT, app, "config", "routes.rb")] +
-            ENGINE_ROOTS.values.map { |root| File.join(ROOT, root, "config", "routes.rb") }
-    present = files.select { |f| File.file?(f) }
-    assert present.any?, "missing #{app}/config/routes.rb"
-    present.map { |f| File.read(f) }.join("\n")
   end
 
   def assert_actions(body, *actions)

@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require_relative "engine_roots"
+require_relative "support/controller_files"
 
 # A write a guest can reach, with nothing limiting how often.
 #
@@ -25,7 +26,8 @@ require_relative "engine_roots"
 # a refactor removes without noticing. It reads source text and never boots
 # Rails, like every other file in this directory.
 class GuestWriteRateLimitTest < Minitest::Test
-  RAILS_ROOT = File.expand_path("..", __dir__)
+  include ControllerFiles
+
 
   WRITE_ACTIONS = %w[create update destroy].freeze
 
@@ -40,14 +42,6 @@ class GuestWriteRateLimitTest < Minitest::Test
     /#{UNAUTHENTICATED}(?!\s*,?\s*only)/,
     /skip_before_action\s+:require_real_user/,
   ].freeze
-
-  def controllers
-    @controllers ||= Dir[
-      File.join(RAILS_ROOT, "{brgen,amber,bsdports}/app/controllers/**/*.rb"),
-      File.join(RAILS_ROOT, "#{EngineRoots::GLOB}/app/controllers/**/*.rb"),
-      File.join(RAILS_ROOT, "__shared/app/controllers/**/*.rb"),
-    ].sort
-  end
 
   # The action names in an `only:` / `except:` list, in either literal form.
   def action_list(fragment)
