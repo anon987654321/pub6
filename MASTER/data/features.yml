@@ -25,6 +25,7 @@ features:
     acceptance: "Series prompts carry the guides' structure; scored frames keep ArcFace likeness against the references; no private file becomes trackable (ruby STUDIO/photo/selfie/test/likeness_series_test.rb and the doctor's privacy guards)."
     paths:
       - STUDIO/photo/selfie/**/*
+      - STUDIO/photo/constitution.yml
 
   - id: studio_beat
     priority: 2
