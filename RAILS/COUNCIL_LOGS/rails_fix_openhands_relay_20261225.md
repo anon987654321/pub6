@@ -52,6 +52,7 @@ wardrobe and the BSDPorts package index are not city-partitioned. Brgen stays
 governed. On `c211d17` the same jobs scan clean, and the full RAILS count fell
 from 169 to 131 findings across 3982 files.
 
-The remaining 122 tenant findings sit in Brgen, which is city-partitioned, so
-they are plausible defects rather than detector noise. Settling them needs the
+The remaining 122 tenant findings sit in Brgen (108) and the shared engine it
+loads (14), both city-partitioned, so they are plausible defects rather than
+detector noise. Settling them needs the
 Brgen app suite and a database, which this host lacks. No job source changed.
