@@ -38,9 +38,9 @@ module Studio
       WAVE = 6
       DIRECTIONS = %w[presence gesture counterpoint editorial natural cinematic snapshot varied].freeze
       REFERENCES = %w[01 15 02 33 14].freeze
-SET = " Real light with open fill so there is no shadow under the eyes, catchlights in both eyes that agree with the light, " \
+SET = " Real light with open fill so her eyes are fully lit, catchlights in both eyes that agree with the light, " \
       "her face sharp, photographed from two to three metres with her gaze held on the lens, absorbed in what is " \
-      "happening and not posing, natural asymmetry and relaxed posture, fine film grain."
+      "happening, natural asymmetry and relaxed posture, fine film grain."
       LEAD = "Photograph of the woman shown in images 1 to 5: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Softly curvy, fuller figure with natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
@@ -82,7 +82,7 @@ SET = " Real light with open fill so there is no shadow under the eyes, catchlig
         shoot = "#{up.(a.fetch("direction"))}. #{up.(a.fetch("house"))} shoot: #{a.fetch("wardrobe")}; " \
                 "#{a.fetch("hair_makeup")}. #{up.(a.fetch("camera"))}. Set: #{a.fetch("set")}. " \
                 "Light: #{a.fetch("light")}. The frame holds only her and the set; the gear and the crew stand outside it."
-        lead + shoot + " Her expression: #{moment(name, take)}, warm, specific and not posed." + set
+        lead + shoot + " Her expression: #{moment(name, take)}, warm, specific and candid." + set
       end
 
       def assemblies = Guides.assemblies.keys
