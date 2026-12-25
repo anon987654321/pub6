@@ -11,10 +11,19 @@ class ApplicationController < ActionController::Base
   # shared/lib/shared/engine.rb's "shared.consent_helper" initializer.
   include Shared::ApplicationSetup
 
+  prepend_around_action :isolate_request_tenant
   before_action :set_domain_context
   before_action :capture_s2s_attribution
 
   private
+
+  # A reused execution context must never inherit or retain a request's city.
+  def isolate_request_tenant
+    ActsAsTenant.current_tenant = nil
+    yield
+  ensure
+    ActsAsTenant.current_tenant = nil
+  end
 
   # Retain incoming click ids in Rails' encrypted session until a real account
   # exists; then bind them to that account. No raw session id or IP is stored.
