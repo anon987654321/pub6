@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/repair_batch"
+require_relative "../lib/master/repair"
 
 class TestRepairPlan < Minitest::Test
   include TestHelpers
