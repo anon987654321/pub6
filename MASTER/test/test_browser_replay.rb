@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require "webrick"
-require_relative "../lib/master/browser_replay"
+require_relative "../lib/master/browser"
 
 # The replay origin answers the document and admitted same-origin resources,
 # and refuses everything else. No browser binary runs here: the test speaks to

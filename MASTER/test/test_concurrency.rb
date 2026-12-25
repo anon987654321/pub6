@@ -100,7 +100,7 @@ class TestConcurrency < Minitest::Test
   def test_every_raw_thread_lives_in_a_declared_bounded_site
     declared = {
       "master/concurrency.rb" => "the bounded owner: one worker per item slice",
-      "master/browser_replay.rb" => "one server lifecycle thread per replay session",
+      "master/browser.rb" => "one server lifecycle thread per replay session",
       "master/voice_speech.rb" => "batches of EDGE_PARALLEL joined before the next slice",
     }
     found = thread_sites
