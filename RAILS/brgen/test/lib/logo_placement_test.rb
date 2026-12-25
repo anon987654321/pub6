@@ -87,6 +87,17 @@ class LogoPlacementTest < ActiveSupport::TestCase
     assert_includes core, "@keyframes brgen-tenant-wordmark-resolve"
     assert_includes core, "background-image: radial-gradient(circle, currentColor 0.85px, transparent 1px)"
     assert_includes core, "@media (prefers-reduced-motion: reduce)"
+    # The overlay is enhancement: browsers that cannot shape it with
+    # background-clip: text get display: none, not an unclipped dot grid with
+    # the duplicate label painted over the live wordmark.
+    assert_includes core, "@supports ((-webkit-background-clip: text) or (background-clip: text))"
+    # Without motion the overlay holds the animation's resting end state — the
+    # same 0.46 veil as everyone else — not the full-strength field the raw
+    # span paints once animation: none drops the keyframes' fill.
+    assert_match(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.brgen_logo_mark \.brand_text__particles,\s*\.storefront_bol_brand \.brand_text__particles \{[^}]*animation: none;\s*opacity: 0\.46;/m,
+      core
+    )
     assert_includes overrides, "font-family: var(--font);"
     assert_includes overrides, "font-weight: var(--weight-heavy);"
     assert_includes overrides, "letter-spacing: var(--tracking-tightest)"
