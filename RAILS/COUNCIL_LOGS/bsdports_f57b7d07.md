@@ -292,3 +292,23 @@ For this critique include a proposals array. Return exactly three materially dis
 {"observation":"Area: performance, on the architecture finding. Agree the budget needs one owner, and add the load fact: the CAS reserve loop spins on SQLite without row locks, so three pollers mean three spinners on one row; routing both remaining jobs through reserve_slot also caps contention. Keep the refresh job's full-tarball path outside the loop — it is not per-record and does not need a slot per call.","proposals":["Route nvd-touching record fetches through reserve_slot; tarball refresh books one slot per run; tradeoff: refresh may wait a slot; verify: job test asserting slot booking per run.","Wrap the CAS loop with a bounded retry and a logged give-up; tradeoff: imports can defer; verify: test the give-up path raises a named error.","Delete the loop: one scheduler job reads the throttle interval and enqueues everything; tradeoff: a new orchestrator job owns ordering; verify: test that no two enqueued slots overlap."]}
 ```
 
+
+# Render-led advisory review, 2026-12-25
+
+- Kind: single-model advisory critique by the attended session (one model, distinct_models 1); no independent deliberation.
+- Evidence: `master capture RAILS/bsdports --limit 8` at 390 px, light theme, signed out, empty local catalogue (front page, ports, categories, maintainers, about, privacy, terms, cookies), kept in `RAILS/test/screenshots/screenshot_bsdports_*.png`. Local data, not production.
+- Rubric: the fixed rubric used for amber and brgen (field fill and edge, radius, placeholder size and legibility, wordmark and chrome consistency, overlays, tap size).
+
+## Findings
+
+1. **The same search field is drawn twice.** The front page draws a pill with a black outline and a bold "Search" inside. `/ports` draws a grey rectangle with square corners and the button below it. One field, two looks. Change: use one field style, the grey fill with slight rounding the operator chose for amber.
+2. **Placeholder cut mid-word.** The front page reads "Search name or categor", clipped by the button. Change: let the field give the button its own row at phone width, or shorten the prompt.
+3. **The wordmark is missing on the front page.** `/ports` shows "bsdports" at the top left; the front page shows only the nav, then a large "bsdports" heading far below. Change: the same header on both.
+4. **The chat button covers the footer.** At the bottom right the "chat" button sits over the footer's "Rules" link. Change: reserve footer space for the button, or lift the button above the footer.
+5. **Empty state is honest.** "This is not a failed search" explains the empty catalogue and names a next step. Recorded as a strength.
+
+## Evidence gaps
+
+INCONCLUSIVE: dark theme, desktop width, signed-in views, a populated catalogue (search results, a port page), measured placeholder contrast and tap sizes. The crawl reached 8 routes.
+
+Disposition: findings 1 to 4 are open.
