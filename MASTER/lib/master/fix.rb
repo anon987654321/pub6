@@ -14,7 +14,7 @@ require_relative "retry_policy"
 require_relative "convergence"
 require_relative "features"
 require_relative "refinements"
-require_relative "task_outcome"
+require_relative "convergence"
 require_relative "council_report"
 require_relative "kernel"
 require_relative "model_router"
@@ -851,7 +851,7 @@ module Master
     end
 
     def predict_and_log(files)
-      require_relative "task_outcome" unless defined?(Master::TaskOutcome)
+      require_relative "convergence" unless defined?(Master::TaskOutcome)
       @log.out("fix", Master::TaskOutcome.summary(files, ledger: @ledger, root: @root))
     end
 
