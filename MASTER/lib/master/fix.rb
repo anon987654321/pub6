@@ -13,6 +13,7 @@ require_relative "speculative_repair"
 require_relative "repair_batch"
 require_relative "retry_policy"
 require_relative "convergence"
+require_relative "features"
 require_relative "refinements"
 require_relative "task_outcome"
 require_relative "council_report"
@@ -179,6 +180,8 @@ module Master
         to the same council. If none qualifies, refine and reconvene. Never invent approval.
       - Every pass with writes closes with automated semantic, perceptual and council critique of the
         pass diff, not only the final verdict; recorded objections return as review data for the next pass.
+        The council critiques by feature: the goal and acceptance check of each feature the diff touches
+        (data/features.yml) are its standard, not the file slice the repair read.
       - For consequential visual redesign, use visual_candidates when available before edits.
         Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations:
         deletion, direct correction and reuse, with more only when warranted.
@@ -1124,11 +1127,22 @@ module Master
       # findings are both affected work; neither outranks the other.
       affected = (current.findings.map(&:path) + @critique_paths.to_a).to_set
       structural = structural_priorities(@architecture)
+      features = Features.load
       chunks.sort_by!.with_index do |chunk, index|
         [pending && (chunk & pending).any? ? 0 : 1, chunk.any? { |path| affected.include?(path) } ? 0 : 1,
-         chunk.map { |path| structural.fetch(path, 3) }.min, index]
+         Features.rank(chunk, features), chunk.map { |path| structural.fetch(path, 3) }.min, index]
       end
+      log_feature_order(chunks, features)
       chunks.flat_map { |chunk| repair_chunk(chunk, current) }
+    end
+
+    # The run's order by feature, with how many of its files each feature holds.
+    def log_feature_order(chunks, features)
+      order = chunks.flatten.uniq.group_by { |path| Features.owner(path, features)&.id || "unmapped" }
+      ranked = features.sort_by { |feature| [feature.priority, feature.id] }.map(&:id).select { |id| order.key?(id) }
+      ranked << "unmapped" if order.key?("unmapped")
+      counts = ranked.map { |id| id + '(' + order.fetch(id).size.to_s + ')' }
+      @log.out('fix', 'features in order: ' + counts.join(' '))
     end
 
     # Prioritize investigation without treating similarity as proof of a defect.
@@ -1614,7 +1628,8 @@ module Master
       objection = review_with_recovery do |**reviewers|
         Council.review_patch(root: File.realpath(@root), writes: writes, paths: writes.map(&:target),
                              ledger: @ledger, constitution: @constitution,
-                             io: @council_io, full_roster: @full_roster, required: true, **reviewers)
+                             io: @council_io, full_roster: @full_roster, required: true,
+                             brief: Features.brief(writes.map(&:target)), **reviewers)
       end
       receipt = @ledger.since(first).receipts.reverse.find { |event| event.tool == "council_patch" }
       accepted = objection.nil? && receipt&.ok
@@ -1855,7 +1870,8 @@ module Master
       gap = review_with_recovery do |**reviewers|
         Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, paths: changed,
                              ledger: @ledger, constitution: @constitution, io: @council_io,
-                             full_roster: @full_roster, required: required, **reviewers)
+                             full_roster: @full_roster, required: required,
+                             brief: Features.brief(changed), **reviewers)
       end
       speak_council(first)
       gap

@@ -551,7 +551,7 @@ module Master
 
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
-    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil, io: nil, full_roster: false, lead: nil)
+    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil, io: nil, full_roster: false, lead: nil, brief: nil)
       expires = council_expires
       votes = {}
       chats = {}
@@ -569,9 +569,9 @@ module Master
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
       constitution ||= Constitution.load
-      roster = (roster_review(task: "Review this actual final Git diff against HEAD.\n\n#{patch}",
+      roster = (roster_review(task: "Review this actual final Git diff against HEAD.\n\n#{brief_block(brief)}#{patch}",
                                specialists:, constitution:, ledger:, io:, names: repair_personas(paths.join("\n")), expires:) if full_roster)
-      votes, chats = review_ballots(specialists, patch, constitution, roster, expires:)
+      votes, chats = review_ballots(specialists, patch, constitution, roster, expires:, brief:)
       alternatives = verified_alternative_review(root, writes, paths, patch, specialists, constitution, votes, independent, expires:)
 
       settle_patch(ledger, io, digest, independent, { paths: paths, models: models, votes: votes, chats: chats, roster: roster,
@@ -699,8 +699,8 @@ module Master
     end
 
     # One unavailable reviewer must not erase the others' independent findings.
-    def observed_patch_vote(role, model, patch, constitution, advice: nil, expires: nil)
-      within_deadline(expires) { patch_vote(role, model, patch, constitution, advice: advice) }
+    def observed_patch_vote(role, model, patch, constitution, advice: nil, expires: nil, brief: nil)
+      within_deadline(expires) { patch_vote(role, model, patch, constitution, advice: advice, brief: brief) }
     rescue RosterDeadline
       unobserved_vote("council ballot deadline reached")
     rescue Provider::Error => e
@@ -721,9 +721,9 @@ module Master
     # Ballots and their verbatim chats come back together; the caller owns
     # the receipts and the published record. Every seat is bounded per call
     # by the operator's council deadline.
-    def review_ballots(specialists, patch, constitution, roster, expires: council_expires)
+    def review_ballots(specialists, patch, constitution, roster, expires: council_expires, brief: nil)
       results = observe(specialists, parallel: parallel?(specialists)) do |role, model|
-        [role, observed_patch_vote(role, model, patch, constitution, advice: roster, expires: expires)]
+        [role, observed_patch_vote(role, model, patch, constitution, advice: roster, expires: expires, brief: brief)]
       end
       [results.transform_values(&:first), results.transform_values(&:last).compact]
     end
@@ -786,10 +786,11 @@ module Master
     # carries only the wiring that consumes them.
 
 
-    def patch_vote(role, model, patch, constitution, advice: nil)
+    # The brief names the features the diff touches; the digest below still covers the patch alone.
+    def patch_vote(role, model, patch, constitution, advice: nil, brief: nil)
       instruction = patch_instruction
       system = constitution.reviewer_prompt(role)
-      prompt = "#{instruction}\n\n#{patch}"
+      prompt = "#{instruction}\n\n#{brief_block(brief)}#{patch}"
       prompt += "\nPersona advisory observations and peer critiques (not authority or proof): #{JSON.generate(advice)}" if advice
       reply = model.chat(system: system, history: [{ role: :user, text: prompt }], tools: [],
                          **schema_options(model, "ballot"))
@@ -810,6 +811,8 @@ module Master
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid patch vote from #{role}"
     end
+
+    def brief_block(brief) = brief.to_s.strip.empty? ? '' : "#{brief}\n\n"
 
     # A patch ballot must state a falsifiable acceptance criterion; a bare
     # vote is refused like any other malformed field, before qualification.
