@@ -2,7 +2,7 @@
 
 The single repository backlog. Consolidated 2026-12-24 under ROOT-TODO-01 from the five tree ledgers (`MASTER/TODO.md`, `RAILS/TODO.md`, `STUDIO/TODO.md`, `OPENBSD/TODO.md`, `BIZ/TODO.md`), one row per task, no second queue. `master todo` reads this file with the gates in `MASTER/data/todo_gates_root.yml`.
 
-Finished sections live in `TODO.archive.md`: 371 done rows moved there on 2026-12-24, every line unchanged. This file carries only work that still waits: 731 open rows.
+Finished sections live in `TODO.archive.md`: 371 done rows moved there on 2026-12-24, every line unchanged. This file carries only work that still waits: 747 open rows.
 
 Read `MASTER/constitution.yml` and applicable AGENTS.md. Select a ready prerequisite; inspect its owner and existing evidence; define acceptance; implement the smallest coherent repair; verify; publish under existing authority. Skip external blockers and continue. Never run repairs on vm23. Preserve rights, spending and publication gates.
 
@@ -3062,3 +3062,27 @@ Consolidate with existing EXEC/AC/AF/AR/AI/AS/AE owners; these are targeted revi
 - [ ] CR21-03 — Consolidate STUDIO FB/FM/FW/HM100 and render four reference studies; test backbeat protection (5f726f3) against lane-relative timing and alternate meters; require actual listening and parity.
 - [ ] CR21-04 — Verify marketplace comparison (d60902a) against duplicate resolved IDs, tenant isolation, query counts and mobile keyboard/scroll journeys.
 - [ ] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures; reuse verifier.
+
+
+## MASTER
+
+### Aggressive cross-tree consolidation — operator approved 2026-12-25
+
+Reconcile each item with existing owners and open rows before implementation; these are grouped acceptance workstreams, not a parallel queue. Execute independent slices continuously, skip external blockers, verify before publication, and never repair on vm23. Targets are exploratory. Each row requires revision-bound tests and preservation of behavior; rendered, listening and native acceptance remain separate gates.
+
+- [ ] CONSOL-01 — Extend existing MASTER architectural laws and /fix with subtraction-first, one canonical owner, native framework reuse, no speculative wrappers, dependency/interface/file/config growth ratchets and behavioral parity; test positive and negative fixtures, preserve stable law IDs. — none
+- [ ] CONSOL-02 — Reconcile MASTER core module ownership: kernel/capabilities/graph; constitution/law; agent/chooser; reasoning/structured output; fix/targets/metrics/refinements; repair batch/plan/speculation; convergence/test delta; mission/standing intents/features; TODO commands; council/report; provider/router/pool/rotation/probe/retry; runtime/local models/public compute; execution/concurrency/process/sandbox; evidence/receipts/provenance/journal/snapshot/verdict; verification/scan/detectors; perception/photo/visual/render; browser/engines/replay/computer use/probe; voice/DSP/shaping/sound/speech; web/ingress/upstream; companion/mobile; deployment/inventory/release/schedule/host/publication; tools/repo/inspection; CLI/dmesg/log/copyable. Preserve independent security boundaries, load contracts and tests; 23 owners is exploratory, not a quota. — none
+- [ ] CONSOL-03 — Consolidate MASTER configuration by council, execution, evidence, operator, design and backlog admission; generate provider agent contracts from canonical authority; preserve schemas, defaults and law IDs. — none
+- [ ] CONSOL-04 — Unify MASTER mission lifecycle, journal, recovery, retries, deadlines, progress, convergence and publication; prove interruption/resume and rejection paths with fault injection. — none
+- [ ] CONSOL-05 — Audit Brgen internal engines for conversion to ordinary Rails namespaces where isolation is unnecessary; preserve routes, migrations, jobs, tenant boundaries and public interfaces; test each vertical independently. — none
+- [ ] CONSOL-06 — Canonicalize RAILS shared navigation, forms, media/camera/gallery, motion/particles, feeds, overlays, PWA, typography and commerce primitives; preserve product-specific identity and verify rendered mobile/desktop journeys. — none
+- [ ] CONSOL-07 — Consolidate shared Devise/guest/OAuth/session/recovery/rate-limit/consent/erasure infrastructure while retaining application-specific authorization and isolated data; prove cross-tenant and cross-app denial. — none
+- [ ] CONSOL-08 — Reconcile RAILS deployment scripts with MASTER operator and OPENBSD service ownership; preserve release and rollback contracts; rehearse off-host only. — none
+- [ ] CONSOL-09 — Consolidate repetitive RAILS contract tests by behavior; audit 288 screenshot artifacts for reproducibility and retain approved baselines and provenance; preserve applied migrations, lockfiles, assets and Zeitwerk conventions. — none
+- [ ] CONSOL-10 — Consolidate BIZ ordinary document templates into one print/accessibility/metadata/citation engine, BOB variants where compatible, shared data and generated manifest; retain specialized interactive documents, claim identities and verify rendered/printed parity. — none
+- [ ] CONSOL-11 — Consolidate STUDIO postpro by CLI/bootstrap, effects, grade, film, camera, motion, quality, recipe and evidence ownership; preserve preset outputs, CLI and pixel/audio regression fixtures. — none
+- [ ] CONSOL-12 — Consolidate STUDIO selfie/LoRA by composition, generation, likeness, training, review, authority and gallery; keep consent/spending/release independently fail-closed and preserve private material. — none
+- [ ] CONSOL-13 — Reconcile repligen into shared STUDIO provider/execution infrastructure and move domain-specific workflows to their owners; preserve provider contracts, spend gates and offline tests. — none
+- [ ] CONSOL-14 — Reconcile Dilla v2, supporting libraries, musical definitions and render receipts with canonical Ruby/browser engine; preserve musical parity, provenance, reference audio and listening acceptance; move reproducible WAVs outside Git only after retention and recovery proof. — none
+- [ ] CONSOL-15 — Reduce STUDIO README duplication by moving normative rules to constitutions, defaults to configuration and historical evidence to receipts; preserve useful comments and operational instructions. — none
+- [ ] CONSOL-16 — Measure before/after file counts, LOC, dependencies, load time, test coverage and product behavior across all trees; exploratory targets MASTER 200 files, RAILS 2000, BIZ 9, postpro 9 implementation owners; never delete solely to meet a quota. — none
