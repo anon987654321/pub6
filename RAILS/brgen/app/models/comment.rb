@@ -19,9 +19,6 @@ class Comment < ApplicationRecord
   # A tombstone has no words left to measure.
   validates :content, presence: true, length: { minimum: 1 }, unless: :tombstoned?
   validates_rich_text_length :content, maximum: 10_000
-  # A reply belongs to its parent's thread. parent_id comes from the form, and a parent
-  # from another post put this reply under a thread its writer may not be able to read.
-  validate :parent_on_the_same_thread, if: -> { parent_id.present? && will_save_change_to_parent_id? }
 
   # posts#show subscribes to [post, "comments"]: a new comment lands in place,
   # under its parent when it is a reply, and a deleted one leaves.
@@ -186,11 +183,5 @@ class Comment < ApplicationRecord
   # Changed words mark the comment edited; a summary or vote does not.
   def stamp_edited_at
     self.edited_at = Time.current if will_save_change_to_content?
-  end
-
-  # By key: a lazy load of parent raises under strict loading.
-  def parent_on_the_same_thread
-    same = Comment.where(id: parent_id, commentable_type:, commentable_id:).exists?
-    errors.add(:parent_id, :invalid) unless same
   end
 end

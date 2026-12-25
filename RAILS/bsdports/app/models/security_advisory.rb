@@ -15,7 +15,9 @@ class SecurityAdvisory < ApplicationRecord
   # href on ports/show. Treat the import as untrusted: only absolute http(s)
   # URLs may ship; anything else falls back to the derived nvd_url. absorb
   # normalizes at import so one poisoned record cannot fail the nightly run.
-  HTTP_URL = URI::DEFAULT_PARSER.make_regexp(%w[http https]).freeze
+  # Anchored: make_regexp alone matches anywhere in the string, so a script URL
+  # that contains an http(s) URL passed as an "absolute http(s) URL".
+  HTTP_URL = /\A#{URI::DEFAULT_PARSER.make_regexp(%w[http https])}\z/.freeze
   validates :source_url, format: { with: HTTP_URL,
                                    message: "must be an absolute http(s) URL" }, allow_nil: true
 

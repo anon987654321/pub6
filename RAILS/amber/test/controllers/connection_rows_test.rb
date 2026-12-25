@@ -30,6 +30,19 @@ class ConnectionRowsTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("flash.connection_declined"), flash[:notice]
   end
 
+  test "a stranger cannot decline or accept a request addressed to someone else" do
+    bystander = member("bystander")
+    delete session_path
+    post session_path, params: { email_address: bystander.email_address, password: "password" }
+
+    patch connection_path(@pending), params: { decline: true }
+    assert_response :not_found
+    patch connection_path(@pending), params: { accept: true }
+    assert_response :not_found
+
+    assert_equal "pending", @pending.reload.status
+  end
+
   test "rows link to the other person and an accepted one offers a message" do
     get connections_path
     assert_select "article a[href=?]", user_path(@stranger)

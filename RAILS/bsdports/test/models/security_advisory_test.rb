@@ -128,6 +128,18 @@ class SecurityAdvisoryTest < ActiveSupport::TestCase
     assert_equal "https://nvd.nist.gov/vuln/detail/CVE-2026-0010", record.nvd_url
   end
 
+  # make_regexp is unanchored: the import is untrusted, and a script URL that merely
+  # contains an http(s) URL used to pass as the advisory's href.
+  test "a script url hiding an http url is neither valid nor absorbed" do
+    bad = "javascript:alert(1)//https://example.com/x"
+    refute advisory(source_url: bad).valid?
+
+    record = advisory(identifier: "CVE-2026-0012")
+    record.absorb(source_url: bad)
+
+    assert_nil record.source_url
+  end
+
   test "absorb keeps a clean upstream source_url and never overwrites one" do
     record = advisory(identifier: "CVE-2026-0011")
     record.absorb(title: "clean", source_url: "https://example.com/advisory")

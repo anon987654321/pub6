@@ -15,6 +15,13 @@ module Shared
                inverse_of: :parent
 
       scope :roots, -> { where(parent_id: nil).order(created_at: :asc) }
+
+      # A reply belongs to its parent's thread. parent_id comes from the form, and a
+      # parent from another post would put this reply under a thread its writer may
+      # not be able to read. Where the thread is a polymorphic commentable (amber,
+      # brgen); bsdports names its port and checks that itself.
+      validate :parent_on_the_same_thread,
+               if: -> { has_attribute?(:commentable_id) && parent_id.present? && will_save_change_to_parent_id? }
     end
 
     def root? = parent_id.nil?
@@ -34,6 +41,12 @@ module Shared
     end
 
     private
+
+    # By key: a lazy load of parent raises under strict loading.
+    def parent_on_the_same_thread
+      same = self.class.where(id: parent_id, commentable_type:, commentable_id:).exists?
+      errors.add(:parent_id, :invalid) unless same
+    end
 
     # A tombstone whose last reply goes has nothing left to hold in place.
     def destroy_and_sweep!

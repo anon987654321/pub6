@@ -41,6 +41,23 @@ class EncounterTest < ActiveSupport::TestCase
     assert Connection.accepted.exists?(requester_id: second.id, addressee_id: first.id)
   end
 
+  test "a member who blocked someone is never paired with them, whoever asks first" do
+    blocker = stranger("blocker")
+    blocked = stranger("blocked")
+    Connection.create!(requester: blocker, addressee: blocked, status: "blocked")
+
+    Encounter.pair!(blocker)
+    mine = Encounter.pair!(blocked)
+    assert_equal Encounter::WAITING, mine.status, "the blocked member was paired with their blocker"
+
+    Encounter.waiting.update_all(status: Encounter::CLOSED)
+    Encounter.pair!(blocked)
+    mine = Encounter.pair!(blocker)
+    assert_equal Encounter::WAITING, mine.status, "the blocker was paired with the member they blocked"
+
+    assert_equal "blocked", Connection.find_by(requester: blocker, addressee: blocked).status
+  end
+
   test "a second ask abandons the first wait" do
     asker = stranger("twice")
     Encounter.pair!(asker)

@@ -20,6 +20,16 @@ class AffiliateLinkTest < ActiveSupport::TestCase
     assert_not_predicate data, :valid?
   end
 
+  # make_regexp is unanchored: a script URL that merely contains an http(s) URL
+  # later in the string used to pass and render as the link's href.
+  test "url rejects a script scheme that hides an http url behind it" do
+    [ "javascript:alert(1)//http://example.com", "data:text/html,x http://example.com", " http://example.com", "http://example.com\njavascript:x" ].each do |url|
+      link = AffiliateLink.new(item: Item.new, merchant: "Example", url: url)
+
+      assert_not_predicate link, :valid?, "#{url.inspect} was accepted"
+    end
+  end
+
   test "url rejects bare relative values" do
     link = AffiliateLink.new(item: Item.new, merchant: "Example", url: "not-a-url")
 
