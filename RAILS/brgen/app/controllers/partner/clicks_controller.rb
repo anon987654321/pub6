@@ -48,7 +48,8 @@ module Partner
       else
         "/listings/#{listing.id}"
       end
-    rescue StandardError
+    rescue StandardError => e
+      Rails.logger.warn("partner click: marketplace listing path fell back: #{e.class}: #{e.message}")
       "/listings/#{listing.id}"
     end
 
@@ -58,7 +59,8 @@ module Partner
       else
         "/shops/#{store.slug}"
       end
-    rescue StandardError
+    rescue StandardError => e
+      Rails.logger.warn("partner click: marketplace shop path fell back: #{e.class}: #{e.message}")
       "/shops/#{store.slug}"
     end
   end

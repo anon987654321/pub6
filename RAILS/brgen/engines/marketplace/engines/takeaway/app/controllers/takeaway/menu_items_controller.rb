@@ -2,7 +2,7 @@
 
 class Takeaway::MenuItemsController < Takeaway::BaseController
   before_action :require_real_user
-  before_action :set_restaurant
+  before_action :set_owner_restaurant
 
   def create
     attributes = item_params.to_h.symbolize_keys
@@ -70,6 +70,5 @@ class Takeaway::MenuItemsController < Takeaway::BaseController
     same_name.first_or_initialize(name:)
   end
 
-  def set_restaurant = (@restaurant = find_by_slug_or_id(Current.user.takeaway_restaurants, params[:restaurant_id]))
   def item_params = params.expect(takeaway_menu_item: [ :name, :description, :price_kroner, :price_cents, :available, :vegetarian, :vegan, :photo, :menu_category_name ])
 end

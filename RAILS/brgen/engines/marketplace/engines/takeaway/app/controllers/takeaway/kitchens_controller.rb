@@ -2,7 +2,7 @@
 
 class Takeaway::KitchensController < Takeaway::BaseController
   before_action :require_real_user
-  before_action :set_restaurant
+  before_action :set_owner_restaurant
   before_action :prevent_caching
 
   def show
@@ -30,10 +30,6 @@ class Takeaway::KitchensController < Takeaway::BaseController
   end
 
   private
-
-  def set_restaurant
-    @restaurant = find_by_slug_or_id(Current.user.takeaway_restaurants, params[:restaurant_id])
-  end
 
   def prevent_caching
     response.headers["Cache-Control"] = "private, no-store"

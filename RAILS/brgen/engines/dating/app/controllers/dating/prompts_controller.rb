@@ -24,8 +24,7 @@ class Dating::PromptsController < Dating::BaseController
   # a profile id from the request is what stops someone answering a prompt on
   # somebody else's profile.
   def set_profile
-    @profile = Dating::Profile.find_by(user_id: Current.user.id)
-    redirect_to new_profile_path unless @profile
+    @profile = require_dating_profile!
   end
 
   def prompt_params

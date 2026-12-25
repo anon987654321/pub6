@@ -21,7 +21,7 @@ class Takeaway::ItemOptionsController < Takeaway::BaseController
   private
 
   def set_menu_item
-    @restaurant = find_by_slug_or_id(Current.user.takeaway_restaurants, params[:restaurant_id])
+    set_owner_restaurant
     @item = @restaurant.menu_items.find(params[:menu_item_id])
   end
 end

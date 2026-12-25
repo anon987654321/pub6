@@ -96,7 +96,8 @@ module Marketplace
         else
           []
         end
-      rescue StandardError
+      rescue StandardError => e
+        Rails.logger.warn("search ranker: preferred categories unreadable, ranking without them: #{e.class}: #{e.message}")
         []
       end
     end

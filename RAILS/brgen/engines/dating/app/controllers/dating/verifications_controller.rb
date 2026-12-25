@@ -58,8 +58,7 @@ class Dating::VerificationsController < Dating::BaseController
   def asked_pose = session[POSE_KEY].presence_in(Dating::Verification::POSES)
 
   def set_profile
-    @profile = current_dating_profile
-    redirect_to new_profile_path, alert: t("flash.dating.profile_first") if @profile.blank?
+    @profile = require_dating_profile!
   end
 
   # The same admin the moderation queue uses. A dating verification is a

@@ -48,6 +48,18 @@ class Dating::BaseController < ApplicationController
     @current_dating_profile ||= Dating::Profile.find_by(user_id: Current.user.id)
   end
 
+  # The reader's profile, or the form that makes one. Three sub-pages asked this
+  # the same way; only the page that renders photos needs the eager load, and
+  # only the answer without a profile needs to say why.
+  def require_dating_profile!(eager: nil)
+    scope = eager ? Dating::Profile.includes(*eager) : Dating::Profile.all
+    @profile = scope.find_by(user_id: Current.user.id)
+    return @profile if @profile
+
+    redirect_to new_profile_path, alert: t("flash.dating.profile_first")
+    nil
+  end
+
   # Hoisted out of HomeController when the daily picks became a second reader.
   # Two copies of "who may this person be shown" is two places for orientation
   # or a block to stop being honoured.

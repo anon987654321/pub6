@@ -46,8 +46,7 @@ class Dating::ProfilesController < Dating::BaseController
   private
 
   def set_profile
-    @profile = Dating::Profile.includes(:user, :neighborhood, photos_attachments: :blob).find_by(user_id: Current.user.id) ||
-               redirect_to(new_profile_path)
+    @profile = require_dating_profile!(eager: [:user, :neighborhood, { photos_attachments: :blob }])
   end
 
   # The question choices the prompt form offers: the ones not yet answered, as
