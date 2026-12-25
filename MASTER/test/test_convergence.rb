@@ -115,6 +115,18 @@ class TestRefinementDiscovery < Minitest::Test
     assert_includes Master::Fix::EXHAUSTIVE, "measured plateau"
   end
 
+  # The operator's brief of 2026-12-25: every pass looks for subtraction, with one
+  # owner per capability, merges along functional boundaries and parity proved.
+  def test_every_pass_looks_for_subtraction
+    lens = Master::Fix::EXHAUSTIVE[/Look for subtraction in every pass.*?FOR EVERY FILE/m]
+    refute_nil lens
+    ["Count the inventory first", "one owner", "functional boundaries, never to reach a file count",
+     "one constant per file", "framework's own facility", "historical boundary",
+     "applied migrations", "behavioral parity", "evidence gap", "A count may fall", "never rise"].each do |phrase|
+      assert_includes lens, phrase
+    end
+  end
+
   def test_the_finishing_pass_uses_the_same_dimensions
     DIMENSIONS.each { |dimension| assert_includes Master::Fix::COSMETIC, dimension }
   end

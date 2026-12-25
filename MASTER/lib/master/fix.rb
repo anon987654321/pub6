@@ -78,6 +78,19 @@ module Master
       least 44 pixels. A value used once is a candidate for the scale; a value that differs
       from its sibling by a pixel or two is a defect.
 
+      Look for subtraction in every pass. Count the inventory first (files, modules, public
+      interfaces, configuration and dependencies in the admitted tree) and record the count.
+      Give each capability one owner: where two modules, directories or scripts serve one
+      responsibility, name the owner, show the merge and name any meaning, access or capability
+      it would lose. Merge along functional boundaries, never to reach a file count, and never
+      fold unrelated classes into one file where the framework expects one constant per file.
+      Prefer the framework's own facility to a custom abstraction, and delete a wrapper that
+      adds nothing. A directory that keeps a historical boundary instead of a present
+      responsibility is a candidate. Keep security and tenancy boundaries, applied migrations,
+      lockfiles and release-critical assets. Prove behavioral parity with the tests that exercised
+      both sides; a merge that cannot be proved equivalent is an evidence gap. A count may fall
+      and never rise.
+
       FOR EVERY FILE IN SCOPE (listed below):
       - For Rails views, HTML and stylesheets, apply BRINGHURST, OPTICAL_TYPESETTING,
         TYPE_SYSTEM_FIT and EDITORIAL_GRID as composition requirements, not just lint rules.
