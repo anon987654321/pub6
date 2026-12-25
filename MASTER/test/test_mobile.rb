@@ -4,7 +4,7 @@ require "fileutils"
 require "stringio"
 require "tmpdir"
 require_relative "helper"
-require_relative "../lib/master/mobile"
+require_relative "../lib/master/companion"
 
 # The mobile launcher belongs to the operator and runs in the foreground. It
 # refuses a service host, a non-Termux device and an argument it cannot serve.

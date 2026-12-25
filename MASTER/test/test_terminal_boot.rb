@@ -107,7 +107,7 @@ class TestTerminalBoot < Minitest::Test
   end
 
   def mobile_widget_fixture
-    require_relative "../lib/master/mobile"
+    require_relative "../lib/master/companion"
     home = File.join(@tmp, "home")
     FileUtils.mkdir_p(home)
     bin = File.join(@cwd, "bin")

@@ -9,7 +9,7 @@ require_relative "deploy_inventory"
 require_relative "repair_journal"
 require_relative "mission"
 require_relative "inspection_commands"
-require_relative "todo_commands"
+require_relative "todo"
 require_relative "fix_targets"
 require_relative "model_router"
 
@@ -468,7 +468,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def mobile(args)
-      require_relative "mobile"
+      require_relative "companion"
       Mobile.run(args, root: @root, env: @env, io: @io)
     end
 
