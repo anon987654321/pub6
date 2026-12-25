@@ -22,10 +22,6 @@ def postpro_source_methods(source)
   end
 end
 
-def postpro_source_method(source, name)
-  postpro_source_methods(source)[name.to_s]
-end
-
 def postpro_method_calls(body)
   require "prism"
   parsed = Prism.parse(body)
@@ -123,11 +119,6 @@ def postpro_case_labels(body, predicate_name)
     pending.concat(node.child_nodes.compact)
   end
   labels.uniq
-end
-
-def preset_effect_names
-  source = postpro_source
-  postpro_case_labels(source, :fx)
 end
 
 # A named step is not enough: the case arm must consume the value it promises

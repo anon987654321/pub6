@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../../repligen/test/minitest_helper"
+require_relative "../uncanny"
 begin
   # uncanny loads vips lazily now, so the capability probe binds the library
   # itself; a missing system libvips stays a named skip, not a LoadError.

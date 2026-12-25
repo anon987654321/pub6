@@ -190,8 +190,6 @@ module Studio
         engines.fetch(name.to_s) { raise ArgumentError, "unknown engine #{name}; try one of #{engines.keys.join(", ")}" }
       end
 
-      def with_likeness(kind) = engines.select { |_, spec| spec["likeness"] == kind }
-
       def inputs_for(name) = engine(name).fetch("inputs")
 
       # A chain reaches across stages (repair, upscale, film emulation), so it

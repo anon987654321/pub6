@@ -203,10 +203,6 @@ module Studio
         end
       end
 
-      def implementation_status(component, key)
-        implementation_record(component, key).fetch(:status, :unverified)
-      end
-
       def enabled_for(status)
         return true if status == :verified
         return false if status == :unavailable

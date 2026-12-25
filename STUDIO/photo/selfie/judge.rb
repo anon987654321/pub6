@@ -72,8 +72,6 @@ module Studio
         Likeness.likeness(reference:, candidate:, threshold:)
       end
 
-      def face_runtime_available? = Likeness.available?
-
       def inside_checkout_path?(candidate)
         expanded = File.expand_path(candidate)
         root = Studio::OutputPaths::REPOSITORY_ROOT

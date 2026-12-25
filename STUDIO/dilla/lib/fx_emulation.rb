@@ -1143,16 +1143,6 @@ module Dilla
 
     DEFAULTS = { ms: 1.0, a: 0.22, alpha: 1.6e-3, k: 0.47, c: 1.7e-1 }.freeze
 
-    # Bias current. 1.0 is this file's original loop (more bias, tighter).
-    # 0.0 widens k and a — ChowTape's "less bias" dead zone at low level --
-    # so quiet material and loud material stop sharing one saturator at two gains.
-    # Default 1.0 so an unset TAPE_BIAS is the loop every existing render heard.
-    def params_for_bias(bias)
-      b = bias.to_f.clamp(0.0, 1.0)
-      open = 1.0 - b
-      DEFAULTS.merge(k: 0.47 + (0.38 * open), a: 0.22 + (0.10 * open))
-    end
-
     # RK4 over the input as the driving field.
     def process(samples, drive: 1.0, params: DEFAULTS)
       m = 0.0
@@ -1228,12 +1218,6 @@ module Dilla
 
     SF_DIR = File.expand_path("~/.cache/dilla-soundfonts")
     PPQN = 480
-    EXTERNAL = {
-      "galaxy-electric-pianos.sf2" => "https://smpldsnds.github.io/soundfonts/soundfonts/galaxy-electric-pianos.sf2",
-      "supersaw-collection.sf2" => "https://smpldsnds.github.io/soundfonts/soundfonts/supersaw-collection.sf2",
-      "giga-hq-fm-gm.sf2" => "https://smpldsnds.github.io/soundfonts/soundfonts/giga-hq-fm-gm.sf2",
-      "yamaha-grand-lite.sf2" => "https://smpldsnds.github.io/soundfonts/soundfonts/yamaha-grand-lite.sf2",
-    }.freeze
 
     def available?
       bank = pad_soundfont_path
@@ -1383,58 +1367,6 @@ module Dilla
       wav_path
     ensure
       FileUtils.rm_f(midi_path) if midi_path
-    end
-
-    def fetch_assets!
-      FileUtils.mkdir_p(SF_DIR)
-      manifest_path = File.join(SF_DIR, "checksums.json")
-      EXTERNAL.each { |name, url| fetch_one(manifest_path, name, url) }
-      vintage_soundfont!(manifest_path)
-      puts "soundfonts cached under #{SF_DIR}. Use --soundfont or DILLA_SOUNDFONT=<path>.sf2."
-    end
-
-    def fetch_one(manifest_path, name, url)
-      dest = File.join(SF_DIR, name)
-      if File.exist?(dest)
-        puts "have: #{name}"
-      else
-        puts "fetching #{name}..."
-        begin
-          Studio::Subprocess.capture3("curl", "-sL", "--fail", "-o", dest, url, timeout: 300)
-        rescue StandardError => e
-          warn "warn: could not fetch #{name}: #{e.message.to_s[0, 120]}"
-          return
-        end
-      end
-      record_digest!(manifest_path, name, dest)
-    end
-
-    def vintage_soundfont!(manifest_path)
-      dest = File.join(SF_DIR, "VintageDreamsWaves-v2.sf2")
-      unless File.exist?(dest)
-        src = Dir.glob("/opt/homebrew/Cellar/fluid-synth/*/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2").first ||
-              Dir.glob("/usr/local/Cellar/fluid-synth/*/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2").first
-        if src && File.exist?(src)
-          FileUtils.cp(src, dest)
-          puts "have: VintageDreamsWaves-v2.sf2 (from fluid-synth)"
-        end
-      end
-      record_digest!(manifest_path, "VintageDreamsWaves-v2.sf2", dest) if File.exist?(dest)
-    end
-
-    def record_digest!(manifest_path, name, path)
-      require "digest"
-      record_asset!(manifest_path, name, Digest::SHA256.file(path).hexdigest)
-    end
-
-    def record_asset!(manifest_path, key, digest)
-      manifest = File.exist?(manifest_path) ? JSON.parse(File.read(manifest_path)) : {}
-      if manifest.key?(key) && manifest[key] != digest
-        warn "warn: #{key} changed since first fetch (#{manifest[key][0, 12]}… -> #{digest[0, 12]}…)"
-      else
-        manifest[key] = digest
-        File.write(manifest_path, JSON.pretty_generate(manifest))
-      end
     end
   end
 

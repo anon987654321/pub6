@@ -313,18 +313,6 @@ module Studio
           LORA_TRAINER_VERSION
         end
 
-        def training_weights_url(training)
-          training = get_training(training) if training.is_a?(String)
-          output = training["output"]
-
-          case output
-          when Hash
-            output["weights"] || output["version"]
-          when String
-            output
-          end
-        end
-
         private
 
         def training_zip_url!(value)

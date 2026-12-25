@@ -503,15 +503,8 @@ module Dilla
       false
     end
 
-    def ffmpeg_output(*args)
-      stdout, stderr, _status = Open3.capture3("ffmpeg", *args)
-      "#{stdout}#{stderr}"
-    rescue Errno::ENOENT
-      ""
-    end
-
     def measure(path, af)
-      out = ffmpeg_output("-v", "info", "-i", path, "-af", af, "-f", "null", "-")
+      out = MixScore.ffmpeg_output("-v", "info", "-i", path, "-af", af, "-f", "null", "-")
       out[/mean_volume:\s*([-0-9.]+)/, 1].to_f
     end
 

@@ -215,8 +215,6 @@ rescue ArgumentError, JSON::ParserError => e
   exit 2
 end
 
-def positional_subject = positional_subjects.first
-
 # --random names its subjects either as its own value (`--random photo.jpg`) or
 # as bare paths anywhere else on the line. Without this, `--random --count 10
 # photo.jpg` ignored the photograph and graded whatever sat in ~/Downloads.
