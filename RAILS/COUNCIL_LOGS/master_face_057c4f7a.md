@@ -160,3 +160,23 @@ For this critique include a proposals array. Return exactly three materially dis
 {"observation":"Area: security, on the architecture finding. Partly agree: one mount interface is the right seam, but moving the clock into particles.js deletes a contract that already works — reduced-motion and visibility are UI policy, and index.html already honours them. Keep ownership as is; pin the globals contract with a test instead, and revisit only when the seam breaks.","proposals":["Keep index.html owning policy, pin the implicit globals seam with a face_test contract test listing every symbol particles.js must expose; tradeoff: the test drifts silently if renamed badly; verify: delete one symbol in a scratch checkout and assert the test fails.","Adopt the mount interface but scope it to the canvas handoff only, leaving clock and motion policy in index.html; tradeoff: two seams instead of one; verify: render the face and assert one paint path through the interface in devtools tracing.","Delete particles.js globals by moving the renderer into an inline module inside index.html, so one file owns policy and render; tradeoff: an 896-line file grows past review comfort and breaks the served-bytes split; verify: CSP hash regeneration plus rendered face diff."]}
 ```
 
+
+# Render-led advisory review, 2026-12-25
+
+- Kind: single-model advisory critique by the attended session (one model, distinct_models 1); no independent deliberation.
+- Evidence: two local renders of the face served by `master web` after the operator-command change: desktop 1280 px signed out (token prompt) and 390 px after pasting the operator token (transcript showing `/doctor`). Local server, not production; `file://` renders lack the injected tokens and were not used.
+- Rubric: the fixed rubric used for amber, brgen and bsdports, adapted to a terminal face (field style, transcript room, prompt wording, affordance of the controls).
+
+## Findings
+
+1. **Phone transcript has no room.** At 390 px the face takes about 300 px of the 844 px screen and the transcript gets about 130 px between it and the prompt. The `/doctor` JSON is clipped at both ends, so an operator reads three lines at a time. Change: at phone width shrink the face once the transcript has content, or let the transcript take the space above a smaller face.
+2. **The token field is a black-outlined square.** Amber, brgen and bsdports wear a light grey, slightly rounded field. The face's token field is a hard black box with square corners. Change: the same field style, subject to the face's own flat paper-and-ink dialect, which the operator has not asked to change.
+3. **"Connect" has no button affordance.** It is plain text beside the field. The control that grants operator access reads as a caption. Change: give it the same outline or fill as the other flat buttons.
+4. **Prompt wording after connecting.** The 390 px render, taken with the operator token connected, shows the prompt `public %`. The CLI prompt is `lane status %`. Whether the face keeps `public` after a token is accepted, or the label is stale in that render, is INCONCLUSIVE: I did not read the code path. Change, if it is a defect: name the lane or "operator" once connected.
+5. **The look.** The face is paper and ink with plain monospace and no colour in the transcript. On 2026-12-17 it was dark with bright monospace. The operator asked for the face to be "identical to the CLI"; which look that means is the operator's decision and is not made here.
+
+## Evidence gaps
+
+INCONCLUSIVE: dark appearance (there is none now), landscape phone, 200% text, measured contrast and tap sizes, the live face (the token is the operator's), speech controls, and the offline page.
+
+Disposition: findings 1 to 4 are open; 5 awaits the operator.
