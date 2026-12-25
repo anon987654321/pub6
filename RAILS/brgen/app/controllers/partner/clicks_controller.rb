@@ -6,19 +6,25 @@ module Partner
     allow_unauthenticated_access only: :show
 
     def show
-      membership = Partner::Membership.find_by!(token: params[:token])
+      # program and store are read below, and strict loading refuses a lazy read.
+      membership = Partner::Membership.includes(program: :store).find_by!(token: params[:token])
       listing = Marketplace::Listing.find_by(id: params[:listing_id]) if params[:listing_id].present?
       if listing && membership.program.store_id && listing.store_id != membership.program.store_id
         listing = nil
       end
 
-      digest = Partner::Click.digest_for(request.remote_ip, request.user_agent)
-      Partner::Click.record!(
-        membership: membership,
-        visitor_digest: digest,
-        listing: listing,
-        user: Current.user
-      )
+      # A link preview, a crawler or a hover prefetch is nobody who clicked: it
+      # still reaches the page, but earns no click, so a partner is not credited
+      # for an unfurl and click counts stay honest.
+      unless passive_request?
+        digest = Partner::Click.digest_for(request.remote_ip, request.user_agent)
+        Partner::Click.record!(
+          membership: membership,
+          visitor_digest: digest,
+          listing: listing,
+          user: Current.user
+        )
+      end
 
       # Both helpers return internal relative paths (Rails *_path helpers or the
       # "/listings/:id" / "/shops/:slug" fallbacks), never another host — so the

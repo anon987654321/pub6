@@ -51,6 +51,25 @@ class AbandonedCartReminderJobTest < ActiveJob::TestCase
     assert_not_nil @checkout.reload.abandoned_cart_reminded_at
   end
 
+  test "a second run does not mail the same shopper again" do
+    EmailSubscription.create!(email: @buyer.email_address, confirmed: true, agreed_to_marketing: true)
+    assert_equal 1, AbandonedCartReminderJob.perform_now
+
+    assert_no_enqueued_emails do
+      assert_equal 0, AbandonedCartReminderJob.perform_now
+    end
+  end
+
+  test "a reminder that cannot be queued gives its claim back" do
+    EmailSubscription.create!(email: @buyer.email_address, confirmed: true, agreed_to_marketing: true)
+
+    AbandonedCartMailer.stub(:reminder, ->(_checkout) { raise "queue down" }) do
+      assert_equal 0, AbandonedCartReminderJob.perform_now
+    end
+
+    assert_nil @checkout.reload.abandoned_cart_reminded_at
+  end
+
   test "does not send to a user without marketing consent" do
     EmailSubscription.create!(email: @buyer.email_address, confirmed: true, agreed_to_marketing: false)
 

@@ -21,8 +21,18 @@ class AbandonedCartReminderJob < ApplicationJob
       next unless eligible_user?(checkout.user)
       next unless Marketplace::Order.where(marketplace_checkout_id: checkout.id).exists?
 
-      AbandonedCartMailer.reminder(checkout).deliver_later
-      checkout.update!(abandoned_cart_reminded_at: now)
+      # Claim first, in one statement, as ListingExpiryJob does: a failed stamp
+      # after the mail was queued would mail the shopper again on every run.
+      claimed = Marketplace::Checkout.where(id: checkout.id, abandoned_cart_reminded_at: nil)
+                                     .update_all(abandoned_cart_reminded_at: now, updated_at: now)
+      next unless claimed == 1
+
+      begin
+        AbandonedCartMailer.reminder(checkout).deliver_later
+      rescue StandardError
+        Marketplace::Checkout.where(id: checkout.id).update_all(abandoned_cart_reminded_at: nil)
+        raise
+      end
       reminded += 1
     rescue StandardError => e
       Ground::Swallow.log(e, context: "AbandonedCartReminderJob##{checkout.id}") if defined?(Ground::Swallow)
