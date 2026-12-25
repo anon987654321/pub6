@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/deploy_inventory"
+require_relative "../lib/master/deploy"
 require_relative "../tools/rails/operator/affiliate_catalogue"
 
 class TestReleaseSchedule < Minitest::Test

@@ -36,7 +36,7 @@ module Master
       "lib/master/refinements.rb" => ["test/test_fix.rb", "test/test_ingress_check.rb"],
       "lib/master/provider.rb" => ["test/test_provider.rb", "test/test_local_runtime.rb", "test/test_local_models.rb"],
       "lib/master/receipts.rb" => ["test/test_repair_journal.rb"],
-      "lib/master/deploy_inventory.rb" => ["test/test_deploy_inventory.rb", "test/test_release_plan.rb", "test/test_release_schedule.rb"],
+      "lib/master/deploy.rb" => ["test/test_deploy.rb", "test/test_release_plan.rb", "test/test_release_schedule.rb"],
       "lib/master/perception.rb" => ["test/test_perception.rb", "test/test_computer_use.rb"]
     }.freeze
 

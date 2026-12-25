@@ -6,7 +6,7 @@ require_relative "../../../tools/rails/operator/brgen_vertical_surfaces"
 require "set"
 require "digest/md5"
 require "json"
-require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/deploy"
 require_relative "../../../lib/master/execution"
 
 module Deploy

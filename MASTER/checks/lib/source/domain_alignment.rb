@@ -2,7 +2,7 @@
 
 require "pathname"
 require "yaml"
-require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/deploy"
 require_relative "../../support/check_result"
 require_relative "../../../tools/openbsd/static_dns"
 require_relative "../../../lib/master/execution"

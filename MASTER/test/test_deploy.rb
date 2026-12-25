@@ -3,11 +3,11 @@
 require "fileutils"
 require "tmpdir"
 require_relative "helper"
-require_relative "../lib/master/deploy_inventory"
+require_relative "../lib/master/deploy"
 
 # RAILS owns the application inventory and MASTER consumes it for release
 # planning, so the reader must name a broken entry instead of guessing.
-class TestDeployInventory < Minitest::Test
+class TestDeploy < Minitest::Test
   APPS = <<~YAML
     apps:
       master:

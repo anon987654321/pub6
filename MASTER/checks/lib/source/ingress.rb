@@ -2,7 +2,7 @@
 
 require_relative "../../support/check_result"
 require_relative "../../support/token_echo"
-require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/deploy"
 require_relative "../../../lib/master/execution"
 
 module Deploy

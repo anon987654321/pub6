@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "release"
-require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/deploy"
 
 module Deploy
   # One daily workstation job. Publisher credentials never enter the release

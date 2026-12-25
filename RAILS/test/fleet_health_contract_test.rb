@@ -26,7 +26,7 @@ class FleetHealthContractTest < Minitest::Test
   # FleetHealthController; its runtime behavior needs Rails and stays an
   # app-CI acceptance, not asserted here.
   def test_the_relayd_probe_path_is_the_route_every_app_serves
-    probe = File.read(File.join(REPO, "MASTER", "lib", "master", "deploy_inventory.rb"))
+    probe = File.read(File.join(REPO, "MASTER", "lib", "master", "deploy.rb"))
     assert_match(%r{check http "/up".*code 200}, probe)
 
     ACTIVE_APPS.each do |app|

@@ -113,7 +113,7 @@ class RepoHygieneContractTest < Minitest::Test
   def test_master_owns_operator_surfaces
     %w[
       MASTER/bin/master
-      MASTER/lib/master/deploy_inventory.rb
+      MASTER/lib/master/deploy.rb
       MASTER/tools/rails/operator/release/master_source.rb
       MASTER/checks/integrity.rb
       MASTER/data/operator.yml

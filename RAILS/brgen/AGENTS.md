@@ -63,7 +63,7 @@ Full Rails 8 app in this directory. `brgen.sh` copy-tree deploys to
   `ruby MASTER/bin/master check RAILS/brgen`.
 - VPS: `MASTER/bin/operator vps deploy brgen --remote` (serial — never parallel with
   other apps).
-- Do not: enable `force_ssl` behind relayd; edit `OPENBSD/deploy_inventory.json`
+- Do not: enable `force_ssl` behind relayd; edit `OPENBSD/deploy.json`
   without updating `apps.yml`; add a fourth public Brgen city-network app.
 
 ## Demo content is two layers
