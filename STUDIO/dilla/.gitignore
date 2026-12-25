@@ -1,5 +1,4 @@
-# The engine renders beside dilla.rb unless DILLA_OUTPUT_DIR says otherwise.
-# Audio is reproducible from a seed and the repo is not where takes belong;
+# Audio recorded from dilla.html stays local: the repo is not where takes belong;
 # provenance, quality and session sidecars ARE the record worth keeping.
 #
 # dilla.wav is the browser demo, committed beside its sidecars so a checkout can

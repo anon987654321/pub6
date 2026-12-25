@@ -30,7 +30,7 @@ evidence:
     analyzer:
       separation: 'demucs htdemucs (CPU), four stems: drums, bass, other, vocals'
       measurement: 'librosa 1.0.1: onset and beat tracking, band-limited onsets, CQT chroma, Krumhansl key correlation, template chord matching, pyin f0'
-      ruby_reference: ruby dilla.rb reference /workspace/analysis/in_space.wav --style j_dilla --no-stems
+      ruby_reference: the Ruby engine's reference command on in_space.wav (removed 2026-12-25; git history before commit 3ae7f953)
       date: '2026-11-23'
     measurements:
       tempo_bpm: 92.29
@@ -397,7 +397,7 @@ evidence:
         9EGHwkDix78: Microphone Master - alive; YouTube bot-checks this sandbox IP
       live_verified:
         W28aNa8bnRw: Climax (Girl Shit) - live upload found via web search (not on the curation)
-    measurement_contract: 'Ruby mix-only measurement: `ruby dilla.rb reference <rights-cleared URL or local audio> --style j_dilla`; optional acquisition uses yt-dlp and local FFmpeg, while lib/reference_analyzer.rb measures the resulting mix. No Python, Demucs stem separation, or isolated-stem claims.'
+    measurement_contract: 'Ruby mix-only measurement by the reference command of the engine over a rights-cleared URL or local audio, with optional yt-dlp acquisition and local FFmpeg decode (engine and lib/reference_analyzer.rb removed 2026-12-25; git history before commit 3ae7f953). No Python, Demucs stem separation, or isolated-stem claims.'
     operator_picks:
     - slug: players
       artist: Slum Village
@@ -465,4 +465,4 @@ evidence:
         claim: samples Herbie Hancock 'You'll Know When You Get There' (1971); matches the fantastic_herbie_flip citation in recovered_music.json
     operator_picks_note: Operator named four example tracks. 'life' does not exist as a Slum Village or J Dilla track on Fan-Tas-Tic Vol. 1 or Fantastic, Vol. 2 (both tracklists checked); closest real title is 'My Life' feat. Frank N Dank (2005, post-Dilla). The fourth slot uses the operator's own curated 'Fantastic'. If 'My Life' was intended it can be added as a fifth pick.
     operator_picks_date: '2026-11-22'
-    pipeline: operator-curated audio URL or local WAV -> optional yt-dlp acquisition -> local FFmpeg decode -> STUDIO/dilla/lib/reference_analyzer.rb mix-only tempo, swing, onset, harmony and spectral profile. Isolated stems are not measured or claimed.
+    pipeline: operator-curated audio URL or local WAV -> optional yt-dlp acquisition -> local FFmpeg decode -> the retired STUDIO/dilla/lib/reference_analyzer.rb (git history before commit 3ae7f953) mix-only tempo, swing, onset, harmony and spectral profile. Isolated stems are not measured or claimed.

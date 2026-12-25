@@ -164,7 +164,7 @@
     "band_basis": "page approxMonoBandShares over the untrimmed render"
   },
   "prior_take": {
-    "note": "The previous committed Ruby render is preserved as dilla_reference.wav with its audited sidecars. It remains reproducible with: ruby STUDIO/dilla/dilla.rb --style j_dilla --bars 24 --seed 20261124 --out STUDIO/dilla/dilla_reference.wav --overwrite",
+    "note": "The previous committed Ruby render (dilla_reference.wav) and its engine, dilla.rb, were removed on 2026-12-25. Both remain in git history before commit 3ae7f953.",
     "sha256": "326826318610527ed883fa0aef0b018468f9d35c197d39f51c442e8ca46a69ae",
     "bytes": 11384104
   }

@@ -1,5 +1,5 @@
 {
-  "comment": "Harmony vocabulary for the Dilla engine. Pitch classes are 0=C. Voicing rules are read by dilla.rb; the chord parser accepts root/quality/extensions/slash-bass on these interval tables. Historical named voicings from the pub4 Dilla engine are retained here as explicit MIDI grips. These take precedence over generic chord-shell selection; aliases preserve the legacy chart spellings.",
+  "comment": "Harmony vocabulary for the Dilla engine. Pitch classes are 0=C. Voicing rules were read by dilla.rb, removed 2026-12-25, and now live in the tables of dilla.html; the chord parser accepts root/quality/extensions/slash-bass on these interval tables. Historical named voicings from the pub4 Dilla engine are retained here as explicit MIDI grips. These take precedence over generic chord-shell selection; aliases preserve the legacy chart spellings.",
   "keys": {
     "C": 0,
     "C#": 1,
