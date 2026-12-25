@@ -92,13 +92,20 @@ export default class extends Controller {
     else if (this.hasInputTarget) this.inputTarget.focus()
   }
 
-  // The camera on the closed row. The form and its camera dialog render only
-  // once the disclosure is open, so open it and then press the camera inside.
+  // The camera on the closed row or pill. The form and its camera only render
+  // once the composer is open, so open it, a disclosure (amber) or a dialog
+  // (brgen), then press the camera inside: the burst camera or the phone's own.
   openWithCamera(event) {
     event.preventDefault()
     event.stopPropagation()
-    this.element.open = true
-    this.element.querySelector("[data-action~='click->camera-burst#open']")?.click()
+    if (this.hasDialogTarget) {
+      if (!this.dialogTarget.open && typeof this.dialogTarget.showModal === "function") this.dialogTarget.showModal()
+    } else {
+      this.element.open = true
+    }
+    const camera = this.element.querySelector("[data-action~='click->camera-burst#open']") ||
+      this.element.querySelector("input[type=file][capture=environment]")
+    camera?.click()
   }
 
 // Legacy inline shape, kept for existing callers.

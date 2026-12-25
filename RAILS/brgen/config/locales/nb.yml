@@ -176,7 +176,7 @@ nb:
     photo_by: "Foto av"
     on_source: "på"
   feed:
-    compose_local_prompt: "Hva skjer i %{city} akkurat nå?"
+    compose_local_prompt: "Hva skjer i %{city}?"
     post_nearby: "Del anonymt innen ~1 km"
     post_nearby_hint: "Navnet ditt vises ikke. Innlegget viser bare området rundt deg, omtrent én kilometer, og rommer %{count} tegn."
     compose_prompt: Hva skjer i dag?

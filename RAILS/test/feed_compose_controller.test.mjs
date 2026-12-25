@@ -135,3 +135,25 @@ test("the camera on the closed row opens the composer, then the camera", () => {
   assert.deepEqual(calls, ["prevent", "stop"])
   assert.deepEqual(pressed, ["camera"])
 })
+
+// brgen's composer is a native dialog, and its camera is a plain file input
+// that asks the phone for its rear camera. The closed pill opens the dialog,
+// then presses that input.
+test("the camera on the closed pill opens the dialog, then the phone camera", () => {
+  const controller = new FeedCompose()
+  const pressed = []
+  const input = { click: () => pressed.push("capture") }
+  const dialog = { open: false, showModal() { this.open = true } }
+  controller.hasDialogTarget = true
+  controller.dialogTarget = dialog
+  controller.element = {
+    querySelector: (selector) => (selector.includes("capture=environment") ? input : null),
+  }
+  const calls = []
+
+  controller.openWithCamera({ preventDefault: () => calls.push("prevent"), stopPropagation: () => calls.push("stop") })
+
+  assert.equal(dialog.open, true)
+  assert.deepEqual(calls, ["prevent", "stop"])
+  assert.deepEqual(pressed, ["capture"])
+})

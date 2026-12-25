@@ -24,6 +24,12 @@
     <span class="compose_trigger_prompt"><%= t("feed.compose_local_prompt", city: city_name) %></span>
   </button>
   </form>
+  <%# Outside the get form, which a button inside it would submit: the camera on
+      the closed pill opens the composer and the phone's camera together. %>
+  <%= tag.button type: "button", class: "compose_camera", aria: { label: t("compose.add_photo") },
+                 data: { action: "click->feed-compose#openWithCamera" } do %>
+    <%= icon :camera, size: 20 %>
+  <% end %>
 
   <dialog class="composer" aria-labelledby="feed-composer-title" data-feed-compose-target="dialog"
           data-action="click->feed-compose#backdropClose cancel->feed-compose#cancel close->feed-compose#closed">

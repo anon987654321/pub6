@@ -7,8 +7,29 @@
 // chrome: composer and tabs
 
 .compose_launcher {
+  position: relative;
   margin: var(--space-3) var(--space-4);
 }
+
+/* The camera sits inside the pill's far end; the pill keeps room for it so the
+   prompt never runs underneath. */
+.compose_camera {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.compose_camera:focus-visible { outline: var(--focus-ring); }
+.compose_launcher .compose_trigger { padding-inline-end: calc(var(--tap-min) + var(--space-2)); }
 
 /* Thin: one row, avatar-height, no vertical padding beyond what centres it. */
 .compose_trigger {

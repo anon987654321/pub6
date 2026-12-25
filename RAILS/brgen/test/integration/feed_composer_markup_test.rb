@@ -32,6 +32,23 @@ class FeedComposerMarkupTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("feed.compose_local_prompt", city: "Bergen"), @launcher.at_css(".compose_trigger_prompt").text.strip
   end
 
+test "the closed pill carries a camera that opens the composer" do
+  camera = @launcher.at_css(".compose_launcher > button.compose_camera, button.compose_camera")
+
+  refute_nil camera, "the closed pill has no camera"
+  assert_equal "button", camera["type"]
+  assert_equal "click->feed-compose#openWithCamera", camera["data-action"]
+  assert_equal I18n.t("compose.add_photo"), camera["aria-label"]
+  refute_nil camera.at_css("svg")
+  assert_nil @launcher.at_css("form[method=get] button.compose_camera"), "a camera inside the get form would submit it"
+end
+
+test "the prompt fits the pill on one line at phone width" do
+  prompt = I18n.t("feed.compose_local_prompt", city: "Bergen")
+
+  assert_operator prompt.length, :<=, 24, "#{prompt.inspect} is cut by the ellipsis at 390px"
+end
+
   test "the composer counts what is written beside the Live cap" do
     body = @launcher.at_css(".composer_body")
 
