@@ -10,6 +10,10 @@ module Marketplace
     extend ActiveSupport::Concern
 
     AMOUNT = /\A(\d+)(?:[.,](\d{1,2}))?\z/
+    # Every cents column is a four-byte integer. A larger amount is not a price: it
+    # is a typo that would otherwise raise a range error on save instead of an
+    # invalid-amount message on the field (about NOK 21 million).
+    MAX_ORE = 2_147_483_647
 
     # The øre for a typed amount, nil when blank, :invalid when unreadable.
     def self.parse(text)
@@ -18,7 +22,8 @@ module Marketplace
 
       amount = cleaned.sub(/\A(?:kr|nok)|(?:kr|nok)\z/i, "")
       match = AMOUNT.match(amount) or return :invalid
-      (match[1].to_i * 100) + match[2].to_s.ljust(2, "0").to_i
+      ore = (match[1].to_i * 100) + match[2].to_s.ljust(2, "0").to_i
+      ore > MAX_ORE ? :invalid : ore
     end
 
     def self.format(ore)

@@ -7,7 +7,7 @@ module Marketplace
     end
 
     def update?
-      record.seller == user
+      owner?
     end
 
     def confirm_receipt?
@@ -20,8 +20,9 @@ module Marketplace
       user.present? && (record.buyer == user || record.seller == user)
     end
 
+    # Fail closed: with no user, `nil == nil` must never read as the seller.
     def owner?
-      record.seller == user
+      user.present? && record.seller == user
     end
   end
 end

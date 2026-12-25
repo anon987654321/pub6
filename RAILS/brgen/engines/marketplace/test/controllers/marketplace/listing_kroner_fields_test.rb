@@ -28,6 +28,13 @@ class Marketplace::ListingKronerFieldsTest < ActionDispatch::IntegrationTest
     assert_equal :invalid, parse.("abc")
   end
 
+test "an amount above the column's range is invalid, not a crash on save" do
+  parse = Marketplace::KronerFields.method(:parse)
+  assert_equal Marketplace::KronerFields::MAX_ORE, parse.("21474836,47")
+  assert_equal :invalid, parse.("21474836,48")
+  assert_equal :invalid, parse.("99999999999")
+end
+
   test "the new listing form asks for kroner" do
     get marketplace.new_listing_path
     assert_select "input[name='listing[price_kroner]']"
