@@ -4,7 +4,7 @@ require "fileutils"
 require "stringio"
 require "tmpdir"
 require_relative "helper"
-require_relative "../lib/master/photographic_review"
+require_relative "../lib/master/perception"
 
 # A photographic comparison is an editorial recommendation, never a release
 # certificate. Every refusal is recorded as INCONCLUSIVE with its reason.

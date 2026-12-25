@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/local_models"
+require_relative "../lib/master/local_runtime"
 
 class TestLocalModels < Minitest::Test
   def setup
