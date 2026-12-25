@@ -620,7 +620,7 @@ end
 
 if $PROGRAM_NAME == __FILE__
   require "optparse"
-  require_relative "../../repligen/interactive"
+  require_relative "../../repligen/api"
 
   options = {}
   wizard = Studio::Interactive.new

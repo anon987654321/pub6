@@ -4,7 +4,7 @@
 require "json"
 require "optparse"
 require_relative "../../repligen/api"
-require_relative "../../repligen/interactive"
+require_relative "../../repligen/api"
 require_relative "idea_picture"
 require_relative "selfie_series"
 
