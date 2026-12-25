@@ -661,16 +661,25 @@
   }
 
   .ports_landing .search_form {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    padding-inline: 1.25rem 0.25rem;
-    border: 1px solid var(--border);
-    border-radius: 1.5rem;
-    background: var(--bg);
+    padding-inline: var(--space-2);
+    padding-block: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-small);
+    background: color-mix(in srgb, var(--text) 10%, var(--bg));
+  }
+
+  /* From a wide phone up the button sits beside the field; narrower, it takes
+     its own row so the placeholder is not clipped to "Search name or categor". */
+  @media (min-width: 30em) {
+    .ports_landing .search_form {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
 
   .ports_landing .search_form:focus-within {
-    border-color: var(--text-secondary);
+    outline: var(--focus-ring);
   }
 
   .ports_landing .search_form :is(input[type="search"], input[type="submit"]) {

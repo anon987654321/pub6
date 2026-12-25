@@ -312,3 +312,5 @@ For this critique include a proposals array. Return exactly three materially dis
 INCONCLUSIVE: dark theme, desktop width, signed-in views, a populated catalogue (search results, a port page), measured placeholder contrast and tap sizes. The crawl reached 8 routes.
 
 Disposition: findings 1 to 4 are open.
+
+Disposition update, 2026-12-25: findings 1 and 2 fixed (the front page field is the same light grey, slightly rounded field as `/ports`, and at phone width the button takes its own row so the placeholder reads in full; verified in a re-capture). Finding 3 left as designed: the large "bsdports" heading is the front page's mark, and the small header wordmark appears from `/ports` on. Finding 4 is a capture artifact: the footer carries 72 px of padding under its last line for the chat tab, and the capture stops at scroll position 0, where the tab sits over the links row. Scrolled to the end the links clear the tab; not re-measured on a device.
