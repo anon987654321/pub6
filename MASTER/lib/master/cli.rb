@@ -1630,7 +1630,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
         return ModelProbe.new(env: @env, io: @io).benchmark(args.drop(1), ledger: @ledger)
       end
 
-      require_relative "local_runtime"
+      require_relative "provider"
       return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
       unless %w[prepare verify].include?(args.first) && [[], ["--auto"]].include?(args.drop(1))
         return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full | --categories] MODEL ... | adherence [MODEL]", reply: "")
@@ -1643,7 +1643,7 @@ BROWSER_OPERATOR_REFUSED_FLAGS = %w[--follow --speak].freeze
     end
 
     def with_local_models(auto:, propagate_consumer_errors: false, lead_only: false)
-      require_relative "local_runtime"
+      require_relative "provider"
       previous = @env
       runtime = LocalRuntime.new(env: @env, io: @io)
       options = { auto: auto, propagate_consumer_errors: propagate_consumer_errors }

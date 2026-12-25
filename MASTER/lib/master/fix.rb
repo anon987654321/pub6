@@ -911,7 +911,7 @@ module Master
                     explicit_lead: explicit_lead, confirm: confirm)
       end
       if Provider.local_models?(env) && !explicit_lead && !provider
-        require_relative "local_runtime"
+        require_relative "provider"
         LocalRuntime.new(env: env, io: io, lease: journal.lease).prepare(auto: true, propagate_consumer_errors: true, allow_partial: true) do |configured, _|
           if env.keys.none? { |key| LocalRuntime::CONFIG_KEYS.include?(key) && !env[key].to_s.strip.empty? } &&
              configured["MASTER_COUNCIL_MODELS"].to_s.empty?
@@ -1042,7 +1042,7 @@ module Master
     def self.local_runtime(env, io)
       return if env["MASTER_FIX_FREE_ONLY"] == "1"
 
-      require_relative "local_runtime"
+      require_relative "provider"
       LocalRuntime.new(env: env, io: io)
     end
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require_relative "../lib/master/local_runtime"
+require_relative "../lib/master/provider"
 require_relative "../lib/master/provider"
 
 class TestTerminalBoot < Minitest::Test
