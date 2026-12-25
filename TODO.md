@@ -1252,6 +1252,18 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   runs / 121 assertions. This is runtime substrate and rendered-response
   evidence; the screen-reader journey required by A4 remains **INCONCLUSIVE**.
 
+  A4 public handoff follow-up, 2026-12-26. The Maps event link now targets
+  the city apex. The event page's return link uses the shared Maps route
+  instead of the unavailable `place_path` helper. Maps lists only stores and
+  kitchens admitted by their public storefront scopes. The regression failed
+  on the old event URL and on a departing owner's business links. After the
+  first URL repair it reached the event and exposed the missing return helper.
+  The final Maps, Takeaway and Marketplace comparison run passed 52 tests and
+  259 assertions with zero failures, errors or skips. Off-host Chromium
+  156.0.8078.149 at 390×844 reached the event link after nine Tab presses and
+  opened it on the apex with Enter. The Rails integration test also follows
+  the return link. Screen-reader acceptance remains **INCONCLUSIVE**.
+
   C1 comparison repair, 2026-12-21:
   [`d60902a`](https://github.com/anon987654321/pub6/commit/d60902ada031fa5bf0e53af34c9aed37f9dcee90)
   replaces the former sort-only claim with a public, same-category comparison

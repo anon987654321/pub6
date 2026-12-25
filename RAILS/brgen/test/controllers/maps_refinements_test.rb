@@ -95,7 +95,36 @@ class MapsRefinementsTest < ActionDispatch::IntegrationTest
 
     get maps.place_path(@place)
     assert_response :success
-    assert_select "a[href=?]", main_app.event_path(upcoming), text: upcoming.title
+    destination = main_app.event_url(upcoming, host: "brgen.no")
+    assert_select "a[href=?]", destination, text: upcoming.title
     assert_select "a", text: "Skjult prøve", count: 0
+    get destination
+    assert_response :success
+    assert_select "h1", text: upcoming.title
+    return_url = maps.place_url(@place, host: "maps.brgen.no")
+    assert_select "a[href=?]", return_url, text: I18n.t("events.on_the_map")
+    get return_url
+    assert_response :success
+    assert_select "h1", text: @place.name
+  end
+
+  test "place handoffs exclude businesses that the storefronts will not show" do
+    departing = member("mr_departing")
+    visible_store = Marketplace::Store.create!(owner: @user, place: @place, name: "Open shop", vertical: "other")
+    hidden_store = Marketplace::Store.create!(owner: departing, place: @place, name: "Departing shop", vertical: "other")
+    visible_kitchen = Takeaway::Restaurant.create!(
+      user: @user, place: @place, name: "Open kitchen", address: "Bryggen 1", cuisine_type: "Norwegian", active: true
+    )
+    hidden_kitchen = Takeaway::Restaurant.create!(
+      user: departing, place: @place, name: "Departing kitchen", address: "Bryggen 2", cuisine_type: "Norwegian", active: true
+    )
+    departing.update_columns(deletion_scheduled_at: 7.days.from_now)
+    host! "maps.brgen.no"
+
+    get maps.place_path(@place)
+
+    assert_response :success
+    [visible_store, visible_kitchen].each { |business| assert_select "a", text: business.name }
+    [hidden_store, hidden_kitchen].each { |business| assert_select "a", text: business.name, count: 0 }
   end
 end

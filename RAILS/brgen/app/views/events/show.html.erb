@@ -34,7 +34,7 @@
     <% if @event.location_name.present? %>
       <p>
         <%= tag.strong @event.location_name %>
-        <% if @event.place %>· <%= link_to t("events.on_the_map"), place_path(@event.place) %><% end %>
+        <% if @event.place %>· <%= link_to t("events.on_the_map"), record_public_href(@event.place) %><% end %>
       </p>
     <% end %>
     <% if @event.address.present? %><p><%= @event.address %></p><% end %>

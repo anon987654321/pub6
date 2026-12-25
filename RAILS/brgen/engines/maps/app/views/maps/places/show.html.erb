@@ -64,8 +64,8 @@
 
   <% # The section shows at most eight of each, so read exactly that and branch
      # on the loaded rows - any? + limit(8).each asked the database twice. %>
-  <% restaurants = @place.restaurants.active.limit(8).to_a %>
-  <% stores = @place.stores.active.limit(8).to_a %>
+  <% restaurants = @place.restaurants.publicly_visible.limit(8).to_a %>
+  <% stores = @place.stores.publicly_visible.limit(8).to_a %>
   <% events = @place.events.upcoming.limit(8).to_a %>
   <% if restaurants.any? || stores.any? || events.any? %>
     <section>
@@ -78,7 +78,7 @@
           <li><%= link_to store.name, record_public_href(store) %> · <%= t("nav.marketplace") %></li>
         <% end %>
         <% events.each do |event| %>
-          <li><%= link_to event.title, main_app.event_path(event) %> · <%= t("events.title") %></li>
+          <li><%= link_to event.title, record_public_href(event) %> · <%= t("events.title") %></li>
         <% end %>
       </ul>
     </section>
