@@ -1193,6 +1193,7 @@ module Studio
       def self.checks = load.fetch("checks")
       def self.calibration = load.fetch("calibration")
       def self.good_photograph = load.fetch("good_photograph")
+      def self.assemblies = load.fetch("assemblies")
     end
   end
 end

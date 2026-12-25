@@ -55,4 +55,42 @@ class LikenessSeriesTest < Minitest::Test
   def test_references_name_five_frontal_crops
     assert_equal %w[01 15 02 33 14], Series::REFERENCES
   end
+
+  def test_each_still_model_reads_its_references_under_its_own_key
+    model, input = Series.still_request("p", %w[a b], choice: "seedream")
+    assert_equal "bytedance/seedream-4", model
+    assert_equal %w[a b], input.fetch("image_input")
+    assert_equal "3:4", input.fetch("aspect_ratio")
+    model, input = Series.still_request("p", %w[a], choice: "flux")
+    assert_equal "black-forest-labs/flux-3.1-image", model
+    assert_equal %w[a], input.fetch("images")
+    assert_equal "4MP", input.fetch("resolution")
+    assert_raises(ArgumentError) { Series.still_request("p", [], choice: "nope") }
+  end
+
+  def test_clips_use_kling_with_a_start_image
+    assert_equal "kwaivgi/kling-v2.5-turbo-pro", Series::CLIP_MODEL
+    input = Series.clip_input("frame")
+    assert_equal "frame", input.fetch("start_image")
+    assert_equal 5, input.fetch("duration")
+  end
+
+  def test_every_assembly_names_the_whole_crew
+    keys = %w[house wardrobe hair_makeup set light camera direction]
+    refute_empty Series.assemblies
+    Series.assemblies.each do |name|
+      prompt = Series.assembly_prompt(name)
+      keys.each { |key| assert Studio::Lora::Guides.assemblies.fetch(name).key?(key), "#{name} lacks #{key}" }
+      assert prompt.start_with?(Series::LEAD), name
+      assert_includes prompt, "Light:"
+      assert_includes prompt, "warm genuine happy expression"
+    end
+    assert_equal %w[fashion fashion fashion] + ["record label"] * 3, Series.assemblies.map { Studio::Lora::Guides.assemblies.dig(_1, "house") }
+    assert_raises(ArgumentError) { Series.assembly_prompt("nope") }
+  end
+
+  def test_flux_is_the_default_still_model
+    assert_equal "flux", Series::DEFAULT_STILL
+    assert_equal "black-forest-labs/flux-3.1-image", Series.still_request("p", %w[a]).first
+  end
 end

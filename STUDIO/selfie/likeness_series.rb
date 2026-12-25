@@ -23,11 +23,24 @@ require_relative "../repligen/client"
 module Studio
   module Lora
     module LikenessSeries
-      STILL_MODEL = "black-forest-labs/flux-3.1-image"
-      CLIP_MODEL = "wan-video/wan-2.7-i2v"
+      # Flux 3.1 is the default: the operator judged it the better picture on eight shared
+      # scenes, though Seedream 4 scored higher on ArcFace in seven of them (best 0.72).
+      # The face score screens; it does not decide. Kling 2.5 turbo held her face best
+      # across a five-second clip (0.55 to 0.61 against the references; Veo 3.1 fell
+      # to 0.34, Seedance 1 pro dropped 0.3 after the first frame).
+      STILL_MODELS = {
+        "seedream" => { model: "bytedance/seedream-4", images: "image_input", extra: { "aspect_ratio" => "3:4" } },
+        "flux" => { model: "black-forest-labs/flux-3.1-image", images: "images",
+                    extra: { "aspect_ratio" => "3:4", "resolution" => "4MP", "output_format" => "png" } }
+      }.freeze
+      DEFAULT_STILL = "flux"
+      CLIP_MODEL = "kwaivgi/kling-v2.5-turbo-pro"
       WAVE = 6
       DIRECTIONS = %w[presence gesture counterpoint editorial natural cinematic snapshot varied].freeze
       REFERENCES = %w[01 15 02 33 14].freeze
+      SET = " Real light with open fill so there is no shadow under the eyes, catchlights in both eyes, her face sharp, " \
+            "a warm genuine happy expression, she is absorbed in what is happening and not posing, natural anatomy " \
+            "and relaxed posture, fine film grain."
       LEAD = "Photograph of the woman in the reference photographs: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Slender build, natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
@@ -44,6 +57,30 @@ module Studio
                "the head. Handheld, subtle, daylight unchanged."
 
       module_function
+
+      # The model and input for one still: the references go under the key that model reads.
+      def still_request(prompt, images, choice: DEFAULT_STILL)
+        spec = STILL_MODELS.fetch(choice) { raise ArgumentError, "unknown still model #{choice.inspect}" }
+        [spec[:model], { "prompt" => prompt, spec[:images] => images }.merge(spec[:extra])]
+      end
+
+      # One assembled shoot becomes one prompt: the identity lead, the crew's decisions
+      # in order, then the real, warm, absorbed expression the series always asks for.
+      def assembly_prompt(name, lead: LEAD, set: SET)
+        a = Guides.assemblies.fetch(name) { raise ArgumentError, "unknown assembly #{name.inspect}" }
+        shoot = "#{a.fetch("house").capitalize} shoot, professionally produced. #{a.fetch("wardrobe").capitalize}. " \
+                "#{a.fetch("hair_makeup").capitalize}. Set: #{a.fetch("set")}. Light: #{a.fetch("light")}. " \
+                "Camera: #{a.fetch("camera")}. #{a.fetch("direction").capitalize}. " \
+                "No lighting equipment, stands, reflectors or crew appear in the frame; only their light does."
+        lead + shoot + set
+      end
+
+      def assemblies = Guides.assemblies.keys
+
+      # The clip input: Kling reads the first frame as start_image.
+      def clip_input(first_frame, prompt: MOTION)
+        { "start_image" => first_frame, "prompt" => prompt, "duration" => 5 }
+      end
 
       # One craft-engine sitting becomes one prompt: the identity lead, then the
       # sitting, which already carries the subject's own skin clause.
@@ -122,13 +159,22 @@ if $PROGRAM_NAME == __FILE__
   when "stills"
     flag = rest.index("--brief")
     brief = flag && rest.slice!(flag, 2).last
+    flag = rest.index("--model")
+    choice = flag ? rest.slice!(flag, 2).last : Studio::Lora::LikenessSeries::DEFAULT_STILL
     first, last = (rest.first || "1..16").split("..").map(&:to_i)
-    Studio::Lora::LikenessSeries.sittings(first..last, subject: name, brief: brief).each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
+    flag = rest.index("--assembly")
+    assembly = flag && rest.slice!(flag, 2).last
+    shoots = if assembly
+               names = assembly == "all" ? Studio::Lora::LikenessSeries.assemblies : [assembly]
+               names.flat_map { |n| [1, 2].map { |take| { "number" => "#{n}_t#{take}", "direction" => n, "prompt" => Studio::Lora::LikenessSeries.assembly_prompt(n) } } }
+             else
+               Studio::Lora::LikenessSeries.sittings(first..last, subject: name, brief: brief)
+             end
+    shoots.each_slice(Studio::Lora::LikenessSeries::WAVE) do |wave|
       wave.map do |sitting|
         Thread.new do
-          bytes = call.call(Studio::Lora::LikenessSeries::STILL_MODEL,
-                            "prompt" => sitting["prompt"], "images" => references.map { data.call(_1, "image/jpeg") },
-                            "aspect_ratio" => "3:4", "output_format" => "png")
+          bytes = call.call(*Studio::Lora::LikenessSeries.still_request(
+            sitting["prompt"], references.map { data.call(_1, "image/jpeg") }, choice: choice))
           File.binwrite(File.join(series, "#{sitting["number"]}.png"), bytes)
           puts "stills0: #{sitting["number"]} #{sitting["direction"]} written"
         end
@@ -137,9 +183,7 @@ if $PROGRAM_NAME == __FILE__
   when "clips"
     rest.each do |take|
       bytes = call.call(Studio::Lora::LikenessSeries::CLIP_MODEL,
-                        "first_frame" => data.call(File.join(series, "#{take}.png"), "image/png"),
-                        "prompt" => Studio::Lora::LikenessSeries::MOTION, "duration" => 5, "resolution" => "720p",
-                        "enable_prompt_expansion" => false)
+                        Studio::Lora::LikenessSeries.clip_input(data.call(File.join(series, "#{take}.png"), "image/png")))
       File.binwrite(File.join(series, "#{take}.mp4"), bytes)
       puts "clips0: #{take} written"
     end
