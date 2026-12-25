@@ -76,16 +76,20 @@ class LikenessSeriesTest < Minitest::Test
   end
 
   def test_every_assembly_names_the_whole_crew
-    keys = %w[house wardrobe hair_makeup set light camera direction]
+    keys = %w[house direction wardrobe hair_makeup camera set light]
     refute_empty Series.assemblies
     Series.assemblies.each do |name|
       prompt = Series.assembly_prompt(name)
       keys.each { |key| assert Studio::Lora::Guides.assemblies.fetch(name).key?(key), "#{name} lacks #{key}" }
       assert prompt.start_with?(Series::LEAD), name
       assert_includes prompt, "Light:"
+      direction = Studio::Lora::Guides.assemblies.fetch(name).fetch("direction")
+      assert_operator prompt.index(direction[1..]), :<, prompt.index("Set:"), "#{name}: the action leads, the context trails"
+      refute_match(/professional photo|professionally produced/i, prompt, name)
       assert_includes prompt, "warm genuine happy expression"
     end
-    assert_equal %w[fashion fashion fashion] + ["record label"] * 3, Series.assemblies.map { Studio::Lora::Guides.assemblies.dig(_1, "house") }
+    houses = Series.assemblies.map { Studio::Lora::Guides.assemblies.dig(_1, "house") }.tally
+    assert_equal({ "fashion editorial" => 6, "record label" => 6 }, houses)
     assert_raises(ArgumentError) { Series.assembly_prompt("nope") }
   end
 
@@ -100,5 +104,22 @@ class LikenessSeriesTest < Minitest::Test
     assert_includes graph, "[0][1]xfade=transition=fade:duration=0.5:offset=4.5[x0]"
     assert_includes graph, "[x0][2]xfade=transition=fade:duration=0.5:offset=9.0[x1]"
     assert_match(/fade=t=out:st=12.2:d=0.8,format=yuv420p\[v\]\z/, graph)
+  end
+
+  # The guides record which quality tags push Flux toward plastic skin; the series
+  # prompts must not carry them. "Cinematic" is allowed in a direction name, not here.
+  def test_series_prompts_carry_no_plastic_skin_tags
+    banned = Studio::Lora::Guides.flux_prompting.fetch("avoid_tags")
+    refute_empty banned
+    texts = [Series::LEAD, Series::LEAD_IDENTITY, Series::SET] + Series.assemblies.map { Series.assembly_prompt(_1) }
+    texts.each do |text|
+      banned.each { |tag| refute_match(/\b#{Regexp.escape(tag)}\b/i, text, "#{tag.inspect} in: #{text[0, 60]}") }
+    end
+    refute_match(/\bselfie\b/i, texts.join(" "))
+  end
+
+  def test_brand_names_keep_their_capitals_and_the_references_are_named_by_position
+    assert_includes Series.assembly_prompt("fashion_studio"), "Shot on a Hasselblad X2D"
+    assert_includes Series::LEAD, "images 1 to 5"
   end
 end

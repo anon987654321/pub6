@@ -41,7 +41,7 @@ module Studio
       SET = " Real light with open fill so there is no shadow under the eyes, catchlights in both eyes, her face sharp, " \
             "a warm genuine happy expression, she is absorbed in what is happening and not posing, natural anatomy " \
             "and relaxed posture, fine film grain."
-      LEAD = "Photograph of the woman in the reference photographs: her exact face structure, eyes, nose, " \
+      LEAD = "Photograph of the woman shown in images 1 to 5: her exact face structure, eyes, nose, " \
              "mouth and hair preserved. Slender build, natural proportions. Clear, even, rested skin with only " \
              "faint fine lines, light natural makeup, bright clean eyes. "
       # The authored sitting archive (config/guides.yml, historical_sittings): fifty
@@ -64,14 +64,17 @@ module Studio
         [spec[:model], { "prompt" => prompt, spec[:images] => images }.merge(spec[:extra])]
       end
 
-      # One assembled shoot becomes one prompt: the identity lead, the crew's decisions
-      # in order, then the real, warm, absorbed expression the series always asks for.
+      # One assembled shoot becomes one prompt, in the order Flux reads best (BFL's
+      # FLUX.2 guide: subject, action, style, context, and what comes first weighs
+      # most): the identity lead, the action, the look (house, wardrobe, hair and
+      # makeup, camera), the context (set, light), then the expression the series
+      # always asks for. Positive wording only: Flux has no negative prompts.
       def assembly_prompt(name, lead: LEAD, set: SET)
         a = Guides.assemblies.fetch(name) { raise ArgumentError, "unknown assembly #{name.inspect}" }
-        shoot = "#{a.fetch("house").capitalize} shoot, professionally produced. #{a.fetch("wardrobe").capitalize}. " \
-                "#{a.fetch("hair_makeup").capitalize}. Set: #{a.fetch("set")}. Light: #{a.fetch("light")}. " \
-                "Camera: #{a.fetch("camera")}. #{a.fetch("direction").capitalize}. " \
-                "No lighting equipment, stands, reflectors or crew appear in the frame; only their light does."
+        up = ->(text) { text.sub(/\A./, &:upcase) } # not String#capitalize, which would lowercase Hasselblad
+        shoot = "#{up.(a.fetch("direction"))}. #{up.(a.fetch("house"))} shoot: #{a.fetch("wardrobe")}; " \
+                "#{a.fetch("hair_makeup")}. #{up.(a.fetch("camera"))}. Set: #{a.fetch("set")}. " \
+                "Light: #{a.fetch("light")}. The frame holds only her and the set; the gear and the crew stand outside it."
         lead + shoot + set
       end
 

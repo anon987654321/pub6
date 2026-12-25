@@ -185,57 +185,136 @@ good_photograph:
 # A shoot is an assembly: a crew that decides what she wears, how her hair and
 # face are prepared, what stands behind her, where the light comes from and what
 # the photographer asks of her. A prompt that names only a scene leaves all of
-# that to chance; these name it, house by house. Every direction ends on a real
-# action, so she is doing something rather than posing.
+# that to chance; these name it, house by house. The direction is the action and
+# comes first in the prompt, because Flux weights what it reads first (BFL's
+# FLUX.2 guide). Cameras name a body, lens and stock, which that guide found more
+# authentic than "professional photo".
 assemblies:
   fashion_studio:
-    house: fashion
-    wardrobe: a stylist dressed her in a cream silk blouse and tailored dark wool trousers, one considered gold piece, nothing else
-    hair_makeup: the hair stylist brushed the fringe straight and left the length loose and moving; the makeup artist kept the skin even and light, a soft rose lip, clean eyes
-    set: seamless paper in warm grey, an apple box to sit on
-    light: one large octabox close and camera left, a white bounce card opposite so the shadows stay open, a faint strip light behind for a clean edge on the hair
-    camera: medium format, 100mm lens at f/5.6, tripod, tethered, a clean sharp frame
+    house: fashion editorial
     direction: the photographer says turn your shoulder, look past me, now tell me the worst joke you know, and she laughs mid-turn
+    wardrobe: a cream silk blouse and tailored dark wool trousers, one fine gold chain
+    hair_makeup: the fringe brushed straight, the length loose and moving, skin even and light, a soft rose lip
+    camera: shot on a Hasselblad X2D, 80mm lens at f/5.6, clean and sharp
+    set: seamless paper in warm grey and a black apple box to sit on
+    light: one large octabox close and camera left, a white bounce card opposite so the shadows stay open, a faint strip light behind for a clean edge on the hair
   fashion_location:
-    house: fashion
-    wardrobe: the stylist chose a camel wool coat over a fine knit, a silk scarf loose at the neck
-    hair_makeup: hair left natural in the wind, makeup barely there so the skin reads as skin
-    set: an empty stone terrace at the end of the day, a low wall, the city soft behind her
-    light: low sun from behind and to the side, an assistant holding a large white reflector just out of frame to lift her face
-    camera: 35mm film, an 85mm lens at f/2, the background falling away, a frame taken on the move
+    house: fashion editorial
     direction: the photographer asks her to walk toward him and not to look at the camera until she wants to, and she glances up smiling
+    wardrobe: a camel wool coat over a fine knit, a silk scarf loose at the neck
+    hair_makeup: hair natural in the wind, makeup barely there so the skin reads as skin
+    camera: shot on Kodak Portra 400, an 85mm lens at f/2, the background falling away
+    set: an empty stone terrace at the end of the day, a low wall, the city soft behind her
+    light: low sun from behind and to the side, an assistant's white reflector lifting her face
   fashion_flash:
-    house: fashion
-    wardrobe: a long dark coat over a white shirt, a red scarf the stylist added at the last minute
+    house: fashion editorial
+    direction: the photographer calls her name and she turns and laughs, one hand lifting the hair from her face
+    wardrobe: a long dark coat over a white shirt, a red scarf added at the last minute
     hair_makeup: hair tousled by the cold, a little colour on the cheeks, mascara and nothing else
+    camera: shot on a compact 35mm film camera, 35mm lens, direct flash and a high exposure
     set: a quiet street at dusk with shop windows lit warm behind her
-    light: on-camera fill flash at low power balancing the blue dusk, the window light warm on one side
-    camera: compact 35mm film camera, a 35mm lens, point and shoot reflexes
-    direction: the photographer calls out her name and she turns and laughs, one hand lifting the hair from her face
+    light: on-camera fill flash at low power balancing the blue dusk, window light warm on one side
+  fashion_interior:
+    house: fashion editorial
+    direction: she reads a message on her phone, looks up at the photographer and laughs before she can answer
+    wardrobe: a loose white linen shirt, sleeves pushed up, a plain silver ring
+    hair_makeup: hair worn down and slightly mussed, skin fresh, no lip colour
+    camera: shot on a Fujifilm X-T5, 35mm lens at f/1.4, natural lighting
+    set: a sunlit apartment with pale walls, a worn wooden chair and a sheer curtain
+    light: soft window light from the left through the curtain, the room bright enough that no shadow falls under her eyes
+  fashion_garden:
+    house: fashion editorial
+    direction: she tucks a stem of lavender behind her ear and bursts out laughing at a joke from off camera
+    wardrobe: a pale blue cotton shirt dress, belted, bare forearms
+    hair_makeup: hair loose in the warm air, sun-warmed skin, a trace of rose on the cheeks
+    camera: shot on Kodak Portra 160, a 75mm lens at f/2.8, golden hour
+    set: an overgrown garden path in late summer, lavender and long grass catching the light
+    light: low gold sun behind her left shoulder, the open shade of the path filling her face softly
+  fashion_cafe:
+    house: fashion editorial
+    direction: she stirs her coffee, catches the photographer's eye and grins
+    wardrobe: a sand trench coat over a navy striped top, a thin leather watch
+    hair_makeup: hair tucked behind one ear, natural brows, a clean fresh face
+    camera: shot on Kodak Gold 200, a 50mm lens at f/2
+    set: a corner table on a morning café terrace, a small round marble top, cups and a folded paper
+    light: bright overcast morning light, a white wall opposite bouncing it back so her face is even
   label_portrait:
     house: record label
-    wardrobe: a dark denim jacket over a plain white tee, a thin chain, nothing branded
-    hair_makeup: hair as she wears it, makeup left light; the art director wants her to look like herself on a good day
-    set: a plain painted wall in muted green, a wooden stool, a single plant at the edge of the frame
-    light: soft window light from the left, a black flag to the right for gentle shape on the face
-    camera: 6x7 medium format film, a 90mm lens at f/4, a square-ish patience in the frame
     direction: the photographer says think of someone who always makes you laugh, and holds the shutter until her face opens
+    wardrobe: a dark denim jacket over a plain white tee, a thin chain, nothing branded
+    hair_makeup: hair as she wears it, makeup light; the art director wants her to look like herself on a good day
+    camera: shot on 6x7 medium format film, a 90mm lens at f/4
+    set: a plain painted wall in muted green, a wooden stool, one plant at the edge of the frame
+    light: soft window light from the left, a black flag to the right for gentle shape on the face
   label_rehearsal:
     house: record label
+    direction: the label's photographer shoots between takes while she laughs at something off camera and pushes her hair back
     wardrobe: a worn cardigan over a striped tee, headphones resting round her neck
     hair_makeup: hair pushed back with one hand, no visible makeup
-    set: a rehearsal room with foam panels, a record crate, a lamp with a warm bulb
+    camera: shot on 35mm film pushed one stop, a 50mm lens at f/2, a candid frame between takes
+    set: a rehearsal room with foam panels, a record crate and a lamp with a warm bulb
     light: a practical lamp as the key, a bounce from a white wall, a little room haze
-    camera: 35mm film pushed one stop, a 50mm lens at f/2, a candid frame between takes
-    direction: the label's photographer shoots between takes while she laughs at something off camera
   label_night:
     house: record label
+    direction: the art director asks her to turn at the kerb as if she has just heard her name, and she smiles with easy surprise
     wardrobe: a leather jacket open over a dark knit, small silver earrings
-    hair_makeup: slightly windswept hair, a little shine left on the skin, a deep plum lip
+    hair_makeup: hair lightly windswept, a little shine on the skin, a deep plum lip, an easy relaxed face
+    camera: shot on tungsten 35mm film, a 35mm lens at f/1.8, fine visible grain
     set: a wet city street at night, a neon sign blurred behind her, a taxi light passing
     light: practical light from the sign and the street, a small LED panel held at her face for an open, even fill
-    camera: 35mm tungsten film, a 35mm lens at f/1.8, grain visible and fine
-    direction: the art director asks her to turn at the kerb as if she has just heard her name, and she smiles with surprise
+  label_booth:
+    house: record label
+    direction: she lifts one side of the headphones and laughs at what she has just heard in the playback
+    wardrobe: a charcoal knit sweater, headphones, a thin silver necklace
+    hair_makeup: hair tucked behind the ear under the headphones, skin natural
+    camera: shot on a Leica Q3, 28mm lens at f/1.7, available light
+    set: a small vocal booth with a condenser microphone on a stand and a pop shield beside her
+    light: warm practical bulbs, a soft glow from the control-room window, the face lit evenly from the front
+  label_record_shop:
+    house: record label
+    direction: she flips a record out of the crate, reads the sleeve and laughs at the cover
+    wardrobe: a mustard cardigan over a black tee, a long scarf
+    hair_makeup: natural hair, light makeup, bright eyes
+    camera: shot on Kodak Gold 200, a 35mm lens at f/2.8
+    set: a narrow record-shop aisle with crates of sleeves and a hand-painted sign
+    light: mixed shop light, warm bulbs above and cool daylight from the door, her face turned toward the daylight
+  label_rooftop:
+    house: record label
+    direction: the photographer asks her to look over the edge of the roof for the sound of the street, and she turns back grinning
+    wardrobe: an olive utility jacket over a cream knit, simple earrings
+    hair_makeup: hair blown a little by the evening breeze, fresh skin, a natural lip
+    camera: shot on Kodak Ektar 100, a 40mm lens at f/4, blue hour
+    set: a city rooftop at blue hour with string lights and a low parapet
+    light: the last blue sky from behind, the string lights warm on her face, a small reflector held low
+
+# What practitioners report about prompting Flux for photographs (read 2026-12-25;
+# community guides and BFL documentation search results, not benchmarks; nothing
+# here was measured by us except where it says so).
+flux_prompting:
+  structure: subject, then action, then style, then context (setting, light, time, mood). Flux 2 pays more attention to what comes first, so the action leads and the secondary detail trails (BFL FLUX.2 guide)
+  references: point at reference images by position and say the same words every time (the woman shown in images 1 to 5); say how each is used, and name what must stay unchanged (BFL FLUX 3 multi-reference page)
+  camera: name a body, lens and stock (shot on a Fujifilm X-T5, 35mm f/1.4; shot on Kodak Portra 400) in place of professional photo, which the guide found less authentic
+  length: thirty to eighty words is usually ideal for BFL; a long assembled shoot runs past that on purpose and is watched for drift
+  positive_only: Flux 2 has no negative prompts, so "no blur" becomes "sharp focus throughout" and "no equipment" becomes "only her and the set are in the frame"
+  json: structured JSON prompts are understood as well as prose (scene, subjects, style, lighting, camera); prose is used here
+  skin: state a realistic skin condition in words and leave the word selfie out, which implies smoothing filters
+  guidance: lowering guidance_scale a little gives more natural skin, until coherence breaks; the Replicate flux-3.1 input offers no such knob, so this is unused
+  avoid_tags: ["8k", "uhd", "hyper detailed", "ultra detailed", "ultra realistic", "masterpiece", "award-winning", "best quality", "subsurface scattering", "hdr"]
+  avoid_tags_why: these tags sit beside 3D renders in training data and push toward plastic skin; stacking quality buzzwords hurts
+  no_negative_prompts: FLUX.2 does not support negative prompts, so say what is wanted, never what is not
+  sources:
+    - https://gist.github.com/pabroux/888ded5804f965e9e96b1137b158d723
+    - https://github.com/MCKRUZ/ComfyUI-Expert/blob/master/skills/comfyui-prompt-engineer/SKILL.md
+    - https://github.com/Zambav/ComfyUI-Agent-Toolkit/blob/main/prompting-guides/flux-2-prompting-guide.md
+    - https://docs.bfl.ai/guides/prompting_guide_flux2
+  unread: the five BFL FLUX 3 sub-pages (building, style, technical, usecases, reference) were not fetched; the FLUX.2 page has no skin or imperfection wording
+  # Film-look tools found on GitHub; none is wired in. Their licences and install
+  # steps were not checked.
+  analog_film_tools:
+    - { name: spektrafilm, kind: spectral negative, print and scan simulation with halation, grain and LUT export, url: "https://github.com/andreavolpato/spektrafilm" }
+    - { name: FilmLab, kind: physical film simulation with grain calibrated to datasheet granularity, url: "https://github.com/RC014/FilmLab" }
+    - { name: nef-film-emulation, kind: raw-based emulation of Portra 400, Cinestill 800T, Gold 200, HP5, url: "https://github.com/dylan-harmsen/nef-film-emulation" }
+    - { name: ComfyUI-Darkroom, kind: 161 stocks with a halation model as ComfyUI nodes, url: "https://github.com/jeremieLouvaert/ComfyUI-Darkroom" }
 
 # How the measurable checks were calibrated, so they can be regenerated.
 calibration:

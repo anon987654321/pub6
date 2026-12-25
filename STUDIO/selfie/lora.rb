@@ -1194,6 +1194,7 @@ module Studio
       def self.calibration = load.fetch("calibration")
       def self.good_photograph = load.fetch("good_photograph")
       def self.assemblies = load.fetch("assemblies")
+      def self.flux_prompting = load.fetch("flux_prompting")
     end
   end
 end
