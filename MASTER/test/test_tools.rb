@@ -434,4 +434,11 @@ class TestTools < Minitest::Test
     assert_includes output, "before timeout"
     assert_includes @ledger.receipts.last.output, "before timeout"
   end
+
+  def test_an_env_prefix_does_not_hide_a_test_command
+    tools = Master::Tools.allocate
+    assert tools.send(:test_command?, %w[env STUDIO_TEST_SCOPE=dilla rake check test])
+    assert tools.send(:test_command?, %w[rake check test])
+    refute tools.send(:test_command?, %w[env RAILS_ENV=test bin/rails dartsass:build])
+  end
 end

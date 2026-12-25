@@ -144,7 +144,10 @@ task :test do
   require_relative "subprocess"
   require_relative "test_runner"
 
-  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,photo/postpro,photo/selfie}", "test", "*_test.rb")].sort
+  # STUDIO_TEST_SCOPE=photo/selfie,dilla narrows the run to those trees; MASTER sets it
+  # when a repair touches one tree, so a one-file fix does not wait on the whole suite.
+  trees = ENV.fetch("STUDIO_TEST_SCOPE", "repligen,dilla,photo/postpro,photo/selfie").split(",").map(&:strip).reject(&:empty?)
+  tests = Dir[File.join(STUDIO_ROOT, "{#{trees.join(",")}}", "test", "*_test.rb")].sort
   abort "no studio tests found" if tests.empty?
 
   timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))

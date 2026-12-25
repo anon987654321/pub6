@@ -535,8 +535,10 @@ module Master
     end
 
     def test_command?(argv)
+      # A leading `env NAME=value` only sets the environment; the command is what follows.
+      bare = argv.first == "env" ? argv.drop(1).drop_while { |token| token.match?(/\A[A-Z_]+=/) } : argv
       [%w[rake test], %w[rake check test], %w[bin/rails test], %w[bundle exec rspec],
-       %w[ruby RAILS/test/run_all.rb]].include?(argv)
+       %w[ruby RAILS/test/run_all.rb]].include?(bare)
     end
 
     def self.completed_tests?(output, allow_skips: true)

@@ -483,4 +483,23 @@ class TestVerification < Minitest::Test
   ensure
     old ? ENV["MASTER_CONCURRENCY"] = old : ENV.delete("MASTER_CONCURRENCY")
   end
+
+  def test_a_repair_inside_one_studio_tree_runs_only_that_trees_tests
+    plan = lambda do |files|
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:last_test_output) { |_| nil }
+      tools.define_singleton_method(:run_verification) { |argv, directory:| calls << [directory, argv]; true }
+      Dir.mktmpdir do |dir|
+        FileUtils.mkdir_p(File.join(dir, "STUDIO/repligen"))
+        File.write(File.join(dir, "STUDIO/repligen/Rakefile"), "")
+        assert Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(files)
+      end
+      calls
+    end
+    assert_equal [["STUDIO/repligen", %w[env STUDIO_TEST_SCOPE=dilla rake check test]]], plan.call(%w[STUDIO/dilla/dilla.rb])
+    assert_equal [["STUDIO/repligen", %w[env STUDIO_TEST_SCOPE=photo/selfie rake check test]]],
+                 plan.call(%w[STUDIO/photo/constitution.yml])
+    assert_equal [["STUDIO/repligen", %w[rake check test]]], plan.call(%w[STUDIO/repligen/client.rb])
+  end
 end

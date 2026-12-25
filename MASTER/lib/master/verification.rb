@@ -15,6 +15,9 @@ module Master
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
       "BIZ" => [[".", %w[ruby BIZ/verify.rb], "BIZ/verify.rb"]]
     }.freeze
+    # A repair inside one STUDIO tree runs that tree's tests. A path outside these
+    # trees, or in repligen (the shared client), runs the whole suite.
+    STUDIO_SCOPES = { "STUDIO/dilla/" => "dilla", "STUDIO/photo/postpro/" => "photo/postpro", "STUDIO/photo/" => "photo/selfie" }.freeze
     LOCAL = [[%w[bin/rails test], "bin/rails"], [%w[bundle exec rspec], ".rspec"],
              [%w[rake test], "Rakefile"]].freeze
 
@@ -83,7 +86,7 @@ module Master
     end
 
     def verification_plan(files, roots)
-      entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
+      entries = roots.filter_map { |root| root == "STUDIO" ? studio_entries(files) : PRODUCT[root] }.flatten(1)
       # Product-owned runtime adapters also participate in MASTER's integration suite.
       entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("MASTER/tools/rails/operator/") || %w[BIZ/verify.rb MASTER/tools/openbsd/static_dns.rb].include?(path) }
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
@@ -103,6 +106,14 @@ module Master
       entries += local
       unowned.each { |path| @log.out("fix", "verify #{path}: no applicable test owner") }
       [entries, ui_apps, unowned]
+    end
+
+    def studio_entries(files)
+      scopes = files.select { |path| path.start_with?("STUDIO/") }
+                    .map { |path| STUDIO_SCOPES.find { |prefix, _| path.start_with?(prefix) }&.last }
+      return PRODUCT.fetch("STUDIO") if scopes.include?(nil)
+
+      [["STUDIO/repligen", ["env", "STUDIO_TEST_SCOPE=#{scopes.uniq.join(",")}", *%w[rake check test]], "Rakefile"]]
     end
 
     # Standalone repositories use the nearest recognised test owner per path.
