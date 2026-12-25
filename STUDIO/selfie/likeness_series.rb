@@ -219,7 +219,7 @@ if $PROGRAM_NAME == __FILE__
       system("ffmpeg", "-y", "-loglevel", "error", "-i", File.join(series, "#{take}.mp4"), "-t", seconds.to_s,
              "-vf", "scale=768:1024:flags=lanczos,fps=24", "-an", "-c:v", "libx264", "-crf", "14", sized) or abort("prep #{take}")
       system("ruby", "-W0", postpro, "--video", sized, "--output", graded, "--preset", "portrait", "--grain-hold",
-             in: File::NULL) or abort("grade #{take}")
+             in: File::NULL, out: File.join(work, "postpro_#{take}.log"), err: [:child, :out]) or abort("grade #{take}, see postpro_#{take}.log")
       puts "video0: #{take} graded"
     end
     graph, total = Studio::Lora::LikenessSeries.cut_filter(shots.map(&:last))
