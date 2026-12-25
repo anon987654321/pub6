@@ -122,6 +122,39 @@ class Marketplace::CartsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", @item.status
   end
 
+  test "a basket that mixes currencies is refused at checkout, never converted" do
+    prior = ENV["STRIPE_SECRET_KEY"]
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_probe"
+    other = Marketplace::Listing.create!(user: @seller, category: @category, title: "Euro lamp", price_cents: 900, stock: 3,
+                                         currency: "EUR")
+    euro = Marketplace::Order.create!(listing: other, buyer: @buyer, quantity: 1)
+    assert_equal "EUR", euro.reload.payment_currency
+    @buyer.marketplace_addresses.create!(recipient: "Kari", line1: "Bryggen 1", postcode: "5003",
+                                          city_name: "Bergen", country_code: "NO")
+    sign_in(@buyer)
+
+    assert_no_difference -> { Marketplace::Checkout.count } do
+      post marketplace.checkout_path, params: { provider: "stripe" }
+    end
+
+    assert_redirected_to marketplace.cart_path
+    assert_equal I18n.t("marketplace.checkout_errors.mixed_currency"), flash[:alert]
+  ensure
+    prior ? ENV["STRIPE_SECRET_KEY"] = prior : ENV.delete("STRIPE_SECRET_KEY")
+  end
+
+  test "the basket model refuses a cart that mixes currencies even if a caller forgets to check" do
+    other = Marketplace::Listing.create!(user: @seller, category: @category, title: "Euro lamp", price_cents: 900, stock: 3,
+                                         currency: "EUR")
+    euro = Marketplace::Order.create!(listing: other, buyer: @buyer, quantity: 1)
+    address = @buyer.marketplace_addresses.create!(recipient: "Kari", line1: "Bryggen 1", postcode: "5003",
+                                                    city_name: "Bergen", country_code: "NO")
+
+    assert_raises(Marketplace::Checkout::MixedCurrencyError) do
+      Marketplace::Checkout.create_from_cart!(buyer: @buyer, address: address, orders: [ @item, euro ])
+    end
+  end
+
   # build_basket refuses before any Checkout row is written: a basket paid
   # without an address is a parcel with nowhere to go, discovered after the
   # money has moved.

@@ -134,6 +134,25 @@ class MarketplaceReturnsTest < ActionDispatch::IntegrationTest
     assert_not_predicate sent_back.reload, :refunded?
   end
 
+  test "a refund that fails is counted on the return, so the digest can name it" do
+    ActsAsTenant.with_tenant(@city) do
+      order = delivered_order(@shop_listing)
+      order.update_columns(payment_provider: "stripe")
+      sent_back = order.returns.create!(reason: "Feil farge")
+      sent_back.receive!(by: @seller)
+      sent_back.update_columns(resolved_at: 1.hour.ago, refund_reference: nil, refunded_at: nil)
+
+      Marketplace::Payments::StripeRefund.stub(:submit!, ->(**) { raise "provider down" }) do
+        2.times { sent_back.reload.retry_refund! }
+      end
+
+      sent_back.reload
+      assert_equal 2, sent_back.refund_failed_attempts
+      assert_not_nil sent_back.refund_failed_at
+      assert_includes Marketplace::Return.refund_owed.pluck(:id), sent_back.id
+    end
+  end
+
   test "one open return per order" do
     order = delivered_order(@shop_listing)
     order.returns.create!(reason: "Første")

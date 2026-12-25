@@ -9,6 +9,9 @@
 class Marketplace::Checkout < ApplicationRecord
   include Shared::Notifiable
 
+  # One charge is in one currency; a cart that mixes them is refused, never converted.
+  class MixedCurrencyError < ArgumentError; end
+
   STATUSES = %w[open pending_payment paid cancelled].freeze
 
   belongs_to :user
@@ -46,6 +49,7 @@ class Marketplace::Checkout < ApplicationRecord
     rows = orders.to_a
     raise ArgumentError, "empty or foreign cart" if rows.empty? || rows.any? { |order| order.buyer_id != buyer.id }
     raise ArgumentError, "foreign delivery address" unless address && address.user_id == buyer.id
+    raise MixedCurrencyError, "cart holds more than one currency" if rows.map(&:payment_currency).uniq.size > 1
 
     transaction do
       checkout = buyer.marketplace_checkouts.create!(

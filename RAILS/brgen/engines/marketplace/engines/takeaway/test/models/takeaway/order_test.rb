@@ -14,6 +14,21 @@ class Takeaway::OrderTest < ActiveSupport::TestCase
     ActsAsTenant.current_tenant = nil
   end
 
+  test "a tip above the ceiling is refused, and a sensible one is kept" do
+    restaurant = Takeaway::Restaurant.create!(user: @owner, name: "Tipkjøkken", address: "Torget 1",
+                                              cuisine_type: "Norwegian", city: @city, active: true, min_order_cents: 0)
+    order = Takeaway::Order.new(user: @buyer, restaurant: restaurant, delivery_address: "Bryggen 1")
+
+    order.tip_kroner = "5001"
+    assert_not order.valid?
+    assert order.errors.of_kind?(:tip_cents, :less_than_or_equal_to)
+
+    order.tip_kroner = "50"
+    order.valid?
+    assert_not order.errors.key?(:tip_cents)
+    assert_equal 5_000, order.tip_cents
+  end
+
   # Same defect class as Marketplace::Order#seller: the lifecycle tests below
   # pass only because the order is built with its restaurant and user already in
   # memory. Anything that loads an order from the database first — a controller

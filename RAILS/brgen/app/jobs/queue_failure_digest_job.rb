@@ -8,10 +8,11 @@ class QueueFailureDigestJob < ApplicationJob
   def perform
     rows = failed_execution_rows
     refunds = refund_failure_rows
-    return if rows.empty? && refunds.empty?
+    returns = return_failure_rows
+    return if rows.empty? && refunds.empty? && returns.empty?
 
     queue = Shared::QueueFailureSummary.call(rows, app: "brgen") unless rows.empty?
-    body = [ queue, refund_summary(refunds) ].compact.join("\n\n")
+    body = [ queue, refund_summary(refunds), return_summary(returns) ].compact.join("\n\n")
     QueueFailureMailer.daily_digest(body, to: ADMIN_EMAIL).deliver_now
     Shared::EventEmitter.call("brgen.queue.dead_letter_digest", body:) if defined?(Shared::EventEmitter)
   end
@@ -30,6 +31,28 @@ class QueueFailureDigestJob < ApplicationJob
   rescue StandardError => e
     Ground::Swallow.log(e, context: "QueueFailureDigestJob.refund_failure_rows")
     []
+  end
+
+  # The same for a refund on a returned parcel: the job retries it quietly.
+  def return_failure_rows
+    Marketplace::Return
+      .refund_owed
+      .where("refund_failed_attempts >= ?", Takeaway::Order::Payment::REFUND_ALERT_AFTER)
+      .order(refund_failed_attempts: :desc, refund_failed_at: :desc)
+      .limit(20)
+      .pluck(:id, :refund_failed_attempts, :refund_failed_at)
+  rescue StandardError => e
+    Ground::Swallow.log(e, context: "QueueFailureDigestJob.return_failure_rows")
+    []
+  end
+
+  def return_summary(rows)
+    return if rows.empty?
+
+    lines = rows.map do |id, attempts, last|
+      "return #{id}: #{attempts} failed refund attempt(s), last at #{last}"
+    end
+    "marketplace returns refund owed\n" + lines.join("\n")
   end
 
   def refund_summary(rows)

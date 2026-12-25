@@ -15,6 +15,12 @@ module Marketplace
         destination = Marketplace::Store.where(id: payout.store_id).pick(:stripe_connect_id).to_s
         raise NotConfigured, "Stripe Connect" unless destination.match?(ACCOUNT)
 
+        group = payout.order_id.present? ? "order_#{payout.order_id}" : "payout_#{payout.id}"
+        # Stripe keeps an idempotency key for 24 hours. A retry after that would
+        # send the money twice, so ask first whether this payout already has a transfer.
+        existing = existing_transfer_id(payout, group, destination)
+        return existing if existing
+
         data = StripeClient.post(
           API,
           {
@@ -22,12 +28,18 @@ module Marketplace
             "currency" => payout.currency.to_s.downcase,
             "destination" => destination,
             "metadata[payout_id]" => payout.id.to_s,
-            "transfer_group" => payout.order_id.present? ? "order_#{payout.order_id}" : "payout_#{payout.id}",
+            "transfer_group" => group,
           },
           idempotency_key: "marketplace-payout-#{payout.id}"
         )
         data.fetch("id")
       end
+
+      def self.existing_transfer_id(payout, group, destination)
+        listed = StripeClient.get("#{API}?#{URI.encode_www_form(transfer_group: group, destination: destination, limit: 20)}")
+        Array(listed["data"]).find { |row| row.dig("metadata", "payout_id").to_s == payout.id.to_s }&.fetch("id", nil)
+      end
+      private_class_method :existing_transfer_id
 
       def self.reverse!(payout:)
         StripeCheckout.ensure!

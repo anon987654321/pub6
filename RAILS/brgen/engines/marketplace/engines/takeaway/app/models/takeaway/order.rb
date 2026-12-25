@@ -50,6 +50,10 @@ class Takeaway::Order < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
   validates :delivery_address, presence: true
+  # A tip is a gift on a meal, not a transfer channel. NOK 5,000 is far above any
+  # real tip and far below the 21 million the column can hold.
+  MAX_TIP_CENTS = 500_000
+  validates :tip_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_TIP_CENTS }
 
   before_validation { self.status ||= "pending" }
   before_create :stamp_cart_expiry

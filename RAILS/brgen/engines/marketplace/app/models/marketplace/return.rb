@@ -127,7 +127,15 @@ class Marketplace::Return < ApplicationRecord
     nil
   rescue StandardError => error
     Rails.logger.warn("marketplace refund held: #{error.class}: #{error.message}")
+    record_refund_failure!
     nil
+  end
+
+  # The money is still owed, so the return stays in refund_owed and the job
+  # retries. The count is what lets the failure digest name a stuck refund.
+  def record_refund_failure!
+    update_columns(refund_failed_attempts: refund_failed_attempts.to_i + 1,
+                   refund_failed_at: Time.current, updated_at: Time.current)
   end
 
   def record_listing_event(type, user:, metadata:)
