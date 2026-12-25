@@ -22,7 +22,10 @@ module ApplicationCable
       else true
       end
     rescue URI::Error, ArgumentError
-      true
+      # A name this code cannot parse proves nothing about who may read it, so it
+      # is refused, as PublicStreams refuses one. Answering true here admitted
+      # every name the branch below could not classify.
+      false
     end
 
     def self.conversation_member?(conversation_id, user)
