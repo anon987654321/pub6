@@ -87,7 +87,19 @@ module Deploy
     def installed_healthy?
       expected = File.read(File.join(@staged || @root, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
       status, body = public_get("/")
-      public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+      public_get("/up").first == 200 && status == 200 && this_revisions_page?(body.to_s.dup.force_encoding("UTF-8"), expected)
+    end
+
+    # The server puts the tokens and the dot styles right after <style>, so the
+    # live page is the shipped page plus one block. Same head, same tail and an
+    # injection between them is this revision's page; the rehearsal has already
+    # proved the exact styles. A page with no <style> must match exactly.
+    def this_revisions_page?(body, expected)
+      return body == expected unless (cut = expected.index("<style>"))
+
+      head = expected[0, cut + "<style>".size]
+      tail = expected[(cut + "<style>".size)..]
+      body == expected || (body.start_with?("#{head}\n") && body.end_with?(tail) && body.size > expected.size)
     end
   end
 end

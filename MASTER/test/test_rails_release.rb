@@ -2490,14 +2490,14 @@ class TestRailsRelease < Minitest::Test
   FACE = %(<meta name="master-runtime" content="preview"><title>face</title>)
 
   # The MASTER face through the same host steps; health reads the live page.
-  def master_release(fake, pages: nil, migrate: false)
+  def master_release(fake, pages: nil, migrate: false, face: FACE)
     out = StringIO.new
     clock = Time.utc(2026, 12, 9, 22)
     subject = Deploy::MasterWebRelease.new(root: @root, app: "master", io: out, runner: fake, sleeper: ->(_) { clock += 30 },
                                            clock: -> { clock }, migrate:)
     staged = File.join(@root, "work", "staged")
     FileUtils.mkdir_p(File.join(staged, "RAILS", "master"))
-    File.write(File.join(staged, "RAILS", "master", "index.html"), FACE)
+    File.write(File.join(staged, "RAILS", "master", "index.html"), face)
     subject.define_singleton_method(:pinned_revision) { "b" * 40 }
     subject.define_singleton_method(:build) { @staged = staged }
     subject.define_singleton_method(:boot_check) { nil }
@@ -2531,6 +2531,24 @@ class TestRailsRelease < Minitest::Test
     assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     assert_includes out, "rollback0: master restarted"
   end
+
+STYLED = %(<meta name="master-runtime" content="preview"><style>\nbody { margin: 0 }\n</style><title>face</title>)
+
+# The server injects the tokens and the dot styles after <style>, so the live
+# page is the shipped page plus a block. Health still proves it is this
+# revision's page: same head, same tail, and the injection between them.
+def test_the_master_face_with_injected_styles_is_this_revisions_page
+  live = STYLED.sub("preview", "connected").sub("<style>", "<style>\n:root { --paper: #fff }\n.dot { color: red }\n")
+  sha, out = master_release(master_host, pages: [live], face: STYLED)
+  assert_equal "b" * 40, sha
+  assert_includes out, "health0: ai.city.no answers /up and serves this revision's face"
+end
+
+def test_a_master_face_from_another_revision_is_not_taken_for_this_one_because_it_has_styles
+  other = STYLED.sub("<title>face</title>", "<title>older</title>").sub("preview", "connected").sub("<style>", "<style>\n:root { --paper: #fff }\n")
+  error, = master_release(master_host, pages: [other], face: STYLED)
+  assert_includes error.message, "previous release restored"
+end
 
   def test_the_master_face_refuses_migrate_before_touching_the_host
     fake = master_host
