@@ -26,4 +26,22 @@ class EmojiShortcodeRenderTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Bra kveld 🔥 🎉 kl. 10:30:00"
     assert_includes post.reload.content, ":fire:"
   end
+
+# Tiptap submits HTML, so a post's content is "<p>Yo</p>". The post page
+# renders it through rich_text; the feed card escaped it, and a reader saw the
+# tags themselves. The card reads the same allow-list, and a script stays out.
+test "the feed shows a post's paragraphs, not its tags, and keeps scripts out" do
+  ActsAsTenant.with_tenant(@city) do
+    Post.create!(user: @author, city: @city, title: "Hei", content: "<p>Yo</p><p><strong>fet</strong></p><script>alert(1)</script>")
+  end
+
+  host! "brgen.no"
+  get root_path
+
+  assert_response :success
+  refute_includes response.body, "&lt;p&gt;Yo"
+  assert_includes response.body, "<p>Yo</p>"
+  assert_includes response.body, "<strong>fet</strong>"
+  refute_includes response.body, "<script>alert(1)"
+end
 end

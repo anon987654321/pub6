@@ -54,7 +54,7 @@
         <%# A body that only repeats the title is not shown a second time. %>
         <% if content.present? && body_plain != derived_title %>
           <div class="post_reading_preview">
-            <%= tag.div content.html_safe? ? content : emojify(content), class: "feed_card_body post_reading_body_preview" %>
+            <%= tag.div content.html_safe? ? content : rich_text(content), class: "feed_card_body post_reading_body_preview" %>
             <% if post_url.present? && body_plain.length > 260 %>
               <%= link_to more_label, post_url, class: "post_reading_more" %>
             <% end %>
