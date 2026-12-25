@@ -10,6 +10,9 @@ require_relative "../lib/outbound/ssrf_guard"
 module Contracts
   module MasterClient
     DEFAULT_TIMEOUT = 45
+    # One response budget serves the HTTPS guard and the loopback path;
+    # two literals would let the budgets drift apart silently.
+    MAX_RESPONSE_BYTES = 2_000_000
 
     module_function
 
@@ -92,7 +95,7 @@ module Contracts
                   raise URI::InvalidURIError, "hosted MASTER ingress requires HTTPS on port 443"
                 end
                 Master::Outbound::SsrfGuard.request(
-                  uri, req, max_bytes: 2_000_000, timeout: @timeout,
+                  uri, req, max_bytes: MAX_RESPONSE_BYTES, timeout: @timeout,
                   open_timeout: 5, read_timeout: @timeout, write_timeout: 5
                 )
               end
@@ -122,7 +125,7 @@ module Contracts
             connection.request(req) do |incoming|
               response = incoming
               incoming.read_body do |chunk|
-                raise Master::Outbound::SsrfGuard::ResponseTooLarge, "MASTER ingress response exceeds 2 MB" if body.bytesize + chunk.bytesize > 2_000_000
+                raise Master::Outbound::SsrfGuard::ResponseTooLarge, "MASTER ingress response exceeds 2 MB" if body.bytesize + chunk.bytesize > MAX_RESPONSE_BYTES
 
                 body << chunk
               end
