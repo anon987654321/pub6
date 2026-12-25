@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 # Shared OpenBSD/relayd production baseline — apps call apply_production_baseline with host overrides.
+require_relative "../../lib/shared/immutable_assets"
+
 def apply_production_baseline(config, hosts:, mailer_host: nil, vapid_note: nil, secret_key_base: true)
   mailer_host ||= Array(hosts).first
 
@@ -51,12 +53,15 @@ end
 # Static files, assets and TLS. relayd terminates TLS in front of every app.
 def apply_serving_baseline(config)
   config.public_file_server.enabled = true
-  # Not a year on everything under public/. Propshaft serves the fingerprinted
-  # assets and sets its own immutable caching on them; this header reached the
-  # rest of the tree too — robots.txt, manifest.json, the service worker — and
-  # those are the files whose whole job is to change. A stale service worker is
-  # a client pinned to an old build for as long as the cache holds.
+  # Not a year on everything under public/: robots.txt, manifest.json and the
+  # service worker are the files whose whole job is to change, and a stale
+  # service worker pins a client to an old build for as long as the cache holds.
+  # Their header stays one hour. Propshaft's eight-character digest is not
+  # recognised as a fingerprint by Rails' static handler, so fingerprinted
+  # assets used to get that hour too (measured live 2026-12-25); Shared::ImmutableAssets
+  # gives the files that carry their own digest a year.
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.hour.to_i}" }
+  config.middleware.insert_before ActionDispatch::Static, Shared::ImmutableAssets
   config.active_storage.service = :local
 
   # Optional global CDN for Propshaft assets (e.g. https://cdn.example.com).
