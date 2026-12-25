@@ -36,7 +36,7 @@ POSTPRO_DIR = __dir__
 # Loaded in this order after the boot sections below: constants read the
 # tables loaded before them.
 POSTPRO_LIB = %w[
-  presets spectral grain
+  presets spectral
   effects
   grade_step random_chain
   pipeline sidecars vocab_check
