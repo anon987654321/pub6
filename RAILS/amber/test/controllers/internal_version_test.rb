@@ -1,23 +1,19 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../../../__shared/test/internal_token"
 
 # /internal/version is the one place that says which commit the serving
 # process booted, behind the same shared token as /internal/status.
 class InternalVersionTest < ActionDispatch::IntegrationTest
-  TOKEN = "internal-version-test-token"
+  include InternalToken
 
   def setup
-    @previous_token = ENV["MASTER_INTERNAL_TOKEN"]
-    ENV["MASTER_INTERNAL_TOKEN"] = TOKEN
+    install_internal_token!
   end
 
   def teardown
-    if @previous_token.nil?
-      ENV.delete("MASTER_INTERNAL_TOKEN")
-    else
-      ENV["MASTER_INTERNAL_TOKEN"] = @previous_token
-    end
+    restore_internal_token!
   end
 
   def test_version_reports_the_running_revision_behind_the_token
