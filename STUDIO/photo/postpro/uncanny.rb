@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "vips"
-
 # Four readings that help describe whether a picture looks rendered. Texture,
 # clipping and tonal range are always numeric; highlight spread is unavailable
 # when the frame contains no pixels above the highlight floor.
@@ -53,11 +51,18 @@ module Postpro
     SPECULAR_FLOOR = 0.80
     CLIPPING_FLOOR = 0.99
 
+    # libvips is loaded when a reading actually needs it, so threshold
+    # validation and other vips-free callers can require this file anywhere.
+    def self.require_vips!
+      require "vips"
+    end
+
     def self.read(path)
       # :random, not :sequential. A sequential image may be read once,
       # top to bottom, and this reads it four times — which surfaces as
       # "vipspng: out of order read at line 64" on the second metric, after
       # the first has already returned a plausible number.
+      require_vips!
       read_image(Vips::Image.new_from_file(path.to_s, access: :random))
     end
 
@@ -68,6 +73,7 @@ module Postpro
     # what it is looking at, which is why it never asked and why it graded a
     # photograph as though it were a render.
     def self.read_image(image)
+      require_vips!
       luma = image.bands >= 3 ? image.colourspace("b-w") : image
       luma = luma.cast(:float) / 255.0
 
@@ -85,6 +91,7 @@ module Postpro
     # ringing artefact reaches 0 in almost any frame, so the minimum answers a
     # question about noise and this answers the question about the picture.
     def self.black_point(image)
+      require_vips!
       luma = image.bands >= 3 ? image.colourspace("b-w") : image
       luma.cast(:uchar).percent(1) / 255.0
     end

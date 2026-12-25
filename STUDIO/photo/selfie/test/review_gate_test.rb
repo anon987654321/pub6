@@ -16,12 +16,23 @@ class ReviewGateTest < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
-  def test_missing_provider_blocks_and_writes_a_receipt
+  def test_missing_vision_stays_inconclusive_with_local_observations
     gate = Studio::Visual::ReviewGate.new(root: @root, env: {}, capture: ->(*, **) { flunk "must not call a provider" })
     result = gate.run
 
-    assert_equal "REVIEW_BLOCKED", result.fetch("status")
+    assert_equal "INCONCLUSIVE", result.fetch("status")
+    assert_equal "REVIEW_BLOCKED", result.fetch("publication_state")
     assert_includes result.fetch("reason"), "MASTER_VISION_MODEL"
+    verdicts = result.fetch("verdicts")
+    assert_equal "INCONCLUSIVE", verdicts.fetch("technical")
+    assert_equal "INCONCLUSIVE", verdicts.fetch("artistic")
+    assert_equal ["gesture", "gaze", "lighting", "optics", "individuality"], verdicts.fetch("vision_required")
+    observations = result.fetch("observations")
+    assert_equal ["SELFIE_one.jpg", "SELFIE_two.jpg"], observations.keys
+    observations.each_value do |entry|
+      assert_match(/\A[0-9a-f]{64}\z/, entry.fetch("sha256"))
+      assert entry.fetch("unavailable")
+    end
     assert File.file?(File.join(@root, result.fetch("receipt")))
   end
 
@@ -47,7 +58,8 @@ class ReviewGateTest < Minitest::Test
     gate = Studio::Visual::ReviewGate.new(root: @root, env: env, capture: ->(*, **) { flunk "must not call a provider" })
     result = gate.run
 
-    assert_equal "REVIEW_BLOCKED", result.fetch("status")
+    assert_equal "INCONCLUSIVE", result.fetch("status")
+    assert_equal "REVIEW_BLOCKED", result.fetch("publication_state")
     assert_includes result.fetch("reason"), "MASTER_ALLOW_EXTERNAL_REVIEW=1"
   end
 

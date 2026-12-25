@@ -8,6 +8,9 @@ require "time"
 require "tmpdir"
 require "rbconfig"
 require_relative "../../repligen/subprocess"
+require_relative "consent"
+require_relative "judge"
+require_relative "observation"
 
 module Studio
   module Visual
@@ -24,7 +27,7 @@ module Studio
       def initialize(root: File.expand_path(__dir__), master: nil, env: ENV, capture: nil,
                      ffmpeg: "ffmpeg", ffprobe: "ffprobe", timeout: 900)
         @root = File.expand_path(root)
-        @master = master || File.expand_path("../../../MASTER/bin/master", __dir__)
+        @master = master || File.expand_path("../../MASTER/bin/master", __dir__)
         @env = env.to_h
         @capture = capture || lambda do |*command, env:|
           Subprocess.capture3(*command, timeout: timeout, env: env)
@@ -39,8 +42,11 @@ module Studio
         return blocked("no final SELFIE_* or PROMO_* assets", selected) if selected.empty?
 
         selected.each { |path| ensure_allowed!(path) }
+        observations = selected.to_h { |path| [path.delete_prefix("#{@root}/"), Observation.read(path).to_h] }
         configured, missing = review_configured
-        return blocked(missing, selected) unless configured
+        unless configured
+          return inconclusive_without_vision(missing, selected, observations)
+        end
 
         images = nil
         Dir.mktmpdir("studio-review-") do |directory|
@@ -50,7 +56,7 @@ module Studio
 
           stdout, stderr, status = @capture.call(RbConfig.ruby, @master, "photo-review", *images, env: @env)
           review = parse_review(stdout, stderr)
-          return finish(review, selected, status)
+          return finish(review, selected, status, observations)
         end
       rescue Error, SystemCallError, IOError, JSON::ParserError => e
         blocked("#{e.class}: #{e.message}", selected || [])
@@ -141,7 +147,56 @@ module Studio
         }
       end
 
-      def finish(review, assets, status)
+      # Unavailable vision is INCONCLUSIVE, not a blocked run: the local
+      # observations stay real and hash-bound, and only the classes a vision
+      # model owns go unproven.
+      def inconclusive_without_vision(missing, assets, observations)
+        receipt = receipt("INCONCLUSIVE", assets, { "reason" => missing }, nil)
+        receipt["verdicts"] = verdicts(master_review: nil, status_ok: false, observations:)
+        receipt["observations"] = observations
+        write_receipt(receipt)
+        receipt
+      end
+
+      # The five verdict classes separate: technical and consent are local,
+      # artistic and likeness need their own evidence, release follows the
+      # publication state. An artistic INCONCLUSIVE never claims technical
+      # failure, and the reverse.
+      def verdicts(master_review:, status_ok:, observations: {})
+        {
+          "technical" => technical_verdict(observations),
+          "artistic" => artistic_verdict(master_review, status_ok),
+          "likeness" => "INCONCLUSIVE",
+          "consent" => "INCONCLUSIVE",
+          "release" => "REVIEW_BLOCKED",
+          "vision_required" => Observation::VISION_ONLY,
+        }
+      end
+
+      # One calibrated, scale-stable floor decides locally: blown highlights
+      # above the judge's clipping ceiling. The other measured dimensions stay
+      # data in the receipt; their thresholds assume the vips-resolution grid.
+      def technical_verdict(observations)
+        measured = observations.values.select { |entry| entry["metrics"] }
+        return "INCONCLUSIVE" if measured.empty?
+
+        ceiling = Studio::Lora::Judge.load_thresholds.fetch("clipping")
+        breaches = measured.flat_map do |entry|
+          value = entry.dig("metrics", "clipping")
+          next [] unless value && value > ceiling
+
+          ["#{entry["format"]}: clipping=#{value}% above #{ceiling}%"]
+        end
+        breaches.empty? ? "PASS" : "FAIL"
+      end
+
+      def artistic_verdict(master_review, status_ok)
+        recommended = status_ok && master_review.is_a?(Hash) &&
+                      master_review["editorial_status"] == "RECOMMENDED"
+        recommended ? "RECOMMENDED" : "INCONCLUSIVE"
+      end
+
+      def finish(review, assets, status, observations = {})
         review = { "status" => "INCONCLUSIVE", "reason" => "review process failed" } unless review.is_a?(Hash)
         selection = review["selected"]
         shortlist = review["shortlist"]
@@ -161,6 +216,9 @@ module Studio
                   "INCONCLUSIVE"
                 end
         receipt = receipt(state, assets, review, status)
+        receipt["observations"] = observations
+        receipt["verdicts"] = verdicts(master_review: review, status_ok: status&.success?, observations:)
+        receipt["verdicts"]["release"] = state == "REVIEWED" ? "RELEASED_EDITORIAL" : "REVIEW_BLOCKED"
         write_receipt(receipt)
         receipt
       end

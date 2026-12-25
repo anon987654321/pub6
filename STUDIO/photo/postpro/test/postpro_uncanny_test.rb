@@ -2,7 +2,9 @@
 
 require_relative "../../../repligen/test/minitest_helper"
 begin
-  require_relative "../uncanny"
+  # uncanny loads vips lazily now, so the capability probe binds the library
+  # itself; a missing system libvips stays a named skip, not a LoadError.
+  require "vips"
   POSTPRO_VIPS_OK = true
 rescue LoadError
   POSTPRO_VIPS_OK = false
