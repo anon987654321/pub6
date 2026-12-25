@@ -26,11 +26,18 @@ class Partner::Conversion < ApplicationRecord
   scope :payable, -> { where(status: "approved") }
   scope :ripe, ->(now = Time.current) { where(status: "pending", payable_after: ..now) }
 
+  # Only a pending conversion moves to approved: a rejected one must not be
+  # revived, and a paid one must not become payable a second time.
   def approve!
+    raise ArgumentError, "only a pending conversion can be approved" unless status == "pending"
+
     update!(status: "approved", approved_at: Time.current)
   end
 
+  # Money that has left cannot be rejected after the fact; a clawback is its own act.
   def reject!(reason)
+    raise ArgumentError, "a paid conversion cannot be rejected" if status == "paid"
+
     update!(status: "rejected", rejected_reason: reason.to_s.first(200))
   end
 
@@ -49,8 +56,12 @@ class Partner::Conversion < ApplicationRecord
   def self.approve_ripe!(now: Time.current)
     refunded = Marketplace::Order.where(payment_status: "refunded").select(:id)
     ripe(now).where(order_id: refunded).find_each { |conversion| conversion.reject!("order refunded") }
-    ripe(now).find_each(&:approve!)
-    ripe(now).count
+    approved = 0
+    ripe(now).find_each do |conversion|
+      conversion.approve!
+      approved += 1
+    end
+    approved
   end
 
   private
