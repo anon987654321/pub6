@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Vote < ApplicationRecord
+  include Shared::ScoreTracking
   tracks_activity created: "VoteCreated", source_vertical: "social", visibility: "private", actor: :user
 
   belongs_to :user
@@ -29,22 +30,6 @@ class Vote < ApplicationRecord
   # The delta is the change this save made, not the value — an up-vote flipped to
   # a down-vote moves the score by -2, and saved_change_to_value gives both ends
   # of that without another query.
-  def apply_score_delta
-    klass = votable_type.to_s.safe_constantize
-    return unless klass.respond_to?(:column_names) && klass.column_names.include?("score")
-
-    delta =
-      if destroyed?
-        -value.to_i
-      else
-        before, after = saved_change_to_value
-        after.to_i - before.to_i
-      end
-    return if delta.zero?
-
-    klass.where(id: votable_id).update_all([ "score = COALESCE(score, 0) + ?", delta ])
-  end
-
   # A post vote changes a reader-independent counter, not the post's content timestamp.
   def broadcast_votable_counts
     return unless votable_type == "Post"

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Vote < ApplicationRecord
+  include Shared::ScoreTracking
   belongs_to :user
   belongs_to :votable, polymorphic: true
 
@@ -24,19 +25,4 @@ class Vote < ApplicationRecord
     Post.find_by(id: votable_id)&.broadcast_live_counts
   end
 
-  def apply_score_delta
-    klass = votable_type.to_s.safe_constantize
-    return unless klass.respond_to?(:column_names) && klass.column_names.include?("score")
-
-    delta =
-      if destroyed?
-        -value.to_i
-      else
-        before, after = saved_change_to_value
-        after.to_i - before.to_i
-      end
-    return if delta.zero?
-
-    klass.where(id: votable_id).update_all([ "score = COALESCE(score, 0) + ?", delta ])
-  end
 end
