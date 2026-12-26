@@ -2290,7 +2290,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [x] AC-OPENBSD-12 — Secondary DNS: distinguish provider refusal from local failure. Acceptance: test transfer diagnostics. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_unsigned_replicas_are_not_reported_as_replication_failures` — 45 runs, 439 assertions green)
 - [x] AC-OPENBSD-13 — DNSSEC: avoid accidental unsigned downgrade. Acceptance: test explicit policy gates. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_temporary_unsigned_policy_requires_independent_ds_absence` — 45 runs, 439 assertions green)
 - [x] AC-OPENBSD-14 — SOA: prevent serial regressions. Acceptance: test serial progression. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_soa_contact_repair_only_admits_exact_contact_and_serial_change` — 45 runs, 439 assertions green)
-- [ ] AC-OPENBSD-15 — CAA: validate certificate authority policy. Acceptance: test zone records.
+- [x] AC-OPENBSD-15 — CAA: validate certificate authority policy. On 2026-12-26, `ruby test/test_dnssec_contract.rb` from `MASTER` passed 46 tests and 453 assertions. The fixture checks all 14 zone sources for the Let's Encrypt apex issuer, denied wildcard issuance and the reporting address. Substituting a different issuer in Amber failed the focused test.
 - [x] AC-OPENBSD-16 — ACME: handle renewal failures. Acceptance: test challenge and expiry. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_certificate_inventory_distinguishes_unowned_missing_and_unverified` — 15 runs, 194 assertions green)
 - [x] AC-OPENBSD-17 — HTTPD: validate configuration. Acceptance: test syntax and routing. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_httpd_without_the_redirect_or_with_it_ahead_of_acme_is_rejected` — 15 runs, 194 assertions green)
 - [x] AC-OPENBSD-18 — Relayd: verify backend health. Acceptance: test unavailable backends. (verified 2026-12-24: `MASTER/test/test_dnssec_contract.rb` `test_redeployment_health_covers_city_apex_and_vertical` — 45 runs, 439 assertions green)
@@ -2301,7 +2301,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-OPENBSD-23 — Unveil: restrict filesystem access. Acceptance: test required paths.
 - [x] AC-OPENBSD-24 — Permissions: prevent unsafe ownership. Acceptance: test mirror metadata. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_authenticated_mirror_inventory_distinguishes_absence_and_unsafe_types` — 136 runs, 942 assertions green)
 - [x] AC-OPENBSD-25 — Secrets: avoid credentials in logs. Acceptance: test redaction. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_no_tracked_script_prints_a_token_value` — 15 runs, 194 assertions green)
-- [ ] AC-OPENBSD-26 — SSH: require strict host keys. Acceptance: test mismatch refusal.
+- [x] AC-OPENBSD-26 — SSH: require strict host keys. On 2026-12-26, `ruby test/test_rails_release.rb` from `MASTER` passed 148 tests and 1,056 assertions. A simulated OpenSSH host-key failure aborts the release before build or further remote calls. Disabling admission triggered the build sentinel. A real host handshake was outside this fixture.
 - [ ] AC-OPENBSD-27 — doas: limit privilege scope. Acceptance: test unauthorized commands.
 - [ ] AC-OPENBSD-28 — Service order: respect dependency startup. Acceptance: test partial startup.
 - [x] AC-OPENBSD-29 — Health: distinguish process from readiness. Acceptance: test failed dependencies. (verified 2026-12-24: `MASTER/test/test_ingress_check.rb` `test_the_legacy_start_block_uses_the_current_runtime_health_route` — 15 runs, 194 assertions green)
@@ -3142,7 +3142,7 @@ Consolidate with existing EXEC/AC/AF/AR/AI/AS/AE owners; these are targeted revi
 - [ ] CR21-02 — Verify council deadline cancellation and independence under shared-provider aliases and blocked transport (eafdf1e); retain named failure receipts.
 - [ ] CR21-03 — Consolidate STUDIO FB/FM/FW/HM100 and render four reference studies; test backbeat protection (5f726f3) against lane-relative timing and alternate meters; require actual listening and parity.
 - [ ] CR21-04 — Verify marketplace comparison (d60902a) against duplicate resolved IDs, tenant isolation, query counts and mobile keyboard/scroll journeys.
-- [ ] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures; reuse verifier.
+- [x] CR21-05 — Verify BIZ accessible-name checks (5b0ee73) against dangling aria-labelledby, empty markup captions and structural fixtures. The new fixture reproduced a missing document argument. After repair, two valid references pass and a dangling or case-mismatched reference or empty markup caption fails. On 2026-12-26, `ruby test/test_biz_verify.rb` from `MASTER` passed 40 tests and 237 assertions.
 
 ## MASTER
 

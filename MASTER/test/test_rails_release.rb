@@ -170,6 +170,19 @@ class TestRailsRelease < Minitest::Test
     ], fake.calls.map { |argv| argv.drop(4) }
   end
 
+  def test_release_refuses_a_changed_ssh_host_key_before_build
+    fake = host(/hostname; uname/ => ["Host key verification failed.\n", false])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new)
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+    subject.define_singleton_method(:build) { raise "untrusted SSH host reached build" }
+
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_includes error.message, "Host key verification failed."
+    assert_equal ["hostname; uname -srm"], fake.scripts
+    assert_equal "ssh", fake.calls.first.first
+    assert_includes fake.calls.first, "StrictHostKeyChecking=yes"
+  end
+
   def test_unattended_retry_does_not_restart_an_already_healthy_revision
     # The default /REVISION/ answer ("") must be replaced, not shadowed:
     # FakeHost answers by the first matching pattern, so a narrower /cat/

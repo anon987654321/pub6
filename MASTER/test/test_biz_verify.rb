@@ -198,6 +198,31 @@ class TestBizVerify < Minitest::Test
     assert verify
   end
 
+  def test_table_names_resolve_references_and_reject_empty_captions
+    pair
+    path = File.join(@root, "plan.html")
+    heading = '<h1 id="forecast">Forecast</h1>'
+    row = "<tr><td>2026</td></tr>"
+
+    [
+      '<table aria-labelledby="forecast missing">',
+      '<table aria-labelledby="Forecast">',
+      "<table><caption><em> </em></caption>"
+    ].each do |opening|
+      File.write(path, "<html><body>#{heading}#{opening}#{row}</table></body></html>\n")
+      @io.truncate(0)
+      @io.rewind
+      refute verify, opening
+      assert_includes @io.string, "table 1 has no accessible name"
+    end
+
+    File.write(path, <<~HTML)
+      <html><body>#{heading}<p id="year">Annual totals</p>
+      <table aria-labelledby="forecast year">#{row}</table></body></html>
+    HTML
+    assert verify
+  end
+
   def test_empty_and_orphaned_documents_fail
     refute verify
     File.write(File.join(@root, "orphan.html"), "<html></html>")

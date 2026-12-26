@@ -376,17 +376,17 @@ module Master
         scoped = tag.match?(/\bscope\s*=\s*["'](?:col|row|colgroup|rowgroup)["']/i)
         "table header #{index + 1} has no valid scope" unless scoped
       end + source.scan(/<table\b[^>]*>.*?<\/table\s*>/mi).each_with_index.filter_map do |table, index|
-        unnamed_table_problem(table, index)
+        unnamed_table_problem(table, index, source)
       end
     end
 
-    def unnamed_table_problem(table, index)
+    def unnamed_table_problem(table, index, source)
       opening = table[/\A<table\b[^>]*>/mi]
       caption = table[/<caption\b[^>]*>(.*?)<\/caption\s*>/mi, 1]
       label = opening[/\saria-label\s*=\s*(["'])(.*?)\1/mi, 2]
       references = opening[/\saria-labelledby\s*=\s*(["'])(.*?)\1/mi, 2].to_s.split
       resolved = references.any? && references.all? do |id|
-        source.match?(/<[a-z][\w:-]*\b[^>]*\sid\s*=\s*(["'])#{Regexp.escape(id)}\1[^>]*>/i)
+        source.match?(/<[a-z][\w:-]*\b[^>]*\sid\s*=\s*(["'])(?-i:#{Regexp.escape(id)})\1[^>]*>/i)
       end
       named = !cell_text(caption.to_s).strip.empty? || !cell_text(label.to_s).strip.empty? || resolved
       "table #{index + 1} has no accessible name" unless named

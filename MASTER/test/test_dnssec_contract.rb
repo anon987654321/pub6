@@ -39,6 +39,18 @@ class DnssecContractTest < Minitest::Test
     assert_empty hosts.select { |host| excluded.any? { |domain| host.delete_suffix(":443") == domain || host.delete_suffix(":443").end_with?(".#{domain}") } }
   end
 
+  def test_admitted_zones_restrict_certificate_issuance
+    expected = [
+      ['@', '0', 'iodef', 'mailto:hostmaster@brgen.no'],
+      ['@', '0', 'issue', 'letsencrypt.org'],
+      ['@', '0', 'issuewild', ';']
+    ]
+    StaticDns.zone_paths(root: ROOT).each do |path|
+      records = File.read(path).scan(/^\s*(\S+)[ \t]+(?:\d+[ \t]+)?IN[ \t]+CAA[ \t]+(\d+)[ \t]+(\S+)[ \t]+"([^"]*)"/i)
+      assert_equal expected, records.sort, File.basename(path)
+    end
+  end
+
   def test_temporary_unsigned_policy_requires_independent_ds_absence
     empty = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
     authority = ->(*) { { code: "NOERROR", aa: true, answers: [] } }
