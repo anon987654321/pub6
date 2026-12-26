@@ -1120,6 +1120,14 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
 - [x] `amber_similarity_right_sized` — The [Amber wardrobe similarity contract](RAILS/amber/README.md#architecture) passed 7 tests and 26 assertions. Item-page integration and real-catalogue acceptance remain open under their existing entries.
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
 - [x] `messenger_device_presence` — The [Messenger device-presence contract](RAILS/brgen/README.md#brgen-messenger) passed 14 tests and 91 assertions. Live device journeys remain open.
+
+  B2 room presence follow-up, 2026-12-26. A heartbeat returned HTTP 204 when
+  its roster cache write failed. The endpoint now returns 503 and skips the
+  roster broadcast on a rejected write. A request test injects both a false
+  return and an I/O error, then confirms the next heartbeat returns 204 and
+  restores the reader to the roster. Messenger push, view and isolation tests
+  passed 40 runs and 177 assertions. Multi-device and delayed-delivery journeys
+  remain INCONCLUSIVE.
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
 - [x] `brgen_cold_start_feed` — The [Brgen Following fallback](RAILS/brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
@@ -1277,6 +1285,16 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   11 runs / 386 assertions, and `master check RAILS/brgen` passed with zero
   findings across 1,885 measured files. Rendered, timed and screen-reader
   acceptance remain **INCONCLUSIVE**, so design-council row 11 stays open.
+
+  C1 distinct-listing follow-up, 2026-12-26. A slug and numeric ID pointing to
+  the same listing formerly created two columns and let one product pass the
+  two-product minimum. Resolved records now count once. The comparison,
+  category and listing-kind suites passed 22 tests and 93 assertions.
+  Chromium 156 opened a four-bike comparison from a listing using Enter at
+  390×844 and 1280×900. Both views rendered four product columns and six
+  attribute rows without page overflow. At 390px the 720px table scrolled
+  inside its 315px region using the Right Arrow key. The timed choice,
+  screen-reader review and independently judged candidates remain INCONCLUSIVE.
 
   B3 block/report evidence repair, 2026-12-21:
   [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)

@@ -231,6 +231,31 @@ class MessagePushTest < ActionDispatch::IntegrationTest
       device_id: subscription.id
     )
   end
+
+  test "room heartbeat reports cache write failure and recovers on the next beat" do
+    cache = Rails.cache
+    write = cache.method(:write)
+    key = "brgen:presence:conversation:#{@group.id}"
+    [false, IOError.new("presence store unavailable")].each do |failure|
+      rejected_write = lambda do |name, value, options = {}|
+        return write.call(name, value, **options) unless name == key
+        raise failure if failure.is_a?(Exception)
+
+        false
+      end
+
+      cache.stub(:write, rejected_write) do
+        post conversation_presence_path(@group)
+        assert_response :service_unavailable
+        assert_not_includes ChannelPresence.ids_for(@group), @sender.id
+      end
+    end
+
+    post conversation_presence_path(@group)
+    assert_response :no_content
+    assert_includes ChannelPresence.ids_for(@group), @sender.id
+  end
+
   test "the browser heartbeat leases its own push endpoint and releases it when hidden" do
     source = Rails.root.join("../__shared/frontend/presence_controller.js").read
 

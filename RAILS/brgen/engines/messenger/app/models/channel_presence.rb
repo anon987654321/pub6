@@ -33,11 +33,11 @@ class ChannelPresence
 
   class << self
     def touch!(conversation:, user:)
-      return 0 unless conversation && user
+      return unless conversation && user
 
       before = ids_for(conversation)
       live = prune(read(conversation)).merge(user.id => Time.current.to_i + TTL)
-      write(conversation, live)
+      return unless write(conversation, live)
 
       broadcast(conversation) if live.keys.sort != before
       live.size

@@ -51,6 +51,18 @@ class MarketplaceComparisonTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, oslo_listing.title
   end
 
+  test "a listing slug and numeric id count as one candidate" do
+    host! "markedsplass.brgen.no"
+
+    get marketplace.compare_listings_path(ids: [ @first.to_param, @first.id, @second.to_param ])
+    assert_response :success
+    assert_select "table.marketplace_compare th[scope=col]", text: @first.title, count: 1
+    assert_select "table.marketplace_compare th[scope=col]", text: @second.title, count: 1
+
+    get marketplace.compare_listings_path(ids: [ @first.to_param, @first.id ])
+    assert_redirected_to marketplace.listings_path
+  end
+
   test "refuses a single or incompatible candidate" do
     other_category = Marketplace::Category.create!(name: "Møbler", slug: "mobler-#{SecureRandom.hex(3)}")
     incompatible = Marketplace::Listing.create!(

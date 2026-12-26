@@ -74,7 +74,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
       scope.find_by(slug: identifier) || (scope.find_by(id: identifier) if identifier.match?(/\A\d+\z/))
     end
     reference = candidates.first
-    @listings = candidates.select do |listing|
+    @listings = candidates.uniq(&:id).select do |listing|
       reference && listing.kind == reference.kind && listing.category_id == reference.category_id &&
         listing.currency == reference.currency
     end

@@ -26,8 +26,8 @@ class PresencesController < ApplicationController
     # Keep the conversation roster current as well as the device's push lease.
     # The device key is separate, so push can be suppressed on one endpoint
     # without treating another endpoint as open.
-    ChannelPresence.touch!(conversation: @conversation, user: Current.user)
-    head :no_content
+    persisted = ChannelPresence.touch!(conversation: @conversation, user: Current.user)
+    head(persisted ? :no_content : :service_unavailable)
   end
 
   # Device leases are independent, so leaving on one screen never removes
