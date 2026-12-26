@@ -251,8 +251,8 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
-  def mirror_transaction_fixture
-    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+  def mirror_transaction_fixture(target: "openbsd", path: "/usr/local/bin/config-drift-check")
+    subject = Deploy::FleetRelease.new(root: @root, target:, state_dir: @root, runner: host, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
     subject.instance_variable_set(:@lock_owner, "fixture-owner")
     scripts = []
@@ -264,7 +264,10 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:await_mirror_state!) { |*, **| nil }
     subject.define_singleton_method(:verify_host) {}
     subject.define_singleton_method(:assert_revision!) {}
-    path = "/usr/local/bin/config-drift-check"
+    if target == "dns"
+      subject.define_singleton_method(:pinned_mirror_bytes) { |_| "" }
+      subject.define_singleton_method(:verify_dns_update!) { |_| nil }
+    end
     before = Digest::SHA256.hexdigest("old")
     after = Digest::SHA256.hexdigest("new")
     expected = { path => after }
@@ -294,6 +297,10 @@ class TestRailsRelease < Minitest::Test
   # arbitration, traps and restoration are real. This is not OpenBSD acceptance.
   def execute_mirror_fixture(decision)
     scripts, path, = mirror_transaction_fixture
+    run_mirror_fixture(scripts, path, decision)
+  end
+
+  def run_mirror_fixture(scripts, path, decision)
     # The generating command is "umask 077; printf '%s' WORKER > stage/worker;
     # ...", so the escaped worker bytes are the fifth word, not the third.
     worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
@@ -301,6 +308,11 @@ class TestRailsRelease < Minitest::Test
     lock = File.join(@root, "apply.lock")
     installed = File.join(@root, "installed")
     write_mirror_fixture(stage, lock, installed)
+    shims = mirror_fixture_shims(decision, stage: stage, installed: installed)
+    if block_given?
+      yield(stage, installed)
+      worker = worker.sub(/^PATH=/, "PATH=#{stage}:")
+    end
     worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
                    .gsub("/var/tmp/pub6-mirror.", "#{@root}/pub6-mirror.")
                    .gsub(Deploy::RailsRelease::LOCK, lock)
@@ -312,8 +324,57 @@ class TestRailsRelease < Minitest::Test
     # The parent chain in the generated preflight is for the original path.
     # Replace only its read-only directory checks with the test directory.
     worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
-    output, status = Open3.capture2e("/bin/sh", "-e", "-c", mirror_fixture_shims(decision, stage: stage, installed: installed) + worker)
+    output, status = Open3.capture2e("/bin/sh", "-e", "-c", shims + worker)
     [File.read(installed), stage, lock, status, output]
+  end
+
+  def execute_dns_mirror_fixture(reject_candidate:)
+    scripts, path, = mirror_transaction_fixture(target: "dns", path: "/var/nsd/zones/master/amber.nu.zone")
+
+    run_mirror_fixture(scripts, path, :commit) do |stage, installed|
+      File.write("#{installed}.signed", "old")
+      File.write("#{stage}/dns-signer", <<~RUBY)
+        source = File.binread(#{installed.inspect})
+        File.binwrite(#{(installed + ".signed").inspect}, source)
+        puts "sign " + source
+      RUBY
+      File.write("#{stage}/nsd-checkzone", <<~SH, perm: 0o700)
+        #!/bin/sh
+        printf 'validate %s\\n' "${2##*/}"
+        test "#{reject_candidate}" != true || test "${2##*/}" != 0.new || exit 7
+      SH
+      File.write("#{stage}/ldns-verify-zone", "#!/bin/sh\ntest -s \"$1\"\n", perm: 0o700)
+      File.write("#{stage}/nsd-control", <<~SH, perm: 0o700)
+        #!/bin/sh
+        signed=$(cat '#{installed}.signed')
+        printf 'nsd %s %s\\n' "$1" "$signed"
+        test "$1" != reload || test "$signed" != new || exit 8
+      SH
+    end
+  end
+
+  def test_dns_candidate_rejected_by_validator_never_reaches_install_or_reload
+    bytes, stage, lock, status, output = execute_dns_mirror_fixture(reject_candidate: true)
+    assert_equal 7, status.exitstatus, output
+    assert_equal "old", bytes
+    assert_equal "old", File.read("#{@root}/installed.signed")
+    assert_equal ["validate 0.old", "validate 0.new", "released"], output.lines.map(&:strip)
+    assert File.file?("#{stage}/rolled-back")
+    refute File.exist?("#{stage}/0.intent")
+    refute File.exist?(lock)
+  end
+
+  def test_dns_reload_failure_restores_source_and_reloads_the_resigned_preimage
+    bytes, stage, lock, status, output = execute_dns_mirror_fixture(reject_candidate: false)
+    assert_equal 8, status.exitstatus, output
+    assert_equal "old", bytes
+    assert_equal "old", File.read("#{@root}/installed.signed")
+    assert_equal ["validate 0.old", "validate 0.new", "nsd status old", "sign new",
+                  "nsd reload new", "sign old", "nsd reload old", "nsd notify old", "released"],
+                 output.lines.map(&:strip)
+    assert File.file?("#{stage}/rolled-back")
+    refute File.exist?("#{stage}/ready")
+    refute File.exist?(lock)
   end
 
   def write_mirror_fixture(stage, lock, installed)

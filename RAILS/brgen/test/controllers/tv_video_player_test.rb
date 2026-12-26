@@ -61,6 +61,18 @@ class TvVideoPlayerTest < ActionDispatch::IntegrationTest
     assert_select "video[poster]", 0
   end
 
+  test "a missing video file leaves a named still and no playback control" do
+    @video.thumbnail.attach(io: File.open(file_fixture("tiny.png")), filename: "tiny.png", content_type: "image/png")
+    @video.video_file.detach
+
+    get tv.video_path(@video)
+
+    assert_response :success
+    assert_select "h1", text: @video.title
+    assert_select ".tv_media img[alt=?]", @video.title
+    assert_select "video", count: 0
+  end
+
   VTT = "WEBVTT\n\n00:00.000 --> 00:01.000\nHei\n"
 
   test "a video with a WebVTT file carries a captions track" do
