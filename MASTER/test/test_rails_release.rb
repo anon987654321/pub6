@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "erb"
 require "shellwords"
 require "stringio"
 require_relative "../tools/rails/operator/release"
@@ -2375,6 +2376,31 @@ class TestRailsRelease < Minitest::Test
     environments.each { |env| assert_equal [true, nil], [env.key?("DATABASE_URL"), env["DATABASE_URL"]] }
   ensure
     ENV["DATABASE_URL"] = before
+  end
+
+  def test_sqlite_seed_and_test_inputs_do_not_select_production_storage
+    inputs = { "AFFILIATE_CATALOGUE_DB_DIR" => "/fixture/catalogue", "TEST_DB_ID" => "-isolated" }
+    previous = inputs.keys.to_h { |key| [key, ENV[key]] }
+    ENV.update(inputs)
+
+    %w[amber brgen bsdports].each do |app|
+      path = File.expand_path("../../RAILS/#{app}/config/database.yml", __dir__)
+      config = YAML.safe_load(ERB.new(File.read(path)).result, aliases: true)
+      %w[primary cache queue cable].each do |role|
+        suffix = role == "primary" ? "" : "_#{role}"
+        production = config.fetch("production").fetch(role)
+        development = config.fetch("development").fetch(role)
+        isolated = config.fetch("test").fetch(role)
+
+        assert_equal "sqlite3", production.fetch("adapter"), "#{app} #{role}"
+        assert_equal "storage/production#{suffix}.sqlite3", production.fetch("database"), "#{app} #{role}"
+        assert_equal "storage/development#{suffix}.sqlite3", development.fetch("database"), "#{app} #{role}"
+        root = app == "bsdports" ? "storage" : inputs.fetch("AFFILIATE_CATALOGUE_DB_DIR")
+        assert_equal "#{root}/test#{suffix}-isolated.sqlite3", isolated.fetch("database"), "#{app} #{role}"
+      end
+    end
+  ensure
+    ENV.update(previous) if previous
   end
 
   def test_revision_advance_after_staging_refuses_activation
