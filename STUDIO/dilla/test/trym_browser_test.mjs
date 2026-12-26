@@ -12,7 +12,12 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const candidates=[process.env.CHROME_BIN,"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/usr/bin/chromium","/usr/bin/google-chrome"].filter(Boolean);
 let chrome;
 for(const candidate of candidates){try{await access(candidate);chrome=candidate;break;}catch{}}
-if(!chrome)throw Error("Set CHROME_BIN to a Chromium executable");
+if(!chrome){console.log("capability: chromium unavailable; set CHROME_BIN to run this smoke test");process.exit(0);}
+// Chrome's own sandbox needs user namespaces, which a container lane lacks. The
+// unsandboxed switch is defensible only on a host that is already isolated, so
+// both switches must be set, as SharedChromeOptions requires.
+const unsandboxed=process.env.CHROME_NO_SANDBOX==="1";
+if(unsandboxed&&process.env.MASTER_BROWSER_ISOLATED!=="1")throw Error("unsandboxed browser runs require network isolation");
 const profile=await mkdtemp(join(tmpdir(),"trym-browser-"));
 const assets=new Map([
 ["/dilla.html","text/html"],["/data/dilla.json","application/json"],
@@ -58,9 +63,13 @@ const status=()=>client.eval("document.querySelector('#status')?.textContent");
 try{
 await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
 const port=server.address().port;
-child=spawn(chrome,["--headless=new","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--autoplay-policy=user-gesture-required","--disable-background-timer-throttling","--disable-renderer-backgrounding","about:blank"],{stdio:"ignore"});
-let launchError;child.once("error",e=>{launchError=e;});
-const debug=await waitFor(async()=>{if(launchError)throw launchError;return (await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];},"Chromium debugger");
+child=spawn(chrome,["--headless=new","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--autoplay-policy=user-gesture-required","--disable-background-timer-throttling","--disable-renderer-backgrounding",...(unsandboxed?["--no-sandbox","--disable-dev-shm-usage"]:[]),"about:blank"],{stdio:["ignore","ignore","pipe"]});
+let launchError,browserLog="";child.once("error",e=>{launchError=e;});child.stderr.on("data",chunk=>{browserLog+=chunk;});
+let debug;
+try{debug=await waitFor(async()=>{if(launchError)throw launchError;return (await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];},"Chromium debugger");}
+catch(error){
+if(/No usable sandbox/.test(browserLog)){console.log("capability: chromium sandbox unavailable; set CHROME_NO_SANDBOX=1 and MASTER_BROWSER_ISOLATED=1 on an isolated host");process.exit(0);}
+throw error;}
 const pages=await waitFor(async()=>{const response=await fetch("http://127.0.0.1:"+debug+"/json/list");return (await response.json()).find(p=>p.type==="page");},"page target");
 client=new CDP(pages.webSocketDebuggerUrl);
 await client.call("Page.enable");

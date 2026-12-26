@@ -6,6 +6,8 @@ require_relative "../lib/analog_synth"
 require "ostruct"
 
 class TestAnalogSynth < Minitest::Test
+  include FfmpegAvailable
+
   def test_seeded_voice_drift_preserves_unison_intervals
     synth = Dilla::AnalogSynth
     pairs = []
@@ -85,6 +87,7 @@ class TestAnalogSynth < Minitest::Test
 
   def test_render_moog_bass_wav
     dest = File.join(Dir.tmpdir, "dilla_analog_test.wav")
+    skip "ffmpeg unavailable; the offline render writes through it" unless ffmpeg?
     notes = [
       { hz: 55.0, at: 0.0, held: 0.4, gain: 1.0 },
       { hz: 110.0, at: 0.45, held: 0.4, gain: 0.8 },
