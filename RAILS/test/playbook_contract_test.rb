@@ -14,8 +14,8 @@ class PlaybookContractTest < Minitest::Test
   PLAYBOOKS = Dir.glob(File.join(ROOT, "PLAYBOOKS", "*.md")).sort.freeze
   REQUIRED_SECTIONS = %w[Procedure Earning\ receipts Evidence\ class Retirement].freeze
   EVIDENCE_VOCABULARY = YAML.safe_load_file(
-    File.expand_path("../../MASTER/data/review_evidence_classes.yml", __dir__)
-  ).fetch("classes").keys.freeze
+    File.expand_path("../../MASTER/data/evidence.yml", __dir__)
+  ).fetch("review_evidence_classes").fetch("classes").keys.freeze
 
   def test_every_playbook_carries_its_required_sections
     PLAYBOOKS.each do |path|
@@ -47,7 +47,7 @@ class PlaybookContractTest < Minitest::Test
       refute_nil declared, "#{path}: no Evidence class section"
       named = EVIDENCE_VOCABULARY.select { |klass| declared.include?(klass) }
       refute_empty named,
-                   "#{path}: evidence class must name a class from MASTER/data/review_evidence_classes.yml"
+                   "#{path}: evidence class must name a class from MASTER/data/evidence.yml"
     end
   end
 
