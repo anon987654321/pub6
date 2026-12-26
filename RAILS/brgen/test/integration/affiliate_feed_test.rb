@@ -35,7 +35,9 @@ class AffiliateFeedTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
+    locale = css_select("html").first["lang"]
     assert_select "#home-feed > li:nth-child(3) aside.affiliate_feed_unit--post" do
+      assert_select "p.affiliate_feed_label", text: I18n.t("affiliate.sponsored", locale:)
       assert_select ".affiliate_feed_post_copy h2", text: /Regnjakke fra XXL/
       assert_select "a.affiliate_feed_post_cta[rel='noopener sponsored']"
     end

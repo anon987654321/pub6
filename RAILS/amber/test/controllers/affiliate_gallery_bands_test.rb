@@ -36,7 +36,8 @@ class AffiliateGalleryBandsTest < ActionDispatch::IntegrationTest
     get items_url
 
     assert_response :success
-    assert_includes response.body, "affiliate_feed_unit"
+    locale = css_select("html").first["lang"]
+    assert_select "aside.affiliate_feed_unit p.affiliate_feed_label", text: I18n.t("affiliate.sponsored", locale:)
   end
 
   # Without this the aside is sized as a garment tile and the packed band inside

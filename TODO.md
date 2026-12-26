@@ -2329,7 +2329,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [x] AC-OPENBSD-42 — Packages: avoid unplanned upgrades. Acceptance: test version admission. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_boot_policy_preserves_flags_and_only_retires_named_packages` — 136 runs, 942 assertions green)
 - [x] AC-OPENBSD-43 — Dependencies: verify shared library compatibility. Acceptance: test artifact startup. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_verification_key_binds_loaded_tls_library` — 136 runs, 942 assertions green)
 - [x] AC-OPENBSD-44 — Deploy receipts: bind evidence to host and revision. Acceptance: reject stale receipts. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_fleet_verification_never_certifies_an_advanced_revision` — 136 runs, 942 assertions green)
-- [ ] AC-OPENBSD-45 — Monitoring: expose actionable service failures. Acceptance: test alerts without noise.
+- [x] AC-OPENBSD-45 — Monitoring: expose actionable service failures. On 2026-12-26, the maintenance suite passed 13 tests and 127 assertions off-host. The ksh93 fixture drives `pub5-alert watch` with simulated system commands and clock. Each failed service produces one durable line and one syslog message with a recovery command. The allowed worker produces neither. Both failing services report again at the quiet-window boundary.
 - [ ] AC-OPENBSD-46 — Recovery: document disaster restoration. Acceptance: exercise off-host rehearsal.
 - [x] AC-OPENBSD-47 — Idempotence: avoid repeated mutation. Acceptance: run deployment twice in fixture. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_unattended_retry_does_not_restart_an_already_healthy_revision` — 136 runs, 942 assertions green)
 - [x] AC-OPENBSD-48 — Failure isolation: preserve healthy services. Acceptance: inject independent failures. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_one_failing_application_is_named_and_the_others_still_finish` — 136 runs, 942 assertions green)
@@ -2346,7 +2346,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-BIZ-06 — Affiliate strategy: prioritize approved partners. Acceptance: verify eligibility.
 - [ ] AC-BIZ-07 — Tradedoubler: track site verification. Acceptance: require ownership evidence.
 - [ ] AC-BIZ-08 — Attribution: avoid inflated conversion claims. Acceptance: reconcile tracked events.
-- [ ] AC-BIZ-09 — Disclosure: label sponsored content clearly. Acceptance: review consumer-facing copy.
+- [x] AC-BIZ-09 — Disclosure: label sponsored content clearly. On 2026-12-26, Brgen's feed and Amber's wardrobe responses rendered the localized sponsorship label in the offer itself. The Brgen affiliate tests passed 13 runs and 44 assertions. The Amber gallery tests passed 5 runs and 14 assertions.
 - [ ] AC-BIZ-10 — Partner quality: avoid low-quality offers. Acceptance: define selection criteria.
 - [ ] AC-BIZ-11 — Brgen positioning: clarify local value proposition. Acceptance: test concise messaging.
 - [ ] AC-BIZ-12 — Amber positioning: clarify wardrobe utility. Acceptance: test onboarding copy.

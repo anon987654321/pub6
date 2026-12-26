@@ -125,6 +125,44 @@ class TestMaintenanceCoordination < Minitest::Test
     assert_includes File.read(File.join(BIN, "pub5-alert")), 'load1=$(( ip * 100 + 10#$fp ))'
   end
 
+  def test_service_alerts_ignore_allowed_failures_and_observe_the_quiet_window
+    requires "ksh"
+
+    Dir.mktmpdir do |fixture|
+      clock = File.join(fixture, "clock")
+      log = File.join(fixture, "alerts")
+      syslog = File.join(fixture, "syslog")
+      uptime_command(fixture, "date", 'case "$1" in +%s) cat "$TEST_CLOCK" ;; *) echo 2026-12-26T12:00:00Z ;; esac')
+      uptime_command(fixture, "logger", 'printf "%s\n" "$*" >> "$TEST_SYSLOG"')
+      uptime_command(fixture, "rcctl", 'test "$*" = "ls failed" || exit 1; printf "%s\n" brgen_jobs relayd httpd')
+      uptime_command(fixture, "df", ":")
+      uptime_command(fixture, "swapctl", "exit 1")
+      uptime_command(fixture, "sysctl", "exit 1")
+      env = {
+        "PUB5_ALERT_PATH_PREFIX" => fixture, "PUB5_ALERT_LOG" => log,
+        "PUB5_ALERT_STATE" => File.join(fixture, "state"), "PUB5_ALERT_QUIET" => "60",
+        "PUB5_ALERT_ALLOW_FAILED" => "brgen_jobs", "PUB5_ALERT_LOGGER" => File.join(fixture, "logger"),
+        "PUB5_DR_MARKER" => clock, "PUB5_ALERT_CPU_HEARTBEAT" => clock,
+        "PUB5_ALERT_NETWORK_HEARTBEAT" => clock, "TEST_CLOCK" => clock, "TEST_SYSLOG" => syslog
+      }
+
+      [1_000, 1_059, 1_060].each_with_index do |time, index|
+        File.write(clock, "#{time}\n")
+        output, status = Open3.capture2e(env, "ksh", File.join(BIN, "pub5-alert"), "watch")
+        assert status.success?, output
+        assert_service_alerts(log, syslog, index == 2 ? 2 : 1)
+      end
+    end
+  end
+
+  def assert_service_alerts(log, syslog, passes)
+    services = %w[relayd httpd] * passes
+    lines = File.readlines(log)
+    assert_equal services.map { |name| "failed-#{name}" }, lines.map { |line| line.split.fetch(1) }
+    assert_equal services, File.readlines(syslog).map { |line| line[/failed-([a-z]+):/, 1] }
+    lines.zip(services).each { |line, name| assert_includes line, "rcctl restart #{name}" }
+  end
+
   def test_uptime_reads_current_checkout_and_refuses_unknown_inventory
     source = File.read(File.join(BIN, "uptime-check.sh"))
     assert_includes source, 'PUB6_ROOT=${PUB6_ROOT:-/home/dev/pub6}'
