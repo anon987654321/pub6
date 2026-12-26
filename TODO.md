@@ -1112,6 +1112,8 @@ GLM sandbox receipts, 2026-12-24, offline hosted Debian 13 sandbox, user-space R
 
 Verified off-host at `3230910` with Ruby 4.0.5 and LibreSSL 4.4.1; no live acceptance inferred. The refinement ledger owns status.
 
+Operator sandbox receipt, 2026-12-26, offline hosted Debian, user-space Ruby 3.4.13, node v24.22.3, no vm23. At `7ba5dbaf`: `master check` PASS with zero findings on every tree (RAILS 4,015 measured, 462 at binary level; MASTER 286; STUDIO 207; OPENBSD 72; BIZ 17; capability skips zsh, ksh, vips). `ruby RAILS/test/run_all.rb` exited 0 with 156 contract files, 761 runs and 0 red. `node --test RAILS/test/*.test.mjs` exited 0. The MASTER suite ran file by file: 130 of 131 green; `test_release_plan` failed once inside the sweep and passed alone (10 runs, 89 assertions), so it is recorded as flaky, not repaired. Three real defects came out of that sweep and are fixed at `7ba5dbaf`: the shell tool refused every command on a host without zsh, the duplicate-column schema check crashed on a nil block, and the native terminal editor test failed where reline cannot load. Rails application CI lanes remain blocked here: `bundle install` fails to build native gems because the linker cannot find `-lz` and this account cannot install `zlib1g-dev`. That is the exact missing prerequisite; no app CI lane, browser journey or live acceptance is claimed.
+
 ### RAILS — Convergence and evidence
 
 Migrated workstream entries retain their identifiers and historical wording. Reconcile them against live owners; an entry is not proof of a defect.
@@ -1789,6 +1791,8 @@ Baseline: [`4dc75b0`](https://github.com/anon987654321/pub6/commit/4dc75b06d86b7
 Find unchecked rows with `git grep -n -F -- '- [ ]' TODO.md` and read the STUDIO section and its evidence.
 
 <!-- /agent-execution-index -->
+
+Operator sandbox receipt, 2026-12-26, offline hosted Debian, Ruby 3.4.13, node v24.22.3, no vm23. At `7ba5dbaf`: `master check STUDIO` PASS, zero findings across 207 measured files. `STUDIO/repligen/test_runner.rb` exited 0. The dilla suite ran green except the one render that needs ffmpeg; it now skips by the declared `FfmpegAvailable` gate instead of raising `ENOENT`. The dilla browser smoke test had asked for an unsandboxed Chromium with no gate; it now takes `--no-sandbox` only under `CHROME_NO_SANDBOX=1` with `MASTER_BROWSER_ISOLATED=1`, the rule `RAILS/__shared/test/chrome_options.rb` already enforces, and names the missing capability. It did not run here: this container's Chromium has no usable sandbox, and the host is not network-isolated, so the browser, audio and rendered acceptance stay INCONCLUSIVE.
 
 ### STUDIO — Current priorities
 
