@@ -36,6 +36,17 @@ class CommerceLedgerTest < ActiveSupport::TestCase
     assert_equal 1, Shared::CommerceLedgerEntry.where(idempotency_key: "test:credit:one").count
   end
 
+  test "a replay compares expiry at the persisted precision" do
+    expiry = Time.utc(2027, 1, 1, 12, 0, Rational(123456789, 1_000_000_000))
+    first = record(expires_at: expiry)
+
+    assert_equal first.id, record(expires_at: expiry).id
+    assert_equal 123456, first.reload.expires_at.usec
+    assert_raises(Shared::Commerce::Ledger::IdempotencyConflict) do
+      record(expires_at: expiry + Rational(1, 1_000_000))
+    end
+  end
+
   test "an idempotency key cannot be reused for different facts" do
     record
 

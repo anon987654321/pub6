@@ -1137,6 +1137,13 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
   a replay changes neither count. The referral, ledger, Vipps refund and
   Stripe payment suites passed 24 tests and 96 assertions. The production
   checkout ledger handoff and provider staging remain open.
+
+  D2 expiry replay, 2026-12-26. A credit request with sub-microsecond
+  expiry precision falsely conflicted with its stored expiry. The shared
+  ledger now uses the expiry column's type conversion before comparing
+  entries. The same request returns the original row and a one-microsecond
+  change still conflicts. The Brgen ledger, referral, Stripe payment and
+  Vipps refund suites passed 25 tests and 99 assertions off-host.
 - [x] `brgen_cold_start_feed` — The [Brgen Following fallback](RAILS/brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
 - [x] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
@@ -2255,7 +2262,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [x] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation. (verified 2026-12-24: `RAILS/test/amber_photo_camera_contract_test.rb` `test_the_camera_input_takes_a_burst_and_uploads_nothing_itself` — 11 runs, 70 assertions green)
 - [ ] AC-RAILS-29 — Wardrobe: preserve garment ownership. Acceptance: test upload authorization.
 - [ ] AC-RAILS-30 — Mannequin: keep interaction lightweight. Acceptance: test carousel and reduced motion.
-- [ ] AC-RAILS-31 — Outfits: explain recommendation relevance. Acceptance: test owned-item constraints.
+- [x] AC-RAILS-31 — Outfits: explain recommendation relevance. On 2026-12-26, Amber's style assistant, taste ranker and planner tests passed 23 runs and 59 assertions off-host. A wardrobe with a top and shoes leaves the bottom slot empty when only another account has a suitable garment.
 - [x] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_every_gesture_surface_declares_touch_action` — 12 runs, 27 assertions green)
 - [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
 - [x] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict. (verified 2026-12-24: `RAILS/test/pwa_design_contract_test.rb` `test_shared_worker_enforces_network_first_offline_and_retryable_writes` — 15 runs, 266 assertions green)

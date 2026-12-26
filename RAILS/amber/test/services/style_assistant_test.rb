@@ -196,6 +196,19 @@ class StyleAssistantTest < ActiveSupport::TestCase
     assert_empty suggestion.item_ids
   end
 
+  test "a missing outfit slot stays empty when only another wardrobe can fill it" do
+    owner = user("assistant-owner@example.com")
+    top = owner.items.create!(title: "Cotton shirt", category: "Tops", material: "cotton")
+    shoes = owner.items.create!(title: "Leather boots", category: "Shoes", material: "leather")
+    other = user("assistant-other@example.com")
+    other.items.create!(title: "Denim jeans", category: "Bottoms", material: "denim")
+
+    suggestion = StyleAssistant.new(owner, date: Date.new(2026, 8, 10)).suggest
+
+    assert_equal [top.id, shoes.id], suggestion.item_ids
+    assert_equal [:top, :shoes], suggestion.picks.map(&:zone)
+  end
+
   test "picks read head to toe" do
     owner = stock(user("assistant-order@example.com"))
 

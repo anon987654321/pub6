@@ -142,7 +142,7 @@ module Shared
           source_type:,
           source_id:,
           entitlement: entitlement.to_s,
-          expires_at:,
+          expires_at: Shared::CommerceLedgerEntry.type_for_attribute("expires_at").cast(expires_at),
           amount_minor: amount,
           currency: currency_code,
           metadata: normalize_metadata(metadata),
