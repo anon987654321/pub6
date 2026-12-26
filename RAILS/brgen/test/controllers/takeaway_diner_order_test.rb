@@ -141,6 +141,25 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a dish taken off sale disappears from both ordering screens" do
+    sign_in_as(@diner)
+    get takeaway.restaurant_path(@restaurant)
+    assert_response :success
+    assert_select "#takeaway_order_items_#{@soup.id}", count: 1
+
+    @soup.update!(available: false)
+
+    get takeaway.restaurant_path(@restaurant)
+    assert_response :success
+    assert_select "#takeaway_order_items_#{@soup.id}", count: 0
+    assert_includes page.at_css("#menu").text, I18n.t("empty.no_menu")
+
+    get takeaway.new_restaurant_order_path(@restaurant)
+    assert_response :success
+    assert_select "#takeaway_order_items_#{@soup.id}", count: 0
+    assert_includes response.body, I18n.t("empty.nothing_available")
+  end
+
   test "the diner cancels a pending order and the kitchen is told" do
     order = place_takeaway_order!(restaurant: @restaurant, user: @diner, item: @soup)
     sign_in_as(@diner)

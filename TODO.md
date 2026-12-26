@@ -1324,6 +1324,8 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   allergens, and an absent declaration. Timed checkout and independently
   reviewed layouts remain INCONCLUSIVE.
 
+  C2 stock-change coverage is recorded in AC-RAILS-22 below.
+
   C4 Amber fallback evidence at `ea9b60d`, 2026-12-26. Chromium 156 at
   390×844 selected the second mannequin outfit with keyboard Next. With
   scripts blocked, eight tabs reached the native look disclosure, Enter
@@ -2244,7 +2246,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [x] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels. (verified 2026-12-24: `RAILS/test/billing_plans_contract_test.rb` `test_paid_presence_listings_carry_the_sponsored_label` — 7 runs, 130 assertions green)
 - [x] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent. (verified 2026-12-24: `RAILS/test/ad_visual_contract_test.rb` `test_affiliate_unit_marks_each_paid_link` — 11 runs, 102 assertions green)
 - [ ] AC-RAILS-21 — Product feeds: handle stale inventory. Acceptance: test imports and expiry.
-- [ ] AC-RAILS-22 — Takeaway: prevent misleading availability. Acceptance: test unavailable products.
+- [x] AC-RAILS-22 — Takeaway: prevent misleading availability. On 2026-12-26, the diner, group order and refinement controller suites passed 34 tests and 229 assertions on the off-host Brgen test database. A dish taken off sale disappears from both rendered order screens, and the existing stale-basket fixture rejects the order without saving it. Removing the availability filter made the new test render an order field for the unavailable dish.
 - [ ] AC-RAILS-23 — Dating: protect consent and age gates. Acceptance: test unauthorized access.
 - [ ] AC-RAILS-24 — Maps: protect location privacy. Acceptance: test precision and permission.
 - [ ] AC-RAILS-25 — TV: handle unavailable media. Acceptance: test fallback states.
