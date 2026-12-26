@@ -48,6 +48,40 @@ class ReferralSplinterTest < ActiveSupport::TestCase
     assert_equal 0, Shared::CommerceLedgerEntry.where("idempotency_key LIKE ?", "referral-credit:%").count
   end
 
+  test "a failure after the ledger insert rolls back all three writes and allows a clean retry" do
+    token = Shared::ReferralSplinter.generate!(referrer: @referrer, vertical: "playlist")
+    splinter = Shared::ReferralSplinter.find_by!(referrer: @referrer, redeemed_by: nil)
+    append = Shared::Commerce::Ledger.method(:record_credit!)
+    attempted_key = nil
+    failure = IOError.new("interrupted after ledger insert")
+
+    Shared::Commerce::Ledger.stub(:record_credit!, lambda { |credit|
+      entry = append.call(credit)
+      attempted_key = entry.idempotency_key
+      assert Shared::CommerceLedgerEntry.exists?(entry.id)
+      raise failure
+    }) do
+      assert_same failure, assert_raises(IOError) { Shared::ReferralSplinter.redeem!(token:, user: @invitee) }
+    end
+
+    assert_nil splinter.reload.redeemed_at
+    assert_nil splinter.redeemed_by_id
+    assert_not Shared::ReferralCredit.exists?(referral_splinter: splinter)
+    assert_not Shared::CommerceLedgerEntry.exists?(idempotency_key: attempted_key)
+    assert_not @referrer.reload.entitled?(:playlist_pro)
+
+    assert_difference -> { Shared::CommerceLedgerEntry.count }, 1 do
+      assert_difference -> { Shared::ReferralCredit.count }, 1 do
+        Shared::ReferralSplinter.redeem!(token:, user: @invitee)
+      end
+    end
+    assert_equal @invitee.id, splinter.reload.redeemed_by_id
+    assert @referrer.reload.entitled?(:playlist_pro)
+    assert_no_difference [ -> { Shared::CommerceLedgerEntry.count }, -> { Shared::ReferralCredit.count } ] do
+      assert_raises(ArgumentError) { Shared::ReferralSplinter.redeem!(token:, user: @invitee) }
+    end
+  end
+
   test "same token and same invitee cannot redeem twice" do
     token = Shared::ReferralSplinter.generate!(referrer: @referrer, vertical: "dating")
     Shared::ReferralSplinter.redeem!(token:, user: @invitee)

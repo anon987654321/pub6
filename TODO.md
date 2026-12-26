@@ -1129,6 +1129,14 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
   passed 40 runs and 177 assertions. Multi-device and delayed-delivery journeys
   remain INCONCLUSIVE.
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
+
+  D2 post-insert failure fixture, 2026-12-26. The test lets the real referral
+  ledger insert succeed, confirms it exists inside the transaction, then
+  injects an I/O failure. The redemption, credit and ledger row all roll
+  back. The same token can then create one credit and one ledger entry, and
+  a replay changes neither count. The referral, ledger, Vipps refund and
+  Stripe payment suites passed 24 tests and 96 assertions. The production
+  checkout ledger handoff and provider staging remain open.
 - [x] `brgen_cold_start_feed` — The [Brgen Following fallback](RAILS/brgen/README.md#architecture) passed its feed and controller suites with 24 tests and 140 assertions.
 - [ ] `rails_product_completion` — Production marketplace/auth/media flows
 - [x] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
@@ -1316,6 +1324,16 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   allergens, and an absent declaration. Timed checkout and independently
   reviewed layouts remain INCONCLUSIVE.
 
+  C4 Amber fallback evidence at `ea9b60d`, 2026-12-26. Chromium 156 at
+  390×844 selected the second mannequin outfit with keyboard Next. With
+  scripts blocked, eight tabs reached the native look disclosure, Enter
+  opened it, and Right Arrow scrolled the first garment track. Both modes
+  carried identical captions for four looks without page-level horizontal
+  overflow. The enhanced controls began at 953px on the first visit, below
+  the 844px viewport. The home, guest and garment image suites passed 23
+  runs and 217 assertions. Independent task comparison and screen-reader
+  acceptance remain INCONCLUSIVE.
+
   B3 block/report evidence repair, 2026-12-21:
   [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)
   records new blocks, lifted blocks and new reports in the append-only audit
@@ -1330,6 +1348,17 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   bare strict-loading row; its focused audit, locale and workflow suites passed
   at 30 runs / 244 assertions. Real-browser keyboard and screen-reader journeys remain
   **INCONCLUSIVE**, so B3 stays open.
+
+  B3 profile keyboard follow-up, 2026-12-26. Submitting a report replaced the
+  focused form without leaving a focus target. The Turbo confirmation now
+  accepts focus. Chromium 156 at 390×844 reached the profile report in ten
+  tabs, submitted with Enter and focused the confirmation. A fresh visit to
+  the same profile reached Block in nine tabs and the action rendered Unblock.
+  The fixture produced one report, one block and their two audit events. The
+  report detail stayed on the report. Report, block and moderation suites
+  passed 11 tests and 46 assertions, and the keyboard contract passed 12
+  tests and 30 assertions. Screen-reader and additional surface journeys
+  remain INCONCLUSIVE.
 
 ### RAILS — Micro and nano refinement campaign — 2026-12-19
 

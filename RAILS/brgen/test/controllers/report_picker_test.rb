@@ -45,6 +45,15 @@ class ReportPickerTest < ActionDispatch::IntegrationTest
     assert_equal "Hetsende kommentarer", report.details
   end
 
+  test "the Turbo confirmation receives focus when the picker is replaced" do
+    post reports_path, params: { target_gid: @post.to_signed_global_id.to_s, reason: "abuse" },
+                       headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :success
+    assert_select "turbo-stream[action=replace] template span[aria-live=polite][tabindex='-1'][autofocus]",
+                  text: I18n.t("shared.reported")
+  end
+
   test "a signed GlobalID for an internal model is not a report target" do
     assert_no_difference -> { ModerationReport.count } do
       post reports_path, params: { target_gid: @city.to_signed_global_id.to_s, reason: "abuse" }
