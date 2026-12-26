@@ -1686,6 +1686,7 @@ en:
     delivery_fee_lead: "Delivery %{fee}"
     open_now: "Open now"
     closed_now: "Closed now"
+    hours_unlisted: "Opening hours not listed"
     available_count:
       one: "%{count} available item"
       other: "%{count} available items"

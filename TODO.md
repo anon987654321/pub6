@@ -1296,6 +1296,17 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   inside its 315px region using the Right Arrow key. The timed choice,
   screen-reader review and independently judged candidates remain INCONCLUSIVE.
 
+  C2 opening-hours follow-up, 2026-12-26. In the fee-sorted mobile fixture,
+  the cheapest kitchen gave no status when its hours were missing. Cards now
+  state when hours are unlisted, alongside the existing open and closed
+  labels. The Takeaway controller and allergen suites passed 33 runs and 190
+  assertions. Locale parity passed 2 runs and 234 assertions. At 390×844,
+  Chromium 156 excluded the distant fixture and showed the two nearby kitchens
+  in fee order (10 and 24 NOK). The latter showed open status. Its menu
+  distinguished a declared allergen, a declaration of none of the listed
+  allergens, and an absent declaration. Timed checkout and independently
+  reviewed layouts remain INCONCLUSIVE.
+
   B3 block/report evidence repair, 2026-12-21:
   [`96f1860`](https://github.com/anon987654321/pub6/commit/96f1860918c2aa092535d91ac4bc72d6a3563160)
   records new blocks, lifted blocks and new reports in the append-only audit

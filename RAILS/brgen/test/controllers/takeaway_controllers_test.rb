@@ -358,6 +358,32 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     assert_select "nav.store_pills a[aria-current=page]", text: I18n.t("takeaway.sorts.minimum_order")
   end
 
+  test "the cost-sorted list distinguishes open closed and unlisted kitchen hours" do
+    instant = Time.zone.local(2026, 12, 22, 12)
+    opened = @restaurant
+    closed = Takeaway::Restaurant.create!(
+      user: @owner, city: @city, name: "Closed kitchen", address: "Torget 3",
+      cuisine_type: "Norwegian", active: true
+    )
+    unlisted = Takeaway::Restaurant.create!(
+      user: @owner, city: @city, name: "No hours kitchen", address: "Torget 4",
+      cuisine_type: "Norwegian", active: true
+    )
+    opened.opening_hours.create!(weekday: instant.wday, opens_minute: 600, closes_minute: 840)
+    closed.opening_hours.create!(weekday: instant.wday, opens_minute: 840, closes_minute: 1080)
+    host! "takeaway.brgen.no"
+
+    travel_to(instant) { get takeaway.restaurants_path, params: { sort: "delivery_fee" } }
+
+    assert_response :success
+    { opened => :open_now, closed => :closed_now, unlisted => :hours_unlisted }.each do |restaurant, status|
+      assert_select "a[href=?]", takeaway.restaurant_path(restaurant) do
+        assert_select ".deal_price", count: 1
+        assert_select ".deal_meta", text: I18n.t("takeaway.#{status}", locale: :nb), count: 1
+      end
+    end
+  end
+
   test "advancing a guest's order sends no push to the guest" do
     host! "takeaway.brgen.no"
     post takeaway.restaurant_orders_path(@restaurant),

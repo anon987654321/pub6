@@ -1694,6 +1694,7 @@ nb:
     delivery_fee_lead: "Levering %{fee}"
     open_now: "Åpen nå"
     closed_now: "Stengt nå"
+    hours_unlisted: "Åpningstider ikke oppgitt"
     available_count:
       one: "%{count} tilgjengelig rett"
       other: "%{count} tilgjengelige retter"

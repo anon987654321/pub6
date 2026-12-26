@@ -2,7 +2,7 @@
     photograph column, so the well carries its initial and the cuisine badge,
     and the delivery fee stands where a price would, as Wolt and Foodora lead
     with it, the minimum order under it. open_status (:open, :closed, or nil
-    when no hours are recorded) is read once for the page; nil claims nothing. %>
+    when no hours are recorded) is read once for the page. %>
 <article class="deal_card restaurant">
   <%= link_to restaurant_path(restaurant), class: "deal_card_hit" do %>
     <div class="deal_card_img">
@@ -28,6 +28,8 @@
         <%= tag.p tag.strong(t("takeaway.open_now")), class: "deal_meta" %>
       <% elsif open_status == :closed %>
         <%= tag.p t("takeaway.closed_now"), class: "deal_meta" %>
+      <% else %>
+        <%= tag.p t("takeaway.hours_unlisted"), class: "deal_meta" %>
       <% end %>
       <p class="deal_meta"><%= restaurant.city_label %></p>
     </div>
