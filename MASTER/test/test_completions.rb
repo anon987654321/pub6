@@ -97,6 +97,7 @@ class TestCompletions < Minitest::Test
   end
 
   def test_native_terminal_editor
+    skip "reline unavailable; the native editor completes through it" unless reline_available?
     Dir.mktmpdir("master-pty-") do |home|
       root = File.expand_path("../..", __dir__)
       PTY.spawn(terminal_environment(home), RbConfig.ruby, "-EUTF-8", File.join(root, "MASTER/bin/master"), chdir: root, unsetenv_others: true) do |reader, writer, pid|
@@ -120,6 +121,13 @@ class TestCompletions < Minitest::Test
         end
       end
     end
+  end
+
+  def reline_available?
+    require "reline"
+    true
+  rescue LoadError
+    false
   end
 
   def terminal_environment(home)

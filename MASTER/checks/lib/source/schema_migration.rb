@@ -147,7 +147,7 @@ module Deploy
         counts.each do |column, count|
           next if count == 1
 
-          result.fail("#{app_name}: duplicate column #{column} on #{table} in schema.rb")
+          result.fail("#{app_name}: duplicate column #{column} on #{table_name} in schema.rb")
         end
       end
     end

@@ -761,9 +761,16 @@ module Master
       syntax = argv || syntax_command(cmd)
       return run_syntax(cmd, syntax, approval) if syntax
 
-      output, status = capture(argv || ["zsh", "-c", cmd])
+      output, status = capture(argv || [run_shell, "-c", cmd])
       @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output, approval: approval)
       "exit #{status}\n#{output}"
+    end
+
+    # zsh is what this project writes its automation in, but it is a capability,
+    # not a guarantee: a host without it runs the bound command in sh rather than
+    # answering "no such file" to every request.
+    def run_shell
+      @run_shell ||= Sandbox.executable?("zsh") ? "zsh" : "sh"
     end
 
     def run_syntax(command, argv, approval)
