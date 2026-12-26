@@ -5,6 +5,10 @@ require "stringio"
 require "tmpdir"
 require "fileutils"
 require_relative "../lib/master/deploy"
+# The plan loads this lazily, only when a master target is selected. The test
+# names the constant before it runs the plan, so it must not depend on another
+# test having loaded it first.
+require_relative "../tools/rails/operator/release/master_source"
 
 class TestReleasePlan < Minitest::Test
   def test_unknown_target_is_refused
