@@ -130,7 +130,7 @@ Each app or engine owns its implementation contract. Record cross-tree
 evidence at the owning boundary.
 
 Primary/secondary applies only to derived copies. Generate
-RAILS/__shared/design_tokens.yml from MASTER/data/tokens.yml. Deployed shared
+RAILS/__shared/design_tokens.yml from MASTER/data/design.yml. Deployed shared
 engines are runtime copies, not authoring sites. Repair drift at its source
 and verify the projection.
 
@@ -199,7 +199,7 @@ the actual socket.
 
 ## Visual identity
 
-The shared contract is `visual_identity` in `MASTER/data/tokens.yml`, which also
+The shared contract is `visual_identity` in `MASTER/data/design.yml`, which also
 holds its values. Shared hierarchy and the semantic signal may travel across
 apps; product dialects do not collapse into one palette. Brgen retains its local
 editorial identity, Amber protects garment colour and neutral presentation, and

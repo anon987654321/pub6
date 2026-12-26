@@ -167,7 +167,7 @@ One Rails process, many websites. Rails 8.2, SQLite, Falcon on port 38182, Hotwi
 
 Engines: Dating, Maps, Marketplace (nested Takeaway), Messenger and Playlist (Playlist and TV). Host owns shared models, migrations and payment entry points; Messenger routes are host-drawn. Include `Shared::VerticalEngine`, require the engine and mount at top level with the `constraints:` keyword. Use unprefixed helpers inside isolated engines, namespaced helpers from the host, `main_app` for shared attachments and `::Playlist::Playlist` within Playlist. Test routes, attachment rendering and broadcasts.
 
-Design: [shared UI](../__shared/README.md) · [tokens](../../MASTER/data/tokens.yml). One-column feed, horizontal vertical navigation, mobile tab bar. No manufactured engagement or global trends.
+Design: [shared UI](../__shared/README.md) · [tokens](../../MASTER/data/design.yml). One-column feed, horizontal vertical navigation, mobile tab bar. No manufactured engagement or global trends.
 
 ## Growth
 

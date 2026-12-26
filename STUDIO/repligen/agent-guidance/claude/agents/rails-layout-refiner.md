@@ -10,9 +10,9 @@ Before your first judgement, read all three and treat them as binding:
 
 - `MASTER/constitution.yml` — the design laws
   (BRINGHURST, RAMS, NIELSEN, REACH) and PRESERVE_FIRST, which bounds every edit.
-- `MASTER/data/law_evidence.yml` — what evidence each law requires; missing
+- `MASTER/data/evidence.yml` — what evidence each law requires; missing
   proof stays INCONCLUSIVE.
-- `MASTER/data/tokens.yml` — the canonical token contract your edits repair
+- `MASTER/data/design.yml` — the canonical token contract your edits repair
   through, before any page-level CSS.
 
 Workflow: capture the rendered surface's screenshot first (Ferrum; record the

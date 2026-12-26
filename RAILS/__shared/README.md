@@ -7,7 +7,7 @@ not visual identities. The `rails-shared` gem supplies chrome, accessibility
 defaults, social primitives, a service worker and vendored Stimulus components.
 Apps load it by local path.
 
-`MASTER/data/tokens.yml` owns design values. Generate `design_tokens.yml` with
+`MASTER/data/design.yml` owns design values. Generate `design_tokens.yml` with
 `ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`; never edit the copy.
 From the repository root, `ruby MASTER/tools/design_tokens.rb --check` checks
 Rails YAML and dialect values without writing. The legacy face stylesheet
@@ -239,7 +239,7 @@ Brgen also exposes the existing comment count as a direct jump from the detail a
 ## Small details worth keeping
 
 Use the browser's native overlay primitives where they fit. Keep `--tap-min` interaction geometry
-(shared_chrome.tap_min in MASTER/data/tokens.yml), visible focus, one reading measure, no
+(shared_chrome.tap_min in MASTER/data/design.yml), visible focus, one reading measure, no
 duplicated nav, staged live arrivals, and explicit sponsored labeling. Avoid copying colors,
 gradients, radius values or visual chrome merely because another service uses them; those values
 remain owned by this family's design system and its operator.

@@ -7,7 +7,7 @@ require "test_helper"
 # on the white paper and 5.36 on the #efefef background it also sits on, against
 # the 7.0 that Shared::FrontendLawSet::ACCESSIBILITY declares for normal text.
 # Nothing measured it: the shared instrument reads the token pairs in
-# MASTER/data/tokens.yml, and this palette lives in the app's own stylesheet.
+# MASTER/data/design.yml, and this palette lives in the app's own stylesheet.
 #
 # The pairs are measured here rather than restated, so a later tone change has
 # to clear the same floor the dark values already cleared.
