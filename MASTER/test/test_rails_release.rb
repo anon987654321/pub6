@@ -135,6 +135,40 @@ class TestRailsRelease < Minitest::Test
     [e, out.string]
   end
 
+  def test_release_refuses_wrong_hostname_architecture_or_os_version_before_build
+    observations = [
+      ["other.example", "OpenBSD 7.8 amd64"],
+      ["city.example", "OpenBSD 7.8 arm64"],
+      ["city.example", "OpenBSD 7.7 amd64"]
+    ]
+    observations.each do |hostname, platform|
+      fake = host(/hostname; uname/ => ["#{hostname}\n#{platform}\n", true])
+      subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new)
+      subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+      subject.define_singleton_method(:build) { raise "rejected host reached build" }
+
+      error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+      assert_includes error.message, "host identity"
+      assert_includes error.message, [hostname, platform].inspect
+      assert_equal ["hostname; uname -srm"], fake.scripts
+    end
+  end
+
+  def test_unpinned_release_refuses_head_divergence_before_host_admission
+    fake = host(/rev-parse --verify HEAD/ => ["a" * 40, true],
+                /rev-parse --verify origin\/main/ => ["b" * 40, true])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new)
+    subject.define_singleton_method(:build) { raise "divergent revision reached build" }
+
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_includes error.message, "is not origin/main"
+    assert_equal [
+      %w[fetch --quiet origin main],
+      %w[rev-parse --verify HEAD],
+      %w[rev-parse --verify origin/main]
+    ], fake.calls.map { |argv| argv.drop(4) }
+  end
+
   def test_unattended_retry_does_not_restart_an_already_healthy_revision
     # The default /REVISION/ answer ("") must be replaced, not shadowed:
     # FakeHost answers by the first matching pattern, so a narrower /cat/

@@ -2276,9 +2276,9 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 
 ### OPENBSD — 50 rounds
 
-- [ ] AC-OPENBSD-01 — Host identity: reject wrong host and architecture. Acceptance: test admission fixtures.
-- [ ] AC-OPENBSD-02 — Release: verify os compatibility. Acceptance: test release mismatch.
-- [ ] AC-OPENBSD-03 — Origin: reject divergent deployment head. Acceptance: test branch divergence.
+- [x] AC-OPENBSD-01 — Host identity: reject wrong host and architecture. Acceptance: test admission fixtures. (verified 2026-12-26: `MASTER/test/test_rails_release.rb` rejects a different hostname and arm64 on the amd64 fixture before build, lock or transfer.)
+- [x] AC-OPENBSD-02 — Release: verify os compatibility. Acceptance: test release mismatch. (verified 2026-12-26: the same release admission test rejects OpenBSD 7.7 when the fixture requires 7.8. Native installation acceptance remains open.)
+- [x] AC-OPENBSD-03 — Origin: reject divergent deployment head. Acceptance: test branch divergence. (verified 2026-12-26: `test_unpinned_release_refuses_head_divergence_before_host_admission` observes only the Git fetch and revision reads. Disabling both admission guards made both new tests fail at their build sentinels. Release suite: 146 runs and 1,001 assertions. Cutover fixtures: 5 runs and 126 assertions. Zero failures, errors or skips in both suites.)
 - [x] AC-OPENBSD-04 — Production: prohibit on-host builds. Acceptance: test deployment commands. (verified 2026-12-24: `MASTER/test/test_build_all_css.rb` `test_build_refuses_every_host_the_production_detector_names` — 2 runs, 11 assertions green)
 - [ ] AC-OPENBSD-05 — Artifacts: verify prebuilt bundle compatibility. Acceptance: test abi and checksums.
 - [x] AC-OPENBSD-06 — Locking: serialize deployment and restart. Acceptance: race lock acquisition. (verified 2026-12-24: `MASTER/test/test_rails_release.rb` `test_terminal_lock_recovery_requires_matching_owner_and_finished_transaction` — 136 runs, 942 assertions green)
