@@ -3,7 +3,13 @@
 require_relative "../../../repligen/test/minitest_helper"
 require "tmpdir"
 require "fileutils"
-require_relative "../review"
+begin
+  require_relative "../review"
+rescue LoadError => error
+  # The library binds libvips at load; a machine without it still runs the rest.
+  warn "skipping the review gate tests: #{error.message.lines.first.chomp}"
+  return
+end
 
 class TestStudioLoraReview < Minitest::Test
   def setup

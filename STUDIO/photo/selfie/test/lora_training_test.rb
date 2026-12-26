@@ -97,7 +97,14 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     File.chmod(0o600, path)
   end
 
+  def zip_tools?
+    ENV["PATH"].to_s.split(File::PATH_SEPARATOR).all? do |dir|
+      %w[zip unzip].all? { |tool| File.executable?(File.join(dir, tool)) }
+    end
+  end
+
   def test_training_archive_excludes_documentation_and_refuses_changed_or_unsafe_inputs
+    skip "zip and unzip utilities absent; the archive is built and read through them" unless zip_tools?
     Dir.mktmpdir("studio-training-archive-") do |root|
       dataset = File.join(root, "johann", "dataset")
       FileUtils.mkdir_p(dataset, mode: 0o700)

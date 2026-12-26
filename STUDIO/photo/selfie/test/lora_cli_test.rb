@@ -79,7 +79,11 @@ end
   end
 
   def test_review_api_builds_only_an_existing_series_and_never_candidates
-    require_relative "../review"
+    begin
+      require_relative "../review"
+    rescue LoadError => error
+      skip "review binds libvips: #{error.message.lines.first.chomp}"
+    end
     captured = nil
     fake = Object.new
     fake.define_singleton_method(:build) do |candidate:, **|

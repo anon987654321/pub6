@@ -3,8 +3,21 @@
 require_relative "../../../repligen/test/minitest_helper"
 require_relative "../constitution"
 
+POSTPRO_VIPS_OK = begin
+  require "vips"
+  true
+rescue LoadError
+  false
+end
+
 class TestPostproCliContract < Minitest::Test
   ROOT = File.expand_path("../../..", __dir__)
+
+  # The entry point these three tests spawn binds libvips before it parses a
+  # single flag, so on a host without it the contract cannot be exercised.
+  def requires_libvips
+    skip "system libvips absent - the postpro entry point cannot load" unless POSTPRO_VIPS_OK
+  end
 
   def source(path)
     File.read(File.join(ROOT, path))
@@ -99,6 +112,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_fit_grain_refuses_a_scan_it_cannot_read_instead_of_exiting_zero
+    requires_libvips
     entry = File.join(ROOT, "photo/postpro/postpro.rb")
     Dir.mktmpdir("postpro-fit-grain-") do |dir|
       missing = File.join(dir, "absent.jpg")
@@ -111,6 +125,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_count_beside_input_and_output_is_refused_rather_than_dropped
+    requires_libvips
     entry = File.join(ROOT, "photo/postpro/postpro.rb")
     input = File.join(ROOT, "photo/selfie/SELFIE_wenche_1.jpg")
     Dir.mktmpdir("postpro-count-") do |dir|
@@ -125,6 +140,7 @@ class TestPostproCliContract < Minitest::Test
   end
 
   def test_vocab_check_reads_the_effect_arms_and_reports_no_problems
+    requires_libvips
     entry = File.join(ROOT, "photo/postpro/postpro.rb")
     out = IO.popen([RbConfig.ruby, entry, "--vocab-check"], err: [:child, :out], &:read)
 

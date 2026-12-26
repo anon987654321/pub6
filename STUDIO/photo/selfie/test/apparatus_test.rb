@@ -5,7 +5,13 @@ require "tmpdir"
 require "fileutils"
 require "json"
 require "open3"
-require_relative "../apparatus"
+begin
+  require_relative "../apparatus"
+rescue LoadError => error
+  # The library binds libvips at load; a machine without it still runs the rest.
+  warn "skipping the apparatus tests: #{error.message.lines.first.chomp}"
+  return
+end
 
 # The apparatus pieces are local: ffmpeg and vips, no provider call, so these
 # tests run the real operations on a synthetic clip rather than stubbing them.

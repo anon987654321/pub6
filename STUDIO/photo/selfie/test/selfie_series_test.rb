@@ -9,6 +9,13 @@ require_relative "../selfie_series"
 
 # Synthetic subject authorization: real consent is tested separately.
 
+VIPS_BINDS = begin
+  require "vips"
+  true
+rescue LoadError, StandardError
+  false
+end
+
 class TestSelfieSeries < Minitest::Test
   include SyntheticSubjectConsent
 
@@ -114,6 +121,7 @@ class TestSelfieSeries < Minitest::Test
   end
 
   def setup
+    skip "system libvips absent - the series render binds it" unless VIPS_BINDS
     @dir = Dir.mktmpdir
     @client = FakeClient.new
     @graded_paths = []

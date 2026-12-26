@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../dcp_image"
+begin
+  require_relative "../dcp_image"
+rescue LoadError => error
+  # The library binds libvips at load; a machine without it still runs the rest.
+  warn "skipping the DCP image tests: #{error.message.lines.first.chomp}"
+  return
+end
 
 class TestPostproDCPImage < Minitest::Test
   DCPImage = Postpro::DCPImage
