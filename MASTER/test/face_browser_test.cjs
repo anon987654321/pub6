@@ -4,7 +4,14 @@
 // Uses only loopback services and temporary test credentials.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { chromium, firefox, webkit } = require("playwright");
+let playwright;
+try {
+  playwright = require("playwright");
+} catch (error) {
+  console.log(`capability: playwright unavailable (${error.code || error.message}); install it to run the browser journeys`);
+  process.exit(0);
+}
+const { chromium, firefox, webkit } = playwright;
 const { spawn } = require("node:child_process");
 const { mkdtemp, rm } = require("node:fs/promises");
 const { readFileSync, writeFileSync } = require("node:fs");

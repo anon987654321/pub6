@@ -10,7 +10,14 @@
 //   BASE=http://127.0.0.1:53211 ROUTES=/ ,/about,/demo NODE_PATH=... node MASTER/test/rails_rendered_probe.cjs
 //
 // It prints one receipt per measurement and exits nonzero on any violation.
-const { chromium } = require("playwright");
+let playwright;
+try {
+  playwright = require("playwright");
+} catch (error) {
+  console.log(`capability: playwright unavailable (${error.code || error.message}); install it to run the rendered probe`);
+  process.exit(0);
+}
+const { chromium } = playwright;
 const { exit } = require("node:process");
 
 const BASE = process.env.BASE || "http://127.0.0.1:53210";
