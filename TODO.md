@@ -1251,6 +1251,15 @@ render-dependent set, INCONCLUSIVE because source never proves pixels:
   **INCONCLUSIVE** and row 10 stays open rather than being closed on source or
   integration-render evidence.
 
+  A3 browser and embed follow-up, 2026-12-26. Chromium 156 at 390×844
+  reached Play with one Tab, started and paused with Enter, and sought five
+  seconds with Right Arrow on a local 14-second test tone. The transport
+  ended at 218px with no horizontal page overflow. The full embed retained
+  its queue and fixed transport. The copyable iframe now uses the playlist
+  name as its title. A regression test verifies that quotes and ampersands
+  survive copying. The Playlist suites passed 35 runs and 158 assertions.
+  Musical listening and independent rendered comparison remain INCONCLUSIVE.
+
   A4 same-place handoff repair, 2026-12-21:
   [`757e96b`](https://github.com/anon987654321/pub6/commit/757e96bb1f929017b9bf413c7f21110454e2ba7b)
   makes the already-shared `Place` record navigable in both directions. Event

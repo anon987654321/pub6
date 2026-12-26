@@ -331,6 +331,20 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     assert_select ".playlist_transport_bar", count: 1
   end
 
+  test "the copied iframe is named for its playlist" do
+    list = Playlist::Playlist.create!(name: 'Evening "Jazz" & blues', user: @owner, public_access: true)
+    sign_in_as(@owner)
+
+    get playlist.playlist_path(list)
+    assert_response :success
+    assert_select "iframe[src*='/embed']", count: 0
+    assert_select "input[data-clipboard-target=source]", count: 1 do |inputs|
+      frame = Nokogiri::HTML.fragment(inputs.first["value"]).at_css("iframe")
+      assert_equal list.name, frame["title"]
+      assert_equal playlist.embed_playlist_url(list, host: "playlist.brgen.no"), frame["src"]
+    end
+  end
+
   test "the hosted track form names sources and privacy in the locale" do
     sign_in_as(@owner)
 
