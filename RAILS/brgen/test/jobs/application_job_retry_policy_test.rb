@@ -15,6 +15,10 @@ class ApplicationJobRetryPolicyTest < ActiveJob::TestCase
     def perform = raise(ActiveRecord::Deadlocked, "lock contention")
   end
 
+  class LockTimeoutJob < ApplicationJob
+    def perform = raise(ActiveRecord::LockWaitTimeout, "lock still held")
+  end
+
   class VanishedRecordJob < ApplicationJob
     def perform
       raise ActiveRecord::RecordNotFound
@@ -31,6 +35,24 @@ class ApplicationJobRetryPolicyTest < ActiveJob::TestCase
 
   test "a deadlock is retried" do
     assert_enqueued_with(job: DeadlockedJob) { DeadlockedJob.perform_now }
+  end
+
+  test "lock timeouts wait between attempts and stop after the third failure" do
+    start = Time.current.change(usec: 0)
+    travel_to start
+    assert_enqueued_jobs 1, only: LockTimeoutJob do
+      LockTimeoutJob.perform_now
+    end
+    assert_includes 2.0...3.0, enqueued_jobs.fetch(0).fetch(:at) - start.to_f
+
+    travel_to start + 3.seconds
+    perform_enqueued_jobs(at: Time.current)
+    assert_equal 1, enqueued_jobs.size
+    assert_includes 2.0...3.0, enqueued_jobs.fetch(0).fetch(:at) - Time.current.to_f
+
+    travel_to start + 6.seconds
+    assert_raises(ActiveRecord::LockWaitTimeout) { perform_enqueued_jobs(at: Time.current) }
+    assert_empty enqueued_jobs
   end
 
   test "a job whose record is gone is discarded rather than retried" do

@@ -26,7 +26,7 @@ class AffiliateFeedTest < ActionDispatch::IntegrationTest
 
   teardown { ActsAsTenant.current_tenant = nil }
 
-  test "a persisted TradeDoubler product fills the band after the third post" do
+  test "a TradeDoubler product fills the band until it expires and is refreshed" do
     ActsAsTenant.with_tenant(@city) do
       4.times { |n| Post.create!(user: @author, city: @city, title: "Innlegg #{n}", content: "Tekst #{n}") }
     end
@@ -38,6 +38,17 @@ class AffiliateFeedTest < ActionDispatch::IntegrationTest
     assert_select "#home-feed > li:nth-child(3) aside.affiliate_feed_unit--post" do
       assert_select ".affiliate_feed_post_copy h2", text: /Regnjakke fra XXL/
       assert_select "a.affiliate_feed_post_cta[rel='noopener sponsored']"
+    end
+
+    travel Shared::AffiliateProduct::STALE_AFTER + 1.minute do
+      get root_path
+      assert_response :success
+      assert_select ".affiliate_feed_post_copy h2", text: /Regnjakke fra XXL/, count: 0
+
+      Shared::AffiliateProduct.upsert_from_feed!(source: "tradedoubler", external_id: "feed-raincoat")
+      get root_path
+      assert_response :success
+      assert_select ".affiliate_feed_post_copy h2", text: /Regnjakke fra XXL/, count: 1
     end
   end
 end

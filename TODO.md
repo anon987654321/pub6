@@ -2252,7 +2252,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [x] AC-RAILS-18 — Notifications: avoid duplicate delivery. Acceptance: test idempotent jobs. (verified 2026-12-24: `RAILS/test/pwa_runtime_contract_test.rb` `test_shared_runtime_exposes_capability_matrix_and_idempotent_queue` — 2 runs, 15 assertions green)
 - [x] AC-RAILS-19 — Marketplace: distinguish paid boosts. Acceptance: test visible sponsorship labels. (verified 2026-12-24: `RAILS/test/billing_plans_contract_test.rb` `test_paid_presence_listings_carry_the_sponsored_label` — 7 runs, 130 assertions green)
 - [x] AC-RAILS-20 — Affiliate: protect attribution and disclosure. Acceptance: test tracked links and consent. (verified 2026-12-24: `RAILS/test/ad_visual_contract_test.rb` `test_affiliate_unit_marks_each_paid_link` — 11 runs, 102 assertions green)
-- [ ] AC-RAILS-21 — Product feeds: handle stale inventory. Acceptance: test imports and expiry.
+- [x] AC-RAILS-21 — Product feeds: handle stale inventory. On 2026-12-26, the Brgen affiliate integration, product, health and job retry suites passed 21 tests and 69 assertions off-host. The rendered front feed hides a product once its last-seen timestamp expires and shows it again after an import upsert.
 - [x] AC-RAILS-22 — Takeaway: prevent misleading availability. On 2026-12-26, the diner, group order and refinement controller suites passed 34 tests and 229 assertions on the off-host Brgen test database. A dish taken off sale disappears from both rendered order screens, and the existing stale-basket fixture rejects the order without saving it. Removing the availability filter made the new test render an order field for the unavailable dish.
 - [ ] AC-RAILS-23 — Dating: protect consent and age gates. Acceptance: test unauthorized access.
 - [ ] AC-RAILS-24 — Maps: protect location privacy. Acceptance: test precision and permission.
@@ -2267,7 +2267,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
 - [x] AC-RAILS-34 — PWA: handle offline writes safely. Acceptance: test reconnect and conflict. (verified 2026-12-24: `RAILS/test/pwa_design_contract_test.rb` `test_shared_worker_enforces_network_first_offline_and_retryable_writes` — 15 runs, 266 assertions green)
 - [ ] AC-RAILS-35 — Caching: prevent stale private data. Acceptance: test tenant-aware invalidation.
-- [ ] AC-RAILS-36 — Solid Queue: avoid retry storms. Acceptance: test failure and backoff.
+- [x] AC-RAILS-36 — Solid Queue: avoid retry storms. On 2026-12-26, the Brgen job retry and affiliate suites passed 21 tests and 69 assertions. The Active Job test adapter captured two delayed retries for repeated lock timeouts and no fourth attempt. The third failure propagated. This checks the application retry policy off-host.
 - [ ] AC-RAILS-37 — Solid Cable: handle reconnect and authorization. Acceptance: test channel isolation.
 - [ ] AC-RAILS-38 — Solid Cache: bound cache growth. Acceptance: measure eviction.
 - [x] AC-RAILS-39 — Falcon: avoid blocking request paths. Acceptance: measure concurrency. (verified 2026-12-24: `RAILS/test/fiber_isolation_contract_test.rb` `test_each_app_keeps_request_state_per_fiber` — 2 runs, 628 assertions green)
