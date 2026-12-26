@@ -39,8 +39,8 @@ class PresencesController < ApplicationController
           conversation_id: @conversation.id, user_id: Current.user.id, device_type: type, device_id: id
         )
       end
-    else
-      ChannelPresence.leave!(conversation: @conversation, user: Current.user)
+    elsif !ChannelPresence.leave!(conversation: @conversation, user: Current.user)
+      return head :service_unavailable
     end
     head :no_content
   end

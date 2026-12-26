@@ -256,6 +256,28 @@ class MessagePushTest < ActionDispatch::IntegrationTest
     assert_includes ChannelPresence.ids_for(@group), @sender.id
   end
 
+  test "a rejected roster leave reports failure and a retry removes the reader once" do
+    post conversation_presence_path(@group)
+    assert_response :no_content
+    broadcasts = []
+
+    Turbo::StreamsChannel.stub(:broadcast_replace_to, ->(*, **options) { broadcasts << options.fetch(:target) }) do
+      Rails.cache.stub(:write, false) do
+        delete conversation_presence_path(@group)
+        assert_response :service_unavailable
+        assert_includes ChannelPresence.ids_for(@group), @sender.id
+        assert_empty broadcasts
+      end
+
+      2.times do
+        delete conversation_presence_path(@group)
+        assert_response :no_content
+        assert_not_includes ChannelPresence.ids_for(@group), @sender.id
+      end
+    end
+    assert_equal ["presence_#{@group.id}"], broadcasts
+  end
+
   test "the browser heartbeat leases its own push endpoint and releases it when hidden" do
     source = Rails.root.join("../__shared/frontend/presence_controller.js").read
 

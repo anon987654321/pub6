@@ -1128,6 +1128,13 @@ Migrated workstream entries retain their identifiers and historical wording. Rec
   restores the reader to the roster. Messenger push, view and isolation tests
   passed 40 runs and 177 assertions. Multi-device and delayed-delivery journeys
   remain INCONCLUSIVE.
+
+  B2 room departure follow-up, 2026-12-26. A rejected roster write on leave
+  returned HTTP 204 and broadcast a departure that had not been saved. It now
+  returns 503 without broadcasting. A successful retry removes the reader and
+  broadcasts once. Repeating the departure returns 204 without a second
+  broadcast. The Messenger push, handling, view and private stream suites
+  passed 67 tests and 266 assertions off-host.
 - [ ] `commerce_ledger_first` — Append-only idempotent credits and entitlement ledger before any new payment path
 
   D2 post-insert failure fixture, 2026-12-26. The test lets the real referral

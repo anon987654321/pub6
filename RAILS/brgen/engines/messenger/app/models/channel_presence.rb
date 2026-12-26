@@ -44,14 +44,16 @@ class ChannelPresence
     end
 
     def leave!(conversation:, user:)
-      return unless conversation && user
+      return false unless conversation && user
 
       live = prune(read(conversation))
-      next_live = live.except(user.id)
-      return if next_live.keys.sort == live.keys.sort
+      return true unless live.key?(user.id)
 
-      write(conversation, next_live)
+      next_live = live.except(user.id)
+      return false unless write(conversation, next_live)
+
       broadcast(conversation)
+      true
     end
 
     # Device-scoped push leases ensure an active browser does not silence a
