@@ -2232,8 +2232,8 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 
 ### RAILS — 50 rounds
 
-- [ ] AC-RAILS-01 — Navigation: prevent capsule crowding. Acceptance: test 20px label padding and narrow screens.
-- [ ] AC-RAILS-02 — Dot navigation: preserve central indicator rules. Acceptance: test collapsed and expanded states.
+- [x] AC-RAILS-01 — Navigation: prevent capsule crowding. On 2026-12-26, Chromium 156.0.8078.149 against loopback Brgen measured 20px padding on both sides of each of seven labels. The expanded capsule was 262px wide and stayed inside both 320px and 390px viewports.
+- [x] AC-RAILS-02 — Dot navigation: preserve central indicator rules. In the same Brgen run, the collapsed ring measured 10px. Enter opened the menu and hid the ring. Escape closed the menu and restored focus to the trigger at both mobile widths.
 - [ ] AC-RAILS-03 — Brand: preserve original wordmarks. Acceptance: compare rendered assets.
 - [ ] AC-RAILS-04 — Typography: improve hierarchy and reading rhythm. Acceptance: review mobile and desktop screens.
 - [ ] AC-RAILS-05 — Spacing: enforce consistent grid. Acceptance: measure representative layouts.
@@ -2261,7 +2261,7 @@ Manual design-level review hypotheses, not confirmed defects or executed /fix re
 - [ ] AC-RAILS-27 — Radio: handle interrupted streams. Acceptance: test reconnect behavior.
 - [x] AC-RAILS-28 — Amber camera: avoid permission dead ends. Acceptance: test capture and cancellation. (verified 2026-12-24: `RAILS/test/amber_photo_camera_contract_test.rb` `test_the_camera_input_takes_a_burst_and_uploads_nothing_itself` — 11 runs, 70 assertions green)
 - [ ] AC-RAILS-29 — Wardrobe: preserve garment ownership. Acceptance: test upload authorization.
-- [ ] AC-RAILS-30 — Mannequin: keep interaction lightweight. Acceptance: test carousel and reduced motion.
+- [x] AC-RAILS-30 — Mannequin: keep interaction lightweight. On 2026-12-26, Chromium 156.0.8078.149 against loopback Falcon held the canvas still at 390×844 and 1280×844 with the reduced-motion preference emulated. Tab and Enter selected look two in both viewports. With JavaScript blocked, eight tabs reached the native disclosure and Right Arrow scrolled the first garment track. Captions matched across all four looks. The controls began at 953px and 1001px respectively, both below the fold. C4 independent task comparison and screen-reader acceptance remain open.
 - [x] AC-RAILS-31 — Outfits: explain recommendation relevance. On 2026-12-26, Amber's style assistant, taste ranker and planner tests passed 23 runs and 59 assertions off-host. A wardrobe with a top and shoes leaves the bottom slot empty when only another account has a suitable garment.
 - [x] AC-RAILS-32 — Carousel: prevent scroll capture. Acceptance: test touch and vertical scrolling. (verified 2026-12-24: `RAILS/test/keyboard_reachable_controls_test.rb` `test_every_gesture_surface_declares_touch_action` — 12 runs, 27 assertions green)
 - [ ] AC-RAILS-33 — Images: preserve quality and privacy. Acceptance: test libvips pipeline.
